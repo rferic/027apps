@@ -16,6 +16,11 @@ import type { TodoDeps } from "./types";
 
 export type SeasonPeriod = "infinite" | "weekly" | "monthly" | "yearly";
 
+/** One use case, one transaction when the caller can offer one. */
+async function run<T>(deps: TodoDeps, fn: (db: TodoDeps["db"]) => Promise<T>): Promise<T> {
+  return deps.withTransaction ? deps.withTransaction(fn) : fn(deps.db);
+}
+
 export interface PowerRow {
   userId: string | null;
   displayName: string;
@@ -148,50 +153,52 @@ export async function closeSeason(
   caller: Caller | null,
   groupId: string,
 ): Promise<Board> {
-  const target = caller
-    ? await requireOwner(deps, caller.userId, groupId)
-    : await loadGroup(deps, groupId);
-  if (!target.powerEnabled) throw new TodoDomainError("power_disabled", "this group has no power");
+  // The archive, the group's new season and the event land together: a crash
+  // half way must not leave a closed season without its successor.
+  const next = await run(deps, async (db) => {
+    const scoped: TodoDeps = { ...deps, db };
+    const target = caller
+      ? await requireOwner(scoped, caller.userId, groupId)
+      : await loadGroup(scoped, groupId);
+    if (!target.powerEnabled) throw new TodoDomainError("power_disabled", "this group has no power");
 
-  const now = deps.now?.() ?? new Date();
-  const today = localDate(now, target.timezone);
-  const season = {
-    number: target.seasonNumber,
-    period: target.powerPeriod,
-    startedOn: target.seasonStartedOn,
-  };
-  await archive(deps, groupId, season, today, caller?.userId ?? null);
+    const now = deps.now?.() ?? new Date();
+    const today = localDate(now, target.timezone);
+    const season = {
+      number: target.seasonNumber,
+      period: target.powerPeriod,
+      startedOn: target.seasonStartedOn,
+    };
+    await archive(scoped, groupId, season, today, caller?.userId ?? null);
 
-  const nextStart =
-    target.powerPeriod === "infinite"
-      ? today
-      : nextPeriod(target.powerPeriod as Recurrence, periodFor(target.powerPeriod as Recurrence, today).end).start;
-  await deps.db.query(
-    `update module_todo.todo_groups
-        set season_number = season_number + 1, season_started_on = $2, updated_at = now()
-      where id = $1`,
-    [groupId, nextStart],
-  );
-  await deps.db.query(
-    `insert into module_todo.todo_seasons (group_id, number, period, started_on)
-     values ($1, $2, $3, $4)
-     on conflict (group_id, number) do nothing`,
-    [groupId, target.seasonNumber + 1, target.powerPeriod, nextStart],
-  );
-  if (caller) {
-    await emitSeasonClosed(deps, {
-      groupId,
-      actorId: caller.userId,
-      seasonNumber: season.number,
-    });
-    return powerBoard(deps, caller, groupId);
-  }
-  return {
-    seasonNumber: target.seasonNumber + 1,
-    period: target.powerPeriod,
-    startedOn: nextStart,
-    rows: [],
-  };
+    const nextStart =
+      target.powerPeriod === "infinite"
+        ? today
+        : nextPeriod(target.powerPeriod as Recurrence, periodFor(target.powerPeriod as Recurrence, today).end).start;
+    await db.query(
+      `update module_todo.todo_groups
+          set season_number = season_number + 1, season_started_on = $2, updated_at = now()
+        where id = $1`,
+      [groupId, nextStart],
+    );
+    await db.query(
+      `insert into module_todo.todo_seasons (group_id, number, period, started_on)
+       values ($1, $2, $3, $4)
+       on conflict (group_id, number) do nothing`,
+      [groupId, target.seasonNumber + 1, target.powerPeriod, nextStart],
+    );
+    if (caller) {
+      await emitSeasonClosed(scoped, {
+        groupId,
+        actorId: caller.userId,
+        seasonNumber: season.number,
+      });
+    }
+    return { seasonNumber: target.seasonNumber + 1, period: target.powerPeriod, startedOn: nextStart };
+  });
+
+  if (caller) return powerBoard(deps, caller, groupId);
+  return { ...next, rows: [] };
 }
 
 interface GroupRow {

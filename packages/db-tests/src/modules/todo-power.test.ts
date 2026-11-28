@@ -105,6 +105,114 @@ describe("todo power", () => {
     });
   });
 
+  it("refunds the season that awarded the completion, whatever power is now", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, {
+        name: "Casa",
+        timezone: TZ,
+        powerEnabled: true,
+        powerPeriod: "monthly",
+      });
+      const task = await createTask(deps, me, group.id, {
+        title: "Pintar la valla",
+        power: 5,
+        assigneeId: ana.userId,
+      });
+      await completeTask(deps, me, task.id);
+      expect((await powerBoard(deps, me, group.id)).rows[0]).toMatchObject({
+        points: 5,
+        tasksDone: 1,
+      });
+
+      // Turning the game off does not erase what the completion already added:
+      // undoing it refunds the season it was awarded in.
+      await updateGroup(deps, me, group.id, { powerEnabled: false });
+      await reopenTask(deps, me, task.id);
+      await updateGroup(deps, me, group.id, { powerEnabled: true });
+      expect((await powerBoard(deps, me, group.id)).rows[0]).toMatchObject({
+        points: 0,
+        tasksDone: 0,
+      });
+
+      // One completion, one award: completing it again adds five, never ten.
+      await completeTask(deps, me, task.id);
+      expect((await powerBoard(deps, me, group.id)).rows[0]).toMatchObject({
+        points: 5,
+        tasksDone: 1,
+      });
+    });
+  });
+
+  it("does not refund points a completion never added", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, {
+        name: "Casa",
+        timezone: TZ,
+        powerEnabled: true,
+        powerPeriod: "monthly",
+      });
+      const first = await createTask(deps, me, group.id, {
+        title: "Pintar la valla",
+        power: 4,
+        assigneeId: ana.userId,
+      });
+      await completeTask(deps, me, first.id);
+
+      const second = await createTask(deps, me, group.id, {
+        title: "Regar el huerto",
+        power: 4,
+        assigneeId: ana.userId,
+      });
+      // Completed with the game off: the occurrence is written, no points are.
+      await updateGroup(deps, me, group.id, { powerEnabled: false });
+      await completeTask(deps, me, second.id);
+      await updateGroup(deps, me, group.id, { powerEnabled: true });
+
+      // Undoing it must not take the other task's four points with it.
+      await reopenTask(deps, me, second.id);
+      expect((await powerBoard(deps, me, group.id)).rows[0]).toMatchObject({
+        points: 4,
+        tasksDone: 1,
+      });
+    });
+  });
+
+  it("refuses to undo a completion from a closed season even with power off", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, {
+        name: "Casa",
+        timezone: TZ,
+        powerEnabled: true,
+        powerPeriod: "monthly",
+      });
+      const task = await createTask(deps, me, group.id, {
+        title: "Pagar la comunidad",
+        power: 3,
+        assigneeId: ana.userId,
+      });
+      await completeTask(deps, me, task.id);
+      await closeSeason(deps, me, group.id);
+
+      // The completion belongs to season 1, which is history; turning power off
+      // afterwards must not make it editable.
+      await updateGroup(deps, me, group.id, { powerEnabled: false });
+      await expect(reopenTask(deps, me, task.id)).rejects.toMatchObject({ code: "season_closed" });
+      expect((await getTask(deps, me, task.id)).state).toBe("done");
+    });
+  });
+
   it("closes a finished period on its own once the period is over", async () => {
     await inRollback(async (c) => {
       await installTodo(c);

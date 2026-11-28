@@ -435,12 +435,16 @@ export async function completeTask(
       ? { start: localDate(new Date(task.createdAt), timezone), end: localDate(new Date(task.createdAt), timezone) }
       : { start: task.periodStart!, end: task.periodEnd! };
 
+  // The award marker and the completion are the same write: undo reads it to
+  // know which season to refund (null when the group was not playing).
+  const awardedSeason = powerEnabled ? seasonNumber : null;
   const { rows } = await deps.db.query(
     `update module_todo.todo_tasks
-        set state = 'done', completed_at = $2, completed_by = $3, updated_at = now()
+        set state = 'done', completed_at = $2, completed_by = $3,
+            awarded_season = $5, updated_at = now()
       where id = $1 and state = 'pending' and assignee_id = $4
       returning ${TASK_COLUMNS.replaceAll("t.", "")}`,
-    [taskId, now.toISOString(), caller.userId, caller.userId],
+    [taskId, now.toISOString(), caller.userId, caller.userId, awardedSeason],
   );
   if (!rows[0]) throw new TodoDomainError("task_done", "the task is already done");
 
@@ -505,7 +509,7 @@ export async function advancePeriod(
   const next = nextPeriod(task.recurrence, task.periodEnd);
   const { rows: updated } = await deps.db.query(
     `update module_todo.todo_tasks
-        set state = 'pending', completed_at = null, completed_by = null,
+        set state = 'pending', completed_at = null, completed_by = null, awarded_season = null,
             period_start = $2, period_end = $3,
             assignee_id = case when keep_assignee then assignee_id else null end,
             updated_at = now()
