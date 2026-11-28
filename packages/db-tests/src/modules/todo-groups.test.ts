@@ -11,6 +11,7 @@ import {
   getGroup,
   listGroups,
   listMembers,
+  memberCandidates,
   removeMember,
   updateGroup,
 } from "@027apps/todo/domain/groups.js";
@@ -150,6 +151,58 @@ describe("todo groups", () => {
 
       // The owner cannot leave.
       expect(await codeOf(() => removeMember(deps, me, group.id, ana.userId!))).toBe("last_owner");
+    });
+  });
+
+  it("lets only the owner find registered people by name, never the ones already in", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c);
+      const ana = await session(c, "user", "Ana Torres");
+      const luis = await session(c, "user", "Luis Pérez");
+      const carla = await session(c, "user", "Carla Pérez");
+      const gone = await session(c, "user", "Pérez Apagado");
+      const marta = await session(c, "user", "Marta Ruiz");
+      await query(c, "update public.profiles set deactivated_at = now() where id = $1", [gone.userId]);
+      const me = { userId: ana.userId!, role: ana.role };
+      const asLuis = { userId: luis.userId!, role: luis.role };
+      const stranger = { userId: marta.userId!, role: marta.role };
+
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      await addMember(deps, me, group.id, luis.userId!);
+
+      // Case-insensitive, registered, and not in the group yet: Luis is already
+      // a member and the deactivated profile never comes back.
+      const found = await memberCandidates(deps, me, group.id, "PÉREZ");
+      expect(found).toEqual([{ id: carla.userId!, displayName: "Carla Pérez" }]);
+
+      // The minimal shape: no email, no role, nothing else about the person.
+      expect(Object.keys(found[0]!).sort()).toEqual(["displayName", "id"]);
+
+      // Two characters after trimming is the floor; a lone space is not a search.
+      expect(await codeOf(() => memberCandidates(deps, me, group.id, " c "))).toBe(
+        "validation_failed",
+      );
+      expect(await codeOf(() => memberCandidates(deps, me, group.id, "   "))).toBe(
+        "validation_failed",
+      );
+      expect(await codeOf(() => memberCandidates(deps, me, group.id, "a".repeat(81)))).toBe(
+        "validation_failed",
+      );
+
+      // A plain member is refused here exactly as when adding, and a stranger
+      // cannot even tell the group exists: the search is no way around either.
+      expect(await codeOf(() => memberCandidates(deps, asLuis, group.id, "Carla"))).toBe(
+        "forbidden",
+      );
+      expect(await codeOf(() => memberCandidates(deps, stranger, group.id, "Carla"))).toBe(
+        "not_found",
+      );
+
+      const personal = await ensurePersonalGroup(deps, me, { name: "Mía", timezone: TZ });
+      expect(await codeOf(() => memberCandidates(deps, me, personal.id, "Carla"))).toBe(
+        "personal_group",
+      );
     });
   });
 

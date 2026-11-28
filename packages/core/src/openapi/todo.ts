@@ -61,6 +61,17 @@ export const todoMemberSchema = component(
     .strict(),
 );
 
+/** What the owner's picker gets: the name and the id, nothing else. */
+export const todoMemberCandidateSchema = component(
+  "TodoMemberCandidate",
+  z
+    .object({
+      id: z.uuid(),
+      displayName: z.string(),
+    })
+    .strict(),
+);
+
 export const todoTaskSchema = component(
   "TodoTask",
   z
@@ -238,6 +249,10 @@ const taskQuery = z.object({
 
 const requestQuery = z.object({ direction: z.enum(["incoming", "outgoing"]).default("incoming") });
 
+const memberCandidatesQuery = z.object({
+  q: z.string().trim().min(2).max(80),
+});
+
 const groupsResponse = component(
   "TodoGroupsResponse",
   z.object({ groups: z.array(todoGroupSchema) }).strict(),
@@ -257,6 +272,10 @@ const deletedResponse = component(
 const membersResponse = component(
   "TodoMembersResponse",
   z.object({ members: z.array(todoMemberSchema) }).strict(),
+);
+const memberCandidatesResponse = component(
+  "TodoMemberCandidatesResponse",
+  z.object({ candidates: z.array(todoMemberCandidateSchema) }).strict(),
 );
 const tasksResponse = component(
   "TodoTasksResponse",
@@ -366,6 +385,15 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Remove a member; their tasks become free (owner).",
     scopes: ["groups:write"],
     response: membersResponse,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/todo/groups/{id}/member-candidates",
+    summary: "Registered people the owner can still add, found by name (owner).",
+    scopes: ["groups:read"],
+    query: memberCandidatesQuery,
+    response: memberCandidatesResponse,
     auth: "session",
   },
   {

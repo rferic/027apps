@@ -130,3 +130,11 @@ internal fun categoryLabel(category: TodoCategoryDto): String = "${category.emoj
 internal fun nextCategory(current: String?, tapped: String?): String? =
     if (current != null && current == tapped) null else tapped
 
+/**
+ * The owner's picker only asks the server once the name fragment is worth it:
+ * anything shorter than two characters is refused there, so the app waits for
+ * the second one instead of sending a request that can only fail.
+ */
+internal fun shouldSearchCandidates(query: String): Boolean = query.trim().length >= 2
+
+
