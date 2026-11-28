@@ -459,6 +459,28 @@ class ApiClientTest {
         assertEquals("Casa", group.name)
     }
 
+    // The owner's picker: the module's own route, and the name fragment travels
+    // encoded so an accent or a space reaches the server as typed.
+    @Test
+    fun `the member search asks the group route with the name encoded`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"candidates":[{"id":"u2","displayName":"Luis Pérez"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val candidate = client(engine).todoCandidates("g1", "Luis Pérez").single()
+
+        assertEquals("/api/v1/todo/groups/g1/member-candidates", java.net.URI(seenUrl).path)
+        assertTrue(seenUrl.contains("q=Luis%20P%C3%A9rez"))
+        assertEquals("u2", candidate.id)
+        assertEquals("Luis Pérez", candidate.displayName)
+    }
+
     // Spec §10: the group's list is filtered by category and by "mine" on the server.
     @Test
     fun `the task list sends the category and mine filters`() = runTest {

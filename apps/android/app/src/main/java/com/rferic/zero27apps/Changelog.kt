@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.22.3",
+            date = "2026-11-28",
+            notes = mapOf(
+                "es" to listOf(
+                    "El propietario de un grupo ya puede añadir participantes buscándolos por su nombre, sin ser administrador de la instancia.",
+                ),
+                "en" to listOf(
+                    "A group owner can now add participants by searching their name, without being an instance administrator.",
+                ),
+                "ca" to listOf(
+                    "El propietari d'un grup ja pot afegir participants cercant-los pel nom, sense ser administrador de la instància.",
+                ),
+                "gl" to listOf(
+                    "O propietario dun grupo xa pode engadir participantes buscándoos polo nome, sen ser administrador da instancia.",
+                ),
+                "eu" to listOf(
+                    "Talde baten jabeak partaideak gehitu ditzake orain izenaren arabera bilatuta, instantziako administratzailea izan gabe.",
+                ),
+                "pt" to listOf(
+                    "O proprietário de um grupo já pode adicionar participantes procurando pelo nome, sem ser administrador da instância.",
+                ),
+                "fr" to listOf(
+                    "Le propriétaire d'un groupe peut désormais ajouter des participants en recherchant leur nom, sans être administrateur de l'instance.",
+                ),
+                "it" to listOf(
+                    "Il proprietario di un gruppo può ora aggiungere partecipanti cercandoli per nome, senza essere amministratore dell'istanza.",
+                ),
+                "de" to listOf(
+                    "Der Eigentümer einer Gruppe kann jetzt Teilnehmer hinzufügen, indem er nach ihrem Namen sucht, ohne Instanzadministrator zu sein.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.22.2",
             date = "2026-11-28",
             notes = mapOf(

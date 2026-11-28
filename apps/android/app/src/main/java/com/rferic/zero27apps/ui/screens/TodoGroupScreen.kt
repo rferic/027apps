@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -212,11 +213,13 @@ fun TodoGroupSettingsDialog(
     group: TodoGroupDto,
     members: List<TodoMemberDto>,
     candidates: List<TodoCandidateDto>,
+    candidateQuery: String,
+    candidatesLoading: Boolean,
     candidatesDenied: Boolean,
-    canPick: Boolean,
+    candidatesError: Boolean,
     isOwner: Boolean,
     onDismiss: () -> Unit,
-    onLoadCandidates: () -> Unit,
+    onQueryChange: (String) -> Unit,
     onAddMember: (String) -> Unit,
     onRemoveMember: (String) -> Unit,
     onEdit: () -> Unit,
@@ -224,7 +227,6 @@ fun TodoGroupSettingsDialog(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    var adding by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     val memberIds = members.map { it.userId }.toSet()
     val available = candidates.filter { it.id !in memberIds }
@@ -270,37 +272,59 @@ fun TodoGroupSettingsDialog(
                     }
                 }
 
-                if (adding && isOwner) {
-                    val shown = available.take(12)
-                    if (shown.isEmpty()) {
-                        Text(
-                            if (canPick) strings.todoEmpty else strings.todoAddMemberAdminHint,
+                // Adding somebody is the owner's: the member list is read by
+                // everybody, the search only exists for whoever can add.
+                if (isOwner) {
+                    OutlinedTextField(
+                        value = candidateQuery,
+                        onValueChange = onQueryChange,
+                        label = { Text(strings.search) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    when {
+                        !shouldSearchCandidates(candidateQuery) -> Text(
+                            strings.todoSearchPeopleHint,
                             color = palette.mutedForeground,
                             fontSize = 11.5.sp,
                         )
-                    }
-                    shown.forEach { candidate ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                onAddMember(candidate.id)
-                                adding = false
-                            }.padding(vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("＋", color = palette.accent, fontSize = 13.sp)
-                            Text(
-                                candidate.displayName.ifBlank { candidate.id.take(8) },
-                                color = palette.foreground,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
+                        candidatesDenied -> Text(
+                            strings.todoSearchOwnerOnly,
+                            color = palette.mutedForeground,
+                            fontSize = 11.5.sp,
+                        )
+                        candidatesLoading -> Text(
+                            strings.todoSearching,
+                            color = palette.mutedForeground,
+                            fontSize = 11.5.sp,
+                        )
+                        candidatesError -> Text(
+                            strings.tryAgain,
+                            color = palette.destructive,
+                            fontSize = 11.5.sp,
+                        )
+                        available.isEmpty() -> Text(
+                            strings.todoEmpty,
+                            color = palette.mutedForeground,
+                            fontSize = 11.5.sp,
+                        )
+                        else -> available.forEach { candidate ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    onAddMember(candidate.id)
+                                }.padding(vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("＋", color = palette.accent, fontSize = 13.sp)
+                                Text(
+                                    candidate.displayName.ifBlank { candidate.id.take(8) },
+                                    color = palette.foreground,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
                         }
                     }
-                } else if (isOwner) {
-                    TextButton(onClick = {
-                        adding = true
-                        onLoadCandidates()
-                    }) { Text(strings.todoAddMember, color = palette.accent, fontSize = 12.sp) }
                 }
 
                 if (isOwner) {
@@ -315,9 +339,6 @@ fun TodoGroupSettingsDialog(
                             Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
                         }
                     }
-                }
-                if (isOwner && !canPick) {
-                    Text(strings.todoAddMemberAdminHint, color = palette.mutedForeground, fontSize = 10.5.sp)
                 }
 
             }

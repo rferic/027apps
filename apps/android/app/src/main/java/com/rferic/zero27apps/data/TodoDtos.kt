@@ -200,13 +200,12 @@ data class TodoUpdateGroupBody(
 @Serializable
 data class TodoAddMemberBody(@SerialName("user_id") val userId: String)
 
-/** The Core's user list, used to pick somebody to add to a group. */
+/** One person the owner can add: the id the write needs and the name to show. */
 @Serializable
 data class TodoCandidateDto(
     val id: String,
-    @SerialName("display_name") val displayName: String = "",
-    val role: String = "user",
+    val displayName: String = "",
 )
 
 @Serializable
-data class TodoCandidatesResponse(val users: List<TodoCandidateDto> = emptyList())
+data class TodoCandidatesResponse(val candidates: List<TodoCandidateDto> = emptyList())

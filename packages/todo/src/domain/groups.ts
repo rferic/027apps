@@ -31,6 +31,15 @@ export interface MemberView {
   joinedAt: string;
 }
 
+/** What the picker needs and nothing else: no email, no role, no status. */
+export interface MemberCandidate {
+  id: string;
+  displayName: string;
+}
+
+/** The picker is a short list, not an export of the instance's people. */
+const CANDIDATE_LIMIT = 20;
+
 const GROUP_COLUMNS = `g.id, g.name, g.kind, g.owner_id, g.timezone, g.power_enabled,
   g.power_period, g.season_number,
   to_char(g.season_started_on, 'YYYY-MM-DD') as season_started_on`;
@@ -278,6 +287,47 @@ export async function addMember(
     [groupId, userId],
   );
   return listMembers(deps, caller, groupId);
+}
+
+/**
+ * The people the owner can still add, found by the name the group shows
+ * (sprint 19). It sits behind the same gate as adding, so a member is refused
+ * exactly where `addMember` would be and the search never becomes a way to see
+ * the instance's users: only a name fragment, only the active ones, and never
+ * somebody already in the group.
+ */
+export async function memberCandidates(
+  deps: TodoDeps,
+  caller: Caller,
+  groupId: string,
+  query: string,
+): Promise<MemberCandidate[]> {
+  const group = await requireOwner(deps, caller.userId, groupId);
+  if (group.kind === "personal") {
+    throw new TodoDomainError("personal_group", "the personal group has no members");
+  }
+  const q = query.trim();
+  if (charLength(q) < 2) {
+    throw new TodoDomainError("validation_failed", "search at least two characters");
+  }
+  if (charLength(q) > 80) {
+    throw new TodoDomainError("validation_failed", "search is too long");
+  }
+  // `%` and `_` are wildcards to LIKE; a name is matched literally.
+  const pattern = `%${q.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+  const { rows } = await deps.db.query(
+    `select p.id, p.display_name
+       from public.profiles p
+      where p.deactivated_at is null
+        and p.display_name ilike $2
+        and not exists (
+          select 1 from module_todo.todo_group_members m
+           where m.group_id = $1 and m.user_id = p.id)
+      order by p.display_name, p.id
+      limit ${CANDIDATE_LIMIT}`,
+    [groupId, pattern],
+  );
+  return rows.map((row) => ({ id: String(row.id), displayName: String(row.display_name) }));
 }
 
 /**

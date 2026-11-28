@@ -15,6 +15,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import java.io.Closeable
@@ -148,12 +149,17 @@ class ApiClient(
         ).members
 
     /**
-     * The people on this instance, so the owner can add somebody to a group.
-     * The Core only answers this to an administrator; everybody else gets 403
-     * and the screen explains it.
+     * The people the owner can still add, by name (sprint 19). The module
+     * answers only to the group's owner: a plain member gets 403, the same as
+     * when adding.
      */
-    suspend fun todoCandidates(): List<TodoCandidateDto> =
-        read<TodoCandidatesResponse>(request(HttpMethod.Get, "/api/v1/users?limit=100&state=active")).users
+    suspend fun todoCandidates(groupId: String, query: String): List<TodoCandidateDto> =
+        read<TodoCandidatesResponse>(
+            request(
+                HttpMethod.Get,
+                "/api/v1/todo/groups/$groupId/member-candidates?q=${query.encodeURLParameter()}",
+            ),
+        ).candidates
 
     suspend fun todoTasks(
         groupId: String,

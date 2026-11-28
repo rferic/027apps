@@ -168,7 +168,7 @@ recordatorios repetidos o «posponer»; editar la fecha de una tarea ya vencida 
   (migraciones, eventos de periodo, contrato publicado)
 - **Mockup:** `docs/mockups/todo/index.html` — aceptado
 - **Plan:** `docs/superpowers/plans/2026-11-27-todo.md` — aprobado 2026-11-27
-- **Paquete:** `packages/todo/` — implementado en 1.4.0; API publicada en OpenAPI (26 operaciones)
+- **Paquete:** `packages/todo/` — implementado en 1.4.0; API publicada en OpenAPI (27 operaciones)
 
 ## 8. Puertas
 
@@ -332,3 +332,12 @@ Tres revisiones en paralelo, sobre el diff del sprint y con la spec delante.
   semánticos. Verificado en el emulador en claro y oscuro y en el panel con los
   dos temas; tests de la paleta en ambos lados (duplicados, máximo de ocho puntos
   de código y emoji por defecto).
+- `2026-11-28` — **añadir participantes sin ser administrador**: la app pedía `GET /api/v1/users`,
+  que el Core solo responde a un administrador, así que el dueño de un grupo veía el aviso de que
+  solo un administrador podía listar a la gente. Nueva ruta del módulo
+  `GET /api/v1/todo/groups/{id}/member-candidates?q=`: misma puerta que añadir (solo el dueño, sin
+  grupo personal), 2–80 caracteres, 20 resultados, solo id y nombre —nunca correo ni rol—, activos
+  y que no estén ya en el grupo. La app la usa desde un campo de búsqueda con 300 ms de retardo; el
+  aviso de administrador desaparece. Contrato en OpenAPI (27 operaciones del módulo, 151 en total),
+  tests de dominio (miembro excluido, baja excluida, miembro y extraño rechazados, longitud) y del
+  cliente Android.

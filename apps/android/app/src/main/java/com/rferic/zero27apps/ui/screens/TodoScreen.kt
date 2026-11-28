@@ -40,6 +40,8 @@ import com.rferic.zero27apps.data.TodoUpdateGroupBody
 import com.rferic.zero27apps.data.TodoUpdateTaskBody
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Which part of the module is on screen; back walks up this stack. */
@@ -60,7 +62,6 @@ data class TodoTaskFormTarget(val group: TodoGroupDto?)
 fun TodoScreen(
     api: ApiClient,
     userId: String?,
-    isAdmin: Boolean,
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -77,7 +78,10 @@ fun TodoScreen(
     var tasks by remember { mutableStateOf<List<TodoTaskDto>>(emptyList()) }
     var members by remember { mutableStateOf<List<TodoMemberDto>>(emptyList()) }
     var candidates by remember { mutableStateOf<List<TodoCandidateDto>>(emptyList()) }
+    var candidateQuery by remember { mutableStateOf("") }
+    var candidatesLoading by remember { mutableStateOf(false) }
     var candidatesDenied by remember { mutableStateOf(false) }
+    var candidatesError by remember { mutableStateOf(false) }
     var categories by remember { mutableStateOf<List<TodoCategoryDto>>(emptyList()) }
     var board by remember { mutableStateOf<TodoBoardDto?>(null) }
     var seasons by remember { mutableStateOf<List<TodoSeasonDto>>(emptyList()) }
@@ -180,14 +184,37 @@ fun TodoScreen(
         }
     }
 
-    fun loadCandidates() {
-        if (candidates.isNotEmpty() || candidatesDenied) return
-        scope.launch {
-            try {
-                candidates = api.todoCandidates()
-            } catch (cause: Throwable) {
-                if (cause is ApiException && cause.status == 403) candidatesDenied = true else fail(cause)
+    /**
+     * The owner's picker asks for a name fragment, never for the instance's
+     * people. Short fragments stay on the phone, and changing the query cancels
+     * the previous request so an older answer cannot replace a newer one.
+     */
+    LaunchedEffect(settingsOpen, open?.id, candidateQuery) {
+        if (!settingsOpen) return@LaunchedEffect
+        val group = open ?: return@LaunchedEffect
+        if (!shouldSearchCandidates(candidateQuery)) {
+            candidates = emptyList()
+            candidatesError = false
+            return@LaunchedEffect
+        }
+        // A short pause: the field is typed, not tapped, and one request per
+        // word beats one per keystroke.
+        delay(300)
+        candidatesLoading = true
+        try {
+            candidates = api.todoCandidates(group.id, candidateQuery.trim())
+            candidatesDenied = false
+            candidatesError = false
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (cause: Throwable) {
+            if (cause is ApiException && cause.status == 403) {
+                candidatesDenied = true
+            } else {
+                candidatesError = true
             }
+        } finally {
+            candidatesLoading = false
         }
     }
 
@@ -272,7 +299,12 @@ fun TodoScreen(
                 onSettings = if (pane == TodoPane.GROUP && open?.personal == false) {
                     {
                         settingsOpen = true
-                        loadCandidates()
+                        // A new dialog starts empty: neither yesterday's search
+                        // nor its answer belongs to this group.
+                        candidateQuery = ""
+                        candidates = emptyList()
+                        candidatesDenied = false
+                        candidatesError = false
                     }
                 } else null,
             )
@@ -454,11 +486,13 @@ fun TodoScreen(
                 group = open!!,
                 members = members,
                 candidates = candidates,
+                candidateQuery = candidateQuery,
+                candidatesLoading = candidatesLoading,
                 candidatesDenied = candidatesDenied,
-                canPick = isAdmin && !candidatesDenied,
+                candidatesError = candidatesError,
                 isOwner = open?.ownerId != null && open?.ownerId == userId,
                 onDismiss = { settingsOpen = false },
-                onLoadCandidates = ::loadCandidates,
+                onQueryChange = { candidateQuery = it },
                 onAddMember = { memberId ->
                     scope.launch {
                         try {
