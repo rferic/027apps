@@ -27,6 +27,7 @@ class Strings(private val values: Map<String, String>) {
     val todoGroupName: String get() = values.getValue("todoGroupName")
     val todoPending: String get() = values.getValue("todoPending")
     val todoDone: String get() = values.getValue("todoDone")
+    val todoAll: String get() = values.getValue("todoAll")
     val todoComplete: String get() = values.getValue("todoComplete")
     val todoFree: String get() = values.getValue("todoFree")
     val todoTake: String get() = values.getValue("todoTake")
@@ -860,6 +861,7 @@ object AppStrings {
         "todoGroupName" to "Group name",
         "todoPending" to "Pending",
         "todoDone" to "Done",
+        "todoAll" to "All",
         "todoComplete" to "Mark as done",
         "todoFree" to "Free",
         "todoTake" to "Take",
@@ -1313,6 +1315,7 @@ object AppStrings {
         "todoGroupName" to "Nombre del grupo",
         "todoPending" to "Pendientes",
         "todoDone" to "Hechas",
+        "todoAll" to "Todas",
         "todoComplete" to "Marcar hecha",
         "todoFree" to "Libre",
         "todoTake" to "Coger",
@@ -1766,6 +1769,7 @@ object AppStrings {
         "todoGroupName" to "Nom del grup",
         "todoPending" to "Pendents",
         "todoDone" to "Fetes",
+        "todoAll" to "Totes",
         "todoComplete" to "Marcar feta",
         "todoFree" to "Lliure",
         "todoTake" to "Agafar",
@@ -2219,6 +2223,7 @@ object AppStrings {
         "todoGroupName" to "Nome del gruppo",
         "todoPending" to "Pendenti",
         "todoDone" to "Fatte",
+        "todoAll" to "Tutte",
         "todoComplete" to "Segna fatta",
         "todoFree" to "Libera",
         "todoTake" to "Prendi",
@@ -2672,6 +2677,7 @@ object AppStrings {
         "todoGroupName" to "Nom du groupe",
         "todoPending" to "En attente",
         "todoDone" to "Faites",
+        "todoAll" to "Toutes",
         "todoComplete" to "Marquer faite",
         "todoFree" to "Libre",
         "todoTake" to "Prendre",
@@ -3125,6 +3131,7 @@ object AppStrings {
         "todoGroupName" to "Gruppenname",
         "todoPending" to "Offen",
         "todoDone" to "Erledigt",
+        "todoAll" to "Alle",
         "todoComplete" to "Als erledigt",
         "todoFree" to "Frei",
         "todoTake" to "Nehmen",
@@ -3578,6 +3585,7 @@ object AppStrings {
         "todoGroupName" to "Nome do grupo",
         "todoPending" to "Pendentes",
         "todoDone" to "Feitas",
+        "todoAll" to "Todas",
         "todoComplete" to "Marcar feita",
         "todoFree" to "Livre",
         "todoTake" to "Pegar",
@@ -4031,6 +4039,7 @@ object AppStrings {
         "todoGroupName" to "Nome do grupo",
         "todoPending" to "Pendentes",
         "todoDone" to "Feitas",
+        "todoAll" to "Todas",
         "todoComplete" to "Marcar feita",
         "todoFree" to "Libre",
         "todoTake" to "Coller",
@@ -4484,6 +4493,7 @@ object AppStrings {
         "todoGroupName" to "Taldearen izena",
         "todoPending" to "Zain",
         "todoDone" to "Eginda",
+        "todoAll" to "Guztiak",
         "todoComplete" to "Markatu eginda",
         "todoFree" to "Libre",
         "todoTake" to "Hartu",

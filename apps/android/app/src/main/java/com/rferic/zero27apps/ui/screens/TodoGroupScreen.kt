@@ -3,6 +3,7 @@ package com.rferic.zero27apps.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoCandidateDto
+import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
@@ -38,14 +40,19 @@ import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalDate
 
-/** One group: pending and done, the post-its and the power entrance. */
+/** One group: pending and done, the category and "mine" filters, the post-its and the power entrance. */
 @Composable
 fun TodoGroupPane(
     group: TodoGroupDto?,
     tasks: List<TodoTaskDto>,
+    categories: List<TodoCategoryDto>,
     onlyDone: Boolean,
+    categoryId: String?,
+    onlyMine: Boolean,
     userId: String?,
     onToggleDone: () -> Unit,
+    onCategory: (String?) -> Unit,
+    onToggleMine: () -> Unit,
     onNewTask: () -> Unit,
     onPower: () -> Unit,
     onOpenTask: (String) -> Unit,
@@ -56,7 +63,7 @@ fun TodoGroupPane(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    val visible = tasks.filter { if (onlyDone) it.done else !it.done }
+    val visible = visibleTasks(tasks, onlyDone)
     val today = LocalDate.now().toString()
 
     Column(Modifier.fillMaxSize()) {
@@ -76,6 +83,35 @@ fun TodoGroupPane(
             )
             if (group?.powerEnabled == true) {
                 TodoPill(label = "⚡ ${strings.todoSeason}", selected = false, onClick = onPower)
+            }
+        }
+        // Spec §10: a category filter and "mine" next to the tabs. They go to the
+        // API, so the counts below are the ones the table returned for the filter.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            TodoPill(
+                label = strings.todoMine,
+                selected = onlyMine,
+                onClick = onToggleMine,
+            )
+            if (categories.isNotEmpty()) {
+                TodoPill(
+                    label = strings.todoAll,
+                    selected = categoryId == null,
+                    onClick = { onCategory(null) },
+                )
+                categories.forEach { category ->
+                    TodoPill(
+                        label = categoryLabel(category),
+                        selected = category.id == categoryId,
+                        onClick = { onCategory(nextCategory(categoryId, category.id)) },
+                    )
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

@@ -18,7 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.TodoCategoryDto
+import com.rferic.zero27apps.data.TodoGroupDto
+import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import kotlinx.coroutines.CancellationException
 
 /**
  * The small pieces NotNow repeats on every screen: a selectable pill, a quiet
@@ -90,3 +94,39 @@ fun insertAtSelection(current: TextFieldValue, emoji: String): TextFieldValue {
     val next = text.replaceRange(start, end, emoji)
     return TextFieldValue(next, TextRange(start + emoji.length))
 }
+
+/**
+ * The group a launch (a push tap, a widget shortcut, a start action) names.
+ *
+ * `loadGroups()` is async, so on a cold start the launch effect runs while
+ * `groups` is still empty: looking the id up only in that list found nothing
+ * and the id was consumed, which is why the deep link never opened a group.
+ * The list is a cache; the API answers for an id it does not hold yet.
+ */
+internal suspend fun resolveLaunchGroup(
+    id: String,
+    known: () -> TodoGroupDto?,
+    fetch: suspend (String) -> TodoGroupDto?,
+): TodoGroupDto? {
+    known()?.let { return it }
+    return try {
+        fetch(id)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Throwable) {
+        // A deleted group or a lost network: the screen opens its list instead.
+        null
+    }
+}
+
+/** The tasks one tab shows: onlyDone splits the loaded list, the filters are the API's. */
+internal fun visibleTasks(tasks: List<TodoTaskDto>, onlyDone: Boolean): List<TodoTaskDto> =
+    tasks.filter { if (onlyDone) it.done else !it.done }
+
+/** A category chip: emoji and name, as the mockup draws it. */
+internal fun categoryLabel(category: TodoCategoryDto): String = "${category.emoji} ${category.name}"
+
+/** Tapping the category already selected clears the filter; any other chip selects its own. */
+internal fun nextCategory(current: String?, tapped: String?): String? =
+    if (current != null && current == tapped) null else tapped
+
