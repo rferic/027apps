@@ -388,6 +388,14 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     auth: "session",
   },
   {
+    method: "post",
+    path: "/todo/groups/{id}/leave",
+    summary: "Leave a group; their tasks become free and their requests expire (never the owner).",
+    scopes: ["groups:write"],
+    auth: "session",
+    status: 204,
+  },
+  {
     method: "get",
     path: "/todo/groups/{id}/member-candidates",
     summary: "Registered people the owner can still add, found by name (owner).",

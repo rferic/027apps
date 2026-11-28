@@ -513,6 +513,27 @@ fun TodoScreen(
                     }
                 },
                 onEdit = { editingGroup = open },
+                onLeave = {
+                    val groupId = open!!.id
+                    scope.launch {
+                        try {
+                            api.todoLeaveGroup(groupId)
+                            // Out of the group: nothing in it is ours to show, so
+                            // the whole stack closes onto the groups pane. The list
+                            // drops it even when the refresh itself fails.
+                            settingsOpen = false
+                            open = null
+                            tasks = emptyList()
+                            members = emptyList()
+                            detail = null
+                            pane = TodoPane.GROUPS
+                            groups = runCatching { api.todoGroups() }
+                                .getOrDefault(groups.filterNot { it.id == groupId })
+                        } catch (cause: Throwable) {
+                            fail(cause)
+                        }
+                    }
+                },
                 onDelete = {
                     scope.launch {
                         try {

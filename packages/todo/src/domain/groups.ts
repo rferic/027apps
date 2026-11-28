@@ -331,22 +331,17 @@ export async function memberCandidates(
 }
 
 /**
- * Removing somebody frees their tasks back to the group and expires the requests
- * they had open (spec §5.1, D17).
+ * The state changes of somebody leaving a group, shared by the owner removing
+ * them and their own departure: their pending tasks go back to the group, their
+ * open requests die, and the membership row disappears. The group hears that
+ * the tasks are free again (spec §5.1, D17).
  */
-export async function removeMember(
+async function detachMember(
   deps: TodoDeps,
   caller: Caller,
   groupId: string,
   userId: string,
-): Promise<MemberView[]> {
-  const group = await requireOwner(deps, caller.userId, groupId);
-  if (group.kind === "personal") {
-    throw new TodoDomainError("personal_group", "the personal group has no members");
-  }
-  if (group.ownerId === userId) {
-    throw new TodoDomainError("last_owner", "the owner cannot leave the group");
-  }
+): Promise<void> {
   let freed: Array<{ id: string; title: string }> = [];
   await run(deps, async (db) => {
     const { rows } = await db.query(
@@ -370,7 +365,6 @@ export async function removeMember(
       userId,
     ]);
   });
-  // The group hears that those tasks are free again (spec §5.1).
   for (const task of freed) {
     await emitTaskReleased(deps, {
       groupId,
@@ -379,5 +373,44 @@ export async function removeMember(
       title: task.title,
     });
   }
+}
+
+/**
+ * Removing somebody frees their tasks back to the group and expires the requests
+ * they had open (spec §5.1, D17).
+ */
+export async function removeMember(
+  deps: TodoDeps,
+  caller: Caller,
+  groupId: string,
+  userId: string,
+): Promise<MemberView[]> {
+  const group = await requireOwner(deps, caller.userId, groupId);
+  if (group.kind === "personal") {
+    throw new TodoDomainError("personal_group", "the personal group has no members");
+  }
+  if (group.ownerId === userId) {
+    throw new TodoDomainError("last_owner", "the owner cannot leave the group");
+  }
+  await detachMember(deps, caller, groupId, userId);
   return listMembers(deps, caller, groupId);
+}
+
+/**
+ * A member walks out on their own. The owner cannot: a group without an owner
+ * cannot be managed, so it is handed over first (spec §5.1).
+ */
+export async function leaveGroup(
+  deps: TodoDeps,
+  caller: Caller,
+  groupId: string,
+): Promise<void> {
+  const group = await requireMember(deps, caller.userId, groupId);
+  if (group.kind === "personal") {
+    throw new TodoDomainError("personal_group", "the personal group cannot be left");
+  }
+  if (group.ownerId === caller.userId) {
+    throw new TodoDomainError("last_owner", "the owner cannot leave the group");
+  }
+  await detachMember(deps, caller, groupId, caller.userId);
 }

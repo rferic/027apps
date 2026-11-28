@@ -4,6 +4,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
@@ -78,6 +79,25 @@ class ApiClientTest {
         assertEquals("Your notes", widget.title)
         assertEquals("fixture", widget.moduleKey)
         assertEquals("3", widget.data?.let { (it as kotlinx.serialization.json.JsonObject)["value"]?.jsonPrimitive?.content })
+    }
+
+    @Test
+    fun `leaves a todo group with a POST to its leave endpoint`() = runTest {
+        var seenMethod: HttpMethod? = null
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenMethod = request.method
+            seenPath = request.url.encodedPath
+            respond(content = "", status = HttpStatusCode.NoContent)
+        }
+
+        client(engine).todoLeaveGroup("11111111-1111-4111-8111-111111111111")
+
+        assertEquals(HttpMethod.Post, seenMethod)
+        assertEquals(
+            "/api/v1/todo/groups/11111111-1111-4111-8111-111111111111/leave",
+            seenPath,
+        )
     }
 
     @Test

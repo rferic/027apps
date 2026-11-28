@@ -18815,6 +18815,47 @@
         ]
       }
     },
+    "/todo/groups/{id}/leave": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Leave a group; their tasks become free and their requests expire (never the owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
     "/todo/groups/{id}/member-candidates": {
       "get": {
         "parameters": [

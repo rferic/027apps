@@ -9,6 +9,7 @@ import {
   deleteGroup,
   ensurePersonalGroup,
   getGroup,
+  leaveGroup,
   listGroups,
   listMembers,
   memberCandidates,
@@ -267,6 +268,88 @@ describe("todo removing a member", () => {
       );
       expect(events).toHaveLength(1);
       expect((events[0]!.resource as { description?: string }).description).toBe("Sacar la basura");
+    });
+  });
+});
+
+describe("todo leaving a group", () => {
+  it("frees their tasks, expires their requests and takes them out", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c);
+      const ana = await session(c, "user");
+      const luis = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const asLuis = { userId: luis.userId!, role: luis.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      await addMember(deps, me, group.id, luis.userId!);
+      const his = await createTask(deps, me, group.id, {
+        title: "Sacar la basura",
+        assigneeId: luis.userId,
+      });
+      // He also asked Ana for one of hers: a request from the person leaving
+      // cannot outlive him.
+      const hers = await createTask(deps, me, group.id, {
+        title: "Comprar pan",
+        assigneeId: ana.userId,
+      });
+      await requestTask(deps, asLuis, hers.id);
+
+      await leaveGroup(deps, asLuis, group.id);
+
+      const { rows: freed } = await query(
+        c,
+        "select assignee_id from module_todo.todo_tasks where id = $1",
+        [his.id],
+      );
+      expect(freed[0]!.assignee_id).toBeNull();
+      const { rows: requests } = await query(
+        c,
+        "select state from module_todo.todo_requests where group_id = $1",
+        [group.id],
+      );
+      expect(requests.map((row) => row.state)).toEqual(["expired"]);
+
+      // He is out: the group no longer lists him nor answers him.
+      expect((await listMembers(deps, me, group.id)).map((member) => member.userId)).toEqual([
+        ana.userId!,
+      ]);
+      expect(await codeOf(() => getGroup(deps, asLuis, group.id))).toBe("not_found");
+      // Leaving twice reads as an unknown group, not as a second success.
+      expect(await codeOf(() => leaveGroup(deps, asLuis, group.id))).toBe("not_found");
+
+      const { rows: events } = await query(
+        c,
+        "select type from public.event_outbox where type = 'todo.task_released'",
+      );
+      expect(events).toHaveLength(1);
+    });
+  });
+
+  it("refuses the owner, the personal group and anyone outside", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c);
+      const ana = await session(c, "user");
+      const luis = await session(c, "user");
+      const marta = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const stranger = { userId: marta.userId!, role: marta.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      await addMember(deps, me, group.id, luis.userId!);
+
+      // A group needs an owner: the owner hands it over first (not implemented).
+      expect(await codeOf(() => leaveGroup(deps, me, group.id))).toBe("last_owner");
+      // The personal folder is not a group anybody can walk out of.
+      const personal = await ensurePersonalGroup(deps, me, { name: "Mía", timezone: TZ });
+      expect(await codeOf(() => leaveGroup(deps, me, personal.id))).toBe("personal_group");
+      // A non-member learns nothing about the group.
+      expect(await codeOf(() => leaveGroup(deps, stranger, group.id))).toBe("not_found");
+
+      // Nothing above changed the membership.
+      expect((await listMembers(deps, me, group.id)).map((member) => member.userId).sort()).toEqual(
+        [ana.userId!, luis.userId!].sort(),
+      );
     });
   });
 });

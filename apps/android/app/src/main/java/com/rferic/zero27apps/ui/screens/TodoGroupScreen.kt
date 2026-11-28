@@ -222,12 +222,14 @@ fun TodoGroupSettingsDialog(
     onQueryChange: (String) -> Unit,
     onAddMember: (String) -> Unit,
     onRemoveMember: (String) -> Unit,
+    onLeave: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     var confirmingDelete by remember { mutableStateOf(false) }
+    var confirmingLeave by remember { mutableStateOf(false) }
     val memberIds = members.map { it.userId }.toSet()
     val available = candidates.filter { it.id !in memberIds }
 
@@ -337,6 +339,20 @@ fun TodoGroupSettingsDialog(
                     } else {
                         TextButton(onClick = { confirmingDelete = true }) {
                             Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
+                        }
+                    }
+                } else {
+                    // A member's way out without waiting for the owner. The owner
+                    // has no such action: a group without one cannot be managed.
+                    if (confirmingLeave) {
+                        Text(strings.todoLeaveGroupConfirm, color = palette.destructive, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TodoAction(strings.leaveGroup) { onLeave() }
+                            TodoAction(strings.cancel) { confirmingLeave = false }
+                        }
+                    } else {
+                        TextButton(onClick = { confirmingLeave = true }) {
+                            Text(strings.leaveGroup, color = palette.destructive, fontSize = 12.sp)
                         }
                     }
                 }

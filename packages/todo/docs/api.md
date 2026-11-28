@@ -14,6 +14,7 @@ route is also published in the instance's OpenAPI document
 | `GET` | `/groups/{id}/members` | `groups:read` |
 | `POST` | `/groups/{id}/members` | `groups:write` |
 | `DELETE` | `/groups/{id}/members/{userId}` | `groups:write` |
+| `POST` | `/groups/{id}/leave` | `groups:write` |
 | `GET` | `/groups/{id}/tasks` | `tasks:read` |
 | `POST` | `/groups/{id}/tasks` | `tasks:write` |
 | `GET` | `/tasks/{id}` | `tasks:read` |
@@ -46,6 +47,10 @@ one who edits and completes it. Requests expire after 24 hours.
   caller made themselves.
 - `GET / (group list)` includes `memberCount` and `pendingCount`.
 - `GET /groups/{id}` answers `{ group, members }`.
+- `POST /groups/{id}/leave` is a member's own way out: their pending tasks go
+  free and their open requests expire, exactly as when the owner removes them.
+  The owner cannot leave (`last_owner`, a group needs one) and the personal
+  folder is never left (`personal_group`). It answers `204`.
 
 ## Idempotency
 
