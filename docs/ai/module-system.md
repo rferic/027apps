@@ -135,6 +135,9 @@ Ejemplo completo:
   entre los declarados. Sin acceso, un módulo desconocido y un módulo desactivado responden el
   mismo `403 insufficient_scope`; `anon` recibe `401`. Un scope de Core nunca satisface una ruta
   de módulo.
+- **Una clave delegada solo alcanza lo que sus propios scopes permiten**: además de lo anterior,
+  una ruta `:read` exige `<key>:read` o `<key>:read_write` en la clave, y una de escritura exige
+  `<key>:read_write`. El manifest dice qué ofrece el módulo; no dice qué puede hacer la clave.
 - Las tools MCP referencian un scope declarado.
 - Cada evento declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y
   opcionalmente `notify`; un target de canal exige un `channels[].pattern`.
