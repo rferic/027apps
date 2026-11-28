@@ -5,7 +5,7 @@ import { handle, json } from "@/lib/todo";
 /** GET /api/v1/todo/groups/{id} — the group and its members. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return handle(req, { scopes: ["groups:read"], rateLimit: { identity: "user", limit: 120 } }, async ({ todo, caller }) =>
+  return handle(req, { ids: { id }, scopes: ["groups:read"], rateLimit: { identity: "user", limit: 120 } }, async ({ todo, caller }) =>
     json({ group: await getGroup(todo, caller, id), members: await listMembers(todo, caller, id) }),
   );
 }
@@ -15,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   return handle(
     req,
-    { scopes: ["groups:write"], rateLimit: { identity: "user", limit: 30 }, schema: updateGroupSchema },
+    { ids: { id }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 30 }, schema: updateGroupSchema },
     async ({ todo, caller, ctx }) => {
       const body = ctx.body as {
         name?: string;
@@ -38,7 +38,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 /** DELETE /api/v1/todo/groups/{id} — the owner drops a shared group. */
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return handle(req, { scopes: ["groups:write"], rateLimit: { identity: "user", limit: 10 } }, async ({ todo, caller }) => {
+  return handle(req, { ids: { id }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 10 } }, async ({ todo, caller }) => {
     await deleteGroup(todo, caller, id);
     return json({ deleted: true });
   });

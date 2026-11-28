@@ -49,6 +49,7 @@ describe("todo groups", () => {
       const luis = await session(c, "user");
       const other = { userId: luis.userId!, role: luis.role };
       expect(await codeOf(() => addMember(deps, me, first.id, luis.userId!))).toBe("personal_group");
+      expect(await codeOf(() => removeMember(deps, me, first.id, luis.userId!))).toBe("personal_group");
       expect(await codeOf(() => deleteGroup(deps, me, first.id))).toBe("personal_group");
       expect(await codeOf(() => updateGroup(deps, me, first.id, { powerEnabled: true }))).toBe(
         "personal_group",

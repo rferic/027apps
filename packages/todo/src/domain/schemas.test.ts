@@ -20,6 +20,13 @@ describe("todo schemas", () => {
     expect(() => createTaskSchema.parse({ title: "x", group_id: "otro" })).toThrow();
   });
 
+  it("refuses a due date that is not in the calendar", () => {
+    // The regex accepted it and PostgreSQL answered `22008`, a 500 at the door.
+    expect(() => createTaskSchema.parse({ title: "x", due_on: "2026-02-31" })).toThrow();
+    expect(() => updateTaskSchema.parse({ due_on: "2026-11-31" })).toThrow();
+    expect(createTaskSchema.parse({ title: "x", due_on: "2026-02-28" }).due_on).toBe("2026-02-28");
+  });
+
   it("keeps a periodic task without a due date in the caller's hands", () => {
     // The edge does not forbid it: the domain answers with a clear code.
     const parsed = createTaskSchema.parse({ title: "Regar", recurrence: "weekly" });

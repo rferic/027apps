@@ -14,6 +14,8 @@ import {
   releaseTask,
   updateTask,
 } from "@027apps/todo/domain/tasks.js";
+import { reopenTask } from "@027apps/todo/domain/requests.js";
+import { closeSeason, getSeason, powerBoard } from "@027apps/todo/domain/power.js";
 
 const TZ = "Europe/Madrid";
 const clock = () => new Date("2026-11-27T10:00:00Z");
@@ -207,6 +209,125 @@ describe("todo task detail", () => {
         periodStart: task.periodStart,
         periodEnd: task.periodEnd,
       });
+    });
+  });
+});
+
+/**
+ * The rules the plan named and only the routes exercised: who may claim,
+ * complete and undo, and which season a completion is credited to.
+ */
+describe("todo task claim, complete and undo", () => {
+  it("never lets a non-holder claim a held task, complete it or undo it", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const luis = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const asLuis = { userId: luis.userId!, role: luis.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      await addMember(deps, me, group.id, luis.userId!);
+
+      const held = await createTask(deps, me, group.id, {
+        title: "Pintar la valla",
+        assigneeId: ana.userId,
+      });
+      expect(await codeOf(() => claimTask(deps, asLuis, held.id))).toBe("already_assigned");
+      expect(await codeOf(() => completeTask(deps, asLuis, held.id))).toBe("forbidden");
+
+      const done = await completeTask(deps, me, held.id);
+      expect(done.state).toBe("done");
+      expect(await codeOf(() => reopenTask(deps, asLuis, held.id))).toBe("forbidden");
+
+      // An open task has nothing to undo, not even for its holder.
+      const free = await createTask(deps, me, group.id, { title: "Sacar la basura" });
+      await claimTask(deps, asLuis, free.id);
+      expect(await codeOf(() => reopenTask(deps, asLuis, free.id))).toBe("forbidden");
+      expect((await getTask(deps, asLuis, free.id)).state).toBe("pending");
+    });
+  });
+
+  it("credits the completion to the open season and never rewrites a closed one", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, {
+        name: "Casa",
+        timezone: TZ,
+        powerEnabled: true,
+        powerPeriod: "monthly",
+      });
+
+      const first = await createTask(deps, me, group.id, {
+        title: "Pintar la valla",
+        power: 3,
+        assigneeId: ana.userId,
+      });
+      await completeTask(deps, me, first.id);
+      await closeSeason(deps, me, group.id);
+
+      // The closed season ended on the 30th; December opens the next one.
+      const later = todoDeps(c, () => new Date("2026-12-03T10:00:00Z"));
+      const second = await createTask(later, me, group.id, {
+        title: "Regar el huerto",
+        power: 2,
+        assigneeId: ana.userId,
+      });
+      await completeTask(later, me, second.id);
+
+      const { rows: awarded } = await query(
+        c,
+        "select id, awarded_season from module_todo.todo_tasks where id = any($1::uuid[])",
+        [[first.id, second.id]],
+      );
+      const seasonOf = new Map(awarded.map((row) => [String(row.id), row.awarded_season]));
+      expect(seasonOf.get(first.id)).toBe(1);
+      expect(seasonOf.get(second.id)).toBe(2);
+
+      // Undoing the fresh one refunds season 2 and leaves the archive alone.
+      await reopenTask(later, me, second.id);
+      expect((await powerBoard(later, me, group.id)).rows[0]).toMatchObject({
+        points: 0,
+        tasksDone: 0,
+      });
+      expect((await getSeason(later, me, group.id, 1)).rows[0]?.points).toBe(3);
+
+      // The one from season 1 is history: it stays done and no points move.
+      expect(await codeOf(() => reopenTask(later, me, first.id))).toBe("season_closed");
+      expect((await getTask(later, me, first.id)).state).toBe("done");
+      expect((await getSeason(later, me, group.id, 1)).rows[0]?.points).toBe(3);
+    });
+  });
+});
+
+describe("todo task cursor", () => {
+  it("refuses a cursor that is not a timestamp and a uuid before querying", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      await createTask(deps, me, group.id, { title: "Sacar la basura" });
+
+      const cursor = (text: string) => Buffer.from(text).toString("base64url");
+      // PostgreSQL used to answer `22007`/`22P02`, which the door turned into a 500.
+      expect(await codeOf(() => listTasks(deps, me, group.id, { cursor: cursor("nope|nope") }))).toBe(
+        "validation_failed",
+      );
+      expect(
+        await codeOf(() =>
+          listTasks(deps, me, group.id, { cursor: cursor("2026-11-27T10:00:00.000000Z|nope") }),
+        ),
+      ).toBe("validation_failed");
+      expect(
+        await codeOf(() =>
+          listTasks(deps, me, group.id, { cursor: cursor("2026-02-31T10:00:00.000000Z|not-a-uuid") }),
+        ),
+      ).toBe("validation_failed");
     });
   });
 });

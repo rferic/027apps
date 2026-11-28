@@ -63,3 +63,7 @@ Domain codes: `not_found`, `forbidden`, `already_assigned`, `task_done`, `task_p
 `personal_group`, `last_owner`. Reads allow 120 requests a minute per user, writes 30; creating a
 group allows 10 an hour, asking for a task 20, and closing a season 5. `reopen` and
 deleting a group are capped at 10/min.
+
+Path ids are uuids: anything else answers `not_found`. A `due_on` outside the
+calendar and a `cursor` that is not a timestamp plus a uuid answer
+`validation_failed`; a malformed request is never a 500.
