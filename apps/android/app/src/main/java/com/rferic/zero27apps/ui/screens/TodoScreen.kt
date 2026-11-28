@@ -90,6 +90,9 @@ fun TodoScreen(
     var editingGroup by remember { mutableStateOf<TodoGroupDto?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var onlyDone by remember { mutableStateOf(false) }
+    // Spec §10 filters of the group screen: both travel to the API as query params.
+    var categoryFilter by remember { mutableStateOf<String?>(null) }
+    var onlyMine by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -118,7 +121,7 @@ fun TodoScreen(
         val current = group ?: return
         scope.launch {
             try {
-                tasks = api.todoTasks(current.id)
+                tasks = api.todoTasks(current.id, categoryId = categoryFilter, mine = onlyMine)
                 members = runCatching { api.todoMembers(current.id) }.getOrDefault(members)
                 board = if (current.powerEnabled) runCatching { api.todoBoard(current.id) }.getOrNull() else null
                 val refreshed = runCatching { api.todoGroups() }.getOrNull()
@@ -132,22 +135,14 @@ fun TodoScreen(
         }
     }
 
+    /** Opens a group; the list itself is read by the effect below, filters included. */
     fun openGroup(group: TodoGroupDto) {
         open = group
         pane = TodoPane.GROUP
         onlyDone = false
-        scope.launch {
-            busy = true
-            try {
-                tasks = api.todoTasks(group.id)
-                members = runCatching { api.todoMembers(group.id) }.getOrDefault(emptyList())
-                board = if (group.powerEnabled) runCatching { api.todoBoard(group.id) }.getOrNull() else null
-            } catch (cause: Throwable) {
-                fail(cause)
-            } finally {
-                busy = false
-            }
-        }
+        // Filters belong to the group just left, not to the one opening.
+        categoryFilter = null
+        onlyMine = false
     }
 
     fun openTask(id: String) {
@@ -199,9 +194,37 @@ fun TodoScreen(
     LaunchedEffect(api) { loadGroups() }
     LaunchedEffect(initialGroupId) {
         val id = initialGroupId ?: return@LaunchedEffect
-        val group = groups.firstOrNull { it.id == id }
-        if (group != null) openGroup(group)
-        onInitialGroupConsumed()
+        // The first frame has no groups yet: resolve the id through the API
+        // instead of dropping it on an empty list (OweNoScreen does the same).
+        busy = true
+        try {
+            resolveLaunchGroup(
+                id = id,
+                known = { groups.firstOrNull { it.id == id } },
+                fetch = { api.todoGroup(it) },
+            )?.let(::openGroup)
+        } finally {
+            busy = false
+            // Consumed once the id has been asked for, never before.
+            onInitialGroupConsumed()
+        }
+    }
+    // One query for the open group: a new group or a new filter replaces the
+    // list instead of merging into the previous one, which is what a stale
+    // category or "mine" toggle would otherwise leave on screen.
+    LaunchedEffect(pane, open?.id, categoryFilter, onlyMine) {
+        if (pane != TodoPane.GROUP) return@LaunchedEffect
+        val group = open ?: return@LaunchedEffect
+        busy = true
+        try {
+            tasks = api.todoTasks(group.id, categoryId = categoryFilter, mine = onlyMine)
+            members = runCatching { api.todoMembers(group.id) }.getOrDefault(emptyList())
+            board = if (group.powerEnabled) runCatching { api.todoBoard(group.id) }.getOrNull() else null
+        } catch (cause: Throwable) {
+            fail(cause)
+        } finally {
+            busy = false
+        }
     }
     LaunchedEffect(startAction) {
         if (startAction == "new_task") {
@@ -266,9 +289,14 @@ fun TodoScreen(
                 TodoPane.GROUP -> TodoGroupPane(
                     group = open,
                     tasks = tasks,
+                    categories = categories,
                     onlyDone = onlyDone,
+                    categoryId = categoryFilter,
+                    onlyMine = onlyMine,
                     userId = userId,
                     onToggleDone = { onlyDone = !onlyDone },
+                    onCategory = { categoryFilter = it },
+                    onToggleMine = { onlyMine = !onlyMine },
                     onNewTask = { taskForm = TodoTaskFormTarget(open) },
                     onPower = ::openPower,
                     onOpenTask = ::openTask,

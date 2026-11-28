@@ -117,6 +117,14 @@ class ApiClient(
             ),
         ).group ?: throw ApiException("internal", 0, "missing group", null)
 
+    /**
+     * One group by id. The list arrives asynchronously, so a push tap or a
+     * widget shortcut on a cold start asks here instead of waiting for it.
+     */
+    suspend fun todoGroup(groupId: String): TodoGroupDto =
+        read<TodoGroupResponse>(request(HttpMethod.Get, "/api/v1/todo/groups/$groupId")).group
+            ?: throw ApiException("not_found", 404, "missing group", null)
+
     suspend fun todoUpdateGroup(groupId: String, body: TodoUpdateGroupBody): TodoGroupDto =
         read<TodoGroupResponse>(request(HttpMethod.Patch, "/api/v1/todo/groups/$groupId", body)).group
             ?: throw ApiException("internal", 0, "missing group", null)
@@ -147,9 +155,15 @@ class ApiClient(
     suspend fun todoCandidates(): List<TodoCandidateDto> =
         read<TodoCandidatesResponse>(request(HttpMethod.Get, "/api/v1/users?limit=100&state=active")).users
 
-    suspend fun todoTasks(groupId: String, state: String? = null, mine: Boolean = false): List<TodoTaskDto> {
+    suspend fun todoTasks(
+        groupId: String,
+        state: String? = null,
+        mine: Boolean = false,
+        categoryId: String? = null,
+    ): List<TodoTaskDto> {
         val query = buildList {
             if (state != null) add("state=$state")
+            if (categoryId != null) add("category=$categoryId")
             if (mine) add("assignee=me")
             add("limit=100")
         }.joinToString("&")

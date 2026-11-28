@@ -438,6 +438,65 @@ class ApiClientTest {
         assertEquals("Casa", request.groupName)
         assertEquals("Luis", request.requesterName)
     }
+
+    // A push tap or a widget shortcut names a group before the list has loaded.
+    @Test
+    fun `a group is read by id, not only from the list`() = runTest {
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenPath = request.url.encodedPath
+            respond(
+                content = """{"group":{"id":"g7","name":"Casa","kind":"group"},
+                              "members":[{"userId":"u1","displayName":"Ana","role":"owner"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val group = client(engine).todoGroup("g7")
+
+        assertEquals("/api/v1/todo/groups/g7", seenPath)
+        assertEquals("Casa", group.name)
+    }
+
+    // Spec §10: the group's list is filtered by category and by "mine" on the server.
+    @Test
+    fun `the task list sends the category and mine filters`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"tasks":[{"id":"t1","groupId":"g1","title":"Sacar la basura"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val task = client(engine).todoTasks("g1", categoryId = "c1", mine = true).single()
+
+        assertEquals("Sacar la basura", task.title)
+        assertTrue(seenUrl.contains("category=c1"))
+        assertTrue(seenUrl.contains("assignee=me"))
+        assertTrue(seenUrl.contains("limit=100"))
+    }
+
+    @Test
+    fun `without filters the task list asks for the group only`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"tasks":[]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        client(engine).todoTasks("g1")
+
+        assertEquals(false, seenUrl.contains("category="))
+        assertEquals(false, seenUrl.contains("assignee="))
+    }
 }
 
 /** The debug log must never carry a credential: only ids and tokens are redacted. */
