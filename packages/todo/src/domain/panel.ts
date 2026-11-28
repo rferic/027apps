@@ -164,11 +164,17 @@ export async function panelDeleteTask(
 ): Promise<void> {
   const adminId = requireAdmin(caller);
   const { rows } = await deps.db.query(
-    `select id, group_id, title, state from module_todo.todo_tasks where id = $1`,
+    `select t.id, t.group_id, t.title, t.state, g.kind
+       from module_todo.todo_tasks t
+       join module_todo.todo_groups g on g.id = t.group_id
+      where t.id = $1`,
     [taskId],
   );
   const task = rows[0];
-  if (!task) throw new TodoDomainError("not_found", "task not found");
+  // The panel never shows a personal group's content, so deleting one of its
+  // tasks would break the promise, and an id that exists there answers the same
+  // `not_found` as an unknown one: the panel learns nothing about it either.
+  if (!task || task.kind === "personal") throw new TodoDomainError("not_found", "task not found");
   if (task.state === "done") {
     throw new TodoDomainError("task_done", "a completed task cannot be deleted");
   }

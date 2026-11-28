@@ -10,6 +10,7 @@ const TASK = {
   group_id: "11111111-1111-4111-8111-111111111111",
   title: "💡💡 Cambiar la bombilla",
   state: "pending",
+  kind: "group" as "group" | "personal",
 };
 
 function fakeDb(task: Record<string, unknown> | null, deleted = true) {
@@ -18,7 +19,7 @@ function fakeDb(task: Record<string, unknown> | null, deleted = true) {
     query: vi.fn(async (sql: string, params?: unknown[]) => {
       calls.push({ sql, params });
       if (/^delete from module_todo\.todo_tasks/.test(sql)) return { rows: deleted ? [{ id: TASK.id }] : [] };
-      if (/from module_todo\.todo_tasks where id/.test(sql)) return { rows: task ? [task] : [] };
+      if (/from module_todo\.todo_tasks\b/.test(sql)) return { rows: task ? [task] : [] };
       if (/from module_todo\.todo_groups g/.test(sql)) {
         return { rows: [{ group_name: "🏠 Casa", actor_name: "Admin" }] };
       }
@@ -62,6 +63,13 @@ describe("panelDeleteTask", () => {
     const { db } = fakeDb(null);
 
     await expect(panelDeleteTask({ db }, ADMIN, TASK.id)).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("answers not_found for a task in a personal group, and never deletes it", async () => {
+    const { calls, db } = fakeDb({ ...TASK, kind: "personal" });
+
+    await expect(panelDeleteTask({ db }, ADMIN, TASK.id)).rejects.toMatchObject({ code: "not_found" });
+    expect(calls.some((call) => /^delete from/.test(call.sql))).toBe(false);
   });
 
   it("deletes only while the task is still pending", async () => {

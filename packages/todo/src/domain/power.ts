@@ -162,6 +162,18 @@ export async function closeSeason(
       : await loadGroup(scoped, groupId);
     if (!target.powerEnabled) throw new TodoDomainError("power_disabled", "this group has no power");
 
+    // Serialise closes on the group row before archiving: two owners pressing
+    // "close" at once (or the hourly job plus an owner) must not archive the
+    // same season twice. The lock re-read is what tells this request that
+    // somebody else already advanced the season while it waited.
+    const { rows: locked } = await db.query(
+      `select season_number from module_todo.todo_groups where id = $1 for update`,
+      [groupId],
+    );
+    if (locked[0] && Number(locked[0].season_number) !== target.seasonNumber) {
+      throw new TodoDomainError("season_closed", "the season was already closed");
+    }
+
     const now = deps.now?.() ?? new Date();
     const today = localDate(now, target.timezone);
     const season = {
@@ -169,7 +181,17 @@ export async function closeSeason(
       period: target.powerPeriod,
       startedOn: target.seasonStartedOn,
     };
-    await archive(scoped, groupId, season, today, caller?.userId ?? null);
+    await archive(scoped, groupId, season, today, caller?.userId ?? null).catch(
+      (error: { code?: string }) => {
+        // A season row that is already stamped (the job crashed half way, or a
+        // close that predates the lock) would surface as a duplicate key. It is
+        // the same answer as the lock check: somebody closed this season first.
+        if (error.code === "23505") {
+          throw new TodoDomainError("season_closed", "the season was already closed");
+        }
+        throw error;
+      },
+    );
 
     const nextStart =
       target.powerPeriod === "infinite"

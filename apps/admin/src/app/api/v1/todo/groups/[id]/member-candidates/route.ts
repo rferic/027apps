@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   return handle(
     req,
-    { ids: { id }, scopes: ["groups:read"], rateLimit: { identity: "user", limit: 120 } },
+    { ids: { id }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 120 } },
     async ({ todo, caller, ctx }) =>
       json({ candidates: await memberCandidates(todo, caller, id, ctx.searchParams.get("q") ?? "") }),
   );

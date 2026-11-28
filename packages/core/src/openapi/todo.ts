@@ -399,7 +399,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/todo/groups/{id}/member-candidates",
     summary: "Registered people the owner can still add, found by name (owner).",
-    scopes: ["groups:read"],
+    scopes: ["groups:write"],
     query: memberCandidatesQuery,
     response: memberCandidatesResponse,
     auth: "session",

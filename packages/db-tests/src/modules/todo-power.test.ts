@@ -248,6 +248,65 @@ describe("todo power", () => {
     });
   });
 
+  it("locks the group and answers conflict when another close won the race (L5)", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, clock);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, {
+        name: "Casa",
+        timezone: TZ,
+        powerEnabled: true,
+        powerPeriod: "monthly",
+      });
+      const task = await createTask(deps, me, group.id, {
+        title: "Pintar la valla",
+        power: 4,
+        assigneeId: ana.userId,
+      });
+      await completeTask(deps, me, task.id);
+
+      const seen: string[] = [];
+      let raced = false;
+      const db = {
+        query: async (sql: string, params: unknown[] = []) => {
+          seen.push(sql);
+          if (/for update/i.test(sql) && !raced) {
+            raced = true;
+            // The other owner's close commits while this request waits for the
+            // lock: the season it read is no longer the open one.
+            await deps.db.query(
+              `update module_todo.todo_groups set season_number = season_number + 1 where id = $1`,
+              [group.id],
+            );
+          }
+          return deps.db.query(sql, params);
+        },
+      };
+      const racing: typeof deps = {
+        ...deps,
+        db,
+        withTransaction: async <T,>(fn: (tx: typeof db) => Promise<T>): Promise<T> => fn(db),
+      };
+
+      await expect(closeSeason(racing, me, group.id)).rejects.toMatchObject({
+        code: "season_closed",
+      });
+      expect(
+        seen.some((sql) => /from module_todo\.todo_groups[\s\S]*for update/i.test(sql)),
+      ).toBe(true);
+
+      // The loser archived nothing: the winner's season is the only one.
+      const { rows } = await query(
+        c,
+        "select count(*)::int as n from module_todo.todo_seasons where group_id = $1",
+        [group.id],
+      );
+      expect(rows[0]?.n).toBe(1);
+    });
+  });
+
   it("refuses the board when the group has no power", async () => {
     await inRollback(async (c) => {
       await installTodo(c);

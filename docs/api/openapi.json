@@ -18910,7 +18910,7 @@
         ],
         "summary": "Registered people the owner can still add, found by name (owner).",
         "x-027-scopes": [
-          "groups:read"
+          "groups:write"
         ]
       }
     },
