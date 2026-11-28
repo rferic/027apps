@@ -96,7 +96,7 @@ function toCaller(caller: RequestContext["caller"]): Caller {
 export function handle(
   req: Request,
   options: RouteOptions,
-  fn: (args: TodoHandlerArgs) => Promise<JsonValue>,
+  fn: (args: TodoHandlerArgs) => Promise<JsonValue | { status: number; body: JsonValue }>,
 ): Promise<Response> {
   return (async () => {
     const { deps, auth, settingsDeps } = await getInfra();

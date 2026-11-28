@@ -70,6 +70,7 @@ class Strings(private val values: Map<String, String>) {
     val todoDelete: String get() = values.getValue("todoDelete")
     val todoDeleteTaskConfirm: String get() = values.getValue("todoDeleteTaskConfirm")
     val todoDeleteGroupConfirm: String get() = values.getValue("todoDeleteGroupConfirm")
+    val todoLeaveGroupConfirm: String get() = values.getValue("todoLeaveGroupConfirm")
     val todoSettings: String get() = values.getValue("todoSettings")
     val todoPowerOn: String get() = values.getValue("todoPowerOn")
     val todoPeriod: String get() = values.getValue("todoPeriod")
@@ -905,6 +906,7 @@ object AppStrings {
         "todoDelete" to "Delete",
         "todoDeleteTaskConfirm" to "Delete this task?",
         "todoDeleteGroupConfirm" to "Delete this group and all its tasks?",
+        "todoLeaveGroupConfirm" to "Leave this group? Your tasks become free and your requests expire.",
         "todoSettings" to "Group settings",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Season",
@@ -1360,6 +1362,7 @@ object AppStrings {
         "todoDelete" to "Borrar",
         "todoDeleteTaskConfirm" to "¿Borrar esta tarea?",
         "todoDeleteGroupConfirm" to "¿Borrar este grupo y todas sus tareas?",
+        "todoLeaveGroupConfirm" to "¿Salir de este grupo? Tus tareas quedarán libres y tus solicitudes caducarán.",
         "todoSettings" to "Ajustes del grupo",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Temporada",
@@ -1815,6 +1818,7 @@ object AppStrings {
         "todoDelete" to "Esborra",
         "todoDeleteTaskConfirm" to "Vols esborrar aquesta tasca?",
         "todoDeleteGroupConfirm" to "Vols esborrar aquest grup i totes les seves tasques?",
+        "todoLeaveGroupConfirm" to "Vols sortir d'aquest grup? Les teves tasques quedaran lliures i les teves sol·licituds caducaran.",
         "todoSettings" to "Ajustos del grup",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Temporada",
@@ -2270,6 +2274,7 @@ object AppStrings {
         "todoDelete" to "Elimina",
         "todoDeleteTaskConfirm" to "Eliminare questa attività?",
         "todoDeleteGroupConfirm" to "Eliminare questo gruppo e tutte le sue attività?",
+        "todoLeaveGroupConfirm" to "Uscire da questo gruppo? Le tue attività diventeranno libere e le tue richieste scadranno.",
         "todoSettings" to "Impostazioni del gruppo",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Stagione",
@@ -2725,6 +2730,7 @@ object AppStrings {
         "todoDelete" to "Supprimer",
         "todoDeleteTaskConfirm" to "Supprimer cette tâche ?",
         "todoDeleteGroupConfirm" to "Supprimer ce groupe et toutes ses tâches ?",
+        "todoLeaveGroupConfirm" to "Quitter ce groupe ? Vos tâches seront libérées et vos demandes expireront.",
         "todoSettings" to "Réglages du groupe",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Saison",
@@ -3180,6 +3186,7 @@ object AppStrings {
         "todoDelete" to "Löschen",
         "todoDeleteTaskConfirm" to "Diese Aufgabe löschen?",
         "todoDeleteGroupConfirm" to "Diese Gruppe und alle ihre Aufgaben löschen?",
+        "todoLeaveGroupConfirm" to "Diese Gruppe verlassen? Deine Aufgaben werden frei und deine Anfragen verfallen.",
         "todoSettings" to "Gruppeneinstellungen",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Saison",
@@ -3635,6 +3642,7 @@ object AppStrings {
         "todoDelete" to "Apagar",
         "todoDeleteTaskConfirm" to "Apagar esta tarefa?",
         "todoDeleteGroupConfirm" to "Apagar este grupo e todas as suas tarefas?",
+        "todoLeaveGroupConfirm" to "Sair deste grupo? As tuas tarefas ficam livres e os teus pedidos expiram.",
         "todoSettings" to "Definições do grupo",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Temporada",
@@ -4090,6 +4098,7 @@ object AppStrings {
         "todoDelete" to "Borrar",
         "todoDeleteTaskConfirm" to "Borrar esta tarefa?",
         "todoDeleteGroupConfirm" to "Borrar este grupo e todas as súas tarefas?",
+        "todoLeaveGroupConfirm" to "Saír deste grupo? As túas tarefas quedarán libres e as túas solicitudes caducarán.",
         "todoSettings" to "Axustes do grupo",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Tempada",
@@ -4545,6 +4554,7 @@ object AppStrings {
         "todoDelete" to "Ezabatu",
         "todoDeleteTaskConfirm" to "Tarea hau ezabatu?",
         "todoDeleteGroupConfirm" to "Talde hau eta bere zeregin guztiak ezabatu?",
+        "todoLeaveGroupConfirm" to "Talde hau utzi? Zure zereginak libre geratuko dira eta zure eskaerak iraungiko dira.",
         "todoSettings" to "Taldearen ezarpenak",
         "todoPowerOn" to "Power",
         "todoPeriod" to "Denboraldia",

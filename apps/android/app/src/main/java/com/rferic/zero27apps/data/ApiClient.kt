@@ -149,6 +149,16 @@ class ApiClient(
         ).members
 
     /**
+     * Leaving a group on your own: a plain member's way out, without waiting for
+     * the owner. The owner cannot leave (a group needs one) and the personal
+     * folder is not left either; the module answers 403 for both.
+     */
+    suspend fun todoLeaveGroup(groupId: String) {
+        val response = request(HttpMethod.Post, "/api/v1/todo/groups/$groupId/leave")
+        if (!response.status.isSuccess()) throw errorOf(response)
+    }
+
+    /**
      * The people the owner can still add, by name (sprint 19). The module
      * answers only to the group's owner: a plain member gets 403, the same as
      * when adding.
