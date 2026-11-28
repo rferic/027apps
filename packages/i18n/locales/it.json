@@ -1152,5 +1152,18 @@
   "{remaining} remaining": "{remaining} rimanenti",
   "{selected} of {total} selected": "{selected} di {total} selezionate",
   "{used} used + {reserved} reserved": "{used} usati + {reserved} riservati",
-  "Public name": "Nome pubblico"
+  "Public name": "Nome pubblico",
+  "A completed task cannot be deleted.": "Un'attività completata non può essere eliminata.",
+  "All groups": "Tutti i gruppi",
+  "Deleted.": "Eliminata.",
+  "Due {date}": "Scade {date}",
+  "Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.": "Tutti i gruppi dell'istanza. Qui si possono eliminare le attività in sospeso; il resto si modifica dove vive.",
+  "Every task of every group, newest first. Personal groups are not opened here.": "Tutte le attività di tutti i gruppi, le più recenti per prime. I gruppi personali non vengono aperti qui.",
+  "Holder": "Assegnatario",
+  "No tasks yet.": "Non ci sono ancora attività.",
+  "Only the tasks of the selected group.": "Solo le attività del gruppo selezionato.",
+  "Period": "Periodo",
+  "Task": "Attività",
+  "Tasks": "Attività",
+  "That task is no longer there.": "Quell'attività non c'è più."
 }

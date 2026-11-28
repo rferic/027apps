@@ -1152,5 +1152,18 @@
   "{remaining} remaining": "{remaining} restantes",
   "{selected} of {total} selected": "{selected} de {total} selecionadas",
   "{used} used + {reserved} reserved": "{used} usados + {reserved} reservados",
-  "Public name": "Nome público"
+  "Public name": "Nome público",
+  "A completed task cannot be deleted.": "Uma tarefa concluída não pode ser apagada.",
+  "All groups": "Todos os grupos",
+  "Deleted.": "Apagada.",
+  "Due {date}": "Vence {date}",
+  "Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.": "Todos os grupos da instância. As tarefas pendentes podem ser apagadas aqui; o resto edita-se onde vive.",
+  "Every task of every group, newest first. Personal groups are not opened here.": "Todas as tarefas de todos os grupos, as mais recentes primeiro. Os grupos pessoais não são abertos aqui.",
+  "Holder": "Responsável",
+  "No tasks yet.": "Ainda não há tarefas.",
+  "Only the tasks of the selected group.": "Apenas as tarefas do grupo selecionado.",
+  "Period": "Período",
+  "Task": "Tarefa",
+  "Tasks": "Tarefas",
+  "That task is no longer there.": "Essa tarefa já não existe."
 }

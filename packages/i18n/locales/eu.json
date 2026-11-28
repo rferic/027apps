@@ -1152,5 +1152,18 @@
   "{remaining} remaining": "{remaining} geratzen dira",
   "{selected} of {total} selected": "{selected} / {total} hautatuta",
   "{used} used + {reserved} reserved": "{used} erabiliak + {reserved} erreserbatuak",
-  "Public name": "Izen publikoa"
+  "Public name": "Izen publikoa",
+  "A completed task cannot be deleted.": "Egindako zeregina ezin da ezabatu.",
+  "All groups": "Talde guztiak",
+  "Deleted.": "Ezabatuta.",
+  "Due {date}": "{date} data muga",
+  "Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.": "Instantziako talde guztiak. Hemen zeregin zain daudenak ezabatu daitezke; gainerakoa dagokion lekuan editatzen da.",
+  "Every task of every group, newest first. Personal groups are not opened here.": "Talde guztietako zeregin guztiak, berrienak lehenengo. Talde pertsonalak ez dira hemen irekitzen.",
+  "Holder": "Arduraduna",
+  "No tasks yet.": "Oraindik ez dago zereginik.",
+  "Only the tasks of the selected group.": "Aukeratutako taldeko zereginak soilik.",
+  "Period": "Aldia",
+  "Task": "Zeregina",
+  "Tasks": "Zereginak",
+  "That task is no longer there.": "Zeregin hori ez dago jada."
 }

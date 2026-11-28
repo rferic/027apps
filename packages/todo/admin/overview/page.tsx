@@ -1,25 +1,132 @@
 import { t } from "@027apps/i18n/t.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
-import { panelOverview } from "@027apps/todo/domain/panel.js";
+import {
+  PANEL_TASKS_PER_PAGE,
+  panelOverview,
+  panelTasks,
+  type PanelTask,
+} from "@027apps/todo/domain/panel.js";
+
+/** The actions the panel wrapper injects; the page only renders the forms. */
+export interface TaskActions {
+  remove: (formData: FormData) => Promise<void>;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type Translate = (text: string, params?: Record<string, string | number>) => string;
+
+function pageOf(value: string | string[] | undefined): number {
+  const parsed = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : 1;
+}
+
+/** `?group=` is hand-editable; only something shaped like an id reaches the query. */
+function groupOf(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw && UUID.test(raw) ? raw : null;
+}
+
+function periodOf(task: PanelTask, tr: Translate): string {
+  if (task.periodStart && task.periodEnd) return `${task.periodStart} – ${task.periodEnd}`;
+  if (task.dueOn) return tr("Due {date}", { date: task.dueOn });
+  return "—";
+}
+
+function errorOf(code: string, tr: Translate): string {
+  switch (code) {
+    case "task_done":
+      return tr("A completed task cannot be deleted.");
+    case "not_found":
+      return tr("That task is no longer there.");
+    default:
+      return tr("That did not work.");
+  }
+}
 
 /**
- * NotNow in the panel: every group on the instance and how it is doing.
- *
- * Reading only by design (spec §9): the rules of who edits, completes or deletes
- * a task live in the module's API, and the panel does not get a second opinion.
+ * The list links stay plain anchors: module pages are package code and cannot
+ * import the admin shell's pagination component without dragging Next into it.
+ * A single page still shows both arrows disabled, like the shared control.
  */
-export default async function TodoOverview({ context }: { context: ModulePageContext }) {
-  const tr = (text: string) => t(text, context.messages);
+function TaskPagination({
+  page,
+  pages,
+  hrefFor,
+  tr,
+}: {
+  page: number;
+  pages: number;
+  hrefFor: (target: number) => string;
+  tr: Translate;
+}) {
+  return (
+    <nav aria-label={tr("Pagination")} className="flex flex-wrap items-center justify-between gap-3 text-xs">
+      {page > 1 ? (
+        <a href={hrefFor(page - 1)} rel="prev" className="font-semibold text-accent hover:underline">
+          {tr("Previous")}
+        </a>
+      ) : (
+        <span aria-disabled="true" className="text-muted-foreground">
+          {tr("Previous")}
+        </span>
+      )}
+      <span aria-current="page" className="text-muted-foreground">
+        {tr("Page {page} of {pages}", { page, pages })}
+      </span>
+      {page < pages ? (
+        <a href={hrefFor(page + 1)} rel="next" className="font-semibold text-accent hover:underline">
+          {tr("Next")}
+        </a>
+      ) : (
+        <span aria-disabled="true" className="text-muted-foreground">
+          {tr("Next")}
+        </span>
+      )}
+    </nav>
+  );
+}
+
+/**
+ * NotNow in the panel: every group on the instance and its tasks.
+ *
+ * Reading is open; the one write is deleting a pending task, which the spec
+ * grants the instance administrator (`§4`, `§9`). The domain owns the rule and
+ * the API keeps its own: the panel does not grow a second permission model.
+ */
+export default async function TodoOverview({
+  context,
+  actions,
+}: {
+  context: ModulePageContext;
+  actions: TaskActions;
+}) {
+  const tr: Translate = (text, params) => t(text, context.messages, params);
   const data = await panelOverview({ db: context.db });
   const groups = data.groups.filter((group) => group.kind === "group");
   const personal = data.groups.filter((group) => group.kind === "personal");
+  const groupId = groupOf(context.searchParams.group);
+  const page = pageOf(context.searchParams.page);
+  const tasks = await panelTasks({ db: context.db }, { ...(groupId ? { groupId } : {}), page });
+  const selected = groupId ? groups.find((group) => group.id === groupId) ?? null : null;
+  const pages = Math.max(1, Math.ceil(tasks.total / PANEL_TASKS_PER_PAGE));
+  const error = typeof context.searchParams.error === "string" ? context.searchParams.error : null;
+  const ok = typeof context.searchParams.ok === "string" ? context.searchParams.ok : null;
+
+  const hrefFor = (target: number) => {
+    const params = new URLSearchParams();
+    if (groupId) params.set("group", groupId);
+    if (target > 1) params.set("page", String(target));
+    const query = params.toString();
+    return query ? `/panel/todo?${query}` : "/panel/todo";
+  };
 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">{tr("NotNow")}</h2>
         <p className="text-sm text-muted-foreground">
-          {tr("Every group on the instance. Reading only: tasks are edited where they live.")}
+          {tr("Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.")}
         </p>
       </header>
 
@@ -51,13 +158,14 @@ export default async function TodoOverview({ context }: { context: ModulePageCon
               <th className="py-2 pr-3">{tr("Members")}</th>
               <th className="py-2 pr-3">{tr("Pending")}</th>
               <th className="py-2 pr-3">{tr("Done")}</th>
-              <th className="py-2">{tr("Power")}</th>
+              <th className="py-2 pr-3">{tr("Power")}</th>
+              <th className="py-2">{tr("Tasks")}</th>
             </tr>
           </thead>
           <tbody>
             {groups.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-6 text-center text-muted-foreground">
+                <td colSpan={7} className="py-6 text-center text-muted-foreground">
                   {tr("No groups yet.")}
                 </td>
               </tr>
@@ -69,10 +177,15 @@ export default async function TodoOverview({ context }: { context: ModulePageCon
                 <td className="py-2 pr-3">{group.memberCount}</td>
                 <td className="py-2 pr-3">{group.pending}</td>
                 <td className="py-2 pr-3">{group.done}</td>
-                <td className="py-2">
+                <td className="py-2 pr-3">
                   {group.powerEnabled
                     ? `${tr(group.powerPeriod)} · ${"#" + group.seasonNumber}`
                     : tr("Off")}
+                </td>
+                <td className="py-2">
+                  <a href={`/panel/todo?group=${group.id}`} className="rounded-md border px-2 py-1 text-xs">
+                    {tr("Tasks")}
+                  </a>
                 </td>
               </tr>
             ))}
@@ -84,6 +197,82 @@ export default async function TodoOverview({ context }: { context: ModulePageCon
         {tr("Personal groups")}: {personal.length} ·{" "}
         {tr("their content stays private and is not opened here.")}
       </p>
+
+      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
+        <header className="flex flex-wrap items-end justify-between gap-2">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-base font-semibold">{tr("Tasks")}</h3>
+            <p className="text-xs text-muted-foreground">
+              {selected
+                ? tr("Only the tasks of the selected group.")
+                : tr("Every task of every group, newest first. Personal groups are not opened here.")}
+            </p>
+          </div>
+          {selected && (
+            <a href="/panel/todo" className="rounded-md border px-2 py-1 text-xs">
+              {tr("All groups")}
+            </a>
+          )}
+        </header>
+
+        {error && (
+          <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
+            {errorOf(error, tr)}
+          </p>
+        )}
+        {ok && (
+          <p role="status" className="rounded-md border p-3 text-sm">
+            {tr("Deleted.")}
+          </p>
+        )}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                {!selected && <th className="py-2 pr-3">{tr("Group")}</th>}
+                <th className="py-2 pr-3">{tr("Task")}</th>
+                <th className="py-2 pr-3">{tr("State")}</th>
+                <th className="py-2 pr-3">{tr("Holder")}</th>
+                <th className="py-2 pr-3">{tr("Period")}</th>
+                <th className="py-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.tasks.length === 0 && (
+                <tr>
+                  <td colSpan={selected ? 5 : 6} className="py-6 text-center text-muted-foreground">
+                    {tr("No tasks yet.")}
+                  </td>
+                </tr>
+              )}
+              {tasks.tasks.map((task) => (
+                <tr key={task.id} className="border-b">
+                  {!selected && <td className="py-2 pr-3">{task.groupName}</td>}
+                  <td className="py-2 pr-3 font-medium">{task.title}</td>
+                  <td className="py-2 pr-3">{tr(task.state === "pending" ? "Pending" : "Done")}</td>
+                  <td className="py-2 pr-3">{task.assigneeName || tr("Free")}</td>
+                  <td className="py-2 pr-3">{periodOf(task, tr)}</td>
+                  <td className="py-2">
+                    {task.state === "pending" && (
+                      <form action={actions.remove}>
+                        <input type="hidden" name="task" value={task.id} />
+                        {groupId && <input type="hidden" name="group" value={groupId} />}
+                        <input type="hidden" name="page" value={String(page)} />
+                        <button type="submit" className="rounded-md border px-2 py-1 text-xs">
+                          {tr("Delete")}
+                        </button>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <TaskPagination page={page} pages={pages} hrefFor={hrefFor} tr={tr} />
+      </section>
     </section>
   );
 }
