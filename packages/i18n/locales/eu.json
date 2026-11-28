@@ -1151,5 +1151,6 @@
   "{name} will lose access immediately.": "{name}k berehala galduko du sarbidea.",
   "{remaining} remaining": "{remaining} geratzen dira",
   "{selected} of {total} selected": "{selected} / {total} hautatuta",
-  "{used} used + {reserved} reserved": "{used} erabiliak + {reserved} erreserbatuak"
+  "{used} used + {reserved} reserved": "{used} erabiliak + {reserved} erreserbatuak",
+  "Public name": "Izen publikoa"
 }

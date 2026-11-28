@@ -7,6 +7,7 @@ import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { ModuleActions } from "@/components/module-actions";
 import { ModuleAccess } from "@/components/module-access";
 import { ModuleDelegable } from "@/components/module-delegable";
+import { ModulePublicName } from "@/components/module-public-name";
 import { ModuleDemoCard } from "@/components/module-demo-card";
 import { ModuleJobRunButton } from "@/components/module-job-run-button";
 import { PanelError } from "@/components/panel-error";
@@ -586,6 +587,13 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
         moduleKey={installedModule.key}
         isPublic={installedModule.is_public}
         delegable={installedModule.delegable}
+        messages={messages}
+      />
+
+      <ModulePublicName
+        moduleKey={installedModule.key}
+        defaultName={installedModule.default_name}
+        publicName={installedModule.public_name}
         messages={messages}
       />
 

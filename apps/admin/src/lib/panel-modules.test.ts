@@ -36,6 +36,8 @@ import { loadModuleDetail, loadModuleGrants, loadModules, loadModuleSettings } f
 const MODULE = {
   key: "inventory",
   name: "Inventory",
+  default_name: "Inventory",
+  public_name: null,
   version: "1.0.0",
   state: "active",
   is_public: false,

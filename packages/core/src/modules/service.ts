@@ -58,7 +58,12 @@ export type ModuleDemo = { seed_fn: string; clear_fn: string };
 
 export type ModuleView = {
   key: string;
+  /** The name the instance shows: `public_name` when set, else the manifest's. */
   name: string;
+  /** The package's own name, for the panel's placeholder and reset. */
+  default_name: string;
+  /** An instance-level rename; `null` means the manifest's name wins. */
+  public_name: string | null;
   version: string;
   state: ModuleState;
   is_public: boolean;
@@ -155,13 +160,22 @@ function isDemoHooks(value: unknown): value is ModuleDemo {
   return typeof record.seed_fn === "string" && typeof record.clear_fn === "string";
 }
 
+/** The instance's rename, or null when the manifest's name must win. */
+function publicName(row: Record<string, unknown>): string | null {
+  const value = row.public_name;
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  return text === "" ? null : text;
+}
+
 function toModuleView(
   row: Record<string, unknown>,
   branding: { color: string; icon: string | null } = { color: "emerald", icon: null },
-): ModuleView {
-  return {
+): ModuleView {  return {
     key: String(row.key),
-    name: String(row.name),
+    name: publicName(row) ?? String(row.name),
+    default_name: String(row.name),
+    public_name: publicName(row),
     version: String(row.version),
     state: String(row.state) as ModuleState,
     is_public: row.is_public === true,
@@ -194,7 +208,7 @@ function toSettingView(row: Record<string, unknown>): ModuleSettingView {
 }
 
 const MODULE_COLUMNS =
-  "key, name, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo";
+  "key, name, public_name, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo";
 
 const BRANDING_COLOR = /^[a-z]{3,20}$/;
 
@@ -958,6 +972,8 @@ export async function updateModule(
     is_public?: boolean;
     mcp_exposed?: "none" | "read" | "read_write";
     delegable?: boolean;
+    /** The instance's name for the module; `null` returns to the manifest's. */
+    public_name?: string | null;
   },
 ): Promise<ModuleView> {
   if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
@@ -977,6 +993,11 @@ export async function updateModule(
   if (input.delegable !== undefined) {
     params.push(input.delegable);
     sets.push(`delegable = $${params.length}`);
+  }
+  if (input.public_name !== undefined) {
+    const name = input.public_name === null ? "" : input.public_name.trim();
+    params.push(name === "" ? null : name);
+    sets.push(`public_name = $${params.length}`);
   }
   if (sets.length === 0) return toModuleView(await getModuleRow(deps.db, key));
   params.push(key);

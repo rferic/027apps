@@ -70,6 +70,23 @@ export async function setModuleDelegable(
   return patch(`/api/v1/modules/${encodeURIComponent(key)}`, { delegable }, fetcher);
 }
 
+/**
+ * PATCH /api/v1/modules/{key} — the name this instance shows for the module.
+ * `null` (or a blank string) returns to the package's own name; the manifest is
+ * never touched, so an upgrade keeps the instance's choice.
+ */
+export async function setModulePublicName(
+  key: string,
+  publicName: string | null,
+  fetcher: typeof fetch = fetch,
+): Promise<MutationResult> {
+  return patch(
+    `/api/v1/modules/${encodeURIComponent(key)}`,
+    { public_name: publicName },
+    fetcher,
+  );
+}
+
 /** POST /api/v1/modules/{key}/activate — installed or disabled to active. */
 export async function activateModule(
   key: string,

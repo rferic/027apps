@@ -724,6 +724,8 @@ export const moduleSchema = component(
     .object({
       key: z.string(),
       name: z.string(),
+      default_name: z.string(),
+      public_name: z.string().nullable(),
       version: z.string(),
       state: z.enum(["installed", "active", "disabled"]),
       is_public: z.boolean(),

@@ -6532,6 +6532,9 @@
             ],
             "type": "object"
           },
+          "default_name": {
+            "type": "string"
+          },
           "delegable": {
             "type": "boolean"
           },
@@ -6583,6 +6586,12 @@
           "name": {
             "type": "string"
           },
+          "public_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "state": {
             "enum": [
               "installed",
@@ -6603,6 +6612,8 @@
         "required": [
           "key",
           "name",
+          "default_name",
+          "public_name",
           "version",
           "state",
           "is_public",
@@ -6706,6 +6717,9 @@
             ],
             "type": "object"
           },
+          "default_name": {
+            "type": "string"
+          },
           "delegable": {
             "type": "boolean"
           },
@@ -6756,6 +6770,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "public_name": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "settings_public": {
             "items": {
@@ -6851,6 +6871,8 @@
         "required": [
           "key",
           "name",
+          "default_name",
+          "public_name",
           "version",
           "state",
           "is_public",
@@ -6946,6 +6968,9 @@
                 ],
                 "type": "object"
               },
+              "default_name": {
+                "type": "string"
+              },
               "delegable": {
                 "type": "boolean"
               },
@@ -6996,6 +7021,12 @@
               },
               "name": {
                 "type": "string"
+              },
+              "public_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "settings_public": {
                 "items": {
@@ -7091,6 +7122,8 @@
             "required": [
               "key",
               "name",
+              "default_name",
+              "public_name",
               "version",
               "state",
               "is_public",
@@ -7426,6 +7459,9 @@
                   ],
                   "type": "object"
                 },
+                "default_name": {
+                  "type": "string"
+                },
                 "delegable": {
                   "type": "boolean"
                 },
@@ -7477,6 +7513,12 @@
                 "name": {
                   "type": "string"
                 },
+                "public_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "state": {
                   "enum": [
                     "installed",
@@ -7497,6 +7539,8 @@
               "required": [
                 "key",
                 "name",
+                "default_name",
+                "public_name",
                 "version",
                 "state",
                 "is_public",
@@ -7584,6 +7628,9 @@
                 ],
                 "type": "object"
               },
+              "default_name": {
+                "type": "string"
+              },
               "delegable": {
                 "type": "boolean"
               },
@@ -7635,6 +7682,12 @@
               "name": {
                 "type": "string"
               },
+              "public_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "state": {
                 "enum": [
                   "installed",
@@ -7655,6 +7708,8 @@
             "required": [
               "key",
               "name",
+              "default_name",
+              "public_name",
               "version",
               "state",
               "is_public",
@@ -8034,6 +8089,17 @@
               "read_write"
             ],
             "type": "string"
+          },
+          "public_name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object"
