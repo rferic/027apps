@@ -1165,5 +1165,14 @@
   "Period": "Período",
   "Task": "Tarefa",
   "Tasks": "Tarefas",
-  "That task is no longer there.": "Esa tarefa xa non está."
+  "That task is no longer there.": "Esa tarefa xa non está.",
+  "Default power": "Power por defecto",
+  "Value a new task gets when the group uses power.": "Valor que recibe unha tarefa nova cando o grupo usa power.",
+  "Request validity (hours)": "Validez da solicitude (horas)",
+  "How long a request to take a task stays open.": "Canto tempo queda aberta unha solicitude para coller unha tarefa.",
+  "Currency a new group starts with.": "Moeda coa que comeza un grupo novo.",
+  "Settlement limit": "Límite de liquidación",
+  "Members above this count get the pairwise suggestion instead of the exact minimum.": "A partir deste número de membros suxírese o pago por parellas en vez do mínimo exacto.",
+  "Opt-in: nothing is installed until you press the button.": "Opcional: non se instala nada ata que premas o botón.",
+  "These modules were not active when the dataset was installed. Install it again to seed them:": "Estes módulos non estaban activos cando se instalaron os datos de demo. Vólveos instalar para sementalos:"
 }

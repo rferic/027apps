@@ -16,6 +16,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
+/**
+ * The panel's link and button shape: same control as the rest of the panel,
+ * and the accent only marks the way forward, never a column of links.
+ */
+const CONTROL =
+  "inline-flex min-h-9 items-center justify-center rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const LINK =
+  "font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 function pageOf(value: string | string[] | undefined): number {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
   return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : 1;
@@ -61,9 +70,12 @@ function TaskPagination({
   tr: Translate;
 }) {
   return (
-    <nav aria-label={tr("Pagination")} className="flex flex-wrap items-center justify-between gap-3 text-xs">
+    <nav
+      aria-label={tr("Pagination")}
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs"
+    >
       {page > 1 ? (
-        <a href={hrefFor(page - 1)} rel="prev" className="font-semibold text-accent hover:underline">
+        <a href={hrefFor(page - 1)} rel="prev" className={LINK}>
           {tr("Previous")}
         </a>
       ) : (
@@ -75,7 +87,7 @@ function TaskPagination({
         {tr("Page {page} of {pages}", { page, pages })}
       </span>
       {page < pages ? (
-        <a href={hrefFor(page + 1)} rel="next" className="font-semibold text-accent hover:underline">
+        <a href={hrefFor(page + 1)} rel="next" className={LINK}>
           {tr("Next")}
         </a>
       ) : (
@@ -84,6 +96,15 @@ function TaskPagination({
         </span>
       )}
     </nav>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-card border border-border bg-surface p-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-xl font-bold tabular-nums">{value}</dd>
+    </div>
   );
 }
 
@@ -122,86 +143,83 @@ export default async function TodoOverview({
   };
 
   return (
-    <section className="flex flex-col gap-6">
+    <section aria-labelledby="todo-overview" className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{tr("NotNow")}</h2>
-        <p className="text-sm text-muted-foreground">
+        <h1 id="todo-overview" className="text-base font-bold">
+          {tr("NotNow")}
+        </h1>
+        <p className="text-xs text-muted-foreground">
           {tr("Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.")}
         </p>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border p-3">
-          <dt className="text-xs text-muted-foreground">{tr("Groups")}</dt>
-          <dd className="text-xl font-semibold">{groups.length}</dd>
-        </div>
-        <div className="rounded-lg border p-3">
-          <dt className="text-xs text-muted-foreground">{tr("Pending")}</dt>
-          <dd className="text-xl font-semibold">{data.pending}</dd>
-        </div>
-        <div className="rounded-lg border p-3">
-          <dt className="text-xs text-muted-foreground">{tr("Done")}</dt>
-          <dd className="text-xl font-semibold">{data.done}</dd>
-        </div>
-        <div className="rounded-lg border p-3">
-          <dt className="text-xs text-muted-foreground">{tr("With power")}</dt>
-          <dd className="text-xl font-semibold">{data.withPower}</dd>
-        </div>
+        <StatCard label={tr("Groups")} value={groups.length} />
+        <StatCard label={tr("Pending")} value={data.pending} />
+        <StatCard label={tr("Done")} value={data.done} />
+        <StatCard label={tr("With power")} value={data.withPower} />
       </dl>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2 pr-3">{tr("Group")}</th>
-              <th className="py-2 pr-3">{tr("Owner")}</th>
-              <th className="py-2 pr-3">{tr("Members")}</th>
-              <th className="py-2 pr-3">{tr("Pending")}</th>
-              <th className="py-2 pr-3">{tr("Done")}</th>
-              <th className="py-2 pr-3">{tr("Power")}</th>
-              <th className="py-2">{tr("Tasks")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.length === 0 && (
-              <tr>
-                <td colSpan={7} className="py-6 text-center text-muted-foreground">
-                  {tr("No groups yet.")}
-                </td>
+      <section
+        aria-labelledby="todo-groups"
+        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
+      >
+        <h2 id="todo-groups" className="text-base font-bold">
+          {tr("Groups")}
+        </h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-border text-left text-muted-foreground">
+                <th className="py-2 pr-3 font-semibold">{tr("Group")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Owner")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Members")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Pending")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Done")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Power")}</th>
+                <th className="py-2 font-semibold">{tr("Tasks")}</th>
               </tr>
-            )}
-            {groups.map((group) => (
-              <tr key={group.id} className="border-b">
-                <td className="py-2 pr-3 font-medium">{group.name}</td>
-                <td className="py-2 pr-3">{group.ownerName}</td>
-                <td className="py-2 pr-3">{group.memberCount}</td>
-                <td className="py-2 pr-3">{group.pending}</td>
-                <td className="py-2 pr-3">{group.done}</td>
-                <td className="py-2 pr-3">
-                  {group.powerEnabled
-                    ? `${tr(group.powerPeriod)} · ${"#" + group.seasonNumber}`
-                    : tr("Off")}
-                </td>
-                <td className="py-2">
-                  <a href={`/panel/todo?group=${group.id}`} className="rounded-md border px-2 py-1 text-xs">
-                    {tr("Tasks")}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        {tr("Personal groups")}: {personal.length} ·{" "}
-        {tr("their content stays private and is not opened here.")}
-      </p>
+            </thead>
+            <tbody>
+              {groups.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-6 text-center text-muted-foreground">
+                    {tr("No groups yet.")}
+                  </td>
+                </tr>
+              )}
+              {groups.map((group) => (
+                <tr key={group.id} className="border-b border-border last:border-b-0">
+                  <td className="py-2 pr-3 font-semibold">{group.name}</td>
+                  <td className="py-2 pr-3">{group.ownerName}</td>
+                  <td className="py-2 pr-3 tabular-nums">{group.memberCount}</td>
+                  <td className="py-2 pr-3 tabular-nums">{group.pending}</td>
+                  <td className="py-2 pr-3 tabular-nums">{group.done}</td>
+                  <td className="py-2 pr-3">
+                    {group.powerEnabled
+                      ? `${tr(group.powerPeriod)} · ${"#" + group.seasonNumber}`
+                      : tr("Off")}
+                  </td>
+                  <td className="py-2">
+                    <a href={`/panel/todo?group=${group.id}`} className={CONTROL}>
+                      {tr("Tasks")}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {tr("Personal groups")}: {personal.length} ·{" "}
+          {tr("their content stays private and is not opened here.")}
+        </p>
+      </section>
 
       <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
         <header className="flex flex-wrap items-end justify-between gap-2">
           <div className="flex flex-col gap-1">
-            <h3 className="text-base font-semibold">{tr("Tasks")}</h3>
+            <h2 className="text-base font-bold">{tr("Tasks")}</h2>
             <p className="text-xs text-muted-foreground">
               {selected
                 ? tr("Only the tasks of the selected group.")
@@ -209,32 +227,38 @@ export default async function TodoOverview({
             </p>
           </div>
           {selected && (
-            <a href="/panel/todo" className="rounded-md border px-2 py-1 text-xs">
+            <a href="/panel/todo" className={CONTROL}>
               {tr("All groups")}
             </a>
           )}
         </header>
 
         {error && (
-          <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
+          <p
+            role="alert"
+            className="rounded-control border border-destructive/40 bg-surface p-3 text-xs text-destructive"
+          >
             {errorOf(error, tr)}
           </p>
         )}
         {ok && (
-          <p role="status" className="rounded-md border p-3 text-sm">
+          <p
+            role="status"
+            className="rounded-control border border-border bg-surface p-3 text-xs text-muted-foreground"
+          >
             {tr("Deleted.")}
           </p>
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                {!selected && <th className="py-2 pr-3">{tr("Group")}</th>}
-                <th className="py-2 pr-3">{tr("Task")}</th>
-                <th className="py-2 pr-3">{tr("State")}</th>
-                <th className="py-2 pr-3">{tr("Holder")}</th>
-                <th className="py-2 pr-3">{tr("Period")}</th>
+              <tr className="border-b border-border text-left text-muted-foreground">
+                {!selected && <th className="py-2 pr-3 font-semibold">{tr("Group")}</th>}
+                <th className="py-2 pr-3 font-semibold">{tr("Task")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("State")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Holder")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Period")}</th>
                 <th className="py-2" />
               </tr>
             </thead>
@@ -247,9 +271,9 @@ export default async function TodoOverview({
                 </tr>
               )}
               {tasks.tasks.map((task) => (
-                <tr key={task.id} className="border-b">
+                <tr key={task.id} className="border-b border-border last:border-b-0">
                   {!selected && <td className="py-2 pr-3">{task.groupName}</td>}
-                  <td className="py-2 pr-3 font-medium">{task.title}</td>
+                  <td className="py-2 pr-3 font-semibold">{task.title}</td>
                   <td className="py-2 pr-3">{tr(task.state === "pending" ? "Pending" : "Done")}</td>
                   <td className="py-2 pr-3">{task.assigneeName || tr("Free")}</td>
                   <td className="py-2 pr-3">{periodOf(task, tr)}</td>
@@ -259,7 +283,7 @@ export default async function TodoOverview({
                         <input type="hidden" name="task" value={task.id} />
                         {groupId && <input type="hidden" name="group" value={groupId} />}
                         <input type="hidden" name="page" value={String(page)} />
-                        <button type="submit" className="rounded-md border px-2 py-1 text-xs">
+                        <button type="submit" className={CONTROL}>
                           {tr("Delete")}
                         </button>
                       </form>

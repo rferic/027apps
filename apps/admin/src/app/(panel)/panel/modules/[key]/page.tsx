@@ -181,7 +181,6 @@ function ModuleDetails({
 function buildSettingItems(
   settings: ModuleSetting[],
   manifest: Awaited<ReturnType<typeof loadModuleManifest>>,
-  messages: TranslationMap,
 ): ModuleSettingItem[] {
   const defs = new Map<
     string,
@@ -192,7 +191,7 @@ function buildSettingItems(
       defs.set(`${group.category}.${setting.key}`, setting);
     }
   }
-  return settings.map((setting) => toSettingItem(setting, messages, defs.get(setting.key)));
+  return settings.map((setting) => toSettingItem(setting, defs.get(setting.key)));
 }
 
 function serializeSettingValue(value: ModuleSetting["value"], type: string): string {
@@ -203,7 +202,6 @@ function serializeSettingValue(value: ModuleSetting["value"], type: string): str
 
 function toSettingItem(
   setting: ModuleSetting,
-  messages: TranslationMap,
   def:
     | {
         type: string;
@@ -217,10 +215,10 @@ function toSettingItem(
   const type = def?.type ?? "string";
   return {
     key: setting.key,
-    // Module rows live in `translations` (source `module:<key>`); `t` falls back
-    // to the manifest's English text when the module ships no translation.
-    label: t(setting.label, messages),
-    help: setting.help === null ? null : t(setting.help, messages),
+    // Raw English from the manifest: the form translates it with the panel
+    // dictionary, which falls back to the manifest text when a key is missing.
+    label: setting.label,
+    help: setting.help,
     isSecret: setting.is_secret,
     type,
     min: def?.min,
@@ -430,7 +428,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
   const installedModule = detail.module;
 
   const settingItems: ModuleSettingItem[] = settings.ok
-    ? buildSettingItems(settings.settings, manifest, messages)
+    ? buildSettingItems(settings.settings, manifest)
     : [];
 
   return (
@@ -474,6 +472,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
             <ModuleSettingsForm
               moduleKey={installedModule.key}
               items={settingItems}
+              messages={messages}
               labels={{
                 save: t("Save changes", messages),
                 saved: t("Changes saved.", messages),

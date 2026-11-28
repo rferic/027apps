@@ -47,6 +47,12 @@ export type DemoStatus = {
   seeded_at: string | null;
   members: number;
   modules: DemoModuleResult[];
+  /**
+   * Active modules with demo hooks the installed dataset does not include: they
+   * were not active when it was seeded, so they contribute nothing until the
+   * operator seeds again. Empty while no dataset exists.
+   */
+  pending: string[];
 };
 
 export type DemoDeps = {
@@ -115,15 +121,25 @@ export async function demoStatus(deps: DemoDeps): Promise<DemoStatus> {
   const { rows: members } = await deps.db.query(
     "select count(*)::int as total from public.profiles where id in (select id from auth.users where email like 'demo.%@example.test')",
   );
+  const results = Array.isArray(row?.seed_results)
+    ? (row.seed_results as DemoModuleResult[])
+    : [];
+  // A module installed after the seed appears once the operator installs the
+  // data again; naming it is what turns a silent "installed" into a next step.
+  const seededKeys = new Set(results.map((entry) => entry.module_key));
+  const pending = row
+    ? (await demoModules(deps))
+        .map((module) => module.key)
+        .filter((key) => !seededKeys.has(key))
+    : [];
   return {
     enabled,
     production: !demoAllowed(deps),
     seeded: row !== undefined,
     seeded_at: row?.seeded_at ? new Date(String(row.seeded_at)).toISOString() : null,
     members: Number(members[0]?.total ?? 0),
-    modules: Array.isArray(row?.seed_results)
-      ? (row.seed_results as DemoModuleResult[])
-      : [],
+    modules: results,
+    pending,
   };
 }
 

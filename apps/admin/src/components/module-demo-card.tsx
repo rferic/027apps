@@ -162,6 +162,11 @@ export function DemoCardView({
           messages,
         )}
       </p>
+      {demo.seeded ? null : (
+        <p className="text-xs text-muted-foreground">
+          {t("Opt-in: nothing is installed until you press the button.", messages)}
+        </p>
+      )}
       <p className="text-xs font-semibold">
         {demo.seeded
           ? t("Demo data installed", messages)
@@ -178,6 +183,23 @@ export function DemoCardView({
             </li>
           ))}
         </ul>
+      ) : null}
+      {demo.pending.length > 0 ? (
+        <div className="flex flex-col gap-1 rounded-control border border-border bg-muted p-2 text-xs">
+          <p className="font-semibold">
+            {t(
+              "These modules were not active when the dataset was installed. Install it again to seed them:",
+              messages,
+            )}
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {demo.pending.map((key) => (
+              <li key={key}>
+                <code className="font-mono text-[11px]">{key}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       <DemoActions
         demo={demo}

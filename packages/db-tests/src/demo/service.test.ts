@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { ClientBase } from "pg";
 import { createTestUser, query, withClient } from "../pg.js";
+import { installTodo } from "../modules/todo-fixture.js";
 import {
   activateModule,
   installModule,
@@ -222,6 +223,54 @@ describe("demo data", () => {
       });
       // The failed clear rolled back: the marker is still there.
       expect((await demoStatus(deps)).seeded).toBe(true);
+    });
+  });
+
+  it("seeds and clears the shipped NotNow module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      // The real package: manifest, digests, migrations and `seed_demo`.
+      await installTodo(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_todo.todo_groups where name = 'Demo family') as groups,
+          (select count(*)::int from module_todo.todo_tasks) as tasks,
+          (select count(*)::int from module_todo.todo_categories where name = 'Casa') as categories`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.pending).toEqual([]);
+      expect(seeded.modules).toEqual([{ module_key: "todo", result: { groups: 1, tasks: 3 } }]);
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ groups: 1, tasks: 3, categories: 1 });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ groups: 0, tasks: 0 });
+    });
+  });
+
+  it("names an active module the installed dataset does not include", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      const deps = demoDeps(c);
+      // Seeded before the module is activated: exactly what staging did.
+      await seedDemo(deps);
+
+      const admin = await session(c);
+      await installModule(modulesDeps(c), admin, manifest());
+      await activateModule(modulesDeps(c), admin, "demo-blocker");
+
+      const status = await demoStatus(deps);
+      expect(status.seeded).toBe(true);
+      expect(status.pending).toContain("demo-blocker");
+      expect(status.modules.some((entry) => entry.module_key === "demo-blocker")).toBe(false);
+
+      // Seeding again fills it in instead of leaving it silently short.
+      const again = await seedDemo(deps);
+      expect(again.pending).not.toContain("demo-blocker");
+      expect(again.modules).toContainEqual({ module_key: "demo-blocker", result: { ok: true } });
     });
   });
 });

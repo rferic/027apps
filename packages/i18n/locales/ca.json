@@ -1165,5 +1165,14 @@
   "Period": "Període",
   "Task": "Tasca",
   "Tasks": "Tasques",
-  "That task is no longer there.": "Aquesta tasca ja no hi és."
+  "That task is no longer there.": "Aquesta tasca ja no hi és.",
+  "Default power": "Power per defecte",
+  "Value a new task gets when the group uses power.": "Valor que rep una tasca nova quan el grup usa power.",
+  "Request validity (hours)": "Validesa de la sol·licitud (hores)",
+  "How long a request to take a task stays open.": "Quant de temps queda oberta una sol·licitud per agafar una tasca.",
+  "Currency a new group starts with.": "Moneda amb què comença un grup nou.",
+  "Settlement limit": "Límit de liquidació",
+  "Members above this count get the pairwise suggestion instead of the exact minimum.": "A partir d'aquest nombre de membres es suggereix el pagament per parelles en lloc del mínim exacte.",
+  "Opt-in: nothing is installed until you press the button.": "Opcional: no s'instal·la res fins que premis el botó.",
+  "These modules were not active when the dataset was installed. Install it again to seed them:": "Aquests mòduls no estaven actius quan es van instal·lar les dades de demo. Torna a instal·lar-les per sembrar-los:"
 }
