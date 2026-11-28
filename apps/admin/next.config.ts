@@ -11,6 +11,9 @@ import type { NextConfig } from "next";
 const MODULE_PACKAGE_FILES = [
   "../../packages/*/manifest.json",
   "../../packages/*/package.json",
+  // The installer reads `docs.readme` from the package root (todo uses
+  // README.md there), and an untraced file makes every install answer 500.
+  "../../packages/*/README.md",
   "../../packages/*/sql/**/*",
   "../../packages/*/docs/**/*",
   "../../packages/*/locales/**/*",

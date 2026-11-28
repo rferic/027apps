@@ -51,3 +51,27 @@ describe("next.config headers", () => {
     ).toBeUndefined();
   });
 });
+
+/**
+ * The installer reads module files with `readFile`, so the tracer cannot see
+ * them: a missing pattern is a runtime 500 nobody catches until an install
+ * fails. `docs.readme` lives at the package root, which the first list forgot.
+ */
+describe("next.config module tracing", () => {
+  it("ships every file a module reads at install time", () => {
+    const includes = config.outputFileTracingIncludes?.["/*"] ?? [];
+
+    expect(includes).toEqual(
+      expect.arrayContaining([
+        "../../packages/*/manifest.json",
+        "../../packages/*/package.json",
+        "../../packages/*/README.md",
+        "../../packages/*/sql/**/*",
+        "../../packages/*/docs/**/*",
+        "../../packages/*/locales/**/*",
+        "../../packages/*/assets/**/*",
+        "../../packages/*/admin/**/*",
+      ]),
+    );
+  });
+});
