@@ -558,6 +558,72 @@ describe('withDoor — module routes (option B)', () => {
     );
     expect(res.status).toBe(401);
   });
+
+  const delegated = (scopes: string[]): Caller => ({
+    kind: 'delegated',
+    keyId: 'key-1',
+    scopes,
+    roleCap: 'user',
+    userId: 'u2',
+  });
+
+  it('a read-only key cannot write through a public module', async () => {
+    const handler = vi.fn().mockResolvedValue({ ok: true });
+    const res = await withDoor(
+      new Request(URL_BASE),
+      makeOptions({
+        scopes: ['notes:write'],
+        moduleKey: 'todo',
+        auth: async () => delegated(['profile:read', 'todo:read']),
+      }),
+      granted(['notes:read', 'notes:write']),
+      handler,
+    );
+    expect(res.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('a read-only key may read the module', async () => {
+    const res = await withDoor(
+      new Request(URL_BASE),
+      makeOptions({
+        scopes: ['notes:read'],
+        moduleKey: 'todo',
+        auth: async () => delegated(['todo:read']),
+      }),
+      granted(['notes:read']),
+      async () => ({ ok: true }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it('a key with no scope for the module gets nothing, however public it is', async () => {
+    const res = await withDoor(
+      new Request(URL_BASE),
+      makeOptions({
+        scopes: ['notes:read'],
+        moduleKey: 'todo',
+        auth: async () => delegated(['profile:read']),
+      }),
+      granted(['notes:read']),
+      async () => ({ ok: true }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('a read_write key may write, including a module that names it that way', async () => {
+    const res = await withDoor(
+      new Request(URL_BASE),
+      makeOptions({
+        scopes: ['expenses:read_write'],
+        moduleKey: 'owe-no',
+        auth: async () => delegated(['owe-no:read_write']),
+      }),
+      granted(['expenses:read', 'expenses:read_write']),
+      async () => ({ ok: true }),
+    );
+    expect(res.status).toBe(200);
+  });
 });
 
 describe('withDoor — scopes (F8)', () => {
