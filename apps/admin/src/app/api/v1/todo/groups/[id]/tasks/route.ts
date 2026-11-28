@@ -6,7 +6,7 @@ import { handle, idempotencyKey, json, parseQuery } from "@/lib/todo";
 /** GET /api/v1/todo/groups/{id}/tasks — filters and a cursor. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return handle(req, { scopes: ["tasks:read"], rateLimit: { identity: "user", limit: 120 } }, async ({ todo, caller }) => {
+  return handle(req, { ids: { id }, scopes: ["tasks:read"], rateLimit: { identity: "user", limit: 120 } }, async ({ todo, caller }) => {
     const query = parseQuery(taskQuerySchema, req);
     const page = await listTasks(todo, caller, id, {
       state: query.state,
@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   return handle(
     req,
-    { scopes: ["tasks:write"], rateLimit: { identity: "user", limit: 30 }, schema: createTaskSchema, moduleSettings: true },
+    { ids: { id }, scopes: ["tasks:write"], rateLimit: { identity: "user", limit: 30 }, schema: createTaskSchema, moduleSettings: true },
     async ({ todo, caller, ctx }) => {
       const body = ctx.body as {
         title: string;

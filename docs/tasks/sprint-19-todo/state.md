@@ -336,6 +336,15 @@ Tres revisiones en paralelo, sobre el diff del sprint y con la spec delante.
   instancia limpia (módulo desinstalado y demo borrada) y luego se reinstala. Conviene que el
   Core aísle esas pruebas del estado del entorno.
 
+- `2026-11-28` — **hallazgos M1 (seguridad) y P1‑7 (QA) del sprint cerrados**: los ids de ruta se
+  validan como uuid dentro de la puerta (`ids` en `lib/todo.ts`, `assertParams` → `404 not_found`),
+  el número de temporada se acota a lo que cabe en `integer`, `due_on` pasa a `z.iso.date()`
+  (calendario real, no solo regex) y el cursor exige `iso datetime|uuid` antes de castear en SQL
+  (antes: `22P02`/`22007`/`22008` → 500 + Sentry). Tests nuevos: cuatro ficheros de ruta en `admin`
+  (anon 401, sin scope 403, id o temporada malformados 404, `2026-02-31` 400 y el caso válido 200),
+  reglas de coger/completar/deshacer y la temporada que acredita cada cierre en `todo-tasks.test.ts`,
+  rechazo de cursor inventado y `removeMember` sobre el grupo personal. Verificado: `admin` 1398,
+  `todo` 47, `db-tests` 32 en los seis suites de NotNow y `check:openapi` 151/151.
 - `2026-11-28` — **paleta de emojis**: el selector de la app pasa de 18 emojis en
   una fila a 72 agrupados en seis bloques (casa y limpieza, cocina y compra,
   familia y mascotas, papeles y dinero, salud y deporte, viajes y ocio), con el

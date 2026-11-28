@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { requireMember } from "./groups";
 import type { Caller } from "./groups";
 import { TodoDomainError } from "./errors";
@@ -111,10 +113,14 @@ function encodeCursor(task: TaskView): string {
   return Buffer.from(`${task.createdAt}|${task.id}`).toString("base64url");
 }
 
+/** The cursor is `createdAt|id` in base64url; anything else never reaches SQL. */
+const CURSOR = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
+
 function decodeCursor(cursor: string): { createdAt: string; id: string } {
   const [createdAt, id] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
-  if (!createdAt || !id) throw new TodoDomainError("validation_failed", "invalid cursor");
-  return { createdAt, id };
+  const parsed = CURSOR.safeParse({ createdAt, id });
+  if (!parsed.success) throw new TodoDomainError("validation_failed", "invalid cursor");
+  return parsed.data;
 }
 
 export async function createTask(

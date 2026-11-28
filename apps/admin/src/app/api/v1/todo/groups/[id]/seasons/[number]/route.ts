@@ -8,7 +8,9 @@ export async function GET(
 ) {
   const { id, number } = await params;
   const season = Number(number);
-  return handle(req, { scopes: ["power:read"], rateLimit: { identity: "user", limit: 120 } }, async ({ todo, caller }) =>
-    json({ season: await getSeason(todo, caller, id, Number.isInteger(season) ? season : -1) }),
+  return handle(
+    req,
+    { ids: { id }, numbers: { number }, scopes: ["power:read"], rateLimit: { identity: "user", limit: 120 } },
+    async ({ todo, caller }) => json({ season: await getSeason(todo, caller, id, season) }),
   );
 }

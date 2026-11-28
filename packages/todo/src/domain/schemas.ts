@@ -5,7 +5,9 @@ import { z } from "zod";
  * and exact in the domain, which counts code points: an emoji is one character.
  */
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+// A calendar date, not just four digits-two-two: "2026-02-31" used to reach
+// PostgreSQL and come back as a 500 (`22008`).
+const isoDate = z.iso.date();
 const period = z.enum(["infinite", "weekly", "monthly", "yearly"]);
 
 export const createGroupSchema = z
