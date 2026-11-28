@@ -1151,5 +1151,6 @@
   "{name} will lose access immediately.": "{name} perderá o acceso inmediatamente.",
   "{remaining} remaining": "{remaining} restantes",
   "{selected} of {total} selected": "{selected} de {total} seleccionadas",
-  "{used} used + {reserved} reserved": "{used} usadas + {reserved} reservadas"
+  "{used} used + {reserved} reserved": "{used} usadas + {reserved} reservadas",
+  "Public name": "Nome público"
 }

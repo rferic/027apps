@@ -23,6 +23,10 @@ export type ModuleMcpExposure = "none" | "read" | "read_write";
 export interface ModuleDetail {
   key: string;
   name: string;
+  /** The package's own name; the placeholder and the reset target. */
+  default_name: string;
+  /** An instance-level rename; null means the package's name wins. */
+  public_name: string | null;
   version: string;
   state: ModuleState;
   is_public: boolean;
@@ -174,6 +178,17 @@ function readModuleAudit(value: Record<string, unknown>): ModuleAudit | null {
   };
 }
 
+/** The instance's rename and the package's name; tolerates an older API. */
+function readModuleNames(
+  value: Record<string, unknown>,
+  name: string,
+): { default_name: string; public_name: string | null } {
+  return {
+    default_name: readString(value.default_name) ?? name,
+    public_name: readNullableString(value.public_name) ?? null,
+  };
+}
+
 function readModuleDetail(value: unknown): ModuleDetail | null {
   if (!isRecord(value)) return null;
   const key = readString(value.key);
@@ -186,7 +201,16 @@ function readModuleDetail(value: unknown): ModuleDetail | null {
   if (!present(state) || !present(mcpExposed) || !present(delegable)) return null;
   const audit = readModuleAudit(value);
   if (!audit) return null;
-  return { key, name, version, state, delegable, mcp_exposed: mcpExposed, ...audit };
+  return {
+    key,
+    name,
+    ...readModuleNames(value, name),
+    version,
+    state,
+    delegable,
+    mcp_exposed: mcpExposed,
+    ...audit,
+  };
 }
 
 type ModuleSettingRest = Pick<

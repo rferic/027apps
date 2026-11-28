@@ -50,6 +50,8 @@ export const moduleUpdateSchema = z
     mcp_exposed: z.enum(["none", "read", "read_write"]).optional(),
     /** A private module is inherited by member invitees only when this is set. */
     delegable: z.boolean().optional(),
+    /** The name this instance shows; `null` (or blank) returns to the package's. */
+    public_name: z.string().trim().max(60).nullable().optional(),
   })
   .strict();
 export const moduleSettingSchema = z.object({ key: z.string().trim().min(1).max(200), value: z.unknown() }).strict();
@@ -146,6 +148,7 @@ export function updateModuleRoute(deps: ModulesRouteDeps) {
             is_public?: boolean;
             mcp_exposed?: "none" | "read" | "read_write";
             delegable?: boolean;
+            public_name?: string | null;
           },
         ),
       }),
