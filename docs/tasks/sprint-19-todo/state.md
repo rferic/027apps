@@ -42,8 +42,8 @@ botones, que necesita FCM real); después, orden explícita de merge del PR del 
   (dos círculos solapados con el lente sólido) en `packages/owe-no/assets/{icon,logo}.svg`.
 - **Branding:** `color: indigo` (`--module-indigo`, `#4f46e5` / `#818cf8`); descripción en
   inglés en el manifest: «Shared tasks as post-its: take one, get one, earn power»
-- **Manifest:** `packages/todo/manifest.json` en **1.4.0** (contrato 1, cinco migraciones con
-  digests, 12 eventos, 1 canal, 1 job, 2 widgets, 2 páginas de panel, hooks de demo)
+- **Manifest:** `packages/todo/manifest.json` en **1.6.0** (contrato 1, seis migraciones con
+  digests, 13 eventos, 1 canal, 1 job, 2 widgets, 2 páginas de panel, hooks de demo)
 - **Validación contra el esquema:** verde en `packages/todo/src/manifest.test.ts`
 
 ## 4. Análisis y enriquecimiento
@@ -168,7 +168,7 @@ recordatorios repetidos o «posponer»; editar la fecha de una tarea ya vencida 
   (migraciones, eventos de periodo, contrato publicado)
 - **Mockup:** `docs/mockups/todo/index.html` — aceptado
 - **Plan:** `docs/superpowers/plans/2026-11-27-todo.md` — aprobado 2026-11-27
-- **Paquete:** `packages/todo/` — implementado en 1.4.0; API publicada en OpenAPI (27 operaciones)
+- **Paquete:** `packages/todo/` — implementado en 1.6.0; API publicada en OpenAPI (27 operaciones)
 
 ## 8. Puertas
 
@@ -291,6 +291,16 @@ recordatorios repetidos o «posponer»; editar la fecha de una tarea ya vencida 
   caducaba las solicitudes sobre sus tareas ni avisaba al grupo, `updateTask` no replicaba las
   validaciones de `createTask`, y las etiquetas de los cuatro avisos y el widget de tareas no
   estaban traducidos en Ajustes/Inicio. Todo con tests donde había dominio.
+- `2026-11-28` — **panel: lista de tareas y borrado auditado** (último P1 funcional de la
+  tarea 09): `/panel/todo` añade la lista paginada de tareas de todos los grupos no personales
+  (título con emoji, estado, dueño y periodo o vencimiento) con filtro por grupo y enlace desde
+  cada fila; el admin borra una tarea **pendiente** desde la lista. La regla vive en
+  `panelDeleteTask` (`packages/todo/src/domain/panel.ts`): solo sesión admin, nunca una tarea
+  hecha (`task_done`), mismo corte que la API; la escritura repite `state = 'pending'` para que
+  una tarea completada en carrera no se borre. El borrado deja un evento `todo.task_deleted` en
+  el outbox (target `admins`, sin push) porque el Core aún no tiene servicio de auditoría; queda
+  anotado en §11. Manifest 1.6.0 (evento nuevo, sin migración), 19 cadenas nuevas en los nueve
+  idiomas y tests de la acción y de la lista en `admin`.
 - `2026-11-28` — **verificación final**: `pnpm lint` (0 errores, avisos previos de `<img>`),
   `pnpm tsc` limpio, `pnpm --filter admin build` compila, core 642, admin 1364, todo 39, Android 159
   tests unitarios (incluye etiquetas de los cuatro avisos y la paleta de emojis), `i18n:check` verde (1147 cadenas) y
@@ -315,7 +325,10 @@ Tres revisiones en paralelo, sobre el diff del sprint y con la spec delante.
   están extraídas; mover el estado a un holder es un refactor que no aporta al propietario ahora y
   se hará si el módulo crece.
 - El catálogo de categorías del panel no escribe auditoría porque el Core no tiene servicio de
-  auditoría todavía; cuando exista, la acción lo usará.
+  auditoría todavía; cuando exista, la acción lo usará. Lo mismo vale para el borrado de una tarea
+  pendiente desde `/panel/todo`: hasta que haya servicio de auditoría deja un evento
+  `todo.task_deleted` en el outbox (sin push), que es la única traza disponible. **Pendiente:** que
+  la acción pase por la auditoría del Core en cuanto exista (deuda compartida con el sprint 06).
 - Los botones Aceptar/Denegar del push no se pueden probar en local (sin credenciales FCM): la
   prueba es del propietario en staging con dos móviles.
 - `db-tests` no es hermético respecto a una instancia con módulos instalados o demo sembrada:

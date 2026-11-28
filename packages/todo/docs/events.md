@@ -16,7 +16,10 @@ One channel, `todo-group-{id}`, resolved by `channel_members(topic text)`.
 | `todo.request_created` | user | current holder |
 | `todo.request_resolved` | user | requester |
 | `todo.season_closed` | channel | group |
+| `todo.task_deleted` | admins | none: the audit trace of a panel delete |
 
 The actor never receives their own notification: the Core filters the caller out
 before sending. Each event maps to one of four notification kinds the user can
 silence per device (`todo.task`, `todo.overdue`, `todo.request`, `todo.season`).
+`todo.task_deleted` is the exception: it is not news for anybody, so it is only
+an outbox row for the administrators until the Core ships its audit service.

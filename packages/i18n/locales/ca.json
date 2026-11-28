@@ -1152,5 +1152,18 @@
   "{remaining} remaining": "{remaining} restants",
   "{selected} of {total} selected": "{selected} de {total} seleccionades",
   "{used} used + {reserved} reserved": "{used} usades + {reserved} reservades",
-  "Public name": "Nom públic"
+  "Public name": "Nom públic",
+  "A completed task cannot be deleted.": "Una tasca feta no es pot esborrar.",
+  "All groups": "Tots els grups",
+  "Deleted.": "Esborrada.",
+  "Due {date}": "Venç {date}",
+  "Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.": "Tots els grups de la instància. Aquí es poden esborrar les tasques pendents; la resta s'edita on viu.",
+  "Every task of every group, newest first. Personal groups are not opened here.": "Totes les tasques de tots els grups, les més recents primer. Els grups personals no s'obren aquí.",
+  "Holder": "Responsable",
+  "No tasks yet.": "Encara no hi ha tasques.",
+  "Only the tasks of the selected group.": "Només les tasques del grup triat.",
+  "Period": "Període",
+  "Task": "Tasca",
+  "Tasks": "Tasques",
+  "That task is no longer there.": "Aquesta tasca ja no hi és."
 }

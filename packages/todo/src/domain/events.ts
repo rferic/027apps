@@ -255,6 +255,32 @@ export async function emitTaskMissedPeriod(
   });
 }
 
+/**
+ * The panel's delete leaves no row behind: a pending task never awarded points,
+ * so nothing else depends on it (spec §5.4). Until the Core ships its audit
+ * service (debt recorded in docs/tasks/sprint-19-todo/state.md), this outbox
+ * event is the trace of who deleted which task; it is addressed to the admins
+ * and does not push, because tidying up is not news for the group.
+ */
+export async function emitTaskDeleted(
+  deps: TodoDeps,
+  args: { groupId: string; actorId: string; taskId: string; title: string },
+): Promise<void> {
+  await enqueueEvent(deps.db, {
+    module_key: MODULE,
+    type: "todo.task_deleted",
+    target: "admins",
+    resource: resource({
+      task_id: args.taskId,
+      title: args.title,
+      description: args.title,
+      group_id: args.groupId,
+      actor_id: args.actorId,
+      ...(await names(deps, args.groupId, args.actorId)),
+    }),
+  });
+}
+
 export async function emitSeasonClosed(
   deps: TodoDeps,
   args: { groupId: string; actorId: string; seasonNumber: number },
