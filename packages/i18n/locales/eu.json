@@ -1165,5 +1165,14 @@
   "Period": "Aldia",
   "Task": "Zeregina",
   "Tasks": "Zereginak",
-  "That task is no longer there.": "Zeregin hori ez dago jada."
+  "That task is no longer there.": "Zeregin hori ez dago jada.",
+  "Default power": "Power lehenetsia",
+  "Value a new task gets when the group uses power.": "Taldeak power erabiltzen duenean zeregin berriak jasotzen duen balioa.",
+  "Request validity (hours)": "Eskariaren baliozkotasuna (orduak)",
+  "How long a request to take a task stays open.": "Zenbat denbora egoten den irekita zeregina hartzeko eskari bat.",
+  "Currency a new group starts with.": "Talde berri bat hasten den moneta.",
+  "Settlement limit": "Kitapen muga",
+  "Members above this count get the pairwise suggestion instead of the exact minimum.": "Kide kopuru honetatik gora bikoteka ordaintzea proposatzen da gutxieneko zehatza beharrean.",
+  "Opt-in: nothing is installed until you press the button.": "Aukerakoa: ez da ezer instalatzen botoia sakatu arte.",
+  "These modules were not active when the dataset was installed. Install it again to seed them:": "Modulu hauek ez zeuden aktibo demo datuak instalatu zirenean. Instalatu berriro haiek betetzeko:"
 }

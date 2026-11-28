@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { t } from "@027apps/i18n/t.js";
+import type { TranslationMap } from "@027apps/i18n/types.js";
 import { saveSettingAction, type SaveState } from "@/lib/module-settings-actions";
 
 export type ModuleSettingItem = {
@@ -127,10 +129,12 @@ function Field({
 function SettingRow({
   moduleKey,
   item,
+  messages,
   labels,
 }: {
   moduleKey: string;
   item: ModuleSettingItem;
+  messages: TranslationMap;
   labels: { save: string; saved: string; failed: string };
 }) {
   const [state, action, pending] = useActionState(saveSettingAction, IDLE);
@@ -145,9 +149,13 @@ function SettingRow({
       <input type="hidden" name="settingType" value={item.type} />
 
       <div className="flex flex-col gap-0.5">
-        <span className="text-sm font-semibold">{item.label}</span>
+        {/* The manifest ships English: the panel dictionary is what makes a
+            module setting readable in the operator's language. */}
+        <span className="text-sm font-semibold">{t(item.label, messages)}</span>
         <code className="font-mono text-[11px] text-muted-foreground">{item.key}</code>
-        {item.help ? <span className="text-xs text-muted-foreground">{item.help}</span> : null}
+        {item.help ? (
+          <span className="text-xs text-muted-foreground">{t(item.help, messages)}</span>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -180,17 +188,25 @@ function SettingRow({
 export function ModuleSettingsForm({
   moduleKey,
   items,
+  messages,
   labels,
 }: {
   moduleKey: string;
   items: ModuleSettingItem[];
+  messages: TranslationMap;
   labels: { save: string; saved: string; failed: string };
 }) {
   if (items.length === 0) return null;
   return (
     <div className="flex flex-col">
       {items.map((item) => (
-        <SettingRow key={item.key} moduleKey={moduleKey} item={item} labels={labels} />
+        <SettingRow
+          key={item.key}
+          moduleKey={moduleKey}
+          item={item}
+          messages={messages}
+          labels={labels}
+        />
       ))}
     </div>
   );

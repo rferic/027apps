@@ -886,6 +886,7 @@ export const demoStatusSchema = component(
       modules: z.array(
         z.object({ module_key: z.string(), result: z.json().nullable() }).strict(),
       ),
+      pending: z.array(z.string()),
     })
     .strict() satisfies z.ZodType<DemoStatus>,
 );

@@ -15,6 +15,7 @@ const DEMO: DemoStatus = {
   seeded_at: null,
   members: 0,
   modules: [],
+  pending: [],
 };
 
 function render(overrides: Partial<Parameters<typeof DemoCardView>[0]> = {}): string {
@@ -77,5 +78,21 @@ describe("demo card", () => {
     const html = render({ saved: { ok: true, demo: DEMO }, cleared: 3 });
     expect(html).toContain("Demo data cleared.");
     expect(html).toContain("3 members");
+  });
+
+  it("says the install is opt-in and names a module the dataset skipped", () => {
+    expect(render()).toContain("nothing is installed until you press the button");
+    const html = render({
+      demo: {
+        ...DEMO,
+        seeded: true,
+        members: 3,
+        pending: ["todo"],
+        modules: [{ module_key: "owe-no", result: { groups: 1 } }],
+      },
+    });
+    expect(html).toContain("were not active when the dataset was installed");
+    expect(html).toContain("todo");
+    expect(html).toContain("owe-no");
   });
 });

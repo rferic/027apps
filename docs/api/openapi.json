@@ -1284,6 +1284,12 @@
                 },
                 "type": "array"
               },
+              "pending": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "production": {
                 "type": "boolean"
               },
@@ -1303,7 +1309,8 @@
               "seeded",
               "seeded_at",
               "members",
-              "modules"
+              "modules",
+              "pending"
             ],
             "type": "object"
           }
@@ -1378,6 +1385,12 @@
             },
             "type": "array"
           },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "production": {
             "type": "boolean"
           },
@@ -1397,7 +1410,8 @@
           "seeded",
           "seeded_at",
           "members",
-          "modules"
+          "modules",
+          "pending"
         ],
         "type": "object"
       },

@@ -1165,5 +1165,14 @@
   "Period": "Période",
   "Task": "Tâche",
   "Tasks": "Tâches",
-  "That task is no longer there.": "Cette tâche n'existe plus."
+  "That task is no longer there.": "Cette tâche n'existe plus.",
+  "Default power": "Power par défaut",
+  "Value a new task gets when the group uses power.": "Valeur qu'une nouvelle tâche reçoit quand le groupe utilise le power.",
+  "Request validity (hours)": "Validité de la demande (heures)",
+  "How long a request to take a task stays open.": "Combien de temps une demande pour prendre une tâche reste ouverte.",
+  "Currency a new group starts with.": "Devise avec laquelle commence un nouveau groupe.",
+  "Settlement limit": "Limite de règlement",
+  "Members above this count get the pairwise suggestion instead of the exact minimum.": "Au-delà de ce nombre de membres, le règlement par paires est suggéré au lieu du minimum exact.",
+  "Opt-in: nothing is installed until you press the button.": "Facultatif : rien n'est installé tant que vous n'appuyez pas sur le bouton.",
+  "These modules were not active when the dataset was installed. Install it again to seed them:": "Ces modules n'étaient pas actifs lors de l'installation des données de démo. Réinstallez-les pour les remplir :"
 }
