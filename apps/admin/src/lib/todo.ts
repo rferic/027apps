@@ -100,7 +100,6 @@ export function handle(
 ): Promise<Response> {
   return (async () => {
     const { deps, auth, settingsDeps } = await getInfra();
-    const settings = options.moduleSettings ? await moduleSettings(settingsDeps.db) : {};
     const { ids, numbers, ...doorOptions } = options;
     return withDoor(
       req,
@@ -108,6 +107,9 @@ export function handle(
       deps,
       async (ctx) => {
         assertParams({ ids, numbers });
+        // Read after the door has authenticated (L1): an anonymous request must
+        // never touch the database, and a failure here stays inside the envelope.
+        const settings = options.moduleSettings ? await moduleSettings(settingsDeps.db) : {};
         return fn({
           todo: { db: settingsDeps.db, withTransaction: runInTransaction, ...settings },
           caller: toCaller(ctx.caller),

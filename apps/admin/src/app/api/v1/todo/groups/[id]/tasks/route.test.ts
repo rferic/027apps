@@ -16,6 +16,7 @@ const session: Caller = {
 const infra = vi.hoisted(() => ({
   caller: {} as unknown,
   scopes: null as string[] | null,
+  settingsReads: 0,
 }));
 
 const listTasksMock = vi.fn();
@@ -29,7 +30,14 @@ vi.mock("@/lib/api/door", () => ({
       rateLimitStorage: { increment: async () => ({ count: 1 }) },
       logger: () => undefined,
     },
-    settingsDeps: { db: { query: async () => ({ rows: [] }) } },
+    settingsDeps: {
+      db: {
+        query: async () => {
+          infra.settingsReads += 1;
+          return { rows: [] };
+        },
+      },
+    },
   }),
   runInTransaction: vi.fn(),
 }));
@@ -62,6 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   infra.caller = session;
   infra.scopes = ["tasks:read", "tasks:write"];
+  infra.settingsReads = 0;
   listTasksMock.mockResolvedValue({ tasks: [], nextCursor: null });
   createTaskMock.mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222" });
 });
@@ -110,6 +119,14 @@ describe("POST /api/v1/todo/groups/{id}/tasks", () => {
     infra.scopes = null;
     const response = await post({ title: "Pintar la valla" });
     expect(response.status).toBe(403);
+    expect(createTaskMock).not.toHaveBeenCalled();
+  });
+
+  it("never reads module settings before the door has authenticated (L1)", async () => {
+    infra.caller = { kind: "anon" };
+    const response = await post({ title: "Pintar la valla" });
+    expect(response.status).toBe(401);
+    expect(infra.settingsReads).toBe(0);
     expect(createTaskMock).not.toHaveBeenCalled();
   });
 
