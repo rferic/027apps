@@ -26,30 +26,48 @@ object Changelog {
             notes = mapOf(
                 "es" to listOf(
                     "El propietario de un grupo ya puede añadir participantes buscándolos por su nombre, sin ser administrador de la instancia.",
+                    "Un aviso de NotNow ahora abre el grupo al que se refiere, también con la app cerrada.",
+                    "La pantalla del grupo tiene filtro por categoría y por «mías».",
                 ),
                 "en" to listOf(
                     "A group owner can now add participants by searching their name, without being an instance administrator.",
+                    "A NotNow notification now opens the group it refers to, even with the app closed.",
+                    "The group screen filters by category and by “mine”.",
                 ),
                 "ca" to listOf(
                     "El propietari d'un grup ja pot afegir participants cercant-los pel nom, sense ser administrador de la instància.",
+                    "Un avís de NotNow ara obre el grup al qual es refereix, també amb l'aplicació tancada.",
+                    "La pantalla del grup té filtre per categoria i per «meves».",
                 ),
                 "gl" to listOf(
                     "O propietario dun grupo xa pode engadir participantes buscándoos polo nome, sen ser administrador da instancia.",
+                    "Un aviso de NotNow agora abre o grupo ao que se refire, tamén coa aplicación pechada.",
+                    "A pantalla do grupo ten filtro por categoría e por «miñas».",
                 ),
                 "eu" to listOf(
                     "Talde baten jabeak partaideak gehitu ditzake orain izenaren arabera bilatuta, instantziako administratzailea izan gabe.",
+                    "NotNowren abisu batek erreferentziako taldea irekitzen du orain, aplikazioa itxita egonda ere.",
+                    "Taldearen pantailak kategoriaren eta «nireak» araberako iragazkia du.",
                 ),
                 "pt" to listOf(
                     "O proprietário de um grupo já pode adicionar participantes procurando pelo nome, sem ser administrador da instância.",
+                    "Um aviso de NotNow agora abre o grupo a que se refere, também com a aplicação fechada.",
+                    "O ecrã do grupo tem filtro por categoria e por «minhas».",
                 ),
                 "fr" to listOf(
                     "Le propriétaire d'un groupe peut désormais ajouter des participants en recherchant leur nom, sans être administrateur de l'instance.",
+                    "Une notification NotNow ouvre désormais le groupe concerné, même application fermée.",
+                    "L'écran du groupe filtre par catégorie et par « les miennes ».",
                 ),
                 "it" to listOf(
                     "Il proprietario di un gruppo può ora aggiungere partecipanti cercandoli per nome, senza essere amministratore dell'istanza.",
+                    "Una notifica di NotNow ora apre il gruppo a cui si riferisce, anche con l'app chiusa.",
+                    "La schermata del gruppo filtra per categoria e per «mie».",
                 ),
                 "de" to listOf(
                     "Der Eigentümer einer Gruppe kann jetzt Teilnehmer hinzufügen, indem er nach ihrem Namen sucht, ohne Instanzadministrator zu sein.",
+                    "Eine NotNow-Benachrichtigung öffnet jetzt die zugehörige Gruppe, auch bei geschlossener App.",
+                    "Die Gruppenansicht filtert nach Kategorie und nach „meine“.",
                 ),
             ),
         ),
