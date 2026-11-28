@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.22.2",
+            date = "2026-11-28",
+            notes = mapOf(
+                "es" to listOf(
+                    "La sesión ya no se cierra sola: la app renueva el acceso una sola vez y solo cuando toca, para que el servidor no la tome por un token robado.",
+                ),
+                "en" to listOf(
+                    "The session no longer signs itself out: the app renews access once, and only when it has to, so the server never mistakes it for a stolen token.",
+                ),
+                "ca" to listOf(
+                    "La sessió ja no es tanca sola: l'aplicació renova l'accés una sola vegada i només quan cal, perquè el servidor no la prengui per un testimoni robat.",
+                ),
+                "gl" to listOf(
+                    "A sesión xa non se pecha soa: a app renova o acceso unha soa vez e só cando fai falta, para que o servidor non a tome por un token roubado.",
+                ),
+                "eu" to listOf(
+                    "Saioa ez da bakarrik ixten: aplikazioak sarbidea behin bakarrik berritzen du, behar denean soilik, zerbitzariak lapurtutako token bat ez dezan uste.",
+                ),
+                "pt" to listOf(
+                    "A sessão já não se fecha sozinha: a app renova o acesso uma só vez e apenas quando é preciso, para o servidor não a tomar por um token roubado.",
+                ),
+                "fr" to listOf(
+                    "La session ne se déconnecte plus toute seule : l'application renouvelle l'accès une seule fois, et seulement quand il le faut, pour que le serveur ne la prenne pas pour un jeton volé.",
+                ),
+                "it" to listOf(
+                    "La sessione non si chiude più da sola: l'app rinnova l'accesso una sola volta e solo quando serve, così il server non la scambia per un token rubato.",
+                ),
+                "de" to listOf(
+                    "Die Sitzung meldet sich nicht mehr von selbst ab: Die App erneuert den Zugriff nur einmal und nur wenn nötig, damit der Server ihn nicht für ein gestohlenes Token hält.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.22.1",
             date = "2026-11-28",
             notes = mapOf(
