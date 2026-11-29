@@ -6,15 +6,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,6 +36,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoGroupDto
+import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.components.LoadingIndicator
@@ -49,8 +54,9 @@ fun TodoModulePane(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         if (busy && groups.isEmpty()) {
             item {
@@ -60,6 +66,9 @@ fun TodoModulePane(
                 ) { LoadingIndicator() }
             }
         }
+        if (!busy && groups.isEmpty()) {
+            item { Text(strings.todoEmpty, color = palette.mutedForeground, fontSize = 13.sp) }
+        }
         items(groups) { group ->
             Row(
                 Modifier
@@ -67,11 +76,18 @@ fun TodoModulePane(
                     .background(palette.surface, RoundedCornerShape(16.dp))
                     .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                     .clickable { onOpen(group) }
-                    .padding(14.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (group.personal) "🔒" else "📋", fontSize = 18.sp)
-                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                // OweNo's 36 dp tinted tile, with the group's own glyph.
+                Box(
+                    Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(if (group.personal) "🔒" else "📋", fontSize = 16.sp)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
                     Text(group.name, color = palette.foreground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
                         if (group.personal) strings.todoPersonal
@@ -86,8 +102,12 @@ fun TodoModulePane(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onNewGroup, modifier = Modifier.weight(1f)) { Text(strings.todoNewGroup) }
-                TextButton(onClick = onRequests) { Text(strings.todoRequests, color = palette.accent) }
+                Button(
+                    onClick = onNewGroup,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text(strings.todoNewGroup) }
+                TextButton(onClick = onRequests) { Text(strings.todoRequests) }
             }
         }
     }
@@ -110,24 +130,16 @@ fun TodoGroupFormDialog(
     var period by remember { mutableStateOf(existing?.powerPeriod ?: "infinite") }
 
 
-    AlertDialog(
+    // The same form sheet as OweNo's `NewGroupDialog`: 17 sp title, body at
+    // 10 dp rhythm and `TextButton`s for save and cancel.
+    AppFormSheet(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = name.text.isNotBlank(),
-                onClick = {
-                    onSave(
-                        name.text.trim(),
-                        if (power) true else false,
-                        if (power) period else "infinite",
-                    )
-                },
-            ) { Text(strings.save) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
         title = { Text(if (existing == null) strings.todoNewGroup else strings.todoSettings) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -161,5 +173,18 @@ fun TodoGroupFormDialog(
                 }
             }
         },
+        confirmButton = {
+            TextButton(
+                enabled = name.text.isNotBlank(),
+                onClick = {
+                    onSave(
+                        name.text.trim(),
+                        if (power) true else false,
+                        if (power) period else "infinite",
+                    )
+                },
+            ) { Text(strings.save) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
     )
 }

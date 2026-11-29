@@ -1,16 +1,19 @@
 package com.rferic.zero27apps.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ApiClient
@@ -37,6 +41,7 @@ import com.rferic.zero27apps.data.TodoTaskDetailResponse
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.data.TodoUpdateGroupBody
 import com.rferic.zero27apps.data.TodoUpdateTaskBody
+import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
@@ -661,15 +666,25 @@ fun TodoScreen(
         }
 
         error?.let { message ->
-            AlertDialog(
+            // The same modal as the rest of the app instead of a stock
+            // `AlertDialog`, whose 24 sp title and floating box read as another
+            // product next to OweNo's sheets.
+            AppSheet(
                 onDismissRequest = { error = null },
-                confirmButton = { TextButton(onClick = { error = null }) { Text(strings.close) } },
-                text = { Text(message) },
+                title = message,
+                primaryLabel = strings.close,
+                onPrimary = { error = null },
             )
         }
     }
 }
 
+/**
+ * The module's top bar, measured like OweNo's: a 48 dp `IconButton` with the
+ * Material back arrow tinted `foreground`, a 20 sp bold title, and the trailing
+ * actions as `IconButton`s. The old glyph `"‹"` at 26 sp with a text button
+ * next to it was the only screen in the app with its own header.
+ */
 @Composable
 private fun TodoHeader(
     title: String,
@@ -678,28 +693,38 @@ private fun TodoHeader(
     onSettings: (() -> Unit)?,
 ) {
     val palette = LocalPalette.current
+    val strings = LocalStrings.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "‹",
-            fontSize = 26.sp,
-            color = palette.mutedForeground,
-            modifier = Modifier.clickable(onClick = onBack),
-        )
+        IconButton(onClick = onBack) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = strings.back,
+                tint = palette.foreground,
+            )
+        }
         Text(
             title,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
             color = palette.foreground,
-            modifier = Modifier.padding(start = 10.dp).weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         trailing?.let { (label, action) ->
-            TextButton(onClick = action) { Text(label, color = palette.accent, fontSize = 12.sp) }
+            IconButton(onClick = action) {
+                Icon(Icons.Filled.MailOutline, contentDescription = label, tint = palette.foreground)
+            }
         }
         onSettings?.let { action ->
-            TextButton(onClick = action) { Text("⚙", color = palette.mutedForeground, fontSize = 15.sp) }
+            IconButton(onClick = action) {
+                Icon(Icons.Filled.Settings, contentDescription = strings.settings, tint = palette.foreground)
+            }
         }
     }
 }
