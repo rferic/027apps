@@ -9,6 +9,23 @@
         <activity
             android:name=".MainActivity"
             android:exported="true">
+            <!-- Fallback for any instance: the app's own scheme. `zero27apps`
+                 is browser-valid (a scheme cannot start with a digit), so the
+                 web "Open in the app" can use it; the old `027apps` stays for
+                 links and adb commands that already exist. Debug builds use the
+                 `-dev` schemes only, so the two installs never claim the same
+                 link. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="zero27apps" android:host="invite" />
+                <data android:scheme="027apps" android:host="invite" />
+                <data android:scheme="zero27apps" android:host="migrate" />
+                <data android:scheme="027apps" android:host="migrate" />
+                <data android:scheme="zero27apps" android:host="join" />
+                <data android:scheme="027apps" android:host="join" />
+            </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
