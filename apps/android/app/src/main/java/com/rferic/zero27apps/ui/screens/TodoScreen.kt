@@ -1,7 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -287,7 +286,9 @@ fun TodoScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(palette.background)) {
+    // The shell paints the app gradient; a flat background here made NotNow a
+    // different app from the rest. The module adds only its own content.
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TodoHeader(
                 title = when (pane) {
