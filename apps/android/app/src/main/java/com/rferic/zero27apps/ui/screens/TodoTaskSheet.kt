@@ -336,11 +336,13 @@ fun TodoTaskDetailSheet(
                 notes = notes.trim().ifBlank { null },
                 categoryId = category,
                 power = if (powerEnabled) power else null,
-                // An explicit null clears the date: the field is always sent.
-                plannedOn = todoDateField(if (task.periodic) null else planDay),
-                plannedTime = todoDateField(if (!task.periodic && planWithTime) planTime else null),
-                dueOn = todoDateField(if (task.periodic) null else dueDay),
-                dueTime = todoDateField(if (!task.periodic && dueWithTime) dueTime else null),
+                // An explicit null clears the date, so one-off tasks always send
+                // the four fields. A periodic task must not send them at all: the
+                // server reads a present null as "dates touched" and refuses.
+                plannedOn = if (task.periodic) null else todoDateField(planDay),
+                plannedTime = if (task.periodic) null else todoDateField(if (planWithTime) planTime else null),
+                dueOn = if (task.periodic) null else todoDateField(dueDay),
+                dueTime = if (task.periodic) null else todoDateField(if (dueWithTime) dueTime else null),
             ),
         )
         editing = false

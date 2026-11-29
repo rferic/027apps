@@ -67,9 +67,9 @@ function validTimezone(timezone: string): string {
   if (charLength(timezone) > 64) {
     throw new TodoDomainError("validation_failed", "timezone is too long");
   }
-  try {
-    new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
-  } catch {
+  // The allowlist, not the constructor: `Intl` accepts offset strings such as
+  // "+01:00", and PostgreSQL reads those with the opposite sign.
+  if (timezone !== "UTC" && !Intl.supportedValuesOf("timeZone").includes(timezone)) {
     throw new TodoDomainError("validation_failed", "invalid timezone");
   }
   return timezone;

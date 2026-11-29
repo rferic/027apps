@@ -162,6 +162,38 @@ describe("todo tasks", () => {
     });
   });
 
+  it("edits a periodic task when the client sends four empty dates", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, () => new Date("2026-11-27T10:00:00Z"));
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      const task = await createTask(deps, me, group.id, {
+        title: "Regar las plantas",
+        recurrence: "weekly",
+        assigneeId: ana.userId,
+      });
+
+      // The app always sends the four date keys to clear a date; on a periodic
+      // task all four nulls mean "nothing to change", not "give it dates".
+      const updated = await updateTask(deps, me, task.id, {
+        title: "Regar las plantas del salón",
+        plannedOn: null,
+        plannedTime: null,
+        dueOn: null,
+        dueTime: null,
+      });
+      expect(updated.title).toBe("Regar las plantas del salón");
+      expect(updated.recurrence).toBe("weekly");
+
+      // A real date is still refused.
+      await expect(
+        updateTask(deps, me, task.id, { plannedOn: "2026-12-03" }),
+      ).rejects.toMatchObject({ code: "validation_failed" });
+    });
+  });
+
   it("keeps the holder across periods when the task was created that way", async () => {
     await inRollback(async (c) => {
       await installTodo(c);

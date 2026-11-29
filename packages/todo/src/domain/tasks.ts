@@ -517,7 +517,12 @@ export async function updateTask(
     patch.plannedTime !== undefined ||
     patch.dueOn !== undefined ||
     patch.dueTime !== undefined;
-  if (!dates && touchesDates) {
+  // An explicit null is how a client clears a date; four nulls on a periodic
+  // task are therefore "nothing to change", not an attempt to give it dates.
+  const clearsAllDates = [patch.plannedOn, patch.plannedTime, patch.dueOn, patch.dueTime].every(
+    (value) => value === undefined || value === null,
+  );
+  if (!dates && touchesDates && !clearsAllDates) {
     throw new TodoDomainError("validation_failed", "a periodic task has no dates");
   }
   const { planning, planningChanged, dueChanged } = dates
