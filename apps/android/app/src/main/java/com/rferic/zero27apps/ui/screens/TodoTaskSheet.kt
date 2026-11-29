@@ -3,6 +3,8 @@ package com.rferic.zero27apps.ui.screens
 import android.app.TimePickerDialog
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,17 +17,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -131,6 +138,10 @@ fun TodoTaskFormDialog(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     var title by remember { mutableStateOf(TextFieldValue("")) }
+    var emojiOpen by remember { mutableStateOf(false) }
+    val titleFocus = remember { FocusRequester() }
+    // Creating a task starts in the title: one less tap, the keyboard ready.
+    LaunchedEffect(Unit) { titleFocus.requestFocus() }
     var notes by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var power by remember { mutableStateOf<Int?>(null) }
@@ -173,13 +184,27 @@ fun TodoTaskFormDialog(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(strings.todoTitle) },
-                    singleLine = true,
-                )
-                EmojiPicker { emoji -> title = insertAtSelection(title, emoji) }
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text(strings.todoTitle) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
+                        trailingIcon = {
+                            IconButton(onClick = { emojiOpen = true }) {
+                                Text("🙂", fontSize = 20.sp)
+                            }
+                        },
+                    )
+                    DropdownMenu(
+                        expanded = emojiOpen,
+                        onDismissRequest = { emojiOpen = false },
+                        modifier = Modifier.width(300.dp),
+                    ) {
+                        EmojiPicker { emoji -> title = insertAtSelection(title, emoji) }
+                    }
+                }
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -324,6 +349,7 @@ fun TodoTaskDetailSheet(
     var editing by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var title by remember(task.id) { mutableStateOf(TextFieldValue(task.title)) }
+    var emojiOpen by remember(task.id) { mutableStateOf(false) }
     var notes by remember(task.id) { mutableStateOf(task.notes ?: "") }
     var category by remember(task.id) { mutableStateOf(task.categoryId) }
     var power by remember(task.id) { mutableStateOf(task.power) }
@@ -368,13 +394,27 @@ fun TodoTaskDetailSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (editing) {
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = { title = it },
-                        label = { Text(strings.todoTitle) },
-                        singleLine = true,
-                    )
-                    EmojiPicker { emoji -> title = insertAtSelection(title, emoji) }
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            label = { Text(strings.todoTitle) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = {
+                                IconButton(onClick = { emojiOpen = true }) {
+                                    Text("🙂", fontSize = 20.sp)
+                                }
+                            },
+                        )
+                        DropdownMenu(
+                            expanded = emojiOpen,
+                            onDismissRequest = { emojiOpen = false },
+                            modifier = Modifier.width(300.dp),
+                        ) {
+                            EmojiPicker { emoji -> title = insertAtSelection(title, emoji) }
+                        }
+                    }
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
