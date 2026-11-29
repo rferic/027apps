@@ -21,6 +21,40 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.22.3",
+            date = "2026-11-29",
+            notes = mapOf(
+                "es" to listOf(
+                    "Si el móvil no puede leer la sesión guardada (por ejemplo tras cambiar el bloqueo o restaurar una copia), la app ahora lo dice y deja un registro, en vez de pedirte entrar sin explicación.",
+                ),
+                "en" to listOf(
+                    "If the phone cannot read the saved session (for example after changing the lock screen or restoring a backup), the app now says so and leaves a trace, instead of asking you to sign in with no explanation.",
+                ),
+                "ca" to listOf(
+                    "Si el mòbil no pot llegir la sessió desada (per exemple després de canviar el bloqueig o restaurar una còpia), l'aplicació ara ho diu i deixa un registre, en lloc de demanar-te entrar sense explicació.",
+                ),
+                "gl" to listOf(
+                    "Se o móbil non pode ler a sesión gardada (por exemplo tras cambiar o bloqueo ou restaurar unha copia), a aplicación agora díxoo e deixa un rexistro, en vez de pedirche entrar sen explicación.",
+                ),
+                "eu" to listOf(
+                    "Telefonoak gordetako saioa irakurri ezin badu (adibidez blokeoa aldatu edo kopia bat berrezarri ondoren), aplikazioak orain esaten du eta erregistroa uzten du, azalpenik gabe sartzeko eskatzen dizun ordez.",
+                ),
+                "pt" to listOf(
+                    "Se o telemóvel não conseguir ler a sessão guardada (por exemplo após mudar o bloqueio ou restaurar uma cópia), a aplicação agora diz isso e deixa um registo, em vez de pedir para entrar sem explicação.",
+                ),
+                "fr" to listOf(
+                    "Si le téléphone ne peut pas lire la session enregistrée (par exemple après un changement de verrouillage ou une restauration), l'application le dit maintenant et laisse une trace, au lieu de vous demander de vous reconnecter sans explication.",
+                ),
+                "it" to listOf(
+                    "Se il telefono non riesce a leggere la sessione salvata (per esempio dopo un cambio di blocco o un ripristino), l'app ora lo dice e lascia una traccia, invece di chiederti di accedere senza spiegazione.",
+                ),
+                "de" to listOf(
+                    "Kann das Telefon die gespeicherte Sitzung nicht lesen (etwa nach einer Änderung der Bildschirmsperre oder einer Wiederherstellung), sagt die App das jetzt und hinterlässt eine Spur, statt ohne Erklärung nach der Anmeldung zu fragen.",
+                ),
+            ),
+        ),
+
+        ChangelogEntry(
             version = "0.22.2",
             date = "2026-11-28",
             notes = mapOf(
