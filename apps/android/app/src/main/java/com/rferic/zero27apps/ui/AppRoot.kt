@@ -595,7 +595,7 @@ private fun Shell(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(palette.accent.copy(alpha = 0.14f))
+                            .background(basePalette.accent.copy(alpha = 0.14f))
                             .clickable { viewModel.installUpdate() }
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -605,25 +605,25 @@ private fun Shell(
                             modifier = Modifier.weight(1f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = palette.accent,
+                            color = basePalette.accent,
                         )
                         Text(
                             strings.updateInstall,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = palette.accent,
+                            color = basePalette.accent,
                         )
                     }
                 }
-                NavigationBar(containerColor = palette.surface, tonalElevation = 0.dp) {
+                NavigationBar(containerColor = basePalette.surface, tonalElevation = 0.dp) {
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0; openModule = null },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     label = { Text(strings.home, fontSize = 11.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = palette.accent,
-                        selectedTextColor = palette.accent,
+                        selectedIconColor = basePalette.accent,
+                        selectedTextColor = basePalette.accent,
                         unselectedIconColor = palette.mutedForeground,
                         unselectedTextColor = palette.mutedForeground,
                         indicatorColor = palette.muted,
@@ -632,11 +632,11 @@ private fun Shell(
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1; openModule = null },
-                    icon = { GridIcon(tint = if (tab == 1) palette.accent else palette.mutedForeground, modifier = Modifier.size(20.dp)) },
+                    icon = { GridIcon(tint = if (tab == 1) basePalette.accent else basePalette.mutedForeground, modifier = Modifier.size(20.dp)) },
                     label = { Text(strings.modules, fontSize = 11.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = palette.accent,
-                        selectedTextColor = palette.accent,
+                        selectedIconColor = basePalette.accent,
+                        selectedTextColor = basePalette.accent,
                         unselectedIconColor = palette.mutedForeground,
                         unselectedTextColor = palette.mutedForeground,
                         indicatorColor = palette.muted,
@@ -648,8 +648,8 @@ private fun Shell(
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text(strings.settings, fontSize = 11.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = palette.accent,
-                        selectedTextColor = palette.accent,
+                        selectedIconColor = basePalette.accent,
+                        selectedTextColor = basePalette.accent,
                         unselectedIconColor = palette.mutedForeground,
                         unselectedTextColor = palette.mutedForeground,
                         indicatorColor = palette.muted,
