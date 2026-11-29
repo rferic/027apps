@@ -106,3 +106,57 @@ describe('resolveCaller — machine tokens', () => {
     ).rejects.toBeInstanceOf(DomainError);
   });
 });
+
+describe('resolveCaller — a flaky auth service is not a revoked session', () => {
+  const user = { id: 'u1', email: 'a@test.local' };
+
+  function supabaseReturning(error: { message: string; status?: number } | null) {
+    return {
+      getUser: vi.fn(async () => ({ data: { user: error ? null : user }, error })),
+    };
+  }
+
+  function supabaseThrowing() {
+    return {
+      getUser: vi.fn(async () => {
+        throw new Error('socket hang up');
+      }),
+    };
+  }
+
+  it('answers internal on a 5xx from the auth service', async () => {
+    await expect(
+      resolveCaller(request('jwt'), {
+        supabase: supabaseReturning({ message: 'upstream error', status: 503 }),
+        profiles,
+      }),
+    ).rejects.toMatchObject({ code: 'internal' });
+  });
+
+  it('answers internal on a rate limit, never unauthorized', async () => {
+    await expect(
+      resolveCaller(request('jwt'), {
+        supabase: supabaseReturning({ message: 'too many requests', status: 429 }),
+        profiles,
+      }),
+    ).rejects.toMatchObject({ code: 'internal' });
+  });
+
+  it('answers internal when the auth service does not answer at all', async () => {
+    await expect(
+      resolveCaller(request('jwt'), {
+        supabase: supabaseThrowing(),
+        profiles,
+      }),
+    ).rejects.toMatchObject({ code: 'internal' });
+  });
+
+  it('still answers unauthorized when the token itself is rejected', async () => {
+    await expect(
+      resolveCaller(request('jwt'), {
+        supabase: supabaseReturning({ message: 'invalid JWT', status: 403 }),
+        profiles,
+      }),
+    ).rejects.toMatchObject({ code: 'unauthorized' });
+  });
+});
