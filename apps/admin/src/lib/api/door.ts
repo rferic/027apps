@@ -53,11 +53,18 @@ async function createInfra() {
   const resolverDeps: CallerResolverDeps = {
     supabase: {
       async getUser(jwt: string) {
-        const { data, error } = await sessionClient.auth.getUser(jwt);
-        return {
-          data: { user: data.user ? { id: data.user.id, email: data.user.email ?? null } : null },
-          error: error ? { message: error.message } : null,
-        };
+        try {
+          const { data, error } = await sessionClient.auth.getUser(jwt);
+          return {
+            data: { user: data.user ? { id: data.user.id, email: data.user.email ?? null } : null },
+            // The status reaches the resolver: a 5xx or a rate limit keeps the
+            // session, only a rejected token ends it.
+            error: error ? { message: error.message, status: error.status } : null,
+          };
+        } catch {
+          // Socket error or timeout: the token was not judged either.
+          return { data: { user: null }, error: { message: 'auth service unavailable', status: 503 } };
+        }
       },
     },
     profiles: createProfilesPort(pool),
