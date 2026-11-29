@@ -8,6 +8,7 @@ import type { LogEntry } from "@027apps/core/api/types.js";
 import type { DoorDeps } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { resolveCaller, type CallerResolverDeps, type ProfilesPort } from "@027apps/core/auth/caller.js";
+import { createSessionCache } from "@/lib/api/session-cache";
 import { resolveApiKey } from "@027apps/core/api-keys/service.js";
 import { moduleScopesForCaller } from "@027apps/core/modules/service.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
@@ -52,7 +53,9 @@ async function createInfra() {
 
   const resolverDeps: CallerResolverDeps = {
     supabase: {
-      async getUser(jwt: string) {
+      // Verified once per token per 30 s: same revocation guarantee, a fraction
+      // of the calls that could fail and reach the app as a rejected session.
+      getUser: createSessionCache(async (jwt: string) => {
         try {
           const { data, error } = await sessionClient.auth.getUser(jwt);
           return {
@@ -65,7 +68,7 @@ async function createInfra() {
           // Socket error or timeout: the token was not judged either.
           return { data: { user: null }, error: { message: 'auth service unavailable', status: 503 } };
         }
-      },
+      }),
     },
     profiles: createProfilesPort(pool),
     apiKeys: {
