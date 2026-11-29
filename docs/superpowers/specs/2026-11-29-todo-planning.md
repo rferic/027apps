@@ -1,10 +1,16 @@
-# Spec — Planificación y vencimiento de tareas (`todo` / NotNow)
+# Spec — NotNow: planificación/vencimiento y nombre público multidioma
 
 **Fecha:** 2026-11-29
 **Estado:** Borrador para aprobación del propietario
 **Paquete:** `packages/todo/`
 **Spec base:** [`2026-11-27-todo.md`](2026-11-27-todo.md) (aprobada)
 **Flujo:** [`docs/flows/feature.md`](../../flows/feature.md)
+
+> El propietario pide aprobar en este mismo documento **dos features independientes**: la
+> **parte A** (planificación y vencimiento de tareas de NotNow) y la **parte B** (nombre público
+> multidioma de los módulos, que amplía el nombre único ya implementado en #169). Cada parte
+> tiene sus propios criterios de aceptación y puede implementarse y publicarse por separado; van
+> juntas aquí por decisión del propietario (2026-11-29).
 
 ## 1. Problema y objetivo
 
@@ -146,3 +152,74 @@ los errores de validación. El texto inglés es la clave, como el resto del prod
   (`java.time` en la app, `Intl`/Postgres en el servidor) y se prueba con un cambio de hora.
 - **Coste**: el workflow de jobs pasa de cada hora a cada 5 minutos; el repo es público y los
   minutos de Actions no se facturan, pero conviene medirlo.
+
+---
+
+# Parte B — Nombre público multidioma de los módulos
+
+## B.1 Problema y objetivo
+
+La entrega actual (#169, en staging, sin promocionar) permite **un** nombre público por módulo,
+el mismo para todos los idiomas. El propietario quiere poder fijar un nombre público **por
+idioma** y dejar los demás como están: lo que no se rellene sigue mostrando el nombre de fábrica
+del módulo.
+
+## B.2 Reglas
+
+- Cada módulo tiene un mapa `locale → nombre público`, editable desde el panel. Los idiomas son
+  los nueve soportados (`en`, `es`, `ca`, `it`, `fr`, `de`, `pt`, `gl`, `eu`).
+- **Resolver**: para un idioma dado, `public_names[idioma]` si existe; si no, el `name` del
+  manifest. Nunca se cae al nombre de otro idioma.
+- Un nombre vacío en un idioma lo devuelve a fábrica en ese idioma; no afecta a los demás.
+- Se aplica al nombre que pinta el **panel** (navegación, catálogo, migas, fichas) y al que pinta
+  la **app** (inicio, lista de módulos, bandeja de avisos). El `key` técnico no cambia.
+- El nombre de fábrica (`default_name`) sigue disponible en el panel como placeholder.
+- Validación: 1–60 caracteres por idioma, recortado; `null`/vacío borra esa entrada.
+- Los avisos push de módulo siguen usando el nombre del payload actual; localizarlos es otra
+  tarea (fuera de alcance).
+
+## B.3 Datos y migración
+
+- `module_registry.public_names jsonb not null default '{}'`, con claves de locale y valores
+  texto. Se sustituye la columna `public_name` de #169: un valor único existente se copia a
+  **todos** los idiomas en la migración (conserva el comportamiento actual) y luego se elimina la
+  columna antigua, en la misma migración del Core.
+- Un upgrade de módulo no toca `public_names`.
+
+## B.4 API y resolución
+
+- `PATCH /api/v1/modules/{key}` acepta `public_names: { [locale]: string|null }` (solo admin,
+  como hoy); los idiomas desconocidos son `validation_failed`.
+- `ModuleView` devuelve `public_names`, `default_name` y `name` **ya resuelto** para el idioma de
+  la petición:
+  - `/api/v1/me/modules` (app): el idioma del **perfil** del llamante (`profiles.locale`), que es
+    el que usa la app. Sin cambios en la app.
+  - `/api/v1/modules` (panel): el idioma del panel (`?locale=` o el de la sesión); el panel lo
+    pasa en su carga.
+- El resto de consumidores (widgets de la app) usan el mismo `/me/modules`, así que heredan el
+  nombre resuelto sin cambios.
+- OpenAPI y schemas regenerados.
+
+## B.5 Panel
+
+- En la ficha del módulo, el campo «Nombre público» pasa a ser una lista por idioma (los nueve),
+  cada uno con su input, placeholder = `default_name` del módulo, y un botón por fila o global
+  para volver al de fábrica.
+- Guardado con el mismo patrón que hoy (PATCH + refresh), validación en el borde y mensaje de
+  error reutilizado.
+
+## B.6 Criterios de aceptación
+
+1. Con el mapa vacío, panel y app muestran el nombre de fábrica en todos los idiomas.
+2. Fijar un nombre solo para `es` cambia panel y app en español y deja el resto como estaban.
+3. Fijar nombres distintos para `es` y `en` se ven según el idioma del panel y del perfil de la
+   app, respectivamente.
+4. Vaciar el nombre de `es` lo devuelve al de fábrica sin tocar `en`.
+5. Una clave de idioma desconocida o un nombre de más de 60 caracteres es `validation_failed`.
+6. Un upgrade del módulo conserva el mapa.
+
+## B.7 Fuera de alcance (parte B)
+
+- Traducir los avisos push por idioma.
+- Nombre público por usuario (sigue siendo por instalación).
+- Traducir la descripción del catálogo de módulos.
