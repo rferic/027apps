@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,6 +40,7 @@ import com.rferic.zero27apps.data.TodoTaskDetailResponse
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.data.TodoUpdateTaskBody
 import com.rferic.zero27apps.data.todoDateField
+import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -93,7 +96,7 @@ private fun TodoDateBlock(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(strings.todoTime, color = palette.mutedForeground, fontSize = 12.sp)
+        Text(strings.todoTime, color = palette.mutedForeground, fontSize = 13.sp)
         Switch(
             checked = withTime,
             onCheckedChange = { checked ->
@@ -109,7 +112,7 @@ private fun TodoDateBlock(
         }
     }
     if (withTime && day.isBlank()) {
-        Text(strings.todoTimeNeedsDay, color = palette.destructive, fontSize = 11.5.sp)
+        Text(strings.todoTimeNeedsDay, color = palette.destructive, fontSize = 11.sp)
     }
 }
 
@@ -148,46 +151,15 @@ fun TodoTaskFormDialog(
         (!planWithTime || planDay.isNotBlank()) && (!dueWithTime || dueDay.isNotBlank())
 
 
-    AlertDialog(
+    // OweNo's long form (`ExpenseDialog`): the sheet's own title style, a body
+    // that scrolls at a 10 dp rhythm and the filled save button at 14 dp.
+    AppFormSheet(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = title.text.isNotBlank() && group != null && datesReady,
-                onClick = {
-                    val selected = group ?: return@TextButton
-                    onCreate(
-                        selected.id,
-                        TodoCreateTaskBody(
-                            title = title.text.trim(),
-                            notes = notes.trim().ifBlank { null },
-                            categoryId = category,
-                            assigneeId = if (selected.id == target.group?.id) assignee else null,
-                            power = if (selected.powerEnabled) power else null,
-                            plannedOn = if (periodic) null else planDay.trim().ifBlank { null },
-                            plannedTime = if (!periodic && planWithTime) {
-                                planTime.trim().ifBlank { null }
-                            } else {
-                                null
-                            },
-                            dueOn = if (periodic) null else dueDay.trim().ifBlank { null },
-                            dueTime = if (!periodic && dueWithTime) {
-                                dueTime.trim().ifBlank { null }
-                            } else {
-                                null
-                            },
-                            recurrence = recurrence,
-                            keepAssignee = keepHolder,
-                        ),
-                    )
-                },
-            ) { Text(strings.save) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
         title = { Text(strings.todoNewTask) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (target.group == null) {
                     TodoSectionLabel(strings.todoGroup)
@@ -281,6 +253,43 @@ fun TodoTaskFormDialog(
                 }
             }
         },
+        confirmButton = {
+            Button(
+                enabled = title.text.isNotBlank() && group != null && datesReady,
+                onClick = {
+                    val selected = group ?: return@Button
+                    onCreate(
+                        selected.id,
+                        TodoCreateTaskBody(
+                            title = title.text.trim(),
+                            notes = notes.trim().ifBlank { null },
+                            categoryId = category,
+                            assigneeId = if (selected.id == target.group?.id) assignee else null,
+                            power = if (selected.powerEnabled) power else null,
+                            plannedOn = if (periodic) null else planDay.trim().ifBlank { null },
+                            plannedTime = if (!periodic && planWithTime) {
+                                planTime.trim().ifBlank { null }
+                            } else {
+                                null
+                            },
+                            dueOn = if (periodic) null else dueDay.trim().ifBlank { null },
+                            dueTime = if (!periodic && dueWithTime) {
+                                dueTime.trim().ifBlank { null }
+                            } else {
+                                null
+                            },
+                            recurrence = recurrence,
+                            keepAssignee = keepHolder,
+                        ),
+                    )
+                },
+                modifier = Modifier.heightIn(min = 44.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
     )
 }
 
@@ -348,26 +357,15 @@ fun TodoTaskDetailSheet(
         editing = false
     }
 
-    AlertDialog(
+    // The detail and its edit form: the same `AppFormSheet` shape OweNo uses,
+    // where the confirm button means "save" while editing and "close" after.
+    AppFormSheet(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = !editing || datesReady,
-                onClick = { if (editing) saveNow() else onDismiss() },
-            ) {
-                Text(if (editing) strings.save else strings.close)
-            }
-        },
-        dismissButton = if (canEdit && !task.done) {
-            { TextButton(onClick = { editing = !editing }) { Text(if (editing) strings.cancel else strings.edit) } }
-        } else {
-            null
-        },
         title = { Text(if (editing) strings.edit else task.title) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (editing) {
                     OutlinedTextField(
@@ -458,23 +456,23 @@ fun TodoTaskDetailSheet(
                     Spacer(Modifier.height(2.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (task.done) {
-                            if (task.assigneeId == userId) TodoAction(strings.todoReopen, onReopen)
+                            if (task.assigneeId == userId) TodoAction(strings.todoReopen, onClick = onReopen)
                         } else {
-                            if (task.free) TodoAction(strings.todoTake, onClaim)
+                            if (task.free) TodoAction(strings.todoTake, onClick = onClaim)
                             if (task.assigneeId == userId) {
-                                TodoAction(strings.todoComplete, onComplete)
-                                TodoAction(strings.todoReleaseIt, onRelease)
+                                TodoAction(strings.todoComplete, onClick = onComplete)
+                                TodoAction(strings.todoReleaseIt, onClick = onRelease)
                             }
                             if (!task.free && task.assigneeId != userId) {
-                                TodoAction(strings.todoAskForIt, onRequest)
+                                TodoAction(strings.todoAskForIt, onClick = onRequest)
                             }
                         }
                     }
                     if (canEdit && !task.done) {
                         if (confirmingDelete) {
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(strings.todoDeleteTaskConfirm, color = palette.destructive, fontSize = 11.5.sp)
-                                TodoAction(strings.todoDelete) { onDelete() }
+                                Text(strings.todoDeleteTaskConfirm, color = palette.destructive, fontSize = 11.sp)
+                                TodoAction(strings.todoDelete, destructive = true) { onDelete() }
                                 TodoAction(strings.cancel) { confirmingDelete = false }
                             }
                         } else {
@@ -486,7 +484,7 @@ fun TodoTaskDetailSheet(
 
                     TodoSectionLabel(strings.todoHistory)
                     if (detail.occurrences.isEmpty()) {
-                        Text(strings.todoHistoryEmpty, color = palette.mutedForeground, fontSize = 11.5.sp)
+                        Text(strings.todoHistoryEmpty, color = palette.mutedForeground, fontSize = 11.sp)
                     }
                     detail.occurrences.take(12).forEach { occurrence ->
                         Row(Modifier.fillMaxWidth()) {
@@ -508,6 +506,19 @@ fun TodoTaskDetailSheet(
                     }
                 }
             }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !editing || datesReady,
+                onClick = { if (editing) saveNow() else onDismiss() },
+            ) {
+                Text(if (editing) strings.save else strings.close)
+            }
+        },
+        dismissButton = if (canEdit && !task.done) {
+            { TextButton(onClick = { editing = !editing }) { Text(if (editing) strings.cancel else strings.edit) } }
+        } else {
+            null
         },
     )
 }

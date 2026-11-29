@@ -5,12 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
@@ -32,8 +36,13 @@ import java.util.Locale
 
 /**
  * The small pieces NotNow repeats on every screen: a selectable pill, a quiet
- * tag and the little outlined action. They live together so the group, task,
+ * tag and the little inline action. They live together so the group, task,
  * request and power panes stay the same shape.
+ *
+ * The measurements are OweNo's (`Chip`, the tab row and its inline
+ * `TextButton`): a 10 dp radius, the accent at 12 % when selected, a 44 dp
+ * touch target and 13 sp text. A pill that is 26 dp tall with a solid accent
+ * fill read as a different product next to OweNo's filters.
  */
 
 @Composable
@@ -41,42 +50,58 @@ fun TodoPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Box(
         Modifier
-            .background(if (selected) palette.accent else palette.surface, RoundedCornerShape(999.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .background(
+                if (selected) palette.accent.copy(alpha = 0.12f) else palette.muted,
+                RoundedCornerShape(10.dp),
+            )
+            .border(
+                1.dp,
+                if (selected) palette.accent else palette.border,
+                RoundedCornerShape(10.dp),
+            )
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) palette.accentForeground else palette.mutedForeground,
-            fontSize = 11.5.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) palette.accent else palette.mutedForeground,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
 
 @Composable
 fun TodoTag(text: String, color: Color) {
-    Text(text, color = color, fontSize = 10.5.sp)
+    Text(text, color = color, fontSize = 11.sp)
 }
 
+/** An inline action: OweNo's 12 dp-radius `TextButton`, not a boxed outline. */
 @Composable
-fun TodoAction(label: String, onClick: () -> Unit) {
+fun TodoAction(label: String, destructive: Boolean = false, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    Box(
-        Modifier
-            .background(palette.surface, RoundedCornerShape(9.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
-    ) { Text(label, color = palette.accent, fontSize = 11.5.sp, fontWeight = FontWeight.Medium) }
+    TextButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.heightIn(min = 40.dp),
+    ) {
+        Text(
+            label,
+            color = if (destructive) palette.destructive else palette.accent,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }
 
 /** A row of actions under a card, wrapping to a second line when they do not fit. */
 @Composable
 fun TodoActionRow(vararg actions: Pair<String, () -> Unit>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        actions.forEach { (label, action) -> TodoAction(label, action) }
+        actions.forEach { (label, action) -> TodoAction(label, onClick = action) }
     }
 }
 
@@ -87,7 +112,6 @@ fun TodoSectionLabel(text: String) {
         text,
         color = palette.mutedForeground,
         fontSize = 11.sp,
-        fontWeight = FontWeight.Medium,
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
     )
 }

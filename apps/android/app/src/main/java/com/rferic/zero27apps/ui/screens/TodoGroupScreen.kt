@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,6 +36,8 @@ import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
+import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
@@ -75,8 +76,13 @@ fun TodoGroupPane(
         .getOrDefault(ZoneId.systemDefault())
 
     Column(Modifier.fillMaxSize()) {
+        // Intrinsic widths inside a scrollable row, as OweNo's tab row: at
+        // 200 % text size the labels never break mid-word, the row scrolls.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TodoPill(
@@ -99,7 +105,7 @@ fun TodoGroupPane(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             TodoPill(
@@ -129,15 +135,15 @@ fun TodoGroupPane(
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn(
-            Modifier.weight(1f).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.weight(1f).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             if (visible.isEmpty()) item {
                 Text(
                     strings.todoEmpty,
                     color = palette.mutedForeground,
                     fontSize = 13.sp,
-                    modifier = Modifier.padding(8.dp),
                 )
             }
             items(visible) { task ->
@@ -156,7 +162,8 @@ fun TodoGroupPane(
         }
         Button(
             onClick = onNewTask,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+            shape = RoundedCornerShape(14.dp),
         ) { Text(strings.todoNewTask) }
     }
 }
@@ -179,17 +186,17 @@ private fun TodoTaskCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(14.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
             .clickable(onClick = onOpen)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             task.title,
             color = palette.foreground,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (task.power != null) TodoTag("⚡ ${task.power}", palette.accent)
@@ -218,13 +225,13 @@ private fun TodoTaskCard(
         }
         if (!task.done) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (task.free) TodoAction(strings.todoTake, onClaim)
+                if (task.free) TodoAction(strings.todoTake, onClick = onClaim)
                 if (task.assigneeId == userId) {
-                    TodoAction(strings.todoComplete, onComplete)
-                    TodoAction(strings.todoReleaseIt, onRelease)
+                    TodoAction(strings.todoComplete, onClick = onComplete)
+                    TodoAction(strings.todoReleaseIt, onClick = onRelease)
                 }
                 if (!task.free && task.assigneeId != userId) {
-                    TodoAction(strings.todoAskForIt, onRequest)
+                    TodoAction(strings.todoAskForIt, onClick = onRequest)
                 }
             }
         }
@@ -257,130 +264,126 @@ fun TodoGroupSettingsDialog(
     val memberIds = members.map { it.userId }.toSet()
     val available = candidates.filter { it.id !in memberIds }
 
-    AlertDialog(
+    // The same option sheet as OweNo's member panel: 17 sp title, the group's
+    // power in the subtitle, `SheetAction` rows and the close button at the
+    // bottom. The stock `AlertDialog` was the only modal in the app with a
+    // 24 sp title and a centred box.
+    AppSheet(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
-        dismissButton = if (isOwner) {
-            { TextButton(onClick = onEdit) { Text(strings.edit) } }
-        } else {
-            null
-        },
-        title = { Text(group.name) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TodoSectionLabel(strings.todoPower)
-                Text(
-                    if (group.powerEnabled) "⚡ ${group.powerPeriod}" else strings.todoNoPower,
-                    color = palette.foreground,
-                    fontSize = 13.sp,
-                )
+        title = group.name,
+        subtitle = if (group.powerEnabled) "⚡ ${group.powerPeriod}" else strings.todoNoPower,
+        secondaryLabel = strings.close,
+        onSecondary = onDismiss,
+        content = {
+            if (isOwner) {
+                SheetAction(label = strings.edit) { onEdit() }
+            }
 
-                TodoSectionLabel(strings.todoMembers)
-                members.forEach { member ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            member.displayName.ifBlank { member.userId.take(8) },
-                            color = palette.foreground,
-                            fontSize = 13.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (member.role == "owner") {
-                            TodoTag("★", palette.accent)
-                        } else if (isOwner) {
-                            TodoAction(strings.todoRemove) { onRemoveMember(member.userId) }
-                        }
-                    }
-                }
-
-                // Adding somebody is the owner's: the member list is read by
-                // everybody, the search only exists for whoever can add.
-                if (isOwner) {
-                    OutlinedTextField(
-                        value = candidateQuery,
-                        onValueChange = onQueryChange,
-                        label = { Text(strings.search) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+            TodoSectionLabel(strings.todoMembers)
+            members.forEach { member ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        member.displayName.ifBlank { member.userId.take(8) },
+                        color = palette.foreground,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f),
                     )
-                    when {
-                        !shouldSearchCandidates(candidateQuery) -> Text(
-                            strings.todoSearchPeopleHint,
-                            color = palette.mutedForeground,
-                            fontSize = 11.5.sp,
+                    if (member.role == "owner") {
+                        TodoTag("★", palette.accent)
+                    } else if (isOwner) {
+                        TodoAction(
+                            strings.todoRemove,
+                            destructive = true,
+                            onClick = { onRemoveMember(member.userId) },
                         )
-                        candidatesDenied -> Text(
-                            strings.todoSearchOwnerOnly,
-                            color = palette.mutedForeground,
-                            fontSize = 11.5.sp,
-                        )
-                        candidatesLoading -> Text(
-                            strings.todoSearching,
-                            color = palette.mutedForeground,
-                            fontSize = 11.5.sp,
-                        )
-                        candidatesError -> Text(
-                            strings.tryAgain,
-                            color = palette.destructive,
-                            fontSize = 11.5.sp,
-                        )
-                        available.isEmpty() -> Text(
-                            strings.todoEmpty,
-                            color = palette.mutedForeground,
-                            fontSize = 11.5.sp,
-                        )
-                        else -> available.forEach { candidate ->
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    onAddMember(candidate.id)
-                                }.padding(vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("＋", color = palette.accent, fontSize = 13.sp)
-                                Text(
-                                    candidate.displayName.ifBlank { candidate.id.take(8) },
-                                    color = palette.foreground,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(start = 8.dp),
-                                )
-                            }
+                    }
+                }
+            }
+
+            // Adding somebody is the owner's: the member list is read by
+            // everybody, the search only exists for whoever can add.
+            if (isOwner) {
+                OutlinedTextField(
+                    value = candidateQuery,
+                    onValueChange = onQueryChange,
+                    label = { Text(strings.search) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                when {
+                    !shouldSearchCandidates(candidateQuery) -> Text(
+                        strings.todoSearchPeopleHint,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    candidatesDenied -> Text(
+                        strings.todoSearchOwnerOnly,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    candidatesLoading -> Text(
+                        strings.todoSearching,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    candidatesError -> Text(
+                        strings.tryAgain,
+                        color = palette.destructive,
+                        fontSize = 11.sp,
+                    )
+                    available.isEmpty() -> Text(
+                        strings.todoEmpty,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    else -> available.forEach { candidate ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                onAddMember(candidate.id)
+                            }.padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("＋", color = palette.accent, fontSize = 13.sp)
+                            Text(
+                                candidate.displayName.ifBlank { candidate.id.take(8) },
+                                color = palette.foreground,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
                         }
                     }
                 }
+            }
 
-                if (isOwner) {
-                    if (confirmingDelete) {
-                        Text(strings.todoDeleteGroupConfirm, color = palette.destructive, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TodoAction(strings.todoDelete) { onDelete() }
-                            TodoAction(strings.cancel) { confirmingDelete = false }
-                        }
-                    } else {
-                        TextButton(onClick = { confirmingDelete = true }) {
-                            Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
-                        }
+            if (isOwner) {
+                if (confirmingDelete) {
+                    Text(strings.todoDeleteGroupConfirm, color = palette.destructive, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TodoAction(strings.todoDelete, destructive = true) { onDelete() }
+                        TodoAction(strings.cancel) { confirmingDelete = false }
                     }
                 } else {
-                    // A member's way out without waiting for the owner. The owner
-                    // has no such action: a group without one cannot be managed.
-                    if (confirmingLeave) {
-                        Text(strings.todoLeaveGroupConfirm, color = palette.destructive, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TodoAction(strings.leaveGroup) { onLeave() }
-                            TodoAction(strings.cancel) { confirmingLeave = false }
-                        }
-                    } else {
-                        TextButton(onClick = { confirmingLeave = true }) {
-                            Text(strings.leaveGroup, color = palette.destructive, fontSize = 12.sp)
-                        }
+                    TextButton(onClick = { confirmingDelete = true }) {
+                        Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
                     }
                 }
-
+            } else {
+                // A member's way out without waiting for the owner. The owner
+                // has no such action: a group without one cannot be managed.
+                if (confirmingLeave) {
+                    Text(strings.todoLeaveGroupConfirm, color = palette.destructive, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TodoAction(strings.leaveGroup, destructive = true) { onLeave() }
+                        TodoAction(strings.cancel) { confirmingLeave = false }
+                    }
+                } else {
+                    TextButton(onClick = { confirmingLeave = true }) {
+                        Text(strings.leaveGroup, color = palette.destructive, fontSize = 12.sp)
+                    }
+                }
             }
         },
     )

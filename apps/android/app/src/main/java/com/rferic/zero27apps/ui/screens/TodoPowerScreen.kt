@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,14 +50,18 @@ fun TodoPowerPane(
     val closed = seasons.filter { it.closedOn != null }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp)
+            .verticalScroll(rememberScrollState()),
     ) {
         Text(
             "${strings.todoSeason} ${board?.seasonNumber ?: 1} · ${board?.period ?: group?.powerPeriod ?: ""}",
             color = palette.mutedForeground,
             fontSize = 12.sp,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         if (rows.isEmpty()) {
             Text(strings.todoEmpty, color = palette.mutedForeground, fontSize = 13.sp)
         }
@@ -64,7 +69,11 @@ fun TodoPowerPane(
 
         Spacer(Modifier.height(16.dp))
         if (isOwner && group?.powerPeriod == "infinite") {
-            Button(onClick = onCloseSeason, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = onCloseSeason,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
                 Text(strings.todoCloseSeason)
             }
             Text(
@@ -81,10 +90,10 @@ fun TodoPowerPane(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(palette.surface, RoundedCornerShape(12.dp))
-                        .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                        .background(palette.surface, RoundedCornerShape(16.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                         .clickable { onOpenSeason(season.number) }
-                        .padding(12.dp),
+                        .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -112,7 +121,11 @@ fun TodoSeasonPane(season: TodoSeasonDto?) {
     val strings = LocalStrings.current
     val rows = season?.rows ?: emptyList()
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp)
+            .verticalScroll(rememberScrollState()),
     ) {
         if (season == null) {
             Text(strings.todoEmpty, color = palette.mutedForeground, fontSize = 13.sp)
@@ -148,12 +161,12 @@ private fun PowerRow(row: TodoPowerRow) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("${row.position}.", color = palette.mutedForeground, fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
-        Text(row.displayName, color = palette.foreground, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+        Text(row.displayName, color = palette.foreground, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Text(
             "${row.points} ⚡ · ${row.tasksDone} " +
                 (if (row.tasksDone == 1) strings.todoTasksDoneOne else strings.todoTasksDone),
             color = palette.mutedForeground,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
         )
     }
 }
