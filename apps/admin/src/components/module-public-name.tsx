@@ -103,6 +103,12 @@ export function ModulePublicName({
       <h2 id="module-public-name-title" className="text-sm font-semibold">
         {t("Public name", messages)}
       </h2>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.",
+          messages,
+        )}
+      </p>
       {entries.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t("No public names yet.", messages)}</p>
       ) : (

@@ -1175,5 +1175,6 @@
   "Members above this count get the pairwise suggestion instead of the exact minimum.": "A partir d'aquest nombre de membres es suggereix el pagament per parelles en lloc del mínim exacte.",
   "Opt-in: nothing is installed until you press the button.": "Opcional: no s'instal·la res fins que premis el botó.",
   "These modules were not active when the dataset was installed. Install it again to seed them:": "Aquests mòduls no estaven actius quan es van instal·lar les dades de demo. Torna a instal·lar-les per sembrar-los:",
-  "No public names yet.": "Encara no hi ha noms públics."
+  "No public names yet.": "Encara no hi ha noms públics.",
+  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "El nom que el panell i l'aplicació mostren per al mòdul en aquest idioma. Un idioma sense nom fa servir el del mateix mòdul."
 }

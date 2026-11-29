@@ -1175,5 +1175,6 @@
   "Members above this count get the pairwise suggestion instead of the exact minimum.": "Au-delà de ce nombre de membres, le règlement par paires est suggéré au lieu du minimum exact.",
   "Opt-in: nothing is installed until you press the button.": "Facultatif : rien n'est installé tant que vous n'appuyez pas sur le bouton.",
   "These modules were not active when the dataset was installed. Install it again to seed them:": "Ces modules n'étaient pas actifs lors de l'installation des données de démo. Réinstallez-les pour les remplir :",
-  "No public names yet.": "Pas encore de noms publics."
+  "No public names yet.": "Pas encore de noms publics.",
+  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Le nom que le panneau et l'application affichent pour le module dans cette langue. Une langue sans nom utilise celui du module."
 }
