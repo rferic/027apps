@@ -119,11 +119,48 @@ describe("PATCH /api/v1/todo/tasks/{id}", () => {
     expect(response.status).toBe(200);
     expect(updateTaskMock).toHaveBeenCalledWith(expect.anything(), expect.anything(), TASK, {
       dueOn: "2026-02-28",
+      dueTime: undefined,
+      plannedOn: undefined,
+      plannedTime: undefined,
       title: undefined,
       notes: undefined,
       categoryId: undefined,
       power: undefined,
     });
+  });
+
+  it("passes a plan and a deadline time to the domain and refuses a bad time", async () => {
+    const response = await patch({
+      planned_on: "2026-12-03",
+      planned_time: "18:00",
+      due_on: "2026-12-05",
+      due_time: "09:30",
+    });
+    expect(response.status).toBe(200);
+    expect(updateTaskMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      TASK,
+      expect.objectContaining({
+        plannedOn: "2026-12-03",
+        plannedTime: "18:00",
+        dueOn: "2026-12-05",
+        dueTime: "09:30",
+      }),
+    );
+
+    expect((await patch({ planned_on: "2026-12-03", planned_time: "18:60" })).status).toBe(400);
+    expect(updateTaskMock).toHaveBeenCalledTimes(1);
+
+    // A time alone is the domain's call: the row may already have the day, so
+    // the edge lets it through instead of inventing a 400.
+    expect((await patch({ due_time: "18:00" })).status).toBe(200);
+    expect(updateTaskMock).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      TASK,
+      expect.objectContaining({ dueTime: "18:00" }),
+    );
   });
 });
 

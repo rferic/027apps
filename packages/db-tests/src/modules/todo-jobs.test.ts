@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { query } from "../pg.js";
-import { inRollback, installTodo } from "./todo-fixture.js";
+import { deps, inRollback, installTodo, session, todoDeps } from "./todo-fixture.js";
+import { createGroup, addMember } from "@027apps/todo/domain/groups.js";
+import { createTask } from "@027apps/todo/domain/tasks.js";
+import { runDueModuleJobs } from "@027apps/core/modules/jobs.js";
 
 /**
  * The hourly pass the Core dispatcher calls as the module, without a session.
@@ -125,6 +128,145 @@ describe("todo hourly job", () => {
       const { rows: second } = await query(c, "select job_hourly() as result");
       const again = second[0]?.result as { expired: number; advanced: number; closed: number };
       expect(again).toEqual({ expired: 0, advanced: 0, closed: 0 });
+    });
+  });
+});
+
+/** Yesterday at 09:00 local, always in the past of the machine's clock. */
+function yesterday(): string {
+  return new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+}
+
+type DueResult = {
+  due: number;
+  planned: number;
+  notices: Array<{ type: string; target: string; subject_id: string | null; resource: unknown }>;
+};
+
+describe("todo due job", () => {
+  it("stamps what it announced and answers the notices to enqueue", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps2 = todoDeps(c);
+      const ana = await session(c, "user");
+      const luis = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps2, me, { name: "Casa", timezone: "Europe/Madrid" });
+      await addMember(deps2, me, group.id, luis.userId!);
+      await createTask(deps2, me, group.id, {
+        title: "Pagar la luz",
+        plannedOn: yesterday(),
+        plannedTime: "09:00",
+        dueOn: yesterday(),
+        dueTime: "18:00",
+      });
+      await createTask(deps2, me, group.id, {
+        title: "Llamar al seguro",
+        plannedOn: yesterday(),
+        plannedTime: "10:00",
+        assigneeId: luis.userId,
+      });
+      // Neither of these has reached its instant (or is a plan at all).
+      await createTask(deps2, me, group.id, { title: "Más tarde", plannedOn: "2999-01-01" });
+      await createTask(deps2, me, group.id, { title: "Sin fechas" });
+
+      await c.query("set local search_path = module_todo, public");
+      const { rows } = await query(c, "select job_due() as result");
+      const result = rows[0]?.result as DueResult;
+      expect(result.due).toBe(1);
+      expect(result.planned).toBe(2);
+      expect(result.notices.map((notice) => notice.type).sort()).toEqual([
+        "todo.task_overdue",
+        "todo.task_planned",
+        "todo.task_planned_assigned",
+      ]);
+      expect(
+        result.notices.find((notice) => notice.type === "todo.task_planned_assigned"),
+      ).toMatchObject({ target: "user", subject_id: luis.userId });
+
+      // Idempotent: the stamps are what stops a second announcement.
+      const { rows: again } = await query(c, "select job_due() as result");
+      expect(again[0]?.result).toMatchObject({ due: 0, planned: 0, notices: [] });
+
+      const { rows: stamps } = await query(
+        c,
+        `select title, planned_notified_at is not null as planned, due_notified_at is not null as due
+           from module_todo.todo_tasks order by title`,
+      );
+      expect(stamps).toEqual([
+        { title: "Llamar al seguro", planned: true, due: false },
+        { title: "Más tarde", planned: false, due: false },
+        { title: "Pagar la luz", planned: true, due: true },
+        { title: "Sin fechas", planned: false, due: false },
+      ]);
+    });
+  });
+
+  it("sends one notice when plan and deadline share the instant", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps2 = todoDeps(c);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps2, me, { name: "Casa", timezone: "Europe/Madrid" });
+
+      await createTask(deps2, me, group.id, {
+        title: "Entregar la llave",
+        plannedOn: yesterday(),
+        plannedTime: "09:00",
+        dueOn: yesterday(),
+        dueTime: "09:00",
+      });
+
+      await c.query("set local search_path = module_todo, public");
+      const { rows } = await query(c, "select job_due() as result");
+      const result = rows[0]?.result as DueResult;
+      expect(result).toMatchObject({ due: 1, planned: 0 });
+      expect(result.notices.map((notice) => notice.type)).toEqual(["todo.task_overdue"]);
+    });
+  });
+
+  it("hands the notices to the dispatcher, which enqueues them for the outbox", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps2 = todoDeps(c);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps2, me, { name: "Casa", timezone: "Europe/Madrid" });
+      await createTask(deps2, me, group.id, {
+        title: "Pagar la luz",
+        dueOn: yesterday(),
+        dueTime: "18:00",
+      });
+
+      // The tick that owns the minute the job is due (the 5-minute window the
+      // workflow uses is the endpoint's, not the dispatcher's).
+      const result = await runDueModuleJobs(deps(c), new Date("2026-12-03T10:05:10Z"), {
+        lookback_minutes: 1,
+      });
+      expect(result.runs.filter((run) => run.module_key === "todo" && run.job_key === "due")).toEqual([
+        {
+          module_key: "todo",
+          job_key: "due",
+          status: "ok",
+          duration_ms: expect.any(Number),
+        },
+      ]);
+
+      const { rows: events } = await query(
+        c,
+        `select type, target, resource, notify from public.event_outbox
+          where module_key = 'todo'
+            and (type like 'todo.task_planned%' or type like 'todo.task_overdue%')
+          order by created_at`,
+      );
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ type: "todo.task_overdue", notify: ["push"] });
+      expect(events[0]?.resource).toMatchObject({
+        group_id: group.id,
+        group_name: "Casa",
+        description: "Pagar la luz",
+      });
     });
   });
 });

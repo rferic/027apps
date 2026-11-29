@@ -36,9 +36,20 @@ function groupOf(value: string | string[] | undefined): string | null {
   return raw && UUID.test(raw) ? raw : null;
 }
 
-function periodOf(task: PanelTask, tr: Translate): string {
+/** A date and its optional local time, as the panel writes them. */
+function withTime(day: string, time: string | null): string {
+  return time ? `${day} · ${time}` : day;
+}
+
+function plannedOf(task: PanelTask, tr: Translate): string {
+  if (!task.plannedOn) return "—";
+  return tr("Planned {date}", { date: withTime(task.plannedOn, task.plannedTime) });
+}
+
+function dueOf(task: PanelTask, tr: Translate): string {
+  // A periodic task's deadline is the period it lives in.
   if (task.periodStart && task.periodEnd) return `${task.periodStart} – ${task.periodEnd}`;
-  if (task.dueOn) return tr("Due {date}", { date: task.dueOn });
+  if (task.dueOn) return tr("Due {date}", { date: withTime(task.dueOn, task.dueTime) });
   return "—";
 }
 
@@ -258,14 +269,15 @@ export default async function TodoOverview({
                 <th className="py-2 pr-3 font-semibold">{tr("Task")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("State")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("Holder")}</th>
-                <th className="py-2 pr-3 font-semibold">{tr("Period")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Planned")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("Due")}</th>
                 <th className="py-2" />
               </tr>
             </thead>
             <tbody>
               {tasks.tasks.length === 0 && (
                 <tr>
-                  <td colSpan={selected ? 5 : 6} className="py-6 text-center text-muted-foreground">
+                  <td colSpan={selected ? 6 : 7} className="py-6 text-center text-muted-foreground">
                     {tr("No tasks yet.")}
                   </td>
                 </tr>
@@ -276,7 +288,8 @@ export default async function TodoOverview({
                   <td className="py-2 pr-3 font-semibold">{task.title}</td>
                   <td className="py-2 pr-3">{tr(task.state === "pending" ? "Pending" : "Done")}</td>
                   <td className="py-2 pr-3">{task.assigneeName || tr("Free")}</td>
-                  <td className="py-2 pr-3">{periodOf(task, tr)}</td>
+                  <td className="py-2 pr-3">{plannedOf(task, tr)}</td>
+                  <td className="py-2 pr-3">{dueOf(task, tr)}</td>
                   <td className="py-2">
                     {task.state === "pending" && (
                       <form action={actions.remove}>

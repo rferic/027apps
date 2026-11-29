@@ -37,6 +37,21 @@ route is also published in the instance's OpenAPI document
 A task is pending or done, holds one assignee or none, and the holder is the only
 one who edits and completes it. Requests expire after 24 hours.
 
+A **one-off** task may carry a planned day and a deadline, each with an optional
+local time: `planned_on` + `planned_time` and `due_on` + `due_time`, all
+`YYYY-MM-DD` and `HH:MM`, all nullable. A time without its day is
+`validation_failed`, and a periodic task refuses all four (its period is its
+date). Completing a task keeps them as history.
+
+`GET /groups/{id}/tasks` orders by `planned_on`/`planned_time`, then
+`due_on`/`due_time` (tasks without them go last), then title. The cursor is the
+sort key of the last row, so pagination follows that order. New filters:
+
+| Query | Meaning |
+|---|---|
+| `?planned=1` | tasks with a planned day |
+| `?overdue=1` | pending tasks whose deadline instant already passed |
+
 ## Shapes worth knowing
 
 - `GET /tasks/{id}` answers `{ task, occurrences }`: the periods the task went
@@ -69,6 +84,7 @@ Domain codes: `not_found`, `forbidden`, `already_assigned`, `task_done`, `task_p
 group allows 10 an hour, asking for a task 20, and closing a season 5. `reopen` and
 deleting a group are capped at 10/min.
 
-Path ids are uuids: anything else answers `not_found`. A `due_on` outside the
-calendar and a `cursor` that is not a timestamp plus a uuid answer
-`validation_failed`; a malformed request is never a 500.
+Path ids are uuids: anything else answers `not_found`. A date outside the
+calendar, a time that is not `HH:MM`, a time without its day and a `cursor` that
+is not one the module issued answer `validation_failed`; a malformed request is
+never a 500.

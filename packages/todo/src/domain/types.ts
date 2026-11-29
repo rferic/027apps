@@ -42,7 +42,13 @@ export type TodoTask = {
   state: TodoTaskState;
   recurrence: TodoRecurrence;
   keepAssignee: boolean;
+  /** The day the task is wanted, `YYYY-MM-DD`, one-off tasks only. */
+  plannedOn: string | null;
+  /** Local `HH:MM` of the planned day, or null for "that day". */
+  plannedTime: string | null;
   dueOn: string | null;
+  /** Local `HH:MM` of the deadline; without it the task is due when the day ends. */
+  dueTime: string | null;
   periodStart: string | null;
   periodEnd: string | null;
   completedAt: string | null;

@@ -25,7 +25,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         notes?: string | null;
         category_id?: string | null;
         power?: number | null;
+        planned_on?: string | null;
+        planned_time?: string | null;
         due_on?: string | null;
+        due_time?: string | null;
       };
       return json({
         task: await updateTask(todo, caller, id, {
@@ -33,7 +36,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           notes: body.notes === undefined ? undefined : body.notes,
           categoryId: body.category_id === undefined ? undefined : body.category_id,
           power: body.power === undefined ? undefined : body.power,
+          plannedOn: body.planned_on === undefined ? undefined : body.planned_on,
+          plannedTime: body.planned_time === undefined ? undefined : body.planned_time,
           dueOn: body.due_on === undefined ? undefined : body.due_on,
+          dueTime: body.due_time === undefined ? undefined : body.due_time,
         }),
       });
     },

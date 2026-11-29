@@ -21,6 +21,57 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.23.0",
+            date = "2026-11-29",
+            notes = mapOf(
+                "es" to listOf(
+                    "NotNow separa la planificación del vencimiento: una tarea puntual puede llevar el día en que quieres hacerla y el día límite, cada uno con su hora.",
+                    "La lista ordena por lo planificado y luego por lo que vence, y el filtro «Planificadas» deja solo las que tienen día.",
+                    "A la hora planificada llega un aviso, y la tarjeta se pinta vencida en cuanto pasa el vencimiento, no al día siguiente.",
+                ),
+                "en" to listOf(
+                    "NotNow separates planning from deadlines: a one-off task can carry the day you want to do it and the day it is due, each with its own time.",
+                    "The list orders by what is planned and then by what is due, and the “Planned” filter keeps only the tasks with a day.",
+                    "A notice arrives at the planned time, and the card turns overdue the moment the deadline passes, not the next day.",
+                ),
+                "ca" to listOf(
+                    "NotNow separa la planificació del venciment: una tasca puntual pot portar el dia en què vols fer-la i el dia límit, cadascun amb la seva hora.",
+                    "La llista ordena pel que està planificat i després pel que venç, i el filtre «Planificades» deixa només les que tenen dia.",
+                    "A l'hora planificada arriba un avís, i la targeta es pinta vençuda quan passa el venciment, no l'endemà.",
+                ),
+                "gl" to listOf(
+                    "NotNow separa a planificación do vencement: unha tarefa puntual pode levar o día en que queres facela e o día límite, cada un coa súa hora.",
+                    "A lista ordena polo planificado e despois polo que vence, e o filtro «Planificadas» deixa só as que teñen día.",
+                    "Á hora planificada chega un aviso, e a tarxeta píntase vencida en canto pasa o vencemento, non ao día seguinte.",
+                ),
+                "eu" to listOf(
+                    "NotNowek planifikazioa eta iraungitzea bereizi ditu: zeregin puntual batek egin nahi duzun eguna eta mugaeguna eraman ditzake, bakoitza bere orduarekin.",
+                    "Zerrendak planifikatutakoaren arabera eta gero iraungitzearen arabera ordenatzen du, eta «Planifikatuak» iragazkiak eguna dutenak soilik uzten ditu.",
+                    "Ordu planifikatuan abisu bat iristen da, eta txartela iraungita margotzen da epea pasatzen den unean, ez hurrengo egunean.",
+                ),
+                "pt" to listOf(
+                    "O NotNow separa o planeamento do vencimento: uma tarefa pontual pode levar o dia em que queres fazê-la e o dia limite, cada um com a sua hora.",
+                    "A lista ordena pelo que está planeado e depois pelo que vence, e o filtro «Planeadas» deixa só as que têm dia.",
+                    "À hora planeada chega um aviso, e o cartão fica vencido assim que passa o vencimento, não no dia seguinte.",
+                ),
+                "fr" to listOf(
+                    "NotNow sépare la planification de l'échéance : une tâche ponctuelle peut porter le jour où vous voulez la faire et le jour limite, chacun avec son heure.",
+                    "La liste trie par ce qui est planifié puis par ce qui est dû, et le filtre « Planifiées » ne garde que les tâches avec un jour.",
+                    "Une notification arrive à l'heure planifiée, et la carte passe en retard dès que l'échéance est dépassée, pas le lendemain.",
+                ),
+                "it" to listOf(
+                    "NotNow separa la pianificazione dalla scadenza: un'attività puntuale può portare il giorno in cui vuoi farla e il giorno limite, ciascuno con la sua ora.",
+                    "La lista ordina per ciò che è pianificato e poi per ciò che scade, e il filtro «Pianificate» lascia solo quelle con un giorno.",
+                    "All'ora pianificata arriva un avviso, e la scheda diventa scaduta appena passa la scadenza, non il giorno dopo.",
+                ),
+                "de" to listOf(
+                    "NotNow trennt Planung und Frist: Eine einmalige Aufgabe kann den Tag tragen, an dem du sie machen willst, und den Fälligkeitstag, jeweils mit Uhrzeit.",
+                    "Die Liste sortiert nach der Planung und dann nach der Frist, und der Filter „Geplant“ zeigt nur die mit einem Tag.",
+                    "Zur geplanten Zeit kommt ein Hinweis, und die Karte wird überfällig, sobald die Frist vorbei ist, nicht erst am nächsten Tag.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.22.3",
             date = "2026-11-28",
             notes = mapOf(

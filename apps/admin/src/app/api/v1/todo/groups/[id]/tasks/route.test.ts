@@ -88,6 +88,21 @@ describe("GET /api/v1/todo/groups/{id}/tasks", () => {
     expect(response.status).toBe(400);
     expect(listTasksMock).not.toHaveBeenCalled();
   });
+
+  it("passes the planned filter through, and refuses a value it does not know", async () => {
+    const response = await GET(request(`/api/v1/todo/groups/${GROUP}/tasks?planned=1`), params());
+    expect(response.status).toBe(200);
+    expect(listTasksMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      GROUP,
+      expect.objectContaining({ planned: true }),
+    );
+
+    expect(
+      (await GET(request(`/api/v1/todo/groups/${GROUP}/tasks?planned=0`), params())).status,
+    ).toBe(400);
+  });
 });
 
 describe("POST /api/v1/todo/groups/{id}/tasks", () => {
@@ -139,5 +154,43 @@ describe("POST /api/v1/todo/groups/{id}/tasks", () => {
       GROUP,
       expect.objectContaining({ title: "Pintar la valla", dueOn: "2026-02-28" }),
     );
+  });
+
+  it("passes a planned day and both times to the domain", async () => {
+    const response = await post({
+      title: "Llamar al seguro",
+      planned_on: "2026-12-03",
+      planned_time: "18:00",
+      due_on: "2026-12-05",
+      due_time: "09:30",
+    });
+    expect(response.status).toBe(200);
+    expect(createTaskMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      GROUP,
+      expect.objectContaining({
+        plannedOn: "2026-12-03",
+        plannedTime: "18:00",
+        dueOn: "2026-12-05",
+        dueTime: "09:30",
+      }),
+    );
+  });
+
+  it("answers 400, naming the field, for a time with no day", async () => {
+    const planned = await post({ title: "x", planned_time: "18:00" });
+    expect(planned.status).toBe(400);
+    const body = (await planned.json()) as {
+      error: { code: string; details: { fieldErrors: Record<string, string[]> } };
+    };
+    expect(body.error.code).toBe("validation_failed");
+    expect(body.error.details.fieldErrors.planned_time).toBeDefined();
+
+    expect((await post({ title: "x", due_time: "18:00" })).status).toBe(400);
+    expect((await post({ title: "x", planned_on: "2026-12-03", planned_time: "24:00" })).status).toBe(
+      400,
+    );
+    expect(createTaskMock).not.toHaveBeenCalled();
   });
 });

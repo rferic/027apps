@@ -196,8 +196,102 @@ describe("module jobs", () => {
     });
   });
 
-  it("records a failure without aborting the batch", async () => {
+  it("enqueues the notices a job returns, in the job's own transaction", async () => {
     await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const up = `
+        create function job_notice() returns jsonb
+        language sql
+        as $fn$
+          select jsonb_build_object('notices', jsonb_build_array(jsonb_build_object(
+            'type', 'notice-module.created',
+            'target', 'channel:notice-module-team',
+            'resource', jsonb_build_object('title', 'una nota')
+          )))
+        $fn$;
+      `;
+      await installModule(
+        deps(c),
+        admin,
+        manifest("notice-module", "notice", {
+          migrations: [
+            { version: "1.0.0", up, down: "drop function job_notice();", digest: sha256(up), down_digest: sha256("drop function job_notice();") },
+          ],
+          // A channel is not needed to enqueue: the outbox validates the target
+          // shape, not the manifest, so the test keeps the package minimal.
+          jobs: [{ key: "notice", schedule: "* * * * *", fn: "job_notice", timeout_seconds: 5 }],
+        }),
+      );
+      await activateModule(deps(c), admin, "notice-module");
+
+      const result = await runDueModuleJobs(deps(c), new Date("2026-11-13T10:05:00Z"));
+      expect(
+        result.runs.filter((run) => run.module_key === "notice-module"),
+      ).toEqual([
+        { module_key: "notice-module", job_key: "notice", status: "ok", duration_ms: expect.any(Number) },
+      ]);
+
+      const { rows } = await query(
+        c,
+        `select module_key, type, target, subject_id, resource, notify
+           from public.event_outbox
+          where type = 'notice-module.created'`,
+      );
+      expect(rows).toEqual([
+        {
+          module_key: "notice-module",
+          type: "notice-module.created",
+          target: "channel:notice-module-team",
+          subject_id: null,
+          resource: { title: "una nota" },
+          // A notice without `notify` is an outbox row with no push, by design.
+          notify: null,
+        },
+      ]);
+    });
+  });
+
+  it("refuses a notice that speaks for another module", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const up = `
+        create function job_notice() returns jsonb
+        language sql
+        as $fn$
+          select jsonb_build_object('notices', jsonb_build_array(jsonb_build_object(
+            'type', 'other-module.created',
+            'target', 'channel:notice-module-team',
+            'resource', jsonb_build_object('title', 'una nota')
+          )))
+        $fn$;
+      `;
+      await installModule(
+        deps(c),
+        admin,
+        manifest("notice-module", "notice", {
+          migrations: [
+            { version: "1.0.0", up, down: "drop function job_notice();", digest: sha256(up), down_digest: sha256("drop function job_notice();") },
+          ],
+          jobs: [{ key: "notice", schedule: "* * * * *", fn: "job_notice", timeout_seconds: 5 }],
+        }),
+      );
+      await activateModule(deps(c), admin, "notice-module");
+
+      const result = await runDueModuleJobs(deps(c), new Date("2026-11-13T10:05:00Z"));
+      const mine = result.runs.filter((run) => run.module_key === "notice-module");
+      expect(mine[0]).toMatchObject({ status: "error" });
+      expect(mine[0]?.error).toContain("namespace");
+
+      // The stamp never lands: the transaction rolled back with the refusal.
+      const { rows } = await query(
+        c,
+        "select count(*)::int as n from public.event_outbox where type = 'other-module.created'",
+      );
+      expect(rows[0]?.n).toBe(0);
+    });
+  });
+
+  it("records a failure without aborting the batch", async () => {    await inRollback(async (c) => {
       const admin = await session(c, "admin");
       await installModule(deps(c), admin, manifest("boom-module", "boom"));
       await activateModule(deps(c), admin, "boom-module");

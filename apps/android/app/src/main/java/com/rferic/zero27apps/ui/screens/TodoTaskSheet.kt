@@ -1,5 +1,7 @@
 package com.rferic.zero27apps.ui.screens
 
+import android.app.TimePickerDialog
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,7 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -32,9 +37,82 @@ import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDetailResponse
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.data.TodoUpdateTaskBody
+import com.rferic.zero27apps.data.todoDateField
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Locale
+
+/** The platform's time picker, seeded with the current value or 09:00. */
+private fun pickTime(context: Context, initial: String, onPicked: (String) -> Unit) {
+    val current = todoTime(initial) ?: LocalTime.of(9, 0)
+    TimePickerDialog(
+        context,
+        { _, hour, minute -> onPicked(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) },
+        current.hour,
+        current.minute,
+        true,
+    ).show()
+}
+
+/**
+ * One optional date with its own time switch (spec 2026-11-29 §6): the day is
+ * typed, the switch reveals the picker, and turning it off (or emptying the
+ * day) drops the time.
+ */
+@Composable
+private fun TodoDateBlock(
+    label: String,
+    day: String,
+    onDay: (String) -> Unit,
+    withTime: Boolean,
+    onWithTime: (Boolean) -> Unit,
+    time: String,
+    onTime: (String) -> Unit,
+) {
+    val strings = LocalStrings.current
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+
+    TodoSectionLabel(label)
+    OutlinedTextField(
+        value = day,
+        onValueChange = { text ->
+            onDay(text)
+            // Emptying the day drops its time, as the API's pair rule requires.
+            if (text.isBlank()) onWithTime(false)
+        },
+        label = { Text(strings.todoDay) },
+        placeholder = { Text("YYYY-MM-DD") },
+        singleLine = true,
+    )
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(strings.todoTime, color = palette.mutedForeground, fontSize = 12.sp)
+        Switch(
+            checked = withTime,
+            onCheckedChange = { checked ->
+                onWithTime(checked)
+                if (checked && day.isNotBlank()) pickTime(context, time, onTime)
+            },
+        )
+        if (withTime) {
+            // Always reachable: a blank time still needs a way to pick one.
+            TodoAction(if (time.isBlank()) strings.todoPickTime else time) {
+                pickTime(context, time, onTime)
+            }
+        }
+    }
+    if (withTime && day.isBlank()) {
+        Text(strings.todoTimeNeedsDay, color = palette.destructive, fontSize = 11.5.sp)
+    }
+}
+
 
 /** New task: the "+" of the module asks which group, the one inside it does not. */
 @Composable
@@ -53,20 +131,28 @@ fun TodoTaskFormDialog(
     var notes by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var power by remember { mutableStateOf<Int?>(null) }
-    var due by remember { mutableStateOf("") }
     var recurrence by remember { mutableStateOf("none") }
     var keepHolder by remember { mutableStateOf(false) }
     var assignee by remember { mutableStateOf<String?>(null) }
+    // Two independent optional pairs; the switch is the time.
+    var planDay by remember { mutableStateOf("") }
+    var planWithTime by remember { mutableStateOf(false) }
+    var planTime by remember { mutableStateOf("") }
+    var dueDay by remember { mutableStateOf("") }
+    var dueWithTime by remember { mutableStateOf(false) }
+    var dueTime by remember { mutableStateOf("") }
     // The last group used is the default (spec §10); inside a group it is fixed.
     var group by remember { mutableStateOf(target.group ?: groups.firstOrNull()) }
     val periodic = recurrence != "none"
+    val datesReady =
+        (!planWithTime || planDay.isNotBlank()) && (!dueWithTime || dueDay.isNotBlank())
 
 
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
-                enabled = title.text.isNotBlank() && group != null,
+                enabled = title.text.isNotBlank() && group != null && datesReady,
                 onClick = {
                     val selected = group ?: return@TextButton
                     onCreate(
@@ -77,7 +163,18 @@ fun TodoTaskFormDialog(
                             categoryId = category,
                             assigneeId = if (selected.id == target.group?.id) assignee else null,
                             power = if (selected.powerEnabled) power else null,
-                            dueOn = if (periodic) null else due.trim().ifBlank { null },
+                            plannedOn = if (periodic) null else planDay.trim().ifBlank { null },
+                            plannedTime = if (!periodic && planWithTime) {
+                                planTime.trim().ifBlank { null }
+                            } else {
+                                null
+                            },
+                            dueOn = if (periodic) null else dueDay.trim().ifBlank { null },
+                            dueTime = if (!periodic && dueWithTime) {
+                                dueTime.trim().ifBlank { null }
+                            } else {
+                                null
+                            },
                             recurrence = recurrence,
                             keepAssignee = keepHolder,
                         ),
@@ -163,12 +260,23 @@ fun TodoTaskFormDialog(
                 if (periodic) {
                     TodoPill(strings.todoKeepHolder, keepHolder) { keepHolder = !keepHolder }
                 } else {
-                    OutlinedTextField(
-                        value = due,
-                        onValueChange = { due = it },
-                        label = { Text(strings.todoDueDate) },
-                        placeholder = { Text("YYYY-MM-DD") },
-                        singleLine = true,
+                    TodoDateBlock(
+                        label = strings.todoPlanning,
+                        day = planDay,
+                        onDay = { planDay = it },
+                        withTime = planWithTime,
+                        onWithTime = { planWithTime = it },
+                        time = planTime,
+                        onTime = { planTime = it },
+                    )
+                    TodoDateBlock(
+                        label = strings.todoDueBlock,
+                        day = dueDay,
+                        onDay = { dueDay = it },
+                        withTime = dueWithTime,
+                        onWithTime = { dueWithTime = it },
+                        time = dueTime,
+                        onTime = { dueTime = it },
                     )
                 }
             }
@@ -188,6 +296,8 @@ fun TodoTaskDetailSheet(
     canEdit: Boolean,
     categories: List<TodoCategoryDto>,
     powerEnabled: Boolean,
+    timezone: String,
+    locale: String,
     onDismiss: () -> Unit,
     onSave: (TodoUpdateTaskBody) -> Unit,
     onClaim: () -> Unit,
@@ -200,23 +310,37 @@ fun TodoTaskDetailSheet(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val task: TodoTaskDto = detail.task ?: return
+    val profileLocale = Locale.forLanguageTag(locale)
+    val zone = runCatching { ZoneId.of(timezone) }.getOrDefault(ZoneId.systemDefault())
     var editing by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var title by remember(task.id) { mutableStateOf(TextFieldValue(task.title)) }
     var notes by remember(task.id) { mutableStateOf(task.notes ?: "") }
     var category by remember(task.id) { mutableStateOf(task.categoryId) }
     var power by remember(task.id) { mutableStateOf(task.power) }
-    var due by remember(task.id) { mutableStateOf(task.dueOn ?: "") }
+    var planDay by remember(task.id) { mutableStateOf(task.plannedOn ?: "") }
+    var planWithTime by remember(task.id) { mutableStateOf(task.plannedTime != null) }
+    var planTime by remember(task.id) { mutableStateOf(task.plannedTime ?: "") }
+    var dueDay by remember(task.id) { mutableStateOf(task.dueOn ?: "") }
+    var dueWithTime by remember(task.id) { mutableStateOf(task.dueTime != null) }
+    var dueTime by remember(task.id) { mutableStateOf(task.dueTime ?: "") }
+    val datesReady =
+        (!planWithTime || planDay.isNotBlank()) && (!dueWithTime || dueDay.isNotBlank())
 
 
     fun saveNow() {
+        if (!datesReady) return
         onSave(
             TodoUpdateTaskBody(
                 title = title.text.trim(),
                 notes = notes.trim().ifBlank { null },
                 categoryId = category,
                 power = if (powerEnabled) power else null,
-                dueOn = if (task.periodic) null else due.trim().ifBlank { null },
+                // An explicit null clears the date: the field is always sent.
+                plannedOn = todoDateField(if (task.periodic) null else planDay),
+                plannedTime = todoDateField(if (!task.periodic && planWithTime) planTime else null),
+                dueOn = todoDateField(if (task.periodic) null else dueDay),
+                dueTime = todoDateField(if (!task.periodic && dueWithTime) dueTime else null),
             ),
         )
         editing = false
@@ -225,7 +349,10 @@ fun TodoTaskDetailSheet(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { if (editing) saveNow() else onDismiss() }) {
+            TextButton(
+                enabled = !editing || datesReady,
+                onClick = { if (editing) saveNow() else onDismiss() },
+            ) {
                 Text(if (editing) strings.save else strings.close)
             }
         },
@@ -274,18 +401,41 @@ fun TodoTaskDetailSheet(
                         }
                     }
                     if (!task.periodic) {
-                        OutlinedTextField(
-                            value = due,
-                            onValueChange = { due = it },
-                            label = { Text(strings.todoDueDate) },
-                            placeholder = { Text("YYYY-MM-DD") },
-                            singleLine = true,
+                        TodoDateBlock(
+                            label = strings.todoPlanning,
+                            day = planDay,
+                            onDay = { planDay = it },
+                            withTime = planWithTime,
+                            onWithTime = { planWithTime = it },
+                            time = planTime,
+                            onTime = { planTime = it },
+                        )
+                        TodoDateBlock(
+                            label = strings.todoDueBlock,
+                            day = dueDay,
+                            onDay = { dueDay = it },
+                            withTime = dueWithTime,
+                            onWithTime = { dueWithTime = it },
+                            time = dueTime,
+                            onTime = { dueTime = it },
                         )
                     }
                 } else {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (task.power != null) TodoTag("⚡ ${task.power}", palette.accent)
-                        if (task.dueOn != null) TodoTag(task.dueOn!!, palette.mutedForeground)
+                        task.plannedOn?.let { day ->
+                            TodoTag(
+                                "${strings.todoPlanLabel} ${todoDateLabel(day, task.plannedTime, profileLocale)}",
+                                palette.mutedForeground,
+                            )
+                        }
+                        task.dueOn?.let { day ->
+                            val overdue = isTodoOverdue(day, task.dueTime, zone)
+                            TodoTag(
+                                "${strings.todoDueLabel} ${todoDateLabel(day, task.dueTime, profileLocale)}",
+                                if (overdue) palette.destructive else palette.mutedForeground,
+                            )
+                        }
                         if (task.periodic) {
                             TodoTag("↻ ${task.recurrence} · ${task.periodStart} → ${task.periodEnd}", palette.mutedForeground)
                         }

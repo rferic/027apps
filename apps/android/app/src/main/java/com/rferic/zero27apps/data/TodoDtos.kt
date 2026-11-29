@@ -2,6 +2,9 @@ package com.rferic.zero27apps.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * NotNow (the `todo` module). A group holds post-its; each user also has a
@@ -55,7 +58,10 @@ data class TodoTaskDto(
     val state: String = "pending",
     val recurrence: String = "none",
     val keepAssignee: Boolean = false,
+    val plannedOn: String? = null,
+    val plannedTime: String? = null,
     val dueOn: String? = null,
+    val dueTime: String? = null,
     val periodStart: String? = null,
     val periodEnd: String? = null,
     val completedAt: String? = null,
@@ -63,6 +69,7 @@ data class TodoTaskDto(
     val done: Boolean get() = state == "done"
     val free: Boolean get() = assigneeId == null
     val periodic: Boolean get() = recurrence != "none"
+    val planned: Boolean get() = plannedOn != null
 }
 
 @Serializable
@@ -167,19 +174,35 @@ data class TodoCreateTaskBody(
     @SerialName("category_id") val categoryId: String? = null,
     val power: Int? = null,
     @SerialName("assignee_id") val assigneeId: String? = null,
+    @SerialName("planned_on") val plannedOn: String? = null,
+    @SerialName("planned_time") val plannedTime: String? = null,
     @SerialName("due_on") val dueOn: String? = null,
+    @SerialName("due_time") val dueTime: String? = null,
     val recurrence: String = "none",
     @SerialName("keep_assignee") val keepAssignee: Boolean = false,
 )
 
+/**
+ * An edit. Absent means "leave it"; the four dates carry a `JsonElement`
+ * because with `explicitNulls = false` a Kotlin null is dropped from the body,
+ * and emptying a date has to reach the server as an explicit null. Build them
+ * with [todoDateField].
+ */
 @Serializable
 data class TodoUpdateTaskBody(
     val title: String? = null,
     val notes: String? = null,
     @SerialName("category_id") val categoryId: String? = null,
     val power: Int? = null,
-    @SerialName("due_on") val dueOn: String? = null,
+    @SerialName("planned_on") val plannedOn: JsonElement? = null,
+    @SerialName("planned_time") val plannedTime: JsonElement? = null,
+    @SerialName("due_on") val dueOn: JsonElement? = null,
+    @SerialName("due_time") val dueTime: JsonElement? = null,
 )
+
+/** The text, or an explicit null that clears the field. */
+fun todoDateField(value: String?): JsonElement =
+    value?.trim()?.ifBlank { null }?.let { JsonPrimitive(it) } ?: JsonNull
 
 @Serializable
 data class TodoCreateGroupBody(

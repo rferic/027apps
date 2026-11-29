@@ -538,6 +538,62 @@ class ApiClientTest {
 
         assertEquals(false, seenUrl.contains("category="))
         assertEquals(false, seenUrl.contains("assignee="))
+        assertEquals(false, seenUrl.contains("planned="))
+    }
+
+    // Spec 2026-11-29 §2.4/§6: the "planned" filter travels to the API.
+    @Test
+    fun `the planned filter asks the server for the tasks with a day`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"tasks":[{"id":"t1","groupId":"g1","title":"Llamar",
+                              "plannedOn":"2026-12-03","plannedTime":"18:00"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val task = client(engine).todoTasks("g1", planned = true).single()
+
+        assertTrue(seenUrl.contains("planned=1"))
+        assertEquals("2026-12-03", task.plannedOn)
+        assertEquals("18:00", task.plannedTime)
+    }
+
+    // An edited date travels whole: a Kotlin null would be dropped from the
+    // body (`explicitNulls = false`), so clearing a date sends an explicit null.
+    @Test
+    fun `an edit sends the four dates, and a null clears one`() = runTest {
+        var seenBody = ""
+        val engine = MockEngine { request ->
+            seenBody = (request.body as TextContent).text
+            respond(
+                content = """{"task":{"id":"t1","groupId":"g1","title":"Llamar"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        client(engine).todoUpdateTask(
+            "t1",
+            TodoUpdateTaskBody(
+                title = "Llamar",
+                plannedOn = todoDateField("2026-12-03"),
+                plannedTime = todoDateField("18:00"),
+                dueOn = todoDateField(""),
+                dueTime = todoDateField(null),
+            ),
+        )
+
+        assertTrue(seenBody.contains("\"planned_on\":\"2026-12-03\""))
+        assertTrue(seenBody.contains("\"planned_time\":\"18:00\""))
+        assertTrue(seenBody.contains("\"due_on\":null"))
+        assertTrue(seenBody.contains("\"due_time\":null"))
+        // Power and category were not touched: they are absent, not null.
+        assertEquals(false, seenBody.contains("category_id"))
+        assertEquals(false, seenBody.contains("\"power\""))
     }
 }
 

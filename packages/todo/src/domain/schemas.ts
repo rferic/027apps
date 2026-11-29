@@ -8,7 +8,26 @@ import { z } from "zod";
 // A calendar date, not just four digits-two-two: "2026-02-31" used to reach
 // PostgreSQL and come back as a 500 (`22008`).
 const isoDate = z.iso.date();
+/** A local time of day, 00:00–23:59. No seconds: the field is minutes. */
+const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "expected HH:MM");
 const period = z.enum(["infinite", "weekly", "monthly", "yearly"]);
+
+/** A time without its day is refused with the offending field named. */
+function timeNeedsDay(
+  value: { planned_on?: unknown; planned_time?: unknown; due_on?: unknown; due_time?: unknown },
+  ctx: z.RefinementCtx,
+): void {
+  if (value.planned_time != null && value.planned_on == null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["planned_time"],
+      message: "a planned time needs its day",
+    });
+  }
+  if (value.due_time != null && value.due_on == null) {
+    ctx.addIssue({ code: "custom", path: ["due_time"], message: "a due time needs its day" });
+  }
+}
 
 export const createGroupSchema = z
   .object({
@@ -37,19 +56,28 @@ export const createTaskSchema = z
     category_id: z.uuid().nullish(),
     power: z.number().int().min(1).max(5).nullish(),
     assignee_id: z.uuid().nullish(),
+    planned_on: isoDate.nullish(),
+    planned_time: localTime.nullish(),
     due_on: isoDate.nullish(),
+    due_time: localTime.nullish(),
     recurrence: z.enum(["none", "weekly", "monthly", "yearly"]).optional(),
     keep_assignee: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine(timeNeedsDay);
 
+// A patch may set only the time of a day that already exists, so the pair is
+// checked against the stored row by the domain; the edge only validates shapes.
 export const updateTaskSchema = z
   .object({
     title: z.string().trim().min(1).max(240).optional(),
     notes: z.string().max(4000).nullish(),
     category_id: z.uuid().nullish(),
     power: z.number().int().min(1).max(5).nullish(),
+    planned_on: isoDate.nullish(),
+    planned_time: localTime.nullish(),
     due_on: isoDate.nullish(),
+    due_time: localTime.nullish(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "nothing to update" });
@@ -60,6 +88,7 @@ export const taskQuerySchema = z
     category: z.uuid().optional(),
     assignee: z.literal("me").optional(),
     overdue: z.enum(["1", "true"]).optional(),
+    planned: z.enum(["1", "true"]).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
     cursor: z.string().max(200).optional(),
   })

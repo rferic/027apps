@@ -39,7 +39,8 @@ import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
-import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 /** One group: pending and done, the category and "mine" filters, the post-its and the power entrance. */
 @Composable
@@ -50,10 +51,13 @@ fun TodoGroupPane(
     onlyDone: Boolean,
     categoryId: String?,
     onlyMine: Boolean,
+    onlyPlanned: Boolean,
+    locale: String,
     userId: String?,
     onToggleDone: () -> Unit,
     onCategory: (String?) -> Unit,
     onToggleMine: () -> Unit,
+    onTogglePlanned: () -> Unit,
     onNewTask: () -> Unit,
     onPower: () -> Unit,
     onOpenTask: (String) -> Unit,
@@ -65,7 +69,10 @@ fun TodoGroupPane(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val visible = visibleTasks(tasks, onlyDone)
-    val today = LocalDate.now().toString()
+    val profileLocale = Locale.forLanguageTag(locale)
+    // The deadline is an instant in the group's zone, not the phone's day.
+    val zone = runCatching { ZoneId.of(group?.timezone ?: "Europe/Madrid") }
+        .getOrDefault(ZoneId.systemDefault())
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -100,6 +107,11 @@ fun TodoGroupPane(
                 selected = onlyMine,
                 onClick = onToggleMine,
             )
+            TodoPill(
+                label = strings.todoPlannedFilter,
+                selected = onlyPlanned,
+                onClick = onTogglePlanned,
+            )
             if (categories.isNotEmpty()) {
                 TodoPill(
                     label = strings.todoAll,
@@ -132,7 +144,8 @@ fun TodoGroupPane(
                 TodoTaskCard(
                     task = task,
                     userId = userId,
-                    overdue = !task.done && task.dueOn != null && task.dueOn < today,
+                    locale = profileLocale,
+                    zone = zone,
                     onOpen = { onOpenTask(task.id) },
                     onClaim = { onClaim(task) },
                     onRelease = { onRelease(task) },
@@ -152,7 +165,8 @@ fun TodoGroupPane(
 private fun TodoTaskCard(
     task: TodoTaskDto,
     userId: String?,
-    overdue: Boolean,
+    locale: Locale,
+    zone: ZoneId,
     onOpen: () -> Unit,
     onClaim: () -> Unit,
     onRelease: () -> Unit,
@@ -161,6 +175,7 @@ private fun TodoTaskCard(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
+    val overdue = !task.done && isTodoOverdue(task.dueOn, task.dueTime, zone)
     Column(
         Modifier
             .fillMaxWidth()
@@ -178,8 +193,17 @@ private fun TodoTaskCard(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (task.power != null) TodoTag("⚡ ${task.power}", palette.accent)
-            if (task.dueOn != null) {
-                TodoTag(task.dueOn!!, if (overdue) palette.destructive else palette.mutedForeground)
+            task.plannedOn?.let { day ->
+                TodoTag(
+                    "${strings.todoPlanLabel} ${todoDateLabel(day, task.plannedTime, locale)}",
+                    palette.mutedForeground,
+                )
+            }
+            task.dueOn?.let { day ->
+                TodoTag(
+                    "${strings.todoDueLabel} ${todoDateLabel(day, task.dueTime, locale)}",
+                    if (overdue) palette.destructive else palette.mutedForeground,
+                )
             }
             if (task.periodic) TodoTag("↻ ${task.recurrence}", palette.mutedForeground)
             TodoTag(

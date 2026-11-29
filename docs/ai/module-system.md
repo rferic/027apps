@@ -217,6 +217,14 @@ Ejemplo completo:
   `statement_timeout` y `search_path` del esquema del módulo (las tablas se resuelven sin
   cualificar, igual que en las migraciones), y reclama la fila de `module_job_runs` antes de
   ejecutar: dos llamadas en el mismo minuto no duplican. Un fallo se registra y no aborta el lote.
+  **Avisos desde un trabajo**: el SQL de un módulo no puede escribir el outbox del Core (el
+  instalador prohíbe cualquier referencia a `public`). Un trabajo que debe avisar sin que nadie
+  abra la app devuelve `{ "notices": [{ type, target, subject_id?, resource, payload?, notify? }] }`
+  y el despachador los encola en la misma transacción, con dos reglas: el `type` empieza por
+  `<key>.` (nadie habla por otro módulo) y cada aviso pasa la validación del outbox (`target`,
+  `subject` en los de usuario, solo `push`). Lo que el trabajo marca antes de devolverlos es su
+  propia idempotencia; el despachador no deduplica. El tick de `module-jobs` publica lo encolado
+  al terminar, así que un aviso sale en el mismo tick y no espera a una escritura cualquiera.
 - `dashboard_widgets`: cada widget declara `key` (`modulo.dato`, con guion permitido en el
   prefijo), `type` (`summary`|`metric`|`list`), `surface` (`app`|`panel`), `title`, `icon`,
   `order` y `data_fn`, una función del esquema del módulo `(user_id uuid) returns jsonb` que
