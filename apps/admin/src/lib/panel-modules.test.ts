@@ -37,7 +37,7 @@ const MODULE = {
   key: "inventory",
   name: "Inventory",
   default_name: "Inventory",
-  public_name: null,
+  public_names: {},
   version: "1.0.0",
   state: "active",
   is_public: false,
@@ -96,6 +96,34 @@ describe("loadModuleDetail", () => {
     detailHandlerMock.mockResolvedValue(
       json({ module: { ...MODULE, settings_public: [], installed_by: "u1" } }),
     );
+
+    await expect(loadModuleDetail("inventory")).resolves.toEqual({ ok: true, module: MODULE });
+  });
+
+  it("sends the panel language so the name comes back resolved", async () => {
+    detailHandlerMock.mockResolvedValue(json({ module: MODULE }));
+
+    await loadModuleDetail("inventory", "es");
+
+    const request = detailHandlerMock.mock.calls[0]?.[0] as Request;
+    expect(request.url).toBe("http://panel.internal/api/v1/modules/inventory?locale=es");
+  });
+
+  it("keeps the public names map and drops malformed entries", async () => {
+    detailHandlerMock.mockResolvedValue(
+      json({ module: { ...MODULE, public_names: { es: "Inventario", de: "", en: 7 } } }),
+    );
+
+    await expect(loadModuleDetail("inventory")).resolves.toEqual({
+      ok: true,
+      module: { ...MODULE, public_names: { es: "Inventario" } },
+    });
+  });
+
+  it("reads a missing map as empty", async () => {
+    const withoutNames: Record<string, unknown> = { ...MODULE };
+    delete withoutNames.public_names;
+    detailHandlerMock.mockResolvedValue(json({ module: withoutNames }));
 
     await expect(loadModuleDetail("inventory")).resolves.toEqual({ ok: true, module: MODULE });
   });
@@ -318,5 +346,14 @@ describe("loadModules", () => {
 
     const request = listHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all");
+  });
+
+  it("carries the panel language so the names come back resolved", async () => {
+    listHandlerMock.mockResolvedValue(json({ modules: [MODULE], total: 1 }));
+
+    await loadModules({ offset: 0, locale: "es" });
+
+    const request = listHandlerMock.mock.calls[0]?.[0] as Request;
+    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&locale=es");
   });
 });

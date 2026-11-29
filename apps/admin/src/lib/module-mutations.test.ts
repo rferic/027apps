@@ -5,7 +5,7 @@ import {
   runModuleJob,
   setModuleDelegable,
   setModulePublic,
-  setModulePublicName,
+  setModulePublicNames,
   uninstallModule,
   upgradeModule,
 } from "./module-mutations";
@@ -183,26 +183,28 @@ describe("setModulePublic", () => {
   });
 });
 
-describe("setModulePublicName", () => {
-  it("PATCHes the module with the name this instance shows", async () => {
+describe("setModulePublicNames", () => {
+  it("PATCHes the module with the public names per language", async () => {
     const fetcher = vi.fn(async () => json({ module: { key: "owe-no" } }));
 
-    await expect(setModulePublicName("owe-no", "Gastos", fetcher)).resolves.toEqual({ ok: true });
+    await expect(
+      setModulePublicNames("owe-no", { es: "Gastos", en: "Expenses" }, fetcher),
+    ).resolves.toEqual({ ok: true });
 
     const [url, init] = call(fetcher);
     expect(url).toBe("/api/v1/modules/owe-no");
     expect(init.method).toBe("PATCH");
     expect(init.credentials).toBe("same-origin");
-    expect(init.body).toBe(JSON.stringify({ public_name: "Gastos" }));
+    expect(init.body).toBe(JSON.stringify({ public_names: { es: "Gastos", en: "Expenses" } }));
   });
 
-  it("sends null to return to the package's own name", async () => {
+  it("sends null for a language that returns to the package's own name", async () => {
     const fetcher = vi.fn(async () => json({ module: { key: "owe-no" } }));
 
-    await setModulePublicName("owe-no", null, fetcher);
+    await setModulePublicNames("owe-no", { es: null, en: "Expenses" }, fetcher);
 
     const [, init] = call(fetcher);
-    expect(init.body).toBe(JSON.stringify({ public_name: null }));
+    expect(init.body).toBe(JSON.stringify({ public_names: { es: null, en: "Expenses" } }));
   });
 });
 

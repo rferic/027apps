@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { JsonValue } from "@027apps/core/api/types.js";
+import type { Locale } from "@027apps/i18n/types.js";
 import {
   moduleGrantsRoute,
   moduleRoute,
@@ -25,8 +26,8 @@ export interface ModuleDetail {
   name: string;
   /** The package's own name; the placeholder and the reset target. */
   default_name: string;
-  /** An instance-level rename; null means the package's name wins. */
-  public_name: string | null;
+  /** Public names fixed per language; a language without one keeps the package's. */
+  public_names: Record<string, string>;
   version: string;
   state: ModuleState;
   is_public: boolean;
@@ -178,14 +179,25 @@ function readModuleAudit(value: Record<string, unknown>): ModuleAudit | null {
   };
 }
 
-/** The instance's rename and the package's name; tolerates an older API. */
+/** Public names per language; a missing or malformed map is simply empty. */
+function readPublicNames(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {};
+  const names: Record<string, string> = {};
+  for (const [locale, entry] of Object.entries(value)) {
+    const name = readString(entry);
+    if (name) names[locale] = name;
+  }
+  return names;
+}
+
+/** The instance's renames and the package's name; tolerates an older API. */
 function readModuleNames(
   value: Record<string, unknown>,
   name: string,
-): { default_name: string; public_name: string | null } {
+): { default_name: string; public_names: Record<string, string> } {
   return {
     default_name: readString(value.default_name) ?? name,
-    public_name: readNullableString(value.public_name) ?? null,
+    public_names: readPublicNames(value.public_names),
   };
 }
 
@@ -366,8 +378,9 @@ async function callRoute(
   return { ok: true, body, ...(headerRequestId ? { requestId: headerRequestId } : {}) };
 }
 
-function pathFor(key: string, suffix = ""): string {
-  return `/api/v1/modules/${encodeURIComponent(key)}${suffix}`;
+function pathFor(key: string, suffix = "", locale?: Locale): string {
+  const path = `/api/v1/modules/${encodeURIComponent(key)}${suffix}`;
+  return locale ? `${path}?locale=${locale}` : path;
 }
 
 export interface ModulesQuery {
@@ -377,6 +390,8 @@ export interface ModulesQuery {
   state?: ModuleState | "all";
   /** Omitted or `all` keeps public and private modules alike. */
   public?: "all" | "yes" | "no";
+  /** The panel's language: module names come back resolved for it. */
+  locale?: Locale;
 }
 
 /** Query for `GET /modules`: the page plus the filters the Core applies. */
@@ -387,6 +402,7 @@ function modulesQuery(input: ModulesQuery): string {
   if (input.state) params.set("state", input.state);
   // `all` is the default: never widen the URL with a value that filters nothing.
   if (input.public && input.public !== "all") params.set("public", input.public);
+  if (input.locale) params.set("locale", input.locale);
   return params.toString();
 }
 
@@ -422,11 +438,14 @@ export async function loadModules(input: ModulesQuery): Promise<ModuleListResult
 }
 
 /** GET /api/v1/modules/{key} — the module row, never its settings. */
-export async function loadModuleDetail(key: string): Promise<ModuleDetailResult> {
+export async function loadModuleDetail(
+  key: string,
+  locale?: Locale,
+): Promise<ModuleDetailResult> {
   const token = await sessionToken();
   const deps = await modulesRouteDeps();
   const handler = moduleRoute(deps);
-  const call = await callRoute((req) => handler(req, key), pathFor(key), token);
+  const call = await callRoute((req) => handler(req, key), pathFor(key, "", locale), token);
   if (!call.ok) return call;
 
   const detail = readModuleDetail(call.body.module);

@@ -3,7 +3,7 @@ import { panelLocale } from "@/lib/panel-locale";
 import { redirect } from "next/navigation";
 import { modulesRoute } from "@027apps/core/modules/api.js";
 import { t } from "@027apps/i18n/t.js";
-import type { TranslationMap } from "@027apps/i18n/types.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { PanelForbidden } from "@/components/panel-forbidden";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Pagination } from "@/components/ui/pagination";
@@ -113,6 +113,7 @@ async function loadCatalogue(input: {
   offset: number;
   state: StateFilter;
   visibility: PublicFilter;
+  locale: Locale;
 }): Promise<Catalogue> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
@@ -125,6 +126,8 @@ async function loadCatalogue(input: {
   // The filter travels to the Core, which filters and counts the same set.
   params.set("state", input.state);
   if (input.visibility !== "all") params.set("public", input.visibility);
+  // Names come back resolved for the panel's own language.
+  params.set("locale", input.locale);
 
   let res: Response;
   try {
@@ -563,7 +566,7 @@ export default async function ModulesPage({
   const visibility = parsePublicFilter(firstParam(params.public));
   const page = parsePage(firstParam(params.page));
 
-  const catalogue = await loadCatalogue({ offset: pageOffset(page), state, visibility });
+  const catalogue = await loadCatalogue({ offset: pageOffset(page), state, visibility, locale });
   if (catalogue.ok && page > pageCount(catalogue.total)) {
     const target = pageCount(catalogue.total);
     redirect(

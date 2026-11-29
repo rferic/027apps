@@ -225,6 +225,46 @@ describe("updateModule", () => {
     expect(update?.params).toEqual([true, "expenses"]);
   });
 
+  it("merges the public names map so one language never drops another", async () => {
+    const { deps, queries } = updateDeps({ returning: UPDATED });
+
+    await updateModule(deps, admin, "expenses", { public_names: { es: "Gastos" } });
+
+    const update = queries.find((query) => query.sql.includes("update public.module_registry"));
+    expect(update?.sql).toContain(
+      "public_names = (public_names - $1::text[]) || $2::jsonb",
+    );
+    expect(update?.params).toEqual([[], '{"es":"Gastos"}', "expenses"]);
+  });
+
+  it("drops a language sent blank or null and trims the rest", async () => {
+    const { deps, queries } = updateDeps({ returning: UPDATED });
+
+    await updateModule(deps, admin, "expenses", {
+      public_names: { es: null, en: "  Expenses  ", ca: "" },
+    });
+
+    const update = queries.find((query) => query.sql.includes("update public.module_registry"));
+    expect(update?.params).toEqual([["es", "ca"], '{"en":"Expenses"}', "expenses"]);
+  });
+
+  it("refuses a language that is not one of the nine", async () => {
+    const { deps, queries } = updateDeps({ returning: UPDATED });
+
+    await expect(
+      updateModule(deps, admin, "expenses", { public_names: { nl: "Uitgaven" } }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+    expect(queries).toHaveLength(0);
+  });
+
+  it("refuses a name longer than 60 characters", async () => {
+    const { deps } = updateDeps({ returning: UPDATED });
+
+    await expect(
+      updateModule(deps, admin, "expenses", { public_names: { es: "x".repeat(61) } }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+  });
+
   it("refuses a non-administrator", async () => {
     const { deps, queries } = updateDeps({ returning: UPDATED });
 
@@ -232,6 +272,65 @@ describe("updateModule", () => {
       code: "insufficient_scope",
     });
     expect(queries).toHaveLength(0);
+  });
+});
+
+describe("public names per language", () => {
+  const ROW = {
+    key: "owe-no",
+    name: "Owe",
+    public_names: { en: "Debts", es: "Deudas" },
+    version: "1.0.0",
+    state: "active",
+    is_public: true,
+    mcp_exposed: "read",
+    manifest_digest: "sha256:abc",
+    installed_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+
+  function detailDeps(row: Record<string, unknown>): ModulesDeps {
+    return {
+      db: {
+        async query(sql: string) {
+          if (sql.includes("from public.module_registry")) return { rows: [row] };
+          return { rows: [] };
+        },
+      },
+    };
+  }
+
+  it("resolves the name of the requested language", async () => {
+    const module = await getModule(detailDeps(ROW), admin, "owe-no", "es");
+
+    expect(module.name).toBe("Deudas");
+    expect(module.default_name).toBe("Owe");
+    expect(module.public_names).toEqual({ en: "Debts", es: "Deudas" });
+  });
+
+  it("never borrows another language's name", async () => {
+    const module = await getModule(detailDeps({ ...ROW, public_names: { es: "Deudas" } }), admin, "owe-no");
+
+    expect(module.name).toBe("Owe");
+    expect(module.public_names).toEqual({ es: "Deudas" });
+  });
+
+  it("keeps the manifest name when the map is empty", async () => {
+    const module = await getModule(detailDeps({ ...ROW, public_names: {} }), admin, "owe-no", "en");
+
+    expect(module.name).toBe("Owe");
+    expect(module.public_names).toEqual({});
+  });
+
+  it("parses the map when the driver hands it over as JSON text", async () => {
+    const module = await getModule(
+      detailDeps({ ...ROW, public_names: '{"ca":"Deutes"}' }),
+      admin,
+      "owe-no",
+      "ca",
+    );
+
+    expect(module.name).toBe("Deutes");
   });
 });
 

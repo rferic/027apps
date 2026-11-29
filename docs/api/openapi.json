@@ -6600,11 +6600,11 @@
           "name": {
             "type": "string"
           },
-          "public_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "public_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "state": {
             "enum": [
@@ -6627,7 +6627,7 @@
           "key",
           "name",
           "default_name",
-          "public_name",
+          "public_names",
           "version",
           "state",
           "is_public",
@@ -6785,11 +6785,11 @@
           "name": {
             "type": "string"
           },
-          "public_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "public_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "settings_public": {
             "items": {
@@ -6886,7 +6886,7 @@
           "key",
           "name",
           "default_name",
-          "public_name",
+          "public_names",
           "version",
           "state",
           "is_public",
@@ -7036,11 +7036,11 @@
               "name": {
                 "type": "string"
               },
-              "public_name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+              "public_names": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
               },
               "settings_public": {
                 "items": {
@@ -7137,7 +7137,7 @@
               "key",
               "name",
               "default_name",
-              "public_name",
+              "public_names",
               "version",
               "state",
               "is_public",
@@ -7527,11 +7527,11 @@
                 "name": {
                   "type": "string"
                 },
-                "public_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                "public_names": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
                 },
                 "state": {
                   "enum": [
@@ -7554,7 +7554,7 @@
                 "key",
                 "name",
                 "default_name",
-                "public_name",
+                "public_names",
                 "version",
                 "state",
                 "is_public",
@@ -7696,11 +7696,11 @@
               "name": {
                 "type": "string"
               },
-              "public_name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+              "public_names": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
               },
               "state": {
                 "enum": [
@@ -7723,7 +7723,7 @@
               "key",
               "name",
               "default_name",
-              "public_name",
+              "public_names",
               "version",
               "state",
               "is_public",
@@ -8104,16 +8104,19 @@
             ],
             "type": "string"
           },
-          "public_name": {
-            "anyOf": [
-              {
-                "maxLength": 60,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "public_names": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
           }
         },
         "type": "object"
@@ -15807,6 +15810,26 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15946,6 +15969,26 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15994,6 +16037,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16040,6 +16103,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -16082,7 +16165,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Change is_public and mcp_exposed.",
+        "summary": "Change is_public, mcp_exposed, delegable and the public names per language.",
         "x-027-scopes": [
           "modules:manage"
         ]
@@ -16096,6 +16179,26 @@
             "name": "key",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
               "type": "string"
             }
           }
@@ -16144,6 +16247,26 @@
             "name": "key",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
               "type": "string"
             }
           }
