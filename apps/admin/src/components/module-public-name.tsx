@@ -16,11 +16,11 @@ function orderedLocales(current: Locale): Locale[] {
 }
 
 /**
- * The names this instance shows for the module, one per language: panel and
- * app read `ModuleView.name` already resolved, so what is fixed here is what
- * both show in that language. Every language left empty keeps the package's own
- * name (`defaultName`), which is also the placeholder and the reset target.
- * Upgrades never touch this choice, because it lives in the registry.
+ * The names this instance shows for the module, one per language. Only the
+ * languages the operator has filled in are listed; the rest fall back to the
+ * package's own name (`defaultName`), which is also the placeholder. Adding a
+ * language, editing one and deleting one all send a single-key patch, so two
+ * admins in two languages never erase each other.
  */
 export function ModulePublicName({
   moduleKey,
@@ -38,25 +38,60 @@ export function ModulePublicName({
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(publicNames);
   const [savedValues, setSavedValues] = useState<Record<string, string>>(publicNames);
+  const [adding, setAdding] = useState<Locale | "">("");
+  const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
   const [failure, setFailure] = useState<MutationFailure | null>(null);
   const pending = saving !== null;
   const locales = orderedLocales(locale);
+  const entries = locales.filter((code) => (values[code] ?? "").trim() !== "");
+  const available = locales.filter((code) => !entries.includes(code));
 
-  async function save(code: Locale, next: Record<string, string>) {
+  async function patch(code: Locale, text: string): Promise<boolean> {
     setSaving(code);
     setFailure(null);
-    // Only the row being saved: the API merges, so two admins in two languages
-    // never erase each other.
-    const text = (next[code] ?? "").trim();
-    const result = await setModulePublicNames(moduleKey, { [code]: text === "" ? null : text });
+    const result = await setModulePublicNames(moduleKey, {
+      [code]: text.trim() === "" ? null : text.trim(),
+    });
     setSaving(null);
     if (!result.ok) {
       setFailure(result);
-      return;
+      return false;
     }
-    setValues(next);
-    setSavedValues(next);
+    return true;
+  }
+
+  async function save(code: Locale) {
+    const text = values[code] ?? "";
+    if (!(await patch(code, text))) return;
+    setValues((current) => ({ ...current, [code]: text.trim() }));
+    setSavedValues((current) => ({ ...current, [code]: text.trim() }));
+    router.refresh();
+  }
+
+  async function remove(code: Locale) {
+    if (!(await patch(code, ""))) return;
+    setValues((current) => {
+      const next = { ...current };
+      delete next[code];
+      return next;
+    });
+    setSavedValues((current) => {
+      const next = { ...current };
+      delete next[code];
+      return next;
+    });
+    router.refresh();
+  }
+
+  async function add() {
+    if (!adding || newName.trim() === "") return;
+    if (!(await patch(adding, newName))) return;
+    const code = adding;
+    setValues((current) => ({ ...current, [code]: newName.trim() }));
+    setSavedValues((current) => ({ ...current, [code]: newName.trim() }));
+    setAdding("");
+    setNewName("");
     router.refresh();
   }
 
@@ -68,52 +103,104 @@ export function ModulePublicName({
       <h2 id="module-public-name-title" className="text-sm font-semibold">
         {t("Public name", messages)}
       </h2>
-      <ul className="flex flex-col gap-2">
-        {locales.map((code) => {
-          const id = `module-public-name-${code}`;
-          const value = values[code] ?? "";
-          const trimmed = value.trim();
-          const saved = (savedValues[code] ?? "").trim();
-          const changed = trimmed !== saved;
-          return (
-            <li key={code} className="flex flex-wrap items-end gap-2">
-              <label htmlFor={id} className="flex-1">
-                <span className="block text-xs font-semibold text-muted-foreground">
-                  {LOCALE_LABELS[code]}
-                </span>
-                <input
-                  id={id}
-                  type="text"
-                  value={value}
-                  maxLength={60}
-                  placeholder={defaultName}
+      {entries.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t("No public names yet.", messages)}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {entries.map((code) => {
+            const id = `module-public-name-${code}`;
+            const value = values[code] ?? "";
+            const trimmed = value.trim();
+            const saved = (savedValues[code] ?? "").trim();
+            const changed = trimmed !== saved;
+            return (
+              <li key={code} className="flex flex-wrap items-end gap-2">
+                <label htmlFor={id} className="flex-1">
+                  <span className="block text-xs font-semibold text-muted-foreground">
+                    {LOCALE_LABELS[code]}
+                  </span>
+                  <input
+                    id={id}
+                    type="text"
+                    value={value}
+                    maxLength={60}
+                    placeholder={defaultName}
+                    disabled={pending}
+                    onChange={(event) =>
+                      setValues((current) => ({ ...current, [code]: event.target.value }))
+                    }
+                    className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={pending || !changed || trimmed === ""}
+                  onClick={() => void save(code)}
+                  className="min-h-10 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+                >
+                  {saving === code ? t("Saving…", messages) : t("Save", messages)}
+                </button>
+                <button
+                  type="button"
                   disabled={pending}
-                  onChange={(event) =>
-                    setValues((current) => ({ ...current, [code]: event.target.value }))
-                  }
-                  className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
-                />
-              </label>
-              <button
-                type="button"
-                disabled={pending || !changed || trimmed === ""}
-                onClick={() => void save(code, values)}
-                className="min-h-10 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50"
-              >
-                {saving === code ? t("Saving…", messages) : t("Save", messages)}
-              </button>
-              <button
-                type="button"
-                disabled={pending || saved === ""}
-                onClick={() => void save(code, { ...values, [code]: "" })}
-                className="min-h-10 rounded-control border border-border px-3 text-sm font-semibold disabled:opacity-50"
-              >
-                {t("Default", messages)}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                  onClick={() => void remove(code)}
+                  className="min-h-10 rounded-control border border-border px-3 text-sm font-semibold text-destructive disabled:opacity-50"
+                >
+                  {t("Delete", messages)}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {available.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
+          <label htmlFor="module-public-name-add-locale" className="min-w-40">
+            <span className="block text-xs font-semibold text-muted-foreground">
+              {t("Language", messages)}
+            </span>
+            <select
+              id="module-public-name-add-locale"
+              value={adding}
+              disabled={pending}
+              onChange={(event) => setAdding(event.target.value as Locale | "")}
+              className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
+            >
+              <option value="">—</option>
+              {available.map((code) => (
+                <option key={code} value={code}>
+                  {LOCALE_LABELS[code]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="module-public-name-add" className="flex-1">
+            <span className="block text-xs font-semibold text-muted-foreground">
+              {t("Name", messages)}
+            </span>
+            <input
+              id="module-public-name-add"
+              type="text"
+              value={newName}
+              maxLength={60}
+              placeholder={defaultName}
+              disabled={pending}
+              onChange={(event) => setNewName(event.target.value)}
+              className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={pending || adding === "" || newName.trim() === ""}
+            onClick={() => void add()}
+            className="min-h-10 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+          >
+            {saving === adding ? t("Saving…", messages) : t("Add", messages)}
+          </button>
+        </div>
+      )}
+
       {failure && (
         <p role="alert" className="text-xs font-semibold text-destructive">
           {t("We couldn't save that change.", messages)}

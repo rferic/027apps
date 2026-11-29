@@ -1174,5 +1174,6 @@
   "Settlement limit": "Limite di liquidazione",
   "Members above this count get the pairwise suggestion instead of the exact minimum.": "Oltre questo numero di membri si suggerisce il pagamento a coppie invece del minimo esatto.",
   "Opt-in: nothing is installed until you press the button.": "Facoltativo: non si installa nulla finché non premi il pulsante.",
-  "These modules were not active when the dataset was installed. Install it again to seed them:": "Questi moduli non erano attivi quando sono stati installati i dati demo. Installali di nuovo per seminarli:"
+  "These modules were not active when the dataset was installed. Install it again to seed them:": "Questi moduli non erano attivi quando sono stati installati i dati demo. Installali di nuovo per seminarli:",
+  "No public names yet.": "Non ci sono ancora nomi pubblici."
 }
