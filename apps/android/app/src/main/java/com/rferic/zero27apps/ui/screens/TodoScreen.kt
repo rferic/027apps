@@ -62,6 +62,7 @@ data class TodoTaskFormTarget(val group: TodoGroupDto?)
 fun TodoScreen(
     api: ApiClient,
     userId: String?,
+    locale: String,
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -97,6 +98,7 @@ fun TodoScreen(
     // Spec §10 filters of the group screen: both travel to the API as query params.
     var categoryFilter by remember { mutableStateOf<String?>(null) }
     var onlyMine by remember { mutableStateOf(false) }
+    var onlyPlanned by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -125,7 +127,12 @@ fun TodoScreen(
         val current = group ?: return
         scope.launch {
             try {
-                tasks = api.todoTasks(current.id, categoryId = categoryFilter, mine = onlyMine)
+                tasks = api.todoTasks(
+                    current.id,
+                    categoryId = categoryFilter,
+                    mine = onlyMine,
+                    planned = onlyPlanned,
+                )
                 members = runCatching { api.todoMembers(current.id) }.getOrDefault(members)
                 board = if (current.powerEnabled) runCatching { api.todoBoard(current.id) }.getOrNull() else null
                 val refreshed = runCatching { api.todoGroups() }.getOrNull()
@@ -147,6 +154,7 @@ fun TodoScreen(
         // Filters belong to the group just left, not to the one opening.
         categoryFilter = null
         onlyMine = false
+        onlyPlanned = false
     }
 
     fun openTask(id: String) {
@@ -239,12 +247,17 @@ fun TodoScreen(
     // One query for the open group: a new group or a new filter replaces the
     // list instead of merging into the previous one, which is what a stale
     // category or "mine" toggle would otherwise leave on screen.
-    LaunchedEffect(pane, open?.id, categoryFilter, onlyMine) {
+    LaunchedEffect(pane, open?.id, categoryFilter, onlyMine, onlyPlanned) {
         if (pane != TodoPane.GROUP) return@LaunchedEffect
         val group = open ?: return@LaunchedEffect
         busy = true
         try {
-            tasks = api.todoTasks(group.id, categoryId = categoryFilter, mine = onlyMine)
+            tasks = api.todoTasks(
+                group.id,
+                categoryId = categoryFilter,
+                mine = onlyMine,
+                planned = onlyPlanned,
+            )
             members = runCatching { api.todoMembers(group.id) }.getOrDefault(emptyList())
             board = if (group.powerEnabled) runCatching { api.todoBoard(group.id) }.getOrNull() else null
         } catch (cause: Throwable) {
@@ -325,10 +338,13 @@ fun TodoScreen(
                     onlyDone = onlyDone,
                     categoryId = categoryFilter,
                     onlyMine = onlyMine,
+                    onlyPlanned = onlyPlanned,
+                    locale = locale,
                     userId = userId,
                     onToggleDone = { onlyDone = !onlyDone },
                     onCategory = { categoryFilter = it },
                     onToggleMine = { onlyMine = !onlyMine },
+                    onTogglePlanned = { onlyPlanned = !onlyPlanned },
                     onNewTask = { taskForm = TodoTaskFormTarget(open) },
                     onPower = ::openPower,
                     onOpenTask = ::openTask,
@@ -558,6 +574,8 @@ fun TodoScreen(
                 canEdit = current.task?.let { it.assigneeId == null || it.assigneeId == userId } == true,
                 categories = categories,
                 powerEnabled = open?.powerEnabled == true,
+                timezone = open?.timezone ?: "Europe/Madrid",
+                locale = locale,
                 onDismiss = {
                     detail = null
                     refreshGroup()

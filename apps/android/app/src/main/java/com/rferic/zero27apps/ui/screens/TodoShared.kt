@@ -23,6 +23,12 @@ import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * The small pieces NotNow repeats on every screen: a selectable pill, a quiet
@@ -136,5 +142,52 @@ internal fun nextCategory(current: String?, tapped: String?): String? =
  * the second one instead of sending a request that can only fail.
  */
 internal fun shouldSearchCandidates(query: String): Boolean = query.trim().length >= 2
+
+/**
+ * Planning and due dates (spec 2026-11-29 §2): a local `HH:MM`, the instant a
+ * date names in the group's timezone, and the label a card shows. Pure, so the
+ * colour of a card and the order of its tags are tested without Compose.
+ */
+internal fun todoTime(value: String?): LocalTime? {
+    val text = value?.trim().orEmpty()
+    if (!Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(text)) return null
+    return runCatching { LocalTime.parse(text) }.getOrNull()
+}
+
+/**
+ * The instant a task is due. A day without a time is due when it ends (the next
+ * local midnight), which is the server's rule too; a planned day starts at its
+ * first minute, and that is the caller's choice of [endOfDay].
+ */
+internal fun todoInstant(date: String?, time: String?, zone: ZoneId, endOfDay: Boolean): Instant? {
+    val day = date?.trim()?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?: return null
+    val at = todoTime(time)
+    return when {
+        at != null -> day.atTime(at).atZone(zone).toInstant()
+        endOfDay -> day.plusDays(1).atStartOfDay(zone).toInstant()
+        else -> day.atStartOfDay(zone).toInstant()
+    }
+}
+
+/** Red from the deadline instant on, not from the whole day. */
+internal fun isTodoOverdue(
+    date: String?,
+    time: String?,
+    zone: ZoneId,
+    now: Instant = Instant.now(),
+): Boolean {
+    val instant = todoInstant(date, time, zone, endOfDay = true) ?: return false
+    return !now.isBefore(instant)
+}
+
+/** "3 dic" or "3 dic, 18:00", in the profile's language. */
+internal fun todoDateLabel(date: String, time: String?, locale: Locale): String {
+    val day = runCatching { LocalDate.parse(date) }.getOrNull() ?: return date
+    val text = DateTimeFormatter.ofPattern("d MMM", locale).format(day)
+    val at = time?.trim()
+    return if (at.isNullOrBlank()) text else "$text, $at"
+}
 
 

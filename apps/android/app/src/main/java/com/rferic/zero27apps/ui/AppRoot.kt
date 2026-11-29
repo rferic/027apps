@@ -677,6 +677,7 @@ private fun Shell(
                 openModule == "todo" && viewModel.api() != null -> TodoScreen(
                     api = viewModel.api()!!,
                     userId = (state as? AppState.SignedIn)?.user?.id,
+                    locale = language,
                     onBack = { openModule = null },
                     startAction = startAction,
                     onStartConsumed = { startAction = null },

@@ -72,7 +72,10 @@ export interface PanelTask {
   state: TodoTaskState;
   assigneeName: string;
   recurrence: TodoTask["recurrence"];
+  plannedOn: string | null;
+  plannedTime: string | null;
   dueOn: string | null;
+  dueTime: string | null;
   periodStart: string | null;
   periodEnd: string | null;
 }
@@ -107,7 +110,10 @@ export async function panelTasks(
   const { rows } = await deps.db.query(
     `select t.id, t.group_id, g.name as group_name, t.title, t.state, t.recurrence,
             coalesce(a.display_name, '') as assignee_name,
+            to_char(t.planned_on, 'YYYY-MM-DD') as planned_on,
+            to_char(t.planned_time, 'HH24:MI') as planned_time,
             to_char(t.due_on, 'YYYY-MM-DD') as due_on,
+            to_char(t.due_time, 'HH24:MI') as due_time,
             to_char(t.period_start, 'YYYY-MM-DD') as period_start,
             to_char(t.period_end, 'YYYY-MM-DD') as period_end,
             count(*) over() as total
@@ -128,7 +134,10 @@ export async function panelTasks(
       state: row.state as TodoTaskState,
       assigneeName: String(row.assignee_name),
       recurrence: row.recurrence as TodoTask["recurrence"],
+      plannedOn: row.planned_on === null ? null : String(row.planned_on),
+      plannedTime: row.planned_time === null ? null : String(row.planned_time),
       dueOn: row.due_on === null ? null : String(row.due_on),
+      dueTime: row.due_time === null ? null : String(row.due_time),
       periodStart: row.period_start === null ? null : String(row.period_start),
       periodEnd: row.period_end === null ? null : String(row.period_end),
     })),

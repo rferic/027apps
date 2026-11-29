@@ -13,6 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       categoryId: query.category,
       mine: query.assignee === "me",
       overdue: query.overdue !== undefined,
+      planned: query.planned !== undefined,
       limit: query.limit,
       cursor: query.cursor,
     });
@@ -33,7 +34,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         category_id?: string | null;
         power?: number | null;
         assignee_id?: string | null;
+        planned_on?: string | null;
+        planned_time?: string | null;
         due_on?: string | null;
+        due_time?: string | null;
         recurrence?: "none" | "weekly" | "monthly" | "yearly";
         keep_assignee?: boolean;
       };
@@ -48,7 +52,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             categoryId: body.category_id ?? null,
             power: body.power ?? null,
             assigneeId: body.assignee_id ?? null,
+            plannedOn: body.planned_on ?? null,
+            plannedTime: body.planned_time ?? null,
             dueOn: body.due_on ?? null,
+            dueTime: body.due_time ?? null,
             recurrence: body.recurrence,
             keepAssignee: body.keep_assignee,
           }),

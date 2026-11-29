@@ -153,4 +153,33 @@ class PushTextTest {
             PushText.body(overdue, masked = false, locale = "es", fallback = "Novedad"),
         )
     }
+
+    // Spec 2026-11-29 §3: the planned day has its own sentence, in nine languages.
+    @Test
+    fun `a planned push names the task and the group in each language`() {
+        val planned = mapOf(
+            "key" to "push.todo_task_planned",
+            "module" to "todo",
+            "description" to "Llamar al seguro",
+            "group" to "Casa",
+        )
+        assertEquals(
+            "«Llamar al seguro» toca hoy · Casa",
+            PushText.body(planned, masked = false, locale = "es", fallback = "Novedad"),
+        )
+        // The holder's variant is the same sentence: the recipient differs, not the copy.
+        assertEquals(
+            "«Llamar al seguro» is planned for today · Casa",
+            PushText.body(
+                planned + mapOf("key" to "push.todo_task_planned_assigned"),
+                masked = false,
+                locale = "en",
+                fallback = "News",
+            ),
+        )
+        assertEquals(
+            "«Llamar al seguro» ist heute dran · Casa",
+            PushText.body(planned, masked = false, locale = "de", fallback = "Neu"),
+        )
+    }
 }

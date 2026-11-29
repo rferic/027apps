@@ -52,4 +52,62 @@ describe("todo schemas", () => {
     });
     expect(() => createGroupSchema.parse({ name: "Casa", power_period: "daily" })).toThrow();
   });
+
+  it("accepts a planned day, a planned time and a deadline time", () => {
+    const parsed = createTaskSchema.parse({
+      title: "Llamar al seguro",
+      planned_on: "2026-12-03",
+      planned_time: "18:00",
+      due_on: "2026-12-05",
+      due_time: "09:30",
+    });
+    expect(parsed).toMatchObject({
+      planned_on: "2026-12-03",
+      planned_time: "18:00",
+      due_on: "2026-12-05",
+      due_time: "09:30",
+    });
+    // A day alone is a whole task; the time stays optional.
+    expect(createTaskSchema.parse({ title: "x", planned_on: "2026-12-03" }).planned_time).toBeUndefined();
+    expect(() => createTaskSchema.parse({ title: "x", planned_on: null, planned_time: null })).not.toThrow();
+  });
+
+  it("names the field of a time that has no day", () => {
+    // The app shows the message under the offending input.
+    const planned = createTaskSchema.safeParse({ title: "x", planned_time: "18:00" });
+    expect(planned.success).toBe(false);
+    expect(planned.error?.flatten().fieldErrors.planned_time).toBeDefined();
+
+    const due = createTaskSchema.safeParse({ title: "x", due_time: "18:00" });
+    expect(due.success).toBe(false);
+    expect(due.error?.flatten().fieldErrors.due_time).toBeDefined();
+  });
+
+  it("refuses a time that is not on the clock", () => {
+    expect(() =>
+      createTaskSchema.parse({ title: "x", planned_on: "2026-12-03", planned_time: "24:00" }),
+    ).toThrow();
+    expect(() =>
+      createTaskSchema.parse({ title: "x", planned_on: "2026-12-03", planned_time: "18:60" }),
+    ).toThrow();
+    expect(() =>
+      createTaskSchema.parse({ title: "x", planned_on: "2026-12-03", planned_time: "8:00" }),
+    ).toThrow();
+    // The day must exist, not just look like a date.
+    expect(() =>
+      createTaskSchema.parse({ title: "x", planned_on: "2026-02-31" }),
+    ).toThrow();
+  });
+
+  it("lets a patch set only the time of a day the row already has", () => {
+    // The edge cannot know the stored day: the domain checks the pair.
+    expect(updateTaskSchema.parse({ due_time: "18:00" })).toEqual({ due_time: "18:00" });
+    expect(() => updateTaskSchema.parse({ due_time: "18:00", due_on: "2026-13-01" })).toThrow();
+  });
+
+  it("filters the planned tasks", () => {
+    expect(taskQuerySchema.parse({ planned: "1" })).toEqual({ planned: "1" });
+    expect(taskQuerySchema.parse({ planned: "true" })).toEqual({ planned: "true" });
+    expect(() => taskQuerySchema.parse({ planned: "0" })).toThrow();
+  });
 });

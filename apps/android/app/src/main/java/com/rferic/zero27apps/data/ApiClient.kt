@@ -176,11 +176,13 @@ class ApiClient(
         state: String? = null,
         mine: Boolean = false,
         categoryId: String? = null,
+        planned: Boolean = false,
     ): List<TodoTaskDto> {
         val query = buildList {
             if (state != null) add("state=$state")
             if (categoryId != null) add("category=$categoryId")
             if (mine) add("assignee=me")
+            if (planned) add("planned=1")
             add("limit=100")
         }.joinToString("&")
         return read<TodoTasksResponse>(

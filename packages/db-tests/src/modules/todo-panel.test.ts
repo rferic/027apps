@@ -113,7 +113,17 @@ describe("todo widgets and demo", () => {
       const ids = JSON.stringify({ users: [{ id: ana.userId }, { id: luis.userId }] });
 
       const { rows: first } = await query(c, "select module_todo.seed_demo($1::jsonb) as result", [ids]);
-      expect(first[0]?.result).toMatchObject({ groups: 1, tasks: 3 });
+      expect(first[0]?.result).toMatchObject({ groups: 1, tasks: 5 });
+      // The demo shows planning: one task on a day, another at a time.
+      const { rows: planned } = await query(
+        c,
+        `select count(*) filter (where planned_on is not null)::int as days,
+                count(*) filter (where planned_time is not null)::int as times
+           from module_todo.todo_tasks where group_id = (
+             select id from module_todo.todo_groups where name = 'Demo family'
+           )`,
+      );
+      expect(planned[0]).toMatchObject({ days: 2, times: 1 });
       const { rows: again } = await query(c, "select module_todo.seed_demo($1::jsonb) as result", [ids]);
       expect(again[0]?.result).toMatchObject({ groups: 0 });
 

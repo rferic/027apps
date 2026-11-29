@@ -1,10 +1,63 @@
 import { DomainError } from "../errors";
 import { resetSessionSettings } from "./session-settings";
+import { enqueueEvent } from "../realtime/service";
 import type { QueryClient } from "../api/rate-limit-storage";
+import type { JsonValue } from "../api/types";
 import { isDueAt } from "./cron";
 import type { ModulesDeps } from "./service";
 
 type Job = { key: string; schedule: string; fn: string; timeout_seconds: number };
+
+/**
+ * What a module job may ask the Core to announce. Module SQL cannot write the
+ * outbox (it never references `public`), so a job that has to notify somebody
+ * without a user opening the app returns the notices it wants and the
+ * dispatcher enqueues them in the same transaction as the stamps.
+ */
+type JobNotice = {
+  type: string;
+  target: string;
+  subject_id?: string | null;
+  resource: JsonValue;
+  payload?: JsonValue | null;
+  notify?: string[] | null;
+};
+
+const NOTICE_TYPE = /^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_.]*$/;
+
+/**
+ * The `notices` array of a job's result, trusted only for the module that
+ * returned it: the type must live in its own namespace and every entry goes
+ * through the outbox's own validation before an insert.
+ */
+function noticesOf(result: unknown, moduleKey: string): JobNotice[] {
+  if (typeof result !== "object" || result === null) return [];
+  const raw = (result as { notices?: unknown }).notices;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((entry) => {
+    const notice = entry as Partial<JobNotice>;
+    if (typeof notice.type !== "string" || !NOTICE_TYPE.test(notice.type)) {
+      throw new DomainError("validation_failed", "a module notice has no valid type");
+    }
+    if (!notice.type.startsWith(`${moduleKey}.`)) {
+      throw new DomainError("validation_failed", "a module notice is outside its namespace");
+    }
+    if (typeof notice.target !== "string") {
+      throw new DomainError("validation_failed", "a module notice has no target");
+    }
+    if (typeof notice.resource !== "object" || notice.resource === null) {
+      throw new DomainError("validation_failed", "a module notice has no resource");
+    }
+    return {
+      type: notice.type,
+      target: notice.target,
+      subject_id: notice.subject_id ?? null,
+      resource: notice.resource as JsonValue,
+      payload: notice.payload ?? null,
+      notify: notice.notify ?? null,
+    };
+  });
+}
 
 export type JobRunResult = {
   module_key: string;
@@ -69,7 +122,10 @@ async function executeJob(
         await db.query(`set local statement_timeout = ${Number(job.timeout_seconds) * 1000}`);
         // Unqualified tables resolve against the module schema, as in migrations.
         await db.query(`set local search_path to ${quote(schemaFor(moduleKey))}`);
-        await db.query(`select ${quote(job.fn)}()`);
+        const { rows } = await db.query(`select ${quote(job.fn)}() as result`);
+        for (const notice of noticesOf(rows[0]?.result, moduleKey)) {
+          await enqueueEvent(db, { module_key: moduleKey, ...notice });
+        }
       } finally {
         await resetSessionSettings(db);
       }

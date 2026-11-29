@@ -10,6 +10,7 @@ import { component } from "./schemas";
  */
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const isoStamp = z.iso.datetime();
 const period = z.enum(["infinite", "weekly", "monthly", "yearly"]);
 const recurrence = z.enum(["none", "weekly", "monthly", "yearly"]);
@@ -87,7 +88,10 @@ export const todoTaskSchema = component(
       state: z.enum(["pending", "done"]),
       recurrence,
       keepAssignee: z.boolean(),
+      plannedOn: isoDate.nullable(),
+      plannedTime: isoTime.nullable(),
       dueOn: isoDate.nullable(),
+      dueTime: isoTime.nullable(),
       periodStart: isoDate.nullable(),
       periodEnd: isoDate.nullable(),
       completedAt: isoStamp.nullable(),
@@ -218,7 +222,10 @@ const createTask = component(
       category_id: z.uuid().nullish(),
       power: z.number().int().min(1).max(5).nullish(),
       assignee_id: z.uuid().nullish(),
+      planned_on: isoDate.nullish(),
+      planned_time: isoTime.nullish(),
       due_on: isoDate.nullish(),
+      due_time: isoTime.nullish(),
       recurrence: recurrence.optional(),
       keep_assignee: z.boolean().optional(),
     })
@@ -233,7 +240,10 @@ const updateTask = component(
       notes: z.string().max(4000).nullish(),
       category_id: z.uuid().nullish(),
       power: z.number().int().min(1).max(5).nullish(),
+      planned_on: isoDate.nullish(),
+      planned_time: isoTime.nullish(),
       due_on: isoDate.nullish(),
+      due_time: isoTime.nullish(),
     })
     .strict(),
 );
@@ -243,6 +253,7 @@ const taskQuery = z.object({
   category: z.uuid().optional(),
   assignee: z.literal("me").optional(),
   overdue: z.enum(["1", "true"]).optional(),
+  planned: z.enum(["1", "true"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().max(200).optional(),
 });
@@ -407,7 +418,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
     path: "/todo/groups/{id}/tasks",
-    summary: "The group's tasks, newest first, with filters and a cursor.",
+    summary: "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
     scopes: ["tasks:read"],
     query: taskQuery,
     response: tasksResponse,

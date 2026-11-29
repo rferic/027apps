@@ -10863,6 +10863,17 @@
               }
             ]
           },
+          "due_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "keep_assignee": {
             "type": "boolean"
           },
@@ -10870,6 +10881,28 @@
             "anyOf": [
               {
                 "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_on": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -12169,6 +12202,17 @@
               }
             ]
           },
+          "dueTime": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groupId": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -12203,6 +12247,28 @@
             "anyOf": [
               {
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plannedOn": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plannedTime": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -12254,7 +12320,10 @@
           "state",
           "recurrence",
           "keepAssignee",
+          "plannedOn",
+          "plannedTime",
           "dueOn",
+          "dueTime",
           "periodStart",
           "periodEnd",
           "completedAt",
@@ -12375,6 +12444,17 @@
                   }
                 ]
               },
+              "dueTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "groupId": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -12409,6 +12489,28 @@
                 "anyOf": [
                   {
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plannedOn": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plannedTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                     "type": "string"
                   },
                   {
@@ -12460,7 +12562,10 @@
               "state",
               "recurrence",
               "keepAssignee",
+              "plannedOn",
+              "plannedTime",
               "dueOn",
+              "dueTime",
               "periodStart",
               "periodEnd",
               "completedAt",
@@ -12536,6 +12641,17 @@
                   }
                 ]
               },
+              "dueTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "groupId": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -12570,6 +12686,28 @@
                 "anyOf": [
                   {
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plannedOn": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plannedTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                     "type": "string"
                   },
                   {
@@ -12621,7 +12759,10 @@
               "state",
               "recurrence",
               "keepAssignee",
+              "plannedOn",
+              "plannedTime",
               "dueOn",
+              "dueTime",
               "periodStart",
               "periodEnd",
               "completedAt",
@@ -12703,6 +12844,17 @@
                     }
                   ]
                 },
+                "dueTime": {
+                  "anyOf": [
+                    {
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "groupId": {
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -12737,6 +12889,28 @@
                   "anyOf": [
                     {
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "plannedOn": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "plannedTime": {
+                  "anyOf": [
+                    {
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                       "type": "string"
                     },
                     {
@@ -12788,7 +12962,10 @@
                 "state",
                 "recurrence",
                 "keepAssignee",
+                "plannedOn",
+                "plannedTime",
                 "dueOn",
+                "dueTime",
                 "periodStart",
                 "periodEnd",
                 "completedAt",
@@ -12859,10 +13036,43 @@
               }
             ]
           },
+          "due_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "notes": {
             "anyOf": [
               {
                 "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_on": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -19468,6 +19678,18 @@
           },
           {
             "in": "query",
+            "name": "planned",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1",
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -19516,7 +19738,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "The group's tasks, newest first, with filters and a cursor.",
+        "summary": "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
         "x-027-scopes": [
           "tasks:read"
         ]

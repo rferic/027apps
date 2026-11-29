@@ -47,6 +47,15 @@ begin
     (gid, '🧾 Pagar la comunidad', null, category, 5, null, ana),
     (gid, '💡 Cambiar la bombilla del pasillo', null, null, 1, luis, ana);
 
+  -- Planning is what the 1.7.0 demo shows: one task on a day, another at a time.
+  insert into module_todo.todo_tasks
+    (group_id, title, notes, category_id, power, assignee_id,
+     planned_on, planned_time, created_by)
+  values
+    (gid, '🧺 Tender la ropa', 'La colada está puesta', category, 1, ana, current_date + 1, null, ana),
+    (gid, '🩺 Pedir cita en el centro de salud', null, null, 2, null,
+     current_date + 2, time '18:00', ana);
+
   update module_todo.todo_tasks set state = 'done', completed_at = now(), completed_by = luis
    where group_id = gid and title like '%bombilla%';
 
@@ -63,6 +72,6 @@ begin
     insert into module_todo.todo_group_members (group_id, user_id, role) values (personal, ana, 'owner');
   end if;
 
-  return jsonb_build_object('groups', 1, 'tasks', 3);
+  return jsonb_build_object('groups', 1, 'tasks', 5);
 end;
 $$;
