@@ -122,7 +122,7 @@ describe("ModulesPage", () => {
     expect(modulesRouteMock).toHaveBeenCalledTimes(1);
     expect(modulesRouteMock).toHaveBeenCalledWith(DEPS);
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
-    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all");
+    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all&locale=en");
     expect(request.method).toBe("GET");
     expect(request.headers.get("authorization")).toBe("Bearer token-123");
     // No network call and no client-controlled origin involved.
@@ -228,7 +228,7 @@ describe("ModulesPage", () => {
     expect(html).toContain("No modules are installed yet.");
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     // Fixed internal origin: a forged x-forwarded-host/host cannot redirect it.
-    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all");
+    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all&locale=en");
     expect(request.headers.get("x-forwarded-host")).toBeNull();
     expect(request.headers.get("host")).toBeNull();
     // The session token travels in the header, never as a forwarded cookie.
@@ -255,7 +255,7 @@ describe("ModulesPage", () => {
 
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active&public=yes",
+      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active&public=yes&locale=en",
     );
     expect(html).toContain("Page 2 of 3");
     expect(html).toContain('href="/panel/modules?state=active&amp;public=yes"');
@@ -280,7 +280,7 @@ describe("ModulesPage", () => {
 
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=0&state=disabled&public=no",
+      "http://panel.internal/api/v1/modules?limit=20&offset=0&state=disabled&public=no&locale=en",
     );
     expect(html).toContain("Notes");
     expect(html).not.toContain("Expenses");
@@ -325,7 +325,7 @@ describe("ModulesPage default filter", () => {
     expect(html).toContain('href="/panel/modules?page=3"');
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=all",
+      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=all&locale=en",
     );
   });
 
@@ -366,7 +366,7 @@ describe("ModulesPage default filter", () => {
     expect(html).toContain('href="/panel/modules?state=active&amp;page=3"');
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active",
+      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active&locale=en",
     );
   });
 

@@ -121,10 +121,14 @@ Ejemplo completo:
   Un cambio de marca actualiza `name` y las traducciones, nunca la `key`. Por eso NotNow vive en
   `key: "todo"` y su URL de panel es `/panel/todo`, decisión tomada el 2026-11-28: la URL puede
   ser técnica.
-- **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_name` sustituye
-  al `name` del manifest en todo lo que ve el usuario (panel y app, vía `ModuleView.name`). El
-  manifest sigue siendo la fuente del nombre de fábrica (`default_name`), que vuelve al vaciar el
-  campo; un upgrade no pisa el nombre elegido. El `key` no cambia.
+- **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_names` es un
+  mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
+  resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`
+  del manifest; **nunca** cae al nombre de otro idioma, así que lo no rellenado se ve de fábrica.
+  La app resuelve con el idioma de su perfil (`/api/v1/me/modules`); el panel pasa `?locale=` con
+  el suyo (sin parámetro, el idioma del perfil del llamante). El manifest sigue siendo la fuente
+  del nombre de fábrica (`default_name`), que es el placeholder del panel y al que vuelve un
+  idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia.
 - `is_public` e `i18n` son obligatorios; `i18n` usa los locales soportados
   (`en`, `es`, `ca`, `it`, `fr`, `de`, `pt`, `gl`, `eu`) e **incluye `en` siempre**.
 - Cada migración declara `up` y `down`, con `digest` y `down_digest`; cada

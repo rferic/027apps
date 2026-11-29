@@ -4,6 +4,7 @@ import type { RateLimitStorage } from "../api/rate-limit-storage";
 import {
   modulesRoute,
   moduleGrantsRoute,
+  moduleUpdateSchema,
   myModulesRoute,
   type ModulesRouteDeps,
 } from "./api.js";
@@ -19,6 +20,7 @@ interface ModuleRow {
   mcp_exposed: string;
   installed_at: string;
   updated_at: string;
+  public_names?: Record<string, string>;
 }
 
 function countingStorage(): RateLimitStorage {
@@ -33,7 +35,12 @@ function countingStorage(): RateLimitStorage {
 }
 
 /** A fake registry that applies the same filters the SQL applies. */
-function pagedDeps(rows: ModuleRow[], who: Caller = admin, grants: string[] = []): ModulesRouteDeps {
+function pagedDeps(
+  rows: ModuleRow[],
+  who: Caller = admin,
+  grants: string[] = [],
+  profileLocale = "en",
+): ModulesRouteDeps {
   const door: DoorDeps = { rateLimitStorage: countingStorage(), logger: () => {} };
   return {
     door,
@@ -41,7 +48,9 @@ function pagedDeps(rows: ModuleRow[], who: Caller = admin, grants: string[] = []
     manifest: async () => null,
     modules: {
       db: {
-        async query(_sql: string, params: unknown[] = []) {
+        async query(sql: string, params: unknown[] = []) {
+          // The caller's language comes from their profile, never from the URL.
+          if (sql.includes("public.profiles")) return { rows: [{ locale: profileLocale }] };
           // The non-admin branch binds the user id first and filters in SQL.
           if (typeof params[0] === "string") {
             const [limit, offset] = [Number(params[1]), Number(params[2])];
@@ -104,7 +113,7 @@ async function list(route: ReturnType<typeof modulesRoute>, url: string) {
   return {
     status: res.status,
     body: (await res.json()) as {
-      modules: { key: string }[];
+      modules: { key: string; name: string }[];
       total: number;
       limit: number;
       offset: number;
@@ -182,6 +191,36 @@ describe("module grants route", () => {
 
     expect(status).toBe(400);
     expect((body as { error: { code: string } }).error.code).toBe("validation_failed");
+  });
+});
+
+describe("moduleUpdateSchema", () => {
+  it("accepts a partial map of the supported languages", () => {
+    const parsed = moduleUpdateSchema.safeParse({ public_names: { es: "Gastos", en: null } });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it("trims the submitted names", () => {
+    const parsed = moduleUpdateSchema.parse({ public_names: { es: "  Gastos  " } });
+
+    expect(parsed.public_names).toEqual({ es: "Gastos" });
+  });
+
+  it("rejects a language that is not one of the nine", () => {
+    const parsed = moduleUpdateSchema.safeParse({ public_names: { nl: "Uitgaven" } });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it("rejects a name longer than 60 characters", () => {
+    const parsed = moduleUpdateSchema.safeParse({ public_names: { es: "x".repeat(61) } });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it("still accepts the visibility flags without a name", () => {
+    expect(moduleUpdateSchema.safeParse({ is_public: true }).success).toBe(true);
   });
 });
 
@@ -334,6 +373,27 @@ describe("GET /api/v1/me/modules", () => {
     expect(result.body.total).toBe(2);
   });
 
+  it("resolves the names with the caller's profile language", async () => {
+    const user: Caller = { kind: "session", userId: "user-1", role: "user" };
+    const rowsWithNames = mixedRows().map((row) => ({ ...row, public_names: { es: `ES ${row.key}` } }));
+    const deps = pagedDeps(rowsWithNames, user, ["active-private"], "es");
+    const result = await list(myModulesRoute(deps), "/api/v1/me/modules");
+
+    expect(result.body.modules.map((module) => module.name).sort()).toEqual([
+      "ES active-private",
+      "ES active-public",
+    ]);
+  });
+
+  it("falls back to the manifest name for a language the app does not fix", async () => {
+    const user: Caller = { kind: "session", userId: "user-1", role: "user" };
+    const rowsWithNames = mixedRows().map((row) => ({ ...row, public_names: { es: `ES ${row.key}` } }));
+    const deps = pagedDeps(rowsWithNames, user, [], "fr");
+    const result = await list(myModulesRoute(deps), "/api/v1/me/modules");
+
+    expect(result.body.modules.map((module) => module.name)).toEqual(["Module 1"]);
+  });
+
   it("gives an admin every module, including installed and disabled ones", async () => {
     const result = await list(myModulesRoute(pagedDeps(mixedRows())), "/api/v1/me/modules");
     expect(result.status).toBe(200);
@@ -344,5 +404,42 @@ describe("GET /api/v1/me/modules", () => {
     const deps = pagedDeps(mixedRows(), { kind: "anon" });
     const res = await myModulesRoute(deps)(new Request("http://local/api/v1/me/modules"));
     expect(res.status).toBe(401);
+  });
+});
+
+describe("module names per language", () => {
+  function named(): ModuleRow[] {
+    return [{ ...rows(1)[0], key: "owe-no", name: "Owe", public_names: { es: "Deudas", en: "Debts" } }];
+  }
+
+  async function names(url: string, profileLocale = "en") {
+    const deps = pagedDeps(named(), admin, [], profileLocale);
+    const res = await modulesRoute(deps)(new Request(`http://local/api/v1/modules${url}`));
+    const body = (await res.json()) as {
+      modules: { name: string; default_name: string; public_names: Record<string, string> }[];
+    };
+    return { status: res.status, module: body.modules[0] };
+  }
+
+  it("resolves with ?locale= when the panel asks for one", async () => {
+    const { status, module } = await names("?locale=es", "en");
+
+    expect(status).toBe(200);
+    expect(module!.name).toBe("Deudas");
+    expect(module!.default_name).toBe("Owe");
+    expect(module!.public_names).toEqual({ es: "Deudas", en: "Debts" });
+  });
+
+  it("falls back to the caller's profile language without the parameter", async () => {
+    const { module } = await names("", "es");
+
+    expect(module!.name).toBe("Deudas");
+  });
+
+  it("ignores an unknown locale instead of failing the request", async () => {
+    const { status, module } = await names("?locale=nl", "es");
+
+    expect(status).toBe(200);
+    expect(module!.name).toBe("Deudas");
   });
 });

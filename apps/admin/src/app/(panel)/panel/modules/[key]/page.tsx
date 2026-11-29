@@ -396,7 +396,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
   }
 
   const { key } = await params;
-  const detail = await loadModuleDetail(key);
+  const detail = await loadModuleDetail(key, locale);
 
   // A missing module is a real 404, before any settings or grants read.
   if (!detail.ok && detail.code === "not_found") notFound();
@@ -592,7 +592,8 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
       <ModulePublicName
         moduleKey={installedModule.key}
         defaultName={installedModule.default_name}
-        publicName={installedModule.public_name}
+        publicNames={installedModule.public_names}
+        locale={locale}
         messages={messages}
       />
 
