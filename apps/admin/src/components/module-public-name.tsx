@@ -98,7 +98,7 @@ export function ModulePublicName({
   return (
     <section
       aria-labelledby="module-public-name-title"
-      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3 sm:p-4"
     >
       <h2 id="module-public-name-title" className="text-sm font-semibold">
         {t("Public name", messages)}
@@ -114,8 +114,11 @@ export function ModulePublicName({
             const saved = (savedValues[code] ?? "").trim();
             const changed = trimmed !== saved;
             return (
-              <li key={code} className="flex flex-wrap items-end gap-2">
-                <label htmlFor={id} className="flex-1">
+              <li
+                key={code}
+                className="flex flex-col gap-2 rounded-control border border-border/70 p-2 sm:flex-row sm:items-end sm:border-0 sm:p-0"
+              >
+                <label htmlFor={id} className="min-w-0 flex-1">
                   <span className="block text-xs font-semibold text-muted-foreground">
                     {LOCALE_LABELS[code]}
                   </span>
@@ -132,22 +135,24 @@ export function ModulePublicName({
                     className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
                   />
                 </label>
-                <button
-                  type="button"
-                  disabled={pending || !changed || trimmed === ""}
-                  onClick={() => void save(code)}
-                  className="min-h-10 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50"
-                >
-                  {saving === code ? t("Saving…", messages) : t("Save", messages)}
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => void remove(code)}
-                  className="min-h-10 rounded-control border border-border px-3 text-sm font-semibold text-destructive disabled:opacity-50"
-                >
-                  {t("Delete", messages)}
-                </button>
+                <div className="flex gap-2 sm:shrink-0">
+                  <button
+                    type="button"
+                    disabled={pending || !changed || trimmed === ""}
+                    onClick={() => void save(code)}
+                    className="min-h-10 flex-1 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:flex-none"
+                  >
+                    {saving === code ? t("Saving…", messages) : t("Save", messages)}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => void remove(code)}
+                    className="min-h-10 flex-1 rounded-control border border-border px-3 text-sm font-semibold text-destructive disabled:opacity-50 sm:flex-none"
+                  >
+                    {t("Delete", messages)}
+                  </button>
+                </div>
               </li>
             );
           })}
@@ -155,8 +160,8 @@ export function ModulePublicName({
       )}
 
       {available.length > 0 && (
-        <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
-          <label htmlFor="module-public-name-add-locale" className="min-w-40">
+        <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-end">
+          <label htmlFor="module-public-name-add-locale" className="sm:min-w-40">
             <span className="block text-xs font-semibold text-muted-foreground">
               {t("Language", messages)}
             </span>
@@ -175,7 +180,7 @@ export function ModulePublicName({
               ))}
             </select>
           </label>
-          <label htmlFor="module-public-name-add" className="flex-1">
+          <label htmlFor="module-public-name-add" className="min-w-0 flex-1">
             <span className="block text-xs font-semibold text-muted-foreground">
               {t("Name", messages)}
             </span>
@@ -194,7 +199,7 @@ export function ModulePublicName({
             type="button"
             disabled={pending || adding === "" || newName.trim() === ""}
             onClick={() => void add()}
-            className="min-h-10 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+            className="min-h-10 w-full rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:w-auto"
           >
             {saving === adding ? t("Saving…", messages) : t("Add", messages)}
           </button>
