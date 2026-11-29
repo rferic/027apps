@@ -240,9 +240,9 @@ describe("demo data", () => {
       const seeded = await seedDemo(deps);
       expect(seeded.seeded).toBe(true);
       expect(seeded.pending).toEqual([]);
-      expect(seeded.modules).toEqual([{ module_key: "todo", result: { groups: 1, tasks: 3 } }]);
+      expect(seeded.modules).toEqual([{ module_key: "todo", result: { groups: 1, tasks: 5 } }]);
       const { rows: after } = await query(c, counts);
-      expect(after[0]).toMatchObject({ groups: 1, tasks: 3, categories: 1 });
+      expect(after[0]).toMatchObject({ groups: 1, tasks: 5, categories: 1 });
 
       const cleared = await clearDemo(deps);
       expect(cleared.seeded).toBe(false);
