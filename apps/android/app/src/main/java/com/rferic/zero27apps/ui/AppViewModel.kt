@@ -959,7 +959,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val api = apiFor(base)
             val instance = api.instance()
             val auth = instance.auth ?: throw ApiException("auth_unavailable", 503)
-            val hadStoredSession = runCatching { sessionStore.load() != null }.getOrDefault(false)
+            // An unreadable blob is not the same as no session: Android can
+            // invalidate the keystore key behind our back (a lock-screen change,
+            // a restored backup), and the app used to say nothing about it.
+            val storedSession = runCatching { sessionStore.load() }
+            val hadStoredSession = storedSession.getOrNull() != null
+            val unreadableSession = storedSession.isFailure
+            if (unreadableSession) {
+                android.util.Log.w(
+                    "027apps",
+                    "stored session unreadable: ${storedSession.exceptionOrNull()?.javaClass?.simpleName}",
+                )
+            }
             val supabaseClient = supabaseFactory.create(auth.supabaseUrl, auth.supabaseAnonKey)
             supabase = supabaseClient
             try {
@@ -968,7 +979,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 if (refreshOutcome(error) == RefreshResult.NoSession) {
                     sessionStore.clear()
-                    _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
+                    _state.value = AppState.NeedsLogin(
+                        base,
+                        if (unreadableSession) LoginNotice.SESSION_UNREADABLE else LoginNotice.SESSION_REVOKED,
+                    )
                 } else {
                     _state.value = AppState.Failure(FailureReason.NETWORK)
                 }
@@ -981,7 +995,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (hadStoredSession) sessionStore.clear()
                 _state.value = AppState.NeedsLogin(
                     base,
-                    if (hadStoredSession) LoginNotice.SESSION_REVOKED else null,
+                    when {
+                        unreadableSession -> LoginNotice.SESSION_UNREADABLE
+                        hadStoredSession -> LoginNotice.SESSION_REVOKED
+                        else -> null
+                    },
                 )
                 return
             }

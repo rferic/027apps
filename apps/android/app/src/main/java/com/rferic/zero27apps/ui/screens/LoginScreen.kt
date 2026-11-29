@@ -181,6 +181,7 @@ fun LoginScreen(
                 Text(
                     when (it) {
                         LoginNotice.SESSION_REVOKED -> strings.sessionRevoked
+                        LoginNotice.SESSION_UNREADABLE -> strings.sessionUnreadable
                         LoginNotice.INVITATION_ACCEPTED -> strings.loginInvitationAccepted
                     },
                     fontSize = 12.sp,
