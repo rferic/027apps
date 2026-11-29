@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -77,6 +76,7 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.broadcastFlow
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.maskedMoney
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -2296,11 +2296,7 @@ private fun ExpenseDialog(
                 shape = RoundedCornerShape(14.dp),
             ) {
                 if (saving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = palette.primaryForeground,
-                    )
+                    LoadingIndicator(size = 16.dp, color = palette.primaryForeground)
                 } else {
                     Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }

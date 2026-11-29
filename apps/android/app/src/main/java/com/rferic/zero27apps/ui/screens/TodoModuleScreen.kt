@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /** The module's front door (spec §10): my groups, the personal one on top. */
@@ -50,7 +52,14 @@ fun TodoModulePane(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (busy && groups.isEmpty()) item { Text("…", color = palette.mutedForeground) }
+        if (busy && groups.isEmpty()) {
+            item {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) { LoadingIndicator() }
+            }
+        }
         items(groups) { group ->
             Row(
                 Modifier

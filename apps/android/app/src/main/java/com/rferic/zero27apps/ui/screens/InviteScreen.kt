@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +53,7 @@ import com.rferic.zero27apps.ui.components.EyeIcon
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import com.rferic.zero27apps.ui.theme.appGradient
 import java.time.Instant
@@ -197,7 +197,7 @@ fun InviteScreen(
             when {
                 state.loading -> {
                     Spacer(Modifier.height(24.dp))
-                    CircularProgressIndicator(color = palette.accent)
+                    LoadingIndicator(size = 40.dp)
                     Spacer(Modifier.height(10.dp))
                     Text(strings.inviteLoading, fontSize = 13.sp, color = palette.mutedForeground)
                 }
