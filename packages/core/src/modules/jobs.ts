@@ -24,6 +24,8 @@ type JobNotice = {
 };
 
 const NOTICE_TYPE = /^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_.]*$/;
+const MAX_NOTICES = 500;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The `notices` array of a job's result, trusted only for the module that
@@ -34,16 +36,34 @@ function noticesOf(result: unknown, moduleKey: string): JobNotice[] {
   if (typeof result !== "object" || result === null) return [];
   const raw = (result as { notices?: unknown }).notices;
   if (!Array.isArray(raw)) return [];
+  if (raw.length > MAX_NOTICES) {
+    throw new DomainError("validation_failed", "a module job returned too many notices");
+  }
+  // Two conventions coexist: the raw key (`notice-module.`) and the underscored
+  // one the manifests use (`owe_no.`). Both are this module's namespace; neither
+  // lets it speak for another.
+  const namespaces = [moduleKey, moduleKey.replace(/-/g, "_")];
   return raw.map((entry) => {
     const notice = entry as Partial<JobNotice>;
     if (typeof notice.type !== "string" || !NOTICE_TYPE.test(notice.type)) {
       throw new DomainError("validation_failed", "a module notice has no valid type");
     }
-    if (!notice.type.startsWith(`${moduleKey}.`)) {
+    const noticeType = notice.type;
+    if (!namespaces.some((prefix) => noticeType.startsWith(`${prefix}.`))) {
       throw new DomainError("validation_failed", "a module notice is outside its namespace");
     }
     if (typeof notice.target !== "string") {
       throw new DomainError("validation_failed", "a module notice has no target");
+    }
+    // A module job may speak to its own channels and to a concrete person. It
+    // never gets the broadcast targets (`all`, `admins`): the installer
+    // sandboxes module SQL, and a job must not reach every device.
+    if (notice.target === "user") {
+      if (typeof notice.subject_id !== "string" || !UUID.test(notice.subject_id)) {
+        throw new DomainError("validation_failed", "a module notice to a user needs a valid user id");
+      }
+    } else if (!notice.target.startsWith("channel:")) {
+      throw new DomainError("validation_failed", "a module notice cannot use that target");
     }
     if (typeof notice.resource !== "object" || notice.resource === null) {
       throw new DomainError("validation_failed", "a module notice has no resource");

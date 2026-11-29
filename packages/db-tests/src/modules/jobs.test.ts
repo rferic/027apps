@@ -291,6 +291,79 @@ describe("module jobs", () => {
     });
   });
 
+  it("refuses a notice addressed to every user or to the admins", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const up = `
+        create function job_broadcast() returns jsonb
+        language sql
+        as $fn$
+          select jsonb_build_object('notices', jsonb_build_array(jsonb_build_object(
+            'type', 'notice-module.created',
+            'target', 'all',
+            'resource', jsonb_build_object('title', 'una nota')
+          )))
+        $fn$;
+      `;
+      await installModule(
+        deps(c),
+        admin,
+        manifest("notice-module", "broadcast", {
+          migrations: [
+            { version: "1.0.0", up, down: "drop function job_broadcast();", digest: sha256(up), down_digest: sha256("drop function job_broadcast();") },
+          ],
+          jobs: [{ key: "broadcast", schedule: "* * * * *", fn: "job_broadcast", timeout_seconds: 5 }],
+        }),
+      );
+      await activateModule(deps(c), admin, "notice-module");
+
+      const result = await runDueModuleJobs(deps(c), new Date("2026-11-13T10:05:00Z"));
+      const mine = result.runs.filter((run) => run.module_key === "notice-module");
+      expect(mine[0]).toMatchObject({ status: "error" });
+      expect(mine[0]?.error).toContain("target");
+
+      const { rows } = await query(
+        c,
+        "select count(*)::int as n from public.event_outbox where type = 'notice-module.created'",
+      );
+      expect(rows[0]?.n).toBe(0);
+    });
+  });
+
+  it("a notice to one user needs that user's id", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const up = `
+        create function job_directed() returns jsonb
+        language sql
+        as $fn$
+          select jsonb_build_object('notices', jsonb_build_array(jsonb_build_object(
+            'type', 'notice-module.created',
+            'target', 'user',
+            'subject_id', 'not-a-uuid',
+            'resource', jsonb_build_object('title', 'una nota')
+          )))
+        $fn$;
+      `;
+      await installModule(
+        deps(c),
+        admin,
+        manifest("notice-module", "directed", {
+          migrations: [
+            { version: "1.0.0", up, down: "drop function job_directed();", digest: sha256(up), down_digest: sha256("drop function job_directed();") },
+          ],
+          jobs: [{ key: "directed", schedule: "* * * * *", fn: "job_directed", timeout_seconds: 5 }],
+        }),
+      );
+      await activateModule(deps(c), admin, "notice-module");
+
+      const result = await runDueModuleJobs(deps(c), new Date("2026-11-13T10:05:00Z"));
+      const mine = result.runs.filter((run) => run.module_key === "notice-module");
+      expect(mine[0]).toMatchObject({ status: "error" });
+      expect(mine[0]?.error).toContain("valid user id");
+    });
+  });
+
   it("records a failure without aborting the batch", async () => {    await inRollback(async (c) => {
       const admin = await session(c, "admin");
       await installModule(deps(c), admin, manifest("boom-module", "boom"));

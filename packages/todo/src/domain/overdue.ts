@@ -16,11 +16,19 @@ import type { TodoDeps } from "./types";
  * The instants come from the group's timezone, which is what makes a deadline at
  * 18:00 mean 18:00 where the group lives, daylight saving included.
  */
+async function run<T>(deps: TodoDeps, fn: (db: TodoDeps["db"]) => Promise<T>): Promise<T> {
+  return deps.withTransaction ? deps.withTransaction(fn) : fn(deps.db);
+}
+
 export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<number> {
-  const now = (deps.now?.() ?? new Date()).toISOString();
+  // The stamps are the dedupe key: if the process died between a stamp and its
+  // event, that notice would be lost forever. Both land in one transaction.
+  return run(deps, async (db) => {
+    const scoped: TodoDeps = { ...deps, db };
+    const now = (deps.now?.() ?? new Date()).toISOString();
 
   // A deadline without a time ends when its day ends (next local midnight).
-  const { rows: overdue } = await deps.db.query(
+  const { rows: overdue } = await db.query(
     `update module_todo.todo_tasks t
         set due_notified_at = now(),
             overdue_notified_on = (now() at time zone g.timezone)::date
@@ -41,7 +49,7 @@ export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<num
   );
 
   for (const row of overdue) {
-    await emitTaskOverdue(deps, {
+    await emitTaskOverdue(scoped, {
       groupId: String(row.group_id),
       taskId: String(row.id),
       title: String(row.title),
@@ -52,7 +60,7 @@ export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<num
   // A plan without a time counts from its first minute: the notice says "today
   // is the day". Plan and deadline on the same instant: one notice only, the
   // deadline's, so the plan is stamped without an event (spec §2.3).
-  const { rows: planned } = await deps.db.query(
+  const { rows: planned } = await db.query(
     `update module_todo.todo_tasks t
         set planned_notified_at = now()
        from module_todo.todo_groups g
@@ -78,7 +86,7 @@ export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<num
   for (const row of planned) {
     if (row.same_instant === true) continue;
     announced += 1;
-    await emitTaskPlanned(deps, {
+    await emitTaskPlanned(scoped, {
       groupId: String(row.group_id),
       taskId: String(row.id),
       title: String(row.title),
@@ -86,7 +94,7 @@ export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<num
     });
   }
 
-  const { rows: missed } = await deps.db.query(
+  const { rows: missed } = await db.query(
     `update module_todo.todo_task_occurrences o
         set notified_at = now()
        from module_todo.todo_tasks t
@@ -105,7 +113,7 @@ export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<num
   );
 
   for (const row of missed) {
-    await emitTaskMissedPeriod(deps, {
+    await emitTaskMissedPeriod(scoped, {
       groupId: String(row.group_id),
       taskId: String(row.task_id),
       title: String(row.title),
@@ -115,5 +123,6 @@ export async function notifyOverdue(deps: TodoDeps, caller: Caller): Promise<num
     });
   }
 
-  return overdue.length + announced + missed.length;
+    return overdue.length + announced + missed.length;
+  });
 }

@@ -43,20 +43,13 @@ export function ModulePublicName({
   const pending = saving !== null;
   const locales = orderedLocales(locale);
 
-  /** The whole map, as the API takes it: a blank language goes back to factory. */
-  function payload(next: Record<string, string>): Record<string, string | null> {
-    const names: Record<string, string | null> = {};
-    for (const code of LOCALES) {
-      const text = (next[code] ?? "").trim();
-      names[code] = text === "" ? null : text;
-    }
-    return names;
-  }
-
   async function save(code: Locale, next: Record<string, string>) {
     setSaving(code);
     setFailure(null);
-    const result = await setModulePublicNames(moduleKey, payload(next));
+    // Only the row being saved: the API merges, so two admins in two languages
+    // never erase each other.
+    const text = (next[code] ?? "").trim();
+    const result = await setModulePublicNames(moduleKey, { [code]: text === "" ? null : text });
     setSaving(null);
     if (!result.ok) {
       setFailure(result);
