@@ -1174,5 +1174,6 @@
   "Your role change conflicts with the instance rules.",
   "Your session has ended. Sign in again.",
   "Your session has expired. Sign in again.",
-  "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime."
+  "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime.",
+  "No public names yet."
 ]

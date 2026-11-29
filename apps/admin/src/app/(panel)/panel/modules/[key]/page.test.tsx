@@ -158,7 +158,7 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain("Read");
   });
 
-  it("edits the public name in every language, the panel's own first", async () => {
+  it("lists only the languages with a name and offers to add another", async () => {
     loadModuleDetailMock.mockResolvedValue({
       ok: true,
       module: { ...MODULE, public_names: { es: "Inventario" } },
@@ -166,13 +166,28 @@ describe("ModuleDetailPage", () => {
 
     const html = renderToStaticMarkup(await render());
 
-    // One input per language, the fixed one prefilled and the rest on the factory name.
-    expect(html.match(/id="module-public-name-[a-z]{2}"/g)).toHaveLength(9);
+    // One row for the language that has a name, not nine empty ones.
+    expect(html.match(/id="module-public-name-[a-z]{2}"/g)).toHaveLength(1);
+    expect(html).toContain('id="module-public-name-es"');
     expect(html).toContain('value="Inventario"');
+    // The add form offers the languages still free and the factory name.
+    expect(html).toContain('id="module-public-name-add-locale"');
+    expect(html).toContain('id="module-public-name-add"');
     expect(html).toContain('placeholder="Inventory"');
-    expect(html.indexOf('id="module-public-name-en"')).toBeLessThan(
-      html.indexOf('id="module-public-name-es"'),
-    );
+    expect(html.match(/value="en"/g)).toHaveLength(1);
+    expect(html).toContain("Delete");
+  });
+
+  it("shows the empty state when the module has no public names", async () => {
+    loadModuleDetailMock.mockResolvedValue({
+      ok: true,
+      module: { ...MODULE, public_names: {} },
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain("No public names yet.");
+    expect(html.match(/id="module-public-name-[a-z]{2}"/g)).toBeNull();
   });
 
   it("treats a missing module as a real 404", async () => {

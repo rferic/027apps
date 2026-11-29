@@ -1174,5 +1174,6 @@
   "Settlement limit": "Kitapen muga",
   "Members above this count get the pairwise suggestion instead of the exact minimum.": "Kide kopuru honetatik gora bikoteka ordaintzea proposatzen da gutxieneko zehatza beharrean.",
   "Opt-in: nothing is installed until you press the button.": "Aukerakoa: ez da ezer instalatzen botoia sakatu arte.",
-  "These modules were not active when the dataset was installed. Install it again to seed them:": "Modulu hauek ez zeuden aktibo demo datuak instalatu zirenean. Instalatu berriro haiek betetzeko:"
+  "These modules were not active when the dataset was installed. Install it again to seed them:": "Modulu hauek ez zeuden aktibo demo datuak instalatu zirenean. Instalatu berriro haiek betetzeko:",
+  "No public names yet.": "Oraindik ez dago izen publikoarik."
 }
