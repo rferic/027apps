@@ -88,7 +88,9 @@ export async function resolveCaller(req: Request, deps: CallerResolverDeps): Pro
     // a rate limit, a timeout) is a 500, so the app retries instead of signing
     // the user out of a session that was never revoked.
     const status = error?.status;
-    const invalid = status === undefined ? false : status < 500 && status !== 429;
+    // The SDK decides the token when it answers without a status (a malformed
+    // JWT, a missing session); a transport failure throws and is caught above.
+    const invalid = status === undefined ? true : status < 500 && status !== 429;
     if (!invalid) throw new DomainError('internal', 'The auth service is unavailable');
     throw new DomainError('unauthorized', error?.message ?? 'Invalid session token');
   }

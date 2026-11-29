@@ -63,7 +63,7 @@ async function createInfra() {
           };
         } catch {
           // Socket error or timeout: the token was not judged either.
-          return { data: { user: null }, error: { message: 'auth service unavailable' } };
+          return { data: { user: null }, error: { message: 'auth service unavailable', status: 503 } };
         }
       },
     },
