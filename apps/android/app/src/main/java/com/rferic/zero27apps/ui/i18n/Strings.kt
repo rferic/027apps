@@ -98,6 +98,7 @@ class Strings(private val values: Map<String, String>) {
     val loginUnconfirmed: String get() = values.getValue("loginUnconfirmed")
     val loginFailed: String get() = values.getValue("loginFailed")
     val sessionRevoked: String get() = values.getValue("sessionRevoked")
+    val sessionUnreadable: String get() = values.getValue("sessionUnreadable")
     val loginInvitationAccepted: String get() = values.getValue("loginInvitationAccepted")
     val forgotPassword: String get() = values.getValue("forgotPassword")
     val migrationTitle: String get() = values.getValue("migrationTitle")
@@ -490,6 +491,7 @@ object AppStrings {
         "loginUnconfirmed" to "Confirm your email first.",
         "loginFailed" to "Can't sign in right now.",
         "sessionRevoked" to "Your session was revoked. Sign in again.",
+        "sessionUnreadable" to "We couldn't read the session saved on this phone. Sign in again.",
         "loginInvitationAccepted" to "Your account is ready. Sign in to continue.",
         "forgotPassword" to "Forgot your password?",
         "migrationTitle" to "Move to another phone",
@@ -943,6 +945,7 @@ object AppStrings {
         "loginUnconfirmed" to "Confirma tu correo primero.",
         "loginFailed" to "No se puede iniciar sesión ahora.",
         "sessionRevoked" to "Tu sesión se ha revocado. Vuelve a entrar.",
+        "sessionUnreadable" to "No se pudo leer la sesión guardada en este móvil. Vuelve a entrar.",
         "loginInvitationAccepted" to "Tu cuenta se ha creado. Inicia sesión para continuar.",
         "forgotPassword" to "¿Olvidaste tu contraseña?",
         "migrationTitle" to "Mover a otro teléfono",
@@ -1396,6 +1399,7 @@ object AppStrings {
         "loginUnconfirmed" to "Confirma el correu primer.",
         "loginFailed" to "No es pot iniciar sessió ara.",
         "sessionRevoked" to "La teva sessió s'ha revocat. Torna a entrar.",
+        "sessionUnreadable" to "No s'ha pogut llegir la sessió desada en aquest mòbil. Torna a entrar.",
         "loginInvitationAccepted" to "El teu compte s'ha creat. Inicia sessió per continuar.",
         "forgotPassword" to "Has oblidat la contrasenya?",
         "migrationTitle" to "Mou a un altre telèfon",
@@ -1849,6 +1853,7 @@ object AppStrings {
         "loginUnconfirmed" to "Conferma prima la tua email.",
         "loginFailed" to "Impossibile accedere ora.",
         "sessionRevoked" to "La tua sessione è stata revocata. Accedi di nuovo.",
+        "sessionUnreadable" to "Non è stato possibile leggere la sessione salvata su questo telefono. Accedi di nuovo.",
         "loginInvitationAccepted" to "Il tuo account è stato creato. Accedi per continuare.",
         "forgotPassword" to "Password dimenticata?",
         "migrationTitle" to "Passa a un altro telefono",
@@ -2302,6 +2307,7 @@ object AppStrings {
         "loginUnconfirmed" to "Confirmez d'abord votre e-mail.",
         "loginFailed" to "Impossible de se connecter pour l'instant.",
         "sessionRevoked" to "Votre session a été révoquée. Reconnectez-vous.",
+        "sessionUnreadable" to "Impossible de lire la session enregistrée sur ce téléphone. Reconnectez-vous.",
         "loginInvitationAccepted" to "Votre compte a été créé. Connectez-vous pour continuer.",
         "forgotPassword" to "Mot de passe oublié ?",
         "migrationTitle" to "Passer à un autre téléphone",
@@ -2755,6 +2761,7 @@ object AppStrings {
         "loginUnconfirmed" to "Bestätige zuerst deine E-Mail.",
         "loginFailed" to "Anmeldung derzeit nicht möglich.",
         "sessionRevoked" to "Deine Sitzung wurde widerrufen. Melde dich erneut an.",
+        "sessionUnreadable" to "Die auf diesem Telefon gespeicherte Sitzung konnte nicht gelesen werden. Melde dich erneut an.",
         "loginInvitationAccepted" to "Dein Konto wurde erstellt. Melde dich an, um fortzufahren.",
         "forgotPassword" to "Passwort vergessen?",
         "migrationTitle" to "Auf ein anderes Telefon umziehen",
@@ -3208,6 +3215,7 @@ object AppStrings {
         "loginUnconfirmed" to "Confirma primeiro o teu email.",
         "loginFailed" to "Não é possível iniciar sessão agora.",
         "sessionRevoked" to "A tua sessão foi revogada. Inicia sessão novamente.",
+        "sessionUnreadable" to "Não foi possível ler a sessão guardada neste telefone. Inicia sessão novamente.",
         "loginInvitationAccepted" to "A tua conta foi criada. Inicia sessão para continuar.",
         "forgotPassword" to "Esqueceste-te da palavra-passe?",
         "migrationTitle" to "Mover para outro telemóvel",
@@ -3661,6 +3669,7 @@ object AppStrings {
         "loginUnconfirmed" to "Confirma o teu correo primeiro.",
         "loginFailed" to "Non se pode iniciar sesión agora.",
         "sessionRevoked" to "A túa sesión revogouse. Volve a entrar.",
+        "sessionUnreadable" to "Non se puido ler a sesión gardada neste móbil. Volve entrar.",
         "loginInvitationAccepted" to "A túa conta creouse. Inicia sesión para continuar.",
         "forgotPassword" to "Esqueciches o teu contrasinal?",
         "migrationTitle" to "Mover a outro teléfono",
@@ -4114,6 +4123,7 @@ object AppStrings {
         "loginUnconfirmed" to "Berretsi zure posta lehenengo.",
         "loginFailed" to "Ezin da orain saioa hasi.",
         "sessionRevoked" to "Zure saioa baliogabetu da. Hasi saioa berriro.",
+        "sessionUnreadable" to "Ezin izan da telefono honetan gordetako saioa irakurri. Hasi saioa berriro.",
         "loginInvitationAccepted" to "Zure kontua sortu da. Hasi saioa jarraitzeko.",
         "forgotPassword" to "Pasahitza ahaztu duzu?",
         "migrationTitle" to "Mugitu beste telefono batera",

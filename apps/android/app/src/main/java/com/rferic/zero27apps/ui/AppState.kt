@@ -41,7 +41,7 @@ fun String.toThemePreference(): ThemePreference = when (this) {
 enum class FailureReason { NETWORK, AUTH_UNAVAILABLE, UNKNOWN }
 
 /** A one-line explanation on the login screen after an involuntary logout. */
-enum class LoginNotice { SESSION_REVOKED, INVITATION_ACCEPTED }
+enum class LoginNotice { SESSION_REVOKED, SESSION_UNREADABLE, INVITATION_ACCEPTED }
 
 /** Result of the last invitation preview or redemption attempt. */
 enum class InviteError {
