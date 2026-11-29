@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
@@ -78,6 +77,7 @@ import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
 import com.rferic.zero27apps.ui.screens.SettingsScreen
 import androidx.compose.ui.graphics.Color
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import com.rferic.zero27apps.ui.theme.moduleAccent
 import com.rferic.zero27apps.ui.theme.appGradient
@@ -420,7 +420,7 @@ private fun Splash(instance: String) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp)
+        LoadingIndicator(size = 40.dp)
         Spacer(Modifier.height(18.dp))
         Text(
             "${strings.connecting} $instance",
