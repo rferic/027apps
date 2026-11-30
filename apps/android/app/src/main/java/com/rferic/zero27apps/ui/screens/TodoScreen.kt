@@ -503,6 +503,7 @@ fun TodoScreen(
                 target = target,
                 members = if (target.group?.id == open?.id) members else emptyList(),
                 userId = userId,
+                locale = locale,
                 onDismiss = { taskForm = null },
                 onCreate = { groupId, body ->
                     scope.launch {
