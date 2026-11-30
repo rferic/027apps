@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -22,17 +23,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -231,6 +237,12 @@ fun TodoGroupFormDialog(
     var name by remember { mutableStateOf(TextFieldValue(existing?.name ?: "")) }
     var power by remember { mutableStateOf(existing?.powerEnabled ?: false) }
     var period by remember { mutableStateOf(existing?.powerPeriod ?: "infinite") }
+    // The palette floats behind the field's button, exactly as in a task; an
+    // inline grid pushed the power controls far down the form.
+    var emojiOpen by remember { mutableStateOf(false) }
+    val nameFocus = remember { FocusRequester() }
+    // A new group starts in the name; settings open without the keyboard.
+    LaunchedEffect(Unit) { if (existing == null) nameFocus.requestFocus() }
 
 
     // The same form sheet as OweNo's `NewGroupDialog`: 17 sp title, body at
@@ -243,16 +255,30 @@ fun TodoGroupFormDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(strings.todoGroupName) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                    ),
-                )
-                EmojiPicker { emoji -> name = insertAtSelection(name, emoji) }
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(strings.todoGroupName) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
+                        modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                        trailingIcon = {
+                            IconButton(onClick = { emojiOpen = true }) {
+                                Text("🙂", fontSize = 20.sp)
+                            }
+                        },
+                    )
+                    DropdownMenu(
+                        expanded = emojiOpen,
+                        onDismissRequest = { emojiOpen = false },
+                        modifier = Modifier.width(300.dp),
+                    ) {
+                        EmojiPicker { emoji -> name = insertAtSelection(name, emoji) }
+                    }
+                }
                 if (existing?.personal != true) {
                     TodoSectionLabel(strings.todoPower)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
