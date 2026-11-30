@@ -51,6 +51,7 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 fun TodoModulePane(
     groups: List<TodoGroupDto>,
     myPending: Int?,
+    incomingPending: Int?,
     busy: Boolean,
     onOpen: (TodoGroupDto) -> Unit,
     onMyTasks: () -> Unit,
@@ -105,6 +106,64 @@ fun TodoModulePane(
                 )
             }
         }
+        // Requests belong on the front door too: they wait for an answer, and a
+        // link at the bottom under every group was easy to miss.
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                    .clickable(onClick = onRequests)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("📨", fontSize = 16.sp)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        strings.todoRequests,
+                        color = palette.foreground,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                    )
+                    Text(
+                        if ((incomingPending ?: 0) > 0) {
+                            "${incomingPending} ${strings.todoPending.lowercase()}"
+                        } else {
+                            strings.todoIncoming
+                        },
+                        color = palette.mutedForeground,
+                        fontSize = 12.sp,
+                    )
+                }
+                if ((incomingPending ?: 0) > 0) {
+                    Box(
+                        Modifier
+                            .background(palette.accent, RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            "$incomingPending",
+                            color = palette.accentForeground,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Spacer(Modifier.size(8.dp))
+                }
+                Icon(
+                    Icons.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.mutedForeground,
+                )
+            }
+        }
         if (busy && groups.isEmpty()) {
             item {
                 Box(
@@ -148,14 +207,11 @@ fun TodoModulePane(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = onNewGroup,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(strings.todoNewGroup) }
-                TextButton(onClick = onRequests) { Text(strings.todoRequests) }
-            }
+            Button(
+                onClick = onNewGroup,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+            ) { Text(strings.todoNewGroup) }
         }
     }
 }

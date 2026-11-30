@@ -103,6 +103,8 @@ fun TodoScreen(
     var myShowDone by remember { mutableStateOf(false) }
     // Null until «Mis tareas» has answered: the card then paints its count.
     var myTasks by remember { mutableStateOf<List<TodoTaskDto>?>(null) }
+    // Pending incoming requests, for the front door's requests card.
+    var incomingPending by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -134,6 +136,14 @@ fun TodoScreen(
             } catch (cause: Throwable) {
                 fail(cause)
             }
+        }
+    }
+
+    /** The front door's requests count; a failure leaves the card quiet, not an error. */
+    fun loadIncoming() {
+        scope.launch {
+            runCatching { api.todoRequests("incoming").count { it.state == "pending" } }
+                .onSuccess { incomingPending = it }
         }
     }
 
@@ -194,17 +204,26 @@ fun TodoScreen(
         }
     }
 
+    /** One list, two readers: the pane and the front door's badge. */
+    fun syncRequests(loaded: List<TodoRequestDto>) {
+        requests = loaded
+        if (requestTab == "incoming") {
+            incomingPending = loaded.count { it.state == "pending" }
+        }
+    }
+
     fun openRequests(direction: String) {
         requestTab = direction
         pane = TodoPane.REQUESTS
         scope.launch {
             try {
-                requests = api.todoRequests(direction)
+                syncRequests(api.todoRequests(direction))
             } catch (cause: Throwable) {
                 fail(cause)
             }
         }
     }
+
 
     fun openPower() {
         val group = open ?: return
@@ -258,7 +277,10 @@ fun TodoScreen(
     // The front door's count and the «Mis tareas» list are the same read; a new
     // pane or a return to the groups refreshes it behind what is on screen.
     LaunchedEffect(pane) {
-        if (pane == TodoPane.GROUPS || pane == TodoPane.MY_TASKS) loadMyTasks()
+        if (pane == TodoPane.GROUPS || pane == TodoPane.MY_TASKS) {
+            loadMyTasks()
+            loadIncoming()
+        }
     }
     LaunchedEffect(initialGroupId) {
         val id = initialGroupId ?: return@LaunchedEffect
@@ -359,6 +381,7 @@ fun TodoScreen(
                     busy = busy,
                     onOpen = ::openGroup,
                     onMyTasks = ::openMyTasks,
+                    incomingPending = incomingPending,
                     onRequests = { openRequests("incoming") },
                     onNewGroup = { groupForm = true },
                 )
@@ -443,7 +466,7 @@ fun TodoScreen(
                         scope.launch {
                             try {
                                 api.todoAcceptRequest(request.id)
-                                requests = api.todoRequests(requestTab)
+                                syncRequests(api.todoRequests(requestTab))
                                 refreshGroup()
                             } catch (cause: Throwable) {
                                 fail(cause)
@@ -454,7 +477,7 @@ fun TodoScreen(
                         scope.launch {
                             try {
                                 api.todoDenyRequest(request.id)
-                                requests = api.todoRequests(requestTab)
+                                syncRequests(api.todoRequests(requestTab))
                             } catch (cause: Throwable) {
                                 fail(cause)
                             }
