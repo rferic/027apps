@@ -204,6 +204,7 @@ An instance has a **catalogue of modules** (e.g. Split Expenses). A module is in
 | `GET /api/v1/modules/{key}` | **implemented** | Detail: state, version, `is_public`, `manifest_digest` and its **public settings** |
 | `GET /api/v1/modules/{key}/grants` | **implemented** | Who has the module: active `users` (`id` + `display_name`) and assigned `categories` (`id` + `name`); admins only (`modules:manage`), empty arrays when there are no grants |
 | `GET /api/v1/me/modules` | **implemented** | **Your** modules: active public plus the granted ones; admins see every module. Paginated like the catalogue |
+| `PATCH /api/v1/modules/order` | **implemented** | Rewrites the instance catalogue **order** (admin, `modules:manage`): body `{ "keys": [...] }` naming every module exactly once, returns `{ modules }` already reordered. The order is global and it is what the app's home renders; a new install lands last |
 
 **Module documentation is part of the module contract.** Each module ships, inside its package:
 
@@ -222,7 +223,7 @@ The CI **fails** if a declared capability is not documented, and checks that eve
 
 ### Core endpoints (at a glance)
 
-The table reflects the **87 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet.
+The table reflects the **153 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet.
 
 | Area | Endpoints | Notes |
 |---|---|---|
@@ -230,7 +231,7 @@ The table reflects the **87 operations currently documented** (the authoritative
 | Setup | `GET /setup/environment`, `POST /setup/super-admin`, `POST /setup/test-email` | public while uninstalled (environment/super-admin); test-email is **session-only** super_admin |
 | Users (admin) | `GET /users`, `GET/PATCH /users/{id}`, `DELETE /users/{id}`, `POST /users/{id}/restore`, `DELETE /users/{id}/purge` | list defaults to `state=active`; `category` filters by category and every user carries `categories`; soft-deactivate and restore (**super-admin**); purge is **irreversible, super-admin only, and requires a deactivated profile**; root protected; restore is idempotent |
 | Categories (admin) | `/user-categories`, `/{id}/members`, `/{id}/modules` | assign module ∈ category materializes access |
-| Modules (admin) | `GET /modules`, `GET /modules/{key}`, `GET /modules/{key}/grants`, `GET/PATCH /modules/{key}/settings`, `POST /modules/{key}/install\|activate\|deactivate\|upgrade`, `POST /modules/{key}/uninstall`, `PATCH /modules/{key}` | install requires reviewing the schema changes; **uninstall is super-admin**; `upgrade` applies a newer package over the installed one without touching data or settings and never downgrades; `manifest_digest` is part of the module representation; grants need `modules:manage` (never `modules:read`, which delegated keys hold) |
+| Modules (admin) | `GET /modules`, `GET /modules/{key}`, `GET /modules/{key}/grants`, `GET/PATCH /modules/{key}/settings`, `POST /modules/{key}/install\|activate\|deactivate\|upgrade`, `POST /modules/{key}/uninstall`, `PATCH /modules/{key}`, `PATCH /modules/order` | install requires reviewing the schema changes; **uninstall is super-admin**; `upgrade` applies a newer package over the installed one without touching data or settings and never downgrades; `manifest_digest` is part of the module representation; grants need `modules:manage` (never `modules:read`, which delegated keys hold); `order` rewrites the global catalogue order the app's home follows |
 | Module jobs | `GET /modules/{key}/jobs`, `POST /modules/{key}/jobs/{job}/run` | last runs of the module's scheduled jobs, and **run now** (`modules:manage`); the dispatcher itself is the platform cron |
 | Module docs | `GET /modules/{key}/docs/{doc}` | **previsto** |
 | You | `GET/PATCH /me` (**implemented**), `GET /me/modules` (**implemented**), `GET /me/dashboard` (**implemented**) | `/me` returns the caller's profile, now with `theme`; `PATCH /me` edits only `display_name`, `locale` and `theme` (never `role` or `timezone`); `/me/modules` lists what the caller can open; `/me/dashboard?surface=app\|panel` composes the module widgets the caller can use |

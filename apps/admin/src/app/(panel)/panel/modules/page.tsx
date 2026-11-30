@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { RowLink, clickableRowClass } from "@/components/ui/row-link";
 import { ModuleIcon } from "@/components/ui/module-icon";
+import { ModuleOrderControl } from "@/components/module-order-control";
 import { loadModuleManifest } from "@/lib/module-manifests";
 import { modulesRouteDeps } from "@/lib/modules-route-deps";
 import { loadPanelMessages } from "@/lib/panel-i18n";
@@ -264,10 +265,12 @@ function ModulesTable({
   modules,
   messages,
   branding,
+  reorderable,
 }: {
   modules: ModuleRow[];
   messages: TranslationMap;
   branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  reorderable: boolean;
 }) {
   return (
     <div className="hidden overflow-x-auto sm:block">
@@ -275,6 +278,11 @@ function ModulesTable({
         <caption className="sr-only">{t("Modules", messages)}</caption>
         <thead>
           <tr className="text-muted-foreground">
+            {reorderable && (
+              <th scope="col" className="border-b border-border py-2 pr-3 font-semibold">
+                {t("Order", messages)}
+              </th>
+            )}
             <th scope="col" className="border-b border-border py-2 pr-3 font-semibold">
               {t("Key", messages)}
             </th>
@@ -293,8 +301,19 @@ function ModulesTable({
           </tr>
         </thead>
         <tbody>
-          {modules.map((module) => (
+          {modules.map((module, index) => (
             <tr key={module.key} className={clickableRowClass}>
+              {reorderable && (
+                <td className="border-b border-border py-2 pr-3">
+                  <ModuleOrderControl
+                    moduleKey={module.key}
+                    name={module.name}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < modules.length - 1}
+                    messages={messages}
+                  />
+                </td>
+              )}
               <td className="border-b border-border py-2 pr-3 font-mono text-[11px]">{module.key}</td>
               <td className="border-b border-border py-2 pr-3 font-semibold">
                 <ModuleIcon
@@ -340,14 +359,16 @@ function ModulesCards({
   modules,
   messages,
   branding,
+  reorderable,
 }: {
   modules: ModuleRow[];
   messages: TranslationMap;
   branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  reorderable: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-2 sm:hidden">
-      {modules.map((module) => (
+      {modules.map((module, index) => (
         <li key={module.key}>
           <div className="flex min-h-11 flex-col gap-3 rounded-card border border-border bg-surface p-3">
             <Link
@@ -397,6 +418,20 @@ function ModulesCards({
                 </Link>
               ) : null}
             </span>
+            {reorderable ? (
+              <div className="flex items-center gap-2 border-t border-border pt-2">
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  {t("Order", messages)}
+                </span>
+                <ModuleOrderControl
+                  moduleKey={module.key}
+                  name={module.name}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < modules.length - 1}
+                  messages={messages}
+                />
+              </div>
+            ) : null}
           </div>
         </li>
       ))}
@@ -491,15 +526,17 @@ function CatalogueList({
   modules,
   messages,
   branding,
+  reorderable,
 }: {
   modules: ModuleRow[];
   messages: TranslationMap;
   branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  reorderable: boolean;
 }) {
   return (
     <>
-      <ModulesTable modules={modules} messages={messages} branding={branding} />
-      <ModulesCards modules={modules} messages={messages} branding={branding} />
+      <ModulesTable modules={modules} messages={messages} branding={branding} reorderable={reorderable} />
+      <ModulesCards modules={modules} messages={messages} branding={branding} reorderable={reorderable} />
     </>
   );
 }
@@ -527,14 +564,27 @@ function ModulesBody({
   };
   // The Core already filtered (and counted) this page: filter nothing here.
   const filtered = state !== DEFAULT_STATE || visibility !== "all";
+  // The order is global: arrows only make sense over the whole catalogue on
+  // its first page, where a neighbour is actually visible next to the row.
+  const reorderable = !filtered && page === 1 && catalogue.modules.length > 1;
 
   return (
     <>
       <ModulesFilter state={state} visibility={visibility} messages={messages} />
+      {filtered && catalogue.modules.length > 0 ? (
+        <p className="text-[11px] text-muted-foreground">
+          {t("Clear filters to reorder", messages)}
+        </p>
+      ) : null}
       {catalogue.total === 0 || catalogue.modules.length === 0 ? (
         <CatalogueEmpty filtered={filtered} messages={messages} />
       ) : (
-        <CatalogueList modules={catalogue.modules} messages={messages} branding={branding} />
+        <CatalogueList
+          modules={catalogue.modules}
+          messages={messages}
+          branding={branding}
+          reorderable={reorderable}
+        />
       )}
       <Pagination
         page={page}

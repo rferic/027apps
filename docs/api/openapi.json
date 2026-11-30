@@ -7590,6 +7590,181 @@
         ],
         "type": "object"
       },
+      "ModuleReorder": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "type": "object"
+      },
+      "ModuleReorderResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "modules": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "app_actions": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "icon": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "screen": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label",
+                      "icon",
+                      "screen"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "branding": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "icon"
+                  ],
+                  "type": "object"
+                },
+                "default_name": {
+                  "type": "string"
+                },
+                "delegable": {
+                  "type": "boolean"
+                },
+                "demo": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "clear_fn": {
+                          "type": "string"
+                        },
+                        "seed_fn": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "seed_fn",
+                        "clear_fn"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "installed_at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "is_public": {
+                  "type": "boolean"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "manifest_digest": {
+                  "type": "string"
+                },
+                "mcp_exposed": {
+                  "enum": [
+                    "none",
+                    "read",
+                    "read_write"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "public_names": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "state": {
+                  "enum": [
+                    "installed",
+                    "active",
+                    "disabled"
+                  ],
+                  "type": "string"
+                },
+                "updated_at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "default_name",
+                "public_names",
+                "version",
+                "state",
+                "is_public",
+                "delegable",
+                "mcp_exposed",
+                "manifest_digest",
+                "installed_at",
+                "updated_at",
+                "app_actions",
+                "demo",
+                "branding"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "modules"
+        ],
+        "type": "object"
+      },
       "ModuleResponse": {
         "additionalProperties": false,
         "properties": {
@@ -17245,6 +17420,76 @@
           }
         ],
         "summary": "Apply the newer trusted package, keeping data and settings.",
+        "x-027-scopes": [
+          "modules:manage"
+        ]
+      }
+    },
+    "/modules/order": {
+      "patch": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleReorder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleReorderResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the instance module catalogue; the app's home follows it.",
         "x-027-scopes": [
           "modules:manage"
         ]

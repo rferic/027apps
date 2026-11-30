@@ -1176,5 +1176,13 @@
   "Opt-in: nothing is installed until you press the button.": "Facoltativo: non si installa nulla finché non premi il pulsante.",
   "These modules were not active when the dataset was installed. Install it again to seed them:": "Questi moduli non erano attivi quando sono stati installati i dati demo. Installali di nuovo per seminarli:",
   "No public names yet.": "Non ci sono ancora nomi pubblici.",
-  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Il nome che il pannello e l'app mostrano per il modulo in quella lingua. Una lingua senza nome usa quello del modulo."
+  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Il nome che il pannello e l'app mostrano per il modulo in quella lingua. Una lingua senza nome usa quello del modulo.",
+  "Move {name} up": "Sposta {name} su",
+  "Move {name} down": "Sposta {name} giù",
+  "Clear filters to reorder": "Cancella filtri per ordinare",
+  "Could not save the order. Try again.": "Non è stato possibile salvare l'ordine. Riprova.",
+  "Due": "Scadenza",
+  "Planned": "Pianificata",
+  "Planned {date}": "Pianificata {date}",
+  "Until {date}": "Fino al {date}"
 }

@@ -1176,5 +1176,13 @@
   "Opt-in: nothing is installed until you press the button.": "Aukerakoa: ez da ezer instalatzen botoia sakatu arte.",
   "These modules were not active when the dataset was installed. Install it again to seed them:": "Modulu hauek ez zeuden aktibo demo datuak instalatu zirenean. Instalatu berriro haiek betetzeko:",
   "No public names yet.": "Oraindik ez dago izen publikoarik.",
-  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Panelak eta aplikazioak moduluarentzat hizkuntza horretan erakusten duten izena. Izendun ez dagoen hizkuntzak moduluaren beraren izena erabiltzen du."
+  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Panelak eta aplikazioak moduluarentzat hizkuntza horretan erakusten duten izena. Izendun ez dagoen hizkuntzak moduluaren beraren izena erabiltzen du.",
+  "Move {name} up": "Igo {name} gora",
+  "Move {name} down": "Jaitsi {name} behera",
+  "Clear filters to reorder": "Garbitu iragazkiak ordenatzeko",
+  "Could not save the order. Try again.": "Ezin izan da ordena gorde. Saiatu berriro.",
+  "Due": "Iraungitze",
+  "Planned": "Planifikatua",
+  "Planned {date}": "Planifikatua {date}",
+  "Until {date}": "{date} arte"
 }

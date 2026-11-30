@@ -56,6 +56,11 @@ vi.mock("@027apps/core/modules/api.js", () => ({
   modulesRoute: (deps: unknown) => modulesRouteMock(deps),
 }));
 
+/** The per-row order form is a client component; the action itself is tested alone. */
+vi.mock("@/app/(panel)/panel/modules/order", () => ({
+  reorderModuleAction: vi.fn(),
+}));
+
 import ModulesPage, { instant } from "./page";
 
 const MODULES = [
@@ -412,7 +417,58 @@ describe("ModulesPage filters", () => {
 
     expect(html).toContain('name="state"');
     expect(html).toContain('name="public"');
+    // The order arrows are submit buttons of their own forms; the filter row
+    // still has no Apply button.
     expect(html).not.toContain(">Apply<");
-    expect(html).not.toContain('type="submit"');
+  });
+});
+
+describe("ModulesPage order control", () => {
+  it("offers arrows on the unfiltered first page and disables the ends", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: MODULES, total: 2 }));
+
+    const html = renderToStaticMarkup(await ModulesPage());
+
+    // Two modules, a form in the table row and another in the mobile card,
+    // and two direction buttons per form.
+    expect(html.match(/name="direction"/g)).toHaveLength(8);
+    expect(html).toContain('value="up" disabled="" aria-label="Move Expenses up"');
+    expect(html).toContain('value="down" disabled="" aria-label="Move Notes down"');
+    // The middle rows can move both ways.
+    expect(html).toContain('value="down" aria-label="Move Expenses down"');
+    expect(html).toContain('value="up" aria-label="Move Notes up"');
+    expect(html).toContain("Order");
+    expect(html).not.toContain("Clear filters to reorder");
+  });
+
+  it("hides the arrows and asks for the filters to be cleared when the list is filtered", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: [MODULES[0]], total: 45 }));
+
+    const html = renderToStaticMarkup(
+      await ModulesPage({ searchParams: Promise.resolve({ state: "active" }) }),
+    );
+
+    expect(html).not.toContain('name="direction"');
+    expect(html).toContain("Clear filters to reorder");
+  });
+
+  it("skips the control on later pages, where a neighbour is not on screen", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: [MODULES[0]], total: 45 }));
+
+    const html = renderToStaticMarkup(
+      await ModulesPage({ searchParams: Promise.resolve({ page: "2" }) }),
+    );
+
+    expect(html).not.toContain('name="direction"');
+    expect(html).not.toContain("Clear filters to reorder");
+  });
+
+  it("skips the control when there is nothing to reorder", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: [MODULES[0]], total: 1 }));
+
+    const html = renderToStaticMarkup(await ModulesPage());
+
+    expect(html).not.toContain('name="direction"');
+    expect(html).not.toContain("Clear filters to reorder");
   });
 });

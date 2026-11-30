@@ -247,7 +247,22 @@ function toSettingView(row: Record<string, unknown>): ModuleSettingView {
 }
 
 const MODULE_COLUMNS =
-  "key, name, public_names, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo";
+  "key, name, public_names, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo, sort_order";
+
+/**
+ * The catalogue order the owner sets from the panel. It is instance-wide and
+ * the app's home renders it as it comes; the install date and the key only
+ * break ties, so rows the migration backfilled share the default and a registry
+ * edited by hand still lists deterministically.
+ */
+const MODULE_ORDER = "sort_order asc, installed_at desc, key desc";
+
+/** The same columns qualified, for a query that joins the registry with another table. */
+function moduleColumns(alias: string): string {
+  return MODULE_COLUMNS.split(", ")
+    .map((column) => `${alias}.${column}`)
+    .join(", ");
+}
 
 const BRANDING_COLOR = /^[a-z]{3,20}$/;
 
@@ -649,8 +664,9 @@ export async function installModule(
     await db.query(
       `insert into public.module_registry
          (key, name, version, state, is_public, mcp_exposed, manifest_digest, scopes,
-          app_visible, requires, jobs, app_actions, dashboard_widgets, demo)
-       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb)`,
+          app_visible, requires, jobs, app_actions, dashboard_widgets, demo, sort_order)
+       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb,
+               coalesce((select max(sort_order) + 1 from public.module_registry), 0))`,
       [
         manifest.key,
         manifest.name,
@@ -725,7 +741,7 @@ export async function listModules(
        total as (select count(*)::int as n from filtered),
        page as (
          select * from filtered
-          order by installed_at desc, key desc
+          order by ${MODULE_ORDER}
           limit $1 offset $2
        )
        select total.n as total, page.* from total left join page on true`,
@@ -756,7 +772,7 @@ export async function listModules(
      total as (select count(*)::int as n from filtered),
      page as (
        select * from filtered
-        order by installed_at desc, key desc
+        order by ${MODULE_ORDER}
         limit $2 offset $3
      )
      select total.n as total, page.* from total left join page on true`,
@@ -767,6 +783,56 @@ export async function listModules(
     modules.map(async (row) => toModuleView(row, await readBranding(deps, String(row.key)), locale)),
   );
   return { modules: withBranding, total: Number(rows[0]?.total ?? 0) };
+}
+
+/**
+ * Rewrites the instance catalogue order in one transaction. The submitted list
+ * must be exactly the registry's keys — a stale panel that lost a module (or
+ * repeats one) is refused instead of silently leaving rows at `sort_order = 0`
+ * and scrambling the rest. Returns the modules in the new order, with branding,
+ * so the caller can repaint without a second read.
+ */
+export async function reorderModules(
+  deps: ModulesDeps,
+  caller: Caller,
+  keys: string[],
+  locale: ModuleLocale = "en",
+): Promise<ModuleView[]> {
+  if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
+  const fail = (): never => {
+    throw new DomainError("validation_failed", "the list must name every module");
+  };
+  if (new Set(keys).size !== keys.length) fail();
+
+  return withTx(deps, async (db) => {
+    const { rows: registry } = await db.query("select key from public.module_registry");
+    const current = new Set(registry.map((row) => String(row.key)));
+    if (current.size !== keys.length || keys.some((key) => !current.has(key))) fail();
+
+    const { rows } = await db.query(
+      `update public.module_registry m
+          set sort_order = ordered.position, updated_at = now()
+         from (
+           select key, ordinality - 1 as position
+             from unnest($1::text[]) with ordinality as submitted(key, ordinality)
+         ) ordered
+        where m.key = ordered.key
+        returning ${moduleColumns("m")}`,
+      [keys],
+    );
+
+    // RETURNING does not promise the submitted order: sort by the new position.
+    const position = new Map(keys.map((key, index) => [key, index]));
+    const ordered = [...rows].sort(
+      (left, right) =>
+        (position.get(String(left.key)) ?? 0) - (position.get(String(right.key)) ?? 0),
+    );
+    return Promise.all(
+      ordered.map(async (row) =>
+        toModuleView(row, await readBranding(deps, String(row.key)), locale),
+      ),
+    );
+  });
 }
 
 async function hasAccess(
