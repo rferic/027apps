@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
@@ -23,13 +24,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButton
@@ -70,6 +76,9 @@ import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
@@ -100,22 +109,22 @@ private fun TodoDateBlock(
     onWithTime: (Boolean) -> Unit,
     time: String,
     onTime: (String) -> Unit,
+    locale: String,
 ) {
     val strings = LocalStrings.current
     val context = LocalContext.current
     val palette = LocalPalette.current
 
     TodoSectionLabel(label)
-    OutlinedTextField(
+    TodoDateField(
+        label = strings.todoDay,
         value = day,
-        onValueChange = { text ->
+        locale = locale,
+        onChange = { text ->
             onDay(text)
             // Emptying the day drops its time, as the API's pair rule requires.
             if (text.isBlank()) onWithTime(false)
         },
-        label = { Text(strings.todoDay) },
-        placeholder = { Text("YYYY-MM-DD") },
-        singleLine = true,
     )
     Row(
         Modifier.fillMaxWidth(),
@@ -150,6 +159,7 @@ fun TodoTaskFormDialog(
     target: TodoTaskFormTarget,
     members: List<TodoMemberDto>,
     userId: String?,
+    locale: String,
     onDismiss: () -> Unit,
     onCreate: (String, TodoCreateTaskBody) -> Unit,
 ) {
@@ -272,13 +282,13 @@ fun TodoTaskFormDialog(
                 if (periodic) {
                     TodoPill(strings.todoKeepHolder, keepHolder) { keepHolder = !keepHolder }
                     // Empty means it never ends; the date is the last period
-                    // that may start (1.9.0).
-                    OutlinedTextField(
+                    // that may start (1.9.0). A calendar, not a typed ISO date.
+                    TodoDateField(
+                        label = strings.todoRepeatUntil,
                         value = repeatUntilDay,
-                        onValueChange = { repeatUntilDay = it },
-                        label = { Text(strings.todoRepeatUntil) },
-                        placeholder = { Text("YYYY-MM-DD") },
-                        singleLine = true,
+                        locale = locale,
+                        placeholder = strings.todoNever,
+                        onChange = { repeatUntilDay = it },
                     )
                 } else {
                     TodoDateBlock(
@@ -289,6 +299,7 @@ fun TodoTaskFormDialog(
                         onWithTime = { planWithTime = it },
                         time = planTime,
                         onTime = { planTime = it },
+                        locale = locale,
                     )
                     TodoDateBlock(
                         label = strings.todoDueBlock,
@@ -298,6 +309,7 @@ fun TodoTaskFormDialog(
                         onWithTime = { dueWithTime = it },
                         time = dueTime,
                         onTime = { dueTime = it },
+                        locale = locale,
                     )
                 }
             }
@@ -493,12 +505,12 @@ fun TodoTaskDetailSheet(
                         }
                     }
                     if (task.periodic) {
-                        OutlinedTextField(
+                        TodoDateField(
+                            label = strings.todoRepeatUntil,
                             value = repeatUntilDay,
-                            onValueChange = { repeatUntilDay = it },
-                            label = { Text(strings.todoRepeatUntil) },
-                            placeholder = { Text("YYYY-MM-DD") },
-                            singleLine = true,
+                            locale = locale,
+                            placeholder = strings.todoNever,
+                            onChange = { repeatUntilDay = it },
                         )
                     } else {
                         TodoDateBlock(
@@ -509,6 +521,7 @@ fun TodoTaskDetailSheet(
                             onWithTime = { planWithTime = it },
                             time = planTime,
                             onTime = { planTime = it },
+                            locale = locale,
                         )
                         TodoDateBlock(
                             label = strings.todoDueBlock,
@@ -518,6 +531,7 @@ fun TodoTaskDetailSheet(
                             onWithTime = { dueWithTime = it },
                             time = dueTime,
                             onTime = { dueTime = it },
+                            locale = locale,
                         )
                     }
                 } else {
@@ -774,3 +788,111 @@ private fun recurrenceName(recurrence: String, strings: Strings): String = when 
     "yearly" -> strings.todoYearly
     else -> recurrence
 }
+
+/**
+ * A date field that is a calendar, not a typed ISO string: it shows the day the
+ * way the rest of the app does ("31 dic") and opens the Material picker. An
+ * empty value means "no date" and the picker can clear one back to that.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TodoDateField(
+    label: String,
+    value: String,
+    locale: String,
+    placeholder: String? = null,
+    onChange: (String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    var picking by remember { mutableStateOf(false) }
+    val profileLocale = Locale.forLanguageTag(locale)
+
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = if (value.isBlank()) "" else todoDateLabel(value, null, profileLocale),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            placeholder = placeholder?.let { { Text(it) } },
+            singleLine = true,
+            trailingIcon = {
+                IconButton(onClick = { picking = true }) {
+                    Icon(
+                        Icons.Filled.DateRange,
+                        contentDescription = label,
+                        tint = palette.mutedForeground,
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // The body opens the calendar too; the transparent strip stops before
+        // the trailing icon so that button keeps its own tap.
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(end = 52.dp)
+                .clickable { picking = true },
+        )
+    }
+
+    if (picking) {
+        TodoDatePickerDialog(
+            initial = value,
+            onDismiss = { picking = false },
+            onPick = {
+                onChange(it)
+                picking = false
+            },
+            onClear = if (value.isBlank()) {
+                null
+            } else {
+                {
+                    onChange("")
+                    picking = false
+                }
+            },
+        )
+    }
+}
+
+/** The Material calendar, seeded with the current day and clearable. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TodoDatePickerDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+    onClear: (() -> Unit)?,
+) {
+    val strings = LocalStrings.current
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochMillisOrNull())
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = state.selectedDateMillis != null,
+                onClick = { state.selectedDateMillis?.let { onPick(it.toIsoDay()) } },
+            ) { Text(strings.todoAccept) }
+        },
+        dismissButton = {
+            Row {
+                if (onClear != null) {
+                    TextButton(onClick = onClear) { Text(strings.todoRemove) }
+                }
+                TextButton(onClick = onDismiss) { Text(strings.cancel) }
+            }
+        },
+    ) {
+        DatePicker(state = state, showModeToggle = false)
+    }
+}
+
+/** The picker works in UTC midnights; the task stores a plain local day. */
+private fun String.toEpochMillisOrNull(): Long? =
+    runCatching { LocalDate.parse(this).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        .getOrNull()
+
+private fun Long.toIsoDay(): String =
+    Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate().toString()
