@@ -494,6 +494,41 @@ export async function listTasks(
   };
 }
 
+/** A task of the caller with the group it belongs to, for «My tasks». */
+export interface MyTaskView extends TaskView {
+  groupName: string;
+}
+
+/**
+ * The caller's tasks across every group they belong to, pending and done (the
+ * app hides the done ones until asked). The order is the group list's: planning,
+ * deadline and title, computed in SQL so the collation is the database's.
+ */
+export async function listMyTasks(
+  deps: TodoDeps,
+  caller: Caller,
+): Promise<MyTaskView[]> {
+  // Same safety net as opening a group: a task's notices arrive on read too.
+  await notifyOverdue(deps, caller);
+  const { rows } = await deps.db.query(
+    `select ${TASK_COLUMNS}, coalesce(a.display_name, '') as assignee_name,
+            g.name as group_name
+       from module_todo.todo_tasks t
+       join module_todo.todo_groups g on g.id = t.group_id
+       join module_todo.todo_group_members m
+         on m.group_id = t.group_id and m.user_id = $1
+       left join public.profiles a on a.id = t.assignee_id
+      where t.assignee_id = $1
+      order by coalesce(t.planned_on, date '9999-12-31'),
+               coalesce(t.planned_time, time '24:00'),
+               coalesce(t.due_on, date '9999-12-31'),
+               coalesce(t.due_time, time '24:00'),
+               lower(t.title), t.id`,
+    [caller.userId],
+  );
+  return rows.map((row) => ({ ...toTask(row), groupName: String(row.group_name) }));
+}
+
 export async function updateTask(
   deps: TodoDeps,
   caller: Caller,

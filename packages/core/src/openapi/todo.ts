@@ -100,6 +100,12 @@ export const todoTaskSchema = component(
     .strict(),
 );
 
+/** «My tasks»: a task of the caller with the group it belongs to. */
+export const todoMyTaskSchema = component(
+  "TodoMyTask",
+  todoTaskSchema.extend({ groupName: z.string() }).strict(),
+);
+
 export const todoOccurrenceSchema = component(
   "TodoOccurrence",
   z
@@ -285,6 +291,10 @@ const taskResponse = component(
 const taskDetailResponse = component(
   "TodoTaskDetailResponse",
   z.object({ task: todoTaskSchema, occurrences: z.array(todoOccurrenceSchema) }).strict(),
+);
+const myTasksResponse = component(
+  "TodoMyTasksResponse",
+  z.object({ tasks: z.array(todoMyTaskSchema) }).strict(),
 );
 const requestsResponse = component(
   "TodoRequestsResponse",
@@ -478,6 +488,14 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Ask the holder for the task; requires Idempotency-Key.",
     scopes: ["tasks:write"],
     response: requestResponse,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/todo/my-tasks",
+    summary: "The caller's tasks across their groups, ordered by planning, deadline and title.",
+    scopes: ["tasks:read"],
+    response: myTasksResponse,
     auth: "session",
   },
   {

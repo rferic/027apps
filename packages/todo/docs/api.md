@@ -25,6 +25,7 @@ route is also published in the instance's OpenAPI document
 | `POST` | `/tasks/{id}/complete` | `tasks:write` |
 | `POST` | `/tasks/{id}/reopen` | `tasks:write` |
 | `POST` | `/tasks/{id}/requests` | `tasks:write` |
+| `GET` | `/my-tasks` | `tasks:read` |
 | `GET` | `/requests` | `tasks:read` |
 | `POST` | `/requests/{id}/accept` | `tasks:write` |
 | `POST` | `/requests/{id}/deny` | `tasks:write` |
@@ -54,7 +55,11 @@ task, one that is not in the calendar, or one before the open period's start is
 
 `GET /groups/{id}/tasks` orders by `planned_on`/`planned_time`, then
 `due_on`/`due_time` (tasks without them go last), then title. The cursor is the
-sort key of the last row, so pagination follows that order. New filters:
+sort key of the last row, so pagination follows that order. `GET /my-tasks`
+answers the caller's assigned tasks in every group they belong to, pending and
+done, each with its `groupName` and in that same order.
+
+New filters:
 
 | Query | Meaning |
 |---|---|

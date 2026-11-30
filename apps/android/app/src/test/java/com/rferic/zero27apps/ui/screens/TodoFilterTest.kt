@@ -11,9 +11,10 @@ import java.io.IOException
 
 /**
  * The two pushes of sprint 19's QA closure: a launch that names a group before
- * the list has loaded, and the "mine"/planned filters of the group screen.
- * Both decisions are pure (or a suspend function over two lambdas), so they are
- * tested without Compose: the UI only draws what these return.
+ * the list has loaded, and the «Mostrar finalizadas» rule the group and «Mis
+ * tareas» lists share. Both decisions are pure (or a suspend function over two
+ * lambdas), so they are tested without Compose: the UI only draws what these
+ * return.
  */
 class TodoLaunchTest {
     private val casa = TodoGroupDto(id = "g1", name = "Casa")
@@ -59,27 +60,28 @@ class TodoLaunchTest {
 }
 
 class TodoFilterTest {
-    private fun task(id: String, done: Boolean, mine: Boolean = false) = TodoTaskDto(
+    private fun task(id: String, done: Boolean) = TodoTaskDto(
         id = id,
         groupId = "g1",
         title = id,
-        assigneeId = if (mine) "u1" else null,
         state = if (done) "done" else "pending",
     )
 
     @Test
-    fun `each tab shows only its own tasks`() {
+    fun `done is hidden by default`() {
         val tasks = listOf(task("a", done = false), task("b", done = true), task("c", done = false))
-        assertEquals(listOf("a", "c"), visibleTasks(tasks, onlyDone = false).map { it.id })
-        assertEquals(listOf("b"), visibleTasks(tasks, onlyDone = true).map { it.id })
-        assertTrue(visibleTasks(emptyList(), onlyDone = false).isEmpty())
+        assertEquals(listOf("a", "c"), visibleTasks(tasks, showDone = false).map { it.id })
+        assertTrue(visibleTasks(emptyList(), showDone = false).isEmpty())
     }
 
     @Test
-    fun `the api filters and the tab compose`() {
-        // What the server returns for assignee=me: the tab still splits it.
-        val filtered = listOf(task("a", done = false, mine = true), task("b", done = true, mine = true))
-        assertEquals(listOf("a"), visibleTasks(filtered, onlyDone = false).map { it.id })
-        assertEquals(listOf("b"), visibleTasks(filtered, onlyDone = true).map { it.id })
+    fun `showing done keeps them at the bottom in the server's order`() {
+        val tasks = listOf(
+            task("a", done = false),
+            task("b", done = true),
+            task("c", done = false),
+            task("d", done = true),
+        )
+        assertEquals(listOf("a", "c", "b", "d"), visibleTasks(tasks, showDone = true).map { it.id })
     }
 }

@@ -65,6 +65,11 @@ data class TodoTaskDto(
     val periodEnd: String? = null,
     val repeatUntil: String? = null,
     val completedAt: String? = null,
+    /**
+     * Only «My tasks» fills this: the group's name travels with the task so the
+     * list can name it without a second read. A group's own list leaves it blank.
+     */
+    val groupName: String = "",
 ) {
     val done: Boolean get() = state == "done"
     val free: Boolean get() = assigneeId == null
@@ -77,6 +82,10 @@ data class TodoTasksResponse(
     val tasks: List<TodoTaskDto> = emptyList(),
     val nextCursor: String? = null,
 )
+
+/** «My tasks»: the same task rows, each naming its group. */
+@Serializable
+data class TodoMyTasksResponse(val tasks: List<TodoTaskDto> = emptyList())
 
 @Serializable
 data class TodoTaskResponse(val task: TodoTaskDto? = null)

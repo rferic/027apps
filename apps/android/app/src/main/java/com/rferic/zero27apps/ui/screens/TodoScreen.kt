@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Which part of the module is on screen; back walks up this stack. */
-private enum class TodoPane { GROUPS, GROUP, REQUESTS, POWER, SEASON }
+private enum class TodoPane { GROUPS, MY_TASKS, GROUP, REQUESTS, POWER, SEASON }
 
 /** The new-task dialog: `group` is fixed inside a group, chosen from the "+" otherwise. */
 data class TodoTaskFormTarget(val group: TodoGroupDto?)
@@ -98,10 +98,11 @@ fun TodoScreen(
     var groupForm by remember { mutableStateOf(false) }
     var editingGroup by remember { mutableStateOf<TodoGroupDto?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
-    var onlyDone by remember { mutableStateOf(false) }
-    // Spec §10 filters of the group screen: both travel to the API as query params.
-    var onlyMine by remember { mutableStateOf(false) }
-    var onlyPlanned by remember { mutableStateOf(false) }
+    // The one filter of both lists: off hides done, on shows it at the bottom.
+    var showDone by remember { mutableStateOf(false) }
+    var myShowDone by remember { mutableStateOf(false) }
+    // Null until «Mis tareas» has answered: the card then paints its count.
+    var myTasks by remember { mutableStateOf<List<TodoTaskDto>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -125,15 +126,22 @@ fun TodoScreen(
         }
     }
 
+    /** The pending count of the front door and the list «Mis tareas» share one read. */
+    fun loadMyTasks() {
+        scope.launch {
+            try {
+                myTasks = api.todoMyTasks()
+            } catch (cause: Throwable) {
+                fail(cause)
+            }
+        }
+    }
+
     fun refreshGroup(group: TodoGroupDto? = open) {
         val current = group ?: return
         scope.launch {
             try {
-                tasks = api.todoTasks(
-                    current.id,
-                    mine = onlyMine,
-                    planned = onlyPlanned,
-                )
+                tasks = api.todoTasks(current.id)
                 members = runCatching { api.todoMembers(current.id) }.getOrDefault(members)
                 board = if (current.powerEnabled) runCatching { api.todoBoard(current.id) }.getOrNull() else null
                 val refreshed = runCatching { api.todoGroups() }.getOrNull()
@@ -147,14 +155,18 @@ fun TodoScreen(
         }
     }
 
-    /** Opens a group; the list itself is read by the effect below, filters included. */
+    /** Opens a group; the list itself is read by the effect below. */
     fun openGroup(group: TodoGroupDto) {
         open = group
         pane = TodoPane.GROUP
-        onlyDone = false
-        // Filters belong to the group just left, not to the one opening.
-        onlyMine = false
-        onlyPlanned = false
+        // The toggle belongs to the list just left, not to the one opening.
+        showDone = false
+    }
+
+    /** «Mis tareas»: the list, refreshed behind whatever it already had. */
+    fun openMyTasks() {
+        pane = TodoPane.MY_TASKS
+        loadMyTasks()
     }
 
     fun openTask(id: String) {
@@ -163,6 +175,21 @@ fun TodoScreen(
                 detail = api.todoTask(id)
             } catch (cause: Throwable) {
                 fail(cause)
+            }
+        }
+    }
+
+    /**
+     * A row of «Mis tareas» opens its group with that task: the group may not be
+     * in the cached list yet (a cold start, a new group), so the API answers.
+     */
+    fun openMyTask(task: TodoTaskDto) {
+        scope.launch {
+            val group = groups.firstOrNull { it.id == task.groupId }
+                ?: runCatching { api.todoGroup(task.groupId) }.getOrNull()
+            if (group != null) {
+                openGroup(group)
+                openTask(task.id)
             }
         }
     }
@@ -228,6 +255,11 @@ fun TodoScreen(
 
     LaunchedEffect(groups) { TodoSnapshot.groups = groups }
     LaunchedEffect(api) { loadGroups() }
+    // The front door's count and the «Mis tareas» list are the same read; a new
+    // pane or a return to the groups refreshes it behind what is on screen.
+    LaunchedEffect(pane) {
+        if (pane == TodoPane.GROUPS || pane == TodoPane.MY_TASKS) loadMyTasks()
+    }
     LaunchedEffect(initialGroupId) {
         val id = initialGroupId ?: return@LaunchedEffect
         // The first frame has no groups yet: resolve the id through the API
@@ -245,19 +277,14 @@ fun TodoScreen(
             onInitialGroupConsumed()
         }
     }
-    // One query for the open group: a new group or a new filter replaces the
-    // list instead of merging into the previous one, which is what a stale
-    // "mine" toggle would otherwise leave on screen.
-    LaunchedEffect(pane, open?.id, onlyMine, onlyPlanned) {
+    // One query for the open group: a new group replaces the list instead of
+    // merging into the previous one.
+    LaunchedEffect(pane, open?.id) {
         if (pane != TodoPane.GROUP) return@LaunchedEffect
         val group = open ?: return@LaunchedEffect
         busy = true
         try {
-            tasks = api.todoTasks(
-                group.id,
-                mine = onlyMine,
-                planned = onlyPlanned,
-            )
+            tasks = api.todoTasks(group.id)
             members = runCatching { api.todoMembers(group.id) }.getOrDefault(emptyList())
             board = if (group.powerEnabled) runCatching { api.todoBoard(group.id) }.getOrNull() else null
         } catch (cause: Throwable) {
@@ -294,6 +321,7 @@ fun TodoScreen(
             TodoHeader(
                 title = when (pane) {
                     TodoPane.GROUPS -> moduleName
+                    TodoPane.MY_TASKS -> strings.todoMyTasks
                     TodoPane.GROUP -> open?.name ?: moduleName
                     TodoPane.REQUESTS -> strings.todoRequests
                     TodoPane.POWER -> "${strings.todoPower} · ${open?.name ?: ""}"
@@ -327,23 +355,56 @@ fun TodoScreen(
             when (pane) {
                 TodoPane.GROUPS -> TodoModulePane(
                     groups = groups,
+                    myPending = myTasks?.count { !it.done },
                     busy = busy,
                     onOpen = ::openGroup,
+                    onMyTasks = ::openMyTasks,
                     onRequests = { openRequests("incoming") },
                     onNewGroup = { groupForm = true },
+                )
+
+                TodoPane.MY_TASKS -> TodoMyTasksPane(
+                    tasks = myTasks.orEmpty(),
+                    loading = myTasks == null,
+                    showDone = myShowDone,
+                    locale = locale,
+                    userId = userId,
+                    onToggleShowDone = { myShowDone = !myShowDone },
+                    onOpenTask = ::openMyTask,
+                    onClaim = { task ->
+                        scope.launch {
+                            try { api.todoClaim(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
+                    onComplete = { task ->
+                        scope.launch {
+                            try { api.todoComplete(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
+                    onReopen = { task ->
+                        scope.launch {
+                            try { api.todoReopen(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
+                    onRequest = { task ->
+                        scope.launch {
+                            try { api.todoRequest(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
+                    onDelete = { task ->
+                        scope.launch {
+                            try { api.todoDeleteTask(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
                 )
 
                 TodoPane.GROUP -> TodoGroupPane(
                     group = open,
                     tasks = tasks,
-                    onlyDone = onlyDone,
-                    onlyMine = onlyMine,
-                    onlyPlanned = onlyPlanned,
+                    showDone = showDone,
                     locale = locale,
                     userId = userId,
-                    onToggleDone = { onlyDone = !onlyDone },
-                    onToggleMine = { onlyMine = !onlyMine },
-                    onTogglePlanned = { onlyPlanned = !onlyPlanned },
+                    onToggleShowDone = { showDone = !showDone },
                     onNewTask = { taskForm = TodoTaskFormTarget(open) },
                     onPower = ::openPower,
                     onOpenTask = ::openTask,
@@ -352,19 +413,24 @@ fun TodoScreen(
                             try { api.todoClaim(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
                         }
                     },
-                    onRelease = { task ->
-                        scope.launch {
-                            try { api.todoRelease(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
                     onComplete = { task ->
                         scope.launch {
                             try { api.todoComplete(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
                         }
                     },
+                    onReopen = { task ->
+                        scope.launch {
+                            try { api.todoReopen(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
                     onRequest = { task ->
                         scope.launch {
                             try { api.todoRequest(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
+                        }
+                    },
+                    onDelete = { task ->
+                        scope.launch {
+                            try { api.todoDeleteTask(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
                         }
                     },
                 )
