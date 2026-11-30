@@ -206,4 +206,11 @@ internal fun todoDateLabel(date: String, time: String?, locale: Locale): String 
     return if (at.isNullOrBlank()) text else "$text, $at"
 }
 
-
+/**
+ * What the module last showed, kept across visits: entering NotNow paints the
+ * known groups at once and refreshes them behind, instead of a spinner every
+ * time. In memory only; a cold start has nothing to show and waits.
+ */
+internal object TodoSnapshot {
+    var groups: List<com.rferic.zero27apps.data.TodoGroupDto> = emptyList()
+}

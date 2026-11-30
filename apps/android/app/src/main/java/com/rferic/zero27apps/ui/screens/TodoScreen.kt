@@ -66,6 +66,7 @@ fun TodoScreen(
     api: ApiClient,
     userId: String?,
     locale: String,
+    moduleName: String = "NotNow",
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -77,7 +78,8 @@ fun TodoScreen(
     val scope = rememberCoroutineScope()
 
     var pane by remember { mutableStateOf(TodoPane.GROUPS) }
-    var groups by remember { mutableStateOf<List<TodoGroupDto>>(emptyList()) }
+    // The last list this module showed: painted at once, refreshed behind.
+    var groups by remember { mutableStateOf(TodoSnapshot.groups) }
     var open by remember { mutableStateOf<TodoGroupDto?>(null) }
     var tasks by remember { mutableStateOf<List<TodoTaskDto>>(emptyList()) }
     var members by remember { mutableStateOf<List<TodoMemberDto>>(emptyList()) }
@@ -224,6 +226,7 @@ fun TodoScreen(
         }
     }
 
+    LaunchedEffect(groups) { TodoSnapshot.groups = groups }
     LaunchedEffect(api) { loadGroups() }
     LaunchedEffect(initialGroupId) {
         val id = initialGroupId ?: return@LaunchedEffect
@@ -290,8 +293,8 @@ fun TodoScreen(
         Column(Modifier.fillMaxSize()) {
             TodoHeader(
                 title = when (pane) {
-                    TodoPane.GROUPS -> "NotNow"
-                    TodoPane.GROUP -> open?.name ?: "NotNow"
+                    TodoPane.GROUPS -> moduleName
+                    TodoPane.GROUP -> open?.name ?: moduleName
                     TodoPane.REQUESTS -> strings.todoRequests
                     TodoPane.POWER -> "${strings.todoPower} · ${open?.name ?: ""}"
                     TodoPane.SEASON -> "${strings.todoResults} · ${archived?.number ?: ""}"
