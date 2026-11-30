@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -152,13 +151,6 @@ internal suspend fun resolveLaunchGroup(
 /** The tasks one tab shows: onlyDone splits the loaded list, the filters are the API's. */
 internal fun visibleTasks(tasks: List<TodoTaskDto>, onlyDone: Boolean): List<TodoTaskDto> =
     tasks.filter { if (onlyDone) it.done else !it.done }
-
-/** A category chip: emoji and name, as the mockup draws it. */
-internal fun categoryLabel(category: TodoCategoryDto): String = "${category.emoji} ${category.name}"
-
-/** Tapping the category already selected clears the filter; any other chip selects its own. */
-internal fun nextCategory(current: String?, tapped: String?): String? =
-    if (current != null && current == tapped) null else tapped
 
 /**
  * The owner's picker only asks the server once the name fragment is worth it:

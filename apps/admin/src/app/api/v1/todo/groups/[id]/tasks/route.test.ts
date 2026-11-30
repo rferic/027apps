@@ -83,7 +83,9 @@ describe("GET /api/v1/todo/groups/{id}/tasks", () => {
     expect(listTasksMock).not.toHaveBeenCalled();
   });
 
-  it("answers 400 for a filter that is not a uuid", async () => {
+  it("refuses the category filter the module retired", async () => {
+    // 1.8.0 dropped categories: `category` is no longer a filter, and the query
+    // schema is strict, so it is a client error instead of being ignored.
     const response = await GET(request(`/api/v1/todo/groups/${GROUP}/tasks?category=nope`), params());
     expect(response.status).toBe(400);
     expect(listTasksMock).not.toHaveBeenCalled();
@@ -119,6 +121,17 @@ describe("POST /api/v1/todo/groups/{id}/tasks", () => {
 
   it("answers 400 for a due date that does not exist in the calendar", async () => {
     const response = await post({ title: "Pintar la valla", due_on: "2026-02-31" });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: "validation_failed" } });
+    expect(createTaskMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses category_id as an unknown field", async () => {
+    // The catalog left the module in 1.8.0: a client still sending it is told.
+    const response = await post({
+      title: "Pintar la valla",
+      category_id: "22222222-2222-4222-8222-222222222222",
+    });
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({ error: { code: "validation_failed" } });
     expect(createTaskMock).not.toHaveBeenCalled();

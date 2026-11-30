@@ -23,7 +23,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const body = ctx.body as {
         title?: string;
         notes?: string | null;
-        category_id?: string | null;
         power?: number | null;
         planned_on?: string | null;
         planned_time?: string | null;
@@ -34,7 +33,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         task: await updateTask(todo, caller, id, {
           title: body.title,
           notes: body.notes === undefined ? undefined : body.notes,
-          categoryId: body.category_id === undefined ? undefined : body.category_id,
           power: body.power === undefined ? undefined : body.power,
           plannedOn: body.planned_on === undefined ? undefined : body.planned_on,
           plannedTime: body.planned_time === undefined ? undefined : body.planned_time,

@@ -36,7 +36,6 @@ export type TodoTask = {
   groupId: string;
   title: string;
   notes: string | null;
-  categoryId: string | null;
   power: number | null;
   assigneeId: string | null;
   state: TodoTaskState;

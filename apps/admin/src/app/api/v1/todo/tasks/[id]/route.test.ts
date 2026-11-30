@@ -108,6 +108,13 @@ describe("PATCH /api/v1/todo/tasks/{id}", () => {
     expect(updateTaskMock).not.toHaveBeenCalled();
   });
 
+  it("refuses category_id as an unknown field", async () => {
+    const response = await patch({ category_id: "22222222-2222-4222-8222-222222222222" });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: "validation_failed" } });
+    expect(updateTaskMock).not.toHaveBeenCalled();
+  });
+
   it("answers 404 for a malformed id even with a valid body", async () => {
     const response = await patch({ due_on: "2026-02-28" }, "not-a-uuid");
     expect(response.status).toBe(404);
@@ -124,7 +131,6 @@ describe("PATCH /api/v1/todo/tasks/{id}", () => {
       plannedTime: undefined,
       title: undefined,
       notes: undefined,
-      categoryId: undefined,
       power: undefined,
     });
   });

@@ -32,10 +32,10 @@ route is also published in the instance's OpenAPI document
 | `POST` | `/groups/{id}/season/close` | `groups:write` |
 | `GET` | `/groups/{id}/seasons` | `power:read` |
 | `GET` | `/groups/{id}/seasons/{number}` | `power:read` |
-| `GET` | `/categories` | `tasks:read` |
 
 A task is pending or done, holds one assignee or none, and the holder is the only
-one who edits and completes it. Requests expire after 24 hours.
+one who edits and completes it. Requests expire after 24 hours. A task has no
+category: the instance catalog was removed in `1.8.0`.
 
 A **one-off** task may carry a planned day and a deadline, each with an optional
 local time: `planned_on` + `planned_time` and `due_on` + `due_time`, all

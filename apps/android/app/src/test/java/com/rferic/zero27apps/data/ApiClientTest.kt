@@ -501,9 +501,9 @@ class ApiClientTest {
         assertEquals("Luis Pérez", candidate.displayName)
     }
 
-    // Spec §10: the group's list is filtered by category and by "mine" on the server.
+    // Spec §10: the group's list is filtered by "mine" on the server.
     @Test
-    fun `the task list sends the category and mine filters`() = runTest {
+    fun `the task list sends the mine filter`() = runTest {
         var seenUrl = ""
         val engine = MockEngine { request ->
             seenUrl = request.url.toString()
@@ -514,10 +514,9 @@ class ApiClientTest {
             )
         }
 
-        val task = client(engine).todoTasks("g1", categoryId = "c1", mine = true).single()
+        val task = client(engine).todoTasks("g1", mine = true).single()
 
         assertEquals("Sacar la basura", task.title)
-        assertTrue(seenUrl.contains("category=c1"))
         assertTrue(seenUrl.contains("assignee=me"))
         assertTrue(seenUrl.contains("limit=100"))
     }
@@ -591,7 +590,8 @@ class ApiClientTest {
         assertTrue(seenBody.contains("\"planned_time\":\"18:00\""))
         assertTrue(seenBody.contains("\"due_on\":null"))
         assertTrue(seenBody.contains("\"due_time\":null"))
-        // Power and category were not touched: they are absent, not null.
+        // Power was not touched: it is absent, not null. The retired category
+        // never travels either.
         assertEquals(false, seenBody.contains("category_id"))
         assertEquals(false, seenBody.contains("\"power\""))
     }

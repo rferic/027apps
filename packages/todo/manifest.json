@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "indigo"
   },
-  "version": "1.7.0",
+  "version": "1.8.0",
   "contract": 1,
   "is_public": true,
   "migrations": [
@@ -58,6 +58,13 @@
       "down": "./sql/007-planning.down.sql",
       "digest": "sha256:e1d24d28e02cb66ba38c4671145821f988d2de4c4956911218cbe4ff4e7c1841",
       "down_digest": "sha256:ecf2d35fc99f3406da490d384847e39b6ae11e90723af85d6615bd1ee816076a"
+    },
+    {
+      "version": "1.8.0",
+      "up": "./sql/008-remove-categories.sql",
+      "down": "./sql/008-remove-categories.down.sql",
+      "digest": "sha256:6c81f42961a3b76e6bca70c16912eeee98fa264df38678157b43015dfed144a9",
+      "down_digest": "sha256:6a0b4e5446d2e5d94393bd36ce4bfae18370270435756d65d425f467e5234311"
     }
   ],
   "settings": [
@@ -263,13 +270,6 @@
       "route": "overview",
       "label": "Overview",
       "icon": "chart",
-      "group": "module",
-      "role": "admin"
-    },
-    {
-      "route": "categories",
-      "label": "Categories",
-      "icon": "tags",
       "group": "module",
       "role": "admin"
     }

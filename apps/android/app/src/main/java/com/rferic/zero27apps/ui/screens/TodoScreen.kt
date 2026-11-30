@@ -31,7 +31,6 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.TodoBoardDto
 import com.rferic.zero27apps.data.TodoCandidateDto
-import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoCreateTaskBody
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
@@ -87,7 +86,6 @@ fun TodoScreen(
     var candidatesLoading by remember { mutableStateOf(false) }
     var candidatesDenied by remember { mutableStateOf(false) }
     var candidatesError by remember { mutableStateOf(false) }
-    var categories by remember { mutableStateOf<List<TodoCategoryDto>>(emptyList()) }
     var board by remember { mutableStateOf<TodoBoardDto?>(null) }
     var seasons by remember { mutableStateOf<List<TodoSeasonDto>>(emptyList()) }
     var archived by remember { mutableStateOf<TodoSeasonDto?>(null) }
@@ -100,7 +98,6 @@ fun TodoScreen(
     var settingsOpen by remember { mutableStateOf(false) }
     var onlyDone by remember { mutableStateOf(false) }
     // Spec §10 filters of the group screen: both travel to the API as query params.
-    var categoryFilter by remember { mutableStateOf<String?>(null) }
     var onlyMine by remember { mutableStateOf(false) }
     var onlyPlanned by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -118,7 +115,6 @@ fun TodoScreen(
             busy = true
             try {
                 groups = api.todoGroups()
-                categories = runCatching { api.todoCategories() }.getOrDefault(emptyList())
             } catch (cause: Throwable) {
                 fail(cause)
             } finally {
@@ -133,7 +129,6 @@ fun TodoScreen(
             try {
                 tasks = api.todoTasks(
                     current.id,
-                    categoryId = categoryFilter,
                     mine = onlyMine,
                     planned = onlyPlanned,
                 )
@@ -156,7 +151,6 @@ fun TodoScreen(
         pane = TodoPane.GROUP
         onlyDone = false
         // Filters belong to the group just left, not to the one opening.
-        categoryFilter = null
         onlyMine = false
         onlyPlanned = false
     }
@@ -250,15 +244,14 @@ fun TodoScreen(
     }
     // One query for the open group: a new group or a new filter replaces the
     // list instead of merging into the previous one, which is what a stale
-    // category or "mine" toggle would otherwise leave on screen.
-    LaunchedEffect(pane, open?.id, categoryFilter, onlyMine, onlyPlanned) {
+    // "mine" toggle would otherwise leave on screen.
+    LaunchedEffect(pane, open?.id, onlyMine, onlyPlanned) {
         if (pane != TodoPane.GROUP) return@LaunchedEffect
         val group = open ?: return@LaunchedEffect
         busy = true
         try {
             tasks = api.todoTasks(
                 group.id,
-                categoryId = categoryFilter,
                 mine = onlyMine,
                 planned = onlyPlanned,
             )
@@ -340,15 +333,12 @@ fun TodoScreen(
                 TodoPane.GROUP -> TodoGroupPane(
                     group = open,
                     tasks = tasks,
-                    categories = categories,
                     onlyDone = onlyDone,
-                    categoryId = categoryFilter,
                     onlyMine = onlyMine,
                     onlyPlanned = onlyPlanned,
                     locale = locale,
                     userId = userId,
                     onToggleDone = { onlyDone = !onlyDone },
-                    onCategory = { categoryFilter = it },
                     onToggleMine = { onlyMine = !onlyMine },
                     onTogglePlanned = { onlyPlanned = !onlyPlanned },
                     onNewTask = { taskForm = TodoTaskFormTarget(open) },
@@ -441,7 +431,6 @@ fun TodoScreen(
         taskForm?.let { target ->
             TodoTaskFormDialog(
                 groups = groups,
-                categories = categories,
                 target = target,
                 members = if (target.group?.id == open?.id) members else emptyList(),
                 userId = userId,
@@ -578,7 +567,6 @@ fun TodoScreen(
                 detail = current,
                 userId = userId,
                 canEdit = current.task?.let { it.assigneeId == null || it.assigneeId == userId } == true,
-                categories = categories,
                 powerEnabled = open?.powerEnabled == true,
                 timezone = open?.timezone ?: "Europe/Madrid",
                 locale = locale,

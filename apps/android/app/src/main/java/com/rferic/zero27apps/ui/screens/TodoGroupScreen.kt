@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoCandidateDto
-import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
@@ -43,20 +42,17 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
 import java.util.Locale
 
-/** One group: pending and done, the category and "mine" filters, the post-its and the power entrance. */
+/** One group: pending and done, the "mine" and planned filters, the post-its and the power entrance. */
 @Composable
 fun TodoGroupPane(
     group: TodoGroupDto?,
     tasks: List<TodoTaskDto>,
-    categories: List<TodoCategoryDto>,
     onlyDone: Boolean,
-    categoryId: String?,
     onlyMine: Boolean,
     onlyPlanned: Boolean,
     locale: String,
     userId: String?,
     onToggleDone: () -> Unit,
-    onCategory: (String?) -> Unit,
     onToggleMine: () -> Unit,
     onTogglePlanned: () -> Unit,
     onNewTask: () -> Unit,
@@ -99,8 +95,8 @@ fun TodoGroupPane(
                 TodoPill(label = "⚡ ${strings.todoSeason}", selected = false, onClick = onPower)
             }
         }
-        // Spec §10: a category filter and "mine" next to the tabs. They go to the
-        // API, so the counts below are the ones the table returned for the filter.
+        // Spec §10: "mine" and "planned" next to the tabs. They go to the API,
+        // so the counts below are the ones the table returned for the filter.
         Row(
             Modifier
                 .fillMaxWidth()
@@ -118,20 +114,6 @@ fun TodoGroupPane(
                 selected = onlyPlanned,
                 onClick = onTogglePlanned,
             )
-            if (categories.isNotEmpty()) {
-                TodoPill(
-                    label = strings.todoAll,
-                    selected = categoryId == null,
-                    onClick = { onCategory(null) },
-                )
-                categories.forEach { category ->
-                    TodoPill(
-                        label = categoryLabel(category),
-                        selected = category.id == categoryId,
-                        onClick = { onCategory(nextCategory(categoryId, category.id)) },
-                    )
-                }
-            }
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn(
