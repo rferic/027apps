@@ -54,6 +54,7 @@ fun TodoGroupPane(
     tasks: List<TodoTaskDto>,
     board: TodoBoardDto?,
     showDone: Boolean,
+    keepDone: Set<String>,
     locale: String,
     userId: String?,
     onToggleShowDone: () -> Unit,
@@ -68,7 +69,7 @@ fun TodoGroupPane(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    val visible = visibleTasks(tasks, showDone)
+    val visible = visibleTasks(tasks, showDone, keepDone)
     val profileLocale = Locale.forLanguageTag(locale)
     // The deadline is an instant in the group's zone, not the phone's day.
     val zone = runCatching { ZoneId.of(group?.timezone ?: "Europe/Madrid") }
@@ -107,6 +108,7 @@ fun TodoGroupPane(
                     userId = userId,
                     locale = profileLocale,
                     zone = zone,
+                    modifier = Modifier.animateItem(),
                     onOpen = { onOpenTask(task.id) },
                     onState = { if (it.done) onReopen(it) else onComplete(it) },
                     onClaim = onClaim,

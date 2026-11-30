@@ -182,10 +182,20 @@ internal suspend fun resolveLaunchGroup(
  * them at the bottom, keeping the server's order inside each part. The group
  * list and «Mis tareas» share the rule, so both read the same.
  */
-internal fun visibleTasks(tasks: List<TodoTaskDto>, showDone: Boolean): List<TodoTaskDto> {
-    val pending = tasks.filter { !it.done }
-    return if (showDone) pending + tasks.filter { it.done } else pending
+internal fun visibleTasks(
+    tasks: List<TodoTaskDto>,
+    showDone: Boolean,
+    keepDone: Set<String> = emptySet(),
+): List<TodoTaskDto> {
+    // A card completed a moment ago stays where it was until its green has been
+    // seen; the caller then drops its id and the row leaves with its animation.
+    if (!showDone) return tasks.filter { !it.done || it.id in keepDone }
+    return tasks.filter { !it.done } + tasks.filter { it.done }
 }
+
+/** The same list with one task's state flipped: the optimistic half of a toggle. */
+internal fun withDone(tasks: List<TodoTaskDto>, id: String, done: Boolean): List<TodoTaskDto> =
+    tasks.map { if (it.id == id) it.copy(state = if (done) "done" else "pending") else it }
 
 /** The one contextual action a card offers on its right edge. */
 internal enum class TodoPrimaryAction { NONE, CLAIM, REQUEST }
