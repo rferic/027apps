@@ -19,7 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,12 +46,14 @@ import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
-/** The module's front door (spec §10): my groups, the personal one on top. */
+/** The module's front door (spec §10): my tasks, then my groups, the personal one on top. */
 @Composable
 fun TodoModulePane(
     groups: List<TodoGroupDto>,
+    myPending: Int?,
     busy: Boolean,
     onOpen: (TodoGroupDto) -> Unit,
+    onMyTasks: () -> Unit,
     onRequests: () -> Unit,
     onNewGroup: () -> Unit,
 ) {
@@ -59,6 +64,47 @@ fun TodoModulePane(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
+        // Above the groups, always: what is mine is the reason most people open
+        // the module. The count appears once the list has answered.
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                    .clickable(onClick = onMyTasks)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("✅", fontSize = 16.sp)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        strings.todoMyTasks,
+                        color = palette.foreground,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                    )
+                    myPending?.let { count ->
+                        Text(
+                            "$count ${strings.todoPending.lowercase()}",
+                            color = palette.mutedForeground,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                Icon(
+                    Icons.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.mutedForeground,
+                )
+            }
+        }
         if (busy && groups.isEmpty()) {
             item {
                 Box(

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoTaskDto
+import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -75,6 +77,32 @@ fun TodoPill(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun TodoTag(text: String, color: Color) {
     Text(text, color = color, fontSize = 11.sp)
+}
+
+/**
+ * The only filter the lists keep: done tasks hidden or shown at the bottom. It
+ * is a switch because it names a state, not a tab: there is nothing to count and
+ * nothing to tab between.
+ */
+@Composable
+fun TodoShowDoneToggle(showDone: Boolean, onToggle: () -> Unit) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            strings.todoShowDone,
+            color = palette.mutedForeground,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = showDone, onCheckedChange = { onToggle() })
+    }
 }
 
 /** An inline action: OweNo's 12 dp-radius `TextButton`, not a boxed outline. */
@@ -148,9 +176,50 @@ internal suspend fun resolveLaunchGroup(
     }
 }
 
-/** The tasks one tab shows: onlyDone splits the loaded list, the filters are the API's. */
-internal fun visibleTasks(tasks: List<TodoTaskDto>, onlyDone: Boolean): List<TodoTaskDto> =
-    tasks.filter { if (onlyDone) it.done else !it.done }
+/**
+ * The cards' one toggle «Mostrar finalizadas»: off hides the done ones; on puts
+ * them at the bottom, keeping the server's order inside each part. The group
+ * list and «Mis tareas» share the rule, so both read the same.
+ */
+internal fun visibleTasks(tasks: List<TodoTaskDto>, showDone: Boolean): List<TodoTaskDto> {
+    val pending = tasks.filter { !it.done }
+    return if (showDone) pending + tasks.filter { it.done } else pending
+}
+
+/** The one contextual action a card offers on its right edge. */
+internal enum class TodoPrimaryAction { NONE, CLAIM, REQUEST }
+
+/**
+ * What a compact card offers, from the task and the caller only. The server owns
+ * the rules (only the holder completes or undoes, only a free or held-by-me
+ * pending task is deleted); the card mirrors them so a tap is never sent to fail.
+ */
+internal data class TodoTaskAffordances(
+    /** The left edge completes (pending) or undoes (done); only the holder. */
+    val stateEnabled: Boolean,
+    /** The right edge: take a free task, ask for somebody else's, nothing when it is mine. */
+    val primary: TodoPrimaryAction,
+    /** Swipe right marks it done: pending and mine (or asked before undoing). */
+    val swipeDone: Boolean,
+    /** Swipe left deletes: pending and either free or mine; a done task is history. */
+    val swipeDelete: Boolean,
+)
+
+internal fun todoAffordances(task: TodoTaskDto, userId: String?): TodoTaskAffordances {
+    val mine = userId != null && task.assigneeId == userId
+    val pending = !task.done
+    return TodoTaskAffordances(
+        stateEnabled = mine,
+        primary = when {
+            !pending -> TodoPrimaryAction.NONE
+            task.free -> TodoPrimaryAction.CLAIM
+            mine -> TodoPrimaryAction.NONE
+            else -> TodoPrimaryAction.REQUEST
+        },
+        swipeDone = pending && mine,
+        swipeDelete = pending && (task.free || mine),
+    )
+}
 
 /**
  * The owner's picker only asks the server once the name fragment is worth it:

@@ -188,6 +188,10 @@ class ApiClient(
         ).tasks
     }
 
+    /** Every task assigned to me, in every group I belong to, done included. */
+    suspend fun todoMyTasks(): List<TodoTaskDto> =
+        read<TodoMyTasksResponse>(request(HttpMethod.Get, "/api/v1/todo/my-tasks")).tasks
+
     suspend fun todoCreateTask(groupId: String, body: TodoCreateTaskBody): TodoTaskDto =
         read<TodoTaskResponse>(
             request(

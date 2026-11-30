@@ -1,7 +1,5 @@
 package com.rferic.zero27apps.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoCandidateDto
@@ -42,83 +39,50 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
 import java.util.Locale
 
-/** One group: pending and done, the "mine" and planned filters, the post-its and the power entrance. */
+/** One group: the done toggle, the compact post-its and the power entrance. */
 @Composable
 fun TodoGroupPane(
     group: TodoGroupDto?,
     tasks: List<TodoTaskDto>,
-    onlyDone: Boolean,
-    onlyMine: Boolean,
-    onlyPlanned: Boolean,
+    showDone: Boolean,
     locale: String,
     userId: String?,
-    onToggleDone: () -> Unit,
-    onToggleMine: () -> Unit,
-    onTogglePlanned: () -> Unit,
+    onToggleShowDone: () -> Unit,
     onNewTask: () -> Unit,
     onPower: () -> Unit,
     onOpenTask: (String) -> Unit,
     onClaim: (TodoTaskDto) -> Unit,
-    onRelease: (TodoTaskDto) -> Unit,
     onComplete: (TodoTaskDto) -> Unit,
+    onReopen: (TodoTaskDto) -> Unit,
     onRequest: (TodoTaskDto) -> Unit,
+    onDelete: (TodoTaskDto) -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    val visible = visibleTasks(tasks, onlyDone)
+    val visible = visibleTasks(tasks, showDone)
     val profileLocale = Locale.forLanguageTag(locale)
     // The deadline is an instant in the group's zone, not the phone's day.
     val zone = runCatching { ZoneId.of(group?.timezone ?: "Europe/Madrid") }
         .getOrDefault(ZoneId.systemDefault())
 
     Column(Modifier.fillMaxSize()) {
-        // Intrinsic widths inside a scrollable row, as OweNo's tab row: at
-        // 200 % text size the labels never break mid-word, the row scrolls.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TodoPill(
-                label = "${strings.todoPending} ${tasks.count { !it.done }}",
-                selected = !onlyDone,
-                onClick = { if (onlyDone) onToggleDone() },
-            )
-            TodoPill(
-                label = "${strings.todoDone} ${tasks.count { it.done }}",
-                selected = onlyDone,
-                onClick = { if (!onlyDone) onToggleDone() },
-            )
-            if (group?.powerEnabled == true) {
+        // One toggle for the list: off hides the done ones, on puts them last.
+        TodoShowDoneToggle(showDone = showDone, onToggle = onToggleShowDone)
+        if (group?.powerEnabled == true) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 TodoPill(label = "⚡ ${strings.todoSeason}", selected = false, onClick = onPower)
             }
-        }
-        // Spec §10: "mine" and "planned" next to the tabs. They go to the API,
-        // so the counts below are the ones the table returned for the filter.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            TodoPill(
-                label = strings.todoMine,
-                selected = onlyMine,
-                onClick = onToggleMine,
-            )
-            TodoPill(
-                label = strings.todoPlannedFilter,
-                selected = onlyPlanned,
-                onClick = onTogglePlanned,
-            )
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             if (visible.isEmpty()) item {
@@ -128,17 +92,17 @@ fun TodoGroupPane(
                     fontSize = 13.sp,
                 )
             }
-            items(visible) { task ->
+            items(visible, key = { it.id }) { task ->
                 TodoTaskCard(
                     task = task,
                     userId = userId,
                     locale = profileLocale,
                     zone = zone,
                     onOpen = { onOpenTask(task.id) },
-                    onClaim = { onClaim(task) },
-                    onRelease = { onRelease(task) },
-                    onComplete = { onComplete(task) },
-                    onRequest = { onRequest(task) },
+                    onState = { if (it.done) onReopen(it) else onComplete(it) },
+                    onClaim = onClaim,
+                    onRequest = onRequest,
+                    onDelete = onDelete,
                 )
             }
         }
@@ -147,76 +111,6 @@ fun TodoGroupPane(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
             shape = RoundedCornerShape(14.dp),
         ) { Text(strings.todoNewTask) }
-    }
-}
-
-@Composable
-private fun TodoTaskCard(
-    task: TodoTaskDto,
-    userId: String?,
-    locale: Locale,
-    zone: ZoneId,
-    onOpen: () -> Unit,
-    onClaim: () -> Unit,
-    onRelease: () -> Unit,
-    onComplete: () -> Unit,
-    onRequest: () -> Unit,
-) {
-    val palette = LocalPalette.current
-    val strings = LocalStrings.current
-    val overdue = !task.done && isTodoOverdue(task.dueOn, task.dueTime, zone)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(16.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-            .clickable(onClick = onOpen)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            task.title,
-            color = palette.foreground,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (task.power != null) TodoTag("⚡ ${task.power}", palette.accent)
-            task.plannedOn?.let { day ->
-                TodoTag(
-                    "${strings.todoPlanLabel} ${todoDateLabel(day, task.plannedTime, locale)}",
-                    palette.mutedForeground,
-                )
-            }
-            task.dueOn?.let { day ->
-                TodoTag(
-                    "${strings.todoDueLabel} ${todoDateLabel(day, task.dueTime, locale)}",
-                    if (overdue) palette.destructive else palette.mutedForeground,
-                )
-            }
-            if (task.periodic) TodoTag("↻ ${task.recurrence}", palette.mutedForeground)
-            TodoTag(
-                when {
-                    task.free -> strings.todoFree
-                    task.assigneeId == userId -> strings.todoMine
-                    task.assigneeName.isNotBlank() -> strings.todoHeldBy.replace("{name}", task.assigneeName)
-                    else -> strings.todoGroup
-                },
-                palette.mutedForeground,
-            )
-        }
-        if (!task.done) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (task.free) TodoAction(strings.todoTake, onClick = onClaim)
-                if (task.assigneeId == userId) {
-                    TodoAction(strings.todoComplete, onClick = onComplete)
-                    TodoAction(strings.todoReleaseIt, onClick = onRelease)
-                }
-                if (!task.free && task.assigneeId != userId) {
-                    TodoAction(strings.todoAskForIt, onClick = onRequest)
-                }
-            }
-        }
     }
 }
 
