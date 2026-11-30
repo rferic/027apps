@@ -17,7 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +42,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoCreateTaskBody
@@ -367,6 +371,19 @@ fun TodoTaskDetailSheet(
     val datesReady =
         (!planWithTime || planDay.isNotBlank()) && (!dueWithTime || dueDay.isNotBlank())
 
+    /** Cancelling an edit leaves the form as the sheet opened it. */
+    fun resetFields() {
+        title = TextFieldValue(task.title)
+        notes = task.notes ?: ""
+        power = task.power
+        planDay = task.plannedOn ?: ""
+        planWithTime = task.plannedTime != null
+        planTime = task.plannedTime ?: ""
+        dueDay = task.dueOn ?: ""
+        dueWithTime = task.dueTime != null
+        dueTime = task.dueTime ?: ""
+        repeatUntilDay = task.repeatUntil ?: ""
+    }
 
     fun saveNow() {
         if (!datesReady) return
@@ -392,7 +409,27 @@ fun TodoTaskDetailSheet(
     // where the confirm button means "save" while editing and "close" after.
     AppFormSheet(
         onDismissRequest = onDismiss,
-        title = { Text(if (editing) strings.edit else task.title) },
+        // The pencil lives where the eye lands when the sheet opens, not in a
+        // text button at the bottom next to "Cerrar".
+        title = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (editing) strings.edit else task.title,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (canEdit && !task.done && !editing) {
+                    IconButton(onClick = { editing = true }) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = strings.edit,
+                            tint = palette.accent,
+                        )
+                    }
+                }
+            }
+        },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -567,8 +604,15 @@ fun TodoTaskDetailSheet(
                 Text(if (editing) strings.save else strings.close)
             }
         },
-        dismissButton = if (canEdit && !task.done) {
-            { TextButton(onClick = { editing = !editing }) { Text(if (editing) strings.cancel else strings.edit) } }
+        dismissButton = if (editing) {
+            {
+                TextButton(
+                    onClick = {
+                        editing = false
+                        resetFields()
+                    },
+                ) { Text(strings.cancel) }
+            }
         } else {
             null
         },
