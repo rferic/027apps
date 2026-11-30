@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -291,4 +292,13 @@ internal fun todoRepeatUntilLabel(date: String?, locale: Locale): String? {
  */
 internal object TodoSnapshot {
     var groups: List<com.rferic.zero27apps.data.TodoGroupDto> = emptyList()
+}
+
+/** The power period in the reader's language, never the API's token. */
+internal fun powerPeriodName(period: String?, strings: Strings): String? = when (period) {
+    "weekly" -> strings.todoWeekly
+    "monthly" -> strings.todoMonthly
+    "yearly" -> strings.todoYearly
+    "infinite" -> strings.todoInfinite
+    else -> null
 }

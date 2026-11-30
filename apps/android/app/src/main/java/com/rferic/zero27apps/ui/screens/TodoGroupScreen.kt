@@ -43,7 +43,6 @@ import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
-import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
 import java.util.Locale
@@ -354,12 +353,4 @@ private fun PowerSummaryCard(
             tint = palette.mutedForeground,
         )
     }
-}
-
-private fun powerPeriodName(period: String?, strings: Strings): String? = when (period) {
-    "weekly" -> strings.todoWeekly
-    "monthly" -> strings.todoMonthly
-    "yearly" -> strings.todoYearly
-    "infinite" -> strings.todoInfinite
-    else -> null
 }
