@@ -35,6 +35,7 @@ fun TodoMyTasksPane(
     tasks: List<TodoTaskDto>,
     loading: Boolean,
     showDone: Boolean,
+    keepDone: Set<String>,
     locale: String,
     userId: String?,
     onToggleShowDone: () -> Unit,
@@ -47,7 +48,7 @@ fun TodoMyTasksPane(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    val visible = visibleTasks(tasks, showDone)
+    val visible = visibleTasks(tasks, showDone, keepDone)
     val profileLocale = Locale.forLanguageTag(locale)
     val zone = ZoneId.systemDefault()
 
@@ -74,6 +75,7 @@ fun TodoMyTasksPane(
                     userId = userId,
                     locale = profileLocale,
                     zone = zone,
+                    modifier = Modifier.animateItem(),
                     showGroup = true,
                     showHolder = false,
                     onOpen = { onOpenTask(task) },

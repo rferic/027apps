@@ -105,6 +105,8 @@ fun TodoScreen(
     var myTasks by remember { mutableStateOf<List<TodoTaskDto>?>(null) }
     // Pending incoming requests, for the front door's requests card.
     var incomingPending by remember { mutableStateOf<Int?>(null) }
+    // Tasks completed a moment ago: the card stays to show its green, then goes.
+    var justDone by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -160,6 +162,33 @@ fun TodoScreen(
                     open = refreshed.firstOrNull { it.id == current.id } ?: current
                 }
             } catch (cause: Throwable) {
+                fail(cause)
+            }
+        }
+    }
+
+    /**
+     * Mark done / undo: the card flips at once and the server catches up. A
+     * completion keeps its card on screen for a beat — green, checked, struck
+     * through — before it leaves with the list's own animation; a failure puts
+     * the card back and shows why.
+     */
+    fun setDone(task: TodoTaskDto, done: Boolean, inMyTasks: Boolean) {
+        if (inMyTasks) myTasks = myTasks?.let { withDone(it, task.id, done) }
+        else tasks = withDone(tasks, task.id, done)
+        justDone = if (done) justDone + task.id else justDone - task.id
+        scope.launch {
+            try {
+                if (done) api.todoComplete(task.id) else api.todoReopen(task.id)
+                if (inMyTasks) loadMyTasks() else refreshGroup()
+                if (done) {
+                    delay(520)
+                    justDone = justDone - task.id
+                }
+            } catch (cause: Throwable) {
+                if (inMyTasks) myTasks = myTasks?.let { withDone(it, task.id, !done) }
+                else tasks = withDone(tasks, task.id, !done)
+                justDone = justDone - task.id
                 fail(cause)
             }
         }
@@ -390,6 +419,7 @@ fun TodoScreen(
                     tasks = myTasks.orEmpty(),
                     loading = myTasks == null,
                     showDone = myShowDone,
+                    keepDone = justDone,
                     locale = locale,
                     userId = userId,
                     onToggleShowDone = { myShowDone = !myShowDone },
@@ -399,16 +429,8 @@ fun TodoScreen(
                             try { api.todoClaim(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
                         }
                     },
-                    onComplete = { task ->
-                        scope.launch {
-                            try { api.todoComplete(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
-                    onReopen = { task ->
-                        scope.launch {
-                            try { api.todoReopen(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
+                    onComplete = { setDone(it, done = true, inMyTasks = true) },
+                    onReopen = { setDone(it, done = false, inMyTasks = true) },
                     onRequest = { task ->
                         scope.launch {
                             try { api.todoRequest(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
@@ -426,6 +448,7 @@ fun TodoScreen(
                     tasks = tasks,
                     board = board,
                     showDone = showDone,
+                    keepDone = justDone,
                     locale = locale,
                     userId = userId,
                     onToggleShowDone = { showDone = !showDone },
@@ -437,16 +460,8 @@ fun TodoScreen(
                             try { api.todoClaim(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
                         }
                     },
-                    onComplete = { task ->
-                        scope.launch {
-                            try { api.todoComplete(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
-                    onReopen = { task ->
-                        scope.launch {
-                            try { api.todoReopen(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
+                    onComplete = { setDone(it, done = true, inMyTasks = false) },
+                    onReopen = { setDone(it, done = false, inMyTasks = false) },
                     onRequest = { task ->
                         scope.launch {
                             try { api.todoRequest(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }

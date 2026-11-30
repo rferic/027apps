@@ -72,6 +72,7 @@ internal fun TodoTaskCard(
     userId: String?,
     locale: Locale,
     zone: ZoneId,
+    modifier: Modifier = Modifier,
     showGroup: Boolean = false,
     showHolder: Boolean = true,
     onOpen: () -> Unit,
@@ -95,7 +96,7 @@ internal fun TodoTaskCard(
 
     SwipeToDismissBox(
         state = dismiss,
-        modifier = Modifier.clip(shape),
+        modifier = modifier.clip(shape),
         enableDismissFromStartToEnd = affords.swipeDone,
         enableDismissFromEndToStart = affords.swipeDelete,
         gesturesEnabled = affords.swipeDone || affords.swipeDelete,

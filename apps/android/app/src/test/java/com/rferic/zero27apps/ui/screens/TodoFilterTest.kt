@@ -75,6 +75,24 @@ class TodoFilterTest {
     }
 
     @Test
+    fun `a task just completed stays on screen where it was, until it is let go`() {
+        val tasks = listOf(task("a", done = false), task("b", done = false), task("c", done = false))
+        val flipped = withDone(tasks, "b", done = true)
+
+        // The card keeps its place while its green is seen; the next one is hidden.
+        assertEquals(listOf("a", "b", "c"), visibleTasks(flipped, showDone = false, keepDone = setOf("b")).map { it.id })
+        // Once the caller drops its id, the row leaves like any other done one.
+        assertEquals(listOf("a", "c"), visibleTasks(flipped, showDone = false).map { it.id })
+    }
+
+    @Test
+    fun `undoing flips only that task back`() {
+        val tasks = listOf(task("a", done = false), task("b", done = true))
+        assertEquals("pending", withDone(tasks, "b", done = false).first { it.id == "b" }.state)
+        assertEquals("done", withDone(tasks, "b", done = true).first { it.id == "b" }.state)
+    }
+
+    @Test
     fun `showing done keeps them at the bottom in the server's order`() {
         val tasks = listOf(
             task("a", done = false),
