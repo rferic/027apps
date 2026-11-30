@@ -26,6 +26,8 @@ class Strings(private val values: Map<String, String>) {
     val todoNewGroup: String get() = values.getValue("todoNewGroup")
     val todoGroupName: String get() = values.getValue("todoGroupName")
     val todoPending: String get() = values.getValue("todoPending")
+    /** One task, not the list: the state pill of a task detail. */
+    val todoTaskPending: String get() = values.getValue("todoTaskPending")
     val todoDone: String get() = values.getValue("todoDone")
     val todoMyTasks: String get() = values.getValue("todoMyTasks")
     val todoShowDone: String get() = values.getValue("todoShowDone")
@@ -876,6 +878,7 @@ object AppStrings {
         "todoNewGroup" to "New group",
         "todoGroupName" to "Group name",
         "todoPending" to "Pending",
+        "todoTaskPending" to "Pending",
         "todoDone" to "Done",
         "todoMyTasks" to "My tasks",
         "todoShowDone" to "Show done",
@@ -1345,6 +1348,7 @@ object AppStrings {
         "todoNewGroup" to "Nuevo grupo",
         "todoGroupName" to "Nombre del grupo",
         "todoPending" to "Pendientes",
+        "todoTaskPending" to "Pendiente",
         "todoDone" to "Hechas",
         "todoMyTasks" to "Mis tareas",
         "todoShowDone" to "Mostrar finalizadas",
@@ -1814,6 +1818,7 @@ object AppStrings {
         "todoNewGroup" to "Grup nou",
         "todoGroupName" to "Nom del grup",
         "todoPending" to "Pendents",
+        "todoTaskPending" to "Pendent",
         "todoDone" to "Fetes",
         "todoMyTasks" to "Les meves tasques",
         "todoShowDone" to "Mostra les fetes",
@@ -2283,6 +2288,7 @@ object AppStrings {
         "todoNewGroup" to "Nuovo gruppo",
         "todoGroupName" to "Nome del gruppo",
         "todoPending" to "Pendenti",
+        "todoTaskPending" to "Pendente",
         "todoDone" to "Fatte",
         "todoMyTasks" to "Le mie attività",
         "todoShowDone" to "Mostra le fatte",
@@ -2752,6 +2758,7 @@ object AppStrings {
         "todoNewGroup" to "Nouveau groupe",
         "todoGroupName" to "Nom du groupe",
         "todoPending" to "En attente",
+        "todoTaskPending" to "En attente",
         "todoDone" to "Faites",
         "todoMyTasks" to "Mes tâches",
         "todoShowDone" to "Afficher les faites",
@@ -3221,6 +3228,7 @@ object AppStrings {
         "todoNewGroup" to "Neue Gruppe",
         "todoGroupName" to "Gruppenname",
         "todoPending" to "Offen",
+        "todoTaskPending" to "Offen",
         "todoDone" to "Erledigt",
         "todoMyTasks" to "Meine Aufgaben",
         "todoShowDone" to "Erledigte anzeigen",
@@ -3690,6 +3698,7 @@ object AppStrings {
         "todoNewGroup" to "Novo grupo",
         "todoGroupName" to "Nome do grupo",
         "todoPending" to "Pendentes",
+        "todoTaskPending" to "Pendente",
         "todoDone" to "Feitas",
         "todoMyTasks" to "As minhas tarefas",
         "todoShowDone" to "Mostrar feitas",
@@ -4159,6 +4168,7 @@ object AppStrings {
         "todoNewGroup" to "Novo grupo",
         "todoGroupName" to "Nome do grupo",
         "todoPending" to "Pendentes",
+        "todoTaskPending" to "Pendente",
         "todoDone" to "Feitas",
         "todoMyTasks" to "As miñas tarefas",
         "todoShowDone" to "Mostrar as feitas",
@@ -4628,6 +4638,7 @@ object AppStrings {
         "todoNewGroup" to "Talde berria",
         "todoGroupName" to "Taldearen izena",
         "todoPending" to "Zain",
+        "todoTaskPending" to "Zain",
         "todoDone" to "Eginda",
         "todoMyTasks" to "Nire zereginak",
         "todoShowDone" to "Erakutsi egindakoak",
