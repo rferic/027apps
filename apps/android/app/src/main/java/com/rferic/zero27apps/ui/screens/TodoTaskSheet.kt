@@ -39,7 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoCreateTaskBody
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
@@ -128,7 +127,6 @@ private fun TodoDateBlock(
 @Composable
 fun TodoTaskFormDialog(
     groups: List<TodoGroupDto>,
-    categories: List<TodoCategoryDto>,
     target: TodoTaskFormTarget,
     members: List<TodoMemberDto>,
     userId: String?,
@@ -143,7 +141,6 @@ fun TodoTaskFormDialog(
     // Creating a task starts in the title: one less tap, the keyboard ready.
     LaunchedEffect(Unit) { titleFocus.requestFocus() }
     var notes by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<String?>(null) }
     var power by remember { mutableStateOf<Int?>(null) }
     var recurrence by remember { mutableStateOf("none") }
     var keepHolder by remember { mutableStateOf(false) }
@@ -210,18 +207,6 @@ fun TodoTaskFormDialog(
                     onValueChange = { notes = it },
                     label = { Text(strings.todoNotes) },
                 )
-                if (categories.isNotEmpty()) {
-                    TodoSectionLabel(strings.todoCategory)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        categories.take(6).forEach { option ->
-                            TodoPill(
-                                label = "${option.emoji} ${option.name}",
-                                selected = category == option.id,
-                                onClick = { category = if (category == option.id) null else option.id },
-                            )
-                        }
-                    }
-                }
                 // Inside a group the people are known: a task can start held.
                 if (target.group != null && members.size > 1) {
                     TodoSectionLabel(strings.todoHeldBy.replace("{name}", "").trim())
@@ -288,7 +273,6 @@ fun TodoTaskFormDialog(
                         TodoCreateTaskBody(
                             title = title.text.trim(),
                             notes = notes.trim().ifBlank { null },
-                            categoryId = category,
                             assigneeId = if (selected.id == target.group?.id) assignee else null,
                             power = if (selected.powerEnabled) power else null,
                             plannedOn = if (periodic) null else planDay.trim().ifBlank { null },
@@ -328,7 +312,6 @@ fun TodoTaskDetailSheet(
     detail: TodoTaskDetailResponse,
     userId: String?,
     canEdit: Boolean,
-    categories: List<TodoCategoryDto>,
     powerEnabled: Boolean,
     timezone: String,
     locale: String,
@@ -351,7 +334,6 @@ fun TodoTaskDetailSheet(
     var title by remember(task.id) { mutableStateOf(TextFieldValue(task.title)) }
     var emojiOpen by remember(task.id) { mutableStateOf(false) }
     var notes by remember(task.id) { mutableStateOf(task.notes ?: "") }
-    var category by remember(task.id) { mutableStateOf(task.categoryId) }
     var power by remember(task.id) { mutableStateOf(task.power) }
     var planDay by remember(task.id) { mutableStateOf(task.plannedOn ?: "") }
     var planWithTime by remember(task.id) { mutableStateOf(task.plannedTime != null) }
@@ -369,7 +351,6 @@ fun TodoTaskDetailSheet(
             TodoUpdateTaskBody(
                 title = title.text.trim(),
                 notes = notes.trim().ifBlank { null },
-                categoryId = category,
                 power = if (powerEnabled) power else null,
                 // An explicit null clears the date, so one-off tasks always send
                 // the four fields. A periodic task must not send them at all: the
@@ -420,16 +401,6 @@ fun TodoTaskDetailSheet(
                         onValueChange = { notes = it },
                         label = { Text(strings.todoNotes) },
                     )
-                    if (categories.isNotEmpty()) {
-                        TodoSectionLabel(strings.todoCategory)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            categories.take(6).forEach { option ->
-                                TodoPill("${option.emoji} ${option.name}", category == option.id) {
-                                    category = if (category == option.id) null else option.id
-                                }
-                            }
-                        }
-                    }
                     if (powerEnabled) {
                         TodoSectionLabel(strings.todoPower)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

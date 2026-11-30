@@ -51,7 +51,6 @@ data class TodoTaskDto(
     val groupId: String,
     val title: String,
     val notes: String? = null,
-    val categoryId: String? = null,
     val power: Int? = null,
     val assigneeId: String? = null,
     val assigneeName: String = "",
@@ -97,18 +96,6 @@ data class TodoTaskDetailResponse(
     val task: TodoTaskDto? = null,
     val occurrences: List<TodoOccurrenceDto> = emptyList(),
 )
-
-@Serializable
-data class TodoCategoryDto(
-    val id: String,
-    val name: String,
-    val emoji: String = "📌",
-    val color: String = "slate",
-    val sortOrder: Int = 0,
-)
-
-@Serializable
-data class TodoCategoriesResponse(val categories: List<TodoCategoryDto> = emptyList())
 
 @Serializable
 data class TodoRequestDto(
@@ -171,7 +158,6 @@ data class TodoSeasonResponse(val season: TodoSeasonDto? = null)
 data class TodoCreateTaskBody(
     val title: String,
     val notes: String? = null,
-    @SerialName("category_id") val categoryId: String? = null,
     val power: Int? = null,
     @SerialName("assignee_id") val assigneeId: String? = null,
     @SerialName("planned_on") val plannedOn: String? = null,
@@ -192,7 +178,6 @@ data class TodoCreateTaskBody(
 data class TodoUpdateTaskBody(
     val title: String? = null,
     val notes: String? = null,
-    @SerialName("category_id") val categoryId: String? = null,
     val power: Int? = null,
     @SerialName("planned_on") val plannedOn: JsonElement? = null,
     @SerialName("planned_time") val plannedTime: JsonElement? = null,

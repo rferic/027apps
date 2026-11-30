@@ -53,7 +53,6 @@ export const createTaskSchema = z
   .object({
     title: z.string().trim().min(1).max(240),
     notes: z.string().max(4000).nullish(),
-    category_id: z.uuid().nullish(),
     power: z.number().int().min(1).max(5).nullish(),
     assignee_id: z.uuid().nullish(),
     planned_on: isoDate.nullish(),
@@ -72,7 +71,6 @@ export const updateTaskSchema = z
   .object({
     title: z.string().trim().min(1).max(240).optional(),
     notes: z.string().max(4000).nullish(),
-    category_id: z.uuid().nullish(),
     power: z.number().int().min(1).max(5).nullish(),
     planned_on: isoDate.nullish(),
     planned_time: localTime.nullish(),
@@ -85,7 +83,6 @@ export const updateTaskSchema = z
 export const taskQuerySchema = z
   .object({
     state: z.enum(["pending", "done", "all"]).optional(),
-    category: z.uuid().optional(),
     assignee: z.literal("me").optional(),
     overdue: z.enum(["1", "true"]).optional(),
     planned: z.enum(["1", "true"]).optional(),

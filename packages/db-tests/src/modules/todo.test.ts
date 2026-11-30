@@ -97,7 +97,6 @@ describe("todo package", () => {
           order by table_name`,
       );
       expect(tables.map((row) => row.table_name)).toEqual([
-        "todo_categories",
         "todo_group_members",
         "todo_groups",
         "todo_idempotency",
@@ -116,7 +115,7 @@ describe("todo package", () => {
           where schemaname = 'module_todo' and rowsecurity
           order by tablename`,
       );
-      expect(rls).toHaveLength(10);
+      expect(rls).toHaveLength(9);
       const { rows: settings } = await query(
         c,
         "select key from public.settings where key like 'todo.%' order by key",

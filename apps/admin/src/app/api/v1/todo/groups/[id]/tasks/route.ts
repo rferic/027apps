@@ -10,7 +10,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const query = parseQuery(taskQuerySchema, req);
     const page = await listTasks(todo, caller, id, {
       state: query.state,
-      categoryId: query.category,
       mine: query.assignee === "me",
       overdue: query.overdue !== undefined,
       planned: query.planned !== undefined,
@@ -31,7 +30,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const body = ctx.body as {
         title: string;
         notes?: string | null;
-        category_id?: string | null;
         power?: number | null;
         assignee_id?: string | null;
         planned_on?: string | null;
@@ -49,7 +47,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           createTask(scoped, caller, id, {
             title: body.title,
             notes: body.notes ?? undefined,
-            categoryId: body.category_id ?? null,
             power: body.power ?? null,
             assigneeId: body.assignee_id ?? null,
             plannedOn: body.planned_on ?? null,

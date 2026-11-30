@@ -234,15 +234,14 @@ describe("demo data", () => {
       const deps = demoDeps(c);
       const counts = `select
           (select count(*)::int from module_todo.todo_groups where name = 'Demo family') as groups,
-          (select count(*)::int from module_todo.todo_tasks) as tasks,
-          (select count(*)::int from module_todo.todo_categories where name = 'Casa') as categories`;
+          (select count(*)::int from module_todo.todo_tasks) as tasks`;
 
       const seeded = await seedDemo(deps);
       expect(seeded.seeded).toBe(true);
       expect(seeded.pending).toEqual([]);
       expect(seeded.modules).toEqual([{ module_key: "todo", result: { groups: 1, tasks: 5 } }]);
       const { rows: after } = await query(c, counts);
-      expect(after[0]).toMatchObject({ groups: 1, tasks: 5, categories: 1 });
+      expect(after[0]).toMatchObject({ groups: 1, tasks: 5 });
 
       const cleared = await clearDemo(deps);
       expect(cleared.seeded).toBe(false);

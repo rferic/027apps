@@ -10698,102 +10698,6 @@
         ],
         "type": "object"
       },
-      "TodoCategoriesResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "categories": {
-            "items": {
-              "additionalProperties": false,
-              "properties": {
-                "color": {
-                  "enum": [
-                    "teal",
-                    "indigo",
-                    "violet",
-                    "amber",
-                    "rose",
-                    "emerald",
-                    "sky",
-                    "slate"
-                  ],
-                  "type": "string"
-                },
-                "emoji": {
-                  "type": "string"
-                },
-                "id": {
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "sortOrder": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "emoji",
-                "color",
-                "sortOrder"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "categories"
-        ],
-        "type": "object"
-      },
-      "TodoCategory": {
-        "additionalProperties": false,
-        "properties": {
-          "color": {
-            "enum": [
-              "teal",
-              "indigo",
-              "violet",
-              "amber",
-              "rose",
-              "emerald",
-              "sky",
-              "slate"
-            ],
-            "type": "string"
-          },
-          "emoji": {
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "sortOrder": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "emoji",
-          "color",
-          "sortOrder"
-        ],
-        "type": "object"
-      },
       "TodoCreateGroup": {
         "additionalProperties": false,
         "properties": {
@@ -10829,18 +10733,6 @@
         "additionalProperties": false,
         "properties": {
           "assignee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "category_id": {
             "anyOf": [
               {
                 "format": "uuid",
@@ -12162,18 +12054,6 @@
           "assigneeName": {
             "type": "string"
           },
-          "categoryId": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "completedAt": {
             "anyOf": [
               {
@@ -12313,7 +12193,6 @@
           "groupId",
           "title",
           "notes",
-          "categoryId",
           "power",
           "assigneeId",
           "assigneeName",
@@ -12404,18 +12283,6 @@
               "assigneeName": {
                 "type": "string"
               },
-              "categoryId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "completedAt": {
                 "anyOf": [
                   {
@@ -12555,7 +12422,6 @@
               "groupId",
               "title",
               "notes",
-              "categoryId",
               "power",
               "assigneeId",
               "assigneeName",
@@ -12601,18 +12467,6 @@
               "assigneeName": {
                 "type": "string"
               },
-              "categoryId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "completedAt": {
                 "anyOf": [
                   {
@@ -12752,7 +12606,6 @@
               "groupId",
               "title",
               "notes",
-              "categoryId",
               "power",
               "assigneeId",
               "assigneeName",
@@ -12803,18 +12656,6 @@
                 },
                 "assigneeName": {
                   "type": "string"
-                },
-                "categoryId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 },
                 "completedAt": {
                   "anyOf": [
@@ -12955,7 +12796,6 @@
                 "groupId",
                 "title",
                 "notes",
-                "categoryId",
                 "power",
                 "assigneeId",
                 "assigneeName",
@@ -13013,18 +12853,6 @@
       "TodoUpdateTask": {
         "additionalProperties": false,
         "properties": {
-          "category_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "due_on": {
             "anyOf": [
               {
@@ -18890,44 +18718,6 @@
         ]
       }
     },
-    "/todo/categories": {
-      "get": {
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TodoCategoriesResponse"
-                }
-              }
-            },
-            "description": "Successful response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error envelope (ADR 0007)."
-          }
-        },
-        "security": [
-          {
-            "sessionAuth": []
-          },
-          {
-            "apiKeyAuth": []
-          }
-        ],
-        "summary": "The instance's category catalog.",
-        "x-027-scopes": [
-          "tasks:read"
-        ]
-      }
-    },
     "/todo/groups": {
       "get": {
         "responses": {
@@ -19642,16 +19432,6 @@
                 "done",
                 "all"
               ],
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "category",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "type": "string"
             }
           },

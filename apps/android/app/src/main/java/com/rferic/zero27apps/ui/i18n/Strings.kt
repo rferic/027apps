@@ -27,7 +27,6 @@ class Strings(private val values: Map<String, String>) {
     val todoGroupName: String get() = values.getValue("todoGroupName")
     val todoPending: String get() = values.getValue("todoPending")
     val todoDone: String get() = values.getValue("todoDone")
-    val todoAll: String get() = values.getValue("todoAll")
     val todoComplete: String get() = values.getValue("todoComplete")
     val todoFree: String get() = values.getValue("todoFree")
     val todoTake: String get() = values.getValue("todoTake")
@@ -36,7 +35,6 @@ class Strings(private val values: Map<String, String>) {
     val todoRequests: String get() = values.getValue("todoRequests")
     val todoTitle: String get() = values.getValue("todoTitle")
     val todoNotes: String get() = values.getValue("todoNotes")
-    val todoCategory: String get() = values.getValue("todoCategory")
     val todoPower: String get() = values.getValue("todoPower")
     val todoDueDate: String get() = values.getValue("todoDueDate")
     val todoRepeats: String get() = values.getValue("todoRepeats")
@@ -874,7 +872,6 @@ object AppStrings {
         "todoGroupName" to "Group name",
         "todoPending" to "Pending",
         "todoDone" to "Done",
-        "todoAll" to "All",
         "todoComplete" to "Mark as done",
         "todoFree" to "Free",
         "todoTake" to "Take",
@@ -883,7 +880,6 @@ object AppStrings {
         "todoRequests" to "Requests",
         "todoTitle" to "Title",
         "todoNotes" to "Notes",
-        "todoCategory" to "Category",
         "todoPower" to "Power",
         "todoDueDate" to "Due date",
         "todoRepeats" to "Repeats",
@@ -1340,7 +1336,6 @@ object AppStrings {
         "todoGroupName" to "Nombre del grupo",
         "todoPending" to "Pendientes",
         "todoDone" to "Hechas",
-        "todoAll" to "Todas",
         "todoComplete" to "Marcar hecha",
         "todoFree" to "Libre",
         "todoTake" to "Coger",
@@ -1349,7 +1344,6 @@ object AppStrings {
         "todoRequests" to "Solicitudes",
         "todoTitle" to "Título",
         "todoNotes" to "Notas",
-        "todoCategory" to "Categoría",
         "todoPower" to "Power",
         "todoDueDate" to "Fecha límite",
         "todoRepeats" to "Se repite",
@@ -1806,7 +1800,6 @@ object AppStrings {
         "todoGroupName" to "Nom del grup",
         "todoPending" to "Pendents",
         "todoDone" to "Fetes",
-        "todoAll" to "Totes",
         "todoComplete" to "Marcar feta",
         "todoFree" to "Lliure",
         "todoTake" to "Agafar",
@@ -1815,7 +1808,6 @@ object AppStrings {
         "todoRequests" to "Sol·licituds",
         "todoTitle" to "Títol",
         "todoNotes" to "Notes",
-        "todoCategory" to "Categoria",
         "todoPower" to "Power",
         "todoDueDate" to "Data límit",
         "todoRepeats" to "Es repeteix",
@@ -2272,7 +2264,6 @@ object AppStrings {
         "todoGroupName" to "Nome del gruppo",
         "todoPending" to "Pendenti",
         "todoDone" to "Fatte",
-        "todoAll" to "Tutte",
         "todoComplete" to "Segna fatta",
         "todoFree" to "Libera",
         "todoTake" to "Prendi",
@@ -2281,7 +2272,6 @@ object AppStrings {
         "todoRequests" to "Richieste",
         "todoTitle" to "Titolo",
         "todoNotes" to "Note",
-        "todoCategory" to "Categoria",
         "todoPower" to "Power",
         "todoDueDate" to "Scadenza",
         "todoRepeats" to "Si ripete",
@@ -2738,7 +2728,6 @@ object AppStrings {
         "todoGroupName" to "Nom du groupe",
         "todoPending" to "En attente",
         "todoDone" to "Faites",
-        "todoAll" to "Toutes",
         "todoComplete" to "Marquer faite",
         "todoFree" to "Libre",
         "todoTake" to "Prendre",
@@ -2747,7 +2736,6 @@ object AppStrings {
         "todoRequests" to "Demandes",
         "todoTitle" to "Titre",
         "todoNotes" to "Notes",
-        "todoCategory" to "Catégorie",
         "todoPower" to "Power",
         "todoDueDate" to "Échéance",
         "todoRepeats" to "Se répète",
@@ -3204,7 +3192,6 @@ object AppStrings {
         "todoGroupName" to "Gruppenname",
         "todoPending" to "Offen",
         "todoDone" to "Erledigt",
-        "todoAll" to "Alle",
         "todoComplete" to "Als erledigt",
         "todoFree" to "Frei",
         "todoTake" to "Nehmen",
@@ -3213,7 +3200,6 @@ object AppStrings {
         "todoRequests" to "Anfragen",
         "todoTitle" to "Titel",
         "todoNotes" to "Notizen",
-        "todoCategory" to "Kategorie",
         "todoPower" to "Power",
         "todoDueDate" to "Frist",
         "todoRepeats" to "Wiederholt sich",
@@ -3670,7 +3656,6 @@ object AppStrings {
         "todoGroupName" to "Nome do grupo",
         "todoPending" to "Pendentes",
         "todoDone" to "Feitas",
-        "todoAll" to "Todas",
         "todoComplete" to "Marcar feita",
         "todoFree" to "Livre",
         "todoTake" to "Pegar",
@@ -3679,7 +3664,6 @@ object AppStrings {
         "todoRequests" to "Solicitações",
         "todoTitle" to "Título",
         "todoNotes" to "Notas",
-        "todoCategory" to "Categoria",
         "todoPower" to "Power",
         "todoDueDate" to "Data limite",
         "todoRepeats" to "Repete",
@@ -4136,7 +4120,6 @@ object AppStrings {
         "todoGroupName" to "Nome do grupo",
         "todoPending" to "Pendentes",
         "todoDone" to "Feitas",
-        "todoAll" to "Todas",
         "todoComplete" to "Marcar feita",
         "todoFree" to "Libre",
         "todoTake" to "Coller",
@@ -4145,7 +4128,6 @@ object AppStrings {
         "todoRequests" to "Solicitudes",
         "todoTitle" to "Título",
         "todoNotes" to "Notas",
-        "todoCategory" to "Categoría",
         "todoPower" to "Power",
         "todoDueDate" to "Data límite",
         "todoRepeats" to "Repítese",
@@ -4602,7 +4584,6 @@ object AppStrings {
         "todoGroupName" to "Taldearen izena",
         "todoPending" to "Zain",
         "todoDone" to "Eginda",
-        "todoAll" to "Guztiak",
         "todoComplete" to "Markatu eginda",
         "todoFree" to "Libre",
         "todoTake" to "Hartu",
@@ -4611,7 +4592,6 @@ object AppStrings {
         "todoRequests" to "Eskariak",
         "todoTitle" to "Izenburua",
         "todoNotes" to "Oharrak",
-        "todoCategory" to "Kategoria",
         "todoPower" to "Power",
         "todoDueDate" to "Epea",
         "todoRepeats" to "Errepikatu",

@@ -1,6 +1,5 @@
 package com.rferic.zero27apps.ui.screens
 
-import com.rferic.zero27apps.data.TodoCategoryDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import kotlinx.coroutines.test.runTest
@@ -12,7 +11,7 @@ import java.io.IOException
 
 /**
  * The two pushes of sprint 19's QA closure: a launch that names a group before
- * the list has loaded, and the category/"mine" filters of the group screen.
+ * the list has loaded, and the "mine"/planned filters of the group screen.
  * Both decisions are pure (or a suspend function over two lambdas), so they are
  * tested without Compose: the UI only draws what these return.
  */
@@ -60,18 +59,12 @@ class TodoLaunchTest {
 }
 
 class TodoFilterTest {
-    private fun task(id: String, done: Boolean, category: String? = null, mine: Boolean = false) = TodoTaskDto(
+    private fun task(id: String, done: Boolean, mine: Boolean = false) = TodoTaskDto(
         id = id,
         groupId = "g1",
         title = id,
-        categoryId = category,
         assigneeId = if (mine) "u1" else null,
         state = if (done) "done" else "pending",
-    )
-
-    private val categories = listOf(
-        TodoCategoryDto(id = "c1", name = "Casa", emoji = "🏠"),
-        TodoCategoryDto(id = "c2", name = "Compras", emoji = "🛒"),
     )
 
     @Test
@@ -83,24 +76,9 @@ class TodoFilterTest {
     }
 
     @Test
-    fun `a category chip is its emoji and its name`() {
-        assertEquals("🏠 Casa", categoryLabel(categories[0]))
-        assertEquals("🛒 Compras", categoryLabel(categories[1]))
-    }
-
-    @Test
-    fun `tapping the selected category clears the filter`() {
-        assertNull(nextCategory(null, null))
-        assertEquals("c1", nextCategory(null, "c1"))
-        assertNull(nextCategory("c1", "c1"))
-        assertEquals("c2", nextCategory("c1", "c2"))
-        assertNull(nextCategory("c1", null))
-    }
-
-    @Test
     fun `the api filters and the tab compose`() {
-        // What the server returns for category=c1&assignee=me: the tab still splits it.
-        val filtered = listOf(task("a", done = false, category = "c1", mine = true), task("b", done = true, category = "c1", mine = true))
+        // What the server returns for assignee=me: the tab still splits it.
+        val filtered = listOf(task("a", done = false, mine = true), task("b", done = true, mine = true))
         assertEquals(listOf("a"), visibleTasks(filtered, onlyDone = false).map { it.id })
         assertEquals(listOf("b"), visibleTasks(filtered, onlyDone = true).map { it.id })
     }

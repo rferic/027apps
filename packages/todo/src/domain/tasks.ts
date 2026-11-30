@@ -27,7 +27,7 @@ import { notifyOverdue } from "./overdue";
 // `date` columns come back as text so the view never depends on how the driver
 // parses them; timestamps are normalized to ISO in `toTask`. The local times are
 // `HH:MM` for the same reason: the client renders them as written.
-const TASK_COLUMNS = `t.id, t.group_id, t.title, t.notes, t.category_id, t.power, t.assignee_id,
+const TASK_COLUMNS = `t.id, t.group_id, t.title, t.notes, t.power, t.assignee_id,
   t.state, t.recurrence, t.keep_assignee,
   to_char(t.planned_on, 'YYYY-MM-DD') as planned_on,
   to_char(t.planned_time, 'HH24:MI') as planned_time,
@@ -129,7 +129,6 @@ export interface TaskView extends TodoTask {
 
 export interface TaskFilters {
   state?: TodoTaskState | "all";
-  categoryId?: string;
   mine?: boolean;
   overdue?: boolean;
   planned?: boolean;
@@ -155,7 +154,6 @@ function toTask(row: Record<string, unknown>): TaskView {
     groupId: String(row.group_id),
     title: String(row.title),
     notes: row.notes === null || row.notes === undefined ? null : String(row.notes),
-    categoryId: date(row.category_id),
     power: row.power === null || row.power === undefined ? null : Number(row.power),
     assigneeId: date(row.assignee_id),
     state: row.state as TodoTaskState,
@@ -245,7 +243,6 @@ export async function createTask(
   input: {
     title: string;
     notes?: string;
-    categoryId?: string | null;
     power?: number | null;
     assigneeId?: string | null;
     plannedOn?: string | null;
@@ -280,13 +277,6 @@ export async function createTask(
       ? { start: null, end: null }
       : periodFor(recurrence, localDate(deps.now?.() ?? new Date(), group.timezone));
 
-  if (input.categoryId) {
-    const { rows } = await deps.db.query("select 1 from module_todo.todo_categories where id = $1", [
-      input.categoryId,
-    ]);
-    if (!rows[0]) throw new TodoDomainError("not_found", "category not found");
-  }
-
   if (input.assigneeId) {
     const { rows } = await deps.db.query(
       `select 1 from module_todo.todo_group_members where group_id = $1 and user_id = $2`,
@@ -304,15 +294,14 @@ export async function createTask(
 
   const { rows } = await deps.db.query(
     `insert into module_todo.todo_tasks
-       (group_id, title, notes, category_id, power, assignee_id, recurrence, keep_assignee,
+       (group_id, title, notes, power, assignee_id, recurrence, keep_assignee,
         planned_on, planned_time, due_on, due_time, period_start, period_end, created_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      returning id`,
     [
       groupId,
       title,
       notes,
-      input.categoryId ?? null,
       power,
       input.assigneeId ?? null,
       recurrence,
@@ -404,10 +393,6 @@ export async function listTasks(
     params.push(filters.state);
     where.push(`t.state = $${params.length}`);
   }
-  if (filters.categoryId) {
-    params.push(filters.categoryId);
-    where.push(`t.category_id = $${params.length}`);
-  }
   if (filters.mine) {
     params.push(caller.userId);
     where.push(`t.assignee_id = $${params.length}`);
@@ -481,7 +466,6 @@ export async function updateTask(
   patch: {
     title?: string;
     notes?: string | null;
-    categoryId?: string | null;
     power?: number | null;
     plannedOn?: string | null;
     plannedTime?: string | null;
@@ -498,13 +482,6 @@ export async function updateTask(
   // Same edges as a create: the database check is the last line, not the first.
   if (notes !== null && [...notes].length > 2000) {
     throw new TodoDomainError("validation_failed", "notes are too long");
-  }
-  if (patch.categoryId !== undefined && patch.categoryId !== null) {
-    const { rows: category } = await deps.db.query(
-      "select 1 from module_todo.todo_categories where id = $1",
-      [patch.categoryId],
-    );
-    if (!category[0]) throw new TodoDomainError("not_found", "category not found");
   }
   const power =
     patch.power === undefined || !powerEnabled ? task.power : patch.power === null ? null : patch.power;
@@ -545,11 +522,11 @@ export async function updateTask(
   // editing the title of an announced task never announces it twice.
   const { rows } = await deps.db.query(
     `update module_todo.todo_tasks
-        set title = $2, notes = $3, category_id = $4, power = $5,
-            planned_on = $6, planned_time = $7, due_on = $8, due_time = $9,
-            planned_notified_at = case when $10 then null else planned_notified_at end,
-            due_notified_at = case when $11 then null else due_notified_at end,
-            overdue_notified_on = case when $11 then null else overdue_notified_on end,
+        set title = $2, notes = $3, power = $4,
+            planned_on = $5, planned_time = $6, due_on = $7, due_time = $8,
+            planned_notified_at = case when $9 then null else planned_notified_at end,
+            due_notified_at = case when $10 then null else due_notified_at end,
+            overdue_notified_on = case when $10 then null else overdue_notified_on end,
             updated_at = now()
       where id = $1
       returning id`,
@@ -557,7 +534,6 @@ export async function updateTask(
       taskId,
       title,
       notes,
-      patch.categoryId === undefined ? task.categoryId : patch.categoryId,
       power,
       planning.plannedOn,
       planning.plannedTime,

@@ -81,7 +81,6 @@ export const todoTaskSchema = component(
       groupId: z.uuid(),
       title: z.string(),
       notes: z.string().nullable(),
-      categoryId: z.uuid().nullable(),
       power: z.number().int().nullable(),
       assigneeId: z.uuid().nullable(),
       assigneeName: z.string(),
@@ -129,19 +128,6 @@ export const todoRequestSchema = component(
       taskTitle: z.string(),
       groupName: z.string(),
       requesterName: z.string(),
-    })
-    .strict(),
-);
-
-export const todoCategorySchema = component(
-  "TodoCategory",
-  z
-    .object({
-      id: z.uuid(),
-      name: z.string(),
-      emoji: z.string(),
-      color: z.enum(["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"]),
-      sortOrder: z.number().int(),
     })
     .strict(),
 );
@@ -219,7 +205,6 @@ const createTask = component(
     .object({
       title: z.string().trim().min(1).max(240),
       notes: z.string().max(4000).nullish(),
-      category_id: z.uuid().nullish(),
       power: z.number().int().min(1).max(5).nullish(),
       assignee_id: z.uuid().nullish(),
       planned_on: isoDate.nullish(),
@@ -238,7 +223,6 @@ const updateTask = component(
     .object({
       title: z.string().trim().min(1).max(240).optional(),
       notes: z.string().max(4000).nullish(),
-      category_id: z.uuid().nullish(),
       power: z.number().int().min(1).max(5).nullish(),
       planned_on: isoDate.nullish(),
       planned_time: isoTime.nullish(),
@@ -250,7 +234,6 @@ const updateTask = component(
 
 const taskQuery = z.object({
   state: z.enum(["pending", "done", "all"]).optional(),
-  category: z.uuid().optional(),
   assignee: z.literal("me").optional(),
   overdue: z.enum(["1", "true"]).optional(),
   planned: z.enum(["1", "true"]).optional(),
@@ -307,10 +290,6 @@ const requestsResponse = component(
 const requestResponse = component(
   "TodoRequestResponse",
   z.object({ request: todoRequestSchema }).strict(),
-);
-const categoriesResponse = component(
-  "TodoCategoriesResponse",
-  z.object({ categories: z.array(todoCategorySchema) }).strict(),
 );
 const boardResponse = component(
   "TodoBoardResponse",
@@ -553,14 +532,6 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "One archived season with its ranking.",
     scopes: ["power:read"],
     response: seasonResponse,
-    auth: "session",
-  },
-  {
-    method: "get",
-    path: "/todo/categories",
-    summary: "The instance's category catalog.",
-    scopes: ["tasks:read"],
-    response: categoriesResponse,
     auth: "session",
   },
 ];

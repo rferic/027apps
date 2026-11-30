@@ -175,12 +175,10 @@ class ApiClient(
         groupId: String,
         state: String? = null,
         mine: Boolean = false,
-        categoryId: String? = null,
         planned: Boolean = false,
     ): List<TodoTaskDto> {
         val query = buildList {
             if (state != null) add("state=$state")
-            if (categoryId != null) add("category=$categoryId")
             if (mine) add("assignee=me")
             if (planned) add("planned=1")
             add("limit=100")
@@ -259,9 +257,6 @@ class ApiClient(
     suspend fun todoSeason(groupId: String, number: Int): TodoSeasonDto =
         read<TodoSeasonResponse>(request(HttpMethod.Get, "/api/v1/todo/groups/$groupId/seasons/$number")).season
             ?: throw ApiException("not_found", 404, "missing season", null)
-
-    suspend fun todoCategories(): List<TodoCategoryDto> =
-        read<TodoCategoriesResponse>(request(HttpMethod.Get, "/api/v1/todo/categories")).categories
 
     /**
      * The three writes that create something carry an `Idempotency-Key` (spec §6):

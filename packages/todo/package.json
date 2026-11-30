@@ -10,8 +10,7 @@
   "exports": {
     "./domain/*.js": "./src/domain/*.ts",
     "./service.js": "./src/service.ts",
-    "./admin/overview/page": "./admin/overview/page.tsx",
-    "./admin/categories/page": "./admin/categories/page.tsx"
+    "./admin/overview/page": "./admin/overview/page.tsx"
   },
   "dependencies": {
     "@027apps/core": "workspace:*",

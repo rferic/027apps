@@ -19,11 +19,6 @@ vi.mock("@/lib/panel-guard", () => ({
 vi.mock("@/lib/api/door", () => ({
   getInfra: async () => ({ settingsDeps: { db: {} } }),
 }));
-vi.mock("@027apps/todo/domain/categories.js", () => ({
-  CATEGORY_COLORS: ["teal", "indigo", "violet"],
-  deleteCategory: vi.fn(),
-  saveCategory: vi.fn(),
-}));
 vi.mock("@027apps/todo/domain/panel.js", () => ({
   panelDeleteTask: (...args: unknown[]) => panelDeleteTaskMock(...args),
 }));

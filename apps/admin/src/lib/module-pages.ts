@@ -3,7 +3,6 @@ import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
 import OweNoGroups from "@/components/owe-no/groups-page";
 import OweNoOverview from "@027apps/owe-no/admin/overview/page";
-import TodoCategoriesPage from "@/components/todo/categories-page";
 import TodoOverviewPage from "@/components/todo/overview-page";
 
 /**
@@ -20,5 +19,4 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "owe-no/overview": OweNoOverview,
   "owe-no/groups": OweNoGroups,
   "todo/overview": TodoOverviewPage,
-  "todo/categories": TodoCategoriesPage,
 };

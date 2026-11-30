@@ -36,7 +36,7 @@ interface Seed {
 }
 
 /** One row per module table, identical in both groups on purpose. */
-async function seed(c: ClientBase, ownerId: string, categoryId: string): Promise<Seed> {
+async function seed(c: ClientBase, ownerId: string): Promise<Seed> {
   const one = async (sql: string, params: unknown[]): Promise<string> => {
     const { rows } = await query(c, sql, params);
     return String(rows[0]!.id);
@@ -53,9 +53,9 @@ async function seed(c: ClientBase, ownerId: string, categoryId: string): Promise
   );
   const taskId = await one(
     `insert into module_todo.todo_tasks
-       (group_id, title, category_id, power, assignee_id, due_on, created_by)
-     values ($1, 'Comprar pan', $2, 3, $3, '2026-11-27', $3) returning id`,
-    [groupId, categoryId, ownerId],
+       (group_id, title, power, assignee_id, due_on, created_by)
+     values ($1, 'Comprar pan', 3, $2, '2026-11-27', $2) returning id`,
+    [groupId, ownerId],
   );
   const occurrenceId = await one(
     `insert into module_todo.todo_task_occurrences
@@ -113,15 +113,9 @@ describe("RLS: todo module", () => {
       await installTodo(c);
       const ana = await user(c, "ana");
       const luis = await user(c, "luis");
-      // The catalog is instance-wide, so it is shared on purpose.
-      const { rows: category } = await query(
-        c,
-        `insert into module_todo.todo_categories (name) values ('Hogar') returning id`,
-      );
-      const categoryId = String(category[0]!.id);
 
-      const a = await seed(c, ana, categoryId);
-      const b = await seed(c, luis, categoryId);
+      const a = await seed(c, ana);
+      const b = await seed(c, luis);
 
       await impersonate(c, ana);
       expect(await visible(c, "todo_groups")).toEqual([a.groupId]);
@@ -133,7 +127,6 @@ describe("RLS: todo module", () => {
       expect(await visible(c, "todo_seasons")).toEqual([a.seasonId]);
       // Nested policy: the result is reachable only through a season of mine.
       expect(await visible(c, "todo_season_results")).toEqual([a.seasonResultId]);
-      expect(await visible(c, "todo_categories")).toEqual([categoryId]);
       // No SELECT policy at all: the API's idempotency cache is never readable.
       expect(await visible(c, "todo_idempotency")).toEqual([]);
 
@@ -174,7 +167,6 @@ describe("RLS: todo module", () => {
       expect(await visible(c, "todo_power_totals")).toEqual([b.powerTotalId]);
       expect(await visible(c, "todo_seasons")).toEqual([b.seasonId]);
       expect(await visible(c, "todo_season_results")).toEqual([b.seasonResultId]);
-      expect(await visible(c, "todo_categories")).toEqual([categoryId]);
       expect(await visible(c, "todo_idempotency")).toEqual([]);
 
       const { rows: theirs } = await query(
@@ -196,12 +188,7 @@ describe("RLS: todo module", () => {
       await installTodo(c);
       const ana = await user(c, "ana-w");
       const luis = await user(c, "luis-w");
-      const { rows: category } = await query(
-        c,
-        `insert into module_todo.todo_categories (name) values ('Hogar w') returning id`,
-      );
-      const categoryId = String(category[0]!.id);
-      const seeded = await seed(c, ana, categoryId);
+      const seeded = await seed(c, ana);
       // A second task with no pending request, so the write probe is about RLS
       // and never about a unique index.
       const { rows: second } = await query(
@@ -224,10 +211,6 @@ describe("RLS: todo module", () => {
         [
           "insert into module_todo.todo_group_members (group_id, user_id) values ($1, $2)",
           [seeded.groupId, luis],
-        ],
-        [
-          "insert into module_todo.todo_categories (name) values ('Otra')",
-          [],
         ],
         [
           "insert into module_todo.todo_tasks (group_id, title, created_by) values ($1, 'Otra', $2)",
