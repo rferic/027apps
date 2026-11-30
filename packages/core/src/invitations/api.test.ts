@@ -361,9 +361,9 @@ describe("member invitation rate limits", () => {
       }),
     );
 
-    // Reads keep their shared budget; the create has one of its own and is not
-    // refused because the screen refreshed.
-    expect(keys.filter((key) => key === "user:u1")).toHaveLength(12);
+    // Reads keep their own route budget; the create has one of its own and is
+    // not refused because the screen refreshed.
+    expect(keys.filter((key) => key === "user:GET /api/v1/me/invitations:u1")).toHaveLength(12);
     expect(keys).toContain("member-invite:u1");
     expect(created.status).not.toBe(429);
   });
