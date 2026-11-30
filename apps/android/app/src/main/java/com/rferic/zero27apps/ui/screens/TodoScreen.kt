@@ -491,6 +491,7 @@ fun TodoScreen(
                     board = board,
                     seasons = seasons,
                     isOwner = open?.ownerId != null && open?.ownerId == userId,
+                    userId = userId,
                     onCloseSeason = {
                         val group = open ?: return@TodoPowerPane
                         scope.launch {
@@ -517,7 +518,7 @@ fun TodoScreen(
                     },
                 )
 
-                TodoPane.SEASON -> TodoSeasonPane(season = archived)
+                TodoPane.SEASON -> TodoSeasonPane(season = archived, userId = userId)
             }
         }
 
