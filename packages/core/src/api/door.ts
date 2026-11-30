@@ -331,10 +331,15 @@ async function runDoor(
 
     if (options.rateLimit) {
       const identity = identityFor(authorizedCaller, req, options.rateLimit.identity);
-      const bucket = options.rateLimit.bucket ?? options.rateLimit.identity;
+      // A named bucket is shared on purpose; without one the budget is the
+      // route's own, so a screen full of reads can never spend a write's few
+      // (and a write's low limit never 429s the reads around it).
+      const key = options.rateLimit.bucket
+        ? `${options.rateLimit.bucket}:${identity}`
+        : `${options.rateLimit.identity}:${routeOf(req)}:${identity}`;
       const result = await checkRateLimit(
         deps.rateLimitStorage,
-        `${bucket}:${identity}`,
+        key,
         { limit: options.rateLimit.limit, windowSeconds: options.rateLimit.windowSeconds ?? WINDOW_SECONDS },
       );
       if (!result.allowed) {
