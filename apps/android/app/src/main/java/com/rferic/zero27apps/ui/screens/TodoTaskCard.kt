@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -190,14 +188,16 @@ internal fun TodoTaskCard(
             }
             when (affords.primary) {
                 TodoPrimaryAction.CLAIM -> ContextAction(
+                    label = strings.todoTake,
                     onClick = { onClaim(task) },
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = strings.todoTake, tint = it)
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = it)
                 }
                 TodoPrimaryAction.REQUEST -> ContextAction(
+                    label = strings.todoAskForIt,
                     onClick = { onRequest(task) },
                 ) {
-                    Icon(Icons.Filled.Send, contentDescription = strings.todoAskForIt, tint = it)
+                    Icon(Icons.Filled.Send, contentDescription = null, tint = it)
                 }
                 TodoPrimaryAction.NONE -> Spacer(Modifier.width(6.dp))
             }
@@ -266,18 +266,37 @@ private fun StateButton(done: Boolean, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The right edge, full height: take, ask, or nothing when it is already mine. */
+/** The right edge, full height: take, ask, or nothing when it is already mine.
+ *
+ * The word is there on purpose: a lone plus on a free task read as "add", not
+ * as "take it", and the owner had to ask what it was for.
+ */
 @Composable
 private fun ContextAction(
+    label: String,
     onClick: () -> Unit,
     icon: @Composable (Color) -> Unit,
 ) {
     val palette = LocalPalette.current
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxHeight().width(48.dp).heightIn(min = 48.dp),
+    Column(
+        Modifier
+            .fillMaxHeight()
+            .width(66.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         icon(palette.accent)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            color = palette.accent,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
