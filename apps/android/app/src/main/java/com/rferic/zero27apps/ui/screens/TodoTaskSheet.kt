@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,8 +21,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButton
@@ -36,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
@@ -53,8 +65,10 @@ import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.data.TodoUpdateTaskBody
 import com.rferic.zero27apps.data.todoDateField
 import com.rferic.zero27apps.ui.components.AppFormSheet
+import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalTime
 import java.time.ZoneId
@@ -507,68 +521,94 @@ fun TodoTaskDetailSheet(
                         )
                     }
                 } else {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (task.power != null) TodoTag("⚡ ${task.power}", palette.accent)
-                        task.plannedOn?.let { day ->
-                            TodoTag(
-                                "${strings.todoPlanLabel} ${todoDateLabel(day, task.plannedTime, profileLocale)}",
-                                palette.mutedForeground,
+                    // State and holder first: the two questions a detail answers.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .background(
+                                    if (task.done) palette.successSubtle else palette.muted,
+                                    RoundedCornerShape(8.dp),
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                if (task.done) strings.todoPeriodDone else strings.todoTaskPending,
+                                color = if (task.done) palette.success else palette.mutedForeground,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
-                        task.dueOn?.let { day ->
-                            val overdue = isTodoOverdue(day, task.dueTime, zone)
-                            TodoTag(
-                                "${strings.todoDueLabel} ${todoDateLabel(day, task.dueTime, profileLocale)}",
-                                if (overdue) palette.destructive else palette.mutedForeground,
-                            )
-                        }
-                        if (task.periodic) {
-                            TodoTag("↻ ${task.recurrence} · ${task.periodStart} → ${task.periodEnd}", palette.mutedForeground)
-                            todoRepeatUntilLabel(task.repeatUntil, profileLocale)?.let { until ->
-                                TodoTag("${strings.todoRepeatUntil} $until", palette.mutedForeground)
-                            }
-                        }
-                        TodoTag(
+                        Spacer(Modifier.width(8.dp))
+                        Text("·", color = palette.mutedForeground, fontSize = 12.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
                             when {
                                 task.free -> strings.todoFree
                                 task.assigneeId == userId -> strings.todoMine
-                                task.assigneeName.isNotBlank() -> strings.todoHeldBy.replace("{name}", task.assigneeName)
+                                task.assigneeName.isNotBlank() ->
+                                    strings.todoHeldBy.replace("{name}", task.assigneeName)
                                 else -> strings.todoGroup
                             },
-                            palette.mutedForeground,
+                            color = palette.mutedForeground,
+                            fontSize = 12.sp,
                         )
                     }
-                    task.notes?.takeIf { it.isNotBlank() }?.let { text ->
-                        Text(text, color = palette.foreground, fontSize = 13.sp)
-                    }
 
-                    Spacer(Modifier.height(2.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (task.done) {
-                            if (task.assigneeId == userId) TodoAction(strings.todoReopen, onClick = onReopen)
-                        } else {
-                            if (task.free) TodoAction(strings.todoTake, onClick = onClaim)
-                            if (task.assigneeId == userId) {
-                                TodoAction(strings.todoComplete, onClick = onComplete)
-                                TodoAction(strings.todoReleaseIt, onClick = onRelease)
-                            }
-                            if (!task.free && task.assigneeId != userId) {
-                                TodoAction(strings.todoAskForIt, onClick = onRequest)
-                            }
+                    // One fact per row, label left. The tags this replaced scrolled
+                    // sideways and hid half the task behind the edge.
+                    task.plannedOn?.let { day ->
+                        TodoDetailRow(
+                            strings.todoPlanning,
+                            todoDateLabel(day, task.plannedTime, profileLocale),
+                        )
+                    }
+                    task.dueOn?.let { day ->
+                        val overdue = isTodoOverdue(day, task.dueTime, zone)
+                        TodoDetailRow(
+                            strings.todoDueBlock,
+                            todoDateLabel(day, task.dueTime, profileLocale),
+                            if (overdue) palette.destructive else palette.foreground,
+                        )
+                    }
+                    if (task.power != null) TodoDetailRow(strings.todoPower, "⚡ ${task.power}")
+                    if (task.periodic) {
+                        val range = listOfNotNull(task.periodStart, task.periodEnd).joinToString(" → ")
+                        TodoDetailRow(
+                            strings.todoRepeats,
+                            "${recurrenceName(task.recurrence, strings)} · $range",
+                        )
+                        todoRepeatUntilLabel(task.repeatUntil, profileLocale)?.let { until ->
+                            TodoDetailRow(strings.todoRepeatUntil, until)
                         }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    // Full-width and stacked: one clear primary, the rest below.
+                    // Never a row that scrolls its own buttons off the edge.
+                    if (task.done) {
+                        if (task.assigneeId == userId) {
+                            SheetButton(strings.todoReopen, icon = Icons.Filled.Refresh, onClick = onReopen)
+                        }
+                    } else if (task.free) {
+                        SheetButton(strings.todoTake, icon = Icons.Filled.Add, onClick = onClaim)
+                    } else if (task.assigneeId == userId) {
+                        SheetButton(strings.todoComplete, icon = Icons.Filled.Check, onClick = onComplete)
+                        SheetButton(strings.todoReleaseIt, outlined = true, onClick = onRelease)
+                    } else {
+                        SheetButton(strings.todoAskForIt, icon = Icons.Filled.Send, onClick = onRequest)
                     }
                     if (canEdit && !task.done) {
-                        if (confirmingDelete) {
-                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(strings.todoDeleteTaskConfirm, color = palette.destructive, fontSize = 11.sp)
-                                TodoAction(strings.todoDelete, destructive = true) { onDelete() }
-                                TodoAction(strings.cancel) { confirmingDelete = false }
-                            }
-                        } else {
-                            TextButton(onClick = { confirmingDelete = true }) {
-                                Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
-                            }
-                        }
+                        SheetButton(
+                            strings.todoDelete,
+                            icon = Icons.Filled.Delete,
+                            outlined = true,
+                            destructive = true,
+                            onClick = { confirmingDelete = true },
+                        )
+                    }
+
+                    task.notes?.takeIf { it.isNotBlank() }?.let { text ->
+                        TodoSectionLabel(strings.todoNotes)
+                        Text(text, color = palette.foreground, fontSize = 13.sp)
                     }
 
                     TodoSectionLabel(strings.todoHistory)
@@ -597,24 +637,140 @@ fun TodoTaskDetailSheet(
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = !editing || datesReady,
-                onClick = { if (editing) saveNow() else onDismiss() },
-            ) {
-                Text(if (editing) strings.save else strings.close)
+            if (editing) {
+                Button(
+                    onClick = { saveNow() },
+                    enabled = datesReady,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.accentForeground,
+                    ),
+                ) { Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            } else {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, palette.border),
+                ) { Text(strings.close, color = palette.foreground, fontSize = 14.sp) }
             }
         },
         dismissButton = if (editing) {
             {
-                TextButton(
+                OutlinedButton(
                     onClick = {
                         editing = false
                         resetFields()
                     },
-                ) { Text(strings.cancel) }
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, palette.border),
+                ) { Text(strings.cancel, color = palette.foreground, fontSize = 14.sp) }
+                Spacer(Modifier.width(8.dp))
             }
         } else {
             null
         },
     )
+
+    if (confirmingDelete) {
+        AppAlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(strings.todoDeleteTaskConfirm) },
+            text = { Text(task.title) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingDelete = false
+                        onDelete()
+                    },
+                ) { Text(strings.todoDelete) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) }
+            },
+        )
+    }
+}
+
+/** A label and its value on one line, aligned the same for every field. */
+@Composable
+private fun TodoDetailRow(label: String, value: String, valueColor: Color? = null) {
+    val palette = LocalPalette.current
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            label,
+            color = palette.mutedForeground,
+            fontSize = 12.sp,
+            modifier = Modifier.width(104.dp),
+        )
+        Text(
+            value,
+            color = valueColor ?: palette.foreground,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** One sheet action, full width: filled for the primary, outlined for the rest. */
+@Composable
+private fun SheetButton(
+    label: String,
+    icon: ImageVector? = null,
+    outlined: Boolean = false,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (outlined) {
+                    if (destructive) palette.destructive else palette.foreground
+                } else {
+                    palette.accentForeground
+                },
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (outlined) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, if (destructive) palette.destructive else palette.border),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = if (destructive) palette.destructive else palette.foreground,
+            ),
+            content = content,
+        )
+    } else {
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.accent,
+                contentColor = palette.accentForeground,
+            ),
+            content = content,
+        )
+    }
+}
+
+/** The recurrence in the reader's language, never the API's token. */
+private fun recurrenceName(recurrence: String, strings: Strings): String = when (recurrence) {
+    "daily" -> strings.todoDaily
+    "weekly" -> strings.todoWeekly
+    "monthly" -> strings.todoMonthly
+    "yearly" -> strings.todoYearly
+    else -> recurrence
 }
