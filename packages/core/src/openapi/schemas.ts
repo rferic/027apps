@@ -783,6 +783,12 @@ export const moduleResponseSchema = component(
   z.object({ module: moduleSchema }).strict(),
 );
 
+/** The catalogue in its new order, so the panel repaints without a second read. */
+export const moduleReorderResponseSchema = component(
+  "ModuleReorderResponse",
+  z.object({ modules: z.array(moduleSchema) }).strict(),
+);
+
 export const moduleDetailResponseSchema = component(
   "ModuleDetailResponse",
   z.object({ module: moduleDetailSchema }).strict(),

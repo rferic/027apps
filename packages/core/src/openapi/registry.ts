@@ -27,6 +27,7 @@ import {
   moduleSettingSchema,
   moduleUninstallSchema,
   moduleUpdateSchema,
+  reorderModulesSchema,
 } from "../modules/api";
 import { patchSettingBodySchema, patchSettingsBodySchema } from "../settings/api";
 import { setupSuperAdminSchema } from "../setup/api";
@@ -89,6 +90,7 @@ import {
   moduleJobRunListSchema,
   moduleJobRunResponseSchema,
   moduleListSchema,
+  moduleReorderResponseSchema,
   moduleResponseSchema,
   moduleSettingListSchema,
   moduleSettingResponseSchema,
@@ -199,6 +201,7 @@ const notificationPreferencesBody = component(
 const moduleUpdate = component("ModuleUpdate", moduleUpdateSchema);
 const moduleUninstall = component("ModuleUninstall", moduleUninstallSchema);
 const moduleSettingWrite = component("ModuleSettingWrite", moduleSettingSchema);
+const moduleReorder = component("ModuleReorder", reorderModulesSchema);
 const settingsPatch = component("SettingsPatch", patchSettingBodySchema);
 const settingsBatchPatch = component("SettingsBatchPatch", patchSettingsBodySchema);
 const currencyPatch = component("CurrencyPatch", patchCurrencyBodySchema);
@@ -1055,6 +1058,16 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["modules:read"],
     query: modulesQuerySchema,
     response: moduleListSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/modules/order",
+    summary: "Reorder the instance module catalogue; the app's home follows it.",
+    scopes: ["modules:manage"],
+    query: moduleLocaleQuery,
+    request: moduleReorder,
+    response: moduleReorderResponseSchema,
     auth: "session",
   },
   {

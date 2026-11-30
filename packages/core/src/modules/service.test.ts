@@ -3,7 +3,10 @@ import type { QueryClient } from "../api/rate-limit-storage.js";
 import type { Caller } from "../api/types.js";
 import {
   getModule,
+  installModule,
   listModuleGrants,
+  listModules,
+  reorderModules,
   uninstallModule,
   updateModule,
   type ModuleGrantCategory,
@@ -424,5 +427,211 @@ describe("uninstallModule", () => {
 
     expect(error).toMatchObject({ code: "conflict" });
     expect((error as { details?: unknown }).details).toBeUndefined();
+  });
+});
+
+function registryRow(key: string): Record<string, unknown> {
+  return {
+    key,
+    name: key,
+    version: "1.0.0",
+    state: "active",
+    is_public: true,
+    delegable: false,
+    mcp_exposed: "read",
+    manifest_digest: "sha256:abc",
+    installed_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+    app_actions: [],
+    demo: null,
+  };
+}
+
+function reorderDeps(registry: string[]): { deps: ModulesDeps; queries: RecordedQuery[] } {
+  const queries: RecordedQuery[] = [];
+  const db: QueryClient = {
+    async query(sql: string, params: unknown[] = []) {
+      queries.push({ sql, params });
+      if (sql.startsWith("select key from public.module_registry")) {
+        return { rows: registry.map((key) => ({ key })) };
+      }
+      if (sql.includes("update public.module_registry")) {
+        // Deliberately reversed: the service must return the submitted order,
+        // not whatever RETURNING happens to hand over.
+        const submitted = params[0] as string[];
+        return { rows: [...submitted].reverse().map(registryRow) };
+      }
+      return { rows: [] };
+    },
+  };
+  return { deps: { db, withTransaction: async (fn) => fn(db) }, queries };
+}
+
+describe("reorderModules", () => {
+  it("writes 0..n-1 in the submitted order and returns the modules reordered", async () => {
+    const { deps, queries } = reorderDeps(["a", "b", "c"]);
+
+    const modules = await reorderModules(deps, admin, ["c", "a", "b"]);
+
+    expect(modules.map((module) => module.key)).toEqual(["c", "a", "b"]);
+    const update = queries.find((query) => query.sql.includes("update public.module_registry"));
+    expect(update?.sql).toContain("ordinality - 1 as position");
+    expect(update?.sql).toContain("set sort_order = ordered.position");
+    expect(update?.params).toEqual([["c", "a", "b"]]);
+  });
+
+  it("keeps the API view unchanged: sort_order is implicit in the list", async () => {
+    const { deps } = reorderDeps(["a", "b"]);
+
+    const [first] = await reorderModules(deps, admin, ["a", "b"]);
+
+    expect(first).not.toHaveProperty("sort_order");
+    expect(Object.keys(first!).sort()).toEqual(
+      [
+        "app_actions",
+        "branding",
+        "default_name",
+        "delegable",
+        "demo",
+        "installed_at",
+        "is_public",
+        "key",
+        "manifest_digest",
+        "mcp_exposed",
+        "name",
+        "public_names",
+        "state",
+        "updated_at",
+        "version",
+      ].sort(),
+    );
+  });
+
+  it("rejects a list that leaves a module out", async () => {
+    const { deps, queries } = reorderDeps(["a", "b", "c"]);
+
+    await expect(reorderModules(deps, admin, ["a", "b"])).rejects.toMatchObject({
+      code: "validation_failed",
+      message: "the list must name every module",
+    });
+    expect(queries.some((query) => query.sql.includes("update public.module_registry"))).toBe(false);
+  });
+
+  it("rejects a list with a module that is not in the registry", async () => {
+    const { deps } = reorderDeps(["a", "b"]);
+
+    await expect(reorderModules(deps, admin, ["a", "b", "ghost"])).rejects.toMatchObject({
+      code: "validation_failed",
+    });
+  });
+
+  it("rejects duplicate keys before touching the database", async () => {
+    const { deps, queries } = reorderDeps(["a", "b"]);
+
+    await expect(reorderModules(deps, admin, ["a", "a", "b"])).rejects.toMatchObject({
+      code: "validation_failed",
+    });
+    expect(queries).toHaveLength(0);
+  });
+
+  it("requires an administrator, not just modules:manage", async () => {
+    const { deps, queries } = reorderDeps(["a", "b"]);
+
+    await expect(reorderModules(deps, plainUser, ["a", "b"])).rejects.toMatchObject({
+      code: "insufficient_scope",
+    });
+    await expect(reorderModules(deps, delegatedRead, ["a", "b"])).rejects.toMatchObject({
+      code: "insufficient_scope",
+    });
+    expect(queries).toHaveLength(0);
+  });
+});
+
+describe("listModules order", () => {
+  function listDeps(): { deps: ModulesDeps; queries: RecordedQuery[] } {
+    const queries: RecordedQuery[] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        return { rows: [{ ...registryRow("expenses"), total: 1 }] };
+      },
+    };
+    return { deps: { db }, queries };
+  }
+
+  it("orders the admin catalogue by sort_order, then install date and key", async () => {
+    const { deps, queries } = listDeps();
+
+    await listModules(deps, admin, { limit: 20, offset: 0 });
+
+    expect(queries[0]!.sql).toContain("order by sort_order asc, installed_at desc, key desc");
+  });
+
+  it("orders /me/modules with the same rule, so the app's home matches the panel", async () => {
+    const { deps, queries } = listDeps();
+
+    await listModules(deps, plainUser, { limit: 20, offset: 0 });
+
+    expect(queries[0]!.sql).toContain("order by sort_order asc, installed_at desc, key desc");
+  });
+});
+
+describe("installModule sort_order", () => {
+  const INSTALL_MANIFEST = {
+    key: "inventory",
+    name: "Inventory",
+    branding: { description: "Stock", icon: "assets/icon.svg", color: "teal" },
+    version: "1.0.0",
+    contract: 1,
+    is_public: false,
+    migrations: [],
+    settings: [],
+    i18n: ["en"],
+    scopes: [],
+    mcp_tools: [],
+    channels: [],
+    events: [],
+    hooks: {},
+    admin_pages: [],
+    docs: { readme: "README.md" },
+  };
+
+  function installDeps(): { deps: ModulesDeps; queries: RecordedQuery[] } {
+    const queries: RecordedQuery[] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.startsWith("select state from public.module_registry")) return { rows: [] };
+        if (sql.startsWith("select key,")) return { rows: [registryRow("inventory")] };
+        return { rows: [] };
+      },
+    };
+    return {
+      deps: {
+        db,
+        withTransaction: async (fn) => fn(db),
+        moduleRoot: () => "/modules/inventory",
+        readFile: async (path: string) => {
+          if (path.endsWith(".svg")) {
+            return '<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor"></svg>';
+          }
+          if (path.endsWith("README.md")) return "# Inventory";
+          throw new Error(`missing ${path}`);
+        },
+      },
+      queries,
+    };
+  }
+
+  it("lands last: the insert takes max(sort_order) + 1, or 0 on an empty registry", async () => {
+    const { deps, queries } = installDeps();
+
+    await installModule(deps, admin, INSTALL_MANIFEST);
+
+    const insert = queries.find((query) => query.sql.includes("insert into public.module_registry"));
+    expect(insert?.sql).toContain("sort_order");
+    expect(insert?.sql).toContain(
+      "coalesce((select max(sort_order) + 1 from public.module_registry), 0)",
+    );
   });
 });

@@ -391,6 +391,18 @@ las vistas junto con las tablas.
 Si una migración falla, se revierte la transacción y no se aplica nada. Los efectos externos
 se ejecutan después del commit.
 
+### Orden del catálogo
+
+El orden del catálogo es **global para la instancia** y es exactamente el que pinta la app en su
+pantalla de inicio: `GET /api/v1/me/modules` lista los módulos con el mismo criterio
+(`sort_order asc`, y la fecha de instalación y la clave solo como desempate). El panel lo cambia
+con las flechas de `/panel/modules`, que leen el catálogo completo en proceso y llaman a
+`PATCH /api/v1/modules/order` (solo admin, scope `modules:manage`; la lista debe nombrar todos
+los módulos exactamente una vez, sin duplicados). Una instalación nueva aterriza **al final**
+(`max(sort_order) + 1`), así que no reordena lo que el owner ya había colocado; desinstalar no
+renumera el resto. Las flechas solo aparecen con el catálogo sin filtrar y en su primera página:
+con filtros o en otra página el panel pide quitar los filtros en vez de enviar una lista parcial.
+
 ### Landing pública
 
 Implementar el módulo no termina en el panel. La web pública (`/` para la app, `/self-host`

@@ -6,6 +6,8 @@ import {
   moduleGrantsRoute,
   moduleUpdateSchema,
   myModulesRoute,
+  reorderModulesRoute,
+  reorderModulesSchema,
   type ModulesRouteDeps,
 } from "./api.js";
 
@@ -441,5 +443,112 @@ describe("module names per language", () => {
 
     expect(status).toBe(200);
     expect(module!.name).toBe("Deudas");
+  });
+});
+
+describe("reorder modules route", () => {
+  function orderDeps(who: Caller, registry = ["a", "b"]): ModulesRouteDeps {
+    const door: DoorDeps = { rateLimitStorage: countingStorage(), logger: () => {} };
+    const db = {
+      async query(sql: string, params: unknown[] = []) {
+        if (sql.includes("public.profiles")) return { rows: [{ locale: "en" }] };
+        if (sql.startsWith("select key from public.module_registry")) {
+          return { rows: registry.map((key) => ({ key })) };
+        }
+        if (sql.includes("update public.module_registry")) {
+          return {
+            rows: (params[0] as string[]).map((key) => ({
+              key,
+              name: key,
+              version: "1.0.0",
+              state: "active",
+              is_public: true,
+              mcp_exposed: "read",
+              manifest_digest: "sha256:abc",
+              installed_at: "2026-01-01T00:00:00.000Z",
+              updated_at: "2026-01-01T00:00:00.000Z",
+              app_actions: [],
+              demo: null,
+            })),
+          };
+        }
+        return { rows: [] };
+      },
+    };
+    return {
+      door,
+      auth: async () => who,
+      manifest: async () => null,
+      modules: { db, withTransaction: async (fn) => fn(db) },
+    };
+  }
+
+  function patch(body: unknown): RequestInit {
+    return {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    };
+  }
+
+  it("rewrites the order for an admin and returns the modules in the new order", async () => {
+    const res = await reorderModulesRoute(orderDeps(admin))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: ["b", "a"] })),
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { modules: { key: string }[] };
+    expect(body.modules.map((module) => module.key)).toEqual(["b", "a"]);
+  });
+
+  it("answers 401 without a session", async () => {
+    const res = await reorderModulesRoute(orderDeps({ kind: "anon" }))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: ["a", "b"] })),
+    );
+
+    expect(res.status).toBe(401);
+  });
+
+  it("answers 403 for a signed-in user who is not an administrator", async () => {
+    const user: Caller = { kind: "session", userId: "user-1", role: "user" };
+    const res = await reorderModulesRoute(orderDeps(user))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: ["a", "b"] })),
+    );
+
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("insufficient_scope");
+  });
+
+  it("answers 400 for a list that does not name every module", async () => {
+    const res = await reorderModulesRoute(orderDeps(admin))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: ["a"] })),
+    );
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("validation_failed");
+  });
+
+  it("answers 400 for duplicate keys before reaching the service", async () => {
+    const parsed = reorderModulesSchema.safeParse({ keys: ["a", "a"] });
+    expect(parsed.success).toBe(false);
+
+    const res = await reorderModulesRoute(orderDeps(admin))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: ["a", "a"] })),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("answers 400 for an empty list and for a malformed key", async () => {
+    const empty = await reorderModulesRoute(orderDeps(admin))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: [] })),
+    );
+    expect(empty.status).toBe(400);
+
+    const malformed = await reorderModulesRoute(orderDeps(admin))(
+      new Request("http://local/api/v1/modules/order", patch({ keys: ["Not A Key"] })),
+    );
+    expect(malformed.status).toBe(400);
   });
 });

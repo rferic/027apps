@@ -18,6 +18,7 @@ import {
   listModules,
   MODULE_LOCALES,
   revokeUserModule,
+  reorderModules,
   uninstallModule,
   updateModule,
   upgradeModule,
@@ -67,6 +68,19 @@ export const moduleUpdateSchema = z
   })
   .strict();
 export const moduleSettingSchema = z.object({ key: z.string().trim().min(1).max(200), value: z.unknown() }).strict();
+
+/**
+ * The full catalogue order, as keys. It must name every module exactly once:
+ * a stale panel (a module installed meanwhile, or a lost row) is a 400 instead
+ * of a reorder that silently drops the missing module to the end.
+ */
+export const reorderModulesSchema = z
+  .object({ keys: z.array(z.string().regex(MODULE_KEY)).min(1).max(100) })
+  .strict()
+  .refine((value) => new Set(value.keys).size === value.keys.length, {
+    message: "duplicate module keys",
+    path: ["keys"],
+  });
 
 /**
  * `GET /modules` filters. Validated at the edge like every other filter, so an
@@ -316,6 +330,29 @@ export function upgradeModuleRoute(deps: ModulesRouteDeps) {
         ),
       };
     });
+}
+
+/** PATCH /api/v1/modules/order — rewrite the instance catalogue order (admins). */
+export function reorderModulesRoute(deps: ModulesRouteDeps) {
+  return (req: Request): Promise<Response> =>
+    withDoor(
+      req,
+      {
+        ...options(deps, ["modules:manage"], reorderModulesSchema),
+        // One bucket of its own: moving a module must not spend the write
+        // budget of the surrounding screens, and vice versa.
+        rateLimit: { identity: "user" as const, limit: 30, bucket: "modules-order" },
+      },
+      deps.door,
+      async (ctx) => ({
+        modules: await reorderModules(
+          deps.modules,
+          ctx.caller,
+          (ctx.body as { keys: string[] }).keys,
+          await requestLocale(deps, ctx),
+        ),
+      }),
+    );
 }
 
 export function activateModuleRoute(deps: ModulesRouteDeps) {

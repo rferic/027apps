@@ -1176,5 +1176,13 @@
   "Opt-in: nothing is installed until you press the button.": "Optional: Es wird nichts installiert, bis du die Schaltfläche drückst.",
   "These modules were not active when the dataset was installed. Install it again to seed them:": "Diese Module waren beim Installieren der Demodaten nicht aktiv. Installiere die Daten erneut, um sie zu befüllen:",
   "No public names yet.": "Noch keine öffentlichen Namen.",
-  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Der Name, den Panel und App für das Modul in dieser Sprache zeigen. Eine Sprache ohne Namen verwendet den des Moduls."
+  "The name the panel and the app show for the module in that language. A language without a name keeps the module's own name.": "Der Name, den Panel und App für das Modul in dieser Sprache zeigen. Eine Sprache ohne Namen verwendet den des Moduls.",
+  "Move {name} up": "{name} nach oben verschieben",
+  "Move {name} down": "{name} nach unten verschieben",
+  "Clear filters to reorder": "Filter löschen, um die Reihenfolge zu ändern",
+  "Could not save the order. Try again.": "Die Reihenfolge konnte nicht gespeichert werden. Versuch es erneut.",
+  "Due": "Fällig",
+  "Planned": "Geplant",
+  "Planned {date}": "Geplant {date}",
+  "Until {date}": "Bis {date}"
 }
