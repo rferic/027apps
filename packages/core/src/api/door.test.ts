@@ -212,7 +212,7 @@ describe('withDoor — rate limiting', () => {
     expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
     const body = (await res.json()) as ErrorEnvelope;
     expect(body.error.code).toBe('rate_limited');
-    expect(storage.calls[0]).toBe('user:u1');
+    expect(storage.calls[0]).toBe('user:GET /api/v1/resource:u1');
   });
 
   it('separates the budget of a route with its own bucket', async () => {
@@ -266,6 +266,28 @@ describe('withDoor — rate limiting', () => {
     expect(storage.calls).toHaveLength(1);
   });
 
+  it('gives each route its own budget, so polling one never spends another', async () => {
+    const counters = new Map<string, number>();
+    const storage: RateLimitStorage = {
+      async increment(key) {
+        const count = (counters.get(key) ?? 0) + 1;
+        counters.set(key, count);
+        return { count };
+      },
+    };
+    const deps = makeDeps({ rateLimitStorage: storage });
+    const options = makeOptions({ rateLimit: { identity: 'user', limit: 2 } });
+    const call = (url: string) =>
+      withDoor(new Request(url), options, deps, async () => ({ ok: true }));
+
+    expect((await call(URL_BASE)).status).toBe(200);
+    expect((await call(URL_BASE)).status).toBe(200);
+    // Another route opens its own window instead of inheriting two spent ones.
+    expect((await call('https://api.test/api/v1/other')).status).toBe(200);
+    // And the spent route is still spent.
+    expect((await call(URL_BASE)).status).toBe(429);
+  });
+
   it('uses each service key as its own user identity (F-C)', async () => {
     const storage = makeStorage(1);
     const serviceCaller: Caller = { kind: 'service', keyId: 'key-abc', scopes: [], roleCap: 'admin' };
@@ -275,7 +297,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('user:key-abc');
+    expect(storage.calls[0]).toBe('user:GET /api/v1/resource:key-abc');
   });
 
   it('uses the delegated user id for the user identity (F-C)', async () => {
@@ -293,7 +315,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('user:u9');
+    expect(storage.calls[0]).toBe('user:GET /api/v1/resource:u9');
   });
 
   it('falls back to the anonymous bucket when no user identity is known (F-C)', async () => {
@@ -304,7 +326,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('user:anonymous');
+    expect(storage.calls[0]).toBe('user:GET /api/v1/resource:anonymous');
   });
 
   it('prefers x-real-ip over the other forwarded headers (F-B)', async () => {
@@ -317,7 +339,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('ip:203.0.113.7');
+    expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:203.0.113.7');
   });
 
   it('uses x-vercel-forwarded-for when x-real-ip is absent (F-B)', async () => {
@@ -330,7 +352,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('ip:198.51.100.9');
+    expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:198.51.100.9');
   });
 
   it('falls back to the first x-forwarded-for entry (F-B)', async () => {
@@ -343,7 +365,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('ip:198.51.100.3');
+    expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:198.51.100.3');
   });
 
   it('uses the unknown bucket when no forwarding header is present (F-B)', async () => {
@@ -354,7 +376,7 @@ describe('withDoor — rate limiting', () => {
       makeDeps({ rateLimitStorage: storage }),
       async () => ({ ok: true }),
     );
-    expect(storage.calls[0]).toBe('ip:unknown');
+    expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:unknown');
   });
 });
 
