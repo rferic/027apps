@@ -84,7 +84,11 @@ describe("module sort_order", () => {
   it("rejects a list that does not name every registry row", async () => {
     await inRollback(async (c) => {
       const key = `order-lonely-${uniq()}`;
+      const other = `order-extra-${uniq()}`;
+      // Two rows, so the list is missing one whatever the base registry holds
+      // (a fresh CI database has none of the instance's modules).
       await seed(c, key, "2026-03-01T00:00:00.000Z");
+      await seed(c, other, "2026-03-02T00:00:00.000Z");
 
       await expect(reorderModules(deps(c), admin, [key])).rejects.toMatchObject({
         code: "validation_failed",
