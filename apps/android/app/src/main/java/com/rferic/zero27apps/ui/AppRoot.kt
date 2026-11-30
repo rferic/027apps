@@ -667,6 +667,8 @@ private fun Shell(
                     api = viewModel.api()!!,
                     userId = (state as? AppState.SignedIn)?.user?.id,
                     locale = language,
+                    moduleName = (state as? AppState.SignedIn)?.modules
+                        ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
                     onBack = { openModule = null },
                     startAction = startAction,
                     onStartConsumed = { startAction = null },
@@ -677,6 +679,8 @@ private fun Shell(
                 openModule == "todo" && viewModel.api() != null -> TodoScreen(
                     api = viewModel.api()!!,
                     userId = (state as? AppState.SignedIn)?.user?.id,
+                    moduleName = (state as? AppState.SignedIn)?.modules
+                        ?.firstOrNull { it.key == "todo" }?.name ?: "NotNow",
                     locale = language,
                     onBack = { openModule = null },
                     startAction = startAction,

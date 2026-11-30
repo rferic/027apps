@@ -472,6 +472,7 @@ fun OweNoScreen(
     api: ApiClient,
     userId: String?,
     locale: String,
+    moduleName: String = "OweNo",
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -572,7 +573,7 @@ fun OweNoScreen(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    store.detail?.group?.name ?: strings.groups,
+                    store.detail?.group?.name ?: moduleName,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                 )
