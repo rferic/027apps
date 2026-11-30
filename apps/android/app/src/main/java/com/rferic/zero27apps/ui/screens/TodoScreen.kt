@@ -424,6 +424,7 @@ fun TodoScreen(
                 TodoPane.GROUP -> TodoGroupPane(
                     group = open,
                     tasks = tasks,
+                    board = board,
                     showDone = showDone,
                     locale = locale,
                     userId = userId,
