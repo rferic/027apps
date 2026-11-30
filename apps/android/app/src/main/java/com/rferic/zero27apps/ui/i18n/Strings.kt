@@ -40,6 +40,8 @@ class Strings(private val values: Map<String, String>) {
     val todoRepeats: String get() = values.getValue("todoRepeats")
     val todoNever: String get() = values.getValue("todoNever")
     val todoWeekly: String get() = values.getValue("todoWeekly")
+    val todoDaily: String get() = values.getValue("todoDaily")
+    val todoRepeatUntil: String get() = values.getValue("todoRepeatUntil")
     val todoMonthly: String get() = values.getValue("todoMonthly")
     val todoYearly: String get() = values.getValue("todoYearly")
     val todoKeepHolder: String get() = values.getValue("todoKeepHolder")
@@ -885,6 +887,8 @@ object AppStrings {
         "todoRepeats" to "Repeats",
         "todoNever" to "Never",
         "todoWeekly" to "Weekly",
+        "todoDaily" to "Daily",
+        "todoRepeatUntil" to "Repeat until",
         "todoMonthly" to "Monthly",
         "todoYearly" to "Yearly",
         "todoKeepHolder" to "Keep the same person",
@@ -1349,6 +1353,8 @@ object AppStrings {
         "todoRepeats" to "Se repite",
         "todoNever" to "Nunca",
         "todoWeekly" to "Semanal",
+        "todoDaily" to "Diaria",
+        "todoRepeatUntil" to "Repetir hasta",
         "todoMonthly" to "Mensual",
         "todoYearly" to "Anual",
         "todoKeepHolder" to "Mantener a la misma persona",
@@ -1813,6 +1819,8 @@ object AppStrings {
         "todoRepeats" to "Es repeteix",
         "todoNever" to "Mai",
         "todoWeekly" to "Setmanal",
+        "todoDaily" to "Diària",
+        "todoRepeatUntil" to "Repetir fins a",
         "todoMonthly" to "Mensual",
         "todoYearly" to "Anual",
         "todoKeepHolder" to "Mantenir la mateixa persona",
@@ -2277,6 +2285,8 @@ object AppStrings {
         "todoRepeats" to "Si ripete",
         "todoNever" to "Mai",
         "todoWeekly" to "Settimanale",
+        "todoDaily" to "Giornaliera",
+        "todoRepeatUntil" to "Ripeti fino al",
         "todoMonthly" to "Mensile",
         "todoYearly" to "Annuale",
         "todoKeepHolder" to "Mantieni la stessa persona",
@@ -2741,6 +2751,8 @@ object AppStrings {
         "todoRepeats" to "Se répète",
         "todoNever" to "Jamais",
         "todoWeekly" to "Hebdomadaire",
+        "todoDaily" to "Quotidienne",
+        "todoRepeatUntil" to "Répéter jusqu'au",
         "todoMonthly" to "Mensuel",
         "todoYearly" to "Annuel",
         "todoKeepHolder" to "Garder la même personne",
@@ -3205,6 +3217,8 @@ object AppStrings {
         "todoRepeats" to "Wiederholt sich",
         "todoNever" to "Nie",
         "todoWeekly" to "Wöchentlich",
+        "todoDaily" to "Täglich",
+        "todoRepeatUntil" to "Wiederholen bis",
         "todoMonthly" to "Monatlich",
         "todoYearly" to "Jährlich",
         "todoKeepHolder" to "Gleiche Person behalten",
@@ -3669,6 +3683,8 @@ object AppStrings {
         "todoRepeats" to "Repete",
         "todoNever" to "Nunca",
         "todoWeekly" to "Semanal",
+        "todoDaily" to "Diária",
+        "todoRepeatUntil" to "Repetir até",
         "todoMonthly" to "Mensal",
         "todoYearly" to "Anual",
         "todoKeepHolder" to "Manter a mesma pessoa",
@@ -4133,6 +4149,8 @@ object AppStrings {
         "todoRepeats" to "Repítese",
         "todoNever" to "Nunca",
         "todoWeekly" to "Semanal",
+        "todoDaily" to "Diaria",
+        "todoRepeatUntil" to "Repetir ata",
         "todoMonthly" to "Mensual",
         "todoYearly" to "Anual",
         "todoKeepHolder" to "Manter a mesma persoa",
@@ -4597,6 +4615,8 @@ object AppStrings {
         "todoRepeats" to "Errepikatu",
         "todoNever" to "Inoiz ez",
         "todoWeekly" to "Astekoa",
+        "todoDaily" to "Egunero",
+        "todoRepeatUntil" to "Errepikatu arte",
         "todoMonthly" to "Hilekoa",
         "todoYearly" to "Urtekoa",
         "todoKeepHolder" to "Pertsona bera mantendu",

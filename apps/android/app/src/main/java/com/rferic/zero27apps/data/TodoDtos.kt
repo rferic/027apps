@@ -63,6 +63,7 @@ data class TodoTaskDto(
     val dueTime: String? = null,
     val periodStart: String? = null,
     val periodEnd: String? = null,
+    val repeatUntil: String? = null,
     val completedAt: String? = null,
 ) {
     val done: Boolean get() = state == "done"
@@ -165,6 +166,7 @@ data class TodoCreateTaskBody(
     @SerialName("due_on") val dueOn: String? = null,
     @SerialName("due_time") val dueTime: String? = null,
     val recurrence: String = "none",
+    @SerialName("repeat_until") val repeatUntil: String? = null,
     @SerialName("keep_assignee") val keepAssignee: Boolean = false,
 )
 
@@ -183,6 +185,7 @@ data class TodoUpdateTaskBody(
     @SerialName("planned_time") val plannedTime: JsonElement? = null,
     @SerialName("due_on") val dueOn: JsonElement? = null,
     @SerialName("due_time") val dueTime: JsonElement? = null,
+    @SerialName("repeat_until") val repeatUntil: JsonElement? = null,
 )
 
 /** The text, or an explicit null that clears the field. */

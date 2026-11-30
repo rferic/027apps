@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +37,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -143,6 +145,7 @@ fun TodoTaskFormDialog(
     var notes by remember { mutableStateOf("") }
     var power by remember { mutableStateOf<Int?>(null) }
     var recurrence by remember { mutableStateOf("none") }
+    var repeatUntilDay by remember { mutableStateOf("") }
     var keepHolder by remember { mutableStateOf(false) }
     var assignee by remember { mutableStateOf<String?>(null) }
     // Two independent optional pairs; the switch is the time.
@@ -187,6 +190,11 @@ fun TodoTaskFormDialog(
                         onValueChange = { title = it },
                         label = { Text(strings.todoTitle) },
                         singleLine = true,
+                        // Sentences, so the first letter and every new sentence
+                        // start capitalised while the emoji palette still works.
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
                         modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
                         trailingIcon = {
                             IconButton(onClick = { emojiOpen = true }) {
@@ -206,6 +214,9 @@ fun TodoTaskFormDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text(strings.todoNotes) },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                    ),
                 )
                 // Inside a group the people are known: a task can start held.
                 if (target.group != null && members.size > 1) {
@@ -232,6 +243,7 @@ fun TodoTaskFormDialog(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         "none" to strings.todoNever,
+                        "daily" to strings.todoDaily,
                         "weekly" to strings.todoWeekly,
                         "monthly" to strings.todoMonthly,
                         "yearly" to strings.todoYearly,
@@ -241,6 +253,15 @@ fun TodoTaskFormDialog(
                 }
                 if (periodic) {
                     TodoPill(strings.todoKeepHolder, keepHolder) { keepHolder = !keepHolder }
+                    // Empty means it never ends; the date is the last period
+                    // that may start (1.9.0).
+                    OutlinedTextField(
+                        value = repeatUntilDay,
+                        onValueChange = { repeatUntilDay = it },
+                        label = { Text(strings.todoRepeatUntil) },
+                        placeholder = { Text("YYYY-MM-DD") },
+                        singleLine = true,
+                    )
                 } else {
                     TodoDateBlock(
                         label = strings.todoPlanning,
@@ -288,6 +309,7 @@ fun TodoTaskFormDialog(
                                 null
                             },
                             recurrence = recurrence,
+                            repeatUntil = if (periodic) repeatUntilDay.trim().ifBlank { null } else null,
                             keepAssignee = keepHolder,
                         ),
                     )
@@ -341,6 +363,7 @@ fun TodoTaskDetailSheet(
     var dueDay by remember(task.id) { mutableStateOf(task.dueOn ?: "") }
     var dueWithTime by remember(task.id) { mutableStateOf(task.dueTime != null) }
     var dueTime by remember(task.id) { mutableStateOf(task.dueTime ?: "") }
+    var repeatUntilDay by remember(task.id) { mutableStateOf(task.repeatUntil ?: "") }
     val datesReady =
         (!planWithTime || planDay.isNotBlank()) && (!dueWithTime || dueDay.isNotBlank())
 
@@ -359,6 +382,7 @@ fun TodoTaskDetailSheet(
                 plannedTime = if (task.periodic) null else todoDateField(if (planWithTime) planTime else null),
                 dueOn = if (task.periodic) null else todoDateField(dueDay),
                 dueTime = if (task.periodic) null else todoDateField(if (dueWithTime) dueTime else null),
+                repeatUntil = todoDateField(if (task.periodic) repeatUntilDay else null),
             ),
         )
         editing = false
@@ -381,6 +405,9 @@ fun TodoTaskDetailSheet(
                             onValueChange = { title = it },
                             label = { Text(strings.todoTitle) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
                                 IconButton(onClick = { emojiOpen = true }) {
@@ -400,6 +427,9 @@ fun TodoTaskDetailSheet(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text(strings.todoNotes) },
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
                     )
                     if (powerEnabled) {
                         TodoSectionLabel(strings.todoPower)
@@ -411,7 +441,15 @@ fun TodoTaskDetailSheet(
                             }
                         }
                     }
-                    if (!task.periodic) {
+                    if (task.periodic) {
+                        OutlinedTextField(
+                            value = repeatUntilDay,
+                            onValueChange = { repeatUntilDay = it },
+                            label = { Text(strings.todoRepeatUntil) },
+                            placeholder = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                        )
+                    } else {
                         TodoDateBlock(
                             label = strings.todoPlanning,
                             day = planDay,
@@ -449,6 +487,9 @@ fun TodoTaskDetailSheet(
                         }
                         if (task.periodic) {
                             TodoTag("↻ ${task.recurrence} · ${task.periodStart} → ${task.periodEnd}", palette.mutedForeground)
+                            todoRepeatUntilLabel(task.repeatUntil, profileLocale)?.let { until ->
+                                TodoTag("${strings.todoRepeatUntil} $until", palette.mutedForeground)
+                            }
                         }
                         TodoTag(
                             when {

@@ -7,7 +7,7 @@
  * identified by its start date.
  */
 
-export type Recurrence = "weekly" | "monthly" | "yearly";
+export type Recurrence = "daily" | "weekly" | "monthly" | "yearly";
 
 export interface Period {
   /** First day, inclusive. */
@@ -43,9 +43,12 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/** The period that contains `date`. Weekly periods run Monday..Sunday. */
+/** The period that contains `date`. A daily period is the calendar day itself. */
 export function periodFor(recurrence: Recurrence, date: string): Period {
   const [year, month, day] = partsOf(date);
+  if (recurrence === "daily") {
+    return { start: date, end: date };
+  }
   if (recurrence === "weekly") {
     const current = utc(year, month, day);
     const weekday = (current.getUTCDay() + 6) % 7; // Monday = 0
@@ -72,4 +75,16 @@ export function nextPeriod(recurrence: Recurrence, end: string): Period {
 /** Whether the period has finished at `now`, in the group's timezone. */
 export function periodEnded(period: Period, now: Date, timezone: string): boolean {
   return localDate(now, timezone) > period.end;
+}
+
+/**
+ * The end date of a recurrence (1.9.0): the last period that may start.
+ *
+ * The period that is already open always finishes; the recurrence stops when
+ * the *next* period would start after `repeatUntil`, not when the current one
+ * would end. A `repeatUntil` inside the open period therefore closes it
+ * normally and opens nothing more.
+ */
+export function canStartPeriod(start: string, repeatUntil: string | null): boolean {
+  return repeatUntil === null || start <= repeatUntil;
 }

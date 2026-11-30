@@ -194,6 +194,170 @@ describe("todo tasks", () => {
     });
   });
 
+  it("closes a daily task at its end date, records the last miss and leaves it done", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const day1 = todoDeps(c, () => new Date("2026-11-27T10:00:00Z"));
+      const day2 = todoDeps(c, () => new Date("2026-11-28T10:00:00Z"));
+      const day3 = todoDeps(c, () => new Date("2026-11-29T10:00:00Z"));
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(day1, me, { name: "Casa", timezone: TZ });
+
+      const task = await createTask(day1, me, group.id, {
+        title: "Regar las plantas",
+        recurrence: "daily",
+        repeatUntil: "2026-11-28",
+        assigneeId: ana.userId,
+      });
+      // A daily task's period is the calendar day in the group's zone.
+      expect(task.periodStart).toBe("2026-11-27");
+      expect(task.periodEnd).toBe("2026-11-27");
+
+      // The 28th starts on the end date, so the recurrence still opens it.
+      const second = await advancePeriod(day2, task.id);
+      expect(second.advanced).toBe(true);
+      expect(second.task?.state).toBe("pending");
+      expect(second.task?.periodStart).toBe("2026-11-28");
+
+      // The 29th would start after it: the recurrence is over.
+      const last = await advancePeriod(day3, task.id);
+      expect(last.advanced).toBe(true);
+      expect(last.task).toMatchObject({
+        state: "done",
+        recurrence: "none",
+        periodStart: null,
+        periodEnd: null,
+        repeatUntil: null,
+      });
+      expect(last.task?.completedAt).not.toBeNull();
+
+      const { rows: finished } = await query(
+        c,
+        `select completed_by, awarded_season from module_todo.todo_tasks where id = $1`,
+        [task.id],
+      );
+      expect(finished[0]).toMatchObject({ completed_by: null, awarded_season: null });
+
+      // Both closed periods stay in the history as misses.
+      const { rows: occurrences } = await query(
+        c,
+        `select to_char(period_start, 'YYYY-MM-DD') as period_start, outcome
+           from module_todo.todo_task_occurrences where task_id = $1
+          order by period_start`,
+        [task.id],
+      );
+      expect(occurrences).toEqual([
+        { period_start: "2026-11-27", outcome: "missed" },
+        { period_start: "2026-11-28", outcome: "missed" },
+      ]);
+
+      // Nothing is left to advance: it no longer repeats.
+      expect((await advancePeriod(day3, task.id)).advanced).toBe(false);
+    });
+  });
+
+  it("keeps the real completion when the last period was completed", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const day1 = todoDeps(c, () => new Date("2026-11-27T10:00:00Z"));
+      const day2 = todoDeps(c, () => new Date("2026-11-28T10:00:00Z"));
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(day1, me, { name: "Casa", timezone: TZ });
+
+      const task = await createTask(day1, me, group.id, {
+        title: "Sacar la basura",
+        recurrence: "daily",
+        repeatUntil: "2026-11-27",
+        assigneeId: ana.userId,
+      });
+      const done = await completeTask(day1, me, task.id);
+      expect(done.state).toBe("done");
+
+      const last = await advancePeriod(day2, task.id);
+      expect(last.task).toMatchObject({
+        state: "done",
+        recurrence: "none",
+        periodStart: null,
+        repeatUntil: null,
+      });
+      // The completion of the last period is not rewritten by the ending.
+      expect(last.task?.completedAt).toBe(done.completedAt);
+
+      const { rows: kept } = await query(
+        c,
+        `select completed_by from module_todo.todo_tasks where id = $1`,
+        [task.id],
+      );
+      expect(kept[0]?.completed_by).toBe(ana.userId);
+
+      // A completion is not a missed occurrence.
+      const { rows: occurrences } = await query(
+        c,
+        `select outcome from module_todo.todo_task_occurrences where task_id = $1`,
+        [task.id],
+      );
+      expect(occurrences).toEqual([{ outcome: "done" }]);
+    });
+  });
+
+  it("refuses an end date on a one-off task or before the open period", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c, () => new Date("2026-11-27T10:00:00Z"));
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+
+      // Only a periodic task has an end date.
+      expect(
+        await codeOf(() => createTask(deps, me, group.id, { title: "x", repeatUntil: "2026-12-31" })),
+      ).toBe("validation_failed");
+
+      // The open period always runs: its start is the floor of the end date.
+      expect(
+        await codeOf(() =>
+          createTask(deps, me, group.id, {
+            title: "Regar",
+            recurrence: "weekly",
+            repeatUntil: "2026-11-22",
+          }),
+        ),
+      ).toBe("validation_failed");
+      expect(
+        await codeOf(() =>
+          createTask(deps, me, group.id, {
+            title: "Regar",
+            recurrence: "weekly",
+            repeatUntil: "2026-02-31",
+          }),
+        ),
+      ).toBe("validation_failed");
+
+      const task = await createTask(deps, me, group.id, {
+        title: "Regar",
+        recurrence: "weekly",
+        repeatUntil: "2026-12-31",
+      });
+      expect(task.repeatUntil).toBe("2026-12-31");
+
+      // The patch follows the same two rules against the stored row.
+      expect(
+        await codeOf(() => updateTask(deps, me, task.id, { repeatUntil: "2026-11-01" })),
+      ).toBe("validation_failed");
+      const oneOff = await createTask(deps, me, group.id, { title: "Comprar pan" });
+      expect(
+        await codeOf(() => updateTask(deps, me, oneOff.id, { repeatUntil: "2026-12-31" })),
+      ).toBe("validation_failed");
+
+      // And an explicit null clears it, leaving the recurrence alone.
+      const cleared = await updateTask(deps, me, task.id, { repeatUntil: null });
+      expect(cleared.repeatUntil).toBeNull();
+      expect(cleared.recurrence).toBe("weekly");
+    });
+  });
+
   it("keeps the holder across periods when the task was created that way", async () => {
     await inRollback(async (c) => {
       await installTodo(c);

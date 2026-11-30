@@ -43,6 +43,15 @@ local time: `planned_on` + `planned_time` and `due_on` + `due_time`, all
 `validation_failed`, and a periodic task refuses all four (its period is its
 date). Completing a task keeps them as history.
 
+A periodic task's `recurrence` is `daily`, `weekly`, `monthly` or `yearly`, and
+`repeat_until` (`YYYY-MM-DD`, nullable) is its **end date**: the last day on
+which a period may still start, so the period that is open always finishes. When
+the next period would start after it, the task stops repeating, the closed
+period is recorded in its history (a missed one if nobody completed it) and the
+task is left as a done one-off (`recurrence: "none"`). An end date on a one-off
+task, one that is not in the calendar, or one before the open period's start is
+`validation_failed`; sending an explicit `null` clears it.
+
 `GET /groups/{id}/tasks` orders by `planned_on`/`planned_time`, then
 `due_on`/`due_time` (tasks without them go last), then title. The cursor is the
 sort key of the last row, so pagination follows that order. New filters:

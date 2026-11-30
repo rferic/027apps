@@ -28,6 +28,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         planned_time?: string | null;
         due_on?: string | null;
         due_time?: string | null;
+        repeat_until?: string | null;
       };
       return json({
         task: await updateTask(todo, caller, id, {
@@ -38,6 +39,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           plannedTime: body.planned_time === undefined ? undefined : body.planned_time,
           dueOn: body.due_on === undefined ? undefined : body.due_on,
           dueTime: body.due_time === undefined ? undefined : body.due_time,
+          repeatUntil: body.repeat_until === undefined ? undefined : body.repeat_until,
         }),
       });
     },

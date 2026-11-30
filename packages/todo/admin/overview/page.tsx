@@ -47,8 +47,14 @@ function plannedOf(task: PanelTask, tr: Translate): string {
 }
 
 function dueOf(task: PanelTask, tr: Translate): string {
-  // A periodic task's deadline is the period it lives in.
-  if (task.periodStart && task.periodEnd) return `${task.periodStart} – ${task.periodEnd}`;
+  // A periodic task's deadline is the period it lives in, and its end date
+  // (1.9.0) goes next to it: "2026-11-01 – 2026-11-30 · until 2026-12-31".
+  if (task.periodStart && task.periodEnd) {
+    const period = `${task.periodStart} – ${task.periodEnd}`;
+    return task.repeatUntil
+      ? `${period} · ${tr("Until {date}", { date: task.repeatUntil })}`
+      : period;
+  }
   if (task.dueOn) return tr("Due {date}", { date: withTime(task.dueOn, task.dueTime) });
   return "—";
 }

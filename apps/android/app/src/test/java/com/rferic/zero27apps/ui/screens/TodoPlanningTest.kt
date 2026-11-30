@@ -80,6 +80,16 @@ class TodoPlanningTest {
     }
 
     @Test
+    fun `an end date is shown in the profile's language, and only when it has one`() {
+        assertEquals("31 Dec", todoRepeatUntilLabel("2026-12-31", Locale.ENGLISH))
+        assertTrue(todoRepeatUntilLabel("2026-12-31", Locale.forLanguageTag("es"))!!.startsWith("31 dic"))
+        assertNull(todoRepeatUntilLabel(null, Locale.ENGLISH))
+        assertNull(todoRepeatUntilLabel("   ", Locale.ENGLISH))
+        // An unparseable day is shown as it came, never dropped.
+        assertEquals("sin fecha", todoRepeatUntilLabel("sin fecha", Locale.ENGLISH))
+    }
+
+    @Test
     fun `the dto knows a task is planned and the date fields survive decoding`() {
         val task = TodoTaskDto(
             id = "t1",
@@ -89,9 +99,13 @@ class TodoPlanningTest {
             plannedTime = "18:00",
             dueOn = "2026-12-05",
             dueTime = "09:30",
+            recurrence = "daily",
+            repeatUntil = "2027-01-31",
         )
         assertTrue(task.planned)
+        assertTrue(task.periodic)
         assertEquals("18:00", task.plannedTime)
+        assertEquals("2027-01-31", task.repeatUntil)
         assertFalse(TodoTaskDto(id = "t2", groupId = "g1", title = "Sin nada").planned)
     }
 }

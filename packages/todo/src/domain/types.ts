@@ -29,7 +29,7 @@ export type TodoGroup = {
 };
 
 export type TodoTaskState = "pending" | "done";
-export type TodoRecurrence = "none" | "weekly" | "monthly" | "yearly";
+export type TodoRecurrence = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
 export type TodoTask = {
   id: string;
@@ -50,5 +50,7 @@ export type TodoTask = {
   dueTime: string | null;
   periodStart: string | null;
   periodEnd: string | null;
+  /** Last day the recurrence may still open a period, `YYYY-MM-DD`; null = never ends. */
+  repeatUntil: string | null;
   completedAt: string | null;
 };

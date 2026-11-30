@@ -5,8 +5,11 @@ Shared tasks as post-its. A group holds tasks; each user also has a personal gro
 - A task is **pending** or **done**, with one holder or none.
 - Free: any member edits it and can take it. Held: only its holder edits and
   completes it. There are no creator privileges.
-- One-off (optional due date) or periodic (weekly, monthly, yearly) with a history
-  per period. A one-off task may also say the day it is **planned** for, and both
+- One-off (optional due date) or periodic (daily, weekly, monthly, yearly) with a
+  history per period. A periodic task may say its **end date**
+  (`repeat_until`): the period that is open always finishes, and the task stops
+  repeating when the next period would start after that day, staying as a done
+  one-off. A one-off task may also say the day it is **planned** for, and both
   the plan and the deadline take an optional local time (`Plan: 3 dic, 18:00`,
   `Vence: 5 dic`); the group's list orders by plan and then deadline, and
   «Planificadas» filters the ones that have a day. The planned day and the

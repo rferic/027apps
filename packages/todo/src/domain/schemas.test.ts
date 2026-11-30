@@ -33,6 +33,22 @@ describe("todo schemas", () => {
     expect(parsed.recurrence).toBe("weekly");
   });
 
+  it("accepts a daily recurrence and an end date, and refuses a bad day", () => {
+    const parsed = createTaskSchema.parse({
+      title: "Regar",
+      recurrence: "daily",
+      repeat_until: "2026-12-31",
+    });
+    expect(parsed).toMatchObject({ recurrence: "daily", repeat_until: "2026-12-31" });
+
+    expect(() =>
+      createTaskSchema.parse({ title: "x", recurrence: "daily", repeat_until: "2026-02-31" }),
+    ).toThrow();
+    // Clearing it is an explicit null, as with the other dates.
+    expect(updateTaskSchema.parse({ repeat_until: null })).toEqual({ repeat_until: null });
+    expect(() => updateTaskSchema.parse({ repeat_until: "31/12/2026" })).toThrow();
+  });
+
   it("refuses an empty patch", () => {
     expect(() => updateTaskSchema.parse({})).toThrow(/nothing to update/);
   });
