@@ -59,7 +59,8 @@ export const createTaskSchema = z
     planned_time: localTime.nullish(),
     due_on: isoDate.nullish(),
     due_time: localTime.nullish(),
-    recurrence: z.enum(["none", "weekly", "monthly", "yearly"]).optional(),
+    recurrence: z.enum(["none", "daily", "weekly", "monthly", "yearly"]).optional(),
+    repeat_until: isoDate.nullish(),
     keep_assignee: z.boolean().optional(),
   })
   .strict()
@@ -76,6 +77,7 @@ export const updateTaskSchema = z
     planned_time: localTime.nullish(),
     due_on: isoDate.nullish(),
     due_time: localTime.nullish(),
+    repeat_until: isoDate.nullish(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "nothing to update" });

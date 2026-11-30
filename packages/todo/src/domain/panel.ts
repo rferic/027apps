@@ -78,6 +78,7 @@ export interface PanelTask {
   dueTime: string | null;
   periodStart: string | null;
   periodEnd: string | null;
+  repeatUntil: string | null;
 }
 
 export interface PanelTaskPage {
@@ -116,6 +117,7 @@ export async function panelTasks(
             to_char(t.due_time, 'HH24:MI') as due_time,
             to_char(t.period_start, 'YYYY-MM-DD') as period_start,
             to_char(t.period_end, 'YYYY-MM-DD') as period_end,
+            to_char(t.repeat_until, 'YYYY-MM-DD') as repeat_until,
             count(*) over() as total
        from module_todo.todo_tasks t
        join module_todo.todo_groups g on g.id = t.group_id
@@ -140,6 +142,7 @@ export async function panelTasks(
       dueTime: row.due_time === null ? null : String(row.due_time),
       periodStart: row.period_start === null ? null : String(row.period_start),
       periodEnd: row.period_end === null ? null : String(row.period_end),
+      repeatUntil: row.repeat_until === null ? null : String(row.repeat_until),
     })),
     total: rows[0] ? Number(rows[0].total) : 0,
     page,

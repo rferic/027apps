@@ -13,7 +13,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const isoTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const isoStamp = z.iso.datetime();
 const period = z.enum(["infinite", "weekly", "monthly", "yearly"]);
-const recurrence = z.enum(["none", "weekly", "monthly", "yearly"]);
+const recurrence = z.enum(["none", "daily", "weekly", "monthly", "yearly"]);
 
 export const todoGroupSchema = component(
   "TodoGroup",
@@ -93,6 +93,7 @@ export const todoTaskSchema = component(
       dueTime: isoTime.nullable(),
       periodStart: isoDate.nullable(),
       periodEnd: isoDate.nullable(),
+      repeatUntil: isoDate.nullable(),
       completedAt: isoStamp.nullable(),
       createdAt: isoStamp,
     })
@@ -212,6 +213,7 @@ const createTask = component(
       due_on: isoDate.nullish(),
       due_time: isoTime.nullish(),
       recurrence: recurrence.optional(),
+      repeat_until: isoDate.nullish(),
       keep_assignee: z.boolean().optional(),
     })
     .strict(),
@@ -228,6 +230,7 @@ const updateTask = component(
       planned_time: isoTime.nullish(),
       due_on: isoDate.nullish(),
       due_time: isoTime.nullish(),
+      repeat_until: isoDate.nullish(),
     })
     .strict(),
 );

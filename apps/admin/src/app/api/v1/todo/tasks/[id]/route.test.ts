@@ -129,14 +129,31 @@ describe("PATCH /api/v1/todo/tasks/{id}", () => {
       dueTime: undefined,
       plannedOn: undefined,
       plannedTime: undefined,
+      repeatUntil: undefined,
       title: undefined,
       notes: undefined,
       power: undefined,
     });
   });
 
-  it("passes a plan and a deadline time to the domain and refuses a bad time", async () => {
-    const response = await patch({
+  it("accepts a repeat-until date and refuses one outside the calendar", async () => {
+    const response = await patch({ repeat_until: "2026-12-31" });
+    expect(response.status).toBe(200);
+    expect(updateTaskMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      TASK,
+      expect.objectContaining({ repeatUntil: "2026-12-31" }),
+    );
+
+    expect((await patch({ repeat_until: "2026-02-31" })).status).toBe(400);
+    await expect(
+      (await patch({ repeat_until: "2026-02-31" })).json(),
+    ).resolves.toMatchObject({ error: { code: "validation_failed" } });
+    expect(updateTaskMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes a plan and a deadline time to the domain and refuses a bad time", async () => {    const response = await patch({
       planned_on: "2026-12-03",
       planned_time: "18:00",
       due_on: "2026-12-05",

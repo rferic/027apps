@@ -169,6 +169,37 @@ describe("POST /api/v1/todo/groups/{id}/tasks", () => {
     );
   });
 
+  it("creates a daily task with an end date and passes both to the domain", async () => {
+    const response = await post({
+      title: "Regar las plantas",
+      recurrence: "daily",
+      repeat_until: "2026-12-31",
+    });
+    expect(response.status).toBe(200);
+    expect(createTaskMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      GROUP,
+      expect.objectContaining({ recurrence: "daily", repeatUntil: "2026-12-31" }),
+    );
+  });
+
+  it("answers 400 for an end date that does not exist in the calendar", async () => {
+    const response = await post({
+      title: "Regar las plantas",
+      recurrence: "daily",
+      repeat_until: "2026-02-31",
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: "validation_failed" } });
+    expect(createTaskMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 for a recurrence it does not know", async () => {
+    expect((await post({ title: "x", recurrence: "hourly" })).status).toBe(400);
+    expect(createTaskMock).not.toHaveBeenCalled();
+  });
+
   it("passes a planned day and both times to the domain", async () => {
     const response = await post({
       title: "Llamar al seguro",

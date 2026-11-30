@@ -207,6 +207,15 @@ internal fun todoDateLabel(date: String, time: String?, locale: Locale): String 
 }
 
 /**
+ * The end date of a recurrence (1.9.0) as the detail shows it, in the profile's
+ * language; null when the task has no end date.
+ */
+internal fun todoRepeatUntilLabel(date: String?, locale: Locale): String? {
+    val day = date?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    return todoDateLabel(day, null, locale)
+}
+
+/**
  * What the module last showed, kept across visits: entering NotNow paints the
  * known groups at once and refreshes them behind, instead of a spinner every
  * time. In memory only; a cold start has nothing to show and waits.

@@ -38,10 +38,17 @@ describe("todo 1.7.0 → 1.8.0", () => {
       const admin = await session(c, "admin");
       const root = await session(c, "super_admin");
       const manifest = await shippedManifest();
+      // Pinned to the version this suite is about, so a later migration does
+      // not turn it into an accidental "upgrade to the latest" test.
       const previous = {
         ...manifest,
         version: "1.7.0",
-        migrations: manifest.migrations.filter((migration) => migration.version !== "1.8.0"),
+        migrations: manifest.migrations.filter((migration) => migration.version < "1.8.0"),
+      };
+      const target = {
+        ...manifest,
+        version: "1.8.0",
+        migrations: manifest.migrations.filter((migration) => migration.version <= "1.8.0"),
       };
 
       // The local instance may already have the module: start from a clean one.
@@ -70,7 +77,7 @@ describe("todo 1.7.0 → 1.8.0", () => {
         [group[0]!.id, category[0]!.id],
       );
 
-      const upgraded = await upgradeModule(deps(c), admin, "todo", manifest);
+      const upgraded = await upgradeModule(deps(c), admin, "todo", target);
       expect(upgraded.version).toBe("1.8.0");
       expect(upgraded.state).toBe("active");
 
@@ -133,6 +140,113 @@ describe("todo 1.7.0 → 1.8.0", () => {
             and column_name = 'category_id'`,
       );
       expect(restoredColumn).toHaveLength(1);
+    });
+  });
+});
+
+describe("todo 1.8.0 → 1.9.0", () => {
+  it("adds the daily recurrence and the end date, keeps the tasks and matches the digests", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const root = await session(c, "super_admin");
+      const manifest = await shippedManifest();
+      const previous = {
+        ...manifest,
+        version: "1.8.0",
+        migrations: manifest.migrations.filter((migration) => migration.version < "1.9.0"),
+      };
+
+      const { rows: installed } = await query(
+        c,
+        "select state from public.module_registry where key = 'todo'",
+      );
+      if (installed[0]) await uninstallModule(deps(c), root, "todo", manifest, true);
+
+      await installModule(deps(c), admin, previous);
+      await activateModule(deps(c), admin, "todo");
+
+      const { rows: group } = await query(
+        c,
+        "insert into module_todo.todo_groups (name) values ('Casa') returning id",
+      );
+      await query(
+        c,
+        `insert into module_todo.todo_tasks (group_id, title, recurrence, period_start, period_end)
+         values ($1, 'Regar', 'weekly', date '2026-11-23', date '2026-11-29')`,
+        [group[0]!.id],
+      );
+
+      const upgraded = await upgradeModule(deps(c), admin, "todo", manifest);
+      expect(upgraded.version).toBe("1.9.0");
+
+      const { rows: columns } = await query(
+        c,
+        `select column_name from information_schema.columns
+          where table_schema = 'module_todo' and table_name = 'todo_tasks'
+            and column_name = 'repeat_until'`,
+      );
+      expect(columns).toHaveLength(1);
+
+      // A daily task is accepted, and its end date is part of the row.
+      const { rows: daily } = await query(
+        c,
+        `insert into module_todo.todo_tasks
+           (group_id, title, recurrence, period_start, period_end, repeat_until)
+         values ($1, 'Pasear', 'daily', date '2026-11-30', date '2026-11-30', date '2026-12-15')
+         returning repeat_until`,
+        [group[0]!.id],
+      );
+      expect(daily).toHaveLength(1);
+
+      // The 1.8.0 task survives untouched.
+      const { rows: tasks } = await query(
+        c,
+        "select title, recurrence from module_todo.todo_tasks where recurrence <> 'daily'",
+      );
+      expect(tasks).toEqual([{ title: "Regar", recurrence: "weekly" }]);
+
+      const { rows: applied } = await query(
+        c,
+        `select version, ddl_digest from public.module_migrations
+          where module_key = 'todo' and direction = 'up' order by version`,
+      );
+      expect(applied.map((row) => row.version)).toEqual([
+        "1.0.0",
+        "1.1.0",
+        "1.2.0",
+        "1.3.0",
+        "1.4.0",
+        "1.5.0",
+        "1.7.0",
+        "1.8.0",
+        "1.9.0",
+      ]);
+
+      const entry = manifest.migrations.find((migration) => migration.version === "1.9.0")!;
+      const upSql = await readFile(resolve(ROOT, "sql/009-daily-repeat-until.sql"), "utf8");
+      const downSql = await readFile(resolve(ROOT, "sql/009-daily-repeat-until.down.sql"), "utf8");
+      expect(entry.digest).toBe(sha(upSql));
+      expect(entry.down_digest).toBe(sha(downSql));
+      expect(applied.find((row) => row.version === "1.9.0")?.ddl_digest).toBe(entry.digest);
+
+      // The down takes the column away and keeps a daily task repeating as a
+      // weekly one instead of losing it.
+      await c.query("set local search_path = module_todo, public");
+      await c.query(downSql);
+      const { rows: gone } = await query(
+        c,
+        `select column_name from information_schema.columns
+          where table_schema = 'module_todo' and table_name = 'todo_tasks'
+            and column_name = 'repeat_until'`,
+      );
+      expect(gone).toEqual([]);
+      const { rows: converted } = await query(
+        c,
+        `select recurrence, period_start, period_end from module_todo.todo_tasks where title = 'Pasear'`,
+      );
+      expect(converted).toEqual([
+        { recurrence: "weekly", period_start: expect.any(Date), period_end: expect.any(Date) },
+      ]);
     });
   });
 });

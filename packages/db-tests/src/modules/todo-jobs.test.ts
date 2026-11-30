@@ -130,6 +130,114 @@ describe("todo hourly job", () => {
       expect(again).toEqual({ expired: 0, advanced: 0, closed: 0 });
     });
   });
+
+  it("walks a daily period and finishes it on its end date", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const { rows: user } = await query(
+        c,
+        `insert into auth.users (id, instance_id, email, encrypted_password, email_confirmed_at,
+                                 raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+         values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', $1, crypt('x', gen_salt('bf')),
+                 now(), '{}'::jsonb, '{}'::jsonb, now(), now()) returning id`,
+        [`daily-${Date.now()}@test.local`],
+      );
+      const userId = String(user[0]!.id);
+      await query(
+        c,
+        `insert into public.profiles (id, display_name, role) values ($1, 'Ana', 'user')`,
+        [userId],
+      );
+
+      // UTC so `current_date` in the fixture is the job's own `today`.
+      const { rows: group } = await query(
+        c,
+        `insert into module_todo.todo_groups (name, kind, owner_id, timezone)
+         values ('Casa', 'group', $1, 'UTC') returning id`,
+        [userId],
+      );
+      const groupId = String(group[0]!.id);
+      await query(
+        c,
+        `insert into module_todo.todo_group_members (group_id, user_id, role) values ($1, $2, 'owner')`,
+        [groupId, userId],
+      );
+
+      // One daily task that must stop at its end date, and one with no end.
+      const { rows: ending } = await query(
+        c,
+        `insert into module_todo.todo_tasks
+           (group_id, title, recurrence, period_start, period_end, repeat_until, created_by)
+         values ($1, 'Regar', 'daily', current_date - 2, current_date - 1,
+                 current_date - 1, $2)
+         returning id`,
+        [groupId, userId],
+      );
+      const endingId = String(ending[0]!.id);
+      const { rows: running } = await query(
+        c,
+        `insert into module_todo.todo_tasks
+           (group_id, title, recurrence, period_start, period_end, created_by)
+         values ($1, 'Sacar la basura', 'daily', current_date - 3, current_date - 2, $2)
+         returning id`,
+        [groupId, userId],
+      );
+      const runningId = String(running[0]!.id);
+
+      await c.query("set local search_path = module_todo, public");
+      const { rows: first } = await query(c, "select job_hourly() as result");
+      const result = first[0]?.result as { advanced: number };
+      // Two daily steps for the running one and the closing one for the other.
+      expect(result.advanced).toBeGreaterThanOrEqual(3);
+
+      // The ended one is a done one-off: no period left, no completion by anyone.
+      const { rows: ended } = await query(
+        c,
+        `select state, recurrence, period_start, period_end, repeat_until,
+                completed_at is not null as completed, completed_by, awarded_season
+           from module_todo.todo_tasks where id = $1`,
+        [endingId],
+      );
+      expect(ended[0]).toMatchObject({
+        state: "done",
+        recurrence: "none",
+        period_start: null,
+        period_end: null,
+        repeat_until: null,
+        completed: true,
+        completed_by: null,
+        awarded_season: null,
+      });
+      const { rows: endingMisses } = await query(
+        c,
+        `select to_char(period_start, 'YYYY-MM-DD') as period_start, outcome
+           from module_todo.todo_task_occurrences where task_id = $1`,
+        [endingId],
+      );
+      expect(endingMisses).toHaveLength(1);
+      expect(endingMisses[0]?.outcome).toBe("missed");
+
+      // The daily one without an end date is now the current day, not the next week.
+      const { rows: current } = await query(
+        c,
+        `select state, period_start = current_date as today,
+                period_end = current_date as same_day
+           from module_todo.todo_tasks where id = $1`,
+        [runningId],
+      );
+      expect(current[0]).toMatchObject({ state: "pending", today: true, same_day: true });
+      const { rows: runningMisses } = await query(
+        c,
+        `select count(*)::int as misses from module_todo.todo_task_occurrences where task_id = $1`,
+        [runningId],
+      );
+      expect(runningMisses[0]?.misses).toBe(2);
+
+      // A second pass has nothing left to do.
+      const { rows: second } = await query(c, "select job_hourly() as result");
+      expect((second[0]?.result as { advanced: number }).advanced).toBe(0);
+    });
+  });
 });
 
 /** Yesterday at 09:00 local, always in the past of the machine's clock. */

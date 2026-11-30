@@ -10,7 +10,14 @@ import {
   canReleaseTask,
   taskTitle,
 } from "./permissions";
-import { localDate, nextPeriod, periodEnded, periodFor, type Recurrence } from "./recurrence";
+import {
+  canStartPeriod,
+  localDate,
+  nextPeriod,
+  periodEnded,
+  periodFor,
+  type Recurrence,
+} from "./recurrence";
 import { emitTaskCompleted, emitTaskCreated, emitTaskReleased } from "./events";
 import { award } from "./power";
 import type { TodoDeps, TodoTask, TodoTaskState } from "./types";
@@ -35,6 +42,7 @@ const TASK_COLUMNS = `t.id, t.group_id, t.title, t.notes, t.power, t.assignee_id
   to_char(t.due_time, 'HH24:MI') as due_time,
   to_char(t.period_start, 'YYYY-MM-DD') as period_start,
   to_char(t.period_end, 'YYYY-MM-DD') as period_end,
+  to_char(t.repeat_until, 'YYYY-MM-DD') as repeat_until,
   to_char(t.completed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as completed_at,
   t.completed_by,
   to_char(t.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at`;
@@ -121,6 +129,13 @@ function requirePair(day: string | null, time: string | null, label: string): vo
   }
 }
 
+/** A lone day (the end date) gets the same calendar check as a pair. */
+function requireDay(day: string, label: string): void {
+  if (!isCalendarDay(day)) {
+    throw new TodoDomainError("validation_failed", `${label} must be a real day (YYYY-MM-DD)`);
+  }
+}
+
 export interface TaskView extends TodoTask {
   createdAt: string;
   /** The holder's name, so the app shows "Pablo" and not a uuid. */
@@ -165,6 +180,7 @@ function toTask(row: Record<string, unknown>): TaskView {
     dueTime: date(row.due_time),
     periodStart: date(row.period_start),
     periodEnd: date(row.period_end),
+    repeatUntil: date(row.repeat_until),
     completedAt: date(row.completed_at),
     // The microseconds matter: the cursor compares (created_at, id) exactly.
     createdAt: String(row.created_at),
@@ -250,6 +266,7 @@ export async function createTask(
     dueOn?: string | null;
     dueTime?: string | null;
     recurrence?: Recurrence | "none";
+    repeatUntil?: string | null;
     keepAssignee?: boolean;
   },
 ): Promise<TaskView> {
@@ -277,6 +294,22 @@ export async function createTask(
       ? { start: null, end: null }
       : periodFor(recurrence, localDate(deps.now?.() ?? new Date(), group.timezone));
 
+  // The recurrence's end date only says how long it goes on, so it belongs to
+  // a periodic task and can never cut the period it is created in (1.9.0).
+  const repeatUntil = input.repeatUntil ?? null;
+  if (repeatUntil !== null) {
+    if (recurrence === "none") {
+      throw new TodoDomainError("validation_failed", "repeat_until needs a periodic task");
+    }
+    requireDay(repeatUntil, "repeat_until");
+    if (period.start !== null && repeatUntil < period.start) {
+      throw new TodoDomainError(
+        "validation_failed",
+        "repeat_until cannot be before the period that is open",
+      );
+    }
+  }
+
   if (input.assigneeId) {
     const { rows } = await deps.db.query(
       `select 1 from module_todo.todo_group_members where group_id = $1 and user_id = $2`,
@@ -295,8 +328,9 @@ export async function createTask(
   const { rows } = await deps.db.query(
     `insert into module_todo.todo_tasks
        (group_id, title, notes, power, assignee_id, recurrence, keep_assignee,
-        planned_on, planned_time, due_on, due_time, period_start, period_end, created_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        planned_on, planned_time, due_on, due_time, period_start, period_end,
+        repeat_until, created_by)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      returning id`,
     [
       groupId,
@@ -312,6 +346,7 @@ export async function createTask(
       dueTime,
       period.start,
       period.end,
+      repeatUntil,
       caller.userId,
     ],
   );
@@ -471,6 +506,7 @@ export async function updateTask(
     plannedTime?: string | null;
     dueOn?: string | null;
     dueTime?: string | null;
+    repeatUntil?: string | null;
   },
 ): Promise<TaskView> {
   const { task, powerEnabled } = await load(deps, caller.userId, taskId);
@@ -518,12 +554,29 @@ export async function updateTask(
         dueChanged: false,
       };
 
+  // The end date follows the same rule as a create: periodic only, a real day,
+  // and never before the period that is open right now (1.9.0).
+  const repeatUntil = patch.repeatUntil === undefined ? task.repeatUntil : patch.repeatUntil;
+  if (repeatUntil !== null) {
+    if (task.recurrence === "none") {
+      throw new TodoDomainError("validation_failed", "repeat_until needs a periodic task");
+    }
+    requireDay(repeatUntil, "repeat_until");
+    if (task.periodStart !== null && repeatUntil < task.periodStart) {
+      throw new TodoDomainError(
+        "validation_failed",
+        "repeat_until cannot be before the period that is open",
+      );
+    }
+  }
+
   // A changed pair re-arms its notice; an unchanged one keeps the stamp, so
   // editing the title of an announced task never announces it twice.
   const { rows } = await deps.db.query(
     `update module_todo.todo_tasks
         set title = $2, notes = $3, power = $4,
             planned_on = $5, planned_time = $6, due_on = $7, due_time = $8,
+            repeat_until = $11,
             planned_notified_at = case when $9 then null else planned_notified_at end,
             due_notified_at = case when $10 then null else due_notified_at end,
             overdue_notified_on = case when $10 then null else overdue_notified_on end,
@@ -541,6 +594,7 @@ export async function updateTask(
       planning.dueTime,
       planningChanged,
       dueChanged,
+      repeatUntil,
     ],
   );
   return (await load(deps, caller.userId, String(rows[0]!.id))).task;
@@ -701,6 +755,28 @@ export async function advancePeriod(
     );
   }
   const next = nextPeriod(task.recurrence, task.periodEnd);
+  // 1.9.0: the end date closes the recurrence instead of opening a period.
+  // The period that just finished stays in the history (a missed one was
+  // recorded above); the task becomes a done one-off so it stops repeating.
+  if (!canStartPeriod(next.start, task.repeatUntil)) {
+    const pending = task.state === "pending";
+    const { rows: finished } = await deps.db.query(
+      pending
+        ? `update module_todo.todo_tasks
+              set state = 'done', completed_at = $2, completed_by = null,
+                  awarded_season = null, recurrence = 'none', repeat_until = null,
+                  period_start = null, period_end = null, updated_at = now()
+            where id = $1
+            returning ${TASK_COLUMNS.replaceAll("t.", "")}`
+        : `update module_todo.todo_tasks
+              set recurrence = 'none', repeat_until = null,
+                  period_start = null, period_end = null, updated_at = now()
+            where id = $1
+            returning ${TASK_COLUMNS.replaceAll("t.", "")}`,
+      pending ? [taskId, now.toISOString()] : [taskId],
+    );
+    return { advanced: true, task: toTask(finished[0]!) };
+  }
   const { rows: updated } = await deps.db.query(
     `update module_todo.todo_tasks
         set state = 'pending', completed_at = null, completed_by = null, awarded_season = null,

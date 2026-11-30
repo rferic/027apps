@@ -10817,11 +10817,23 @@
           "recurrence": {
             "enum": [
               "none",
+              "daily",
               "weekly",
               "monthly",
               "yearly"
             ],
             "type": "string"
+          },
+          "repeat_until": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
             "maxLength": 240,
@@ -12171,11 +12183,23 @@
           "recurrence": {
             "enum": [
               "none",
+              "daily",
               "weekly",
               "monthly",
               "yearly"
             ],
             "type": "string"
+          },
+          "repeatUntil": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "state": {
             "enum": [
@@ -12205,6 +12229,7 @@
           "dueTime",
           "periodStart",
           "periodEnd",
+          "repeatUntil",
           "completedAt",
           "createdAt"
         ],
@@ -12400,11 +12425,23 @@
               "recurrence": {
                 "enum": [
                   "none",
+                  "daily",
                   "weekly",
                   "monthly",
                   "yearly"
                 ],
                 "type": "string"
+              },
+              "repeatUntil": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "state": {
                 "enum": [
@@ -12434,6 +12471,7 @@
               "dueTime",
               "periodStart",
               "periodEnd",
+              "repeatUntil",
               "completedAt",
               "createdAt"
             ],
@@ -12584,11 +12622,23 @@
               "recurrence": {
                 "enum": [
                   "none",
+                  "daily",
                   "weekly",
                   "monthly",
                   "yearly"
                 ],
                 "type": "string"
+              },
+              "repeatUntil": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "state": {
                 "enum": [
@@ -12618,6 +12668,7 @@
               "dueTime",
               "periodStart",
               "periodEnd",
+              "repeatUntil",
               "completedAt",
               "createdAt"
             ],
@@ -12774,11 +12825,23 @@
                 "recurrence": {
                   "enum": [
                     "none",
+                    "daily",
                     "weekly",
                     "monthly",
                     "yearly"
                   ],
                   "type": "string"
+                },
+                "repeatUntil": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "state": {
                   "enum": [
@@ -12808,6 +12871,7 @@
                 "dueTime",
                 "periodStart",
                 "periodEnd",
+                "repeatUntil",
                 "completedAt",
                 "createdAt"
               ],
@@ -12914,6 +12978,17 @@
                 "maximum": 5,
                 "minimum": 1,
                 "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat_until": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
               },
               {
                 "type": "null"

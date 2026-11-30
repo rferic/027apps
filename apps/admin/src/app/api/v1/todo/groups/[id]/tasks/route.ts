@@ -36,7 +36,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         planned_time?: string | null;
         due_on?: string | null;
         due_time?: string | null;
-        recurrence?: "none" | "weekly" | "monthly" | "yearly";
+        recurrence?: "none" | "daily" | "weekly" | "monthly" | "yearly";
+        repeat_until?: string | null;
         keep_assignee?: boolean;
       };
       const task = await withIdempotency(
@@ -54,6 +55,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             dueOn: body.due_on ?? null,
             dueTime: body.due_time ?? null,
             recurrence: body.recurrence,
+            repeatUntil: body.repeat_until ?? null,
             keepAssignee: body.keep_assignee,
           }),
       );
