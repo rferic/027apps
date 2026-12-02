@@ -51,6 +51,12 @@ class ApiClient(
      * or to an arbitrary instance.
      */
     private val protectionBypass: String = "",
+    /**
+     * Puts the stored session back into the SDK when it lost it without a
+     * rejected refresh (the blob is fine, the in-memory session is not). True
+     * when there is a token again and the failed request is worth retrying.
+     */
+    private val restoreSession: suspend () -> Boolean = { false },
 ) : Closeable {
     /** A screen can have several requests in flight; the app hears it once. */
     private val sessionEnded = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -559,7 +565,18 @@ class ApiClient(
                 if (second.status == HttpStatusCode.Unauthorized) sessionRevoked()
                 second
             }
-            RefreshResult.NoSession -> sessionRevoked()
+            RefreshResult.NoSession -> {
+                // No session to refresh is not the same as a rejected one: a
+                // resume can leave the SDK empty while the store still holds a
+                // valid session. Put it back and retry once before signing out.
+                if (restoreSession()) {
+                    val retried = send(method, path, body, authenticated, headers)
+                    if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
+                    retried
+                } else {
+                    sessionRevoked()
+                }
+            }
             RefreshResult.Network ->
                 throw ApiException.networkFailure(IOException("network while refreshing the session"))
         }
