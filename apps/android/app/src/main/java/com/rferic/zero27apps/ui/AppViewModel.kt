@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.rferic.zero27apps.BuildConfig
 import com.rferic.zero27apps.InstanceStore
 import com.rferic.zero27apps.ServerUrl
+import com.rferic.zero27apps.auth.storedSessionOf
 import com.rferic.zero27apps.auth.EncryptedStringStore
 import com.rferic.zero27apps.auth.InvitationLink
 import com.rferic.zero27apps.auth.JoinLink
@@ -991,6 +992,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Before the session branch: a fresh install must be able to update
             // from the login screen, without signing in first.
             checkForUpdate()
+            // A boot can come up without a session even when the blob is fine
+            // (Android killed the process while the app was in the background).
+            // Put it back before deciding anything; only a blob that does not
+            // decode, or a session Supabase rejects, ends the session.
+            if (supabaseClient.auth.currentSessionOrNull() == null && !unreadableSession) {
+                storedSessionOf(storedSession.getOrNull())?.let { stored ->
+                    runCatching { supabaseClient.auth.importSession(stored) }
+                }
+            }
             if (supabaseClient.auth.currentSessionOrNull() == null) {
                 if (hadStoredSession) sessionStore.clear()
                 _state.value = AppState.NeedsLogin(
@@ -1056,10 +1066,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // session for everybody (SessionRefresher).
             refresh = { sessionRefresher.ensure() },
             onSessionEnded = { endSession(revoked = true) },
+            restoreSession = { restoreStoredSession() },
             protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
         )
         client = api
         return api
+    }
+
+    /**
+     * Puts the stored session back into the SDK when it lost it without a
+     * rejection: a resume can leave the in-memory session empty while the
+     * encrypted blob is fine. Never touches the disk; false when there is
+     * nothing to restore, and the caller signs out as before.
+     */
+    private suspend fun restoreStoredSession(): Boolean {
+        val supabase = supabase ?: return false
+        if (supabase.auth.currentSessionOrNull() != null) return false
+        val plain = runCatching { sessionStore.load() }.getOrNull() ?: return false
+        val session = storedSessionOf(plain) ?: return false
+        runCatching { supabase.auth.importSession(session) }
+        return supabase.auth.currentSessionOrNull() != null
     }
 
     /**
