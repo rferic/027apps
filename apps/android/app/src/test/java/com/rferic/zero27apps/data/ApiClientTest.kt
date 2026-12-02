@@ -32,7 +32,8 @@ class ApiClientTest {
         onSessionEnded: suspend () -> Unit = {},
         baseUrl: String = "https://example.test",
         protectionBypass: String = "",
-    ) = ApiClient(baseUrl, engine, token, refresh, onSessionEnded, protectionBypass)
+        restore: suspend () -> Boolean = { false },
+    ) = ApiClient(baseUrl, engine, token, refresh, onSessionEnded, protectionBypass, restore)
 
     @Test
     fun `parses instance with the auth block and ignores unknown keys`() = runTest {
@@ -64,6 +65,56 @@ class ApiClientTest {
         val list = client(modules).myModules()
         assertEquals(1, list.total)
         assertEquals("owe-no", list.modules.single().key)
+    }
+
+    // A resume can leave the SDK without a session while the encrypted blob is
+    // still fine: the 401 is retried with the restored token, never signed out.
+    @Test
+    fun `a lost in-memory session is restored and the request retried`() = runTest {
+        var calls = 0
+        var token: String? = null
+        var ended = false
+        val engine = MockEngine {
+            calls += 1
+            if (token == null) {
+                respondError(HttpStatusCode.Unauthorized)
+            } else {
+                respond(
+                    content = """{"user":{"id":"u1","display_name":"Ana"}}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
+        val api = ApiClient(
+            "https://example.test",
+            engine,
+            { token },
+            { RefreshResult.NoSession },
+            { ended = true },
+            "",
+            {
+                token = "restored"
+                true
+            },
+        )
+
+        assertEquals("Ana", api.me().displayName)
+        assertEquals(2, calls)
+        assertEquals(false, ended)
+    }
+
+    @Test
+    fun `without anything to restore the session still ends`() = runTest {
+        var ended = false
+        val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
+        val error = runCatching {
+            client(engine, refresh = { RefreshResult.NoSession }, onSessionEnded = { ended = true }).me()
+        }.exceptionOrNull()
+
+        assertTrue(error is ApiException)
+        assertEquals("unauthorized", (error as ApiException).code)
+        assertTrue(ended)
     }
 
     @Test
