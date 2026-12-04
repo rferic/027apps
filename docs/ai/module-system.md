@@ -403,6 +403,11 @@ los módulos exactamente una vez, sin duplicados). Una instalación nueva aterri
 renumera el resto. Las flechas solo aparecen con el catálogo sin filtrar y en su primera página:
 con filtros o en otra página el panel pide quitar los filtros en vez de enviar una lista parcial.
 
+Ese mismo orden manda en la **portada de la app**: sus widgets de dashboard se ordenan primero
+por el `sort_order` del módulo y solo después por el `order` propio del widget (que desempata
+entre dos widgets del mismo módulo). Así la portada y la pestaña Módulos no pueden contarse
+historias distintas.
+
 ### Landing pública
 
 Implementar el módulo no termina en el panel. La web pública (`/` para la app, `/self-host`

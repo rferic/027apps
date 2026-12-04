@@ -99,6 +99,37 @@ async function session(
 }
 
 describe("dashboard widgets", () => {
+  it("orders widgets by the catalogue's order, so the home matches the Modules tab", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const user = await session(c, "user");
+      const widget = (key: string, title: string, order: number) => [
+        { key, type: "metric", surface: "panel", title, icon: "box", order, data_fn: "widget_data" },
+      ];
+
+      // A ships a late widget, B an early one: the catalogue's order wins.
+      await installModule(deps(c), admin, manifest({ key: "widget-a", name: "A", dashboard_widgets: widget("a.metric", "A", 90) }));
+      await activateModule(deps(c), admin, "widget-a");
+      await installModule(deps(c), admin, manifest({ key: "widget-b", name: "B", dashboard_widgets: widget("b.metric", "B", 10) }));
+      await activateModule(deps(c), admin, "widget-b");
+      await grantUserModule(deps(c), admin, user.userId, "widget-a");
+      await grantUserModule(deps(c), admin, user.userId, "widget-b");
+
+      const order = async () =>
+        (await getDashboardWidgets(deps(c), user, "panel"))
+          .filter((entry) => entry.module_key.startsWith("widget-"))
+          .map((entry) => entry.module_key);
+
+      await query(c, "update public.module_registry set sort_order = 0 where key = 'widget-a'");
+      await query(c, "update public.module_registry set sort_order = 1 where key = 'widget-b'");
+      expect(await order()).toEqual(["widget-a", "widget-b"]);
+
+      await query(c, "update public.module_registry set sort_order = 0 where key = 'widget-b'");
+      await query(c, "update public.module_registry set sort_order = 1 where key = 'widget-a'");
+      expect(await order()).toEqual(["widget-b", "widget-a"]);
+    });
+  });
+
   it("composes the widgets of the modules the caller can use", async () => {
     await inRollback(async (c) => {
       const admin = await session(c, "admin");
