@@ -9,6 +9,7 @@ import {
 import {
   oweAddMember,
   oweCreateGroup,
+  oweReorderGroups,
   oweCreateMovement,
   oweImportCommit,
   oweImportPreview,
@@ -244,6 +245,15 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     response: oweGroupResponseSchema,
     auth: "session",
     status: 201,
+  },
+  {
+    method: "patch",
+    path: "/owe-no/groups/order",
+    summary: "Reorder the caller's own group list (per member).",
+    scopes: ["expenses:read_write"],
+    request: oweReorderGroups,
+    response: oweGroupListSchema,
+    auth: "session",
   },
   {
     method: "get",

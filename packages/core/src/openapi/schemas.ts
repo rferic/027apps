@@ -1048,6 +1048,7 @@ const oweGroup = z
     created_by: z.uuid().nullable(),
     members: z.number().int(),
     role: z.enum(["invited", "active", "left", "removed"]),
+    balance_minor: z.number().int(),
   })
   .strict();
 

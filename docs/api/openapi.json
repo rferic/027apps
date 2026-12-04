@@ -8598,6 +8598,11 @@
               "archived": {
                 "type": "boolean"
               },
+              "balance_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
               "created_by": {
                 "anyOf": [
                   {
@@ -8643,7 +8648,8 @@
               "archived",
               "created_by",
               "members",
-              "role"
+              "role",
+              "balance_minor"
             ],
             "type": "object"
           },
@@ -8723,6 +8729,11 @@
                 "archived": {
                   "type": "boolean"
                 },
+                "balance_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
                 "created_by": {
                   "anyOf": [
                     {
@@ -8768,7 +8779,8 @@
                 "archived",
                 "created_by",
                 "members",
-                "role"
+                "role",
+                "balance_minor"
               ],
               "type": "object"
             },
@@ -8788,6 +8800,11 @@
             "properties": {
               "archived": {
                 "type": "boolean"
+              },
+              "balance_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
               },
               "created_by": {
                 "anyOf": [
@@ -8834,7 +8851,8 @@
               "archived",
               "created_by",
               "members",
-              "role"
+              "role",
+              "balance_minor"
             ],
             "type": "object"
           }
@@ -19183,6 +19201,70 @@
         "summary": "Month and history totals, people, categories and six-month evolution.",
         "x-027-scopes": [
           "expenses:read"
+        ]
+      }
+    },
+    "/owe-no/groups/order": {
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "group_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "group_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the caller's own group list (per member).",
+        "x-027-scopes": [
+          "expenses:read_write"
         ]
       }
     },

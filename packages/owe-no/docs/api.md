@@ -14,7 +14,10 @@ who left or was removed sees nothing.
 
 ## Endpoints
 
-- `GET /groups`, `POST /groups`, `GET /groups/{id}`, `PATCH /groups/{id}`.
+- `GET /groups` answers each group with `balance_minor` (what it owes the caller,
+  positive, or the caller owes it, negative); the caller orders their own list
+  with `PATCH /groups/order` naming every group id, in order — the position
+  lives on the membership, so nobody else's list moves. `GET /groups`, `POST /groups`, `GET /groups/{id}`, `PATCH /groups/{id}`.
 - `GET /groups/{id}/members`, `POST /groups/{id}/members`,
   `POST /groups/{id}/members/accept`, `DELETE /groups/{id}/members/{memberId}`,
   `POST|DELETE /groups/{id}/members/{memberId}/block`, `POST /groups/{id}/leave`.
