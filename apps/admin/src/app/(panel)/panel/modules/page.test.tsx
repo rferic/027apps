@@ -438,6 +438,11 @@ describe("ModulesPage order control", () => {
     expect(html).toContain('value="down" aria-label="Move Expenses down"');
     expect(html).toContain('value="up" aria-label="Move Notes up"');
     expect(html).toContain("Order");
+    // The arrows answer the mouse: a pointer and a hover state of their own,
+    // lifted above the row's stretched link so `:hover` is not swallowed.
+    expect(html).toContain("cursor-pointer");
+    expect(html).toContain("hover:bg-muted");
+    expect(html).toContain("pointer-events-auto");
     expect(html).not.toContain("Clear filters to reorder");
   });
 
