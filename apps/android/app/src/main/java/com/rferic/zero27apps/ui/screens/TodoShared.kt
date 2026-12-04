@@ -156,15 +156,6 @@ fun TodoSectionLabel(text: String) {
     )
 }
 
-/** Inserts `emoji` where the cursor is (or replaces the selection), nothing else. */
-fun insertAtSelection(current: TextFieldValue, emoji: String): TextFieldValue {
-    val text = current.text
-    val start = current.selection.start.coerceIn(0, text.length)
-    val end = current.selection.end.coerceIn(0, text.length)
-    val next = text.replaceRange(start, end, emoji)
-    return TextFieldValue(next, TextRange(start + emoji.length))
-}
-
 /**
  * The group a launch (a push tap, a widget shortcut, a start action) names.
  *
