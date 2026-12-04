@@ -24,6 +24,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 17 | `sprint-17-panel-y-notificaciones` | 2026-11-23 (reescrito) | finalizada 2026-11-27 (5 tareas) · release 0.21.0 publicada |
 | 18 | `sprint-18-invitation-club` | 2026-11-18 | cerrada 2026-11-23 · release 0.20.0 publicada |
 | 19 | `sprint-19-todo` | 2026-11-27 | cerrada 2026-12-04 · releases 0.23.0 y 0.23.1 · NotNow `available` |
+| 20 | `sprint-20-backups` | 2026-12-04 | en curso · spec y plan aprobados 2026-12-05 |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
