@@ -1,5 +1,9 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -91,8 +96,17 @@ internal fun TodoTaskCard(
     val overdue = !task.done && isTodoOverdue(task.dueOn, task.dueTime, zone)
     val shape = RoundedCornerShape(16.dp)
 
-    // A refresh (or the end of a completion) returns the card to rest.
-    LaunchedEffect(task.id, task.state) { dismiss.reset() }
+    // The state answers the tap, not a refresh: the tint and the check change
+    // in the same frame, and only then the list catches up.
+    val cardColor by animateColorAsState(
+        targetValue = if (task.done) palette.successSubtle else palette.surface,
+        animationSpec = tween(durationMillis = 120),
+        label = "card-state",
+    )
+
+    // A refresh (or the end of a completion) returns the card to rest; a state
+    // change snaps instead of springing so the flip is never delayed by it.
+    LaunchedEffect(task.id, task.state) { dismiss.snapTo(SwipeToDismissBoxValue.Settled) }
 
     SwipeToDismissBox(
         state = dismiss,
@@ -104,7 +118,8 @@ internal fun TodoTaskCard(
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> {
                     // Only the holder's swipe is enabled: this is "mark done".
-                    scope.launch { dismiss.reset() }
+                    // Snap back and flip in the same frame, never after a bounce.
+                    scope.launch { dismiss.snapTo(SwipeToDismissBoxValue.Settled) }
                     onState(task)
                 }
                 SwipeToDismissBoxValue.EndToStart -> confirmingDelete = true
@@ -123,10 +138,7 @@ internal fun TodoTaskCard(
             Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .background(
-                    if (task.done) palette.successSubtle else palette.surface,
-                    shape,
-                )
+                .background(cardColor, shape)
                 .border(1.dp, palette.border, shape)
                 .clickable(onClick = onOpen),
         ) {
@@ -240,6 +252,12 @@ private fun StateButton(done: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val label = if (done) strings.todoReopen else strings.todoComplete
+    // A short pop on every change: the eye sees the answer on the spot.
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(done) {
+        pop.snapTo(0.7f)
+        pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 900f))
+    }
     Box(
         Modifier
             .fillMaxHeight()
@@ -250,7 +268,7 @@ private fun StateButton(done: Boolean, enabled: Boolean, onClick: () -> Unit) {
     ) {
         if (done) {
             Box(
-                Modifier.size(22.dp).background(palette.success, CircleShape),
+                Modifier.size(22.dp).scale(pop.value).background(palette.success, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -262,7 +280,7 @@ private fun StateButton(done: Boolean, enabled: Boolean, onClick: () -> Unit) {
             }
         } else {
             val ring = if (enabled) palette.accent else palette.mutedForeground.copy(alpha = 0.45f)
-            Box(Modifier.size(22.dp).border(2.dp, ring, CircleShape))
+            Box(Modifier.size(22.dp).scale(pop.value).border(2.dp, ring, CircleShape))
         }
     }
 }
