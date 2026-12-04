@@ -5,11 +5,11 @@
 
 **Módulo:** `todo` — NotNow
 **Fecha de inicio:** 2026-11-27
-**Última actualización:** 2026-11-28
-**Estado:** `implementacion` (tareas 01–12 en `test`)
-**Siguiente paso:** aceptación del propietario en staging con el APK de debug (incluido el push con
-botones, que necesita FCM real); después, orden explícita de merge del PR del sprint y promoción
-`staging → main` como PR aparte. La landing pasa NotNow a `available` en el mismo PR de aceptación.
+**Última actualización:** 2026-12-04
+**Estado:** `cerrado` (tareas 01–13 `finalizada`)
+**Siguiente paso:** ninguno. El módulo está en producción desde la v0.23.0 y su landing dice
+`available`. Lo que queda abierto no es del módulo: el cron de GitHub entrega menos ejecuciones de
+las que promete (ver `docs/flows/cicd.md`).
 
 ## 1. Brief
 
@@ -160,7 +160,7 @@ recordatorios repetidos o «posponer»; editar la fecha de una tarea ya vencida 
 | Instalador en runtime | implementada (OweNo instala y desinstala) | install/activate/uninstall bloqueados |
 | API `/api/v1` del Core | implementada | endpoints dependientes bloqueados |
 | Shell del admin | implementada | `admin_pages` bloqueadas |
-| Push con acciones (botones) en la notificación | implementado (pendiente de probar con FCM real) | el receptor y el payload `request_id` ya existen; sin FCM en local no hay notificación que pulsar |
+| Push con acciones (botones) en la notificación | implementado y aceptado por el propietario en staging (2026-12-04) | el receptor y el payload `request_id` existen; la prueba con FCM real es la del móvil del propietario |
 
 ## 7. Artefactos
 
@@ -172,21 +172,17 @@ recordatorios repetidos o «posponer»; editar la fecha de una tarea ya vencida 
 
 ## 8. Puertas
 
-- [ ] Requisitos cerrados por el usuario.
-- [ ] ¿Empezamos el spec? — respuesta explícita.
-- [ ] Spec + mockup aceptados por el usuario.
+- [x] Requisitos cerrados por el usuario (2026-11-27).
+- [x] ¿Empezamos el spec? — respuesta explícita (2026-11-27).
+- [x] Spec + mockup aceptados por el usuario (2026-11-27).
 - [x] Plan aprobado por el usuario (2026-11-27).
-- [ ] UI aceptada (si aplica). — recorrida en local con dos usuarios; falta la aceptación del
-  propietario sobre el APK de staging, incluido el push con botones (requiere FCM, no hay
-  credenciales en local: el propio Ajustes avisa «FCM public configuration is missing»).
-- [ ] Aceptación del resultado y orden de merge.
+- [x] UI aceptada sobre el APK de staging, con el push y sus botones (2026-12-04).
+- [x] Aceptación del resultado y orden de merge (2026-12-04).
 
 ## 9. Dudas abiertas
 
-- Ninguna bloqueante. Los defaults de §5 se confirman o se corrigen en la puerta de requisitos.
-- Los **botones en la notificación** dependen de una capacidad del Core que no existe todavía:
-  se puede entregar la solicitud con push que abre la app y añadir las acciones después, o
-  incluir esa capacidad en el sprint.
+- Ninguna. Los defaults de §5 quedaron confirmados en la puerta de requisitos, y los **botones en
+  la notificación** se entregaron con la capacidad del Core en la tarea 08.
 
 ## 10. Bitácora
 
@@ -228,7 +224,7 @@ recordatorios repetidos o «posponer»; editar la fecha de una tarea ya vencida 
 - `2026-11-28` — **tarea 08** (servidor) en `test`: catálogo de avisos del Core ampliado con los
   cuatro tipos de NotNow, y `events.ts` con los diez eventos cableados en tareas, solicitudes y
   cierre de temporada. Cada `resource` lleva `actor_id`, que es como el Core excluye al actor del
-  push. Pendiente de la app: los textos y los botones Aceptar/Denegar de la notificación (tarea 10).
+  push. La app recibió después los textos y los botones Aceptar/Denegar (tarea 10).
 - `2026-11-28` — **tarea 09** en `test`: `/panel/todo` (resumen de grupos, solo lectura) y
   `/panel/todo/categories` (catálogo con formularios nativos y acciones de servidor), registrados en
   `MODULE_PAGES` y declarados en `admin_pages`. Los imports internos del paquete pasan a ir sin
@@ -327,8 +323,8 @@ Tres revisiones en paralelo, sobre el diff del sprint y con la spec delante.
 - El catálogo de categorías del panel no escribe auditoría porque el Core no tiene servicio de
   auditoría todavía; cuando exista, la acción lo usará. Lo mismo vale para el borrado de una tarea
   pendiente desde `/panel/todo`: hasta que haya servicio de auditoría deja un evento
-  `todo.task_deleted` en el outbox (sin push), que es la única traza disponible. **Pendiente:** que
-  la acción pase por la auditoría del Core en cuanto exista (deuda compartida con el sprint 06).
+  `todo.task_deleted` en el outbox (sin push), que es la única traza disponible. **Deuda:** la
+  acción pasará por la auditoría del Core en cuanto exista (compartida con el sprint 06).
 - Los botones Aceptar/Denegar del push no se pueden probar en local (sin credenciales FCM): la
   prueba es del propietario en staging con dos móviles.
 - `db-tests` no es hermético respecto a una instancia con módulos instalados o demo sembrada:
@@ -363,3 +359,10 @@ Tres revisiones en paralelo, sobre el diff del sprint y con la spec delante.
   aviso de administrador desaparece. Contrato en OpenAPI (27 operaciones del módulo, 151 en total),
   tests de dominio (miembro excluido, baja excluida, miembro y extraño rechazados, longitud) y del
   cliente Android.
+- `2026-12-04` — **cierre**. `staging → main` con el PR #242 y releases **v0.23.0** (16:08) y
+  **v0.23.1** (17:51). NotNow está activo en producción y pasa a `available` en `/` y `/self-host`.
+  El propietario aceptó el resultado sobre el APK de staging. Hallazgo del cierre, ya corregido:
+  los trabajos programados del módulo no se habían ejecutado nunca (URL leída de `secrets` en vez
+  de `vars`, ventana de 5 min contra una cadencia real de ~3 ticks/día, y `302` de Vercel
+  Authentication en staging); arreglado en #245 y #247, con `todo/hourly` y `todo/due` en `ok` en
+  `module_job_runs` de producción. Deuda aceptada sin cambios en §10.

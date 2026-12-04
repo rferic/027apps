@@ -267,9 +267,7 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
                   <strong>02</strong>{" / "}NOTNOW
                 </p>
                 <h3>{t("Post-its that live in a group.")}</h3>
-                <p>{t("For the everyday: leave a task, somebody takes it, and whoever does it earns points. Not a kanban and not a project manager.")}{" "}
-                  <span className="note-pill"><b>●</b>{" "}{t("In development")}</span>
-                </p>
+                <p>{t("For the everyday: leave a task, somebody takes it, and whoever does it earns points. Not a kanban and not a project manager.")}</p>
                 <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Free or held: only its holder completes it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask for a task and the holder answers")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Power by season, with ranking and archive")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Recurring tasks keep their history")}</li></ul>
               </div>
               <div className="visual">
