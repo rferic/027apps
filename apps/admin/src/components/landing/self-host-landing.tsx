@@ -226,7 +226,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
                 </svg>
               </div>
               <h3>NotNow</h3>
-              <p>{t("Shared tasks as post-its, with requests, power and seasons.")}{" "}<span className="note-pill" style={s("font-size: 10px; padding: 2px 8px")}><b>●</b>{" "}{t("In development")}</span></p>
+              <p>{t("Shared tasks as post-its, with requests, power and seasons.")}</p>
             </article>
             <article className="module">
               <div className="ico">
