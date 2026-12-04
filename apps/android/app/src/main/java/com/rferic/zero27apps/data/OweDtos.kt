@@ -18,6 +18,9 @@ data class OweGroupDto(
 )
 
 @Serializable
+data class OweRenameGroupBody(val name: String)
+
+@Serializable
 data class OweReorderGroupsBody(
     @SerialName("group_ids") val groupIds: List<String>,
 )

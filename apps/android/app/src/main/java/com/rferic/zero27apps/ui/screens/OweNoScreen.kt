@@ -275,6 +275,14 @@ private class OweStore(
         categories = runCatching { api.oweCategories(groupId) }.getOrDefault(emptyList())
     }
 
+    /** The creator renames the group: the header and the list change at once. */
+    fun renameGroup(name: String) = run {
+        val current = detail ?: return@run
+        val renamed = api.oweRenameGroup(current.group.id, name.trim())
+        detail = current.copy(group = renamed)
+        groups = groups.map { if (it.id == renamed.id) renamed else it }
+    }
+
     /** Re-reads the open group without dropping the screen (realtime, resume). */
     fun refresh() {
         val id = detail?.group?.id ?: return
@@ -511,6 +519,7 @@ fun OweNoScreen(
     // The group list's «Ordenar» mode: arrows instead of opening a group.
     var oweOrdering by remember { mutableStateOf(false) }
     var showNewGroup by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
     var showExpense by remember { mutableStateOf(false) }
     var showSettlement by remember { mutableStateOf(false) }
     var showInvite by remember { mutableStateOf(false) }
@@ -617,6 +626,11 @@ fun OweNoScreen(
                         else -> " · ${strings.pendingCount.replace("{count}", pending.toString())}"
                     }
                     Text(base + extra, fontSize = 12.sp, color = palette.mutedForeground)
+                }
+            }
+            if (store.detail?.group?.createdBy != null && store.detail?.group?.createdBy == store.userId) {
+                IconButton(onClick = { showRename = true }) {
+                    Icon(Icons.Filled.Edit, contentDescription = strings.edit, tint = palette.foreground)
                 }
             }
             com.rferic.zero27apps.ui.components.PrivacyEye()
@@ -759,6 +773,19 @@ fun OweNoScreen(
                 }
             },
         )
+    }
+
+    if (showRename) {
+        store.detail?.let { open ->
+            RenameGroupDialog(
+                initial = open.group.name,
+                onDismiss = { showRename = false },
+                onSave = { name ->
+                    showRename = false
+                    store.renameGroup(name)
+                },
+            )
+        }
     }
 
     if (showNewGroup) {
@@ -1999,6 +2026,47 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
                 enabled = name.isNotBlank() && Regex("^[A-Z]{3}$").matches(currency),
                 onClick = { onCreate(name.trim(), currency) },
             ) { Text(strings.create) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
+}
+
+/** The creator renames the group; the palette is the same emoji picker as the tasks. */
+@Composable
+private fun RenameGroupDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val strings = LocalStrings.current
+    var name by remember { mutableStateOf(initial) }
+    var emojiOpen by remember { mutableStateOf(false) }
+
+    AppFormSheet(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.groupName) },
+        text = {
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(strings.groupName) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    trailingIcon = {
+                        IconButton(onClick = { emojiOpen = true }) {
+                            Text("🙂", fontSize = 20.sp)
+                        }
+                    },
+                )
+                DropdownMenu(
+                    expanded = emojiOpen,
+                    onDismissRequest = { emojiOpen = false },
+                    modifier = Modifier.width(300.dp),
+                ) {
+                    EmojiPicker { emoji -> name += emoji }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(strings.save) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
     )

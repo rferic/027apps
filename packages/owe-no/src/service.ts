@@ -268,6 +268,38 @@ export async function listAllGroups(
   }));
 }
 
+/**
+ * Renames a group. The creator is the only one who can: it is their group's
+ * name for everybody, not a per-member label.
+ */
+export async function renameGroup(
+  deps: OweDeps,
+  userId: string,
+  groupId: string,
+  rawName: string,
+): Promise<GroupView> {
+  await requireActiveMember(deps, userId, groupId);
+  const name = rawName.trim();
+  if (name.length === 0 || name.length > 80) {
+    throw new OweDomainError("validation_failed", "name must be 1 to 80 characters");
+  }
+  const { rows } = await deps.db.query(
+    `select created_by from module_owe_no.owe_no_groups where id = $1`,
+    [groupId],
+  );
+  if (!rows[0]) throw new OweDomainError("not_found", "group not found");
+  if (rows[0].created_by === null || String(rows[0].created_by) !== userId) {
+    throw new OweDomainError("forbidden", "only the creator renames the group");
+  }
+  await deps.db.query(
+    `update module_owe_no.owe_no_groups set name = $2, updated_at = now() where id = $1`,
+    [groupId, name],
+  );
+  const group = (await listGroups(deps, userId)).find((candidate) => candidate.id === groupId);
+  if (!group) throw new OweDomainError("not_found", "group not found");
+  return group;
+}
+
 export async function listMembers(
   deps: OweDeps,
   userId: string,

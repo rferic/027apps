@@ -11,6 +11,9 @@ export const createGroupSchema = z
   .strict();
 
 /** The caller's own group list, in order (1.9.0). */
+/** The group's own name: 1..80 characters, trimmed by the service. */
+export const renameGroupSchema = z.object({ name: z.string().trim().min(1).max(80) }).strict();
+
 export const reorderGroupsSchema = z
   .object({
     group_ids: z.array(z.uuid()).min(1).max(100),
