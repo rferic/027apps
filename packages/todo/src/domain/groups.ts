@@ -191,7 +191,7 @@ export async function listGroups(deps: TodoDeps, caller: Caller): Promise<GroupS
        from module_todo.todo_groups g
        join module_todo.todo_group_members m on m.group_id = g.id
       where m.user_id = $1
-      order by (g.kind = 'personal') desc, g.created_at`,
+      order by m.position asc, g.created_at asc, g.id asc`,
     [caller.userId],
   );
   return rows.map((row) => ({
@@ -199,6 +199,38 @@ export async function listGroups(deps: TodoDeps, caller: Caller): Promise<GroupS
     memberCount: Number(row.member_count),
     pendingCount: Number(row.pending_count),
   }));
+}
+
+/**
+ * Reorders the caller's own list (1.10.0). The position lives on the
+ * membership, so this never moves a group for anybody else; the list must name
+ * every group the caller belongs to, so a stale screen cannot leave a group
+ * without a place.
+ */
+export async function reorderGroups(
+  deps: TodoDeps,
+  caller: Caller,
+  groupIds: string[],
+): Promise<GroupSummary[]> {
+  return run(deps, async (db) => {
+    const { rows } = await db.query(
+      `select group_id from module_todo.todo_group_members where user_id = $1`,
+      [caller.userId],
+    );
+    const mine = rows.map((row) => String(row.group_id));
+    const wanted = new Set(groupIds);
+    if (wanted.size !== groupIds.length || wanted.size !== mine.length || mine.some((id) => !wanted.has(id))) {
+      throw new TodoDomainError("validation_failed", "the list must name every group");
+    }
+    await db.query(
+      `update module_todo.todo_group_members m
+          set position = v.ord - 1
+         from unnest($2::uuid[]) with ordinality as v(group_id, ord)
+        where m.user_id = $1 and m.group_id = v.group_id`,
+      [caller.userId, groupIds],
+    );
+    return listGroups({ ...deps, db }, caller);
+  });
 }
 
 export async function getGroup(deps: TodoDeps, caller: Caller, groupId: string): Promise<TodoGroup> {

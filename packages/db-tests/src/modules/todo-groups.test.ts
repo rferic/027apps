@@ -14,6 +14,7 @@ import {
   listMembers,
   memberCandidates,
   removeMember,
+  reorderGroups,
   updateGroup,
 } from "@027apps/todo/domain/groups.js";
 
@@ -57,6 +58,38 @@ describe("todo groups", () => {
       );
       // A stranger cannot even see it.
       expect(await codeOf(() => getGroup(deps, other, first.id))).toBe("not_found");
+    });
+  });
+
+  it("reorders the caller's own list, and nobody else's", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const personal = await ensurePersonalGroup(deps, me, { name: "🗂️", timezone: TZ });
+      const a = await createGroup(deps, me, { name: "Ana A", timezone: TZ });
+      const b = await createGroup(deps, me, { name: "Ana B", timezone: TZ });
+
+      const ordered = await reorderGroups(deps, me, [b.id, personal.id, a.id]);
+      expect(ordered.map((group) => group.id)).toEqual([b.id, personal.id, a.id]);
+      expect((await listGroups(deps, me)).map((group) => group.id)).toEqual([b.id, personal.id, a.id]);
+
+      // The memberships of somebody else are untouched.
+      const luis = await session(c, "user");
+      const other = { userId: luis.userId!, role: luis.role };
+      const his = await ensurePersonalGroup(deps, other, { name: "🗂️ Luis", timezone: TZ });
+      expect((await listGroups(deps, other)).map((group) => group.id)).toEqual([his.id]);
+
+      // The list is the whole list: no missing, no extra, no repeats.
+      expect(await codeOf(() => reorderGroups(deps, me, [a.id]))).toBe("validation_failed");
+      expect(await codeOf(() => reorderGroups(deps, me, [a.id, a.id, b.id, personal.id]))).toBe(
+        "validation_failed",
+      );
+      const stranger = await createGroup(deps, other, { name: "Luis Z", timezone: TZ });
+      expect(
+        await codeOf(() => reorderGroups(deps, me, [a.id, b.id, personal.id, stranger.id])),
+      ).toBe("validation_failed");
     });
   });
 

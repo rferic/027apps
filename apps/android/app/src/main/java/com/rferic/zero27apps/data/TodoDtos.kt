@@ -30,6 +30,11 @@ data class TodoGroupDto(
 }
 
 @Serializable
+data class TodoReorderGroupsBody(
+    @SerialName("group_ids") val groupIds: List<String>,
+)
+
+@Serializable
 data class TodoGroupsResponse(val groups: List<TodoGroupDto> = emptyList())
 
 @Serializable

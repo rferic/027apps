@@ -82,6 +82,15 @@ export const updateTaskSchema = z
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "nothing to update" });
 
+export const reorderGroupsSchema = z
+  .object({
+    group_ids: z.array(z.uuid()).min(1).max(100),
+  })
+  .strict()
+  .refine((value) => new Set(value.group_ids).size === value.group_ids.length, {
+    message: "group_ids must not repeat",
+  });
+
 export const taskQuerySchema = z
   .object({
     state: z.enum(["pending", "done", "all"]).optional(),

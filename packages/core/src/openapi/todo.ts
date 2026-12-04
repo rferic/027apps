@@ -256,6 +256,11 @@ const memberCandidatesQuery = z.object({
   q: z.string().trim().min(2).max(80),
 });
 
+const reorderGroups = component(
+  "TodoReorderGroupsRequest",
+  z.object({ group_ids: z.array(z.uuid()).min(1).max(100) }).strict(),
+);
+
 const groupsResponse = component(
   "TodoGroupsResponse",
   z.object({ groups: z.array(todoGroupSchema) }).strict(),
@@ -338,6 +343,15 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["groups:write"],
     request: createGroup,
     response: groupResponse,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/todo/groups/order",
+    summary: "Reorder the caller's own group list (per member).",
+    scopes: ["groups:write"],
+    request: reorderGroups,
+    response: groupsResponse,
     auth: "session",
   },
   {

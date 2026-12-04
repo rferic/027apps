@@ -375,3 +375,11 @@ internal fun TodoSheetButton(
         )
     }
 }
+
+/** The same list with one item moved; out-of-range positions change nothing. */
+internal fun <T> moved(items: List<T>, from: Int, to: Int): List<T> {
+    if (from == to || from !in items.indices || to !in items.indices) return items
+    val copy = items.toMutableList()
+    copy.add(to, copy.removeAt(from))
+    return copy
+}

@@ -15,13 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -58,9 +60,12 @@ fun TodoModulePane(
     groups: List<TodoGroupDto>,
     myPending: Int?,
     busy: Boolean,
+    ordering: Boolean,
     onOpen: (TodoGroupDto) -> Unit,
     onMyTasks: () -> Unit,
     onNewGroup: () -> Unit,
+    onToggleOrder: () -> Unit,
+    onMoveGroup: (Int, Int) -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -121,13 +126,23 @@ fun TodoModulePane(
         if (!busy && groups.isEmpty()) {
             item { Text(strings.todoEmpty, color = palette.mutedForeground, fontSize = 13.sp) }
         }
-        items(groups) { group ->
+        if (ordering) {
+            item {
+                Text(
+                    strings.todoOrderMine,
+                    color = palette.mutedForeground,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                )
+            }
+        }
+        itemsIndexed(groups) { index, group ->
             Row(
                 Modifier
                     .fillMaxWidth()
                     .background(palette.surface, RoundedCornerShape(16.dp))
                     .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                    .clickable { onOpen(group) }
+                    .clickable(enabled = !ordering) { onOpen(group) }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -150,14 +165,41 @@ fun TodoModulePane(
                     )
                 }
                 if (group.powerEnabled) Text("⚡", fontSize = 14.sp)
+                if (ordering) {
+                    IconButton(
+                        onClick = { onMoveGroup(index, index - 1) },
+                        enabled = index > 0,
+                    ) {
+                        Icon(
+                            Icons.Filled.KeyboardArrowUp,
+                            contentDescription = strings.todoMoveUp,
+                            tint = if (index > 0) palette.foreground else palette.mutedForeground.copy(alpha = 0.4f),
+                        )
+                    }
+                    IconButton(
+                        onClick = { onMoveGroup(index, index + 1) },
+                        enabled = index < groups.lastIndex,
+                    ) {
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = strings.todoMoveDown,
+                            tint = if (index < groups.lastIndex) palette.foreground else palette.mutedForeground.copy(alpha = 0.4f),
+                        )
+                    }
+                }
             }
         }
         item {
-            Button(
-                onClick = onNewGroup,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-            ) { Text(strings.todoNewGroup) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onNewGroup,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text(strings.todoNewGroup) }
+                TextButton(onClick = onToggleOrder) {
+                    Text(if (ordering) strings.todoReorderDone else strings.todoReorder)
+                }
+            }
         }
     }
 }

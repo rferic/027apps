@@ -17,6 +17,8 @@ Shared tasks as post-its. A group holds tasks; each user also has a personal gro
   is free.
 - A holder may release a task; another member may request it, and the holder
   accepts or denies from a push with buttons or from the app inbox.
+- Every member orders their own list of groups (the position lives on the
+  membership): «Ordenar» on the module's front door, saved per person.
 - A group may enable **power**: tasks are worth 1–5 and whoever completes one earns
   them, in seasons that close into a results page.
 - Titles carry their own emoji (`🏠 Casa`, `💡 Cambiar la bombilla`). The app
