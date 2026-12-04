@@ -9,6 +9,7 @@ import {
   installModule,
   uninstallModule,
   upgradeModule,
+  compareVersions,
 } from "@027apps/core/modules/service.js";
 
 /**
@@ -43,12 +44,12 @@ describe("todo 1.7.0 → 1.8.0", () => {
       const previous = {
         ...manifest,
         version: "1.7.0",
-        migrations: manifest.migrations.filter((migration) => migration.version < "1.8.0"),
+        migrations: manifest.migrations.filter((migration) => compareVersions(migration.version, "1.8.0") < 0),
       };
       const target = {
         ...manifest,
         version: "1.8.0",
-        migrations: manifest.migrations.filter((migration) => migration.version <= "1.8.0"),
+        migrations: manifest.migrations.filter((migration) => compareVersions(migration.version, "1.8.0") <= 0),
       };
 
       // The local instance may already have the module: start from a clean one.
@@ -78,7 +79,7 @@ describe("todo 1.7.0 → 1.8.0", () => {
       );
 
       const upgraded = await upgradeModule(deps(c), admin, "todo", target);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe(target.version);
       expect(upgraded.state).toBe("active");
 
       const { rows: columns } = await query(
@@ -105,16 +106,10 @@ describe("todo 1.7.0 → 1.8.0", () => {
         `select version, ddl_digest from public.module_migrations
           where module_key = 'todo' and direction = 'up' order by version`,
       );
-      expect(applied.map((row) => row.version)).toEqual([
-        "1.0.0",
-        "1.1.0",
-        "1.2.0",
-        "1.3.0",
-        "1.4.0",
-        "1.5.0",
-        "1.7.0",
-        "1.8.0",
-      ]);
+      // `order by version` is text, so 1.10.0 sorts before 1.2.0: compare as a set.
+      expect(applied.map((row) => row.version).sort()).toEqual(
+        target.migrations.map((migration) => migration.version).sort(),
+      );
 
       const entry = manifest.migrations.find((migration) => migration.version === "1.8.0")!;
       const upSql = await readFile(resolve(ROOT, "sql/008-remove-categories.sql"), "utf8");
@@ -153,7 +148,7 @@ describe("todo 1.8.0 → 1.9.0", () => {
       const previous = {
         ...manifest,
         version: "1.8.0",
-        migrations: manifest.migrations.filter((migration) => migration.version < "1.9.0"),
+        migrations: manifest.migrations.filter((migration) => compareVersions(migration.version, "1.9.0") < 0),
       };
 
       const { rows: installed } = await query(
@@ -177,7 +172,7 @@ describe("todo 1.8.0 → 1.9.0", () => {
       );
 
       const upgraded = await upgradeModule(deps(c), admin, "todo", manifest);
-      expect(upgraded.version).toBe("1.9.0");
+      expect(upgraded.version).toBe(manifest.version);
 
       const { rows: columns } = await query(
         c,
@@ -210,17 +205,9 @@ describe("todo 1.8.0 → 1.9.0", () => {
         `select version, ddl_digest from public.module_migrations
           where module_key = 'todo' and direction = 'up' order by version`,
       );
-      expect(applied.map((row) => row.version)).toEqual([
-        "1.0.0",
-        "1.1.0",
-        "1.2.0",
-        "1.3.0",
-        "1.4.0",
-        "1.5.0",
-        "1.7.0",
-        "1.8.0",
-        "1.9.0",
-      ]);
+      expect(applied.map((row) => row.version).sort()).toEqual(
+        manifest.migrations.map((migration) => migration.version).sort(),
+      );
 
       const entry = manifest.migrations.find((migration) => migration.version === "1.9.0")!;
       const upSql = await readFile(resolve(ROOT, "sql/009-daily-repeat-until.sql"), "utf8");
