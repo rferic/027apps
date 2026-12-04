@@ -53,7 +53,7 @@ en `state.md` §2). **Identidad:** `todo` / «Tareas» / indigo, logo *lista con
 | 12 | Landing, auditoría y cierre | docs + web + app | fichas públicas, auditoría OWASP, PR | 09, 10, 11 |
 | 13 | Planificación y vencimiento de tareas puntuales | módulo + panel + app | día en que se quiere y día límite con hora, aviso único | 10 |
 
-Orden de ejecución: **01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12**, con 08, 09 y
+Orden de ejecución: **01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13**, con 08, 09 y
 11 paralelizables tras 06.
 
 ## Puertas
