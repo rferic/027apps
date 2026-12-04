@@ -14,6 +14,7 @@ who left or was removed sees nothing.
 
 ## Endpoints
 
+- `PATCH /groups/{id}` renames a group (`{ name }`); only its creator may.
 - `GET /groups` answers each group with `balance_minor` (what it owes the caller,
   positive, or the caller owes it, negative); the caller orders their own list
   with `PATCH /groups/order` naming every group id, in order — the position

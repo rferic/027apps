@@ -23,6 +23,7 @@ import {
   listGroups,
   listMembers,
   listMovements,
+  renameGroup,
   reorderGroups,
   settlementPlan,
   type OweDeps,
@@ -148,6 +149,15 @@ describe("owe-no service", () => {
       // 901 split in two: the first share by member id takes the extra cent.
       const shares = expense.shares.map((share) => share.amount_minor).sort((a, b) => a - b);
       expect(shares).toEqual([450, 451]);
+
+      // The creator renames it; another active member cannot.
+      const renamed = await renameGroup(deps, ana.userId, group.id, "Casa 2");
+      expect(renamed.name).toBe("Casa 2");
+      await expect(renameGroup(deps, luis.userId, group.id, "Otra")).rejects.toThrow(
+        /only the creator/,
+      );
+      // Back to the name the rest of this scenario asserts.
+      await renameGroup(deps, ana.userId, group.id, "Casa");
 
       const afterExpense = await balances(deps, ana.userId, group.id);
       expect(afterExpense.get(anaMember.id)! + afterExpense.get(luisMember.id)!).toBe(0);
