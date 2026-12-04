@@ -476,7 +476,7 @@ fun OweNoScreen(
     locale: String,
     moduleName: String = "OweNo",
     moduleIconUrl: String? = null,
-    moduleToken: String? = null,
+    moduleIconHeaders: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -575,7 +575,7 @@ fun OweNoScreen(
             ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            ModuleLogo(moduleIconUrl, moduleToken, 28.dp, moduleName)
+            ModuleLogo(moduleIconUrl, moduleIconHeaders, 28.dp, moduleName)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
