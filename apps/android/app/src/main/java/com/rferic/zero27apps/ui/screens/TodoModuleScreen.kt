@@ -145,14 +145,13 @@ fun TodoModulePane(
                     Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (group.personal) "🔒" else "📋", fontSize = 16.sp)
+                    Text("📋", fontSize = 16.sp)
                 }
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(group.name, color = palette.foreground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
-                        if (group.personal) strings.todoPersonal
-                        else "${memberLabel(group.memberCount, strings.todoMemberCountOne, strings.todoMemberCount)}" +
+                        "${memberLabel(group.memberCount, strings.todoMemberCountOne, strings.todoMemberCount)}" +
                             " · ${group.pendingCount} ${strings.todoPending.lowercase()}",
                         color = palette.mutedForeground,
                         fontSize = 12.sp,
@@ -257,28 +256,23 @@ fun TodoGroupFormDialog(
                         EmojiPicker { emoji -> name = insertAtSelection(name, emoji) }
                     }
                 }
-                if (existing?.personal != true) {
-                    TodoSectionLabel(strings.todoPower)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TodoPill(strings.todoNoPower, !power) { power = false }
-                        TodoPill("⚡", power) { power = true }
-                    }
-                    if (power) {
-                        TodoSectionLabel(strings.todoPeriod)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(
-                                "infinite" to strings.todoInfinite,
-                                "weekly" to strings.todoWeekly,
-                                "monthly" to strings.todoMonthly,
-                                "yearly" to strings.todoYearly,
-                            ).forEach { (value, label) ->
-                                TodoPill(label, period == value) { period = value }
-                            }
+                TodoSectionLabel(strings.todoPower)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TodoPill(strings.todoNoPower, !power) { power = false }
+                    TodoPill("⚡", power) { power = true }
+                }
+                if (power) {
+                    TodoSectionLabel(strings.todoPeriod)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            "infinite" to strings.todoInfinite,
+                            "weekly" to strings.todoWeekly,
+                            "monthly" to strings.todoMonthly,
+                            "yearly" to strings.todoYearly,
+                        ).forEach { (value, label) ->
+                            TodoPill(label, period == value) { period = value }
                         }
                     }
-                }
-                if (existing?.personal == true) {
-                    Text(strings.todoPersonal, color = palette.mutedForeground, fontSize = 11.sp)
                 }
             }
         },

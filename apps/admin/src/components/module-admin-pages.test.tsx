@@ -34,7 +34,7 @@ describe("owe-no admin pages", () => {
     expect(html).toContain("Grupos activos");
     expect(html).toContain("Aún no hay grupos. El primero se crea desde la app.");
     expect(html).not.toContain("Active groups");
-    expect(html).not.toContain("No groups yet");
+    expect(html).not.toContain("No lists yet");
   });
 
   it("renders the group list in the panel locale", async () => {

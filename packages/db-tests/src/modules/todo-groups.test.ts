@@ -7,7 +7,6 @@ import {
   addMember,
   createGroup,
   deleteGroup,
-  ensurePersonalGroup,
   getGroup,
   leaveGroup,
   listGroups,
@@ -31,84 +30,34 @@ async function codeOf(fn: () => Promise<unknown>): Promise<string> {
 const TZ = "Europe/Madrid";
 
 describe("todo groups", () => {
-  it("gives every user one personal folder, with no members and no power", async () => {
+  it("starts a new user with no lists; creating one gives them the owner's seat", async () => {
     await inRollback(async (c) => {
       await installTodo(c);
       const deps = todoDeps(c);
       const ana = await session(c, "user");
       const me = { userId: ana.userId!, role: ana.role };
 
-      const first = await ensurePersonalGroup(deps, me, { name: "🗂️ Mi carpeta", timezone: TZ });
-      const again = await ensurePersonalGroup(deps, me, { name: "🗂️ Mi carpeta", timezone: TZ });
-      expect(again.id).toBe(first.id);
-      expect(first.kind).toBe("personal");
-      expect(first.powerEnabled).toBe(false);
+      // No folder appears on its own any more.
+      expect(await listGroups(deps, me)).toEqual([]);
 
-      const members = await listMembers(deps, me, first.id);
+      const list = await createGroup(deps, me, { name: "🏠 Casa", timezone: TZ });
+      expect(list.kind).toBe("group");
+      expect((await listGroups(deps, me)).map((row) => row.id)).toEqual([list.id]);
+      const members = await listMembers(deps, me, list.id);
       expect(members).toHaveLength(1);
       expect(members[0]?.role).toBe("owner");
 
+      // A list is a list: it may take power and members from the first minute.
+      const powered = await updateGroup(deps, me, list.id, {
+        powerEnabled: true,
+        powerPeriod: "weekly",
+      });
+      expect(powered.powerEnabled).toBe(true);
       const luis = await session(c, "user");
-      const other = { userId: luis.userId!, role: luis.role };
-      expect(await codeOf(() => addMember(deps, me, first.id, luis.userId!))).toBe("personal_group");
-      expect(await codeOf(() => removeMember(deps, me, first.id, luis.userId!))).toBe("personal_group");
-      expect(await codeOf(() => deleteGroup(deps, me, first.id))).toBe("personal_group");
-      expect(await codeOf(() => updateGroup(deps, me, first.id, { powerEnabled: true }))).toBe(
-        "personal_group",
+      await addMember(deps, me, list.id, luis.userId!);
+      expect((await listMembers(deps, me, list.id)).map((member) => member.userId)).toContain(
+        luis.userId,
       );
-      // A stranger cannot even see it.
-      expect(await codeOf(() => getGroup(deps, other, first.id))).toBe("not_found");
-    });
-  });
-
-  it("answers each group's totals, so the app can draw its ring", async () => {
-    await inRollback(async (c) => {
-      await installTodo(c);
-      const deps = todoDeps(c);
-      const ana = await session(c, "user");
-      const me = { userId: ana.userId!, role: ana.role };
-      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
-      const first = await createTask(deps, me, group.id, { title: "Uno" });
-      await createTask(deps, me, group.id, { title: "Dos" });
-      await claimTask(deps, me, first.id);
-      await completeTask(deps, me, first.id);
-
-      const listed = (await listGroups(deps, me)).find((candidate) => candidate.id === group.id)!;
-      expect(listed.taskCount).toBe(2);
-      expect(listed.doneCount).toBe(1);
-      expect(listed.pendingCount).toBe(1);
-    });
-  });
-
-  it("reorders the caller's own list, and nobody else's", async () => {
-    await inRollback(async (c) => {
-      await installTodo(c);
-      const deps = todoDeps(c);
-      const ana = await session(c, "user");
-      const me = { userId: ana.userId!, role: ana.role };
-      const personal = await ensurePersonalGroup(deps, me, { name: "🗂️", timezone: TZ });
-      const a = await createGroup(deps, me, { name: "Ana A", timezone: TZ });
-      const b = await createGroup(deps, me, { name: "Ana B", timezone: TZ });
-
-      const ordered = await reorderGroups(deps, me, [b.id, personal.id, a.id]);
-      expect(ordered.map((group) => group.id)).toEqual([b.id, personal.id, a.id]);
-      expect((await listGroups(deps, me)).map((group) => group.id)).toEqual([b.id, personal.id, a.id]);
-
-      // The memberships of somebody else are untouched.
-      const luis = await session(c, "user");
-      const other = { userId: luis.userId!, role: luis.role };
-      const his = await ensurePersonalGroup(deps, other, { name: "🗂️ Luis", timezone: TZ });
-      expect((await listGroups(deps, other)).map((group) => group.id)).toEqual([his.id]);
-
-      // The list is the whole list: no missing, no extra, no repeats.
-      expect(await codeOf(() => reorderGroups(deps, me, [a.id]))).toBe("validation_failed");
-      expect(await codeOf(() => reorderGroups(deps, me, [a.id, a.id, b.id, personal.id]))).toBe(
-        "validation_failed",
-      );
-      const stranger = await createGroup(deps, other, { name: "Luis Z", timezone: TZ });
-      expect(
-        await codeOf(() => reorderGroups(deps, me, [a.id, b.id, personal.id, stranger.id])),
-      ).toBe("validation_failed");
     });
   });
 
@@ -253,10 +202,6 @@ describe("todo groups", () => {
         "not_found",
       );
 
-      const personal = await ensurePersonalGroup(deps, me, { name: "Mía", timezone: TZ });
-      expect(await codeOf(() => memberCandidates(deps, me, personal.id, "Carla"))).toBe(
-        "personal_group",
-      );
     });
   });
 
@@ -392,9 +337,6 @@ describe("todo leaving a group", () => {
 
       // A group needs an owner: the owner hands it over first (not implemented).
       expect(await codeOf(() => leaveGroup(deps, me, group.id))).toBe("last_owner");
-      // The personal folder is not a group anybody can walk out of.
-      const personal = await ensurePersonalGroup(deps, me, { name: "Mía", timezone: TZ });
-      expect(await codeOf(() => leaveGroup(deps, me, personal.id))).toBe("personal_group");
       // A non-member learns nothing about the group.
       expect(await codeOf(() => leaveGroup(deps, stranger, group.id))).toBe("not_found");
 

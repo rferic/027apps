@@ -119,6 +119,8 @@ fun TodoScreen(
     // True while a group's first read flies: the previous group's list is gone,
     // so a spinner takes its place instead of showing somebody else's tasks.
     var tasksLoading by remember { mutableStateOf(false) }
+    // Whether the front door's list has answered: a first task needs a list.
+    var groupsLoaded by remember { mutableStateOf(false) }
     // Tasks this session asked for: the card says «Pedida» until it is answered.
     var requested by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -140,6 +142,7 @@ fun TodoScreen(
                 fail(cause)
             } finally {
                 busy = false
+                groupsLoaded = true
             }
         }
     }
@@ -430,11 +433,12 @@ fun TodoScreen(
             tasksLoading = false
         }
     }
-    LaunchedEffect(startAction) {
-        if (startAction == "new_task") {
-            taskForm = TodoTaskFormTarget(open)
-            onStartConsumed()
-        }
+    // A quick action to add a task needs somewhere to put it: with no lists the
+    // module opens the list form instead of a task form with no destination.
+    LaunchedEffect(startAction, groupsLoaded, groups) {
+        if (startAction != "new_task" || !groupsLoaded) return@LaunchedEffect
+        if (groups.isEmpty()) groupForm = true else taskForm = TodoTaskFormTarget(open)
+        onStartConsumed()
     }
 
     val inDetail = detail != null
@@ -478,7 +482,7 @@ fun TodoScreen(
                     else -> null
                 },
                 trailingBadge = incomingPending,
-                onSettings = if (pane == TodoPane.GROUP && open?.personal == false) {
+                onSettings = if (pane == TodoPane.GROUP) {
                     {
                         settingsOpen = true
                         // A new dialog starts empty: neither yesterday's search
