@@ -31,6 +31,10 @@ jobs:
     env:
       STAGING_URL: ${{ vars.MODULE_JOBS_URL_STAGING }}
       STAGING_SECRET: ${{ secrets.CRON_SECRET_STAGING }}
+      # Staging answers 302 to Vercel Authentication without this; production is
+      # public. Empty means "no bypass", which keeps forks and a bare clone
+      # working (and failing loudly with 302 if it is set up without the token).
+      STAGING_BYPASS: ${{ secrets.VERCEL_BYPASS_STAGING }}
       PRODUCTION_URL: ${{ vars.MODULE_JOBS_URL_PRODUCTION }}
       PRODUCTION_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
     steps:
@@ -38,8 +42,13 @@ jobs:
         if: env.STAGING_URL != '' && env.STAGING_SECRET != ''
         run: |
           body="$RUNNER_TEMP/staging-tick.json"
+          bypass=()
+          if [ -n "$STAGING_BYPASS" ]; then
+            bypass=(-H "x-vercel-protection-bypass: $STAGING_BYPASS")
+          fi
           code=$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
-            --max-time 30 -H "Authorization: Bearer $STAGING_SECRET" "$STAGING_URL")
+            --max-time 30 -H "Authorization: Bearer $STAGING_SECRET" \
+            "${bypass[@]+"${bypass[@]}"}" "$STAGING_URL")
           echo "staging dispatcher answered $code"
           cat "$body" 2>/dev/null || true
           echo
