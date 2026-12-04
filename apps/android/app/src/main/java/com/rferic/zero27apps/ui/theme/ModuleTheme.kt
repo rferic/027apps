@@ -1,5 +1,8 @@
 package com.rferic.zero27apps.ui.theme
 
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -22,17 +25,41 @@ fun moduleAccent(name: String?): Color = when (name?.lowercase()) {
     else -> Color(0xFF0F7A63)
 }
 
-/** The palette of one module: its accent drives buttons, links and the wash. */
+/**
+ * The palette and Material scheme of one module: its accent drives **both** the
+ * extra roles (`accent`, links, badges) and the primary ones — filled buttons,
+ * the switch — so nothing inside the module paints the app's own primary. Text
+ * on the accent is white in both themes: the accent is dark enough for it and
+ * the app background would not read. The success wash stays the app's, so a
+ * done card keeps its green.
+ */
 @Composable
 fun ModuleTheme(colorName: String?, content: @Composable () -> Unit) {
     val base = LocalPalette.current
     val accent = moduleAccent(colorName)
-    CompositionLocalProvider(
-        LocalPalette provides base.copy(
-            accent = accent,
-            accentForeground = base.background,
-            successSubtle = accent.copy(alpha = 0.12f),
-        ),
-        content = content,
+    val palette = base.copy(
+        accent = accent,
+        accentForeground = Color.White,
+        primary = accent,
+        primaryForeground = Color.White,
     )
+    CompositionLocalProvider(
+        LocalPalette provides palette,
+        LocalTextSelectionColors provides TextSelectionColors(
+            handleColor = accent,
+            backgroundColor = accent.copy(alpha = 0.3f),
+        ),
+    ) {
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme.copy(
+                primary = accent,
+                onPrimary = Color.White,
+                primaryContainer = accent,
+                onPrimaryContainer = Color.White,
+                secondary = accent,
+                onSecondary = Color.White,
+            ),
+            content = content,
+        )
+    }
 }
