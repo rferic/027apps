@@ -79,6 +79,7 @@ import com.rferic.zero27apps.ui.screens.SettingsScreen
 import androidx.compose.ui.graphics.Color
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import com.rferic.zero27apps.ui.theme.ModuleTheme
 import com.rferic.zero27apps.ui.theme.moduleAccent
 import com.rferic.zero27apps.ui.theme.appGradient
 import com.rferic.zero27apps.ui.theme.ThemePreference
@@ -662,32 +663,37 @@ private fun Shell(
         val language = (state as? AppState.SignedIn)?.user?.locale ?: Locale.getDefault().language
         Box(Modifier.padding(padding)) {
             when {
-                // A module with screens opens in place of the launcher.
-                openModule == "owe-no" && viewModel.api() != null -> OweNoScreen(
-                    api = viewModel.api()!!,
-                    userId = (state as? AppState.SignedIn)?.user?.id,
-                    locale = language,
-                    moduleName = (state as? AppState.SignedIn)?.modules
-                        ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
-                    onBack = { openModule = null },
-                    startAction = startAction,
-                    onStartConsumed = { startAction = null },
-                    realtime = viewModel.supabase(),
-                    initialGroupId = targetGroup,
-                    onInitialGroupConsumed = { targetGroup = null },
-                )
-                openModule == "todo" && viewModel.api() != null -> TodoScreen(
-                    api = viewModel.api()!!,
-                    userId = (state as? AppState.SignedIn)?.user?.id,
-                    moduleName = (state as? AppState.SignedIn)?.modules
-                        ?.firstOrNull { it.key == "todo" }?.name ?: "NotNow",
-                    locale = language,
-                    onBack = { openModule = null },
-                    startAction = startAction,
-                    onStartConsumed = { startAction = null },
-                    initialGroupId = targetGroup,
-                    onInitialGroupConsumed = { targetGroup = null },
-                )
+                // A module with screens opens in place of the launcher, under its
+                // own palette: inside it the module colour is the primary too.
+                openModule == "owe-no" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    OweNoScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        locale = language,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
+                        onBack = { openModule = null },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                        realtime = viewModel.supabase(),
+                        initialGroupId = targetGroup,
+                        onInitialGroupConsumed = { targetGroup = null },
+                    )
+                }
+                openModule == "todo" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    TodoScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "todo" }?.name ?: "NotNow",
+                        locale = language,
+                        onBack = { openModule = null },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                        initialGroupId = targetGroup,
+                        onInitialGroupConsumed = { targetGroup = null },
+                    )
+                }
                 tab == 1 -> ModulesScreen(
                     modules = state.modules,
                     onOpen = { key -> openModule = key },
