@@ -59,6 +59,21 @@ class TodoLaunchTest {
     }
 }
 
+class TodoMoveTest {
+    @Test
+    fun `an item moves to the arrow's row and the rest keep their order`() {
+        assertEquals(listOf("b", "a", "c"), moved(listOf("a", "b", "c"), 0, 1))
+        assertEquals(listOf("a", "c", "b"), moved(listOf("a", "b", "c"), 2, 1))
+    }
+
+    @Test
+    fun `moving nowhere or out of range changes nothing`() {
+        assertEquals(listOf("a", "b", "c"), moved(listOf("a", "b", "c"), 1, 1))
+        assertEquals(listOf("a", "b", "c"), moved(listOf("a", "b", "c"), 0, 3))
+        assertEquals(listOf("a", "b", "c"), moved(listOf("a", "b", "c"), -1, 1))
+    }
+}
+
 class TodoFilterTest {
     private fun task(id: String, done: Boolean) = TodoTaskDto(
         id = id,

@@ -109,6 +109,8 @@ fun TodoScreen(
     var incomingPending by remember { mutableStateOf<Int?>(null) }
     // Tasks completed a moment ago: the card stays to show its green, then goes.
     var justDone by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // The front door's «Ordenar» mode: arrows instead of opening a group.
+    var ordering by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -164,6 +166,25 @@ fun TodoScreen(
                     open = refreshed.firstOrNull { it.id == current.id } ?: current
                 }
             } catch (cause: Throwable) {
+                fail(cause)
+            }
+        }
+    }
+
+    /**
+     * The front door's reorder mode. The arrow moves the row at once and the
+     * order is saved behind; a failure puts the list back as it was.
+     */
+    fun moveGroup(from: Int, to: Int) {
+        if (from == to || to !in groups.indices) return
+        val before = groups
+        val next = moved(groups, from, to)
+        groups = next
+        scope.launch {
+            try {
+                groups = api.todoReorderGroups(next.map { it.id })
+            } catch (cause: Throwable) {
+                groups = before
                 fail(cause)
             }
         }
@@ -413,6 +434,9 @@ fun TodoScreen(
                     onOpen = ::openGroup,
                     onMyTasks = ::openMyTasks,
                     onNewGroup = { groupForm = true },
+                    ordering = ordering,
+                    onToggleOrder = { ordering = !ordering },
+                    onMoveGroup = ::moveGroup,
                 )
 
                 TodoPane.MY_TASKS -> TodoMyTasksPane(

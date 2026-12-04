@@ -115,6 +115,11 @@ class ApiClient(
     suspend fun todoGroups(): List<TodoGroupDto> =
         read<TodoGroupsResponse>(request(HttpMethod.Get, "/api/v1/todo/groups")).groups
 
+    suspend fun todoReorderGroups(groupIds: List<String>): List<TodoGroupDto> =
+        read<TodoGroupsResponse>(
+            request(HttpMethod.Patch, "/api/v1/todo/groups/order", TodoReorderGroupsBody(groupIds)),
+        ).groups
+
     suspend fun todoCreateGroup(name: String, powerEnabled: Boolean? = null, powerPeriod: String? = null): TodoGroupDto =
         read<TodoGroupResponse>(
             request(

@@ -74,7 +74,11 @@ New filters:
   its group and who asks (`taskTitle`, `groupName`, `requesterName`), so a client
   renders the inbox without extra reads. `incoming` never includes a request the
   caller made themselves.
-- `GET / (group list)` includes `memberCount` and `pendingCount`.
+- `GET / (group list)` includes `memberCount` and `pendingCount`, and answers in
+  the caller's own order (`PATCH /groups/order` with every group id, in order;
+  the position lives on the membership, so one member reordering never moves a
+  group for anybody else).
+- `PATCH /groups/order` answers `{ groups }` already in the new order.
 - `GET /groups/{id}` answers `{ group, members }`.
 - `POST /groups/{id}/leave` is a member's own way out: their pending tasks go
   free and their open requests expire, exactly as when the owner removes them.
