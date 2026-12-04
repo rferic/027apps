@@ -1,5 +1,11 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -375,4 +381,47 @@ internal fun <T> moved(items: List<T>, from: Int, to: Int): List<T> {
     val copy = items.toMutableList()
     copy.add(to, copy.removeAt(from))
     return copy
+}
+
+/**
+ * The group's completion as a ring: the done share of its tasks in the module's
+ * colour, the percentage in the middle. Nothing to say when it has no tasks.
+ */
+@Composable
+fun TodoProgressRing(done: Int, total: Int, size: Dp = 34.dp) {
+    if (total <= 0) return
+    val palette = LocalPalette.current
+    val share = (done.toFloat() / total).coerceIn(0f, 1f)
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val stroke = 3.dp.toPx()
+            val inset = stroke / 2
+            drawArc(
+                color = palette.muted,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = stroke),
+                topLeft = Offset(inset, inset),
+                size = Size(this.size.width - stroke, this.size.height - stroke),
+            )
+            if (share > 0f) {
+                drawArc(
+                    color = palette.accent,
+                    startAngle = -90f,
+                    sweepAngle = 360f * share,
+                    useCenter = false,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(inset, inset),
+                    size = Size(this.size.width - stroke, this.size.height - stroke),
+                )
+            }
+        }
+        Text(
+            "${(share * 100).toInt()}%",
+            color = palette.foreground,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }

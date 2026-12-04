@@ -22,6 +22,9 @@ export type Caller = { userId: string; role: "user" | "admin" | "super_admin" };
 export interface GroupSummary extends TodoGroup {
   memberCount: number;
   pendingCount: number;
+  /** Every task in the group, done or not: the ring's denominator. */
+  taskCount: number;
+  doneCount: number;
 }
 
 export interface MemberView {
@@ -187,7 +190,11 @@ export async function listGroups(deps: TodoDeps, caller: Caller): Promise<GroupS
     `select ${GROUP_COLUMNS},
             (select count(*) from module_todo.todo_group_members x where x.group_id = g.id) as member_count,
             (select count(*) from module_todo.todo_tasks t
-              where t.group_id = g.id and t.state = 'pending') as pending_count
+              where t.group_id = g.id and t.state = 'pending') as pending_count,
+            (select count(*) from module_todo.todo_tasks t
+              where t.group_id = g.id) as task_count,
+            (select count(*) from module_todo.todo_tasks t
+              where t.group_id = g.id and t.state = 'done') as done_count
        from module_todo.todo_groups g
        join module_todo.todo_group_members m on m.group_id = g.id
       where m.user_id = $1
@@ -198,6 +205,8 @@ export async function listGroups(deps: TodoDeps, caller: Caller): Promise<GroupS
     ...toGroup(row),
     memberCount: Number(row.member_count),
     pendingCount: Number(row.pending_count),
+    taskCount: Number(row.task_count),
+    doneCount: Number(row.done_count),
   }));
 }
 

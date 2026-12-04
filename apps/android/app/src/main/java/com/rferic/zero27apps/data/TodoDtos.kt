@@ -25,6 +25,8 @@ data class TodoGroupDto(
     val seasonStartedOn: String = "",
     val memberCount: Int = 0,
     val pendingCount: Int = 0,
+    val taskCount: Int = 0,
+    val doneCount: Int = 0,
 ) {
     val personal: Boolean get() = kind == "personal"
 }

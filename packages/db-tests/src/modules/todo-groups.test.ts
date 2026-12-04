@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { query } from "../pg.js";
 import { inRollback, installTodo, session, todoDeps } from "./todo-fixture.js";
-import { createTask } from "@027apps/todo/domain/tasks.js";
+import { claimTask, completeTask, createTask } from "@027apps/todo/domain/tasks.js";
 import { requestTask } from "@027apps/todo/domain/requests.js";
 import {
   addMember,
@@ -58,6 +58,25 @@ describe("todo groups", () => {
       );
       // A stranger cannot even see it.
       expect(await codeOf(() => getGroup(deps, other, first.id))).toBe("not_found");
+    });
+  });
+
+  it("answers each group's totals, so the app can draw its ring", async () => {
+    await inRollback(async (c) => {
+      await installTodo(c);
+      const deps = todoDeps(c);
+      const ana = await session(c, "user");
+      const me = { userId: ana.userId!, role: ana.role };
+      const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
+      const first = await createTask(deps, me, group.id, { title: "Uno" });
+      await createTask(deps, me, group.id, { title: "Dos" });
+      await claimTask(deps, me, first.id);
+      await completeTask(deps, me, first.id);
+
+      const listed = (await listGroups(deps, me)).find((candidate) => candidate.id === group.id)!;
+      expect(listed.taskCount).toBe(2);
+      expect(listed.doneCount).toBe(1);
+      expect(listed.pendingCount).toBe(1);
     });
   });
 
