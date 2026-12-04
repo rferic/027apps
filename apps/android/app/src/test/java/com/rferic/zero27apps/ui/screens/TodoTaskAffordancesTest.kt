@@ -55,12 +55,13 @@ class TodoTaskAffordancesTest {
     }
 
     @Test
-    fun `my done task undoes from the left and has no swipe or contextual action`() {
+    fun `my done task undoes from the left and can be swiped away`() {
         val offers = todoAffordances(task("hecha", state = "done", assigneeId = me), me)
         assertEquals(TodoPrimaryAction.NONE, offers.primary)
         assertTrue(offers.stateEnabled)
         assertFalse(offers.swipeDone)
-        assertFalse(offers.swipeDelete)
+        // Done tasks are history, but their holder may still delete them.
+        assertTrue(offers.swipeDelete)
     }
 
     @Test

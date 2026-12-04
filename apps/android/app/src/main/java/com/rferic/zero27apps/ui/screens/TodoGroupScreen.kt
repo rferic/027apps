@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +65,7 @@ fun TodoGroupPane(
     board: TodoBoardDto?,
     showDone: Boolean,
     keepDone: Set<String>,
+    requested: Set<String>,
     locale: String,
     userId: String?,
     onToggleShowDone: () -> Unit,
@@ -95,7 +98,28 @@ fun TodoGroupPane(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
             )
         }
-        // One toggle for the list: off hides the done ones, on puts them last.
+        if (tasks.isNotEmpty()) {
+            val done = tasks.count { it.done }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    strings.todoDoneOf
+                        .replace("{done}", done.toString())
+                        .replace("{total}", tasks.size.toString()),
+                    color = palette.mutedForeground,
+                    fontSize = 11.sp,
+                )
+                LinearProgressIndicator(
+                    progress = { done.toFloat() / tasks.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    color = palette.accent,
+                    trackColor = palette.muted,
+                )
+            }
+        }
+        // One toggle for the list: off hides the done ones.
         TodoShowDoneToggle(showDone = showDone, onToggle = onToggleShowDone)
         Spacer(Modifier.height(8.dp))
         LazyColumn(
@@ -117,6 +141,7 @@ fun TodoGroupPane(
                     locale = profileLocale,
                     zone = zone,
                     modifier = Modifier.animateItem(),
+                    requested = task.id in requested,
                     onOpen = { onOpenTask(task.id) },
                     onState = { if (it.done) onReopen(it) else onComplete(it) },
                     onClaim = onClaim,

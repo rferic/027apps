@@ -610,7 +610,7 @@ fun TodoTaskDetailSheet(
                     } else {
                         TodoSheetButton(strings.todoAskForIt, icon = Icons.Filled.Send, onClick = onRequest)
                     }
-                    if (canEdit && !task.done) {
+                    if ((canEdit && !task.done) || (task.done && task.assigneeId == userId)) {
                         TodoSheetButton(
                             strings.todoDelete,
                             icon = Icons.Filled.Delete,

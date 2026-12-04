@@ -111,6 +111,8 @@ fun TodoScreen(
     var justDone by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The front door's «Ordenar» mode: arrows instead of opening a group.
     var ordering by remember { mutableStateOf(false) }
+    // Tasks this session asked for: the card says «Pedida» until it is answered.
+    var requested by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -185,6 +187,48 @@ fun TodoScreen(
                 groups = api.todoReorderGroups(next.map { it.id })
             } catch (cause: Throwable) {
                 groups = before
+                fail(cause)
+            }
+        }
+    }
+
+    /**
+     * Taking a task and letting it go: the card answers the tap, then the
+     * server is told. A failure restores the list as it was.
+     */
+    fun setAssignee(task: TodoTaskDto, mine: Boolean, inMyTasks: Boolean) {
+        val beforeMine = myTasks
+        val beforeTasks = tasks
+        fun flip(list: List<TodoTaskDto>): List<TodoTaskDto> = list.map {
+            if (it.id != task.id) {
+                it
+            } else {
+                it.copy(
+                    assigneeId = if (mine) userId else null,
+                    assigneeName = if (mine) it.assigneeName else "",
+                )
+            }
+        }
+        if (inMyTasks) myTasks = myTasks?.let(::flip) else tasks = flip(tasks)
+        scope.launch {
+            try {
+                if (mine) api.todoClaim(task.id) else api.todoRelease(task.id)
+                if (inMyTasks) loadMyTasks() else refreshGroup()
+            } catch (cause: Throwable) {
+                if (inMyTasks) myTasks = beforeMine else tasks = beforeTasks
+                fail(cause)
+            }
+        }
+    }
+
+    /** Asking for somebody else's task: the card says «Pedida» straight away. */
+    fun requestTask(task: TodoTaskDto) {
+        requested = requested + task.id
+        scope.launch {
+            try {
+                api.todoRequest(task.id)
+            } catch (cause: Throwable) {
+                requested = requested - task.id
                 fail(cause)
             }
         }
@@ -444,22 +488,15 @@ fun TodoScreen(
                     loading = myTasks == null,
                     showDone = myShowDone,
                     keepDone = justDone,
+                    requested = requested,
                     locale = locale,
                     userId = userId,
                     onToggleShowDone = { myShowDone = !myShowDone },
                     onOpenTask = ::openMyTask,
-                    onClaim = { task ->
-                        scope.launch {
-                            try { api.todoClaim(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
+                    onClaim = { setAssignee(it, mine = true, inMyTasks = true) },
                     onComplete = { setDone(it, done = true, inMyTasks = true) },
                     onReopen = { setDone(it, done = false, inMyTasks = true) },
-                    onRequest = { task ->
-                        scope.launch {
-                            try { api.todoRequest(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
+                    onRequest = { requestTask(it) },
                     onDelete = { task ->
                         scope.launch {
                             try { api.todoDeleteTask(task.id); loadMyTasks() } catch (cause: Throwable) { fail(cause) }
@@ -473,24 +510,17 @@ fun TodoScreen(
                     board = board,
                     showDone = showDone,
                     keepDone = justDone,
+                    requested = requested,
                     locale = locale,
                     userId = userId,
                     onToggleShowDone = { showDone = !showDone },
                     onNewTask = { taskForm = TodoTaskFormTarget(open) },
                     onPower = ::openPower,
                     onOpenTask = ::openTask,
-                    onClaim = { task ->
-                        scope.launch {
-                            try { api.todoClaim(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
+                    onClaim = { setAssignee(it, mine = true, inMyTasks = false) },
                     onComplete = { setDone(it, done = true, inMyTasks = false) },
                     onReopen = { setDone(it, done = false, inMyTasks = false) },
-                    onRequest = { task ->
-                        scope.launch {
-                            try { api.todoRequest(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
-                        }
-                    },
+                    onRequest = { requestTask(it) },
                     onDelete = { task ->
                         scope.launch {
                             try { api.todoDeleteTask(task.id); refreshGroup() } catch (cause: Throwable) { fail(cause) }
@@ -731,14 +761,9 @@ fun TodoScreen(
                     }
                 },
                 onRelease = {
-                    scope.launch {
-                        try {
-                            api.todoRelease(current.task!!.id)
-                            openTask(current.task!!.id)
-                            refreshGroup()
-                        } catch (cause: Throwable) {
-                            fail(cause)
-                        }
+                    current.task?.let { task ->
+                        detail = current.copy(task = task.copy(assigneeId = null, assigneeName = ""))
+                        setAssignee(task, mine = false, inMyTasks = false)
                     }
                 },
                 // The sheet flips at once too, and one call does the work: the

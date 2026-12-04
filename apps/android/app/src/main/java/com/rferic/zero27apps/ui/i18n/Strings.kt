@@ -21,6 +21,9 @@ class Strings(private val values: Map<String, String>) {
     val todoMoveUp: String get() = values.getValue("todoMoveUp")
     val todoMoveDown: String get() = values.getValue("todoMoveDown")
     val todoOrderMine: String get() = values.getValue("todoOrderMine")
+    val todoRequested: String get() = values.getValue("todoRequested")
+    /** "{done} of {total} done", the group's summary above its list. */
+    val todoDoneOf: String get() = values.getValue("todoDoneOf")
     val emojiHome: String get() = values.getValue("emojiHome")
     val emojiKitchen: String get() = values.getValue("emojiKitchen")
     val emojiFamily: String get() = values.getValue("emojiFamily")
@@ -878,6 +881,8 @@ object AppStrings {
         "todoMoveUp" to "Move up",
         "todoMoveDown" to "Move down",
         "todoOrderMine" to "This order is only yours.",
+        "todoRequested" to "Asked",
+        "todoDoneOf" to "{done} of {total} done",
         "emojiHome" to "Home & cleaning",
         "emojiKitchen" to "Kitchen & shopping",
         "emojiFamily" to "Family & pets",
@@ -1353,6 +1358,8 @@ object AppStrings {
         "todoMoveUp" to "Subir",
         "todoMoveDown" to "Bajar",
         "todoOrderMine" to "Este orden solo cambia para ti.",
+        "todoRequested" to "Pedida",
+        "todoDoneOf" to "{done} de {total} hechas",
         "emojiHome" to "Casa y limpieza",
         "emojiKitchen" to "Cocina y compra",
         "emojiFamily" to "Familia y mascotas",
@@ -1828,6 +1835,8 @@ object AppStrings {
         "todoMoveUp" to "Apuja",
         "todoMoveDown" to "Baixa",
         "todoOrderMine" to "Aquest ordre només canvia per a tu.",
+        "todoRequested" to "Demanada",
+        "todoDoneOf" to "{done} de {total} fetes",
         "emojiHome" to "Casa i neteja",
         "emojiKitchen" to "Cuina i compra",
         "emojiFamily" to "Família i mascotes",
@@ -2303,6 +2312,8 @@ object AppStrings {
         "todoMoveUp" to "Su",
         "todoMoveDown" to "Giù",
         "todoOrderMine" to "Quest'ordine è solo tuo.",
+        "todoRequested" to "Richiesta",
+        "todoDoneOf" to "{done} di {total} fatte",
         "emojiHome" to "Casa e pulizie",
         "emojiKitchen" to "Cucina e spesa",
         "emojiFamily" to "Famiglia e animali",
@@ -2778,6 +2789,8 @@ object AppStrings {
         "todoMoveUp" to "Monter",
         "todoMoveDown" to "Descendre",
         "todoOrderMine" to "Cet ordre n'est que le vôtre.",
+        "todoRequested" to "Demandée",
+        "todoDoneOf" to "{done} sur {total} faites",
         "emojiHome" to "Maison et ménage",
         "emojiKitchen" to "Cuisine et courses",
         "emojiFamily" to "Famille et animaux",
@@ -3253,6 +3266,8 @@ object AppStrings {
         "todoMoveUp" to "Nach oben",
         "todoMoveDown" to "Nach unten",
         "todoOrderMine" to "Diese Reihenfolge gilt nur für dich.",
+        "todoRequested" to "Angefragt",
+        "todoDoneOf" to "{done} von {total} erledigt",
         "emojiHome" to "Haushalt und Putzen",
         "emojiKitchen" to "Küche und Einkauf",
         "emojiFamily" to "Familie und Haustiere",
@@ -3728,6 +3743,8 @@ object AppStrings {
         "todoMoveUp" to "Subir",
         "todoMoveDown" to "Descer",
         "todoOrderMine" to "Esta ordem só muda para ti.",
+        "todoRequested" to "Pedida",
+        "todoDoneOf" to "{done} de {total} feitas",
         "emojiHome" to "Casa e limpeza",
         "emojiKitchen" to "Cozinha e compras",
         "emojiFamily" to "Família e animais",
@@ -4203,6 +4220,8 @@ object AppStrings {
         "todoMoveUp" to "Subir",
         "todoMoveDown" to "Baixar",
         "todoOrderMine" to "Esta orde só cambia para ti.",
+        "todoRequested" to "Pedida",
+        "todoDoneOf" to "{done} de {total} feitas",
         "emojiHome" to "Casa e limpeza",
         "emojiKitchen" to "Cociña e compra",
         "emojiFamily" to "Familia e mascotas",
@@ -4678,6 +4697,8 @@ object AppStrings {
         "todoMoveUp" to "Igo",
         "todoMoveDown" to "Jaitsi",
         "todoOrderMine" to "Ordena hau zurea baino ez da.",
+        "todoRequested" to "Eskatuta",
+        "todoDoneOf" to "{done}/{total} eginda",
         "emojiHome" to "Etxea eta garbiketa",
         "emojiKitchen" to "Sukaldea eta erosketa",
         "emojiFamily" to "Familia eta animaliak",

@@ -641,10 +641,13 @@ export async function deleteTask(
   taskId: string,
 ): Promise<void> {
   const { task } = await load(deps, caller.userId, taskId);
+  // A done task is history worth keeping, but its holder may still remove it
+  // (a mistake, a test). The power it earned stays where it was awarded.
   if (task.state === "done") {
-    throw new TodoDomainError("task_done", "a completed task cannot be deleted");
-  }
-  if (!canDeleteTask(caller.userId, task)) {
+    if (task.assigneeId !== caller.userId) {
+      throw new TodoDomainError("forbidden", "only the holder deletes a completed task");
+    }
+  } else if (!canDeleteTask(caller.userId, task)) {
     throw new TodoDomainError("forbidden", "only the holder deletes a task in progress");
   }
   await deps.db.query("delete from module_todo.todo_tasks where id = $1", [taskId]);

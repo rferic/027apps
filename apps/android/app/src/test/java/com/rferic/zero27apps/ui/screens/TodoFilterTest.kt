@@ -108,13 +108,14 @@ class TodoFilterTest {
     }
 
     @Test
-    fun `showing done keeps them at the bottom in the server's order`() {
+    fun `showing done keeps every task in the list's own order, never resorting`() {
         val tasks = listOf(
             task("a", done = false),
             task("b", done = true),
             task("c", done = false),
             task("d", done = true),
         )
-        assertEquals(listOf("a", "c", "b", "d"), visibleTasks(tasks, showDone = true).map { it.id })
+        // A card that changes state stays where it is: no jump under the finger.
+        assertEquals(listOf("a", "b", "c", "d"), visibleTasks(tasks, showDone = true).map { it.id })
     }
 }
