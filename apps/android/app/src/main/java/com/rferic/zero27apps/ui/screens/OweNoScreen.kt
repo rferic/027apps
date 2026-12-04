@@ -1,13 +1,13 @@
 package com.rferic.zero27apps.ui.screens
 
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.key
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
@@ -40,8 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -261,22 +259,6 @@ private class OweStore(
         val order = groups.map { it.id }
         scope.launch {
             runCatching { api.oweReorderGroups(order) }
-                .onSuccess { groups = it }
-                .onFailure {
-                    groups = before
-                    error = oweErrorText(it, strings)
-                }
-        }
-    }
-
-    /** The caller's own order: the list moves at once, the save goes behind. */
-    fun moveGroup(from: Int, to: Int) {
-        if (from == to || to !in groups.indices) return
-        val before = groups
-        val next = moved(groups, from, to)
-        groups = next
-        scope.launch {
-            runCatching { api.oweReorderGroups(next.map { it.id }) }
                 .onSuccess { groups = it }
                 .onFailure {
                     groups = before
@@ -712,9 +694,6 @@ fun OweNoScreen(
                     strings.groups,
                     strings.newGroup,
                     locale,
-                    ordering = oweOrdering,
-                    onToggleOrder = { oweOrdering = !oweOrdering },
-                    onMove = store::moveGroup,
                     onNew = { showNewGroup = true },
                     onAccept = { store.accept(it) },
                 )
@@ -1087,22 +1066,18 @@ private fun Groups(
     title: String,
     newGroup: String,
     locale: String,
-    ordering: Boolean,
-    onToggleOrder: () -> Unit,
-    onMove: (Int, Int) -> Unit,
     onNew: () -> Unit,
     onAccept: (String) -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    // The drag offset of the handle being pulled; a row height is the step.
+    // Holding a row and pulling it reorders the caller's own list; the order is
+    // saved once, on release. A drag cancels the tap, so nothing opens.
+    var dragging by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val rowHeightPx = with(LocalDensity.current) { 84.dp.toPx() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onToggleOrder) {
-            Text(if (ordering) strings.todoReorderDone else strings.todoReorder)
-        }
         TextButton(onClick = onNew) { Text(newGroup) }
     }
     if (store.groups.isEmpty()) {
@@ -1112,118 +1087,107 @@ private fun Groups(
             TextButton(onClick = { store.loadGroups() }) { Text(strings.tryAgain) }
         }
     }
-    store.groups.forEachIndexed { index, group ->
+    store.groups.forEach { group ->
         val invited = group.role == "invited"
         key(group.id) {
-        val currentIndex by rememberUpdatedState(index)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.surface, RoundedCornerShape(16.dp))
-                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                .clickable(enabled = !invited && !ordering) { store.open(group.id) }
-                .heightIn(min = 84.dp)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(group.name.take(1).uppercase(), color = palette.accent, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.size(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(group.name, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (invited) {
-                        strings.invitations
-                    } else {
-                        (if (group.members == 1) strings.peopleCountOne else strings.peopleCount)
-                            .replace("{count}", group.members.toString())
-                            .replace("{currency}", group.currency)
-                    },
-                    fontSize = 12.sp,
-                    color = if (invited) palette.accent else palette.mutedForeground,
-                )
-                if (!invited) {
-                    // The same sentence the group's strip uses: owed to me,
-                    // owed by me, or nobody owes anything.
-                    val money = formatMinor(kotlin.math.abs(group.balanceMinor), group.currency, locale)
-                    Text(
-                        when {
-                            group.balanceMinor > 0 -> strings.owedToYou.replace("{amount}", money)
-                            group.balanceMinor < 0 -> strings.youOwe.replace("{amount}", money)
-                            else -> strings.youSettled
-                        },
-                        fontSize = 11.sp,
-                        fontWeight = if (group.balanceMinor != 0L) FontWeight.SemiBold else FontWeight.Normal,
-                        color = when {
-                            group.balanceMinor < 0 -> palette.destructive
-                            group.balanceMinor > 0 -> palette.accent
-                            else -> palette.mutedForeground
-                        },
+            val lifted = dragging == group.id
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (lifted) Modifier.shadow(12.dp, RoundedCornerShape(16.dp)) else Modifier,
                     )
-                }
-            }
-            if (invited) {
-                TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
-                TextButton(onClick = { store.decline(group.id) }) {
-                    Text(strings.decline, fontSize = 11.sp)
-                }
-            }
-            if (ordering) {
-                Icon(
-                    Icons.Filled.Menu,
-                    contentDescription = strings.todoReorder,
-                    tint = palette.mutedForeground,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .padding(horizontal = 6.dp)
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDragStart = { dragOffset = 0f },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                    val steps = (dragOffset / rowHeightPx).roundToInt()
-                                    if (steps != 0) {
-                                        val target = (currentIndex + steps)
-                                            .coerceIn(0, store.groups.lastIndex)
-                                        if (target != currentIndex) {
-                                            store.moveGroupLocal(currentIndex, target)
-                                            dragOffset = 0f
-                                        }
+                    .graphicsLayer {
+                        if (lifted) {
+                            scaleX = 1.02f
+                            scaleY = 1.02f
+                        }
+                    }
+                    .background(palette.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                    .clickable(enabled = !invited) { store.open(group.id) }
+                    .heightIn(min = 84.dp)
+                    .pointerInput(group.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                dragging = group.id
+                                dragOffset = 0f
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragOffset += amount.y
+                                val from = store.groups.indexOfFirst { it.id == group.id }
+                                if (from < 0) return@detectDragGesturesAfterLongPress
+                                val steps = (dragOffset / rowHeightPx).roundToInt()
+                                if (steps != 0) {
+                                    val to = (from + steps).coerceIn(0, store.groups.lastIndex)
+                                    if (to != from) {
+                                        store.moveGroupLocal(from, to)
+                                        dragOffset = 0f
                                     }
-                                },
-                                onDragEnd = { store.saveGroupOrder() },
-                                onDragCancel = { dragOffset = 0f },
-                            )
-                        },
-                )
-                IconButton(onClick = { onMove(index, index - 1) }, enabled = index > 0) {
-                    Icon(
-                        Icons.Filled.KeyboardArrowUp,
-                        contentDescription = strings.todoMoveUp,
-                        tint = if (index > 0) palette.foreground else palette.mutedForeground.copy(alpha = 0.4f),
-                    )
-                }
-                IconButton(
-                    onClick = { onMove(index, index + 1) },
-                    enabled = index < store.groups.lastIndex,
+                                }
+                            },
+                            onDragEnd = {
+                                dragging = null
+                                dragOffset = 0f
+                                store.saveGroupOrder()
+                            },
+                            onDragCancel = {
+                                dragging = null
+                                dragOffset = 0f
+                            },
+                        )
+                    }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        Icons.Filled.KeyboardArrowDown,
-                        contentDescription = strings.todoMoveDown,
-                        tint = if (index < store.groups.lastIndex) {
-                            palette.foreground
+                    Text(group.name.take(1).uppercase(), color = palette.accent, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(group.name, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (invited) {
+                            strings.invitations
                         } else {
-                            palette.mutedForeground.copy(alpha = 0.4f)
+                            (if (group.members == 1) strings.peopleCountOne else strings.peopleCount)
+                                .replace("{count}", group.members.toString())
+                                .replace("{currency}", group.currency)
                         },
+                        fontSize = 12.sp,
+                        color = if (invited) palette.accent else palette.mutedForeground,
                     )
+                    if (!invited) {
+                        // The same sentence the group's strip uses: owed to me,
+                        // owed by me, or nobody owes anything.
+                        val money = formatMinor(kotlin.math.abs(group.balanceMinor), group.currency, locale)
+                        Text(
+                            when {
+                                group.balanceMinor > 0 -> strings.owedToYou.replace("{amount}", money)
+                                group.balanceMinor < 0 -> strings.youOwe.replace("{amount}", money)
+                                else -> strings.youSettled
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = if (group.balanceMinor != 0L) FontWeight.SemiBold else FontWeight.Normal,
+                            color = when {
+                                group.balanceMinor < 0 -> palette.destructive
+                                group.balanceMinor > 0 -> palette.accent
+                                else -> palette.mutedForeground
+                            },
+                        )
+                    }
+                }
+                if (invited) {
+                    TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
+                    TextButton(onClick = { store.decline(group.id) }) {
+                        Text(strings.decline, fontSize = 11.sp)
+                    }
                 }
             }
-        }
         }
     }
 }
