@@ -9,6 +9,8 @@ import {
 import {
   oweAddMember,
   oweCreateGroup,
+  oweRenameGroup,
+  oweReorderGroups,
   oweCreateMovement,
   oweImportCommit,
   oweImportPreview,
@@ -27,6 +29,7 @@ import {
   moduleSettingSchema,
   moduleUninstallSchema,
   moduleUpdateSchema,
+  reorderModulesSchema,
 } from "../modules/api";
 import { patchSettingBodySchema, patchSettingsBodySchema } from "../settings/api";
 import { setupSuperAdminSchema } from "../setup/api";
@@ -89,6 +92,7 @@ import {
   moduleJobRunListSchema,
   moduleJobRunResponseSchema,
   moduleListSchema,
+  moduleReorderResponseSchema,
   moduleResponseSchema,
   moduleSettingListSchema,
   moduleSettingResponseSchema,
@@ -110,6 +114,7 @@ import {
   oweMovementResponseSchema,
   oweSettlementSchema,
   modulesQuerySchema,
+  moduleLocaleQuery,
   openApiDocumentSchema,
   overrideComponent,
   paginationQuerySchema,
@@ -198,6 +203,7 @@ const notificationPreferencesBody = component(
 const moduleUpdate = component("ModuleUpdate", moduleUpdateSchema);
 const moduleUninstall = component("ModuleUninstall", moduleUninstallSchema);
 const moduleSettingWrite = component("ModuleSettingWrite", moduleSettingSchema);
+const moduleReorder = component("ModuleReorder", reorderModulesSchema);
 const settingsPatch = component("SettingsPatch", patchSettingBodySchema);
 const settingsBatchPatch = component("SettingsBatchPatch", patchSettingsBodySchema);
 const currencyPatch = component("CurrencyPatch", patchCurrencyBodySchema);
@@ -240,6 +246,24 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     response: oweGroupResponseSchema,
     auth: "session",
     status: 201,
+  },
+  {
+    method: "patch",
+    path: "/owe-no/groups/{id}",
+    summary: "Rename a group; only its creator may.",
+    scopes: ["expenses:read_write"],
+    request: oweRenameGroup,
+    response: oweGroupResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/owe-no/groups/order",
+    summary: "Reorder the caller's own group list (per member).",
+    scopes: ["expenses:read_write"],
+    request: oweReorderGroups,
+    response: oweGroupListSchema,
+    auth: "session",
   },
   {
     method: "get",
@@ -1057,18 +1081,30 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     auth: "session",
   },
   {
+    method: "patch",
+    path: "/modules/order",
+    summary: "Reorder the instance module catalogue; the app's home follows it.",
+    scopes: ["modules:manage"],
+    query: moduleLocaleQuery,
+    request: moduleReorder,
+    response: moduleReorderResponseSchema,
+    auth: "session",
+  },
+  {
     method: "get",
     path: "/modules/{key}",
     summary: "Module detail with its public settings.",
     scopes: ["modules:read"],
+    query: moduleLocaleQuery,
     response: moduleDetailResponseSchema,
     auth: "session",
   },
   {
     method: "patch",
     path: "/modules/{key}",
-    summary: "Change is_public and mcp_exposed.",
+    summary: "Change is_public, mcp_exposed, delegable and the public names per language.",
     scopes: ["modules:manage"],
+    query: moduleLocaleQuery,
     request: moduleUpdate,
     response: moduleResponseSchema,
     auth: "session",
@@ -1087,6 +1123,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     path: "/modules/{key}/activate",
     summary: "Activate an installed module.",
     scopes: ["modules:manage"],
+    query: moduleLocaleQuery,
     response: moduleResponseSchema,
     auth: "session",
   },
@@ -1095,6 +1132,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     path: "/modules/{key}/deactivate",
     summary: "Deactivate a module without reversing its DDL.",
     scopes: ["modules:manage"],
+    query: moduleLocaleQuery,
     response: moduleResponseSchema,
     auth: "session",
   },

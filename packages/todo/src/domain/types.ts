@@ -29,21 +29,28 @@ export type TodoGroup = {
 };
 
 export type TodoTaskState = "pending" | "done";
-export type TodoRecurrence = "none" | "weekly" | "monthly" | "yearly";
+export type TodoRecurrence = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
 export type TodoTask = {
   id: string;
   groupId: string;
   title: string;
   notes: string | null;
-  categoryId: string | null;
   power: number | null;
   assigneeId: string | null;
   state: TodoTaskState;
   recurrence: TodoRecurrence;
   keepAssignee: boolean;
+  /** The day the task is wanted, `YYYY-MM-DD`, one-off tasks only. */
+  plannedOn: string | null;
+  /** Local `HH:MM` of the planned day, or null for "that day". */
+  plannedTime: string | null;
   dueOn: string | null;
+  /** Local `HH:MM` of the deadline; without it the task is due when the day ends. */
+  dueTime: string | null;
   periodStart: string | null;
   periodEnd: string | null;
+  /** Last day the recurrence may still open a period, `YYYY-MM-DD`; null = never ends. */
+  repeatUntil: string | null;
   completedAt: string | null;
 };

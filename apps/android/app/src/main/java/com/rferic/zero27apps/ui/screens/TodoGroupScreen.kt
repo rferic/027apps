@@ -3,21 +3,34 @@ package com.rferic.zero27apps.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,146 +40,120 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.TodoBoardDto
 import com.rferic.zero27apps.data.TodoCandidateDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
+import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
-import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
-/** One group: pending and done, the post-its and the power entrance. */
+/** One group: the done toggle, the compact post-its and the power entrance. */
 @Composable
 fun TodoGroupPane(
     group: TodoGroupDto?,
     tasks: List<TodoTaskDto>,
-    onlyDone: Boolean,
+    board: TodoBoardDto?,
+    showDone: Boolean,
+    keepDone: Set<String>,
+    requested: Set<String>,
+    loading: Boolean,
+    locale: String,
     userId: String?,
-    onToggleDone: () -> Unit,
+    onToggleShowDone: () -> Unit,
     onNewTask: () -> Unit,
     onPower: () -> Unit,
     onOpenTask: (String) -> Unit,
     onClaim: (TodoTaskDto) -> Unit,
-    onRelease: (TodoTaskDto) -> Unit,
     onComplete: (TodoTaskDto) -> Unit,
+    onReopen: (TodoTaskDto) -> Unit,
     onRequest: (TodoTaskDto) -> Unit,
+    onDelete: (TodoTaskDto) -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    val visible = tasks.filter { if (onlyDone) it.done else !it.done }
-    val today = LocalDate.now().toString()
+    val visible = visibleTasks(tasks, showDone, keepDone)
+    val profileLocale = Locale.forLanguageTag(locale)
+    // The deadline is an instant in the group's zone, not the phone's day.
+    val zone = runCatching { ZoneId.of(group?.timezone ?: "Europe/Madrid") }
+        .getOrDefault(ZoneId.systemDefault())
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TodoPill(
-                label = "${strings.todoPending} ${tasks.count { !it.done }}",
-                selected = !onlyDone,
-                onClick = { if (onlyDone) onToggleDone() },
+        // The power situation, not a door: entering a group with power shows
+        // who leads before anything else. The whole card opens the full board.
+        if (group?.powerEnabled == true && !loading) {
+            PowerSummaryCard(
+                board = board,
+                period = group.powerPeriod,
+                userId = userId,
+                onOpen = onPower,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
             )
-            TodoPill(
-                label = "${strings.todoDone} ${tasks.count { it.done }}",
-                selected = onlyDone,
-                onClick = { if (!onlyDone) onToggleDone() },
-            )
-            if (group?.powerEnabled == true) {
-                TodoPill(label = "⚡ ${strings.todoSeason}", selected = false, onClick = onPower)
-            }
         }
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(
-            Modifier.weight(1f).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (visible.isEmpty()) item {
+        if (tasks.isNotEmpty()) {
+            val done = tasks.count { it.done }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    strings.todoEmpty,
+                    strings.todoDoneOf
+                        .replace("{done}", done.toString())
+                        .replace("{total}", tasks.size.toString()),
                     color = palette.mutedForeground,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(8.dp),
+                    fontSize = 11.sp,
+                )
+                LinearProgressIndicator(
+                    progress = { done.toFloat() / tasks.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    color = palette.accent,
+                    trackColor = palette.muted,
                 )
             }
-            items(visible) { task ->
+        }
+        // One toggle for the list: off hides the done ones.
+        TodoShowDoneToggle(showDone = showDone, onToggle = onToggleShowDone)
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(
+            Modifier.weight(1f).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
+        ) {
+            if (visible.isEmpty()) item {
+                LoadingState(loading = loading, empty = strings.todoEmpty)
+            }
+            items(visible, key = { it.id }) { task ->
                 TodoTaskCard(
                     task = task,
                     userId = userId,
-                    overdue = !task.done && task.dueOn != null && task.dueOn < today,
+                    locale = profileLocale,
+                    zone = zone,
+                    modifier = Modifier.animateItem(),
+                    requested = task.id in requested,
                     onOpen = { onOpenTask(task.id) },
-                    onClaim = { onClaim(task) },
-                    onRelease = { onRelease(task) },
-                    onComplete = { onComplete(task) },
-                    onRequest = { onRequest(task) },
+                    onState = { if (it.done) onReopen(it) else onComplete(it) },
+                    onClaim = onClaim,
+                    onRequest = onRequest,
+                    onDelete = onDelete,
                 )
             }
         }
         Button(
             onClick = onNewTask,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+            shape = RoundedCornerShape(14.dp),
         ) { Text(strings.todoNewTask) }
-    }
-}
-
-@Composable
-private fun TodoTaskCard(
-    task: TodoTaskDto,
-    userId: String?,
-    overdue: Boolean,
-    onOpen: () -> Unit,
-    onClaim: () -> Unit,
-    onRelease: () -> Unit,
-    onComplete: () -> Unit,
-    onRequest: () -> Unit,
-) {
-    val palette = LocalPalette.current
-    val strings = LocalStrings.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(14.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            task.title,
-            color = palette.foreground,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (task.power != null) TodoTag("⚡ ${task.power}", palette.accent)
-            if (task.dueOn != null) {
-                TodoTag(task.dueOn!!, if (overdue) palette.destructive else palette.mutedForeground)
-            }
-            if (task.periodic) TodoTag("↻ ${task.recurrence}", palette.mutedForeground)
-            TodoTag(
-                when {
-                    task.free -> strings.todoFree
-                    task.assigneeId == userId -> strings.todoMine
-                    task.assigneeName.isNotBlank() -> strings.todoHeldBy.replace("{name}", task.assigneeName)
-                    else -> strings.todoGroup
-                },
-                palette.mutedForeground,
-            )
-        }
-        if (!task.done) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (task.free) TodoAction(strings.todoTake, onClaim)
-                if (task.assigneeId == userId) {
-                    TodoAction(strings.todoComplete, onComplete)
-                    TodoAction(strings.todoReleaseIt, onRelease)
-                }
-                if (!task.free && task.assigneeId != userId) {
-                    TodoAction(strings.todoAskForIt, onRequest)
-                }
-            }
-        }
     }
 }
 
@@ -176,115 +163,279 @@ fun TodoGroupSettingsDialog(
     group: TodoGroupDto,
     members: List<TodoMemberDto>,
     candidates: List<TodoCandidateDto>,
+    candidateQuery: String,
+    candidatesLoading: Boolean,
     candidatesDenied: Boolean,
-    canPick: Boolean,
+    candidatesError: Boolean,
     isOwner: Boolean,
     onDismiss: () -> Unit,
-    onLoadCandidates: () -> Unit,
-    onAddMember: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onAddMember: (TodoCandidateDto) -> Unit,
     onRemoveMember: (String) -> Unit,
+    onLeave: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    var adding by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
+    var confirmingLeave by remember { mutableStateOf(false) }
     val memberIds = members.map { it.userId }.toSet()
     val available = candidates.filter { it.id !in memberIds }
 
-    AlertDialog(
+    AppSheet(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
-        dismissButton = if (isOwner) {
-            { TextButton(onClick = onEdit) { Text(strings.edit) } }
-        } else {
-            null
-        },
-        title = { Text(group.name) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TodoSectionLabel(strings.todoPower)
-                Text(
-                    if (group.powerEnabled) "⚡ ${group.powerPeriod}" else strings.todoNoPower,
-                    color = palette.foreground,
-                    fontSize = 13.sp,
+        title = group.name,
+        subtitle = if (group.powerEnabled) "⚡ ${group.powerPeriod}" else strings.todoNoPower,
+        secondaryLabel = strings.close,
+        onSecondary = onDismiss,
+        content = {
+            // Editing is a proper button, not a loose row: it is the first thing
+            // an owner reaches for in a settings sheet.
+            if (isOwner) {
+                TodoSheetButton(
+                    strings.edit,
+                    icon = Icons.Filled.Edit,
+                    outlined = true,
+                    onClick = onEdit,
                 )
+            }
 
-                TodoSectionLabel(strings.todoMembers)
-                members.forEach { member ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            member.displayName.ifBlank { member.userId.take(8) },
-                            color = palette.foreground,
-                            fontSize = 13.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (member.role == "owner") {
-                            TodoTag("★", palette.accent)
-                        } else if (isOwner) {
-                            TodoAction(strings.todoRemove) { onRemoveMember(member.userId) }
+            TodoSectionLabel(strings.todoMembers)
+            members.forEach { member ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface, RoundedCornerShape(12.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        member.displayName.ifBlank { member.userId.take(8) },
+                        color = palette.foreground,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (member.role == "owner") {
+                        Text("★", color = palette.accent, fontSize = 14.sp)
+                    } else if (isOwner) {
+                        IconButton(onClick = { onRemoveMember(member.userId) }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = strings.todoRemove,
+                                tint = palette.mutedForeground,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
+            }
 
-                if (adding && isOwner) {
-                    val shown = available.take(12)
-                    if (shown.isEmpty()) {
-                        Text(
-                            if (canPick) strings.todoEmpty else strings.todoAddMemberAdminHint,
-                            color = palette.mutedForeground,
-                            fontSize = 11.5.sp,
-                        )
-                    }
-                    shown.forEach { candidate ->
+            // Adding somebody is the owner's: the member list is read by
+            // everybody, the search only exists for whoever can add.
+            if (isOwner) {
+                TodoSectionLabel(strings.add)
+                OutlinedTextField(
+                    value = candidateQuery,
+                    onValueChange = onQueryChange,
+                    label = { Text(strings.search) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                when {
+                    !shouldSearchCandidates(candidateQuery) -> Text(
+                        strings.todoSearchPeopleHint,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    candidatesDenied -> Text(
+                        strings.todoSearchOwnerOnly,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    candidatesLoading -> Text(
+                        strings.todoSearching,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    candidatesError -> Text(
+                        strings.tryAgain,
+                        color = palette.destructive,
+                        fontSize = 11.sp,
+                    )
+                    available.isEmpty() -> Text(
+                        strings.todoEmpty,
+                        color = palette.mutedForeground,
+                        fontSize = 11.sp,
+                    )
+                    else -> available.forEach { candidate ->
                         Row(
-                            Modifier.fillMaxWidth().clickable {
-                                onAddMember(candidate.id)
-                                adding = false
-                            }.padding(vertical = 5.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface, RoundedCornerShape(12.dp))
+                                .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                                .clickable { onAddMember(candidate) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("＋", color = palette.accent, fontSize = 13.sp)
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Text(
                                 candidate.displayName.ifBlank { candidate.id.take(8) },
                                 color = palette.foreground,
                                 fontSize = 13.sp,
-                                modifier = Modifier.padding(start = 8.dp),
+                                modifier = Modifier.padding(start = 8.dp).weight(1f),
                             )
                         }
                     }
-                } else if (isOwner) {
-                    TextButton(onClick = {
-                        adding = true
-                        onLoadCandidates()
-                    }) { Text(strings.todoAddMember, color = palette.accent, fontSize = 12.sp) }
                 }
+            }
 
-                if (isOwner) {
-                    if (confirmingDelete) {
-                        Text(strings.todoDeleteGroupConfirm, color = palette.destructive, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TodoAction(strings.todoDelete) { onDelete() }
-                            TodoAction(strings.cancel) { confirmingDelete = false }
-                        }
-                    } else {
-                        TextButton(onClick = { confirmingDelete = true }) {
-                            Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
-                        }
-                    }
-                }
-                if (isOwner && !canPick) {
-                    Text(strings.todoAddMemberAdminHint, color = palette.mutedForeground, fontSize = 10.5.sp)
-                }
-
+            // The way out lives apart, under a rule and in red: it is not one
+            // more row of the sheet.
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border))
+            if (isOwner) {
+                TodoSheetButton(
+                    strings.todoDelete,
+                    icon = Icons.Filled.Delete,
+                    outlined = true,
+                    destructive = true,
+                    onClick = { confirmingDelete = true },
+                )
+            } else {
+                TodoSheetButton(
+                    strings.leaveGroup,
+                    icon = Icons.Filled.ExitToApp,
+                    outlined = true,
+                    destructive = true,
+                    onClick = { confirmingLeave = true },
+                )
             }
         },
     )
+
+    if (confirmingDelete) {
+        AppAlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(strings.todoDeleteGroupConfirm) },
+            text = { Text(group.name) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingDelete = false
+                        onDelete()
+                    },
+                ) { Text(strings.todoDelete) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) }
+            },
+        )
+    }
+
+    if (confirmingLeave) {
+        AppAlertDialog(
+            onDismissRequest = { confirmingLeave = false },
+            title = { Text(strings.todoLeaveGroupConfirm) },
+            text = { Text(group.name) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingLeave = false
+                        onLeave()
+                    },
+                ) { Text(strings.leaveGroup) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingLeave = false }) { Text(strings.cancel) }
+            },
+        )
+    }
+}
+
+/**
+ * The leaderboard at a glance: the season, its period and the first three, the
+ * caller in the module's colour. The rest, and the closed seasons, are one tap
+ * away in the power pane.
+ */
+@Composable
+private fun PowerSummaryCard(
+    board: TodoBoardDto?,
+    period: String?,
+    userId: String?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val rows = board?.rows.orEmpty()
+
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⚡", fontSize = 14.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "${strings.todoSeason} ${board?.seasonNumber ?: 1}",
+                    color = palette.mutedForeground,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                powerPeriodName(board?.period ?: period, strings)?.let { name ->
+                    Spacer(Modifier.width(8.dp))
+                    Text(name, color = palette.mutedForeground, fontSize = 11.sp)
+                }
+            }
+            rows.take(3).forEach { row ->
+                val mine = userId != null && row.userId == userId
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${row.position}.",
+                        color = palette.mutedForeground,
+                        fontSize = 12.sp,
+                        modifier = Modifier.width(22.dp),
+                    )
+                    Text(
+                        row.displayName,
+                        color = if (mine) palette.accent else palette.foreground,
+                        fontSize = 12.sp,
+                        fontWeight = if (mine) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${row.points} ⚡",
+                        color = if (mine) palette.accent else palette.foreground,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            if (rows.size > 3) {
+                Text(
+                    "+${rows.size - 3}",
+                    color = palette.mutedForeground,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+        Icon(
+            Icons.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palette.mutedForeground,
+        )
+    }
 }

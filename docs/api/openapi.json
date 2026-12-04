@@ -1284,6 +1284,12 @@
                 },
                 "type": "array"
               },
+              "pending": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "production": {
                 "type": "boolean"
               },
@@ -1303,7 +1309,8 @@
               "seeded",
               "seeded_at",
               "members",
-              "modules"
+              "modules",
+              "pending"
             ],
             "type": "object"
           }
@@ -1378,6 +1385,12 @@
             },
             "type": "array"
           },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "production": {
             "type": "boolean"
           },
@@ -1397,7 +1410,8 @@
           "seeded",
           "seeded_at",
           "members",
-          "modules"
+          "modules",
+          "pending"
         ],
         "type": "object"
       },
@@ -6532,6 +6546,9 @@
             ],
             "type": "object"
           },
+          "default_name": {
+            "type": "string"
+          },
           "delegable": {
             "type": "boolean"
           },
@@ -6583,6 +6600,12 @@
           "name": {
             "type": "string"
           },
+          "public_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "state": {
             "enum": [
               "installed",
@@ -6603,6 +6626,8 @@
         "required": [
           "key",
           "name",
+          "default_name",
+          "public_names",
           "version",
           "state",
           "is_public",
@@ -6706,6 +6731,9 @@
             ],
             "type": "object"
           },
+          "default_name": {
+            "type": "string"
+          },
           "delegable": {
             "type": "boolean"
           },
@@ -6756,6 +6784,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "public_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "settings_public": {
             "items": {
@@ -6851,6 +6885,8 @@
         "required": [
           "key",
           "name",
+          "default_name",
+          "public_names",
           "version",
           "state",
           "is_public",
@@ -6946,6 +6982,9 @@
                 ],
                 "type": "object"
               },
+              "default_name": {
+                "type": "string"
+              },
               "delegable": {
                 "type": "boolean"
               },
@@ -6996,6 +7035,12 @@
               },
               "name": {
                 "type": "string"
+              },
+              "public_names": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
               },
               "settings_public": {
                 "items": {
@@ -7091,6 +7136,8 @@
             "required": [
               "key",
               "name",
+              "default_name",
+              "public_names",
               "version",
               "state",
               "is_public",
@@ -7426,6 +7473,9 @@
                   ],
                   "type": "object"
                 },
+                "default_name": {
+                  "type": "string"
+                },
                 "delegable": {
                   "type": "boolean"
                 },
@@ -7477,6 +7527,12 @@
                 "name": {
                   "type": "string"
                 },
+                "public_names": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
                 "state": {
                   "enum": [
                     "installed",
@@ -7497,6 +7553,8 @@
               "required": [
                 "key",
                 "name",
+                "default_name",
+                "public_names",
                 "version",
                 "state",
                 "is_public",
@@ -7529,6 +7587,181 @@
           "total",
           "limit",
           "offset"
+        ],
+        "type": "object"
+      },
+      "ModuleReorder": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "type": "object"
+      },
+      "ModuleReorderResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "modules": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "app_actions": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "icon": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "screen": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label",
+                      "icon",
+                      "screen"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "branding": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "icon"
+                  ],
+                  "type": "object"
+                },
+                "default_name": {
+                  "type": "string"
+                },
+                "delegable": {
+                  "type": "boolean"
+                },
+                "demo": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "clear_fn": {
+                          "type": "string"
+                        },
+                        "seed_fn": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "seed_fn",
+                        "clear_fn"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "installed_at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "is_public": {
+                  "type": "boolean"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "manifest_digest": {
+                  "type": "string"
+                },
+                "mcp_exposed": {
+                  "enum": [
+                    "none",
+                    "read",
+                    "read_write"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "public_names": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "state": {
+                  "enum": [
+                    "installed",
+                    "active",
+                    "disabled"
+                  ],
+                  "type": "string"
+                },
+                "updated_at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "default_name",
+                "public_names",
+                "version",
+                "state",
+                "is_public",
+                "delegable",
+                "mcp_exposed",
+                "manifest_digest",
+                "installed_at",
+                "updated_at",
+                "app_actions",
+                "demo",
+                "branding"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "modules"
         ],
         "type": "object"
       },
@@ -7584,6 +7817,9 @@
                 ],
                 "type": "object"
               },
+              "default_name": {
+                "type": "string"
+              },
               "delegable": {
                 "type": "boolean"
               },
@@ -7635,6 +7871,12 @@
               "name": {
                 "type": "string"
               },
+              "public_names": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
               "state": {
                 "enum": [
                   "installed",
@@ -7655,6 +7897,8 @@
             "required": [
               "key",
               "name",
+              "default_name",
+              "public_names",
               "version",
               "state",
               "is_public",
@@ -8034,6 +8278,20 @@
               "read_write"
             ],
             "type": "string"
+          },
+          "public_names": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
           }
         },
         "type": "object"
@@ -8340,6 +8598,11 @@
               "archived": {
                 "type": "boolean"
               },
+              "balance_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
               "created_by": {
                 "anyOf": [
                   {
@@ -8385,7 +8648,8 @@
               "archived",
               "created_by",
               "members",
-              "role"
+              "role",
+              "balance_minor"
             ],
             "type": "object"
           },
@@ -8465,6 +8729,11 @@
                 "archived": {
                   "type": "boolean"
                 },
+                "balance_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
                 "created_by": {
                   "anyOf": [
                     {
@@ -8510,7 +8779,8 @@
                 "archived",
                 "created_by",
                 "members",
-                "role"
+                "role",
+                "balance_minor"
               ],
               "type": "object"
             },
@@ -8530,6 +8800,11 @@
             "properties": {
               "archived": {
                 "type": "boolean"
+              },
+              "balance_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
               },
               "created_by": {
                 "anyOf": [
@@ -8576,7 +8851,8 @@
               "archived",
               "created_by",
               "members",
-              "role"
+              "role",
+              "balance_minor"
             ],
             "type": "object"
           }
@@ -10615,102 +10891,6 @@
         ],
         "type": "object"
       },
-      "TodoCategoriesResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "categories": {
-            "items": {
-              "additionalProperties": false,
-              "properties": {
-                "color": {
-                  "enum": [
-                    "teal",
-                    "indigo",
-                    "violet",
-                    "amber",
-                    "rose",
-                    "emerald",
-                    "sky",
-                    "slate"
-                  ],
-                  "type": "string"
-                },
-                "emoji": {
-                  "type": "string"
-                },
-                "id": {
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "sortOrder": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "emoji",
-                "color",
-                "sortOrder"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "categories"
-        ],
-        "type": "object"
-      },
-      "TodoCategory": {
-        "additionalProperties": false,
-        "properties": {
-          "color": {
-            "enum": [
-              "teal",
-              "indigo",
-              "violet",
-              "amber",
-              "rose",
-              "emerald",
-              "sky",
-              "slate"
-            ],
-            "type": "string"
-          },
-          "emoji": {
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "sortOrder": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "emoji",
-          "color",
-          "sortOrder"
-        ],
-        "type": "object"
-      },
       "TodoCreateGroup": {
         "additionalProperties": false,
         "properties": {
@@ -10757,11 +10937,10 @@
               }
             ]
           },
-          "category_id": {
+          "due_on": {
             "anyOf": [
               {
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                 "type": "string"
               },
               {
@@ -10769,10 +10948,10 @@
               }
             ]
           },
-          "due_on": {
+          "due_time": {
             "anyOf": [
               {
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -10787,6 +10966,28 @@
             "anyOf": [
               {
                 "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_on": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -10809,11 +11010,23 @@
           "recurrence": {
             "enum": [
               "none",
+              "daily",
               "weekly",
               "monthly",
               "yearly"
             ],
             "type": "string"
+          },
+          "repeat_until": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
             "maxLength": 240,
@@ -10842,6 +11055,11 @@
       "TodoGroup": {
         "additionalProperties": false,
         "properties": {
+          "doneCount": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -10900,6 +11118,11 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
+          "taskCount": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
           "timezone": {
             "type": "string"
           }
@@ -10915,7 +11138,9 @@
           "seasonNumber",
           "seasonStartedOn",
           "memberCount",
-          "pendingCount"
+          "pendingCount",
+          "taskCount",
+          "doneCount"
         ],
         "type": "object"
       },
@@ -11178,6 +11403,11 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "doneCount": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
                 "id": {
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -11236,6 +11466,11 @@
                   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                   "type": "string"
                 },
+                "taskCount": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
                 "timezone": {
                   "type": "string"
                 }
@@ -11251,7 +11486,9 @@
                 "seasonNumber",
                 "seasonStartedOn",
                 "memberCount",
-                "pendingCount"
+                "pendingCount",
+                "taskCount",
+                "doneCount"
               ],
               "type": "object"
             },
@@ -11286,6 +11523,54 @@
           "userId",
           "displayName",
           "role"
+        ],
+        "type": "object"
+      },
+      "TodoMemberCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "TodoMemberCandidatesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "displayName": {
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "displayName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidates"
         ],
         "type": "object"
       },
@@ -11324,6 +11609,400 @@
         },
         "required": [
           "members"
+        ],
+        "type": "object"
+      },
+      "TodoMyTask": {
+        "additionalProperties": false,
+        "properties": {
+          "assigneeId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assigneeName": {
+            "type": "string"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "dueOn": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueTime": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "keepAssignee": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "periodEnd": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "periodStart": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plannedOn": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plannedTime": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recurrence": {
+            "enum": [
+              "none",
+              "daily",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "type": "string"
+          },
+          "repeatUntil": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "done"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "title",
+          "notes",
+          "power",
+          "assigneeId",
+          "assigneeName",
+          "state",
+          "recurrence",
+          "keepAssignee",
+          "plannedOn",
+          "plannedTime",
+          "dueOn",
+          "dueTime",
+          "periodStart",
+          "periodEnd",
+          "repeatUntil",
+          "completedAt",
+          "createdAt",
+          "groupName"
+        ],
+        "type": "object"
+      },
+      "TodoMyTasksResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "tasks": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "assigneeId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "assigneeName": {
+                  "type": "string"
+                },
+                "completedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "dueOn": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dueTime": {
+                  "anyOf": [
+                    {
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "groupId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "groupName": {
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "keepAssignee": {
+                  "type": "boolean"
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "periodEnd": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "periodStart": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "plannedOn": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "plannedTime": {
+                  "anyOf": [
+                    {
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "power": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recurrence": {
+                  "enum": [
+                    "none",
+                    "daily",
+                    "weekly",
+                    "monthly",
+                    "yearly"
+                  ],
+                  "type": "string"
+                },
+                "repeatUntil": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "state": {
+                  "enum": [
+                    "pending",
+                    "done"
+                  ],
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "groupId",
+                "title",
+                "notes",
+                "power",
+                "assigneeId",
+                "assigneeName",
+                "state",
+                "recurrence",
+                "keepAssignee",
+                "plannedOn",
+                "plannedTime",
+                "dueOn",
+                "dueTime",
+                "periodStart",
+                "periodEnd",
+                "repeatUntil",
+                "completedAt",
+                "createdAt",
+                "groupName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks"
         ],
         "type": "object"
       },
@@ -11416,6 +12095,25 @@
           "points",
           "tasksDone",
           "position"
+        ],
+        "type": "object"
+      },
+      "TodoReorderGroupsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "group_ids": {
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_ids"
         ],
         "type": "object"
       },
@@ -11998,18 +12696,6 @@
           "assigneeName": {
             "type": "string"
           },
-          "categoryId": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "completedAt": {
             "anyOf": [
               {
@@ -12031,6 +12717,17 @@
             "anyOf": [
               {
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueTime": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -12079,6 +12776,28 @@
               }
             ]
           },
+          "plannedOn": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plannedTime": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "power": {
             "anyOf": [
               {
@@ -12094,11 +12813,23 @@
           "recurrence": {
             "enum": [
               "none",
+              "daily",
               "weekly",
               "monthly",
               "yearly"
             ],
             "type": "string"
+          },
+          "repeatUntil": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "state": {
             "enum": [
@@ -12116,16 +12847,19 @@
           "groupId",
           "title",
           "notes",
-          "categoryId",
           "power",
           "assigneeId",
           "assigneeName",
           "state",
           "recurrence",
           "keepAssignee",
+          "plannedOn",
+          "plannedTime",
           "dueOn",
+          "dueTime",
           "periodStart",
           "periodEnd",
+          "repeatUntil",
           "completedAt",
           "createdAt"
         ],
@@ -12204,18 +12938,6 @@
               "assigneeName": {
                 "type": "string"
               },
-              "categoryId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "completedAt": {
                 "anyOf": [
                   {
@@ -12237,6 +12959,17 @@
                 "anyOf": [
                   {
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dueTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                     "type": "string"
                   },
                   {
@@ -12285,6 +13018,28 @@
                   }
                 ]
               },
+              "plannedOn": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plannedTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "power": {
                 "anyOf": [
                   {
@@ -12300,11 +13055,23 @@
               "recurrence": {
                 "enum": [
                   "none",
+                  "daily",
                   "weekly",
                   "monthly",
                   "yearly"
                 ],
                 "type": "string"
+              },
+              "repeatUntil": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "state": {
                 "enum": [
@@ -12322,16 +13089,19 @@
               "groupId",
               "title",
               "notes",
-              "categoryId",
               "power",
               "assigneeId",
               "assigneeName",
               "state",
               "recurrence",
               "keepAssignee",
+              "plannedOn",
+              "plannedTime",
               "dueOn",
+              "dueTime",
               "periodStart",
               "periodEnd",
+              "repeatUntil",
               "completedAt",
               "createdAt"
             ],
@@ -12365,18 +13135,6 @@
               "assigneeName": {
                 "type": "string"
               },
-              "categoryId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "completedAt": {
                 "anyOf": [
                   {
@@ -12398,6 +13156,17 @@
                 "anyOf": [
                   {
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dueTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                     "type": "string"
                   },
                   {
@@ -12446,6 +13215,28 @@
                   }
                 ]
               },
+              "plannedOn": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plannedTime": {
+                "anyOf": [
+                  {
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "power": {
                 "anyOf": [
                   {
@@ -12461,11 +13252,23 @@
               "recurrence": {
                 "enum": [
                   "none",
+                  "daily",
                   "weekly",
                   "monthly",
                   "yearly"
                 ],
                 "type": "string"
+              },
+              "repeatUntil": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "state": {
                 "enum": [
@@ -12483,16 +13286,19 @@
               "groupId",
               "title",
               "notes",
-              "categoryId",
               "power",
               "assigneeId",
               "assigneeName",
               "state",
               "recurrence",
               "keepAssignee",
+              "plannedOn",
+              "plannedTime",
               "dueOn",
+              "dueTime",
               "periodStart",
               "periodEnd",
+              "repeatUntil",
               "completedAt",
               "createdAt"
             ],
@@ -12532,18 +13338,6 @@
                 "assigneeName": {
                   "type": "string"
                 },
-                "categoryId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
                 "completedAt": {
                   "anyOf": [
                     {
@@ -12565,6 +13359,17 @@
                   "anyOf": [
                     {
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dueTime": {
+                  "anyOf": [
+                    {
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                       "type": "string"
                     },
                     {
@@ -12613,6 +13418,28 @@
                     }
                   ]
                 },
+                "plannedOn": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "plannedTime": {
+                  "anyOf": [
+                    {
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "power": {
                   "anyOf": [
                     {
@@ -12628,11 +13455,23 @@
                 "recurrence": {
                   "enum": [
                     "none",
+                    "daily",
                     "weekly",
                     "monthly",
                     "yearly"
                   ],
                   "type": "string"
+                },
+                "repeatUntil": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "state": {
                   "enum": [
@@ -12650,16 +13489,19 @@
                 "groupId",
                 "title",
                 "notes",
-                "categoryId",
                 "power",
                 "assigneeId",
                 "assigneeName",
                 "state",
                 "recurrence",
                 "keepAssignee",
+                "plannedOn",
+                "plannedTime",
                 "dueOn",
+                "dueTime",
                 "periodStart",
                 "periodEnd",
+                "repeatUntil",
                 "completedAt",
                 "createdAt"
               ],
@@ -12705,11 +13547,10 @@
       "TodoUpdateTask": {
         "additionalProperties": false,
         "properties": {
-          "category_id": {
+          "due_on": {
             "anyOf": [
               {
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                 "type": "string"
               },
               {
@@ -12717,10 +13558,10 @@
               }
             ]
           },
-          "due_on": {
+          "due_time": {
             "anyOf": [
               {
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
                 "type": "string"
               },
               {
@@ -12739,12 +13580,45 @@
               }
             ]
           },
+          "planned_on": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "power": {
             "anyOf": [
               {
                 "maximum": 5,
                 "minimum": 1,
                 "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat_until": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -15679,6 +16553,26 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15818,6 +16712,26 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15866,6 +16780,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15912,6 +16846,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -15954,7 +16908,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Change is_public and mcp_exposed.",
+        "summary": "Change is_public, mcp_exposed, delegable and the public names per language.",
         "x-027-scopes": [
           "modules:manage"
         ]
@@ -15968,6 +16922,26 @@
             "name": "key",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
               "type": "string"
             }
           }
@@ -16016,6 +16990,26 @@
             "name": "key",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
               "type": "string"
             }
           }
@@ -16492,6 +17486,76 @@
         ]
       }
     },
+    "/modules/order": {
+      "patch": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "description": "Language the module names are resolved for; omitted uses the caller's profile.",
+              "enum": [
+                "en",
+                "es",
+                "ca",
+                "it",
+                "fr",
+                "de",
+                "pt",
+                "gl",
+                "eu"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleReorder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleReorderResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the instance module catalogue; the app's home follows it.",
+        "x-027-scopes": [
+          "modules:manage"
+        ]
+      }
+    },
     "/openapi.json": {
       "get": {
         "responses": {
@@ -16665,6 +17729,73 @@
         "summary": "A group and its members.",
         "x-027-scopes": [
           "expenses:read"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Rename a group; only its creator may.",
+        "x-027-scopes": [
+          "expenses:read_write"
         ]
       }
     },
@@ -18140,6 +19271,70 @@
         ]
       }
     },
+    "/owe-no/groups/order": {
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "group_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "group_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the caller's own group list (per member).",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
     "/settings": {
       "get": {
         "responses": {
@@ -18429,44 +19624,6 @@
         ]
       }
     },
-    "/todo/categories": {
-      "get": {
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TodoCategoriesResponse"
-                }
-              }
-            },
-            "description": "Successful response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error envelope (ADR 0007)."
-          }
-        },
-        "security": [
-          {
-            "sessionAuth": []
-          },
-          {
-            "apiKeyAuth": []
-          }
-        ],
-        "summary": "The instance's category catalog.",
-        "x-027-scopes": [
-          "tasks:read"
-        ]
-      }
-    },
     "/todo/groups": {
       "get": {
         "responses": {
@@ -18696,6 +19853,105 @@
           }
         ],
         "summary": "Rename, change the timezone or configure power (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/todo/groups/{id}/leave": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Leave a group; their tasks become free and their requests expire (never the owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/todo/groups/{id}/member-candidates": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMemberCandidatesResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Registered people the owner can still add, found by name (owner).",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -19087,16 +20343,6 @@
           },
           {
             "in": "query",
-            "name": "category",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
             "name": "assignee",
             "required": false,
             "schema": {
@@ -19107,6 +20353,18 @@
           {
             "in": "query",
             "name": "overdue",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1",
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned",
             "required": false,
             "schema": {
               "enum": [
@@ -19166,7 +20424,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "The group's tasks, newest first, with filters and a cursor.",
+        "summary": "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
         "x-027-scopes": [
           "tasks:read"
         ]
@@ -19225,6 +20483,92 @@
         "summary": "Create a task; requires Idempotency-Key.",
         "x-027-scopes": [
           "tasks:write"
+        ]
+      }
+    },
+    "/todo/groups/order": {
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoReorderGroupsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoGroupsResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the caller's own group list (per member).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/todo/my-tasks": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMyTasksResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The caller's tasks across their groups, ordered by planning, deadline and title.",
+        "x-027-scopes": [
+          "tasks:read"
         ]
       }
     },

@@ -8,6 +8,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   return handle(
     req,
     {
+      ids: { id },
       scopes: ["tasks:write"],
       rateLimit: { identity: "user", limit: 20, windowSeconds: 3600, bucket: "todo-request" },
       moduleSettings: true,

@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
@@ -78,7 +77,9 @@ import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
 import com.rferic.zero27apps.ui.screens.SettingsScreen
 import androidx.compose.ui.graphics.Color
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import com.rferic.zero27apps.ui.theme.ModuleTheme
 import com.rferic.zero27apps.ui.theme.moduleAccent
 import com.rferic.zero27apps.ui.theme.appGradient
 import com.rferic.zero27apps.ui.theme.ThemePreference
@@ -420,7 +421,7 @@ private fun Splash(instance: String) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp)
+        LoadingIndicator(size = 40.dp)
         Spacer(Modifier.height(18.dp))
         Text(
             "${strings.connecting} $instance",
@@ -595,7 +596,7 @@ private fun Shell(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(palette.accent.copy(alpha = 0.14f))
+                            .background(basePalette.accent.copy(alpha = 0.14f))
                             .clickable { viewModel.installUpdate() }
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -605,25 +606,25 @@ private fun Shell(
                             modifier = Modifier.weight(1f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = palette.accent,
+                            color = basePalette.accent,
                         )
                         Text(
                             strings.updateInstall,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = palette.accent,
+                            color = basePalette.accent,
                         )
                     }
                 }
-                NavigationBar(containerColor = palette.surface, tonalElevation = 0.dp) {
+                NavigationBar(containerColor = basePalette.surface, tonalElevation = 0.dp) {
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0; openModule = null },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     label = { Text(strings.home, fontSize = 11.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = palette.accent,
-                        selectedTextColor = palette.accent,
+                        selectedIconColor = basePalette.accent,
+                        selectedTextColor = basePalette.accent,
                         unselectedIconColor = palette.mutedForeground,
                         unselectedTextColor = palette.mutedForeground,
                         indicatorColor = palette.muted,
@@ -632,11 +633,11 @@ private fun Shell(
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1; openModule = null },
-                    icon = { GridIcon(tint = if (tab == 1) palette.accent else palette.mutedForeground, modifier = Modifier.size(20.dp)) },
+                    icon = { GridIcon(tint = if (tab == 1) basePalette.accent else basePalette.mutedForeground, modifier = Modifier.size(20.dp)) },
                     label = { Text(strings.modules, fontSize = 11.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = palette.accent,
-                        selectedTextColor = palette.accent,
+                        selectedIconColor = basePalette.accent,
+                        selectedTextColor = basePalette.accent,
                         unselectedIconColor = palette.mutedForeground,
                         unselectedTextColor = palette.mutedForeground,
                         indicatorColor = palette.muted,
@@ -648,8 +649,8 @@ private fun Shell(
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text(strings.settings, fontSize = 11.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = palette.accent,
-                        selectedTextColor = palette.accent,
+                        selectedIconColor = basePalette.accent,
+                        selectedTextColor = basePalette.accent,
                         unselectedIconColor = palette.mutedForeground,
                         unselectedTextColor = palette.mutedForeground,
                         indicatorColor = palette.muted,
@@ -662,35 +663,46 @@ private fun Shell(
         val language = (state as? AppState.SignedIn)?.user?.locale ?: Locale.getDefault().language
         Box(Modifier.padding(padding)) {
             when {
-                // A module with screens opens in place of the launcher.
-                openModule == "owe-no" && viewModel.api() != null -> OweNoScreen(
-                    api = viewModel.api()!!,
-                    userId = (state as? AppState.SignedIn)?.user?.id,
-                    locale = language,
-                    onBack = { openModule = null },
-                    startAction = startAction,
-                    onStartConsumed = { startAction = null },
-                    realtime = viewModel.supabase(),
-                    initialGroupId = targetGroup,
-                    onInitialGroupConsumed = { targetGroup = null },
-                )
-                openModule == "todo" && viewModel.api() != null -> TodoScreen(
-                    api = viewModel.api()!!,
-                    userId = (state as? AppState.SignedIn)?.user?.id,
-                    // Only an administrator can list the instance's people, which
-                    // is what adding a member to a group needs.
-                    isAdmin = state.user.role == "admin" || state.user.role == "super_admin",
-                    onBack = { openModule = null },
-                    startAction = startAction,
-                    onStartConsumed = { startAction = null },
-                    initialGroupId = targetGroup,
-                    onInitialGroupConsumed = { targetGroup = null },
-                )
+                // A module with screens opens in place of the launcher, under its
+                // own palette: inside it the module colour is the primary too.
+                openModule == "owe-no" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    OweNoScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        locale = language,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("owe-no"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { openModule = null },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                        realtime = viewModel.supabase(),
+                        initialGroupId = targetGroup,
+                        onInitialGroupConsumed = { targetGroup = null },
+                    )
+                }
+                openModule == "todo" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    TodoScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "todo" }?.name ?: "NotNow",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("todo"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        locale = language,
+                        onBack = { openModule = null },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                        initialGroupId = targetGroup,
+                        onInitialGroupConsumed = { targetGroup = null },
+                    )
+                }
                 tab == 1 -> ModulesScreen(
                     modules = state.modules,
                     onOpen = { key -> openModule = key },
                     iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
-                    token = viewModel.accessToken(),
+                    headers = viewModel.api()?.imageHeaders() ?: emptyMap(),
                 )
                 openModule != null -> LaunchedEffect(openModule) {
                     // A module without screens yet still answers, honestly.

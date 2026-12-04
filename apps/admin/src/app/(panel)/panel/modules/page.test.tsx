@@ -56,6 +56,11 @@ vi.mock("@027apps/core/modules/api.js", () => ({
   modulesRoute: (deps: unknown) => modulesRouteMock(deps),
 }));
 
+/** The per-row order form is a client component; the action itself is tested alone. */
+vi.mock("@/app/(panel)/panel/modules/order", () => ({
+  reorderModuleAction: vi.fn(),
+}));
+
 import ModulesPage, { instant } from "./page";
 
 const MODULES = [
@@ -122,7 +127,7 @@ describe("ModulesPage", () => {
     expect(modulesRouteMock).toHaveBeenCalledTimes(1);
     expect(modulesRouteMock).toHaveBeenCalledWith(DEPS);
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
-    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all");
+    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all&locale=en");
     expect(request.method).toBe("GET");
     expect(request.headers.get("authorization")).toBe("Bearer token-123");
     // No network call and no client-controlled origin involved.
@@ -228,7 +233,7 @@ describe("ModulesPage", () => {
     expect(html).toContain("No modules are installed yet.");
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     // Fixed internal origin: a forged x-forwarded-host/host cannot redirect it.
-    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all");
+    expect(request.url).toBe("http://panel.internal/api/v1/modules?limit=20&offset=0&state=all&locale=en");
     expect(request.headers.get("x-forwarded-host")).toBeNull();
     expect(request.headers.get("host")).toBeNull();
     // The session token travels in the header, never as a forwarded cookie.
@@ -255,7 +260,7 @@ describe("ModulesPage", () => {
 
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active&public=yes",
+      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active&public=yes&locale=en",
     );
     expect(html).toContain("Page 2 of 3");
     expect(html).toContain('href="/panel/modules?state=active&amp;public=yes"');
@@ -280,7 +285,7 @@ describe("ModulesPage", () => {
 
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=0&state=disabled&public=no",
+      "http://panel.internal/api/v1/modules?limit=20&offset=0&state=disabled&public=no&locale=en",
     );
     expect(html).toContain("Notes");
     expect(html).not.toContain("Expenses");
@@ -325,7 +330,7 @@ describe("ModulesPage default filter", () => {
     expect(html).toContain('href="/panel/modules?page=3"');
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=all",
+      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=all&locale=en",
     );
   });
 
@@ -366,7 +371,7 @@ describe("ModulesPage default filter", () => {
     expect(html).toContain('href="/panel/modules?state=active&amp;page=3"');
     const request = routeHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe(
-      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active",
+      "http://panel.internal/api/v1/modules?limit=20&offset=20&state=active&locale=en",
     );
   });
 
@@ -412,7 +417,63 @@ describe("ModulesPage filters", () => {
 
     expect(html).toContain('name="state"');
     expect(html).toContain('name="public"');
+    // The order arrows are submit buttons of their own forms; the filter row
+    // still has no Apply button.
     expect(html).not.toContain(">Apply<");
-    expect(html).not.toContain('type="submit"');
+  });
+});
+
+describe("ModulesPage order control", () => {
+  it("offers arrows on the unfiltered first page and disables the ends", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: MODULES, total: 2 }));
+
+    const html = renderToStaticMarkup(await ModulesPage());
+
+    // Two modules, a form in the table row and another in the mobile card,
+    // and two direction buttons per form.
+    expect(html.match(/name="direction"/g)).toHaveLength(8);
+    expect(html).toContain('value="up" disabled="" aria-label="Move Expenses up"');
+    expect(html).toContain('value="down" disabled="" aria-label="Move Notes down"');
+    // The middle rows can move both ways.
+    expect(html).toContain('value="down" aria-label="Move Expenses down"');
+    expect(html).toContain('value="up" aria-label="Move Notes up"');
+    expect(html).toContain("Order");
+    // The arrows answer the mouse: a pointer and a hover state of their own,
+    // lifted above the row's stretched link so `:hover` is not swallowed.
+    expect(html).toContain("cursor-pointer");
+    expect(html).toContain("hover:bg-muted");
+    expect(html).toContain("pointer-events-auto");
+    expect(html).not.toContain("Clear filters to reorder");
+  });
+
+  it("hides the arrows and asks for the filters to be cleared when the list is filtered", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: [MODULES[0]], total: 45 }));
+
+    const html = renderToStaticMarkup(
+      await ModulesPage({ searchParams: Promise.resolve({ state: "active" }) }),
+    );
+
+    expect(html).not.toContain('name="direction"');
+    expect(html).toContain("Clear filters to reorder");
+  });
+
+  it("skips the control on later pages, where a neighbour is not on screen", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: [MODULES[0]], total: 45 }));
+
+    const html = renderToStaticMarkup(
+      await ModulesPage({ searchParams: Promise.resolve({ page: "2" }) }),
+    );
+
+    expect(html).not.toContain('name="direction"');
+    expect(html).not.toContain("Clear filters to reorder");
+  });
+
+  it("skips the control when there is nothing to reorder", async () => {
+    routeHandlerMock.mockResolvedValue(json({ modules: [MODULES[0]], total: 1 }));
+
+    const html = renderToStaticMarkup(await ModulesPage());
+
+    expect(html).not.toContain('name="direction"');
+    expect(html).not.toContain("Clear filters to reorder");
   });
 });

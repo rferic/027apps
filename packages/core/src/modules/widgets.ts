@@ -60,7 +60,7 @@ export async function getDashboardWidgets(
   if (!isAdmin(caller) && !userId) return [];
 
   const { rows } = await deps.db.query(
-    `select key, dashboard_widgets
+    `select key, sort_order, dashboard_widgets
        from public.module_registry m
       where m.state = 'active'
         and jsonb_array_length(dashboard_widgets) > 0
@@ -73,15 +73,21 @@ export async function getDashboardWidgets(
     [isAdmin(caller), userId],
   );
 
-  const widgets: DashboardWidget[] = [];
+  // The catalogue's order is the instance's (the panel owns it), so the home
+  // follows the same list as the Modules tab; a module's own widget order only
+  // breaks ties between two of its widgets.
+  const ordered: Array<{ moduleOrder: number; widget: DashboardWidget }> = [];
   for (const row of rows) {
     const moduleKey = String(row.key);
+    const moduleOrder = Number(row.sort_order ?? 0);
     for (const widget of (row.dashboard_widgets as Widget[] | null) ?? []) {
       if (surface && widget.surface !== surface) continue;
       if (!IDENT.test(widget.data_fn)) continue;
       const data = await resolveData(deps, moduleKey, widget, userId);
       if (data === null) continue;
-      widgets.push({
+      ordered.push({
+        moduleOrder,
+        widget: {
         key: widget.key,
         type: widget.type,
         surface: widget.surface,
@@ -90,13 +96,18 @@ export async function getDashboardWidgets(
         order: widget.order,
         module_key: moduleKey,
         data,
+        },
       });
     }
   }
 
-  return widgets.sort((left, right) =>
-    left.order === right.order ? left.key.localeCompare(right.key) : left.order - right.order,
-  );
+  return ordered
+    .sort((left, right) => {
+      if (left.moduleOrder !== right.moduleOrder) return left.moduleOrder - right.moduleOrder;
+      if (left.widget.order !== right.widget.order) return left.widget.order - right.widget.order;
+      return left.widget.key.localeCompare(right.widget.key);
+    })
+    .map((entry) => entry.widget);
 }
 
 /** `null` means "omit this widget": a broken resolver never breaks the page. */

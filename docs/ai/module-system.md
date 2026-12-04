@@ -121,6 +121,14 @@ Ejemplo completo:
   Un cambio de marca actualiza `name` y las traducciones, nunca la `key`. Por eso NotNow vive en
   `key: "todo"` y su URL de panel es `/panel/todo`, decisión tomada el 2026-11-28: la URL puede
   ser técnica.
+- **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_names` es un
+  mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
+  resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`
+  del manifest; **nunca** cae al nombre de otro idioma, así que lo no rellenado se ve de fábrica.
+  La app resuelve con el idioma de su perfil (`/api/v1/me/modules`); el panel pasa `?locale=` con
+  el suyo (sin parámetro, el idioma del perfil del llamante). El manifest sigue siendo la fuente
+  del nombre de fábrica (`default_name`), que es el placeholder del panel y al que vuelve un
+  idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia.
 - `is_public` e `i18n` son obligatorios; `i18n` usa los locales soportados
   (`en`, `es`, `ca`, `it`, `fr`, `de`, `pt`, `gl`, `eu`) e **incluye `en` siempre**.
 - Cada migración declara `up` y `down`, con `digest` y `down_digest`; cada
@@ -135,6 +143,9 @@ Ejemplo completo:
   entre los declarados. Sin acceso, un módulo desconocido y un módulo desactivado responden el
   mismo `403 insufficient_scope`; `anon` recibe `401`. Un scope de Core nunca satisface una ruta
   de módulo.
+- **Una clave delegada solo alcanza lo que sus propios scopes permiten**: además de lo anterior,
+  una ruta `:read` exige `<key>:read` o `<key>:read_write` en la clave, y una de escritura exige
+  `<key>:read_write`. El manifest dice qué ofrece el módulo; no dice qué puede hacer la clave.
 - Las tools MCP referencian un scope declarado.
 - Cada evento declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y
   opcionalmente `notify`; un target de canal exige un `channels[].pattern`.
@@ -206,6 +217,14 @@ Ejemplo completo:
   `statement_timeout` y `search_path` del esquema del módulo (las tablas se resuelven sin
   cualificar, igual que en las migraciones), y reclama la fila de `module_job_runs` antes de
   ejecutar: dos llamadas en el mismo minuto no duplican. Un fallo se registra y no aborta el lote.
+  **Avisos desde un trabajo**: el SQL de un módulo no puede escribir el outbox del Core (el
+  instalador prohíbe cualquier referencia a `public`). Un trabajo que debe avisar sin que nadie
+  abra la app devuelve `{ "notices": [{ type, target, subject_id?, resource, payload?, notify? }] }`
+  y el despachador los encola en la misma transacción, con dos reglas: el `type` empieza por
+  `<key>.` (nadie habla por otro módulo) y cada aviso pasa la validación del outbox (`target`,
+  `subject` en los de usuario, solo `push`). Lo que el trabajo marca antes de devolverlos es su
+  propia idempotencia; el despachador no deduplica. El tick de `module-jobs` publica lo encolado
+  al terminar, así que un aviso sale en el mismo tick y no espera a una escritura cualquiera.
 - `dashboard_widgets`: cada widget declara `key` (`modulo.dato`, con guion permitido en el
   prefijo), `type` (`summary`|`metric`|`list`), `surface` (`app`|`panel`), `title`, `icon`,
   `order` y `data_fn`, una función del esquema del módulo `(user_id uuid) returns jsonb` que
@@ -371,6 +390,23 @@ las vistas junto con las tablas.
 
 Si una migración falla, se revierte la transacción y no se aplica nada. Los efectos externos
 se ejecutan después del commit.
+
+### Orden del catálogo
+
+El orden del catálogo es **global para la instancia** y es exactamente el que pinta la app en su
+pantalla de inicio: `GET /api/v1/me/modules` lista los módulos con el mismo criterio
+(`sort_order asc`, y la fecha de instalación y la clave solo como desempate). El panel lo cambia
+con las flechas de `/panel/modules`, que leen el catálogo completo en proceso y llaman a
+`PATCH /api/v1/modules/order` (solo admin, scope `modules:manage`; la lista debe nombrar todos
+los módulos exactamente una vez, sin duplicados). Una instalación nueva aterriza **al final**
+(`max(sort_order) + 1`), así que no reordena lo que el owner ya había colocado; desinstalar no
+renumera el resto. Las flechas solo aparecen con el catálogo sin filtrar y en su primera página:
+con filtros o en otra página el panel pide quitar los filtros en vez de enviar una lista parcial.
+
+Ese mismo orden manda en la **portada de la app**: sus widgets de dashboard se ordenan primero
+por el `sort_order` del módulo y solo después por el `order` propio del widget (que desempata
+entre dos widgets del mismo módulo). Así la portada y la pestaña Módulos no pueden contarse
+historias distintas.
 
 ### Landing pública
 

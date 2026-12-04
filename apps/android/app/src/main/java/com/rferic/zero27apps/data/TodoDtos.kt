@@ -2,6 +2,9 @@ package com.rferic.zero27apps.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * NotNow (the `todo` module). A group holds post-its; each user also has a
@@ -22,9 +25,16 @@ data class TodoGroupDto(
     val seasonStartedOn: String = "",
     val memberCount: Int = 0,
     val pendingCount: Int = 0,
+    val taskCount: Int = 0,
+    val doneCount: Int = 0,
 ) {
     val personal: Boolean get() = kind == "personal"
 }
+
+@Serializable
+data class TodoReorderGroupsBody(
+    @SerialName("group_ids") val groupIds: List<String>,
+)
 
 @Serializable
 data class TodoGroupsResponse(val groups: List<TodoGroupDto> = emptyList())
@@ -48,21 +58,30 @@ data class TodoTaskDto(
     val groupId: String,
     val title: String,
     val notes: String? = null,
-    val categoryId: String? = null,
     val power: Int? = null,
     val assigneeId: String? = null,
     val assigneeName: String = "",
     val state: String = "pending",
     val recurrence: String = "none",
     val keepAssignee: Boolean = false,
+    val plannedOn: String? = null,
+    val plannedTime: String? = null,
     val dueOn: String? = null,
+    val dueTime: String? = null,
     val periodStart: String? = null,
     val periodEnd: String? = null,
+    val repeatUntil: String? = null,
     val completedAt: String? = null,
+    /**
+     * Only «My tasks» fills this: the group's name travels with the task so the
+     * list can name it without a second read. A group's own list leaves it blank.
+     */
+    val groupName: String = "",
 ) {
     val done: Boolean get() = state == "done"
     val free: Boolean get() = assigneeId == null
     val periodic: Boolean get() = recurrence != "none"
+    val planned: Boolean get() = plannedOn != null
 }
 
 @Serializable
@@ -70,6 +89,10 @@ data class TodoTasksResponse(
     val tasks: List<TodoTaskDto> = emptyList(),
     val nextCursor: String? = null,
 )
+
+/** «My tasks»: the same task rows, each naming its group. */
+@Serializable
+data class TodoMyTasksResponse(val tasks: List<TodoTaskDto> = emptyList())
 
 @Serializable
 data class TodoTaskResponse(val task: TodoTaskDto? = null)
@@ -90,18 +113,6 @@ data class TodoTaskDetailResponse(
     val task: TodoTaskDto? = null,
     val occurrences: List<TodoOccurrenceDto> = emptyList(),
 )
-
-@Serializable
-data class TodoCategoryDto(
-    val id: String,
-    val name: String,
-    val emoji: String = "📌",
-    val color: String = "slate",
-    val sortOrder: Int = 0,
-)
-
-@Serializable
-data class TodoCategoriesResponse(val categories: List<TodoCategoryDto> = emptyList())
 
 @Serializable
 data class TodoRequestDto(
@@ -164,22 +175,38 @@ data class TodoSeasonResponse(val season: TodoSeasonDto? = null)
 data class TodoCreateTaskBody(
     val title: String,
     val notes: String? = null,
-    @SerialName("category_id") val categoryId: String? = null,
     val power: Int? = null,
     @SerialName("assignee_id") val assigneeId: String? = null,
+    @SerialName("planned_on") val plannedOn: String? = null,
+    @SerialName("planned_time") val plannedTime: String? = null,
     @SerialName("due_on") val dueOn: String? = null,
+    @SerialName("due_time") val dueTime: String? = null,
     val recurrence: String = "none",
+    @SerialName("repeat_until") val repeatUntil: String? = null,
     @SerialName("keep_assignee") val keepAssignee: Boolean = false,
 )
 
+/**
+ * An edit. Absent means "leave it"; the four dates carry a `JsonElement`
+ * because with `explicitNulls = false` a Kotlin null is dropped from the body,
+ * and emptying a date has to reach the server as an explicit null. Build them
+ * with [todoDateField].
+ */
 @Serializable
 data class TodoUpdateTaskBody(
     val title: String? = null,
     val notes: String? = null,
-    @SerialName("category_id") val categoryId: String? = null,
     val power: Int? = null,
-    @SerialName("due_on") val dueOn: String? = null,
+    @SerialName("planned_on") val plannedOn: JsonElement? = null,
+    @SerialName("planned_time") val plannedTime: JsonElement? = null,
+    @SerialName("due_on") val dueOn: JsonElement? = null,
+    @SerialName("due_time") val dueTime: JsonElement? = null,
+    @SerialName("repeat_until") val repeatUntil: JsonElement? = null,
 )
+
+/** The text, or an explicit null that clears the field. */
+fun todoDateField(value: String?): JsonElement =
+    value?.trim()?.ifBlank { null }?.let { JsonPrimitive(it) } ?: JsonNull
 
 @Serializable
 data class TodoCreateGroupBody(
@@ -200,13 +227,12 @@ data class TodoUpdateGroupBody(
 @Serializable
 data class TodoAddMemberBody(@SerialName("user_id") val userId: String)
 
-/** The Core's user list, used to pick somebody to add to a group. */
+/** One person the owner can add: the id the write needs and the name to show. */
 @Serializable
 data class TodoCandidateDto(
     val id: String,
-    @SerialName("display_name") val displayName: String = "",
-    val role: String = "user",
+    val displayName: String = "",
 )
 
 @Serializable
-data class TodoCandidatesResponse(val users: List<TodoCandidateDto> = emptyList())
+data class TodoCandidatesResponse(val candidates: List<TodoCandidateDto> = emptyList())

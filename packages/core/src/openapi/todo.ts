@@ -10,9 +10,10 @@ import { component } from "./schemas";
  */
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const isoStamp = z.iso.datetime();
 const period = z.enum(["infinite", "weekly", "monthly", "yearly"]);
-const recurrence = z.enum(["none", "weekly", "monthly", "yearly"]);
+const recurrence = z.enum(["none", "daily", "weekly", "monthly", "yearly"]);
 
 export const todoGroupSchema = component(
   "TodoGroup",
@@ -29,6 +30,8 @@ export const todoGroupSchema = component(
       seasonStartedOn: isoDate,
       memberCount: z.number().int(),
       pendingCount: z.number().int(),
+      taskCount: z.number().int(),
+      doneCount: z.number().int(),
     })
     .strict(),
 );
@@ -61,6 +64,17 @@ export const todoMemberSchema = component(
     .strict(),
 );
 
+/** What the owner's picker gets: the name and the id, nothing else. */
+export const todoMemberCandidateSchema = component(
+  "TodoMemberCandidate",
+  z
+    .object({
+      id: z.uuid(),
+      displayName: z.string(),
+    })
+    .strict(),
+);
+
 export const todoTaskSchema = component(
   "TodoTask",
   z
@@ -69,20 +83,29 @@ export const todoTaskSchema = component(
       groupId: z.uuid(),
       title: z.string(),
       notes: z.string().nullable(),
-      categoryId: z.uuid().nullable(),
       power: z.number().int().nullable(),
       assigneeId: z.uuid().nullable(),
       assigneeName: z.string(),
       state: z.enum(["pending", "done"]),
       recurrence,
       keepAssignee: z.boolean(),
+      plannedOn: isoDate.nullable(),
+      plannedTime: isoTime.nullable(),
       dueOn: isoDate.nullable(),
+      dueTime: isoTime.nullable(),
       periodStart: isoDate.nullable(),
       periodEnd: isoDate.nullable(),
+      repeatUntil: isoDate.nullable(),
       completedAt: isoStamp.nullable(),
       createdAt: isoStamp,
     })
     .strict(),
+);
+
+/** «My tasks»: a task of the caller with the group it belongs to. */
+export const todoMyTaskSchema = component(
+  "TodoMyTask",
+  todoTaskSchema.extend({ groupName: z.string() }).strict(),
 );
 
 export const todoOccurrenceSchema = component(
@@ -114,19 +137,6 @@ export const todoRequestSchema = component(
       taskTitle: z.string(),
       groupName: z.string(),
       requesterName: z.string(),
-    })
-    .strict(),
-);
-
-export const todoCategorySchema = component(
-  "TodoCategory",
-  z
-    .object({
-      id: z.uuid(),
-      name: z.string(),
-      emoji: z.string(),
-      color: z.enum(["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"]),
-      sortOrder: z.number().int(),
     })
     .strict(),
 );
@@ -204,11 +214,14 @@ const createTask = component(
     .object({
       title: z.string().trim().min(1).max(240),
       notes: z.string().max(4000).nullish(),
-      category_id: z.uuid().nullish(),
       power: z.number().int().min(1).max(5).nullish(),
       assignee_id: z.uuid().nullish(),
+      planned_on: isoDate.nullish(),
+      planned_time: isoTime.nullish(),
       due_on: isoDate.nullish(),
+      due_time: isoTime.nullish(),
       recurrence: recurrence.optional(),
+      repeat_until: isoDate.nullish(),
       keep_assignee: z.boolean().optional(),
     })
     .strict(),
@@ -220,23 +233,35 @@ const updateTask = component(
     .object({
       title: z.string().trim().min(1).max(240).optional(),
       notes: z.string().max(4000).nullish(),
-      category_id: z.uuid().nullish(),
       power: z.number().int().min(1).max(5).nullish(),
+      planned_on: isoDate.nullish(),
+      planned_time: isoTime.nullish(),
       due_on: isoDate.nullish(),
+      due_time: isoTime.nullish(),
+      repeat_until: isoDate.nullish(),
     })
     .strict(),
 );
 
 const taskQuery = z.object({
   state: z.enum(["pending", "done", "all"]).optional(),
-  category: z.uuid().optional(),
   assignee: z.literal("me").optional(),
   overdue: z.enum(["1", "true"]).optional(),
+  planned: z.enum(["1", "true"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().max(200).optional(),
 });
 
 const requestQuery = z.object({ direction: z.enum(["incoming", "outgoing"]).default("incoming") });
+
+const memberCandidatesQuery = z.object({
+  q: z.string().trim().min(2).max(80),
+});
+
+const reorderGroups = component(
+  "TodoReorderGroupsRequest",
+  z.object({ group_ids: z.array(z.uuid()).min(1).max(100) }).strict(),
+);
 
 const groupsResponse = component(
   "TodoGroupsResponse",
@@ -258,6 +283,10 @@ const membersResponse = component(
   "TodoMembersResponse",
   z.object({ members: z.array(todoMemberSchema) }).strict(),
 );
+const memberCandidatesResponse = component(
+  "TodoMemberCandidatesResponse",
+  z.object({ candidates: z.array(todoMemberCandidateSchema) }).strict(),
+);
 const tasksResponse = component(
   "TodoTasksResponse",
   z.object({ tasks: z.array(todoTaskSchema), nextCursor: z.string().nullable() }).strict(),
@@ -270,6 +299,10 @@ const taskDetailResponse = component(
   "TodoTaskDetailResponse",
   z.object({ task: todoTaskSchema, occurrences: z.array(todoOccurrenceSchema) }).strict(),
 );
+const myTasksResponse = component(
+  "TodoMyTasksResponse",
+  z.object({ tasks: z.array(todoMyTaskSchema) }).strict(),
+);
 const requestsResponse = component(
   "TodoRequestsResponse",
   z.object({ requests: z.array(todoRequestSchema) }).strict(),
@@ -277,10 +310,6 @@ const requestsResponse = component(
 const requestResponse = component(
   "TodoRequestResponse",
   z.object({ request: todoRequestSchema }).strict(),
-);
-const categoriesResponse = component(
-  "TodoCategoriesResponse",
-  z.object({ categories: z.array(todoCategorySchema) }).strict(),
 );
 const boardResponse = component(
   "TodoBoardResponse",
@@ -316,6 +345,15 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["groups:write"],
     request: createGroup,
     response: groupResponse,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/todo/groups/order",
+    summary: "Reorder the caller's own group list (per member).",
+    scopes: ["groups:write"],
+    request: reorderGroups,
+    response: groupsResponse,
     auth: "session",
   },
   {
@@ -369,9 +407,26 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     auth: "session",
   },
   {
+    method: "post",
+    path: "/todo/groups/{id}/leave",
+    summary: "Leave a group; their tasks become free and their requests expire (never the owner).",
+    scopes: ["groups:write"],
+    auth: "session",
+    status: 204,
+  },
+  {
+    method: "get",
+    path: "/todo/groups/{id}/member-candidates",
+    summary: "Registered people the owner can still add, found by name (owner).",
+    scopes: ["groups:write"],
+    query: memberCandidatesQuery,
+    response: memberCandidatesResponse,
+    auth: "session",
+  },
+  {
     method: "get",
     path: "/todo/groups/{id}/tasks",
-    summary: "The group's tasks, newest first, with filters and a cursor.",
+    summary: "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
     scopes: ["tasks:read"],
     query: taskQuery,
     response: tasksResponse,
@@ -453,6 +508,14 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
+    path: "/todo/my-tasks",
+    summary: "The caller's tasks across their groups, ordered by planning, deadline and title.",
+    scopes: ["tasks:read"],
+    response: myTasksResponse,
+    auth: "session",
+  },
+  {
+    method: "get",
     path: "/todo/requests",
     summary: "The inbox: requests asked of me or asked by me.",
     scopes: ["tasks:read"],
@@ -506,14 +569,6 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "One archived season with its ranking.",
     scopes: ["power:read"],
     response: seasonResponse,
-    auth: "session",
-  },
-  {
-    method: "get",
-    path: "/todo/categories",
-    summary: "The instance's category catalog.",
-    scopes: ["tasks:read"],
-    response: categoriesResponse,
     auth: "session",
   },
 ];

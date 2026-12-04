@@ -2,7 +2,7 @@ import { withDoor } from "@027apps/core/api/door.js";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { DomainError, type DomainErrorCode } from "@027apps/core/errors.js";
 import type { ZodType } from "zod";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import type { JsonValue, RequestContext } from "@027apps/core/api/types.js";
 import { TodoDomainError } from "@027apps/todo/domain/errors.js";
 import type { Caller } from "@027apps/todo/domain/groups.js";
@@ -53,6 +53,16 @@ interface RouteOptions {
   schema?: ZodType;
   /** Routes whose behaviour depends on the module's settings read them here. */
   moduleSettings?: boolean;
+  /**
+   * Uuid path segments, validated inside the door before the domain runs: a
+   * malformed id is a 404, never a PostgreSQL `22P02` turned into a 500.
+   */
+  ids?: Record<string, string>;
+  /**
+   * Numeric path segments bounded by what an `integer` column holds, so a
+   * crafted `1e20` is a 404 instead of a `22003` out of PostgreSQL.
+   */
+  numbers?: Record<string, string>;
 }
 
 /** The two instance settings the domain reads; stored as JSON values. */
@@ -86,23 +96,28 @@ function toCaller(caller: RequestContext["caller"]): Caller {
 export function handle(
   req: Request,
   options: RouteOptions,
-  fn: (args: TodoHandlerArgs) => Promise<JsonValue>,
+  fn: (args: TodoHandlerArgs) => Promise<JsonValue | { status: number; body: JsonValue }>,
 ): Promise<Response> {
   return (async () => {
     const { deps, auth, settingsDeps } = await getInfra();
-    const settings = options.moduleSettings ? await moduleSettings(settingsDeps.db) : {};
+    const { ids, numbers, ...doorOptions } = options;
     return withDoor(
       req,
-      { ...options, moduleKey: "todo", auth },
+      { ...doorOptions, moduleKey: "todo", auth },
       deps,
-      async (ctx) =>
-        fn({
+      async (ctx) => {
+        assertParams({ ids, numbers });
+        // Read after the door has authenticated (L1): an anonymous request must
+        // never touch the database, and a failure here stays inside the envelope.
+        const settings = options.moduleSettings ? await moduleSettings(settingsDeps.db) : {};
+        return fn({
           todo: { db: settingsDeps.db, withTransaction: runInTransaction, ...settings },
           caller: toCaller(ctx.caller),
           ctx,
         }).catch((error: unknown) => {
           throw mapError(error);
-        }),
+        });
+      },
     );
   })();
 }
@@ -167,5 +182,26 @@ export function parseQuery<T>(schema: ZodType<T>, req: Request): T {
       throw new DomainError("validation_failed", "Invalid query", { issues: error.issues.length });
     }
     throw error;
+  }
+}
+
+/**
+ * A uuid path segment or nothing: a malformed id is handed to PostgreSQL as
+ * `$1::uuid` by every query, and `22P02` would surface as a 500 (M1). It reads
+ * as `not_found`, the same answer an unknown id gets, so a probe learns nothing.
+ * A number beyond an `integer` answers the same, instead of a `22003`.
+ */
+function assertParams(params: { ids?: Record<string, string>; numbers?: Record<string, string> }): void {
+  for (const value of Object.values(params.ids ?? {})) {
+    if (!z.uuid().safeParse(value).success) {
+      throw new DomainError("not_found", "malformed id");
+    }
+  }
+  for (const value of Object.values(params.numbers ?? {})) {
+    const number = Number(value);
+    // 1 is the first season; int4 is what the column holds.
+    if (!Number.isSafeInteger(number) || number < 1 || number > 2_147_483_647) {
+      throw new DomainError("not_found", "malformed number");
+    }
   }
 }

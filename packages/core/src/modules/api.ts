@@ -7,18 +7,23 @@ import { DomainError } from "../errors";
 import type { Caller, CorsOptions, DoorDeps } from "../api/types";
 import {
   activateModule,
+  callerLocale,
   deactivateModule,
   getModule,
   getModuleSettings,
   grantUserModule,
   installModule,
+  isModuleLocale,
   listModuleGrants,
   listModules,
+  MODULE_LOCALES,
   revokeUserModule,
+  reorderModules,
   uninstallModule,
   updateModule,
   upgradeModule,
   updateModuleSetting,
+  type ModuleLocale,
   type ModulesDeps,
 } from "./service";
 import { validateManifest } from "./manifest";
@@ -42,6 +47,15 @@ export interface ModulesRouteDeps {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODULE_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/**
+ * The public names of the nine supported languages, each optional: a partial
+ * map changes only the languages it names, and a blank or `null` value returns
+ * that language to the manifest's name.
+ */
+const modulePublicNamesSchema = z
+  .partialRecord(z.enum(MODULE_LOCALES), z.string().trim().max(60).nullable())
+  .optional();
+
 export const moduleEmptySchema = z.object({}).strict().optional();
 export const moduleUninstallSchema = z.object({ confirm: z.boolean().optional() }).strict().optional();
 export const moduleUpdateSchema = z
@@ -50,9 +64,23 @@ export const moduleUpdateSchema = z
     mcp_exposed: z.enum(["none", "read", "read_write"]).optional(),
     /** A private module is inherited by member invitees only when this is set. */
     delegable: z.boolean().optional(),
+    public_names: modulePublicNamesSchema,
   })
   .strict();
 export const moduleSettingSchema = z.object({ key: z.string().trim().min(1).max(200), value: z.unknown() }).strict();
+
+/**
+ * The full catalogue order, as keys. It must name every module exactly once:
+ * a stale panel (a module installed meanwhile, or a lost row) is a 400 instead
+ * of a reorder that silently drops the missing module to the end.
+ */
+export const reorderModulesSchema = z
+  .object({ keys: z.array(z.string().regex(MODULE_KEY)).min(1).max(100) })
+  .strict()
+  .refine((value) => new Set(value.keys).size === value.keys.length, {
+    message: "duplicate module keys",
+    path: ["keys"],
+  });
 
 /**
  * `GET /modules` filters. Validated at the edge like every other filter, so an
@@ -108,6 +136,20 @@ async function loadManifest(deps: ModulesRouteDeps, key: string): Promise<unknow
   return manifest;
 }
 
+/**
+ * The language a module name is resolved for. `?locale=` wins when it names one
+ * of the nine, and an unknown value falls back (never a 400: the language is
+ * presentational). Without it, the caller's profile decides.
+ */
+async function requestLocale(
+  deps: ModulesRouteDeps,
+  ctx: { caller: Caller; searchParams: URLSearchParams },
+): Promise<ModuleLocale> {
+  const requested = ctx.searchParams.get("locale");
+  if (isModuleLocale(requested)) return requested;
+  return callerLocale(deps.modules, ctx.caller);
+}
+
 export function modulesRoute(deps: ModulesRouteDeps) {
   return (req: Request): Promise<Response> =>
     withDoor(req, readOptions(deps, ["modules:read"]), deps.door, async (ctx) => {
@@ -119,7 +161,13 @@ export function modulesRoute(deps: ModulesRouteDeps) {
         throw new DomainError("validation_failed", "invalid state or public filter");
       }
       const page = pageParams(ctx.searchParams);
-      const result = await listModules(deps.modules, ctx.caller, page, filters.data);
+      const result = await listModules(
+        deps.modules,
+        ctx.caller,
+        page,
+        filters.data,
+        await requestLocale(deps, ctx),
+      );
       return { ...result, limit: page.limit, offset: page.offset };
     });
 }
@@ -127,7 +175,12 @@ export function modulesRoute(deps: ModulesRouteDeps) {
 export function moduleRoute(deps: ModulesRouteDeps) {
   return (req: Request, rawKey: string): Promise<Response> =>
     withDoor(req, readOptions(deps, ["modules:read"]), deps.door, async (ctx) => ({
-      module: await getModule(deps.modules, ctx.caller, moduleKey(rawKey)),
+      module: await getModule(
+        deps.modules,
+        ctx.caller,
+        moduleKey(rawKey),
+        await requestLocale(deps, ctx),
+      ),
     }));
 }
 
@@ -146,7 +199,9 @@ export function updateModuleRoute(deps: ModulesRouteDeps) {
             is_public?: boolean;
             mcp_exposed?: "none" | "read" | "read_write";
             delegable?: boolean;
+            public_names?: Record<string, string | null>;
           },
+          await requestLocale(deps, ctx),
         ),
       }),
     );
@@ -183,13 +238,20 @@ export function moduleJobRunRoute(deps: ModulesRouteDeps) {
  * GET /api/v1/me/modules — the modules this caller can open. Derived from the
  * same query as the catalogue: admins see every module, a user sees the active
  * public ones plus the active grants. `profile:read` is the closest thing to
- * "signed in": anon gets 401 and a service key 403.
+ * "signed in": anon gets 401 and a service key 403. Names resolve with the
+ * caller's profile language, which is also the app's.
  */
 export function myModulesRoute(deps: ModulesRouteDeps) {
   return (req: Request): Promise<Response> =>
     withDoor(req, readOptions(deps, ["profile:read"]), deps.door, async (ctx) => {
       const page = pageParams(ctx.searchParams);
-      const result = await listModules(deps.modules, ctx.caller, page, {});
+      const result = await listModules(
+        deps.modules,
+        ctx.caller,
+        page,
+        {},
+        await callerLocale(deps.modules, ctx.caller),
+      );
       return { ...result, limit: page.limit, offset: page.offset };
     });
 }
@@ -270,17 +332,50 @@ export function upgradeModuleRoute(deps: ModulesRouteDeps) {
     });
 }
 
+/** PATCH /api/v1/modules/order — rewrite the instance catalogue order (admins). */
+export function reorderModulesRoute(deps: ModulesRouteDeps) {
+  return (req: Request): Promise<Response> =>
+    withDoor(
+      req,
+      {
+        ...options(deps, ["modules:manage"], reorderModulesSchema),
+        // One bucket of its own: moving a module must not spend the write
+        // budget of the surrounding screens, and vice versa.
+        rateLimit: { identity: "user" as const, limit: 30, bucket: "modules-order" },
+      },
+      deps.door,
+      async (ctx) => ({
+        modules: await reorderModules(
+          deps.modules,
+          ctx.caller,
+          (ctx.body as { keys: string[] }).keys,
+          await requestLocale(deps, ctx),
+        ),
+      }),
+    );
+}
+
 export function activateModuleRoute(deps: ModulesRouteDeps) {
   return (req: Request, rawKey: string): Promise<Response> =>
     withDoor(req, options(deps, ["modules:manage"], moduleEmptySchema), deps.door, async (ctx) => ({
-      module: await activateModule(deps.modules, ctx.caller, moduleKey(rawKey)),
+      module: await activateModule(
+        deps.modules,
+        ctx.caller,
+        moduleKey(rawKey),
+        await requestLocale(deps, ctx),
+      ),
     }));
 }
 
 export function deactivateModuleRoute(deps: ModulesRouteDeps) {
   return (req: Request, rawKey: string): Promise<Response> =>
     withDoor(req, options(deps, ["modules:manage"], moduleEmptySchema), deps.door, async (ctx) => ({
-      module: await deactivateModule(deps.modules, ctx.caller, moduleKey(rawKey)),
+      module: await deactivateModule(
+        deps.modules,
+        ctx.caller,
+        moduleKey(rawKey),
+        await requestLocale(deps, ctx),
+      ),
     }));
 }
 

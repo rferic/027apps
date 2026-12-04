@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -37,7 +39,10 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
  * swap together with the rest of the app; the glyphs keep their own colour.
  */
 @Composable
-fun EmojiPicker(onPick: (String) -> Unit) {
+fun EmojiPicker(
+    groups: List<EmojiGroup> = EmojiCatalog.groups,
+    onPick: (String) -> Unit,
+) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     Column(
@@ -48,7 +53,7 @@ fun EmojiPicker(onPick: (String) -> Unit) {
             .padding(vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        EmojiCatalog.groups.forEachIndexed { index, group ->
+        groups.forEachIndexed { index, group ->
             Text(
                 groupLabel(group.label, strings),
                 color = palette.mutedForeground,
@@ -63,6 +68,18 @@ fun EmojiPicker(onPick: (String) -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Inserts `emoji` where the cursor is (or replaces the selection), nothing else.
+ * Shared by every title field: a task's, a group's name.
+ */
+fun insertAtSelection(current: TextFieldValue, emoji: String): TextFieldValue {
+    val text = current.text
+    val start = current.selection.start.coerceIn(0, text.length)
+    val end = current.selection.end.coerceIn(0, text.length)
+    val next = text.replaceRange(start, end, emoji)
+    return TextFieldValue(next, TextRange(start + emoji.length))
 }
 
 @Composable

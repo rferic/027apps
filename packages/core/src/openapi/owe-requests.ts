@@ -10,6 +10,12 @@ export const oweCreateGroup = z
   .object({ name: z.string().trim().min(1).max(80), currency: z.string().regex(/^[A-Z]{3}$/) })
   .strict();
 
+export const oweRenameGroup = z.object({ name: z.string().trim().min(1).max(80) }).strict();
+
+export const oweReorderGroups = z
+  .object({ group_ids: z.array(z.uuid()).min(1).max(100) })
+  .strict();
+
 export const oweAddMember = z
   .object({
     display_name: z.string().trim().min(1).max(80),

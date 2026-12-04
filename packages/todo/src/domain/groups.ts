@@ -22,6 +22,9 @@ export type Caller = { userId: string; role: "user" | "admin" | "super_admin" };
 export interface GroupSummary extends TodoGroup {
   memberCount: number;
   pendingCount: number;
+  /** Every task in the group, done or not: the ring's denominator. */
+  taskCount: number;
+  doneCount: number;
 }
 
 export interface MemberView {
@@ -30,6 +33,15 @@ export interface MemberView {
   role: "owner" | "member";
   joinedAt: string;
 }
+
+/** What the picker needs and nothing else: no email, no role, no status. */
+export interface MemberCandidate {
+  id: string;
+  displayName: string;
+}
+
+/** The picker is a short list, not an export of the instance's people. */
+const CANDIDATE_LIMIT = 20;
 
 const GROUP_COLUMNS = `g.id, g.name, g.kind, g.owner_id, g.timezone, g.power_enabled,
   g.power_period, g.season_number,
@@ -58,9 +70,9 @@ function validTimezone(timezone: string): string {
   if (charLength(timezone) > 64) {
     throw new TodoDomainError("validation_failed", "timezone is too long");
   }
-  try {
-    new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
-  } catch {
+  // The allowlist, not the constructor: `Intl` accepts offset strings such as
+  // "+01:00", and PostgreSQL reads those with the opposite sign.
+  if (timezone !== "UTC" && !Intl.supportedValuesOf("timeZone").includes(timezone)) {
     throw new TodoDomainError("validation_failed", "invalid timezone");
   }
   return timezone;
@@ -178,18 +190,56 @@ export async function listGroups(deps: TodoDeps, caller: Caller): Promise<GroupS
     `select ${GROUP_COLUMNS},
             (select count(*) from module_todo.todo_group_members x where x.group_id = g.id) as member_count,
             (select count(*) from module_todo.todo_tasks t
-              where t.group_id = g.id and t.state = 'pending') as pending_count
+              where t.group_id = g.id and t.state = 'pending') as pending_count,
+            (select count(*) from module_todo.todo_tasks t
+              where t.group_id = g.id) as task_count,
+            (select count(*) from module_todo.todo_tasks t
+              where t.group_id = g.id and t.state = 'done') as done_count
        from module_todo.todo_groups g
        join module_todo.todo_group_members m on m.group_id = g.id
       where m.user_id = $1
-      order by (g.kind = 'personal') desc, g.created_at`,
+      order by m.position asc, g.created_at asc, g.id asc`,
     [caller.userId],
   );
   return rows.map((row) => ({
     ...toGroup(row),
     memberCount: Number(row.member_count),
     pendingCount: Number(row.pending_count),
+    taskCount: Number(row.task_count),
+    doneCount: Number(row.done_count),
   }));
+}
+
+/**
+ * Reorders the caller's own list (1.10.0). The position lives on the
+ * membership, so this never moves a group for anybody else; the list must name
+ * every group the caller belongs to, so a stale screen cannot leave a group
+ * without a place.
+ */
+export async function reorderGroups(
+  deps: TodoDeps,
+  caller: Caller,
+  groupIds: string[],
+): Promise<GroupSummary[]> {
+  return run(deps, async (db) => {
+    const { rows } = await db.query(
+      `select group_id from module_todo.todo_group_members where user_id = $1`,
+      [caller.userId],
+    );
+    const mine = rows.map((row) => String(row.group_id));
+    const wanted = new Set(groupIds);
+    if (wanted.size !== groupIds.length || wanted.size !== mine.length || mine.some((id) => !wanted.has(id))) {
+      throw new TodoDomainError("validation_failed", "the list must name every group");
+    }
+    await db.query(
+      `update module_todo.todo_group_members m
+          set position = v.ord - 1
+         from unnest($2::uuid[]) with ordinality as v(group_id, ord)
+        where m.user_id = $1 and m.group_id = v.group_id`,
+      [caller.userId, groupIds],
+    );
+    return listGroups({ ...deps, db }, caller);
+  });
 }
 
 export async function getGroup(deps: TodoDeps, caller: Caller, groupId: string): Promise<TodoGroup> {
@@ -281,22 +331,58 @@ export async function addMember(
 }
 
 /**
- * Removing somebody frees their tasks back to the group and expires the requests
- * they had open (spec §5.1, D17).
+ * The people the owner can still add, found by the name the group shows
+ * (sprint 19). It sits behind the same gate as adding, so a member is refused
+ * exactly where `addMember` would be and the search never becomes a way to see
+ * the instance's users: only a name fragment, only the active ones, and never
+ * somebody already in the group.
  */
-export async function removeMember(
+export async function memberCandidates(
   deps: TodoDeps,
   caller: Caller,
   groupId: string,
-  userId: string,
-): Promise<MemberView[]> {
+  query: string,
+): Promise<MemberCandidate[]> {
   const group = await requireOwner(deps, caller.userId, groupId);
   if (group.kind === "personal") {
     throw new TodoDomainError("personal_group", "the personal group has no members");
   }
-  if (group.ownerId === userId) {
-    throw new TodoDomainError("last_owner", "the owner cannot leave the group");
+  const q = query.trim();
+  if (charLength(q) < 2) {
+    throw new TodoDomainError("validation_failed", "search at least two characters");
   }
+  if (charLength(q) > 80) {
+    throw new TodoDomainError("validation_failed", "search is too long");
+  }
+  // `%` and `_` are wildcards to LIKE; a name is matched literally.
+  const pattern = `%${q.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+  const { rows } = await deps.db.query(
+    `select p.id, p.display_name
+       from public.profiles p
+      where p.deactivated_at is null
+        and p.display_name ilike $2
+        and not exists (
+          select 1 from module_todo.todo_group_members m
+           where m.group_id = $1 and m.user_id = p.id)
+      order by p.display_name, p.id
+      limit ${CANDIDATE_LIMIT}`,
+    [groupId, pattern],
+  );
+  return rows.map((row) => ({ id: String(row.id), displayName: String(row.display_name) }));
+}
+
+/**
+ * The state changes of somebody leaving a group, shared by the owner removing
+ * them and their own departure: their pending tasks go back to the group, their
+ * open requests die, and the membership row disappears. The group hears that
+ * the tasks are free again (spec §5.1, D17).
+ */
+async function detachMember(
+  deps: TodoDeps,
+  caller: Caller,
+  groupId: string,
+  userId: string,
+): Promise<void> {
   let freed: Array<{ id: string; title: string }> = [];
   await run(deps, async (db) => {
     const { rows } = await db.query(
@@ -320,7 +406,6 @@ export async function removeMember(
       userId,
     ]);
   });
-  // The group hears that those tasks are free again (spec §5.1).
   for (const task of freed) {
     await emitTaskReleased(deps, {
       groupId,
@@ -329,5 +414,44 @@ export async function removeMember(
       title: task.title,
     });
   }
+}
+
+/**
+ * Removing somebody frees their tasks back to the group and expires the requests
+ * they had open (spec §5.1, D17).
+ */
+export async function removeMember(
+  deps: TodoDeps,
+  caller: Caller,
+  groupId: string,
+  userId: string,
+): Promise<MemberView[]> {
+  const group = await requireOwner(deps, caller.userId, groupId);
+  if (group.kind === "personal") {
+    throw new TodoDomainError("personal_group", "the personal group has no members");
+  }
+  if (group.ownerId === userId) {
+    throw new TodoDomainError("last_owner", "the owner cannot leave the group");
+  }
+  await detachMember(deps, caller, groupId, userId);
   return listMembers(deps, caller, groupId);
+}
+
+/**
+ * A member walks out on their own. The owner cannot: a group without an owner
+ * cannot be managed, so it is handed over first (spec §5.1).
+ */
+export async function leaveGroup(
+  deps: TodoDeps,
+  caller: Caller,
+  groupId: string,
+): Promise<void> {
+  const group = await requireMember(deps, caller.userId, groupId);
+  if (group.kind === "personal") {
+    throw new TodoDomainError("personal_group", "the personal group cannot be left");
+  }
+  if (group.ownerId === caller.userId) {
+    throw new TodoDomainError("last_owner", "the owner cannot leave the group");
+  }
+  await detachMember(deps, caller, groupId, caller.userId);
 }

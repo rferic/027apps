@@ -233,6 +233,18 @@ async function authorizeRequest(
   if (!granted) throw new DomainError('insufficient_scope');
   const missing = options.scopes.filter((scope) => !granted.includes(scope));
   if (missing.length > 0) throw new DomainError('insufficient_scope');
+  // The manifest says what the module offers; a delegated key only gets what
+  // its own scopes allow. Without this, a read-only key would carry the whole
+  // module (write included) just because the module is public and active.
+  if (caller.kind === 'delegated') {
+    const readWrite = caller.scopes.includes(`${options.moduleKey}:read_write`);
+    const read = readWrite || caller.scopes.includes(`${options.moduleKey}:read`);
+    const outsideKey = options.scopes.some((scope) => {
+      const write = scope.endsWith(':write') || scope.endsWith(':read_write');
+      return write ? !readWrite : !read;
+    });
+    if (outsideKey) throw new DomainError('insufficient_scope');
+  }
   return caller;
 }
 
