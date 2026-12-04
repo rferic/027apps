@@ -142,7 +142,6 @@ export default async function TodoOverview({
   const tr: Translate = (text, params) => t(text, context.messages, params);
   const data = await panelOverview({ db: context.db });
   const groups = data.groups.filter((group) => group.kind === "group");
-  const personal = data.groups.filter((group) => group.kind === "personal");
   const groupId = groupOf(context.searchParams.group);
   const page = pageOf(context.searchParams.page);
   const tasks = await panelTasks({ db: context.db }, { ...(groupId ? { groupId } : {}), page });
@@ -166,12 +165,12 @@ export default async function TodoOverview({
           {tr("NotNow")}
         </h1>
         <p className="text-xs text-muted-foreground">
-          {tr("Every group on the instance. Pending tasks can be deleted here; everything else is edited where it lives.")}
+          {tr("Every list on the instance. Pending tasks can be deleted here; everything else is edited where it lives.")}
         </p>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={tr("Groups")} value={groups.length} />
+        <StatCard label={tr("Lists")} value={groups.length} />
         <StatCard label={tr("Pending")} value={data.pending} />
         <StatCard label={tr("Done")} value={data.done} />
         <StatCard label={tr("With power")} value={data.withPower} />
@@ -182,13 +181,13 @@ export default async function TodoOverview({
         className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
       >
         <h2 id="todo-groups" className="text-base font-bold">
-          {tr("Groups")}
+          {tr("Lists")}
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
-                <th className="py-2 pr-3 font-semibold">{tr("Group")}</th>
+                <th className="py-2 pr-3 font-semibold">{tr("List")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("Owner")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("Members")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("Pending")}</th>
@@ -201,7 +200,7 @@ export default async function TodoOverview({
               {groups.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-6 text-center text-muted-foreground">
-                    {tr("No groups yet.")}
+                    {tr("No lists yet.")}
                   </td>
                 </tr>
               )}
@@ -227,10 +226,6 @@ export default async function TodoOverview({
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {tr("Personal groups")}: {personal.length} ·{" "}
-          {tr("their content stays private and is not opened here.")}
-        </p>
       </section>
 
       <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
@@ -239,13 +234,13 @@ export default async function TodoOverview({
             <h2 className="text-base font-bold">{tr("Tasks")}</h2>
             <p className="text-xs text-muted-foreground">
               {selected
-                ? tr("Only the tasks of the selected group.")
-                : tr("Every task of every group, newest first. Personal groups are not opened here.")}
+                ? tr("Only the tasks of the selected list.")
+                : tr("Every task of every list, newest first.")}
             </p>
           </div>
           {selected && (
             <a href="/panel/todo" className={CONTROL}>
-              {tr("All groups")}
+              {tr("All lists")}
             </a>
           )}
         </header>
@@ -271,7 +266,7 @@ export default async function TodoOverview({
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
-                {!selected && <th className="py-2 pr-3 font-semibold">{tr("Group")}</th>}
+                {!selected && <th className="py-2 pr-3 font-semibold">{tr("List")}</th>}
                 <th className="py-2 pr-3 font-semibold">{tr("Task")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("State")}</th>
                 <th className="py-2 pr-3 font-semibold">{tr("Holder")}</th>

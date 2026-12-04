@@ -11,7 +11,6 @@ export type TodoError =
   | "not_assignee"
   | "season_closed"
   | "power_disabled"
-  | "personal_group"
   | "last_owner";
 
 export class TodoDomainError extends Error {

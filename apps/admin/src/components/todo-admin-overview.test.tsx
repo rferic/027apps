@@ -102,10 +102,10 @@ describe("notnow admin overview", () => {
   it("renders in the panel locale on the panel surface", async () => {
     const html = await renderOverview();
     // Module pages translate with the module's own locale, never the English key.
-    expect(html).toContain("Grupos");
+    expect(html).toContain("Listas");
     expect(html).toContain("Pendientes");
     expect(html).toContain("Tareas");
-    expect(html).not.toContain("No groups yet.");
+    expect(html).not.toContain("No lists yet.");
     // Every block sits on a card: stat cards and the two list surfaces.
     expect(html.match(/rounded-card border border-border bg-surface p-3/g)).toHaveLength(4);
     expect(html.match(/rounded-card border border-border bg-surface p-4/g)).toHaveLength(2);
@@ -124,7 +124,7 @@ describe("notnow admin overview", () => {
     expect(all).not.toContain('name="task" value="t2"');
 
     const filtered = await renderOverview({ group: "11111111-1111-4111-8111-111111111111" });
-    expect(filtered).toContain("Todos los grupos");
+    expect(filtered).toContain("Todas las listas");
     expect(filtered).toContain('href="/panel/todo"');
     expect(filtered.match(/<form/g)).toHaveLength(1);
   });

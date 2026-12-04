@@ -84,14 +84,10 @@ export function canManageGroup(userId: string, group: { ownerId: string | null }
 
 export type PowerPeriod = "infinite" | "weekly" | "monthly" | "yearly";
 
-/** The personal group never plays the power game (spec §5.5). */
+/** A group plays the power game when it says so; the period is the season's. */
 export function groupPower(
-  kind: "group" | "personal",
   powerEnabled: boolean,
   powerPeriod: PowerPeriod,
 ): { powerEnabled: boolean; powerPeriod: PowerPeriod } {
-  if (kind === "personal" && (powerEnabled || powerPeriod !== "infinite")) {
-    throw new TodoDomainError("personal_group", "a personal group has no power");
-  }
   return { powerEnabled, powerPeriod };
 }

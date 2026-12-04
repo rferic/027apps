@@ -19,7 +19,6 @@ const STATUS: Readonly<Record<TodoDomainError["code"], DomainErrorCode>> = {
   not_found: "not_found",
   forbidden: "insufficient_scope",
   not_assignee: "insufficient_scope",
-  personal_group: "insufficient_scope",
   last_owner: "insufficient_scope",
   validation_failed: "validation_failed",
   power_disabled: "validation_failed",
@@ -156,9 +155,6 @@ const PERSONAL: Readonly<Record<string, string>> = {
   eu: "Pertsonala",
 };
 
-export function personalName(locale: string): string {
-  return PERSONAL[locale.slice(0, 2)] ?? PERSONAL.en!;
-}
 
 /**
  * `Idempotency-Key` is mandatory on the three writes that create something

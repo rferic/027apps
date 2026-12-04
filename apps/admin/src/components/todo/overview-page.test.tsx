@@ -121,7 +121,7 @@ describe("todo panel overview", () => {
     expect(panelTasksMock).toHaveBeenCalledWith({ db: {} }, { groupId: GROUP.id, page: 1 });
     expect(html).toContain("Page 1 of 2");
     expect(html).toContain(`href="/panel/todo?group=${GROUP.id}&amp;page=2"`);
-    expect(html).toContain("Only the tasks of the selected group.");
+    expect(html).toContain("Only the tasks of the selected list.");
   });
 
   it("ignores a group that is not shaped like an id", async () => {
