@@ -2,7 +2,7 @@
 id: sprint-19-task-13
 titulo: Planificación y vencimiento de tareas puntuales
 area: módulo todo + panel + app
-estado: en curso
+estado: finalizada
 plan: docs/superpowers/plans/2026-11-29-todo-planning.md
 spec: docs/superpowers/specs/2026-11-29-todo-planning.md
 fuente: docs/tasks/sprint-19-todo/README.md
@@ -25,3 +25,5 @@ verde.
 `job_due` marca las filas y **devuelve** los avisos (`{ notices: [...] }`); el despachador los
 encola en la misma transacción y el tick de `module-jobs` publica lo pendiente. Está documentado en
 `docs/ai/module-system.md` y en `docs/flows/cicd.md`.
+
+**Cierre (2026-12-04):** aceptada por el propietario en staging y publicada en v0.23.0–v0.23.1.

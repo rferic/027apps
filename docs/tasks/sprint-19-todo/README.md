@@ -2,7 +2,7 @@
 id: sprint-19-todo
 titulo: Módulo Tareas — post-its por grupo, solicitudes y power
 area: producto
-estado: aprobada 2026-11-27 · plan aprobado 2026-11-27
+estado: cerrada 2026-12-04 · v0.23.0–v0.23.1 publicadas · PR #242
 spec: docs/superpowers/specs/2026-11-27-todo.md
 plan: docs/superpowers/plans/2026-11-27-todo.md
 mockup: docs/mockups/todo/index.html
@@ -51,6 +51,7 @@ en `state.md` §2). **Identidad:** `todo` / «Tareas» / indigo, logo *lista con
 | 10 | App Android | app | módulo, grupo, detalle, bandeja, power y resultados | 07, 08 |
 | 11 | Widgets, demo, i18n y documentación | core + docs | widgets, `seed_demo`, 9 locales, docs por capacidad | 06 |
 | 12 | Landing, auditoría y cierre | docs + web + app | fichas públicas, auditoría OWASP, PR | 09, 10, 11 |
+| 13 | Planificación y vencimiento de tareas puntuales | módulo + panel + app | día en que se quiere y día límite con hora, aviso único | 10 |
 
 Orden de ejecución: **01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12**, con 08, 09 y
 11 paralelizables tras 06.
@@ -58,5 +59,27 @@ Orden de ejecución: **01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 0
 ## Puertas
 
 - [x] Plan aprobado (2026-11-27).
-- [ ] UI aceptada en staging (APK de debug).
-- [ ] Aceptación del resultado y orden de merge del PR del sprint.
+- [x] UI aceptada en staging, sobre el APK de debug y con el propietario probándolo (2026-12-04).
+- [x] Aceptación del resultado y orden de merge (2026-12-04).
+
+## Cierre (2026-12-04)
+
+**Publicado.** `staging → main` con el PR #242; releases **v0.23.0** (16:08) y **v0.23.1** (17:51),
+ambas con el APK firmado. `main` en `1a90f428`. El módulo `todo` está **activo en producción**
+(`public.module_registry`, 2 trabajos) y NotNow pasa a `available` en `/` y `/self-host`.
+
+**Lo que cerró el sprint de verdad.** El propietario probó el módulo en staging y lo aceptó; las
+auditorías de seguridad, calidad y estilo dejaron sus hallazgos corregidos, y la deuda que quedó
+está aceptada con motivo en [`state.md`](state.md) §10.
+
+**Hallazgo de cierre, ya corregido:** los trabajos programados del módulo **nunca se habían
+ejecutado**, ni en staging ni en producción, desde que existe el despachador. Tres causas: la URL
+del endpoint se leía de `secrets` cuando vive en `vars`, la ventana de reclamación (5 min) era menor
+que la cadencia real de GitHub (unas 3 ejecuciones al día) y el alias de staging está tras Vercel
+Authentication. Corregido en #245 (staging) y #247 (producción); `module_job_runs` de producción
+tiene desde entonces `todo/hourly` y `todo/due` en `ok`.
+
+**Seguimiento que no es de este sprint:** el cron de GitHub en este repositorio entrega entre una y
+tres ejecuciones al día aunque se pida cada cinco minutos. Cualquier diseño que necesite puntualidad
+—el tick de backups del sprint 20, por ejemplo— no puede colgar de él. Documentado en
+[`docs/flows/cicd.md`](../../flows/cicd.md).
