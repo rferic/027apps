@@ -1,6 +1,10 @@
 package com.rferic.zero27apps.ui.screens
 
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import kotlin.math.roundToInt
@@ -1071,11 +1075,14 @@ private fun Groups(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    // Holding a row and pulling it reorders the caller's own list; the order is
-    // saved once, on release. A drag cancels the tap, so nothing opens.
+    // Holding a row and pulling it reorders the caller's own list. The card
+    // follows the finger (translated, lifted, above the rest); the list swaps
+    // under it and the offset is corrected so it never jumps. Saved on release.
     var dragging by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    val heights = remember { mutableStateMapOf<String, Float>() }
     val rowHeightPx = with(LocalDensity.current) { 84.dp.toPx() }
+    val haptics = LocalHapticFeedback.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onNew) { Text(newGroup) }
@@ -1094,15 +1101,15 @@ private fun Groups(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (lifted) Modifier.shadow(12.dp, RoundedCornerShape(16.dp)) else Modifier,
-                    )
+                    .zIndex(if (lifted) 1f else 0f)
                     .graphicsLayer {
-                        if (lifted) {
-                            scaleX = 1.02f
-                            scaleY = 1.02f
-                        }
+                        translationY = if (lifted) dragOffset else 0f
+                        scaleX = if (lifted) 1.03f else 1f
+                        scaleY = if (lifted) 1.03f else 1f
+                        shadowElevation = if (lifted) 16.dp.toPx() else 0f
+                        shape = RoundedCornerShape(16.dp)
                     }
+                    .onGloballyPositioned { heights[group.id] = it.size.height.toFloat() }
                     .background(palette.surface, RoundedCornerShape(16.dp))
                     .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                     .clickable(enabled = !invited) { store.open(group.id) }
@@ -1112,18 +1119,32 @@ private fun Groups(
                             onDragStart = {
                                 dragging = group.id
                                 dragOffset = 0f
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
                             onDrag = { change, amount ->
                                 change.consume()
                                 dragOffset += amount.y
                                 val from = store.groups.indexOfFirst { it.id == group.id }
                                 if (from < 0) return@detectDragGesturesAfterLongPress
-                                val steps = (dragOffset / rowHeightPx).roundToInt()
+                                val own = heights[group.id] ?: rowHeightPx
+                                val steps = (dragOffset / own).toInt()
                                 if (steps != 0) {
                                     val to = (from + steps).coerceIn(0, store.groups.lastIndex)
                                     if (to != from) {
+                                        // How many pixels the card actually travelled over
+                                        // the rows it crossed, to keep it under the finger.
+                                        var travelled = 0f
+                                        if (to > from) {
+                                            for (index in from + 1..to) {
+                                                travelled += heights[store.groups[index].id] ?: rowHeightPx
+                                            }
+                                        } else {
+                                            for (index in to until from) {
+                                                travelled -= heights[store.groups[index].id] ?: rowHeightPx
+                                            }
+                                        }
                                         store.moveGroupLocal(from, to)
-                                        dragOffset = 0f
+                                        dragOffset -= travelled
                                     }
                                 }
                             },
