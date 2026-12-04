@@ -4,6 +4,9 @@ All routes live under `/api/v1/todo` and answer with the Core envelope. Every
 route is also published in the instance's OpenAPI document
 (`docs/api/openapi.json`, operations tagged `todo`).
 
+> The API calls them **groups**; the app calls them **lists**. Since 1.11.0 there is no automatic
+> personal group: every user starts with none and creates the ones they need.
+
 | Method | Path | Scope |
 |---|---|---|
 | `GET` | `/groups` | `groups:read` |
@@ -82,8 +85,7 @@ New filters:
 - `GET /groups/{id}` answers `{ group, members }`.
 - `POST /groups/{id}/leave` is a member's own way out: their pending tasks go
   free and their open requests expire, exactly as when the owner removes them.
-  The owner cannot leave (`last_owner`, a group needs one) and the personal
-  folder is never left (`personal_group`). It answers `204`.
+  The owner cannot leave (`last_owner`, a group needs one). It answers `204`.
 
 ## Idempotency
 
@@ -98,7 +100,7 @@ key is kept for a day: older rows are deleted on the next write.
 
 Domain codes: `not_found`, `forbidden`, `already_assigned`, `task_done`, `task_pending`,
 `request_exists`, `request_expired`, `not_assignee`, `season_closed`, `power_disabled`,
-`personal_group`, `last_owner`. Reads allow 120 requests a minute per user, writes 30; creating a
+`last_owner`. Reads allow 120 requests a minute per user, writes 30; creating a
 group allows 10 an hour, asking for a task 20, and closing a season 5. `reopen` and
 deleting a group are capped at 10/min.
 

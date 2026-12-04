@@ -1,6 +1,7 @@
 # Tareas
 
-Shared tasks as post-its. A group holds tasks; each user also has a personal group.
+Shared tasks as post-its. A **list** holds tasks (the API calls it a group); every user starts
+with no lists and creates the ones they need — there is no automatic personal folder.
 
 - A task is **pending** or **done**, with one holder or none.
 - Free: any member edits it and can take it. Held: only its holder edits and

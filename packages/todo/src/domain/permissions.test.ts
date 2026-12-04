@@ -119,13 +119,12 @@ describe("group management", () => {
     expect(canManageGroup("luis", { ownerId: "ana" })).toBe(false);
   });
 
-  it("never gives power to a personal group", () => {
-    expect(codeOf(() => groupPower("personal", true, "weekly"))).toBe("personal_group");
-    expect(groupPower("personal", false, "infinite")).toEqual({
+  it("takes the power the group asks for", () => {
+    expect(groupPower(false, "infinite")).toEqual({
       powerEnabled: false,
       powerPeriod: "infinite",
     });
-    expect(groupPower("group", true, "weekly")).toEqual({
+    expect(groupPower(true, "weekly")).toEqual({
       powerEnabled: true,
       powerPeriod: "weekly",
     });

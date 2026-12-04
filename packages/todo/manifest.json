@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "indigo"
   },
-  "version": "1.10.0",
+  "version": "1.11.0",
   "contract": 1,
   "is_public": true,
   "migrations": [
@@ -79,6 +79,13 @@
       "down": "./sql/010-group-order.down.sql",
       "digest": "sha256:8ae9a55ae453fde92e6928d14bfb5000a4f9b78b1aa4196b1272bd1728ca889f",
       "down_digest": "sha256:5bc52549b38cf1bcc9459c85fc1ca0fc300e86e064a4175b874e272bff20d14a"
+    },
+    {
+      "version": "1.11.0",
+      "up": "./sql/011-lists-not-personal.sql",
+      "down": "./sql/011-lists-not-personal.down.sql",
+      "digest": "sha256:0d93b26228ff2af24eeef598a200a2b11dceed6ed22f427c88ce537e36a37477",
+      "down_digest": "sha256:261bd00a45bfcf5bf8eec25498451f41671a334681a9cfd26180d4bdae064865"
     }
   ],
   "settings": [

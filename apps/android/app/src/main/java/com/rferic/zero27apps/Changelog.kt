@@ -21,6 +21,48 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.23.1",
+            date = "2026-12-04",
+            notes = mapOf(
+                "es" to listOf(
+                    "«Grupo» pasa a llamarse «lista» en toda la app: la portada, los ajustes y el panel hablan de listas.",
+                    "Fuera la carpeta personal: una cuenta nueva empieza sin listas y crea las que necesite. Las que ya tenías siguen como listas normales, con sus tareas, y se pueden compartir, poner power o borrar desde el primer día.",
+                ),
+                "en" to listOf(
+                    "“Group” is now “list” everywhere: the front door, the settings and the panel speak of lists.",
+                    "The personal folder is gone: a new account starts with no lists and creates the ones it needs. The ones you already had stay as normal lists with their tasks, and can be shared, powered or deleted from day one.",
+                ),
+                "ca" to listOf(
+                    "«Grup» passa a dir-se «llista» a tota l'aplicació: la portada, els ajustos i el panell parlen de llistes.",
+                    "Fora la carpeta personal: un compte nou comença sense llistes i crea les que necessiti. Les que ja tenies es queden com a llistes normals, amb les seves tasques, i es poden compartir, posar power o esborrar des del primer dia.",
+                ),
+                "gl" to listOf(
+                    "«Grupo» pasa a chamarse «lista» en toda a aplicación: a portada, os axustes e o panel falan de listas.",
+                    "Fóra a carpeta persoal: unha conta nova comeza sen listas e crea as que necesite. As que xa tiñas quedan como listas normais, coas súas tarefas, e pódense compartir, poñer power ou borrar desde o primeiro día.",
+                ),
+                "eu" to listOf(
+                    "«Taldea» hemendik aurrera «zerrenda» da aplikazio osoan: azala, ezarpenak eta panela zerrendez mintzatzen dira.",
+                    "Karpeta pertsonala desagertu da: kontu berri bat zerrendarik gabe hasi eta behar dituenak sortzen ditu. Lehen zenituenak zerrenda arrunt gisa geratzen dira, beren zereginekin, eta lehen egunetik partekatu, power jarri edo ezabatu daitezke.",
+                ),
+                "pt" to listOf(
+                    "«Grupo» passa a chamar-se «lista» em toda a aplicação: a portada, as definições e o painel falam de listas.",
+                    "Acabou a pasta pessoal: uma conta nova começa sem listas e cria as que precisar. As que já tinhas ficam como listas normais, com as suas tarefas, e podem ser partilhadas, receber power ou apagadas desde o primeiro dia.",
+                ),
+                "fr" to listOf(
+                    "« Groupe » devient « liste » dans toute l'application : l'accueil, les réglages et le panneau parlent de listes.",
+                    "Le dossier personnel disparaît : un nouveau compte démarre sans liste et crée celles dont il a besoin. Celles que vous aviez déjà restent des listes normales, avec leurs tâches, et peuvent être partagées, dotées du power ou supprimées dès le premier jour.",
+                ),
+                "it" to listOf(
+                    "«Gruppo» diventa «lista» in tutta l'app: la schermata iniziale, le impostazioni e il pannello parlano di liste.",
+                    "La cartella personale non c'è più: un account nuovo parte senza liste e crea quelle che gli servono. Quelle che avevi già restano liste normali, con le loro attività, e si possono condividere, mettere power o eliminare dal primo giorno.",
+                ),
+                "de" to listOf(
+                    "„Gruppe“ heißt jetzt „Liste“ in der ganzen App: Startseite, Einstellungen und Panel sprechen von Listen.",
+                    "Der persönliche Ordner ist weg: Ein neues Konto startet ohne Listen und legt die an, die es braucht. Deine bisherigen bleiben normale Listen mit ihren Aufgaben und lassen sich vom ersten Tag an teilen, mit Power versehen oder löschen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.23.0",
             date = "2026-11-29",
             notes = mapOf(

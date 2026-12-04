@@ -101,46 +101,6 @@ export async function requireOwner(deps: TodoDeps, userId: string, groupId: stri
   return group;
 }
 
-/**
- * The personal group appears the first time the user opens the module. The
- * partial unique index makes two concurrent calls collapse into one row.
- */
-export async function ensurePersonalGroup(
-  deps: TodoDeps,
-  caller: Caller,
-  input: { name: string; timezone: string },
-): Promise<TodoGroup> {
-  const name = validGroupName(input.name);
-  return run(deps, async (db) => {
-    const existing = await db.query(
-      `select ${GROUP_COLUMNS} from module_todo.todo_groups g
-        where g.kind = 'personal' and g.owner_id = $1`,
-      [caller.userId],
-    );
-    if (existing.rows[0]) return toGroup(existing.rows[0]);
-
-    await db.query(
-      `insert into module_todo.todo_groups (name, kind, owner_id, timezone, power_enabled, power_period)
-       values ($1, 'personal', $2, $3, false, 'infinite')
-       on conflict (owner_id) where kind = 'personal' do nothing`,
-      [name, caller.userId, input.timezone],
-    );
-    const { rows } = await db.query(
-      `select ${GROUP_COLUMNS} from module_todo.todo_groups g
-        where g.kind = 'personal' and g.owner_id = $1`,
-      [caller.userId],
-    );
-    const group = toGroup(rows[0]!);
-    await db.query(
-      `insert into module_todo.todo_group_members (group_id, user_id, role)
-       values ($1, $2, 'owner')
-       on conflict (group_id, user_id) do nothing`,
-      [group.id, caller.userId],
-    );
-    return group;
-  });
-}
-
 export async function createGroup(
   deps: TodoDeps,
   caller: Caller,
@@ -152,7 +112,7 @@ export async function createGroup(
   },
 ): Promise<TodoGroup> {
   const name = validGroupName(input.name);
-  const power = groupPower("group", input.powerEnabled ?? false, input.powerPeriod ?? "infinite");
+  const power = groupPower(input.powerEnabled ?? false, input.powerPeriod ?? "infinite");
   // The season starts on the group's today, from the domain clock, so a test and
   // a job agree on which season a completion belongs to.
   const timezone = validTimezone(input.timezone);
@@ -260,7 +220,6 @@ export async function updateGroup(
   const group = await requireOwner(deps, caller.userId, groupId);
   const name = input.name === undefined ? group.name : validGroupName(input.name);
   const power = groupPower(
-    group.kind,
     input.powerEnabled ?? group.powerEnabled,
     input.powerPeriod ?? group.powerPeriod,
   );
@@ -277,10 +236,7 @@ export async function updateGroup(
 
 /** Dropping a group takes its tasks and seasons with it (cascade). */
 export async function deleteGroup(deps: TodoDeps, caller: Caller, groupId: string): Promise<void> {
-  const group = await requireOwner(deps, caller.userId, groupId);
-  if (group.kind === "personal") {
-    throw new TodoDomainError("personal_group", "the personal group cannot be deleted");
-  }
+  await requireOwner(deps, caller.userId, groupId);
   await deps.db.query("delete from module_todo.todo_groups where id = $1", [groupId]);
 }
 
@@ -312,10 +268,7 @@ export async function addMember(
   groupId: string,
   userId: string,
 ): Promise<MemberView[]> {
-  const group = await requireOwner(deps, caller.userId, groupId);
-  if (group.kind === "personal") {
-    throw new TodoDomainError("personal_group", "the personal group has no members");
-  }
+  await requireOwner(deps, caller.userId, groupId);
   const { rows: profile } = await deps.db.query(
     "select 1 from public.profiles where id = $1 and deactivated_at is null",
     [userId],
@@ -343,10 +296,7 @@ export async function memberCandidates(
   groupId: string,
   query: string,
 ): Promise<MemberCandidate[]> {
-  const group = await requireOwner(deps, caller.userId, groupId);
-  if (group.kind === "personal") {
-    throw new TodoDomainError("personal_group", "the personal group has no members");
-  }
+  await requireOwner(deps, caller.userId, groupId);
   const q = query.trim();
   if (charLength(q) < 2) {
     throw new TodoDomainError("validation_failed", "search at least two characters");
@@ -427,9 +377,6 @@ export async function removeMember(
   userId: string,
 ): Promise<MemberView[]> {
   const group = await requireOwner(deps, caller.userId, groupId);
-  if (group.kind === "personal") {
-    throw new TodoDomainError("personal_group", "the personal group has no members");
-  }
   if (group.ownerId === userId) {
     throw new TodoDomainError("last_owner", "the owner cannot leave the group");
   }
@@ -447,9 +394,6 @@ export async function leaveGroup(
   groupId: string,
 ): Promise<void> {
   const group = await requireMember(deps, caller.userId, groupId);
-  if (group.kind === "personal") {
-    throw new TodoDomainError("personal_group", "the personal group cannot be left");
-  }
   if (group.ownerId === caller.userId) {
     throw new TodoDomainError("last_owner", "the owner cannot leave the group");
   }
