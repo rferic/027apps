@@ -9,7 +9,7 @@ import { reorderModuleAction, type OrderActionState } from "@/app/(panel)/panel/
 const IDLE: OrderActionState = { ok: true };
 
 const ARROW =
-  "grid min-h-11 min-w-11 place-items-center rounded-control border border-border bg-surface text-xs font-semibold text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-control border border-border bg-surface text-xs font-semibold text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
  * The "Order" control of one catalogue row: two submit buttons in one form, so
