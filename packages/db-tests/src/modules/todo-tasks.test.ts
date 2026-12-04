@@ -57,10 +57,10 @@ describe("todo tasks", () => {
       expect(await codeOf(() => completeTask(deps, me, task.id))).toBe("forbidden");
       expect(await codeOf(() => deleteTask(deps, me, task.id))).toBe("forbidden");
 
-      // Only the holder completes, and a done task is not deleted.
+      // Only the holder completes it, and only the holder may delete it once done.
       const done = await completeTask(deps, asLuis, task.id);
       expect(done.state).toBe("done");
-      expect(await codeOf(() => deleteTask(deps, asLuis, task.id))).toBe("task_done");
+      expect(await codeOf(() => deleteTask(deps, me, task.id))).toBe("forbidden");
 
       const { rows: occurrences } = await query(
         c,
@@ -68,6 +68,10 @@ describe("todo tasks", () => {
         [task.id],
       );
       expect(occurrences).toEqual([{ outcome: "done", completed_by: luis.userId }]);
+
+      await deleteTask(deps, asLuis, task.id);
+      const { rows: gone } = await query(c, "select id from module_todo.todo_tasks where id = $1", [task.id]);
+      expect(gone).toEqual([]);
     });
   });
 

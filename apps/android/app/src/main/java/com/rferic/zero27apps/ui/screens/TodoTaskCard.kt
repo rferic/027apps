@@ -80,6 +80,7 @@ internal fun TodoTaskCard(
     modifier: Modifier = Modifier,
     showGroup: Boolean = false,
     showHolder: Boolean = true,
+    requested: Boolean = false,
     onOpen: () -> Unit,
     onState: (TodoTaskDto) -> Unit,
     onClaim: (TodoTaskDto) -> Unit,
@@ -206,11 +207,21 @@ internal fun TodoTaskCard(
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, tint = it)
                 }
-                TodoPrimaryAction.REQUEST -> ContextAction(
-                    label = strings.todoAskForIt,
-                    onClick = { onRequest(task) },
-                ) {
-                    Icon(Icons.Filled.Send, contentDescription = null, tint = it)
+                TodoPrimaryAction.REQUEST -> if (requested) {
+                    Text(
+                        strings.todoRequested,
+                        color = palette.mutedForeground,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
+                } else {
+                    ContextAction(
+                        label = strings.todoAskForIt,
+                        onClick = { onRequest(task) },
+                    ) {
+                        Icon(Icons.Filled.Send, contentDescription = null, tint = it)
+                    }
                 }
                 TodoPrimaryAction.NONE -> Spacer(Modifier.width(6.dp))
             }

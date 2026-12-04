@@ -201,8 +201,10 @@ internal fun visibleTasks(
 ): List<TodoTaskDto> {
     // A card completed a moment ago stays where it was until its green has been
     // seen; the caller then drops its id and the row leaves with its animation.
+    // The list never reorders itself under a finger: a task that becomes done
+    // keeps its place (green) until the next read, instead of jumping down.
     if (!showDone) return tasks.filter { !it.done || it.id in keepDone }
-    return tasks.filter { !it.done } + tasks.filter { it.done }
+    return tasks
 }
 
 /** The same list with one task's state flipped: the optimistic half of a toggle. */
@@ -240,7 +242,7 @@ internal fun todoAffordances(task: TodoTaskDto, userId: String?): TodoTaskAfford
             else -> TodoPrimaryAction.REQUEST
         },
         swipeDone = pending && mine,
-        swipeDelete = pending && (task.free || mine),
+        swipeDelete = if (pending) task.free || mine else mine,
     )
 }
 
