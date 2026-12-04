@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import androidx.compose.foundation.layout.width
 import com.rferic.zero27apps.ui.components.AppFormSheet
@@ -1015,9 +1016,9 @@ private fun Groups(
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onNew) { Text(newGroup) }
     }
-    if (store.groups.isEmpty() && !store.loading) {
+    if (store.groups.isEmpty()) {
         if (store.error == null) {
-            Text(strings.noGroups, fontSize = 13.sp, color = palette.mutedForeground)
+            LoadingState(loading = store.loading, empty = strings.noGroups)
         } else {
             TextButton(onClick = { store.loadGroups() }) { Text(strings.tryAgain) }
         }
@@ -1234,6 +1235,7 @@ private fun ActivityTab(
         locale = locale,
         myMemberId = myMemberId,
         emptyText = strings.activityEmpty,
+        loading = store.loading,
         canEdit = { movement -> creator || movement.createdBy == store.userId },
         onEdit = onEdit,
     )
@@ -1783,6 +1785,7 @@ private fun Movements(
     locale: String,
     myMemberId: String?,
     emptyText: String,
+    loading: Boolean = false,
     canEdit: (OweMovementDto) -> Boolean = { false },
     onEdit: (OweMovementDto) -> Unit = {},
 ) {
@@ -1790,7 +1793,7 @@ private fun Movements(
     val strings = LocalStrings.current
     val privacyMasked = LocalPrivacyMasked.current
     if (movements.isEmpty()) {
-        Text(emptyText, fontSize = 13.sp, color = palette.mutedForeground)
+        LoadingState(loading = loading, empty = emptyText)
     }
     val byId = members.associateBy { it.id }
     for (movement in movements) {
