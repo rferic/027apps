@@ -557,9 +557,11 @@ export async function addMovement(
   groupId: string,
   input: MovementInput,
   idempotencyKey?: string,
+  /** An import brings history in: it must not announce anything. */
+  notify = true,
 ): Promise<MovementView> {
   await requireActiveMember(deps, userId, groupId);
-  return createMovementForGroup(deps, userId, groupId, input, idempotencyKey);
+  return createMovementForGroup(deps, userId, groupId, input, idempotencyKey, notify);
 }
 
 /**
@@ -643,6 +645,7 @@ export async function createMovementForGroup(
   groupId: string,
   input: MovementInput,
   idempotencyKey?: string,
+  notify = true,
 ): Promise<MovementView> {
   const { currency, shares } = await prepareMovement(deps, groupId, input);
   if (input.category_id) {
@@ -703,16 +706,20 @@ export async function createMovementForGroup(
     }
     // Context for the notification: what/where/who, never rendered as JSON.
     const context = await movementContext(db, groupId, actorId);
-    await emit(db, "owe_no.movement_created", {
-      group_id: groupId,
-      movement_id: id,
-      kind: input.kind,
-      amount_minor: input.amount_minor,
-      currency,
-      description: input.description.trim(),
-      ...context,
-      actor_id: actorId,
-    }, true);
+    // An imported row is history: no realtime event and no push, or the group
+    // receives hundreds of announcements for expenses that happened months ago.
+    if (notify) {
+      await emit(db, "owe_no.movement_created", {
+        group_id: groupId,
+        movement_id: id,
+        kind: input.kind,
+        amount_minor: input.amount_minor,
+        currency,
+        description: input.description.trim(),
+        ...context,
+        actor_id: actorId,
+      }, true);
+    }
     const view: MovementView = {
       id,
       kind: input.kind,

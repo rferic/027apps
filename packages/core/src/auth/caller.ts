@@ -15,7 +15,8 @@ import type { Caller } from '../api/types';
 export interface SupabaseSessionClient {
   getUser(jwt: string): Promise<{
     data: { user: { id: string; email: string | null } | null };
-    error: { message: string } | null;
+    /** `status` is the auth service's HTTP status; absent on a network failure. */
+    error: { message: string; status?: number } | null;
   }>;
 }
 
@@ -74,8 +75,23 @@ export async function resolveCaller(req: Request, deps: CallerResolverDeps): Pro
     };
   }
 
-  const { data, error } = await deps.supabase.getUser(token);
+  let session: Awaited<ReturnType<SupabaseSessionClient['getUser']>>;
+  try {
+    session = await deps.supabase.getUser(token);
+  } catch {
+    // The auth service did not answer: the token was never judged.
+    throw new DomainError('internal', 'The auth service is unavailable');
+  }
+  const { data, error } = session;
   if (error || !data.user) {
+    // Only "this token is not valid" is a 401. A blip of the auth service (5xx,
+    // a rate limit, a timeout) is a 500, so the app retries instead of signing
+    // the user out of a session that was never revoked.
+    const status = error?.status;
+    // The SDK decides the token when it answers without a status (a malformed
+    // JWT, a missing session); a transport failure throws and is caught above.
+    const invalid = status === undefined ? true : status < 500 && status !== 429;
+    if (!invalid) throw new DomainError('internal', 'The auth service is unavailable');
     throw new DomainError('unauthorized', error?.message ?? 'Invalid session token');
   }
 

@@ -167,7 +167,20 @@ describe("owe-no importer", () => {
         ana.userId,
       );
 
+      const announced = async () => {
+        const { rows } = await query(
+          c,
+          `select count(*)::int as n from public.event_outbox
+            where type = 'owe_no.movement_created' and resource->>'group_id' = $1`,
+          [group.id],
+        );
+        return rows[0]?.n as number;
+      };
+      const beforeImport = await announced();
       const result = await commitImport(deps, ana.userId, group.id, CSV);
+      // An import brings history in: it announces nothing, or every member gets
+      // a push per expense from a year ago.
+      expect(await announced()).toBe(beforeImport);
       expect(result).toMatchObject({ created: 2, skipped_duplicates: 0, errors: 0 });
       expect(result.categories).toBe(1);
 
