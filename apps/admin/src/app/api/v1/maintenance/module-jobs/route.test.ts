@@ -10,6 +10,7 @@ vi.mock("@/lib/api/door", () => ({
 }));
 
 vi.mock("@027apps/core/modules/jobs.js", () => ({
+  TICK_LOOKBACK_MINUTES: 30,
   runDueModuleJobs: (...args: unknown[]) => runDueModuleJobs(...args),
 }));
 
@@ -69,5 +70,15 @@ describe("module jobs cron route", () => {
     process.env.MAINTENANCE_CRON_SECRET = "manual-value";
     expect((await GET(call("manual-value"))).status).toBe(401);
     expect((await GET(call("cron-value"))).status).toBe(200);
+  });
+
+  it("dispatches the widest window so a late tick catches up", async () => {
+    process.env.CRON_SECRET = "cron-value";
+    await GET(call("cron-value"));
+    // A window of one tick leaves the hourly slot at :05 unclaimed whenever the
+    // scheduler skips, which is most of the time.
+    expect(runDueModuleJobs).toHaveBeenCalledWith(expect.anything(), expect.any(Date), {
+      lookback_minutes: 30,
+    });
   });
 });
