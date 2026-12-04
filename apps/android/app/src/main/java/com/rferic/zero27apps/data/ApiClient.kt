@@ -298,6 +298,11 @@ class ApiClient(
 
     suspend fun oweGroups(): List<OweGroupDto> = read<OweGroupList>(request(HttpMethod.Get, "/api/v1/owe-no/groups")).groups
 
+    suspend fun oweReorderGroups(groupIds: List<String>): List<OweGroupDto> =
+        read<OweGroupList>(
+            request(HttpMethod.Patch, "/api/v1/owe-no/groups/order", OweReorderGroupsBody(groupIds)),
+        ).groups
+
     suspend fun oweGroup(id: String): OweGroupDetail =
         read(request(HttpMethod.Get, "/api/v1/owe-no/groups/$id"))
 

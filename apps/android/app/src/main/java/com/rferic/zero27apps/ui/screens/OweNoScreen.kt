@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -236,6 +239,22 @@ private class OweStore(
             runCatching { block() }.onFailure { error = oweErrorText(it, strings) }
             loading = false
             if (error == null) onSuccess?.invoke()
+        }
+    }
+
+    /** The caller's own order: the list moves at once, the save goes behind. */
+    fun moveGroup(from: Int, to: Int) {
+        if (from == to || to !in groups.indices) return
+        val before = groups
+        val next = moved(groups, from, to)
+        groups = next
+        scope.launch {
+            runCatching { api.oweReorderGroups(next.map { it.id }) }
+                .onSuccess { groups = it }
+                .onFailure {
+                    groups = before
+                    error = oweErrorText(it, strings)
+                }
         }
     }
 
@@ -489,6 +508,8 @@ fun OweNoScreen(
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     val store = remember(api, userId) { OweStore(api, userId, strings, scope) }
+    // The group list's «Ordenar» mode: arrows instead of opening a group.
+    var oweOrdering by remember { mutableStateOf(false) }
     var showNewGroup by remember { mutableStateOf(false) }
     var showExpense by remember { mutableStateOf(false) }
     var showSettlement by remember { mutableStateOf(false) }
@@ -649,6 +670,10 @@ fun OweNoScreen(
                     store,
                     strings.groups,
                     strings.newGroup,
+                    locale,
+                    ordering = oweOrdering,
+                    onToggleOrder = { oweOrdering = !oweOrdering },
+                    onMove = store::moveGroup,
                     onNew = { showNewGroup = true },
                     onAccept = { store.accept(it) },
                 )
@@ -1007,6 +1032,10 @@ private fun Groups(
     store: OweStore,
     title: String,
     newGroup: String,
+    locale: String,
+    ordering: Boolean,
+    onToggleOrder: () -> Unit,
+    onMove: (Int, Int) -> Unit,
     onNew: () -> Unit,
     onAccept: (String) -> Unit,
 ) {
@@ -1014,6 +1043,9 @@ private fun Groups(
     val strings = LocalStrings.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
+        TextButton(onClick = onToggleOrder) {
+            Text(if (ordering) strings.todoReorderDone else strings.todoReorder)
+        }
         TextButton(onClick = onNew) { Text(newGroup) }
     }
     if (store.groups.isEmpty()) {
@@ -1023,14 +1055,14 @@ private fun Groups(
             TextButton(onClick = { store.loadGroups() }) { Text(strings.tryAgain) }
         }
     }
-    for (group in store.groups) {
+    store.groups.forEachIndexed { index, group ->
         val invited = group.role == "invited"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.surface, RoundedCornerShape(16.dp))
                 .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                .clickable(enabled = !invited) { store.open(group.id) }
+                .clickable(enabled = !invited && !ordering) { store.open(group.id) }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1055,10 +1087,45 @@ private fun Groups(
                     color = if (invited) palette.accent else palette.mutedForeground,
                 )
             }
+            if (!invited && group.balanceMinor != 0L) {
+                // The group's own balance: what it owes me (accent) or I owe it
+                // (destructive). No zero noise on a settled group.
+                Text(
+                    (if (group.balanceMinor > 0) "+" else "−") +
+                        formatMinor(kotlin.math.abs(group.balanceMinor), group.currency, locale),
+                    color = if (group.balanceMinor > 0) palette.accent else palette.destructive,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.size(8.dp))
+            }
             if (invited) {
                 TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
                 TextButton(onClick = { store.decline(group.id) }) {
                     Text(strings.decline, fontSize = 11.sp)
+                }
+            }
+            if (ordering) {
+                IconButton(onClick = { onMove(index, index - 1) }, enabled = index > 0) {
+                    Icon(
+                        Icons.Filled.KeyboardArrowUp,
+                        contentDescription = strings.todoMoveUp,
+                        tint = if (index > 0) palette.foreground else palette.mutedForeground.copy(alpha = 0.4f),
+                    )
+                }
+                IconButton(
+                    onClick = { onMove(index, index + 1) },
+                    enabled = index < store.groups.lastIndex,
+                ) {
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = strings.todoMoveDown,
+                        tint = if (index < store.groups.lastIndex) {
+                            palette.foreground
+                        } else {
+                            palette.mutedForeground.copy(alpha = 0.4f)
+                        },
+                    )
                 }
             }
         }
@@ -1889,6 +1956,7 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
     val strings = LocalStrings.current
     var name by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf("EUR") }
+    var emojiOpen by remember { mutableStateOf(false) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AppFormSheet(
@@ -1896,14 +1964,28 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
         title = { Text(strings.newGroup) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(strings.groupName) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.focusRequester(focus),
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(strings.groupName) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                        trailingIcon = {
+                            IconButton(onClick = { emojiOpen = true }) {
+                                Text("🙂", fontSize = 20.sp)
+                            }
+                        },
+                    )
+                    DropdownMenu(
+                        expanded = emojiOpen,
+                        onDismissRequest = { emojiOpen = false },
+                        modifier = Modifier.width(300.dp),
+                    ) {
+                        EmojiPicker { emoji -> name += emoji }
+                    }
+                }
                 OutlinedTextField(
                     value = currency,
                     onValueChange = { currency = it.uppercase().take(3) },
@@ -2033,6 +2115,8 @@ private fun ExpenseDialog(
                 )
                 // Description: a single quiet line, the first thing to fill.
                 Column {
+                    var emojiOpen by remember { mutableStateOf(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = description,
                         onValueChange = { description = it },
@@ -2044,7 +2128,7 @@ private fun ExpenseDialog(
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .weight(1f)
                             .focusRequester(focus)
                             .padding(vertical = 6.dp),
                         decorationBox = { inner ->
@@ -2060,6 +2144,19 @@ private fun ExpenseDialog(
                             }
                         },
                     )
+                    androidx.compose.foundation.layout.Box {
+                        IconButton(onClick = { emojiOpen = true }) {
+                            Text("🙂", fontSize = 20.sp)
+                        }
+                        DropdownMenu(
+                            expanded = emojiOpen,
+                            onDismissRequest = { emojiOpen = false },
+                            modifier = Modifier.width(300.dp),
+                        ) {
+                            EmojiPicker { emoji -> description += emoji }
+                        }
+                    }
+                    }
                     androidx.compose.material3.HorizontalDivider(color = palette.border)
                 }
                 // Amount: the number is the hero of this screen.

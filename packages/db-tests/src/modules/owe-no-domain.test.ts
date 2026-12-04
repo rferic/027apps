@@ -23,6 +23,7 @@ import {
   listGroups,
   listMembers,
   listMovements,
+  reorderGroups,
   settlementPlan,
   type OweDeps,
 } from "@027apps/owe-no/domain/service.js";
@@ -111,6 +112,17 @@ describe("owe-no service", () => {
       expect(group.role).toBe("active");
       expect((await listGroups(deps, ana.userId)).map((row) => row.id)).toEqual([group.id]);
 
+      // A second group joins; the list follows the caller's own order.
+      const second = await createGroup(deps, ana.userId, { name: "Viaje", currency: "EUR" });
+      const ordered = await reorderGroups(deps, ana.userId, [group.id, second.id]);
+      expect(ordered.map((row) => row.id)).toEqual([group.id, second.id]);
+      expect((await listGroups(deps, ana.userId)).map((row) => row.id)).toEqual([group.id, second.id]);
+      await reorderGroups(deps, ana.userId, [second.id, group.id]);
+      expect((await listGroups(deps, ana.userId)).map((row) => row.id)).toEqual([second.id, group.id]);
+      await expect(
+        reorderGroups(deps, ana.userId, [group.id, group.id, second.id]),
+      ).rejects.toThrow(/must name every group/);
+
       const invited = await addMember(deps, ana.userId, group.id, {
         displayName: "Luis",
         inviteeId: luis.userId,
@@ -139,6 +151,10 @@ describe("owe-no service", () => {
 
       const afterExpense = await balances(deps, ana.userId, group.id);
       expect(afterExpense.get(anaMember.id)! + afterExpense.get(luisMember.id)!).toBe(0);
+
+      // The list answers the same balance, so the group row can show it.
+      const listed = (await listGroups(deps, ana.userId)).find((row) => row.id === group.id)!;
+      expect(listed.balanceMinor).toBe(afterExpense.get(anaMember.id)!);
 
       const plan = await settlementPlan(deps, ana.userId, group.id);
       expect(plan.exact).toBe(true);

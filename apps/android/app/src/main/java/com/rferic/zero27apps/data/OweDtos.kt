@@ -14,6 +14,12 @@ data class OweGroupDto(
     @SerialName("created_by") val createdBy: String? = null,
     val members: Int = 0,
     val role: String = "active",
+    val balanceMinor: Long = 0,
+)
+
+@Serializable
+data class OweReorderGroupsBody(
+    @SerialName("group_ids") val groupIds: List<String>,
 )
 
 @Serializable

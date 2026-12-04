@@ -46,6 +46,8 @@ export interface GroupView {
   created_by: string | null;
   members: number;
   role: "invited" | "active" | "left" | "removed";
+  /** What the group owes me (positive) or I owe it (negative), in minor units. */
+  balanceMinor: number;
 }
 
 export interface MemberView {
@@ -164,6 +166,7 @@ export async function createGroup(
       created_by: userId,
       members: 1,
       role: "active",
+      balanceMinor: 0,
     };
     // `scoped` is intentionally unused: the transaction runner already passed
     // the write client, and every statement above uses it.
@@ -175,11 +178,13 @@ export async function listGroups(deps: OweDeps, userId: string): Promise<GroupVi
   const { rows } = await deps.db.query(
     `select g.id, g.name, g.currency, g.archived_at, g.created_by, m.state,
             (select count(*)::int from module_owe_no.owe_no_members c
-              where c.group_id = g.id and c.state = 'active') as members
+              where c.group_id = g.id and c.state = 'active') as members,
+            coalesce(b.amount_minor, 0) as balance_minor
        from module_owe_no.owe_no_groups g
        join module_owe_no.owe_no_members m on m.group_id = g.id and m.user_id = $1
+       left join module_owe_no.owe_no_balances b on b.group_id = g.id and b.member_id = m.id
       where m.state in ('invited', 'active') and g.archived_at is null
-      order by g.created_at desc`,
+      order by m.position asc, g.created_at desc, g.id asc`,
     [userId],
   );
   return rows.map((row) => ({
@@ -190,7 +195,44 @@ export async function listGroups(deps: OweDeps, userId: string): Promise<GroupVi
     created_by: row.created_by === null ? null : String(row.created_by),
     members: Number(row.members),
     role: row.state as GroupView["role"],
+    balanceMinor: Number(row.balance_minor),
   }));
+}
+
+/**
+ * Reorders the caller's own list (1.9.0). The position lives on the membership,
+ * so this never moves a group for anybody else; the list must name every group
+ * the caller still sees, so a stale screen cannot leave one without a place.
+ */
+export async function reorderGroups(
+  deps: OweDeps,
+  userId: string,
+  groupIds: string[],
+): Promise<GroupView[]> {
+  const run = <T>(fn: (db: OweDb) => Promise<T>): Promise<T> =>
+    deps.withTransaction ? deps.withTransaction(fn) : fn(deps.db);
+  return run(async (db) => {
+    const { rows } = await db.query(
+      `select g.id
+         from module_owe_no.owe_no_groups g
+         join module_owe_no.owe_no_members m on m.group_id = g.id and m.user_id = $1
+        where m.state in ('invited', 'active') and g.archived_at is null`,
+      [userId],
+    );
+    const mine = rows.map((row) => String(row.id));
+    const wanted = new Set(groupIds);
+    if (wanted.size !== groupIds.length || wanted.size !== mine.length || mine.some((id) => !wanted.has(id))) {
+      throw new OweDomainError("validation_failed", "the list must name every group");
+    }
+    await db.query(
+      `update module_owe_no.owe_no_members m
+          set position = v.ord - 1, updated_at = now()
+         from unnest($2::uuid[]) with ordinality as v(group_id, ord)
+        where m.user_id = $1 and m.group_id = v.group_id`,
+      [userId, groupIds],
+    );
+    return listGroups({ ...deps, db }, userId);
+  });
 }
 
 export interface AdminGroupView extends GroupView {
@@ -221,6 +263,7 @@ export async function listAllGroups(
     created_by: row.created_by === null ? null : String(row.created_by),
     members: Number(row.members),
     role: "active" as const,
+    balanceMinor: 0,
     movements: Number(row.movements),
   }));
 }
