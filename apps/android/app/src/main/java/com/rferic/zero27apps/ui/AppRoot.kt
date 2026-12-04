@@ -672,6 +672,8 @@ private fun Shell(
                         locale = language,
                         moduleName = (state as? AppState.SignedIn)?.modules
                             ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("owe-no"),
+                        moduleToken = viewModel.accessToken(),
                         onBack = { openModule = null },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
@@ -686,6 +688,8 @@ private fun Shell(
                         userId = (state as? AppState.SignedIn)?.user?.id,
                         moduleName = (state as? AppState.SignedIn)?.modules
                             ?.firstOrNull { it.key == "todo" }?.name ?: "NotNow",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("todo"),
+                        moduleToken = viewModel.accessToken(),
                         locale = language,
                         onBack = { openModule = null },
                         startAction = startAction,
