@@ -717,26 +717,18 @@ fun TodoScreen(
                         }
                     }
                 },
+                // The sheet flips at once too, and one call does the work: the
+                // same optimistic toggle the cards use, never a second request.
                 onComplete = {
-                    scope.launch {
-                        try {
-                            api.todoComplete(current.task!!.id)
-                            openTask(current.task!!.id)
-                            refreshGroup()
-                        } catch (cause: Throwable) {
-                            fail(cause)
-                        }
+                    current.task?.let { task ->
+                        detail = current.copy(task = task.copy(state = "done"))
+                        setDone(task, done = true, inMyTasks = false)
                     }
                 },
                 onReopen = {
-                    scope.launch {
-                        try {
-                            api.todoReopen(current.task!!.id)
-                            openTask(current.task!!.id)
-                            refreshGroup()
-                        } catch (cause: Throwable) {
-                            fail(cause)
-                        }
+                    current.task?.let { task ->
+                        detail = current.copy(task = task.copy(state = "pending"))
+                        setDone(task, done = false, inMyTasks = false)
                     }
                 },
                 onRequest = {
