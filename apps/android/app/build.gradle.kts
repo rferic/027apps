@@ -29,8 +29,8 @@ android {
         // major*10000 + minor*100 + patch; the Core derives the same number from
         // the release tag, so the updater compares plain integers.
 <<<<<<< HEAD
-        versionCode = 2204
-        versionName = "0.22.4"
+        versionCode = 2300
+        versionName = "0.23.0"
 =======
         versionCode = 2300
         versionName = "0.23.0"
