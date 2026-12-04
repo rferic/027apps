@@ -106,7 +106,7 @@ Reglas de manejo de secretos:
 
 Vercel **Hobby rechaza cualquier cron que corra más de una vez al día** (`Hobby accounts are limited to daily cron jobs`), y un `crons` inválido en `vercel.json` hace fallar *todo* el deployment: no es un job rojo, es el preview entero en `Error`. Por eso `apps/admin/vercel.json` ya no declara crons.
 
-El disparador vive en `.github/workflows/module-jobs.yml`: cada **5 minutos** llama a `/api/v1/maintenance/module-jobs` con `Authorization: Bearer $CRON_SECRET`. Como el tick es más grueso que un minuto, el endpoint evalúa una **ventana de 5 minutos** (`lookback_minutes`): un job de las 12:00 se ejecuta en el tick de las 12:05 y la reclamación por minuto (`module_job_runs`) impide duplicados. El tope de la ventana es 30 minutos.
+El disparador vive en `.github/workflows/module-jobs.yml`: pide un tick cada **5 minutos** a `/api/v1/maintenance/module-jobs` con `Authorization: Bearer $CRON_SECRET`, pero GitHub solo cumple una fracción de esa cadencia (medido el 2026-12-04: **53 ticks en 18 días**, no 5.184). Por eso el endpoint evalúa la **ventana máxima** de `lookback_minutes` (tope 30 minutos): un tick que llega a las 12:25 sigue reclamando el slot de las 12:05, y la reclamación por minuto (`module_job_runs`) impide que un slot se ejecute dos veces. Si la ventana fuese de 5 minutos, el trabajo horario no se ejecutaría casi nunca. La consecuencia práctica es que la puntualidad no está garantizada: `job_due` tiene además el barrido de la ruta de lectura como red de seguridad.
 
 NotNow añade `job_due` con `*/5 * * * *` (planificaciones y vencimientos con hora) además del `job_hourly` de siempre; la cadencia no cambia. Un trabajo que avisa devuelve `notices` y el despachador los encola; el tick publica lo pendiente al terminar (`afterWrite`), así que el push sale en el mismo tick sin esperar a que alguien abra la app.
 
@@ -115,7 +115,7 @@ cualquier escritura correcta (`afterWrite`), así que realtime y push salen en e
 segundo de la acción. El job `outbox.publish` sigue existiendo para reintentos, eventos
 fallidos y limpieza.
 
-Los secretos son `MODULE_JOBS_URL_STAGING` + `CRON_SECRET_STAGING` y `MODULE_JOBS_URL_PRODUCTION` + `CRON_SECRET_PRODUCTION`; sin ellos el workflow no hace nada (igual que `migrations.yml`). Los workflows programados solo se ejecutan desde la rama por defecto, así que el tick empieza a funcionar cuando el fichero está en `main`; en staging se puede lanzar a mano con `workflow_dispatch` o un `curl` puntual.
+La configuración son **variables** para las URLs (`vars.MODULE_JOBS_URL_STAGING`, `vars.MODULE_JOBS_URL_PRODUCTION`) y **secretos** para los tokens (`CRON_SECRET_STAGING`, `CRON_SECRET_PRODUCTION`). La URL es pública y no se guarda como secreto; leerla de `secrets` fue el fallo que mantuvo el cron en verde y sin disparar ni una petición hasta el 2026-12-04. Si falta cualquiera de las dos piezas, el paso se salta y el workflow emite un `::warning::` en vez de fingir salud. Staging está tras **Vercel Authentication**: sin el secreto `VERCEL_BYPASS_STAGING` (`x-vercel-protection-bypass`) el tick recibe un `302` al login y el run falla en vez de pasar desapercibido. Los workflows programados solo se ejecutan desde la rama por defecto, así que el tick empieza a funcionar cuando el fichero está en `main`; en staging se puede lanzar a mano con `workflow_dispatch` o un `curl` puntual.
 
 ## App Links (invitaciones y migración en la app)
 

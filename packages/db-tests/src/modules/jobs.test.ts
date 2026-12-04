@@ -7,7 +7,11 @@ import {
   installModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
-import { runDueModuleJobs, runModuleJobNow } from "@027apps/core/modules/jobs.js";
+import {
+  runDueModuleJobs,
+  runModuleJobNow,
+  TICK_LOOKBACK_MINUTES,
+} from "@027apps/core/modules/jobs.js";
 import { sha256 } from "@027apps/core/modules/manifest.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
@@ -163,6 +167,40 @@ describe("module jobs", () => {
       expect(again.runs.filter((run) => run.module_key === "jobs-module")).toEqual([
         { module_key: "jobs-module", job_key: "ping", status: "skipped" },
       ]);
+    });
+  });
+
+  it("catches a slot the tick missed by twenty minutes", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      await installModule(
+        deps(c),
+        admin,
+        manifest("jobs-module", "ping", {
+          jobs: [
+            { key: "ping", schedule: "5 * * * *", fn: "job_ping", timeout_seconds: 5 },
+          ],
+        }),
+      );
+      await activateModule(deps(c), admin, "jobs-module");
+
+      // GitHub delivered about three ticks a day instead of 288, so a window of
+      // five minutes left the hourly slot at :05 unclaimed. The tick at 12:25
+      // has to reach back to 12:05; the claim keeps it a single run.
+      const result = await runDueModuleJobs(deps(c), new Date("2026-11-13T12:25:00Z"), {
+        lookback_minutes: TICK_LOOKBACK_MINUTES,
+      });
+      expect(result.runs.filter((run) => run.module_key === "jobs-module")).toEqual([
+        { module_key: "jobs-module", job_key: "ping", status: "ok", duration_ms: expect.any(Number) },
+      ]);
+
+      const { rows } = await query(
+        c,
+        "select scheduled_for from public.module_job_runs where module_key = 'jobs-module'",
+      );
+      expect(new Date(String(rows[0].scheduled_for)).toISOString()).toBe(
+        "2026-11-13T12:05:00.000Z",
+      );
     });
   });
 
