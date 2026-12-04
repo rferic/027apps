@@ -1,5 +1,13 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.material.icons.filled.Menu
+import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.key
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
@@ -239,6 +247,25 @@ private class OweStore(
             runCatching { block() }.onFailure { error = oweErrorText(it, strings) }
             loading = false
             if (error == null) onSuccess?.invoke()
+        }
+    }
+
+    /** A drag moves rows locally; the order is saved once, on release. */
+    fun moveGroupLocal(from: Int, to: Int) {
+        if (from == to || to !in groups.indices) return
+        groups = moved(groups, from, to)
+    }
+
+    fun saveGroupOrder() {
+        val before = groups
+        val order = groups.map { it.id }
+        scope.launch {
+            runCatching { api.oweReorderGroups(order) }
+                .onSuccess { groups = it }
+                .onFailure {
+                    groups = before
+                    error = oweErrorText(it, strings)
+                }
         }
     }
 
@@ -1068,6 +1095,9 @@ private fun Groups(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
+    // The drag offset of the handle being pulled; a row height is the step.
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val rowHeightPx = with(LocalDensity.current) { 84.dp.toPx() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onToggleOrder) {
@@ -1084,12 +1114,15 @@ private fun Groups(
     }
     store.groups.forEachIndexed { index, group ->
         val invited = group.role == "invited"
+        key(group.id) {
+        val currentIndex by rememberUpdatedState(index)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.surface, RoundedCornerShape(16.dp))
                 .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                 .clickable(enabled = !invited && !ordering) { store.open(group.id) }
+                .heightIn(min = 84.dp)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1113,18 +1146,25 @@ private fun Groups(
                     fontSize = 12.sp,
                     color = if (invited) palette.accent else palette.mutedForeground,
                 )
-            }
-            if (!invited && group.balanceMinor != 0L) {
-                // The group's own balance: what it owes me (accent) or I owe it
-                // (destructive). No zero noise on a settled group.
-                Text(
-                    (if (group.balanceMinor > 0) "+" else "−") +
-                        formatMinor(kotlin.math.abs(group.balanceMinor), group.currency, locale),
-                    color = if (group.balanceMinor > 0) palette.accent else palette.destructive,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.size(8.dp))
+                if (!invited) {
+                    // The same sentence the group's strip uses: owed to me,
+                    // owed by me, or nobody owes anything.
+                    val money = formatMinor(kotlin.math.abs(group.balanceMinor), group.currency, locale)
+                    Text(
+                        when {
+                            group.balanceMinor > 0 -> strings.owedToYou.replace("{amount}", money)
+                            group.balanceMinor < 0 -> strings.youOwe.replace("{amount}", money)
+                            else -> strings.youSettled
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = if (group.balanceMinor != 0L) FontWeight.SemiBold else FontWeight.Normal,
+                        color = when {
+                            group.balanceMinor < 0 -> palette.destructive
+                            group.balanceMinor > 0 -> palette.accent
+                            else -> palette.mutedForeground
+                        },
+                    )
+                }
             }
             if (invited) {
                 TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
@@ -1133,6 +1173,34 @@ private fun Groups(
                 }
             }
             if (ordering) {
+                Icon(
+                    Icons.Filled.Menu,
+                    contentDescription = strings.todoReorder,
+                    tint = palette.mutedForeground,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .padding(horizontal = 6.dp)
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragStart = { dragOffset = 0f },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dragOffset += amount.y
+                                    val steps = (dragOffset / rowHeightPx).roundToInt()
+                                    if (steps != 0) {
+                                        val target = (currentIndex + steps)
+                                            .coerceIn(0, store.groups.lastIndex)
+                                        if (target != currentIndex) {
+                                            store.moveGroupLocal(currentIndex, target)
+                                            dragOffset = 0f
+                                        }
+                                    }
+                                },
+                                onDragEnd = { store.saveGroupOrder() },
+                                onDragCancel = { dragOffset = 0f },
+                            )
+                        },
+                )
                 IconButton(onClick = { onMove(index, index - 1) }, enabled = index > 0) {
                     Icon(
                         Icons.Filled.KeyboardArrowUp,
@@ -1155,6 +1223,7 @@ private fun Groups(
                     )
                 }
             }
+        }
         }
     }
 }
