@@ -1,5 +1,7 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.ui.components.ModuleLogo
+import androidx.compose.foundation.layout.width
 import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
@@ -473,6 +475,8 @@ fun OweNoScreen(
     userId: String?,
     locale: String,
     moduleName: String = "OweNo",
+    moduleIconUrl: String? = null,
+    moduleToken: String? = null,
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -571,6 +575,8 @@ fun OweNoScreen(
             ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
+            ModuleLogo(moduleIconUrl, moduleToken, 28.dp, moduleName)
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     store.detail?.group?.name ?: moduleName,

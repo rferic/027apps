@@ -1,5 +1,8 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.ui.components.ModuleLogo
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,6 +72,8 @@ fun TodoScreen(
     userId: String?,
     locale: String,
     moduleName: String = "NotNow",
+    moduleIconUrl: String? = null,
+    moduleToken: String? = null,
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -437,6 +442,8 @@ fun TodoScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TodoHeader(
+                logoUrl = moduleIconUrl,
+                logoToken = moduleToken,
                 title = when (pane) {
                     TodoPane.GROUPS -> moduleName
                     TodoPane.MY_TASKS -> strings.todoMyTasks
@@ -831,6 +838,8 @@ private fun TodoHeader(
     trailing: Pair<String, () -> Unit>?,
     trailingBadge: Int? = null,
     onSettings: (() -> Unit)?,
+    logoUrl: String? = null,
+    logoToken: String? = null,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -847,6 +856,9 @@ private fun TodoHeader(
                 tint = palette.foreground,
             )
         }
+        // The module travels with its logo: same corner of every pane.
+        ModuleLogo(logoUrl, logoToken, 28.dp, title)
+        Spacer(Modifier.width(8.dp))
         Text(
             title,
             fontSize = 20.sp,

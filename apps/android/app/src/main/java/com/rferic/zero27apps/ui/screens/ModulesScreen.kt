@@ -27,7 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import coil.compose.SubcomposeAsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
+import com.rferic.zero27apps.ui.theme.LocalIsDark
 import com.rferic.zero27apps.ui.theme.moduleAccent
+import com.rferic.zero27apps.ui.theme.moduleAccentSoft
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -117,14 +119,18 @@ private fun ModuleTile(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val accent = if (LocalIsDark.current) {
+            moduleAccentSoft(module.branding.color)
+        } else {
+            moduleAccent(module.branding.color)
+        }
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .background(moduleAccent(module.branding.color).copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                .background(accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             val context = LocalContext.current
-            val accent = moduleAccent(module.branding.color)
             val fallback = if (module.key.startsWith("owe")) "€" else module.name.take(1).uppercase()
             if (iconUrl == null) {
                 Text(fallback, color = accent, fontWeight = FontWeight.Bold, fontSize = 22.sp)

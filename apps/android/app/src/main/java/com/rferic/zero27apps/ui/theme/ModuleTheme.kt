@@ -25,6 +25,20 @@ fun moduleAccent(name: String?): Color = when (name?.lowercase()) {
     else -> Color(0xFF0F7A63)
 }
 
+/** The same colour, light enough to be read on the dark background. */
+fun moduleAccentSoft(name: String?): Color = when (name?.lowercase()) {
+    "teal" -> Color(0xFF2DD4BF)
+    "blue" -> Color(0xFF60A5FA)
+    "indigo" -> Color(0xFF818CF8)
+    "violet" -> Color(0xFFA78BFA)
+    "rose" -> Color(0xFFFB7185)
+    "amber" -> Color(0xFFFBBF24)
+    "orange" -> Color(0xFFFB923C)
+    "slate" -> Color(0xFF94A3B8)
+    "green" -> Color(0xFF4ADE80)
+    else -> Color(0xFF2DD4BF)
+}
+
 /**
  * The palette and Material scheme of one module: its accent drives **both** the
  * extra roles (`accent`, links, badges) and the primary ones — filled buttons,
@@ -36,12 +50,18 @@ fun moduleAccent(name: String?): Color = when (name?.lowercase()) {
 @Composable
 fun ModuleTheme(colorName: String?, content: @Composable () -> Unit) {
     val base = LocalPalette.current
-    val accent = moduleAccent(colorName)
+    val dark = LocalIsDark.current
+    val brand = moduleAccent(colorName)
+    // The brand hue is too dark to read on a near-black surface, so dark mode
+    // uses its light tone for text, icons, pills and badges; the filled
+    // surfaces take the same tone with dark ink. Light mode keeps the brand.
+    val accent = if (dark) moduleAccentSoft(colorName) else brand
+    val onAccent = if (dark) Color(0xFF08090A) else Color.White
     val palette = base.copy(
         accent = accent,
-        accentForeground = Color.White,
+        accentForeground = onAccent,
         primary = accent,
-        primaryForeground = Color.White,
+        primaryForeground = onAccent,
     )
     CompositionLocalProvider(
         LocalPalette provides palette,
@@ -53,11 +73,11 @@ fun ModuleTheme(colorName: String?, content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(
                 primary = accent,
-                onPrimary = Color.White,
-                primaryContainer = accent,
+                onPrimary = onAccent,
+                primaryContainer = brand,
                 onPrimaryContainer = Color.White,
                 secondary = accent,
-                onSecondary = Color.White,
+                onSecondary = onAccent,
             ),
             content = content,
         )
