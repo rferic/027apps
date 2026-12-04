@@ -72,6 +72,40 @@ object Changelog {
             ),
         ),
         ChangelogEntry(
+            version = "0.22.4",
+            date = "2026-12-02",
+            notes = mapOf(
+                "es" to listOf(
+                    "Corregido el cierre de sesión al volver a la app: si el sistema había cerrado el proceso mientras estaba en segundo plano, al recuperarla se restaura la sesión guardada en vez de pedirte entrar como si se hubiera revocado.",
+                ),
+                "en" to listOf(
+                    "Fixed being signed out when coming back to the app: if the system had closed the process while it was in the background, the saved session is restored instead of asking you to sign in as if it had been revoked.",
+                ),
+                "ca" to listOf(
+                    "Corregit el tancament de sessió en tornar a l'aplicació: si el sistema havia tancat el procés mentre era en segon pla, en recuperar-la es restaura la sessió desada en lloc de demanar-te entrar com si s'hagués revocat.",
+                ),
+                "gl" to listOf(
+                    "Corrixido o peche de sesión ao volver á aplicación: se o sistema pechara o proceso mentres estaba en segundo plano, ao recuperala restáurase a sesión gardada en vez de pedirche entrar coma se se revocase.",
+                ),
+                "eu" to listOf(
+                    "Zuzenduta aplikaziora itzultzean saioa ixtea: sistemak prozesua bigarren planoan zegoela itxi bazuen, berreskuratzean gordetako saioa berrezartzen da, baliogabetu balitz bezala sartzeko eskatzen dizun ordez.",
+                ),
+                "pt" to listOf(
+                    "Corrigido o fecho da sessão ao voltar à aplicação: se o sistema tivesse fechado o processo enquanto estava em segundo plano, ao recuperá-la restaura-se a sessão guardada em vez de pedir para entrar como se tivesse sido revogada.",
+                ),
+                "fr" to listOf(
+                    "Correction de la déconnexion au retour dans l'application : si le système avait fermé le processus en arrière-plan, la session enregistrée est restaurée au lieu de vous demander de vous reconnecter comme si elle avait été révoquée.",
+                ),
+                "it" to listOf(
+                    "Corretto il logout al ritorno nell'app: se il sistema aveva chiuso il processo in background, al ripristino viene recuperata la sessione salvata invece di chiederti di accedere come se fosse stata revocata.",
+                ),
+                "de" to listOf(
+                    "Behoben: Beim Zurückkehren in die App wurde man abgemeldet. Hatte das System den Prozess im Hintergrund beendet, wird die gespeicherte Sitzung jetzt wiederhergestellt, statt nach der Anmeldung zu fragen, als wäre sie widerrufen worden.",
+                ),
+            ),
+        ),
+
+        ChangelogEntry(
             version = "0.22.3",
             date = "2026-11-28",
             notes = mapOf(

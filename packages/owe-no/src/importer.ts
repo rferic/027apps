@@ -418,7 +418,7 @@ export async function commitImport(
           memberId: byName.get(share.name)!,
           amount_minor: share.amount_minor,
         })),
-      });
+      }, undefined, false);
       created += 1;
       // Two identical rows inside the same file are two real expenses (two metro
       // tickets); the tracking row is what collides, so it must not abort the batch.

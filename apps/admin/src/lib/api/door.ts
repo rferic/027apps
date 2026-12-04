@@ -8,6 +8,7 @@ import type { LogEntry } from "@027apps/core/api/types.js";
 import type { DoorDeps } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { resolveCaller, type CallerResolverDeps, type ProfilesPort } from "@027apps/core/auth/caller.js";
+import { createSessionCache } from "@/lib/api/session-cache";
 import { resolveApiKey } from "@027apps/core/api-keys/service.js";
 import { moduleScopesForCaller } from "@027apps/core/modules/service.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
@@ -52,13 +53,22 @@ async function createInfra() {
 
   const resolverDeps: CallerResolverDeps = {
     supabase: {
-      async getUser(jwt: string) {
-        const { data, error } = await sessionClient.auth.getUser(jwt);
-        return {
-          data: { user: data.user ? { id: data.user.id, email: data.user.email ?? null } : null },
-          error: error ? { message: error.message } : null,
-        };
-      },
+      // Verified once per token per 30 s: same revocation guarantee, a fraction
+      // of the calls that could fail and reach the app as a rejected session.
+      getUser: createSessionCache(async (jwt: string) => {
+        try {
+          const { data, error } = await sessionClient.auth.getUser(jwt);
+          return {
+            data: { user: data.user ? { id: data.user.id, email: data.user.email ?? null } : null },
+            // The status reaches the resolver: a 5xx or a rate limit keeps the
+            // session, only a rejected token ends it.
+            error: error ? { message: error.message, status: error.status } : null,
+          };
+        } catch {
+          // Socket error or timeout: the token was not judged either.
+          return { data: { user: null }, error: { message: 'auth service unavailable', status: 503 } };
+        }
+      }),
     },
     profiles: createProfilesPort(pool),
     apiKeys: {
