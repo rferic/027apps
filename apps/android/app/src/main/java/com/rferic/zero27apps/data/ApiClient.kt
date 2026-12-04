@@ -75,6 +75,17 @@ class ApiClient(
     /** Absolute URL of a module icon; the request still carries the session. */
     fun moduleIconUrl(key: String): String = "$baseUrl/api/v1/modules/$key/icon"
 
+    /**
+     * What an image request needs to reach a protected instance: the session's
+     * bearer and, on a deployment behind Vercel Authentication, the automation
+     * bypass. Coil does not go through [request], so without this the module
+     * icon answered with the SSO page instead of the SVG on staging.
+     */
+    fun imageHeaders(): Map<String, String> = buildMap {
+        token()?.let { put("Authorization", "Bearer $it") }
+        bypassToken()?.let { put("x-vercel-protection-bypass", it) }
+    }
+
     // --- Notification preferences (sprint 17) --------------------------------
     suspend fun notificationPreferences(deviceId: String): NotificationPreferencesDto =
         read(request(HttpMethod.Get, "/api/v1/devices/$deviceId/notification-preferences"))

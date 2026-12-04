@@ -73,7 +73,7 @@ fun TodoScreen(
     locale: String,
     moduleName: String = "NotNow",
     moduleIconUrl: String? = null,
-    moduleToken: String? = null,
+    moduleIconHeaders: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -116,6 +116,9 @@ fun TodoScreen(
     var justDone by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The front door's «Ordenar» mode: arrows instead of opening a group.
     var ordering by remember { mutableStateOf(false) }
+    // True while a group's first read flies: the previous group's list is gone,
+    // so a spinner takes its place instead of showing somebody else's tasks.
+    var tasksLoading by remember { mutableStateOf(false) }
     // Tasks this session asked for: the card says «Pedida» until it is answered.
     var requested by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -268,6 +271,15 @@ fun TodoScreen(
 
     /** Opens a group; the list itself is read by the effect below. */
     fun openGroup(group: TodoGroupDto) {
+        // A different group starts with nothing of the previous one on screen.
+        if (group.id != open?.id) {
+            tasks = emptyList()
+            members = emptyList()
+            board = null
+            seasons = emptyList()
+            justDone = emptySet()
+            tasksLoading = true
+        }
         open = group
         pane = TodoPane.GROUP
         // The toggle belongs to the list just left, not to the one opening.
@@ -406,6 +418,7 @@ fun TodoScreen(
         if (pane != TodoPane.GROUP) return@LaunchedEffect
         val group = open ?: return@LaunchedEffect
         busy = true
+        tasksLoading = true
         try {
             tasks = api.todoTasks(group.id)
             members = runCatching { api.todoMembers(group.id) }.getOrDefault(emptyList())
@@ -414,6 +427,7 @@ fun TodoScreen(
             fail(cause)
         } finally {
             busy = false
+            tasksLoading = false
         }
     }
     LaunchedEffect(startAction) {
@@ -443,7 +457,7 @@ fun TodoScreen(
         Column(Modifier.fillMaxSize()) {
             TodoHeader(
                 logoUrl = moduleIconUrl,
-                logoToken = moduleToken,
+                logoIconHeaders = moduleIconHeaders,
                 title = when (pane) {
                     TodoPane.GROUPS -> moduleName
                     TodoPane.MY_TASKS -> strings.todoMyTasks
@@ -518,6 +532,7 @@ fun TodoScreen(
                     showDone = showDone,
                     keepDone = justDone,
                     requested = requested,
+                    loading = tasksLoading,
                     locale = locale,
                     userId = userId,
                     onToggleShowDone = { showDone = !showDone },
@@ -839,7 +854,7 @@ private fun TodoHeader(
     trailingBadge: Int? = null,
     onSettings: (() -> Unit)?,
     logoUrl: String? = null,
-    logoToken: String? = null,
+    logoIconHeaders: Map<String, String> = emptyMap(),
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -857,7 +872,7 @@ private fun TodoHeader(
             )
         }
         // The module travels with its logo: same corner of every pane.
-        ModuleLogo(logoUrl, logoToken, 28.dp, title)
+        ModuleLogo(logoUrl, logoIconHeaders, 28.dp, title)
         Spacer(Modifier.width(8.dp))
         Text(
             title,

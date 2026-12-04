@@ -48,21 +48,21 @@ fun ModulesScreen(
     modules: List<ModuleDto>,
     onOpen: (String) -> Unit,
     iconUrl: (String) -> String? = { null },
-    token: String? = null,
+    headers: Map<String, String> = emptyMap(),
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val context = LocalContext.current
     // Warm the image cache as soon as the list exists: the icons then appear
     // without a blank beat when the tab opens.
-    LaunchedEffect(modules.size, token) {
+    LaunchedEffect(modules.size, headers) {
         val loader = context.imageLoader
         modules.forEach { module ->
             iconUrl(module.key)?.let { url ->
                 loader.enqueue(
                     ImageRequest.Builder(context)
                         .data(url)
-                        .apply { if (token != null) addHeader("Authorization", "Bearer $token") }
+                        .apply { headers.forEach { (name, value) -> addHeader(name, value) } }
                         .build(),
                 )
             }
@@ -90,7 +90,7 @@ fun ModulesScreen(
                         ModuleTile(
                             module = module,
                             iconUrl = iconUrl(module.key),
-                            token = token,
+                            headers = headers,
                             modifier = Modifier.weight(1f),
                         ) { onOpen(module.key) }
                     }
@@ -106,7 +106,7 @@ fun ModulesScreen(
 private fun ModuleTile(
     module: ModuleDto,
     iconUrl: String? = null,
-    token: String? = null,
+    headers: Map<String, String> = emptyMap(),
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
@@ -140,7 +140,7 @@ private fun ModuleTile(
                     // requested twice, once with the token and once without it.
                     model = ImageRequest.Builder(context)
                         .data(iconUrl)
-                        .apply { if (token != null) addHeader("Authorization", "Bearer $token") }
+                        .apply { headers.forEach { (name, value) -> addHeader(name, value) } }
                         .build(),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(accent),

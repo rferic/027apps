@@ -27,7 +27,7 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 @Composable
 fun ModuleLogo(
     url: String?,
-    token: String?,
+    headers: Map<String, String>,
     size: Dp,
     fallback: String,
     modifier: Modifier = Modifier,
@@ -52,7 +52,7 @@ fun ModuleLogo(
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(url)
-                    .apply { if (token != null) addHeader("Authorization", "Bearer $token") }
+                    .apply { headers.forEach { (name, value) -> addHeader(name, value) } }
                     .build(),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(palette.accent),

@@ -673,7 +673,7 @@ private fun Shell(
                         moduleName = (state as? AppState.SignedIn)?.modules
                             ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("owe-no"),
-                        moduleToken = viewModel.accessToken(),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         onBack = { openModule = null },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
@@ -689,7 +689,7 @@ private fun Shell(
                         moduleName = (state as? AppState.SignedIn)?.modules
                             ?.firstOrNull { it.key == "todo" }?.name ?: "NotNow",
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("todo"),
-                        moduleToken = viewModel.accessToken(),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         locale = language,
                         onBack = { openModule = null },
                         startAction = startAction,
@@ -702,7 +702,7 @@ private fun Shell(
                     modules = state.modules,
                     onOpen = { key -> openModule = key },
                     iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
-                    token = viewModel.accessToken(),
+                    headers = viewModel.api()?.imageHeaders() ?: emptyMap(),
                 )
                 openModule != null -> LaunchedEffect(openModule) {
                     // A module without screens yet still answers, honestly.

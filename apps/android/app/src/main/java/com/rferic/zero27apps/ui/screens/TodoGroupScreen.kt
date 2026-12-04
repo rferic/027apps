@@ -50,6 +50,7 @@ import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -66,6 +67,7 @@ fun TodoGroupPane(
     showDone: Boolean,
     keepDone: Set<String>,
     requested: Set<String>,
+    loading: Boolean,
     locale: String,
     userId: String?,
     onToggleShowDone: () -> Unit,
@@ -89,7 +91,7 @@ fun TodoGroupPane(
     Column(Modifier.fillMaxSize()) {
         // The power situation, not a door: entering a group with power shows
         // who leads before anything else. The whole card opens the full board.
-        if (group?.powerEnabled == true) {
+        if (group?.powerEnabled == true && !loading) {
             PowerSummaryCard(
                 board = board,
                 period = group.powerPeriod,
@@ -128,11 +130,18 @@ fun TodoGroupPane(
             contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             if (visible.isEmpty()) item {
-                Text(
-                    strings.todoEmpty,
-                    color = palette.mutedForeground,
-                    fontSize = 13.sp,
-                )
+                if (loading) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { LoadingIndicator() }
+                } else {
+                    Text(
+                        strings.todoEmpty,
+                        color = palette.mutedForeground,
+                        fontSize = 13.sp,
+                    )
+                }
             }
             items(visible, key = { it.id }) { task ->
                 TodoTaskCard(
