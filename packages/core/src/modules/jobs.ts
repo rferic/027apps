@@ -190,6 +190,16 @@ export type DispatchOptions = {
 export const MAX_LOOKBACK_MINUTES = 30;
 
 /**
+ * The window a cron tick evaluates. GitHub honours only a fraction of the
+ * five-minute schedule it is asked for (53 ticks in 18 days on this
+ * repository), so a five-minute window leaves most slots unclaimed: the hourly
+ * job at :05 never runs when the tick lands at :23. The widest window the
+ * dispatcher allows lets a late tick catch up what it missed, and the
+ * per-minute claim keeps each slot a single run.
+ */
+export const TICK_LOOKBACK_MINUTES = MAX_LOOKBACK_MINUTES;
+
+/**
  * Runs every job that is due in this minute (and, with a lookback, in the
  * previous ones) for active modules.
  */

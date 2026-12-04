@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { getInfra, runInTransaction } from "@/lib/api/door";
-import { runDueModuleJobs } from "@027apps/core/modules/jobs.js";
+import { runDueModuleJobs, TICK_LOOKBACK_MINUTES } from "@027apps/core/modules/jobs.js";
 
 /** Constant-time comparison that never throws on length mismatch. */
 function sameToken(left: string, right: string): boolean {
@@ -31,12 +31,16 @@ export async function GET(req: Request) {
   if (!sameToken(token, secret)) return new Response(null, { status: 401 });
 
   const { settingsDeps, deps } = await getInfra();
-  // The scheduler ticks every 5 minutes, so evaluate the same window: a job due
-  // at :00 still runs when the tick lands at :05. The per-minute claim dedupes.
+  // The scheduler is asked for a tick every 5 minutes, but GitHub honours only
+  // a fraction of them: measured on this repository, 53 ticks in 18 days. A
+  // 5-minute window therefore misses most slots — the hourly job at :05 never
+  // runs when the tick lands at :23. The widest window the dispatcher allows
+  // makes a late tick catch up the slots it missed; the per-minute claim keeps
+  // every slot running exactly once.
   const result = await runDueModuleJobs(
     { db: settingsDeps.db, withTransaction: runInTransaction },
     new Date(),
-    { lookback_minutes: 5 },
+    { lookback_minutes: TICK_LOOKBACK_MINUTES },
   );
   // A module job cannot write the Core's outbox (module SQL never references
   // `public`): it returns the notices it wants and the dispatcher enqueues them.
