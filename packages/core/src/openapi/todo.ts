@@ -30,6 +30,8 @@ export const todoGroupSchema = component(
       seasonStartedOn: isoDate,
       memberCount: z.number().int(),
       pendingCount: z.number().int(),
+      taskCount: z.number().int(),
+      doneCount: z.number().int(),
     })
     .strict(),
 );

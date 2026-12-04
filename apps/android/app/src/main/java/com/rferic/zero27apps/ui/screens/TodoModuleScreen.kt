@@ -159,6 +159,8 @@ fun TodoModulePane(
                     )
                 }
                 if (group.powerEnabled) Text("⚡", fontSize = 14.sp)
+                Spacer(Modifier.size(8.dp))
+                TodoProgressRing(done = group.doneCount, total = group.taskCount)
                 if (ordering) {
                     IconButton(
                         onClick = { onMoveGroup(index, index - 1) },
