@@ -14,7 +14,7 @@ Cómo se versiona y publica una versión de la app Android. **La mecánica (jobs
 | # | Paso | Ejecuta | Revisa / verifica | Decide el usuario |
 |---|---|---|---|---|
 | 1 | **Proponer versión**: resumen de cambios desde el último tag y número semver resultante | Orquestador | Commits convencionales desde el último tag | **Puerta: aprueba publicar y la versión** |
-| 2 | **Backup de producción** *antes de tocar nada*: disparar `Backup` a mano si el último correcto tiene más de 24 h (`gh workflow run backup.yml --ref main`), esperar a que termine y anotar el run y la hora en el PR de release. Cubre el merge a `main` (despliegue + migraciones), cualquier migración a mano y cualquier actualización de módulo | Orquestador | Workflow `Backup` en verde; `restic snapshots` y la retención de `.github/workflows/backup.yml` | — |
+| 2 | **Analizar el impacto en la base de datos** de lo que se sube (diff del PR: `supabase/migrations`, manifest y migraciones de módulo, SQL a mano, cambios de datos) y **decidir si hace falta backup**. Si lo hace —o hay duda—, se dispara `Backup` a mano si el último correcto tiene más de 24 h, se espera y se anota el run y la hora en el PR. La clasificación queda escrita en el PR: `Impacto BD: <ninguno\|aditivo\|destructivo> · Backup: <run X \| no necesario (solo código)>` | Orquestador | Workflow `Backup` en verde cuando tocaba; `restic snapshots` y la retención de `.github/workflows/backup.yml` | El usuario puede **exigir** el backup aunque el análisis diga que no; nunca puede saltárselo si tocaba |
 | 3 | **Subir `versionCode` y `versionName`** en una rama `chore/*`, PR a `staging` con título `chore(release): vX.Y.Z`, flujo de [`feature.md`](feature.md) (tipo infra/config); **la puerta del paso 1 sustituye a la de spec/plan** en los bumps de versión. Después, **PR `staging → main`** ([`git.md`](git.md#4-integración-y-promoción)) | Implementador | CI (`admin`, `android`, `supabase`, `guard-secrets`, `commitlint`, `ai-docs`); QA y auditoría según DoD | **Puerta: orden de merge** (a `staging` y a `main`) |
 | 4 | **Crear y empujar el tag** sobre el commit de `main` mergeado: `git tag vX.Y.Z && git push origin vX.Y.Z`. Después, merge `main → staging` | Orquestador | — | **Puerta: orden explícita** (el tag publica un binario instalable) |
 | 5 | **Job `release`**: espera los gates, comprueba secrets, compila `assembleRelease` firmado, `apksigner verify`, crea el GitHub Release con la APK y notas autogeneradas | GitHub Actions | Falla si falta un secret, si la firma no verifica o si no hay APK ([cicd.md](cicd.md#flujo-nueva-versión)) | — |
@@ -23,19 +23,29 @@ Cómo se versiona y publica una versión de la app Android. **La mecánica (jobs
 
 Release malo: se corrige con un tag nuevo de `versionCode` mayor, no se reescribe el anterior ([Rollback](cicd.md#rollback)). Hotfix de una release: [`hotfix.md`](hotfix.md).
 
-## Backup antes de producción (obligatorio)
+## Backup antes de producción: cuándo
 
-Ningún cambio en la base de datos de producción se hace sin un backup lógico reciente y en
-verde: ni el merge a `main` (despliega el admin y aplica `supabase/migrations`), ni una
-migración a mano, ni la actualización de un módulo. El dump nocturno se dispara solo, pero no
-se asume: si el último correcto tiene más de 24 h, se lanza uno con
-`gh workflow run backup.yml --ref main` y se espera. El run y su hora quedan en el PR de
-release.
+No todo merge a `main` toca la base de datos. Antes de promover, el orquestador **clasifica** lo
+que sube por el diff del PR de release y lo deja escrito en el PR:
 
-- Si el backup **falla** o se salta por falta de secrets, se para: no se toca producción hasta
-  que esté.
-- Un dump que nunca se ha restaurado no es un backup: el simulacro de restauración trimestral
-  (`.github/workflows/restore-drill.yml`) es lo que lo convierte en uno.
+| Lo que cambia | Impacto | Backup |
+|---|---|---|
+| `supabase/migrations/**` nuevo o modificado | aditivo o destructivo | **Sí** |
+| Migración de módulo, bump del manifest con DDL, instalar o actualizar un módulo | aditivo o destructivo | **Sí** |
+| Backfill, corrección o SQL a mano sobre producción | aditivo o destructivo | **Sí** |
+| Cambio de formato persistido, borrado o renombrado de datos | destructivo | **Sí** |
+| Solo código, API sin migración ni escritura de datos, UI, textos, panel, app, tests, CI o docs | ninguno | No (basta la copia nocturna) |
+| Duda | — | **Sí** |
+
+La clasificación no es una impresión: se apoya en `git diff --name-only` sobre el rango del PR y
+se escribe en el PR como `Impacto BD: <ninguno|aditivo|destructivo> · Backup: <run X | no necesario
+(solo código)>`. Un dump de más cuesta minutos; uno de menos cuesta datos. El propietario puede
+exigir el backup aunque el análisis diga que no.
+
+Si el backup tocaba y **falla** o se salta por falta de secrets, producción no se toca. Se dispara
+con `gh workflow run backup.yml --ref main` cuando el último correcto tiene más de 24 h, se espera
+y se anota el run. Un dump que nunca se ha restaurado no es un backup: el simulacro de restauración
+trimestral (`.github/workflows/restore-drill.yml`) es lo que lo convierte en uno.
 
 ## Changelog
 
