@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,15 +14,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +47,7 @@ import com.rferic.zero27apps.data.TodoCandidateDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
+import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -138,7 +146,7 @@ fun TodoGroupSettingsDialog(
     isOwner: Boolean,
     onDismiss: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onAddMember: (String) -> Unit,
+    onAddMember: (TodoCandidateDto) -> Unit,
     onRemoveMember: (String) -> Unit,
     onLeave: () -> Unit,
     onEdit: () -> Unit,
@@ -151,10 +159,6 @@ fun TodoGroupSettingsDialog(
     val memberIds = members.map { it.userId }.toSet()
     val available = candidates.filter { it.id !in memberIds }
 
-    // The same option sheet as OweNo's member panel: 17 sp title, the group's
-    // power in the subtitle, `SheetAction` rows and the close button at the
-    // bottom. The stock `AlertDialog` was the only modal in the app with a
-    // 24 sp title and a centred box.
     AppSheet(
         onDismissRequest = onDismiss,
         title = group.name,
@@ -162,14 +166,25 @@ fun TodoGroupSettingsDialog(
         secondaryLabel = strings.close,
         onSecondary = onDismiss,
         content = {
+            // Editing is a proper button, not a loose row: it is the first thing
+            // an owner reaches for in a settings sheet.
             if (isOwner) {
-                SheetAction(label = strings.edit) { onEdit() }
+                TodoSheetButton(
+                    strings.edit,
+                    icon = Icons.Filled.Edit,
+                    outlined = true,
+                    onClick = onEdit,
+                )
             }
 
             TodoSectionLabel(strings.todoMembers)
             members.forEach { member ->
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface, RoundedCornerShape(12.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -179,13 +194,16 @@ fun TodoGroupSettingsDialog(
                         modifier = Modifier.weight(1f),
                     )
                     if (member.role == "owner") {
-                        TodoTag("★", palette.accent)
+                        Text("★", color = palette.accent, fontSize = 14.sp)
                     } else if (isOwner) {
-                        TodoAction(
-                            strings.todoRemove,
-                            destructive = true,
-                            onClick = { onRemoveMember(member.userId) },
-                        )
+                        IconButton(onClick = { onRemoveMember(member.userId) }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = strings.todoRemove,
+                                tint = palette.mutedForeground,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -193,6 +211,7 @@ fun TodoGroupSettingsDialog(
             // Adding somebody is the owner's: the member list is read by
             // everybody, the search only exists for whoever can add.
             if (isOwner) {
+                TodoSectionLabel(strings.add)
                 OutlinedTextField(
                     value = candidateQuery,
                     onValueChange = onQueryChange,
@@ -228,52 +247,92 @@ fun TodoGroupSettingsDialog(
                     )
                     else -> available.forEach { candidate ->
                         Row(
-                            Modifier.fillMaxWidth().clickable {
-                                onAddMember(candidate.id)
-                            }.padding(vertical = 5.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface, RoundedCornerShape(12.dp))
+                                .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                                .clickable { onAddMember(candidate) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("＋", color = palette.accent, fontSize = 13.sp)
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Text(
                                 candidate.displayName.ifBlank { candidate.id.take(8) },
                                 color = palette.foreground,
                                 fontSize = 13.sp,
-                                modifier = Modifier.padding(start = 8.dp),
+                                modifier = Modifier.padding(start = 8.dp).weight(1f),
                             )
                         }
                     }
                 }
             }
 
+            // The way out lives apart, under a rule and in red: it is not one
+            // more row of the sheet.
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border))
             if (isOwner) {
-                if (confirmingDelete) {
-                    Text(strings.todoDeleteGroupConfirm, color = palette.destructive, fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TodoAction(strings.todoDelete, destructive = true) { onDelete() }
-                        TodoAction(strings.cancel) { confirmingDelete = false }
-                    }
-                } else {
-                    TextButton(onClick = { confirmingDelete = true }) {
-                        Text(strings.todoDelete, color = palette.destructive, fontSize = 12.sp)
-                    }
-                }
+                TodoSheetButton(
+                    strings.todoDelete,
+                    icon = Icons.Filled.Delete,
+                    outlined = true,
+                    destructive = true,
+                    onClick = { confirmingDelete = true },
+                )
             } else {
-                // A member's way out without waiting for the owner. The owner
-                // has no such action: a group without one cannot be managed.
-                if (confirmingLeave) {
-                    Text(strings.todoLeaveGroupConfirm, color = palette.destructive, fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TodoAction(strings.leaveGroup, destructive = true) { onLeave() }
-                        TodoAction(strings.cancel) { confirmingLeave = false }
-                    }
-                } else {
-                    TextButton(onClick = { confirmingLeave = true }) {
-                        Text(strings.leaveGroup, color = palette.destructive, fontSize = 12.sp)
-                    }
-                }
+                TodoSheetButton(
+                    strings.leaveGroup,
+                    icon = Icons.Filled.ExitToApp,
+                    outlined = true,
+                    destructive = true,
+                    onClick = { confirmingLeave = true },
+                )
             }
         },
     )
+
+    if (confirmingDelete) {
+        AppAlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(strings.todoDeleteGroupConfirm) },
+            text = { Text(group.name) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingDelete = false
+                        onDelete()
+                    },
+                ) { Text(strings.todoDelete) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) }
+            },
+        )
+    }
+
+    if (confirmingLeave) {
+        AppAlertDialog(
+            onDismissRequest = { confirmingLeave = false },
+            title = { Text(strings.todoLeaveGroupConfirm) },
+            text = { Text(group.name) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingLeave = false
+                        onLeave()
+                    },
+                ) { Text(strings.leaveGroup) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingLeave = false }) { Text(strings.cancel) }
+            },
+        )
+    }
 }
 
 /**

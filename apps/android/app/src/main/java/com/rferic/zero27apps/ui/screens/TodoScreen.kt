@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -385,11 +387,11 @@ fun TodoScreen(
                         else -> onBack()
                     }
                 },
-                trailing = when {
-                    pane == TodoPane.GROUP -> strings.todoRequests to { openRequests("incoming") }
-                    pane == TodoPane.GROUPS -> null
+                trailing = when (pane) {
+                    TodoPane.GROUP, TodoPane.GROUPS -> strings.todoRequests to { openRequests("incoming") }
                     else -> null
                 },
+                trailingBadge = incomingPending,
                 onSettings = if (pane == TodoPane.GROUP && open?.personal == false) {
                     {
                         settingsOpen = true
@@ -410,8 +412,6 @@ fun TodoScreen(
                     busy = busy,
                     onOpen = ::openGroup,
                     onMyTasks = ::openMyTasks,
-                    incomingPending = incomingPending,
-                    onRequests = { openRequests("incoming") },
                     onNewGroup = { groupForm = true },
                 )
 
@@ -614,10 +614,10 @@ fun TodoScreen(
                 isOwner = open?.ownerId != null && open?.ownerId == userId,
                 onDismiss = { settingsOpen = false },
                 onQueryChange = { candidateQuery = it },
-                onAddMember = { memberId ->
+                onAddMember = { candidate ->
                     scope.launch {
                         try {
-                            members = api.todoAddMember(open!!.id, memberId)
+                            members = api.todoAddMember(open!!.id, candidate.id)
                         } catch (cause: Throwable) {
                             fail(cause)
                         }
@@ -780,6 +780,7 @@ private fun TodoHeader(
     title: String,
     onBack: () -> Unit,
     trailing: Pair<String, () -> Unit>?,
+    trailingBadge: Int? = null,
     onSettings: (() -> Unit)?,
 ) {
     val palette = LocalPalette.current
@@ -808,7 +809,21 @@ private fun TodoHeader(
         )
         trailing?.let { (label, action) ->
             IconButton(onClick = action) {
-                Icon(Icons.Filled.MailOutline, contentDescription = label, tint = palette.foreground)
+                val count = trailingBadge ?: 0
+                if (count > 0) {
+                    BadgedBox(
+                        badge = {
+                            Badge(
+                                containerColor = palette.accent,
+                                contentColor = palette.accentForeground,
+                            ) { Text("$count", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        },
+                    ) {
+                        Icon(Icons.Filled.MailOutline, contentDescription = label, tint = palette.foreground)
+                    }
+                } else {
+                    Icon(Icons.Filled.MailOutline, contentDescription = label, tint = palette.foreground)
+                }
             }
         }
         onSettings?.let { action ->
