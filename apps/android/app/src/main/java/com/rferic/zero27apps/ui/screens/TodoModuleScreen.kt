@@ -50,8 +50,10 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.EmojiPicker
+import com.rferic.zero27apps.ui.components.insertAtSelection
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /** The module's front door (spec §10): my tasks, then my groups, the personal one on top. */
@@ -115,16 +117,8 @@ fun TodoModulePane(
                 )
             }
         }
-        if (busy && groups.isEmpty()) {
-            item {
-                Box(
-                    Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center,
-                ) { LoadingIndicator() }
-            }
-        }
-        if (!busy && groups.isEmpty()) {
-            item { Text(strings.todoEmpty, color = palette.mutedForeground, fontSize = 13.sp) }
+        if (groups.isEmpty()) {
+            item { LoadingState(loading = busy, empty = strings.todoEmpty) }
         }
         if (ordering) {
             item {

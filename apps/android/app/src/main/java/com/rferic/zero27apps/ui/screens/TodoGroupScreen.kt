@@ -51,6 +51,7 @@ import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -130,18 +131,7 @@ fun TodoGroupPane(
             contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             if (visible.isEmpty()) item {
-                if (loading) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { LoadingIndicator() }
-                } else {
-                    Text(
-                        strings.todoEmpty,
-                        color = palette.mutedForeground,
-                        fontSize = 13.sp,
-                    )
-                }
+                LoadingState(loading = loading, empty = strings.todoEmpty)
             }
             items(visible, key = { it.id }) { task ->
                 TodoTaskCard(
