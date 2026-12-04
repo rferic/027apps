@@ -7,20 +7,35 @@ Cómo se versiona y publica una versión de la app Android. **La mecánica (jobs
 - Versiones `MAJOR.MINOR.PATCH` ([semver](https://semver.org/lang/es/)): `fix` → PATCH, `feat` → MINOR, cambio incompatible (`!` / `BREAKING CHANGE`) → MAJOR. El tipo sale de los commits convencionales mergeados desde la versión anterior.
 - `versionName` = `X.Y.Z`; `versionCode` es un entero que **siempre sube** (Android no permite bajar). Ambos en `apps/android/app/build.gradle.kts`.
 - Tag `vX.Y.Z`. Un tag con `-` (p. ej. `v0.1.0-sprint1`) se publica como pre-release.
-- **TODO:** automatizar el versionado (calcular el semver desde los commits y subir `versionName`/`versionCode`). Hoy es manual: lo propone el orquestador (paso 1) y lo aplica el implementador (paso 2).
+- **TODO:** automatizar el versionado (calcular el semver desde los commits y subir `versionName`/`versionCode`). Hoy es manual: lo propone el orquestador (paso 1) y lo aplica el implementador (paso 3).
 
 ## Pasos
 
 | # | Paso | Ejecuta | Revisa / verifica | Decide el usuario |
 |---|---|---|---|---|
 | 1 | **Proponer versión**: resumen de cambios desde el último tag y número semver resultante | Orquestador | Commits convencionales desde el último tag | **Puerta: aprueba publicar y la versión** |
-| 2 | **Subir `versionCode` y `versionName`** en una rama `chore/*`, PR a `staging` con título `chore(release): vX.Y.Z`, flujo de [`feature.md`](feature.md) (tipo infra/config); **la puerta del paso 1 sustituye a la de spec/plan** en los bumps de versión. Después, **PR `staging → main`** ([`git.md`](git.md#4-integración-y-promoción)) | Implementador | CI (`admin`, `android`, `supabase`, `guard-secrets`, `commitlint`, `ai-docs`); QA y auditoría según DoD | **Puerta: orden de merge** (a `staging` y a `main`) |
-| 3 | **Crear y empujar el tag** sobre el commit de `main` mergeado: `git tag vX.Y.Z && git push origin vX.Y.Z`. Después, merge `main → staging` | Orquestador | — | **Puerta: orden explícita** (el tag publica un binario instalable) |
-| 4 | **Job `release`**: espera los gates, comprueba secrets, compila `assembleRelease` firmado, `apksigner verify`, crea el GitHub Release con la APK y notas autogeneradas | GitHub Actions | Falla si falta un secret, si la firma no verifica o si no hay APK ([cicd.md](cicd.md#flujo-nueva-versión)) | — |
-| 5 | **Verificación extremo a extremo**: descargar la APK del Release, comprobar el certificado propio, instalar y abrir la app ([cicd.md](cicd.md#verificación-de-extremo-a-extremo-tag--instalación)) | Orquestador (o el usuario en dispositivo) | `apksigner verify --print-certs` | **Puerta: acepta la APK instalada** |
-| 6 | **Comunicar**: enlace `https://github.com/rferic/027apps/releases/latest` a los usuarios | Usuario | — | El usuario avisa a su familia |
+| 2 | **Backup de producción** *antes de tocar nada*: disparar `Backup` a mano si el último correcto tiene más de 24 h (`gh workflow run backup.yml --ref main`), esperar a que termine y anotar el run y la hora en el PR de release. Cubre el merge a `main` (despliegue + migraciones), cualquier migración a mano y cualquier actualización de módulo | Orquestador | Workflow `Backup` en verde; `restic snapshots` y la retención de `.github/workflows/backup.yml` | — |
+| 3 | **Subir `versionCode` y `versionName`** en una rama `chore/*`, PR a `staging` con título `chore(release): vX.Y.Z`, flujo de [`feature.md`](feature.md) (tipo infra/config); **la puerta del paso 1 sustituye a la de spec/plan** en los bumps de versión. Después, **PR `staging → main`** ([`git.md`](git.md#4-integración-y-promoción)) | Implementador | CI (`admin`, `android`, `supabase`, `guard-secrets`, `commitlint`, `ai-docs`); QA y auditoría según DoD | **Puerta: orden de merge** (a `staging` y a `main`) |
+| 4 | **Crear y empujar el tag** sobre el commit de `main` mergeado: `git tag vX.Y.Z && git push origin vX.Y.Z`. Después, merge `main → staging` | Orquestador | — | **Puerta: orden explícita** (el tag publica un binario instalable) |
+| 5 | **Job `release`**: espera los gates, comprueba secrets, compila `assembleRelease` firmado, `apksigner verify`, crea el GitHub Release con la APK y notas autogeneradas | GitHub Actions | Falla si falta un secret, si la firma no verifica o si no hay APK ([cicd.md](cicd.md#flujo-nueva-versión)) | — |
+| 6 | **Verificación extremo a extremo**: descargar la APK del Release, comprobar el certificado propio, instalar y abrir la app ([cicd.md](cicd.md#verificación-de-extremo-a-extremo-tag--instalación)) | Orquestador (o el usuario en dispositivo) | `apksigner verify --print-certs` | **Puerta: acepta la APK instalada** |
+| 7 | **Comunicar**: enlace `https://github.com/rferic/027apps/releases/latest` a los usuarios | Usuario | — | El usuario avisa a su familia |
 
 Release malo: se corrige con un tag nuevo de `versionCode` mayor, no se reescribe el anterior ([Rollback](cicd.md#rollback)). Hotfix de una release: [`hotfix.md`](hotfix.md).
+
+## Backup antes de producción (obligatorio)
+
+Ningún cambio en la base de datos de producción se hace sin un backup lógico reciente y en
+verde: ni el merge a `main` (despliega el admin y aplica `supabase/migrations`), ni una
+migración a mano, ni la actualización de un módulo. El dump nocturno se dispara solo, pero no
+se asume: si el último correcto tiene más de 24 h, se lanza uno con
+`gh workflow run backup.yml --ref main` y se espera. El run y su hora quedan en el PR de
+release.
+
+- Si el backup **falla** o se salta por falta de secrets, se para: no se toca producción hasta
+  que esté.
+- Un dump que nunca se ha restaurado no es un backup: el simulacro de restauración trimestral
+  (`.github/workflows/restore-drill.yml`) es lo que lo convierte en uno.
 
 ## Changelog
 
