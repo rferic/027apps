@@ -12,6 +12,6 @@ fuente: docs/tasks/sprint-19-todo/README.md
 
 **Ficheros:** `OweNoScreen.kt` · `OweDtos.kt` · `ApiClient.kt` · `packages/owe-no/src/service.ts`, `requests.ts`, `sql/008-group-order.sql` · `apps/admin/src/app/api/v1/owe-no/groups/{order,[id]}` · `packages/core/src/openapi/{registry,owe-requests,schemas}.ts`.
 
-**Hecho cuando:** Las listas muestran spinner al cargar; la fila de cada grupo dice «Te deben / Debes / Todo en paz» con su color; el 🙂 abre la paleta en el nombre del grupo (crear y renombrar) y en la descripción del gasto; el creador renombra; y el orden propio se cambia con flechas y arrastrando el asa, guardándose al soltar.
+**Hecho cuando:** Las listas muestran spinner al cargar; la fila de cada grupo dice «Te deben / Debes / Todo en paz» con su color; el 🙂 abre la paleta en el nombre del grupo (crear y renombrar) y en la descripción del gasto; el creador renombra; y el orden propio se cambia **manteniendo pulsado un grupo y arrastrándolo** (sin modo «Ordenar» ni flechas), guardándose al soltar.
 
-**Notas:** el orden vive en `owe_no_members.position` (módulo 1.9.0, aplicado en staging). El arrastre mueve en local y guarda una sola vez al soltar; las flechas siguen para precisión y accesibilidad.
+**Notas:** el orden vive en `owe_no_members.position` (módulo 1.9.0, aplicado en staging). El arrastre mueve en local y guarda una sola vez al soltar; las filas se quedan en un alto mínimo para que el paso por fila sea estable y la fila levantada se ve con sombra y un 2 % de escala.
