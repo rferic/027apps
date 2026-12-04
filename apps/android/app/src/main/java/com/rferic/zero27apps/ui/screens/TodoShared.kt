@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,10 +8,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -35,6 +46,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
 
 /**
  * The small pieces NotNow repeats on every screen: a selectable pill, a quiet
@@ -311,4 +323,55 @@ internal fun powerPeriodName(period: String?, strings: Strings): String? = when 
     "yearly" -> strings.todoYearly
     "infinite" -> strings.todoInfinite
     else -> null
+}
+
+/** One sheet action, full width: filled for the primary, outlined for the rest. */
+@Composable
+internal fun TodoSheetButton(
+    label: String,
+    icon: ImageVector? = null,
+    outlined: Boolean = false,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val content: @Composable RowScope.() -> Unit = {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (outlined) {
+                    if (destructive) palette.destructive else palette.foreground
+                } else {
+                    palette.accentForeground
+                },
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (outlined) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, if (destructive) palette.destructive else palette.border),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = if (destructive) palette.destructive else palette.foreground,
+            ),
+            content = content,
+        )
+    } else {
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.accent,
+                contentColor = palette.accentForeground,
+            ),
+            content = content,
+        )
+    }
 }
