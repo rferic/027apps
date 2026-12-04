@@ -27,7 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import coil.compose.SubcomposeAsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
+import com.rferic.zero27apps.ui.theme.LocalIsDark
 import com.rferic.zero27apps.ui.theme.moduleAccent
+import com.rferic.zero27apps.ui.theme.moduleAccentSoft
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -46,21 +48,21 @@ fun ModulesScreen(
     modules: List<ModuleDto>,
     onOpen: (String) -> Unit,
     iconUrl: (String) -> String? = { null },
-    token: String? = null,
+    headers: Map<String, String> = emptyMap(),
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val context = LocalContext.current
     // Warm the image cache as soon as the list exists: the icons then appear
     // without a blank beat when the tab opens.
-    LaunchedEffect(modules.size, token) {
+    LaunchedEffect(modules.size, headers) {
         val loader = context.imageLoader
         modules.forEach { module ->
             iconUrl(module.key)?.let { url ->
                 loader.enqueue(
                     ImageRequest.Builder(context)
                         .data(url)
-                        .apply { if (token != null) addHeader("Authorization", "Bearer $token") }
+                        .apply { headers.forEach { (name, value) -> addHeader(name, value) } }
                         .build(),
                 )
             }
@@ -88,7 +90,7 @@ fun ModulesScreen(
                         ModuleTile(
                             module = module,
                             iconUrl = iconUrl(module.key),
-                            token = token,
+                            headers = headers,
                             modifier = Modifier.weight(1f),
                         ) { onOpen(module.key) }
                     }
@@ -104,7 +106,7 @@ fun ModulesScreen(
 private fun ModuleTile(
     module: ModuleDto,
     iconUrl: String? = null,
-    token: String? = null,
+    headers: Map<String, String> = emptyMap(),
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
@@ -117,14 +119,18 @@ private fun ModuleTile(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val accent = if (LocalIsDark.current) {
+            moduleAccentSoft(module.branding.color)
+        } else {
+            moduleAccent(module.branding.color)
+        }
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .background(moduleAccent(module.branding.color).copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                .background(accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             val context = LocalContext.current
-            val accent = moduleAccent(module.branding.color)
             val fallback = if (module.key.startsWith("owe")) "€" else module.name.take(1).uppercase()
             if (iconUrl == null) {
                 Text(fallback, color = accent, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -134,7 +140,7 @@ private fun ModuleTile(
                     // requested twice, once with the token and once without it.
                     model = ImageRequest.Builder(context)
                         .data(iconUrl)
-                        .apply { if (token != null) addHeader("Authorization", "Bearer $token") }
+                        .apply { headers.forEach { (name, value) -> addHeader(name, value) } }
                         .build(),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(accent),

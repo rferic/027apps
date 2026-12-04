@@ -12,7 +12,7 @@ import { PanelForbidden } from "@/components/panel-forbidden";
 import { getInfra } from "@/lib/api/door";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import type { ModuleManifest } from "@027apps/core/modules/manifest.js";
-import type { TranslationMap } from "@027apps/i18n/types.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 
 /**
  * Renders one page of a module.
@@ -30,7 +30,7 @@ async function renderForbidden(user: Parameters<typeof panelLocale>[0]) {
 }
 
 /** The manifest must declare the route and the module must be installed. */
-async function resolvePage(moduleKey: string, route: string) {
+async function resolvePage(moduleKey: string, route: string, locale: Locale) {
   const manifest = await loadModuleManifest(moduleKey);
   const page = manifest?.admin_pages.find((candidate) => candidate.route === route);
   if (!page) {
@@ -39,7 +39,7 @@ async function resolvePage(moduleKey: string, route: string) {
     if (route === "overview") redirect(`/panel/modules/${encodeURIComponent(moduleKey)}`);
     notFound();
   }
-  const detail = await loadModuleDetail(moduleKey);
+  const detail = await loadModuleDetail(moduleKey, locale);
   if (!detail.ok) notFound();
   return { page, pages: manifest?.admin_pages ?? [], detail };
 }
@@ -117,7 +117,8 @@ export async function ModulePageHost({
   const gate = await requirePanel("admin");
   if ("denied" in gate) return renderForbidden(gate.user);
 
-  const { page, pages, detail } = await resolvePage(moduleKey, route);
+  const locale = panelLocale(gate.user);
+  const { page, pages, detail } = await resolvePage(moduleKey, route, locale);
   if (detail.module.state !== "active") {
     redirect(`/panel/modules/${encodeURIComponent(moduleKey)}`);
   }
@@ -128,7 +129,6 @@ export async function ModulePageHost({
   const Page = MODULE_PAGES[`${moduleKey}/${route}`];
   if (!Page) notFound();
 
-  const locale = panelLocale(gate.user);
   const messages = await loadPanelMessages(locale);
   const moduleMessages = await loadModuleMessages(moduleKey, locale);
   // The page gets the platform connection and the caller the gates approved;

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -156,8 +157,8 @@ fun AppFormSheet(
     onDismissRequest: () -> Unit,
     title: @Composable () -> Unit,
     text: @Composable () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    dismissButton: @Composable (() -> Unit)? = null,
+    confirmButton: @Composable RowScope.() -> Unit,
+    dismissButton: (@Composable RowScope.() -> Unit)? = null,
     tall: Boolean = false,
 ) {
     val palette = LocalPalette.current
@@ -210,8 +211,8 @@ fun AppFormSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                dismissButton?.invoke()
-                confirmButton()
+                dismissButton?.invoke(this)
+                confirmButton(this)
             }
         }
     }

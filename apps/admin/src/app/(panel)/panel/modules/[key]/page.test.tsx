@@ -38,7 +38,7 @@ vi.mock("@/lib/panel-settings", () => ({
 }));
 
 vi.mock("@/lib/panel-modules", () => ({
-  loadModuleDetail: (key: string) => loadModuleDetailMock(key),
+  loadModuleDetail: (key: string, locale?: string) => loadModuleDetailMock(key, locale),
   loadModuleSettings: (key: string) => loadModuleSettingsMock(key),
   loadModuleGrants: (key: string) => loadModuleGrantsMock(key),
   loadModuleJobRuns: (key: string) => loadModuleJobRunsMock(key),
@@ -53,6 +53,8 @@ import ModulePage, { instant } from "./page";
 const MODULE = {
   key: "inventory",
   name: "Inventory",
+  default_name: "Inventory",
+  public_names: {},
   version: "1.0.0",
   state: "active" as const,
   is_public: false,
@@ -127,7 +129,7 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain("Inventory");
     expect(html).toContain("Active");
     expect(html).toContain("Private");
-    expect(loadModuleDetailMock).toHaveBeenCalledWith("inventory");
+    expect(loadModuleDetailMock).toHaveBeenCalledWith("inventory", "en");
     expect(loadModuleSettingsMock).toHaveBeenCalledWith("inventory");
     expect(loadModuleGrantsMock).toHaveBeenCalledWith("inventory");
   });
@@ -154,6 +156,38 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain("Updated");
     expect(html).toContain("MCP exposure");
     expect(html).toContain("Read");
+  });
+
+  it("lists only the languages with a name and offers to add another", async () => {
+    loadModuleDetailMock.mockResolvedValue({
+      ok: true,
+      module: { ...MODULE, public_names: { es: "Inventario" } },
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    // One row for the language that has a name, not nine empty ones.
+    expect(html.match(/id="module-public-name-[a-z]{2}"/g)).toHaveLength(1);
+    expect(html).toContain('id="module-public-name-es"');
+    expect(html).toContain('value="Inventario"');
+    // The add form offers the languages still free and the factory name.
+    expect(html).toContain('id="module-public-name-add-locale"');
+    expect(html).toContain('id="module-public-name-add"');
+    expect(html).toContain('placeholder="Inventory"');
+    expect(html.match(/value="en"/g)).toHaveLength(1);
+    expect(html).toContain("Delete");
+  });
+
+  it("shows the empty state when the module has no public names", async () => {
+    loadModuleDetailMock.mockResolvedValue({
+      ok: true,
+      module: { ...MODULE, public_names: {} },
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain("No public names yet.");
+    expect(html.match(/id="module-public-name-[a-z]{2}"/g)).toBeNull();
   });
 
   it("treats a missing module as a real 404", async () => {

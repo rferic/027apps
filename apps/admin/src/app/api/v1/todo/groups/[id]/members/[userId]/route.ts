@@ -7,7 +7,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; userId: string }> },
 ) {
   const { id, userId } = await params;
-  return handle(req, { scopes: ["groups:write"], rateLimit: { identity: "user", limit: 30 } }, async ({ todo, caller }) =>
+  return handle(req, { ids: { id, userId }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 30 } }, async ({ todo, caller }) =>
     json({ members: await removeMember(todo, caller, id, userId) }),
   );
 }

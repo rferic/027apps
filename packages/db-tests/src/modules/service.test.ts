@@ -238,6 +238,8 @@ describe("modules installer", () => {
       });
       const listed = (await listModules(deps(c), admin, PAGE)).modules;
       expect(listed.filter((module) => module.key === "demo-module")).toHaveLength(1);
+      // A new install lands last: max(sort_order) + 1 puts it at the end.
+      expect(listed[listed.length - 1]?.key).toBe("demo-module");
     });
   });
 

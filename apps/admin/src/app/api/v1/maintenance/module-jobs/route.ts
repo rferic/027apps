@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
   if (!sameToken(token, secret)) return new Response(null, { status: 401 });
 
-  const { settingsDeps } = await getInfra();
+  const { settingsDeps, deps } = await getInfra();
   // The scheduler ticks every 5 minutes, so evaluate the same window: a job due
   // at :00 still runs when the tick lands at :05. The per-minute claim dedupes.
   const result = await runDueModuleJobs(
@@ -38,5 +38,10 @@ export async function GET(req: Request) {
     new Date(),
     { lookback_minutes: 5 },
   );
+  // A module job cannot write the Core's outbox (module SQL never references
+  // `public`): it returns the notices it wants and the dispatcher enqueues them.
+  // Publishing them here is what makes a 5-minute notice a push and not a row
+  // waiting for somebody to open the app.
+  await deps.afterWrite?.();
   return Response.json({ executed: result.executed, failed: result.failed });
 }

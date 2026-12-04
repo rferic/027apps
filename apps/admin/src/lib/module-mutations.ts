@@ -70,6 +70,24 @@ export async function setModuleDelegable(
   return patch(`/api/v1/modules/${encodeURIComponent(key)}`, { delegable }, fetcher);
 }
 
+/**
+ * PATCH /api/v1/modules/{key} — the public names this instance shows, one per
+ * language. The map is partial: a language sent blank or `null` returns to the
+ * package's own name and the others stay as they are. The manifest is never
+ * touched, so an upgrade keeps the instance's choice.
+ */
+export async function setModulePublicNames(
+  key: string,
+  publicNames: Record<string, string | null>,
+  fetcher: typeof fetch = fetch,
+): Promise<MutationResult> {
+  return patch(
+    `/api/v1/modules/${encodeURIComponent(key)}`,
+    { public_names: publicNames },
+    fetcher,
+  );
+}
+
 /** POST /api/v1/modules/{key}/activate — installed or disabled to active. */
 export async function activateModule(
   key: string,

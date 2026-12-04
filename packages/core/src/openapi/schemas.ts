@@ -137,6 +137,18 @@ export const usersQuerySchema = paginationQuerySchema.extend({
     .describe("Only the direct invitees of this profile; the total reflects the filter."),
 });
 
+/**
+ * Language the module `name` is resolved for. An unknown value falls back to
+ * the caller's profile language instead of failing: the language is
+ * presentational, not part of the contract.
+ */
+export const moduleLocaleQuery = z.object({
+  locale: z
+    .enum(["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"])
+    .optional()
+    .describe("Language the module names are resolved for; omitted uses the caller's profile."),
+});
+
 export const modulesQuerySchema = paginationQuerySchema.extend({
   state: z
     .enum(["all", "installed", "active", "disabled"])
@@ -146,6 +158,7 @@ export const modulesQuerySchema = paginationQuerySchema.extend({
     .enum(["all", "yes", "no"])
     .optional()
     .describe("Filter by public visibility; omitted or all removes the filter. total reflects it."),
+  ...moduleLocaleQuery.shape,
 });
 
 export const invitationsQuerySchema = paginationQuerySchema.extend({
@@ -724,6 +737,8 @@ export const moduleSchema = component(
     .object({
       key: z.string(),
       name: z.string(),
+      default_name: z.string(),
+      public_names: z.record(z.string(), z.string()),
       version: z.string(),
       state: z.enum(["installed", "active", "disabled"]),
       is_public: z.boolean(),
@@ -766,6 +781,12 @@ export const moduleListSchema = component(
 export const moduleResponseSchema = component(
   "ModuleResponse",
   z.object({ module: moduleSchema }).strict(),
+);
+
+/** The catalogue in its new order, so the panel repaints without a second read. */
+export const moduleReorderResponseSchema = component(
+  "ModuleReorderResponse",
+  z.object({ modules: z.array(moduleSchema) }).strict(),
 );
 
 export const moduleDetailResponseSchema = component(
@@ -884,6 +905,7 @@ export const demoStatusSchema = component(
       modules: z.array(
         z.object({ module_key: z.string(), result: z.json().nullable() }).strict(),
       ),
+      pending: z.array(z.string()),
     })
     .strict() satisfies z.ZodType<DemoStatus>,
 );
@@ -1026,6 +1048,7 @@ const oweGroup = z
     created_by: z.uuid().nullable(),
     members: z.number().int(),
     role: z.enum(["invited", "active", "left", "removed"]),
+    balance_minor: z.number().int(),
   })
   .strict();
 

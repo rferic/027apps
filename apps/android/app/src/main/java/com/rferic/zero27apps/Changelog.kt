@@ -21,6 +21,57 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.23.0",
+            date = "2026-11-29",
+            notes = mapOf(
+                "es" to listOf(
+                    "NotNow separa la planificación del vencimiento: una tarea puntual puede llevar el día en que quieres hacerla y el día límite, cada uno con su hora.",
+                    "La lista ordena por lo planificado y luego por lo que vence, y el filtro «Planificadas» deja solo las que tienen día.",
+                    "A la hora planificada llega un aviso, y la tarjeta se pinta vencida en cuanto pasa el vencimiento, no al día siguiente.",
+                ),
+                "en" to listOf(
+                    "NotNow separates planning from deadlines: a one-off task can carry the day you want to do it and the day it is due, each with its own time.",
+                    "The list orders by what is planned and then by what is due, and the “Planned” filter keeps only the tasks with a day.",
+                    "A notice arrives at the planned time, and the card turns overdue the moment the deadline passes, not the next day.",
+                ),
+                "ca" to listOf(
+                    "NotNow separa la planificació del venciment: una tasca puntual pot portar el dia en què vols fer-la i el dia límit, cadascun amb la seva hora.",
+                    "La llista ordena pel que està planificat i després pel que venç, i el filtre «Planificades» deixa només les que tenen dia.",
+                    "A l'hora planificada arriba un avís, i la targeta es pinta vençuda quan passa el venciment, no l'endemà.",
+                ),
+                "gl" to listOf(
+                    "NotNow separa a planificación do vencement: unha tarefa puntual pode levar o día en que queres facela e o día límite, cada un coa súa hora.",
+                    "A lista ordena polo planificado e despois polo que vence, e o filtro «Planificadas» deixa só as que teñen día.",
+                    "Á hora planificada chega un aviso, e a tarxeta píntase vencida en canto pasa o vencemento, non ao día seguinte.",
+                ),
+                "eu" to listOf(
+                    "NotNowek planifikazioa eta iraungitzea bereizi ditu: zeregin puntual batek egin nahi duzun eguna eta mugaeguna eraman ditzake, bakoitza bere orduarekin.",
+                    "Zerrendak planifikatutakoaren arabera eta gero iraungitzearen arabera ordenatzen du, eta «Planifikatuak» iragazkiak eguna dutenak soilik uzten ditu.",
+                    "Ordu planifikatuan abisu bat iristen da, eta txartela iraungita margotzen da epea pasatzen den unean, ez hurrengo egunean.",
+                ),
+                "pt" to listOf(
+                    "O NotNow separa o planeamento do vencimento: uma tarefa pontual pode levar o dia em que queres fazê-la e o dia limite, cada um com a sua hora.",
+                    "A lista ordena pelo que está planeado e depois pelo que vence, e o filtro «Planeadas» deixa só as que têm dia.",
+                    "À hora planeada chega um aviso, e o cartão fica vencido assim que passa o vencimento, não no dia seguinte.",
+                ),
+                "fr" to listOf(
+                    "NotNow sépare la planification de l'échéance : une tâche ponctuelle peut porter le jour où vous voulez la faire et le jour limite, chacun avec son heure.",
+                    "La liste trie par ce qui est planifié puis par ce qui est dû, et le filtre « Planifiées » ne garde que les tâches avec un jour.",
+                    "Une notification arrive à l'heure planifiée, et la carte passe en retard dès que l'échéance est dépassée, pas le lendemain.",
+                ),
+                "it" to listOf(
+                    "NotNow separa la pianificazione dalla scadenza: un'attività puntuale può portare il giorno in cui vuoi farla e il giorno limite, ciascuno con la sua ora.",
+                    "La lista ordina per ciò che è pianificato e poi per ciò che scade, e il filtro «Pianificate» lascia solo quelle con un giorno.",
+                    "All'ora pianificata arriva un avviso, e la scheda diventa scaduta appena passa la scadenza, non il giorno dopo.",
+                ),
+                "de" to listOf(
+                    "NotNow trennt Planung und Frist: Eine einmalige Aufgabe kann den Tag tragen, an dem du sie machen willst, und den Fälligkeitstag, jeweils mit Uhrzeit.",
+                    "Die Liste sortiert nach der Planung und dann nach der Frist, und der Filter „Geplant“ zeigt nur die mit einem Tag.",
+                    "Zur geplanten Zeit kommt ein Hinweis, und die Karte wird überfällig, sobald die Frist vorbei ist, nicht erst am nächsten Tag.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.22.4",
             date = "2026-12-02",
             notes = mapOf(
@@ -56,38 +107,55 @@ object Changelog {
 
         ChangelogEntry(
             version = "0.22.3",
-            date = "2026-11-29",
+            date = "2026-11-28",
             notes = mapOf(
                 "es" to listOf(
-                    "Si el móvil no puede leer la sesión guardada (por ejemplo tras cambiar el bloqueo o restaurar una copia), la app ahora lo dice y deja un registro, en vez de pedirte entrar sin explicación.",
+                    "El propietario de un grupo ya puede añadir participantes buscándolos por su nombre, sin ser administrador de la instancia.",
+                    "Un aviso de NotNow ahora abre el grupo al que se refiere, también con la app cerrada.",
+                    "La pantalla del grupo tiene filtro por categoría y por «mías».",
                 ),
                 "en" to listOf(
-                    "If the phone cannot read the saved session (for example after changing the lock screen or restoring a backup), the app now says so and leaves a trace, instead of asking you to sign in with no explanation.",
+                    "A group owner can now add participants by searching their name, without being an instance administrator.",
+                    "A NotNow notification now opens the group it refers to, even with the app closed.",
+                    "The group screen filters by category and by “mine”.",
                 ),
                 "ca" to listOf(
-                    "Si el mòbil no pot llegir la sessió desada (per exemple després de canviar el bloqueig o restaurar una còpia), l'aplicació ara ho diu i deixa un registre, en lloc de demanar-te entrar sense explicació.",
+                    "El propietari d'un grup ja pot afegir participants cercant-los pel nom, sense ser administrador de la instància.",
+                    "Un avís de NotNow ara obre el grup al qual es refereix, també amb l'aplicació tancada.",
+                    "La pantalla del grup té filtre per categoria i per «meves».",
                 ),
                 "gl" to listOf(
-                    "Se o móbil non pode ler a sesión gardada (por exemplo tras cambiar o bloqueo ou restaurar unha copia), a aplicación agora díxoo e deixa un rexistro, en vez de pedirche entrar sen explicación.",
+                    "O propietario dun grupo xa pode engadir participantes buscándoos polo nome, sen ser administrador da instancia.",
+                    "Un aviso de NotNow agora abre o grupo ao que se refire, tamén coa aplicación pechada.",
+                    "A pantalla do grupo ten filtro por categoría e por «miñas».",
                 ),
                 "eu" to listOf(
-                    "Telefonoak gordetako saioa irakurri ezin badu (adibidez blokeoa aldatu edo kopia bat berrezarri ondoren), aplikazioak orain esaten du eta erregistroa uzten du, azalpenik gabe sartzeko eskatzen dizun ordez.",
+                    "Talde baten jabeak partaideak gehitu ditzake orain izenaren arabera bilatuta, instantziako administratzailea izan gabe.",
+                    "NotNowren abisu batek erreferentziako taldea irekitzen du orain, aplikazioa itxita egonda ere.",
+                    "Taldearen pantailak kategoriaren eta «nireak» araberako iragazkia du.",
                 ),
                 "pt" to listOf(
-                    "Se o telemóvel não conseguir ler a sessão guardada (por exemplo após mudar o bloqueio ou restaurar uma cópia), a aplicação agora diz isso e deixa um registo, em vez de pedir para entrar sem explicação.",
+                    "O proprietário de um grupo já pode adicionar participantes procurando pelo nome, sem ser administrador da instância.",
+                    "Um aviso de NotNow agora abre o grupo a que se refere, também com a aplicação fechada.",
+                    "O ecrã do grupo tem filtro por categoria e por «minhas».",
                 ),
                 "fr" to listOf(
-                    "Si le téléphone ne peut pas lire la session enregistrée (par exemple après un changement de verrouillage ou une restauration), l'application le dit maintenant et laisse une trace, au lieu de vous demander de vous reconnecter sans explication.",
+                    "Le propriétaire d'un groupe peut désormais ajouter des participants en recherchant leur nom, sans être administrateur de l'instance.",
+                    "Une notification NotNow ouvre désormais le groupe concerné, même application fermée.",
+                    "L'écran du groupe filtre par catégorie et par « les miennes ».",
                 ),
                 "it" to listOf(
-                    "Se il telefono non riesce a leggere la sessione salvata (per esempio dopo un cambio di blocco o un ripristino), l'app ora lo dice e lascia una traccia, invece di chiederti di accedere senza spiegazione.",
+                    "Il proprietario di un gruppo può ora aggiungere partecipanti cercandoli per nome, senza essere amministratore dell'istanza.",
+                    "Una notifica di NotNow ora apre il gruppo a cui si riferisce, anche con l'app chiusa.",
+                    "La schermata del gruppo filtra per categoria e per «mie».",
                 ),
                 "de" to listOf(
-                    "Kann das Telefon die gespeicherte Sitzung nicht lesen (etwa nach einer Änderung der Bildschirmsperre oder einer Wiederherstellung), sagt die App das jetzt und hinterlässt eine Spur, statt ohne Erklärung nach der Anmeldung zu fragen.",
+                    "Der Eigentümer einer Gruppe kann jetzt Teilnehmer hinzufügen, indem er nach ihrem Namen sucht, ohne Instanzadministrator zu sein.",
+                    "Eine NotNow-Benachrichtigung öffnet jetzt die zugehörige Gruppe, auch bei geschlossener App.",
+                    "Die Gruppenansicht filtert nach Kategorie und nach „meine“.",
                 ),
             ),
         ),
-
         ChangelogEntry(
             version = "0.22.2",
             date = "2026-11-28",

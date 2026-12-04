@@ -5,7 +5,7 @@ import { handle, idempotencyKey, json } from "@/lib/todo";
 /** POST /api/v1/todo/tasks/{id}/complete — only its holder. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return handle(req, { scopes: ["tasks:write"], rateLimit: { identity: "user", limit: 30 } }, async ({ todo, caller }) => {
+  return handle(req, { ids: { id }, scopes: ["tasks:write"], rateLimit: { identity: "user", limit: 30 } }, async ({ todo, caller }) => {
     const task = await withIdempotency(
       todo,
       caller,

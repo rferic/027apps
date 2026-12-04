@@ -56,9 +56,22 @@ export type ModuleAppAction = { key: string; label: string; icon: string; screen
 
 export type ModuleDemo = { seed_fn: string; clear_fn: string };
 
+/** Languages a module's public name can be fixed for: the product's nine. */
+export const MODULE_LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"] as const;
+export type ModuleLocale = (typeof MODULE_LOCALES)[number];
+
+export function isModuleLocale(value: unknown): value is ModuleLocale {
+  return typeof value === "string" && (MODULE_LOCALES as readonly string[]).includes(value);
+}
+
 export type ModuleView = {
   key: string;
+  /** The name resolved for the caller's language: `public_names[locale]` or the manifest's. */
   name: string;
+  /** The package's own name, for the panel's placeholder and reset. */
+  default_name: string;
+  /** Instance-level renames, one per language; a language without an entry keeps the manifest's. */
+  public_names: Record<string, string>;
   version: string;
   state: ModuleState;
   is_public: boolean;
@@ -136,6 +149,20 @@ function actorFor(caller: Caller): { by: string | null; byKey: string | null } {
   throw new DomainError("insufficient_scope");
 }
 
+/**
+ * The caller's UI language, which is the one the app shows: their profile's,
+ * or `en` when there is none (a service key has no profile). Only supported
+ * languages count, so a stale value never leaks into a name lookup.
+ */
+export async function callerLocale(deps: ModulesDeps, caller: Caller): Promise<ModuleLocale> {
+  const userId =
+    caller.kind === "session" || caller.kind === "delegated" ? caller.userId : null;
+  if (!userId) return "en";
+  const { rows } = await deps.db.query("select locale from public.profiles where id = $1", [userId]);
+  const locale = rows[0]?.locale;
+  return isModuleLocale(locale) ? locale : "en";
+}
+
 function schemaFor(key: string): string {
   return `module_${key.replace(/-/g, "_")}`;
 }
@@ -155,13 +182,39 @@ function isDemoHooks(value: unknown): value is ModuleDemo {
   return typeof record.seed_fn === "string" && typeof record.clear_fn === "string";
 }
 
+/** The instance's renames, one per language; anything malformed is dropped. */
+function publicNames(row: Record<string, unknown>): Record<string, string> {
+  const raw = row.public_names;
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const names: Record<string, string> = {};
+  for (const [locale, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (!isModuleLocale(locale) || typeof entry !== "string") continue;
+    const text = entry.trim();
+    if (text !== "") names[locale] = text;
+  }
+  return names;
+}
+
 function toModuleView(
   row: Record<string, unknown>,
   branding: { color: string; icon: string | null } = { color: "emerald", icon: null },
+  locale: ModuleLocale = "en",
 ): ModuleView {
+  const names = publicNames(row);
   return {
     key: String(row.key),
-    name: String(row.name),
+    // Never borrowed from another language: an unfixed one keeps the manifest's name.
+    name: names[locale] ?? String(row.name),
+    default_name: String(row.name),
+    public_names: names,
     version: String(row.version),
     state: String(row.state) as ModuleState,
     is_public: row.is_public === true,
@@ -194,7 +247,22 @@ function toSettingView(row: Record<string, unknown>): ModuleSettingView {
 }
 
 const MODULE_COLUMNS =
-  "key, name, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo";
+  "key, name, public_names, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo, sort_order";
+
+/**
+ * The catalogue order the owner sets from the panel. It is instance-wide and
+ * the app's home renders it as it comes; the install date and the key only
+ * break ties, so rows the migration backfilled share the default and a registry
+ * edited by hand still lists deterministically.
+ */
+const MODULE_ORDER = "sort_order asc, installed_at desc, key desc";
+
+/** The same columns qualified, for a query that joins the registry with another table. */
+function moduleColumns(alias: string): string {
+  return MODULE_COLUMNS.split(", ")
+    .map((column) => `${alias}.${column}`)
+    .join(", ");
+}
 
 const BRANDING_COLOR = /^[a-z]{3,20}$/;
 
@@ -596,8 +664,9 @@ export async function installModule(
     await db.query(
       `insert into public.module_registry
          (key, name, version, state, is_public, mcp_exposed, manifest_digest, scopes,
-          app_visible, requires, jobs, app_actions, dashboard_widgets, demo)
-       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb)`,
+          app_visible, requires, jobs, app_actions, dashboard_widgets, demo, sort_order)
+       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb,
+               coalesce((select max(sort_order) + 1 from public.module_registry), 0))`,
       [
         manifest.key,
         manifest.name,
@@ -655,6 +724,7 @@ export async function listModules(
   caller: Caller,
   page: ModulePage,
   filters: ModuleListFilters = {},
+  locale: ModuleLocale = "en",
 ): Promise<ModuleList> {
   // `null` means "no filter"; the filter lives in the same CTE that feeds the
   // count, so `total` is the filtered total and never lies about the page.
@@ -671,7 +741,7 @@ export async function listModules(
        total as (select count(*)::int as n from filtered),
        page as (
          select * from filtered
-          order by installed_at desc, key desc
+          order by ${MODULE_ORDER}
           limit $1 offset $2
        )
        select total.n as total, page.* from total left join page on true`,
@@ -679,7 +749,9 @@ export async function listModules(
     );
     const modules = rows.filter((row) => row.key !== null && row.key !== undefined);
     const withBranding = await Promise.all(
-      modules.map(async (row) => toModuleView(row, await readBranding(deps, String(row.key)))),
+      modules.map(async (row) =>
+        toModuleView(row, await readBranding(deps, String(row.key)), locale),
+      ),
     );
     return { modules: withBranding, total: Number(rows[0]?.total ?? 0) };
   }
@@ -700,7 +772,7 @@ export async function listModules(
      total as (select count(*)::int as n from filtered),
      page as (
        select * from filtered
-        order by installed_at desc, key desc
+        order by ${MODULE_ORDER}
         limit $2 offset $3
      )
      select total.n as total, page.* from total left join page on true`,
@@ -708,9 +780,59 @@ export async function listModules(
   );
   const modules = rows.filter((row) => row.key !== null && row.key !== undefined);
   const withBranding = await Promise.all(
-    modules.map(async (row) => toModuleView(row, await readBranding(deps, String(row.key)))),
+    modules.map(async (row) => toModuleView(row, await readBranding(deps, String(row.key)), locale)),
   );
   return { modules: withBranding, total: Number(rows[0]?.total ?? 0) };
+}
+
+/**
+ * Rewrites the instance catalogue order in one transaction. The submitted list
+ * must be exactly the registry's keys — a stale panel that lost a module (or
+ * repeats one) is refused instead of silently leaving rows at `sort_order = 0`
+ * and scrambling the rest. Returns the modules in the new order, with branding,
+ * so the caller can repaint without a second read.
+ */
+export async function reorderModules(
+  deps: ModulesDeps,
+  caller: Caller,
+  keys: string[],
+  locale: ModuleLocale = "en",
+): Promise<ModuleView[]> {
+  if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
+  const fail = (): never => {
+    throw new DomainError("validation_failed", "the list must name every module");
+  };
+  if (new Set(keys).size !== keys.length) fail();
+
+  return withTx(deps, async (db) => {
+    const { rows: registry } = await db.query("select key from public.module_registry");
+    const current = new Set(registry.map((row) => String(row.key)));
+    if (current.size !== keys.length || keys.some((key) => !current.has(key))) fail();
+
+    const { rows } = await db.query(
+      `update public.module_registry m
+          set sort_order = ordered.position, updated_at = now()
+         from (
+           select key, ordinality - 1 as position
+             from unnest($1::text[]) with ordinality as submitted(key, ordinality)
+         ) ordered
+        where m.key = ordered.key
+        returning ${moduleColumns("m")}`,
+      [keys],
+    );
+
+    // RETURNING does not promise the submitted order: sort by the new position.
+    const position = new Map(keys.map((key, index) => [key, index]));
+    const ordered = [...rows].sort(
+      (left, right) =>
+        (position.get(String(left.key)) ?? 0) - (position.get(String(right.key)) ?? 0),
+    );
+    return Promise.all(
+      ordered.map(async (row) =>
+        toModuleView(row, await readBranding(deps, String(row.key)), locale),
+      ),
+    );
+  });
 }
 
 async function hasAccess(
@@ -734,6 +856,7 @@ export async function getModule(
   deps: ModulesDeps,
   caller: Caller,
   key: string,
+  locale: ModuleLocale = "en",
 ): Promise<ModuleDetail> {
   const row = await getModuleRow(deps.db, key);
   if (!(await hasAccess(deps, caller, row))) throw new DomainError("not_found");
@@ -745,7 +868,10 @@ export async function getModule(
       order by sort_order asc, key asc`,
     [categoryFor(key)],
   );
-  return { ...toModuleView(row, await readBranding(deps, key)), settings_public: rows.map(toSettingView) };
+  return {
+    ...toModuleView(row, await readBranding(deps, key), locale),
+    settings_public: rows.map(toSettingView),
+  };
 }
 
 /**
@@ -950,6 +1076,33 @@ async function syncModuleSettings(
   );
 }
 
+/**
+ * Splits the submitted map into the names to write and the languages to drop.
+ * A blank or `null` value removes that language; the others are left untouched.
+ */
+function splitPublicNames(input: Record<string, string | null>): {
+  names: Record<string, string>;
+  removed: string[];
+} {
+  const names: Record<string, string> = {};
+  const removed: string[] = [];
+  for (const [locale, value] of Object.entries(input)) {
+    if (!isModuleLocale(locale)) {
+      throw new DomainError("validation_failed", `unsupported locale ${locale}`);
+    }
+    const text = typeof value === "string" ? value.trim() : "";
+    if (text === "") {
+      removed.push(locale);
+      continue;
+    }
+    if (text.length > 60) {
+      throw new DomainError("validation_failed", "a public name is longer than 60 characters");
+    }
+    names[locale] = text;
+  }
+  return { names, removed };
+}
+
 export async function updateModule(
   deps: ModulesDeps,
   caller: Caller,
@@ -958,7 +1111,10 @@ export async function updateModule(
     is_public?: boolean;
     mcp_exposed?: "none" | "read" | "read_write";
     delegable?: boolean;
+    /** Public names per language; a blank or `null` value returns that language to the manifest's. */
+    public_names?: Record<string, string | null>;
   },
+  locale: ModuleLocale = "en",
 ): Promise<ModuleView> {
   if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
   if (input.mcp_exposed === "read_write" && !isSuperAdmin(caller)) {
@@ -978,7 +1134,16 @@ export async function updateModule(
     params.push(input.delegable);
     sets.push(`delegable = $${params.length}`);
   }
-  if (sets.length === 0) return toModuleView(await getModuleRow(deps.db, key));
+  if (input.public_names !== undefined) {
+    const { names, removed } = splitPublicNames(input.public_names);
+    params.push(removed, JSON.stringify(names));
+    // Merge, so one language's save never drops another's; the languages that
+    // came in blank are subtracted from the stored map.
+    sets.push(
+      `public_names = (public_names - $${params.length - 1}::text[]) || $${params.length}::jsonb`,
+    );
+  }
+  if (sets.length === 0) return toModuleView(await getModuleRow(deps.db, key), undefined, locale);
   params.push(key);
   const { rows } = await deps.db.query(
     `update public.module_registry
@@ -988,7 +1153,7 @@ export async function updateModule(
     params,
   );
   if (!rows[0]) throw new DomainError("not_found");
-  return toModuleView(rows[0]);
+  return toModuleView(rows[0], undefined, locale);
 }
 
 async function transitionOn(
@@ -997,6 +1162,7 @@ async function transitionOn(
   key: string,
   target: ModuleState,
   from: ModuleState[],
+  locale: ModuleLocale = "en",
 ): Promise<ModuleView> {
   if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
   const { rows } = await db.query(
@@ -1011,9 +1177,9 @@ async function transitionOn(
       type: target === "active" ? "module.activated" : "module.deactivated",
       target: "admins",
       module_key: key,
-      resource: toModuleView(rows[0]),
+      resource: toModuleView(rows[0], undefined, locale),
     });
-    return toModuleView(rows[0]);
+    return toModuleView(rows[0], undefined, locale);
   }
   const row = await getModuleRow(db, key);
   throw new DomainError("conflict", `Cannot move the module from ${String(row.state)} to ${target}`);
@@ -1023,13 +1189,14 @@ export async function activateModule(
   deps: ModulesDeps,
   caller: Caller,
   key: string,
+  locale: ModuleLocale = "en",
 ): Promise<ModuleView> {
   return withTx(deps, async (db) => {
     const row = await getModuleRow(db, key);
     const { rows } = await db.query("select requires from public.module_registry where key = $1", [key]);
     const requires = (rows[0]?.requires as Requirement[] | undefined) ?? [];
     await assertRequirements(db, requires, "active");
-    return transitionOn(db, caller, key, "active", ["installed", "disabled"]);
+    return transitionOn(db, caller, key, "active", ["installed", "disabled"], locale);
   });
 }
 
@@ -1037,10 +1204,11 @@ export async function deactivateModule(
   deps: ModulesDeps,
   caller: Caller,
   key: string,
+  locale: ModuleLocale = "en",
 ): Promise<ModuleView> {
   return withTx(deps, async (db) => {
     await assertNotRequired(db, key, ["active"]);
-    return transitionOn(db, caller, key, "disabled", ["active"]);
+    return transitionOn(db, caller, key, "disabled", ["active"], locale);
   });
 }
 
@@ -1212,9 +1380,7 @@ function validateSettingValue(setting: SettingRules, value: unknown): void {
       if (typeof value !== "string" || !/^[A-Z]{3}$/.test(value)) fail();
       break;
     case "locale":
-      if (typeof value !== "string" || !["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"].includes(value)) {
-        fail();
-      }
+      if (!isModuleLocale(value)) fail();
       break;
     case "json": {
       const serialized = JSON.stringify(value ?? null);

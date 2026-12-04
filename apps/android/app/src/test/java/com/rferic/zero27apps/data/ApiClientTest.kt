@@ -4,6 +4,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
@@ -129,6 +130,25 @@ class ApiClientTest {
         assertEquals("Your notes", widget.title)
         assertEquals("fixture", widget.moduleKey)
         assertEquals("3", widget.data?.let { (it as kotlinx.serialization.json.JsonObject)["value"]?.jsonPrimitive?.content })
+    }
+
+    @Test
+    fun `leaves a todo group with a POST to its leave endpoint`() = runTest {
+        var seenMethod: HttpMethod? = null
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenMethod = request.method
+            seenPath = request.url.encodedPath
+            respond(content = "", status = HttpStatusCode.NoContent)
+        }
+
+        client(engine).todoLeaveGroup("11111111-1111-4111-8111-111111111111")
+
+        assertEquals(HttpMethod.Post, seenMethod)
+        assertEquals(
+            "/api/v1/todo/groups/11111111-1111-4111-8111-111111111111/leave",
+            seenPath,
+        )
     }
 
     @Test
@@ -488,6 +508,143 @@ class ApiClientTest {
         assertEquals("Sacar la basura", request.taskTitle)
         assertEquals("Casa", request.groupName)
         assertEquals("Luis", request.requesterName)
+    }
+
+    // A push tap or a widget shortcut names a group before the list has loaded.
+    @Test
+    fun `a group is read by id, not only from the list`() = runTest {
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenPath = request.url.encodedPath
+            respond(
+                content = """{"group":{"id":"g7","name":"Casa","kind":"group"},
+                              "members":[{"userId":"u1","displayName":"Ana","role":"owner"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val group = client(engine).todoGroup("g7")
+
+        assertEquals("/api/v1/todo/groups/g7", seenPath)
+        assertEquals("Casa", group.name)
+    }
+
+    // The owner's picker: the module's own route, and the name fragment travels
+    // encoded so an accent or a space reaches the server as typed.
+    @Test
+    fun `the member search asks the group route with the name encoded`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"candidates":[{"id":"u2","displayName":"Luis Pérez"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val candidate = client(engine).todoCandidates("g1", "Luis Pérez").single()
+
+        assertEquals("/api/v1/todo/groups/g1/member-candidates", java.net.URI(seenUrl).path)
+        assertTrue(seenUrl.contains("q=Luis%20P%C3%A9rez"))
+        assertEquals("u2", candidate.id)
+        assertEquals("Luis Pérez", candidate.displayName)
+    }
+
+    // Spec §10: the group's list is filtered by "mine" on the server.
+    @Test
+    fun `the task list sends the mine filter`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"tasks":[{"id":"t1","groupId":"g1","title":"Sacar la basura"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val task = client(engine).todoTasks("g1", mine = true).single()
+
+        assertEquals("Sacar la basura", task.title)
+        assertTrue(seenUrl.contains("assignee=me"))
+        assertTrue(seenUrl.contains("limit=100"))
+    }
+
+    @Test
+    fun `without filters the task list asks for the group only`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"tasks":[]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        client(engine).todoTasks("g1")
+
+        assertEquals(false, seenUrl.contains("category="))
+        assertEquals(false, seenUrl.contains("assignee="))
+        assertEquals(false, seenUrl.contains("planned="))
+    }
+
+    // Spec 2026-11-29 §2.4/§6: the "planned" filter travels to the API.
+    @Test
+    fun `the planned filter asks the server for the tasks with a day`() = runTest {
+        var seenUrl = ""
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                content = """{"tasks":[{"id":"t1","groupId":"g1","title":"Llamar",
+                              "plannedOn":"2026-12-03","plannedTime":"18:00"}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val task = client(engine).todoTasks("g1", planned = true).single()
+
+        assertTrue(seenUrl.contains("planned=1"))
+        assertEquals("2026-12-03", task.plannedOn)
+        assertEquals("18:00", task.plannedTime)
+    }
+
+    // An edited date travels whole: a Kotlin null would be dropped from the
+    // body (`explicitNulls = false`), so clearing a date sends an explicit null.
+    @Test
+    fun `an edit sends the four dates, and a null clears one`() = runTest {
+        var seenBody = ""
+        val engine = MockEngine { request ->
+            seenBody = (request.body as TextContent).text
+            respond(
+                content = """{"task":{"id":"t1","groupId":"g1","title":"Llamar"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        client(engine).todoUpdateTask(
+            "t1",
+            TodoUpdateTaskBody(
+                title = "Llamar",
+                plannedOn = todoDateField("2026-12-03"),
+                plannedTime = todoDateField("18:00"),
+                dueOn = todoDateField(""),
+                dueTime = todoDateField(null),
+            ),
+        )
+
+        assertTrue(seenBody.contains("\"planned_on\":\"2026-12-03\""))
+        assertTrue(seenBody.contains("\"planned_time\":\"18:00\""))
+        assertTrue(seenBody.contains("\"due_on\":null"))
+        assertTrue(seenBody.contains("\"due_time\":null"))
+        // Power was not touched: it is absent, not null. The retired category
+        // never travels either.
+        assertEquals(false, seenBody.contains("category_id"))
+        assertEquals(false, seenBody.contains("\"power\""))
     }
 }
 

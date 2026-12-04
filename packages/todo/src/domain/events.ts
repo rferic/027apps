@@ -3,7 +3,7 @@ import type { JsonValue } from "@027apps/core/api/types.js";
 import type { TodoDeps } from "./types";
 
 /**
- * The ten outbox events of the module (spec §5.6).
+ * The outbox events of the module (spec 2026-11-27 §5.6, 2026-11-29 §3).
  *
  * Every resource carries `actor_id`: the Core drops the actor from the push, so
  * nobody is notified of their own doing. The data is a `{ key, payload }` pair the
@@ -223,8 +223,33 @@ export async function emitTaskOverdue(
   });
 }
 
-/** A period closed with the task undone: same recipients as an overdue task. */
-export async function emitTaskMissedPeriod(
+/**
+ * The planned day (or instant) arrived with the task pending. Same recipients as
+ * an overdue task: a free one warns the group, a held one only its holder.
+ */
+export async function emitTaskPlanned(
+  deps: TodoDeps,
+  args: { groupId: string; taskId: string; title: string; holderId: string | null },
+): Promise<void> {
+  const assigned = args.holderId !== null;
+  await enqueueEvent(deps.db, {
+    module_key: MODULE,
+    type: assigned ? "todo.task_planned_assigned" : "todo.task_planned",
+    target: assigned ? "user" : channel(args.groupId),
+    subject_id: assigned ? args.holderId : null,
+    resource: resource({
+      task_id: args.taskId,
+      title: args.title,
+      description: args.title,
+      group_id: args.groupId,
+      actor_id: null,
+      ...(await names(deps, args.groupId, null)),
+    }),
+    notify: ["push"],
+  });
+}
+
+/** A period closed with the task undone: same recipients as an overdue task. */export async function emitTaskMissedPeriod(
   deps: TodoDeps,
   args: {
     groupId: string;
@@ -252,6 +277,32 @@ export async function emitTaskMissedPeriod(
       ...(await names(deps, args.groupId, null)),
     }),
     notify: ["push"],
+  });
+}
+
+/**
+ * The panel's delete leaves no row behind: a pending task never awarded points,
+ * so nothing else depends on it (spec §5.4). Until the Core ships its audit
+ * service (debt recorded in docs/tasks/sprint-19-todo/state.md), this outbox
+ * event is the trace of who deleted which task; it is addressed to the admins
+ * and does not push, because tidying up is not news for the group.
+ */
+export async function emitTaskDeleted(
+  deps: TodoDeps,
+  args: { groupId: string; actorId: string; taskId: string; title: string },
+): Promise<void> {
+  await enqueueEvent(deps.db, {
+    module_key: MODULE,
+    type: "todo.task_deleted",
+    target: "admins",
+    resource: resource({
+      task_id: args.taskId,
+      title: args.title,
+      description: args.title,
+      group_id: args.groupId,
+      actor_id: args.actorId,
+      ...(await names(deps, args.groupId, args.actorId)),
+    }),
   });
 }
 

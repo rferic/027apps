@@ -7,6 +7,7 @@ import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { ModuleActions } from "@/components/module-actions";
 import { ModuleAccess } from "@/components/module-access";
 import { ModuleDelegable } from "@/components/module-delegable";
+import { ModulePublicName } from "@/components/module-public-name";
 import { ModuleDemoCard } from "@/components/module-demo-card";
 import { ModuleJobRunButton } from "@/components/module-job-run-button";
 import { PanelError } from "@/components/panel-error";
@@ -180,7 +181,6 @@ function ModuleDetails({
 function buildSettingItems(
   settings: ModuleSetting[],
   manifest: Awaited<ReturnType<typeof loadModuleManifest>>,
-  messages: TranslationMap,
 ): ModuleSettingItem[] {
   const defs = new Map<
     string,
@@ -191,7 +191,7 @@ function buildSettingItems(
       defs.set(`${group.category}.${setting.key}`, setting);
     }
   }
-  return settings.map((setting) => toSettingItem(setting, messages, defs.get(setting.key)));
+  return settings.map((setting) => toSettingItem(setting, defs.get(setting.key)));
 }
 
 function serializeSettingValue(value: ModuleSetting["value"], type: string): string {
@@ -202,7 +202,6 @@ function serializeSettingValue(value: ModuleSetting["value"], type: string): str
 
 function toSettingItem(
   setting: ModuleSetting,
-  messages: TranslationMap,
   def:
     | {
         type: string;
@@ -216,10 +215,10 @@ function toSettingItem(
   const type = def?.type ?? "string";
   return {
     key: setting.key,
-    // Module rows live in `translations` (source `module:<key>`); `t` falls back
-    // to the manifest's English text when the module ships no translation.
-    label: t(setting.label, messages),
-    help: setting.help === null ? null : t(setting.help, messages),
+    // Raw English from the manifest: the form translates it with the panel
+    // dictionary, which falls back to the manifest text when a key is missing.
+    label: setting.label,
+    help: setting.help,
     isSecret: setting.is_secret,
     type,
     min: def?.min,
@@ -397,7 +396,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
   }
 
   const { key } = await params;
-  const detail = await loadModuleDetail(key);
+  const detail = await loadModuleDetail(key, locale);
 
   // A missing module is a real 404, before any settings or grants read.
   if (!detail.ok && detail.code === "not_found") notFound();
@@ -429,7 +428,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
   const installedModule = detail.module;
 
   const settingItems: ModuleSettingItem[] = settings.ok
-    ? buildSettingItems(settings.settings, manifest, messages)
+    ? buildSettingItems(settings.settings, manifest)
     : [];
 
   return (
@@ -473,6 +472,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
             <ModuleSettingsForm
               moduleKey={installedModule.key}
               items={settingItems}
+              messages={messages}
               labels={{
                 save: t("Save changes", messages),
                 saved: t("Changes saved.", messages),
@@ -586,6 +586,14 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
         moduleKey={installedModule.key}
         isPublic={installedModule.is_public}
         delegable={installedModule.delegable}
+        messages={messages}
+      />
+
+      <ModulePublicName
+        moduleKey={installedModule.key}
+        defaultName={installedModule.default_name}
+        publicNames={installedModule.public_names}
+        locale={locale}
         messages={messages}
       />
 

@@ -1,5 +1,21 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
+import androidx.compose.ui.input.pointer.pointerInput
+import com.rferic.zero27apps.ui.components.EmojiPicker
+import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.ModuleLogo
+import androidx.compose.foundation.layout.width
 import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
@@ -33,7 +49,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -77,6 +92,7 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.broadcastFlow
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.maskedMoney
+import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -236,6 +252,25 @@ private class OweStore(
         }
     }
 
+    /** A drag moves rows locally; the order is saved once, on release. */
+    fun moveGroupLocal(from: Int, to: Int) {
+        if (from == to || to !in groups.indices) return
+        groups = moved(groups, from, to)
+    }
+
+    fun saveGroupOrder() {
+        val before = groups
+        val order = groups.map { it.id }
+        scope.launch {
+            runCatching { api.oweReorderGroups(order) }
+                .onSuccess { groups = it }
+                .onFailure {
+                    groups = before
+                    error = oweErrorText(it, strings)
+                }
+        }
+    }
+
     fun loadGroups() = run { groups = api.oweGroups() }
 
     private suspend fun firstPage(groupId: String): List<OweMovementDto> {
@@ -251,6 +286,14 @@ private class OweStore(
         balances = api.oweBalances(groupId)
         settlement = runCatching { api.oweSettlement(groupId) }.getOrNull()
         categories = runCatching { api.oweCategories(groupId) }.getOrDefault(emptyList())
+    }
+
+    /** The creator renames the group: the header and the list change at once. */
+    fun renameGroup(name: String) = run {
+        val current = detail ?: return@run
+        val renamed = api.oweRenameGroup(current.group.id, name.trim())
+        detail = current.copy(group = renamed)
+        groups = groups.map { if (it.id == renamed.id) renamed else it }
     }
 
     /** Re-reads the open group without dropping the screen (realtime, resume). */
@@ -472,6 +515,9 @@ fun OweNoScreen(
     api: ApiClient,
     userId: String?,
     locale: String,
+    moduleName: String = "OweNo",
+    moduleIconUrl: String? = null,
+    moduleIconHeaders: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
@@ -483,7 +529,10 @@ fun OweNoScreen(
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     val store = remember(api, userId) { OweStore(api, userId, strings, scope) }
+    // The group list's «Ordenar» mode: arrows instead of opening a group.
+    var oweOrdering by remember { mutableStateOf(false) }
     var showNewGroup by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
     var showExpense by remember { mutableStateOf(false) }
     var showSettlement by remember { mutableStateOf(false) }
     var showInvite by remember { mutableStateOf(false) }
@@ -570,9 +619,11 @@ fun OweNoScreen(
             ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
+            ModuleLogo(moduleIconUrl, moduleIconHeaders, 28.dp, moduleName)
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    store.detail?.group?.name ?: strings.groups,
+                    store.detail?.group?.name ?: moduleName,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -588,6 +639,11 @@ fun OweNoScreen(
                         else -> " · ${strings.pendingCount.replace("{count}", pending.toString())}"
                     }
                     Text(base + extra, fontSize = 12.sp, color = palette.mutedForeground)
+                }
+            }
+            if (store.detail?.group?.createdBy != null && store.detail?.group?.createdBy == store.userId) {
+                IconButton(onClick = { showRename = true }) {
+                    Icon(Icons.Filled.Edit, contentDescription = strings.edit, tint = palette.foreground)
                 }
             }
             com.rferic.zero27apps.ui.components.PrivacyEye()
@@ -641,6 +697,7 @@ fun OweNoScreen(
                     store,
                     strings.groups,
                     strings.newGroup,
+                    locale,
                     onNew = { showNewGroup = true },
                     onAccept = { store.accept(it) },
                 )
@@ -726,6 +783,19 @@ fun OweNoScreen(
                 }
             },
         )
+    }
+
+    if (showRename) {
+        store.detail?.let { open ->
+            RenameGroupDialog(
+                initial = open.group.name,
+                onDismiss = { showRename = false },
+                onSave = { name ->
+                    showRename = false
+                    store.renameGroup(name)
+                },
+            )
+        }
     }
 
     if (showNewGroup) {
@@ -999,58 +1069,144 @@ private fun Groups(
     store: OweStore,
     title: String,
     newGroup: String,
+    locale: String,
     onNew: () -> Unit,
     onAccept: (String) -> Unit,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
+    // Holding a row and pulling it reorders the caller's own list. The card
+    // follows the finger (translated, lifted, above the rest); the list swaps
+    // under it and the offset is corrected so it never jumps. Saved on release.
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val heights = remember { mutableStateMapOf<String, Float>() }
+    val rowHeightPx = with(LocalDensity.current) { 84.dp.toPx() }
+    val haptics = LocalHapticFeedback.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onNew) { Text(newGroup) }
     }
-    if (store.groups.isEmpty() && !store.loading) {
+    if (store.groups.isEmpty()) {
         if (store.error == null) {
-            Text(strings.noGroups, fontSize = 13.sp, color = palette.mutedForeground)
+            LoadingState(loading = store.loading, empty = strings.noGroups)
         } else {
             TextButton(onClick = { store.loadGroups() }) { Text(strings.tryAgain) }
         }
     }
-    for (group in store.groups) {
+    store.groups.forEach { group ->
         val invited = group.role == "invited"
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.surface, RoundedCornerShape(16.dp))
-                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                .clickable(enabled = !invited) { store.open(group.id) }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
+        key(group.id) {
+            val lifted = dragging == group.id
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zIndex(if (lifted) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (lifted) dragOffset else 0f
+                        scaleX = if (lifted) 1.03f else 1f
+                        scaleY = if (lifted) 1.03f else 1f
+                        shadowElevation = if (lifted) 16.dp.toPx() else 0f
+                        shape = RoundedCornerShape(16.dp)
+                    }
+                    .onGloballyPositioned { heights[group.id] = it.size.height.toFloat() }
+                    .background(palette.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                    .clickable(enabled = !invited) { store.open(group.id) }
+                    .heightIn(min = 84.dp)
+                    .pointerInput(group.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                dragging = group.id
+                                dragOffset = 0f
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragOffset += amount.y
+                                val from = store.groups.indexOfFirst { it.id == group.id }
+                                if (from < 0) return@detectDragGesturesAfterLongPress
+                                val own = heights[group.id] ?: rowHeightPx
+                                val steps = (dragOffset / own).toInt()
+                                if (steps != 0) {
+                                    val to = (from + steps).coerceIn(0, store.groups.lastIndex)
+                                    if (to != from) {
+                                        // How many pixels the card actually travelled over
+                                        // the rows it crossed, to keep it under the finger.
+                                        var travelled = 0f
+                                        if (to > from) {
+                                            for (index in from + 1..to) {
+                                                travelled += heights[store.groups[index].id] ?: rowHeightPx
+                                            }
+                                        } else {
+                                            for (index in to until from) {
+                                                travelled -= heights[store.groups[index].id] ?: rowHeightPx
+                                            }
+                                        }
+                                        store.moveGroupLocal(from, to)
+                                        dragOffset -= travelled
+                                    }
+                                }
+                            },
+                            onDragEnd = {
+                                dragging = null
+                                dragOffset = 0f
+                                store.saveGroupOrder()
+                            },
+                            onDragCancel = {
+                                dragging = null
+                                dragOffset = 0f
+                            },
+                        )
+                    }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(group.name.take(1).uppercase(), color = palette.accent, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.size(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(group.name, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (invited) {
-                        strings.invitations
-                    } else {
-                        (if (group.members == 1) strings.peopleCountOne else strings.peopleCount)
-                            .replace("{count}", group.members.toString())
-                            .replace("{currency}", group.currency)
-                    },
-                    fontSize = 12.sp,
-                    color = if (invited) palette.accent else palette.mutedForeground,
-                )
-            }
-            if (invited) {
-                TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
-                TextButton(onClick = { store.decline(group.id) }) {
-                    Text(strings.decline, fontSize = 11.sp)
+                Box(
+                    modifier = Modifier.size(36.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(group.name.take(1).uppercase(), color = palette.accent, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(group.name, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (invited) {
+                            strings.invitations
+                        } else {
+                            (if (group.members == 1) strings.peopleCountOne else strings.peopleCount)
+                                .replace("{count}", group.members.toString())
+                                .replace("{currency}", group.currency)
+                        },
+                        fontSize = 12.sp,
+                        color = if (invited) palette.accent else palette.mutedForeground,
+                    )
+                    if (!invited) {
+                        // The same sentence the group's strip uses: owed to me,
+                        // owed by me, or nobody owes anything.
+                        val money = formatMinor(kotlin.math.abs(group.balanceMinor), group.currency, locale)
+                        Text(
+                            when {
+                                group.balanceMinor > 0 -> strings.owedToYou.replace("{amount}", money)
+                                group.balanceMinor < 0 -> strings.youOwe.replace("{amount}", money)
+                                else -> strings.youSettled
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = if (group.balanceMinor != 0L) FontWeight.SemiBold else FontWeight.Normal,
+                            color = when {
+                                group.balanceMinor < 0 -> palette.destructive
+                                group.balanceMinor > 0 -> palette.accent
+                                else -> palette.mutedForeground
+                            },
+                        )
+                    }
+                }
+                if (invited) {
+                    TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
+                    TextButton(onClick = { store.decline(group.id) }) {
+                        Text(strings.decline, fontSize = 11.sp)
+                    }
                 }
             }
         }
@@ -1227,6 +1383,7 @@ private fun ActivityTab(
         locale = locale,
         myMemberId = myMemberId,
         emptyText = strings.activityEmpty,
+        loading = store.loading,
         canEdit = { movement -> creator || movement.createdBy == store.userId },
         onEdit = onEdit,
     )
@@ -1776,6 +1933,7 @@ private fun Movements(
     locale: String,
     myMemberId: String?,
     emptyText: String,
+    loading: Boolean = false,
     canEdit: (OweMovementDto) -> Boolean = { false },
     onEdit: (OweMovementDto) -> Unit = {},
 ) {
@@ -1783,7 +1941,7 @@ private fun Movements(
     val strings = LocalStrings.current
     val privacyMasked = LocalPrivacyMasked.current
     if (movements.isEmpty()) {
-        Text(emptyText, fontSize = 13.sp, color = palette.mutedForeground)
+        LoadingState(loading = loading, empty = emptyText)
     }
     val byId = members.associateBy { it.id }
     for (movement in movements) {
@@ -1879,6 +2037,7 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
     val strings = LocalStrings.current
     var name by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf("EUR") }
+    var emojiOpen by remember { mutableStateOf(false) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AppFormSheet(
@@ -1886,14 +2045,28 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
         title = { Text(strings.newGroup) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(strings.groupName) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.focusRequester(focus),
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(strings.groupName) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                        trailingIcon = {
+                            IconButton(onClick = { emojiOpen = true }) {
+                                Text("🙂", fontSize = 20.sp)
+                            }
+                        },
+                    )
+                    DropdownMenu(
+                        expanded = emojiOpen,
+                        onDismissRequest = { emojiOpen = false },
+                        modifier = Modifier.width(300.dp),
+                    ) {
+                        EmojiPicker { emoji -> name += emoji }
+                    }
+                }
                 OutlinedTextField(
                     value = currency,
                     onValueChange = { currency = it.uppercase().take(3) },
@@ -1907,6 +2080,47 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
                 enabled = name.isNotBlank() && Regex("^[A-Z]{3}$").matches(currency),
                 onClick = { onCreate(name.trim(), currency) },
             ) { Text(strings.create) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
+}
+
+/** The creator renames the group; the palette is the same emoji picker as the tasks. */
+@Composable
+private fun RenameGroupDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val strings = LocalStrings.current
+    var name by remember { mutableStateOf(initial) }
+    var emojiOpen by remember { mutableStateOf(false) }
+
+    AppFormSheet(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.groupName) },
+        text = {
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(strings.groupName) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    trailingIcon = {
+                        IconButton(onClick = { emojiOpen = true }) {
+                            Text("🙂", fontSize = 20.sp)
+                        }
+                    },
+                )
+                DropdownMenu(
+                    expanded = emojiOpen,
+                    onDismissRequest = { emojiOpen = false },
+                    modifier = Modifier.width(300.dp),
+                ) {
+                    EmojiPicker { emoji -> name += emoji }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(strings.save) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
     )
@@ -2023,6 +2237,8 @@ private fun ExpenseDialog(
                 )
                 // Description: a single quiet line, the first thing to fill.
                 Column {
+                    var emojiOpen by remember { mutableStateOf(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = description,
                         onValueChange = { description = it },
@@ -2034,7 +2250,7 @@ private fun ExpenseDialog(
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .weight(1f)
                             .focusRequester(focus)
                             .padding(vertical = 6.dp),
                         decorationBox = { inner ->
@@ -2050,6 +2266,19 @@ private fun ExpenseDialog(
                             }
                         },
                     )
+                    androidx.compose.foundation.layout.Box {
+                        IconButton(onClick = { emojiOpen = true }) {
+                            Text("🙂", fontSize = 20.sp)
+                        }
+                        DropdownMenu(
+                            expanded = emojiOpen,
+                            onDismissRequest = { emojiOpen = false },
+                            modifier = Modifier.width(300.dp),
+                        ) {
+                            EmojiPicker { emoji -> description += emoji }
+                        }
+                    }
+                    }
                     androidx.compose.material3.HorizontalDivider(color = palette.border)
                 }
                 // Amount: the number is the hero of this screen.
@@ -2296,11 +2525,7 @@ private fun ExpenseDialog(
                 shape = RoundedCornerShape(14.dp),
             ) {
                 if (saving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = palette.primaryForeground,
-                    )
+                    LoadingIndicator(size = 16.dp, color = palette.primaryForeground)
                 } else {
                     Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }

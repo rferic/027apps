@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 const runDueModuleJobs = vi.fn();
+const afterWrite = vi.fn(async () => undefined);
 
 vi.mock("@/lib/api/door", () => ({
-  getInfra: async () => ({ settingsDeps: { db: {} } }),
+  getInfra: async () => ({ settingsDeps: { db: {} }, deps: { afterWrite } }),
   runInTransaction: vi.fn(),
 }));
 
@@ -49,6 +50,13 @@ describe("module jobs cron route", () => {
     const response = await GET(call("cron-value"));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ executed: 2, failed: 1 });
+  });
+
+  it("publishes what the pass enqueued, so a notice does not wait for a read", async () => {
+    process.env.CRON_SECRET = "cron-value";
+    afterWrite.mockClear();
+    await GET(call("cron-value"));
+    expect(afterWrite).toHaveBeenCalledTimes(1);
   });
 
   it("keeps MAINTENANCE_CRON_SECRET working for manual calls", async () => {

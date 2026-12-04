@@ -1,5 +1,57 @@
 import { describe, expect, it } from "vitest";
-import { localDate, nextPeriod, periodEnded, periodFor } from "./recurrence";
+import {
+  canStartPeriod,
+  localDate,
+  nextPeriod,
+  periodEnded,
+  periodFor,
+} from "./recurrence";
+
+describe("daily periods", () => {
+  it("is the calendar day itself", () => {
+    expect(periodFor("daily", "2026-11-27")).toEqual({
+      start: "2026-11-27",
+      end: "2026-11-27",
+    });
+  });
+
+  it("walks to the next day, across months and years", () => {
+    expect(nextPeriod("daily", "2026-11-30")).toEqual({
+      start: "2026-12-01",
+      end: "2026-12-01",
+    });
+    expect(nextPeriod("daily", "2026-12-31")).toEqual({
+      start: "2027-01-01",
+      end: "2027-01-01",
+    });
+    // A leap day is a day like any other.
+    expect(nextPeriod("daily", "2024-02-28")).toEqual({
+      start: "2024-02-29",
+      end: "2024-02-29",
+    });
+    expect(nextPeriod("daily", "2024-02-29")).toEqual({
+      start: "2024-03-01",
+      end: "2024-03-01",
+    });
+  });
+});
+
+describe("the end date of a recurrence", () => {
+  it("lets a period start on the end date and refuses the day after", () => {
+    expect(canStartPeriod("2026-12-31", null)).toBe(true);
+    expect(canStartPeriod("2026-12-31", "2026-12-31")).toBe(true);
+    expect(canStartPeriod("2027-01-01", "2026-12-31")).toBe(false);
+  });
+
+  it("decides on the next start, not on the current period ending", () => {
+    // A monthly last period that started on 2026-12-01 and ends on the 31st:
+    // the end date sits inside it and the period still runs to its last day.
+    const next = nextPeriod("monthly", "2026-12-31");
+    expect(canStartPeriod(next.start, "2026-12-15")).toBe(false);
+    // An end date after the next start keeps the recurrence going.
+    expect(canStartPeriod(next.start, "2027-01-01")).toBe(true);
+  });
+});
 
 describe("weekly periods", () => {
   it("runs Monday to Sunday", () => {

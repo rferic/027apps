@@ -14,6 +14,7 @@ route is also published in the instance's OpenAPI document
 | `GET` | `/groups/{id}/members` | `groups:read` |
 | `POST` | `/groups/{id}/members` | `groups:write` |
 | `DELETE` | `/groups/{id}/members/{userId}` | `groups:write` |
+| `POST` | `/groups/{id}/leave` | `groups:write` |
 | `GET` | `/groups/{id}/tasks` | `tasks:read` |
 | `POST` | `/groups/{id}/tasks` | `tasks:write` |
 | `GET` | `/tasks/{id}` | `tasks:read` |
@@ -24,6 +25,7 @@ route is also published in the instance's OpenAPI document
 | `POST` | `/tasks/{id}/complete` | `tasks:write` |
 | `POST` | `/tasks/{id}/reopen` | `tasks:write` |
 | `POST` | `/tasks/{id}/requests` | `tasks:write` |
+| `GET` | `/my-tasks` | `tasks:read` |
 | `GET` | `/requests` | `tasks:read` |
 | `POST` | `/requests/{id}/accept` | `tasks:write` |
 | `POST` | `/requests/{id}/deny` | `tasks:write` |
@@ -31,10 +33,38 @@ route is also published in the instance's OpenAPI document
 | `POST` | `/groups/{id}/season/close` | `groups:write` |
 | `GET` | `/groups/{id}/seasons` | `power:read` |
 | `GET` | `/groups/{id}/seasons/{number}` | `power:read` |
-| `GET` | `/categories` | `tasks:read` |
 
 A task is pending or done, holds one assignee or none, and the holder is the only
-one who edits and completes it. Requests expire after 24 hours.
+one who edits and completes it. Requests expire after 24 hours. A task has no
+category: the instance catalog was removed in `1.8.0`.
+
+A **one-off** task may carry a planned day and a deadline, each with an optional
+local time: `planned_on` + `planned_time` and `due_on` + `due_time`, all
+`YYYY-MM-DD` and `HH:MM`, all nullable. A time without its day is
+`validation_failed`, and a periodic task refuses all four (its period is its
+date). Completing a task keeps them as history.
+
+A periodic task's `recurrence` is `daily`, `weekly`, `monthly` or `yearly`, and
+`repeat_until` (`YYYY-MM-DD`, nullable) is its **end date**: the last day on
+which a period may still start, so the period that is open always finishes. When
+the next period would start after it, the task stops repeating, the closed
+period is recorded in its history (a missed one if nobody completed it) and the
+task is left as a done one-off (`recurrence: "none"`). An end date on a one-off
+task, one that is not in the calendar, or one before the open period's start is
+`validation_failed`; sending an explicit `null` clears it.
+
+`GET /groups/{id}/tasks` orders by `planned_on`/`planned_time`, then
+`due_on`/`due_time` (tasks without them go last), then title. The cursor is the
+sort key of the last row, so pagination follows that order. `GET /my-tasks`
+answers the caller's assigned tasks in every group they belong to, pending and
+done, each with its `groupName` and in that same order.
+
+New filters:
+
+| Query | Meaning |
+|---|---|
+| `?planned=1` | tasks with a planned day |
+| `?overdue=1` | pending tasks whose deadline instant already passed |
 
 ## Shapes worth knowing
 
@@ -44,8 +74,16 @@ one who edits and completes it. Requests expire after 24 hours.
   its group and who asks (`taskTitle`, `groupName`, `requesterName`), so a client
   renders the inbox without extra reads. `incoming` never includes a request the
   caller made themselves.
-- `GET / (group list)` includes `memberCount` and `pendingCount`.
+- `GET / (group list)` includes `memberCount` and `pendingCount`, and answers in
+  the caller's own order (`PATCH /groups/order` with every group id, in order;
+  the position lives on the membership, so one member reordering never moves a
+  group for anybody else).
+- `PATCH /groups/order` answers `{ groups }` already in the new order.
 - `GET /groups/{id}` answers `{ group, members }`.
+- `POST /groups/{id}/leave` is a member's own way out: their pending tasks go
+  free and their open requests expire, exactly as when the owner removes them.
+  The owner cannot leave (`last_owner`, a group needs one) and the personal
+  folder is never left (`personal_group`). It answers `204`.
 
 ## Idempotency
 
@@ -63,3 +101,8 @@ Domain codes: `not_found`, `forbidden`, `already_assigned`, `task_done`, `task_p
 `personal_group`, `last_owner`. Reads allow 120 requests a minute per user, writes 30; creating a
 group allows 10 an hour, asking for a task 20, and closing a season 5. `reopen` and
 deleting a group are capped at 10/min.
+
+Path ids are uuids: anything else answers `not_found`. A date outside the
+calendar, a time that is not `HH:MM`, a time without its day and a `cursor` that
+is not one the module issued answer `validation_failed`; a malformed request is
+never a 500.

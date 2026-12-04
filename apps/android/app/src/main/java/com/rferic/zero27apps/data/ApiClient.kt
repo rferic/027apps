@@ -15,6 +15,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import java.io.Closeable
@@ -74,6 +75,17 @@ class ApiClient(
     /** Absolute URL of a module icon; the request still carries the session. */
     fun moduleIconUrl(key: String): String = "$baseUrl/api/v1/modules/$key/icon"
 
+    /**
+     * What an image request needs to reach a protected instance: the session's
+     * bearer and, on a deployment behind Vercel Authentication, the automation
+     * bypass. Coil does not go through [request], so without this the module
+     * icon answered with the SSO page instead of the SVG on staging.
+     */
+    fun imageHeaders(): Map<String, String> = buildMap {
+        token()?.let { put("Authorization", "Bearer $it") }
+        bypassToken()?.let { put("x-vercel-protection-bypass", it) }
+    }
+
     // --- Notification preferences (sprint 17) --------------------------------
     suspend fun notificationPreferences(deviceId: String): NotificationPreferencesDto =
         read(request(HttpMethod.Get, "/api/v1/devices/$deviceId/notification-preferences"))
@@ -114,6 +126,11 @@ class ApiClient(
     suspend fun todoGroups(): List<TodoGroupDto> =
         read<TodoGroupsResponse>(request(HttpMethod.Get, "/api/v1/todo/groups")).groups
 
+    suspend fun todoReorderGroups(groupIds: List<String>): List<TodoGroupDto> =
+        read<TodoGroupsResponse>(
+            request(HttpMethod.Patch, "/api/v1/todo/groups/order", TodoReorderGroupsBody(groupIds)),
+        ).groups
+
     suspend fun todoCreateGroup(name: String, powerEnabled: Boolean? = null, powerPeriod: String? = null): TodoGroupDto =
         read<TodoGroupResponse>(
             request(
@@ -122,6 +139,14 @@ class ApiClient(
                 TodoCreateGroupBody(name = name, powerEnabled = powerEnabled, powerPeriod = powerPeriod),
             ),
         ).group ?: throw ApiException("internal", 0, "missing group", null)
+
+    /**
+     * One group by id. The list arrives asynchronously, so a push tap or a
+     * widget shortcut on a cold start asks here instead of waiting for it.
+     */
+    suspend fun todoGroup(groupId: String): TodoGroupDto =
+        read<TodoGroupResponse>(request(HttpMethod.Get, "/api/v1/todo/groups/$groupId")).group
+            ?: throw ApiException("not_found", 404, "missing group", null)
 
     suspend fun todoUpdateGroup(groupId: String, body: TodoUpdateGroupBody): TodoGroupDto =
         read<TodoGroupResponse>(request(HttpMethod.Patch, "/api/v1/todo/groups/$groupId", body)).group
@@ -146,23 +171,48 @@ class ApiClient(
         ).members
 
     /**
-     * The people on this instance, so the owner can add somebody to a group.
-     * The Core only answers this to an administrator; everybody else gets 403
-     * and the screen explains it.
+     * Leaving a group on your own: a plain member's way out, without waiting for
+     * the owner. The owner cannot leave (a group needs one) and the personal
+     * folder is not left either; the module answers 403 for both.
      */
-    suspend fun todoCandidates(): List<TodoCandidateDto> =
-        read<TodoCandidatesResponse>(request(HttpMethod.Get, "/api/v1/users?limit=100&state=active")).users
+    suspend fun todoLeaveGroup(groupId: String) {
+        val response = request(HttpMethod.Post, "/api/v1/todo/groups/$groupId/leave")
+        if (!response.status.isSuccess()) throw errorOf(response)
+    }
 
-    suspend fun todoTasks(groupId: String, state: String? = null, mine: Boolean = false): List<TodoTaskDto> {
+    /**
+     * The people the owner can still add, by name (sprint 19). The module
+     * answers only to the group's owner: a plain member gets 403, the same as
+     * when adding.
+     */
+    suspend fun todoCandidates(groupId: String, query: String): List<TodoCandidateDto> =
+        read<TodoCandidatesResponse>(
+            request(
+                HttpMethod.Get,
+                "/api/v1/todo/groups/$groupId/member-candidates?q=${query.encodeURLParameter()}",
+            ),
+        ).candidates
+
+    suspend fun todoTasks(
+        groupId: String,
+        state: String? = null,
+        mine: Boolean = false,
+        planned: Boolean = false,
+    ): List<TodoTaskDto> {
         val query = buildList {
             if (state != null) add("state=$state")
             if (mine) add("assignee=me")
+            if (planned) add("planned=1")
             add("limit=100")
         }.joinToString("&")
         return read<TodoTasksResponse>(
             request(HttpMethod.Get, "/api/v1/todo/groups/$groupId/tasks?$query"),
         ).tasks
     }
+
+    /** Every task assigned to me, in every group I belong to, done included. */
+    suspend fun todoMyTasks(): List<TodoTaskDto> =
+        read<TodoMyTasksResponse>(request(HttpMethod.Get, "/api/v1/todo/my-tasks")).tasks
 
     suspend fun todoCreateTask(groupId: String, body: TodoCreateTaskBody): TodoTaskDto =
         read<TodoTaskResponse>(
@@ -234,9 +284,6 @@ class ApiClient(
         read<TodoSeasonResponse>(request(HttpMethod.Get, "/api/v1/todo/groups/$groupId/seasons/$number")).season
             ?: throw ApiException("not_found", 404, "missing season", null)
 
-    suspend fun todoCategories(): List<TodoCategoryDto> =
-        read<TodoCategoriesResponse>(request(HttpMethod.Get, "/api/v1/todo/categories")).categories
-
     /**
      * The three writes that create something carry an `Idempotency-Key` (spec §6):
      * a tap repeated on a flaky network must not create a second task or count a
@@ -250,6 +297,16 @@ class ApiClient(
     // --- OweNo module -------------------------------------------------------
 
     suspend fun oweGroups(): List<OweGroupDto> = read<OweGroupList>(request(HttpMethod.Get, "/api/v1/owe-no/groups")).groups
+
+    suspend fun oweRenameGroup(id: String, name: String): OweGroupDto =
+        read<OweGroupResponse>(
+            request(HttpMethod.Patch, "/api/v1/owe-no/groups/$id", OweRenameGroupBody(name)),
+        ).group
+
+    suspend fun oweReorderGroups(groupIds: List<String>): List<OweGroupDto> =
+        read<OweGroupList>(
+            request(HttpMethod.Patch, "/api/v1/owe-no/groups/order", OweReorderGroupsBody(groupIds)),
+        ).groups
 
     suspend fun oweGroup(id: String): OweGroupDetail =
         read(request(HttpMethod.Get, "/api/v1/owe-no/groups/$id"))
