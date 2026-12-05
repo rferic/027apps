@@ -18,6 +18,7 @@ import {
   BoxIcon,
   ExternalLinkIcon,
   GaugeIcon,
+  DatabaseIcon,
   GlobeIcon,
   HomeIcon,
   KeyIcon,
@@ -75,6 +76,7 @@ const SETTINGS_ICONS: Record<SettingsSectionSlug, PanelIconComponent> = {
   notifications: BellIcon,
   "rate-limits": GaugeIcon,
   invitations: UsersIcon,
+  backups: DatabaseIcon,
 };
 
 function NavGlyph({ item, Icon }: { item: NavItem; Icon: PanelIconComponent }) {
@@ -194,7 +196,9 @@ export function PanelNav({
     },
     {
       label: t("Settings", messages),
-      items: settingsSections.map((section, index) => ({
+      items: [
+        { label: t("Backup history", messages), href: "/panel/backups", icon: DatabaseIcon },
+        ...settingsSections.map((section, index) => ({
         label: settingsSectionLabel(section, messages),
         href: `/panel/settings/${section.slug}`,
         icon: SETTINGS_ICONS[section.slug],
@@ -202,6 +206,7 @@ export function PanelNav({
         // the redirect resolves.
         activeOn: index === 0 ? "/panel/settings" : undefined,
       })),
+      ],
     },
     {
       label: t("Documentation", messages),

@@ -116,12 +116,15 @@ pierde la cuenta de GitHub, los secretos deben seguir siendo recuperables.
 - **Qué**: `pg_dump --format=custom --no-owner` (un `.dump`). Incluye el esquema de
   producto (`public`), usuarios de Auth (`auth`) y metadatos de Storage (`storage`).
   **No** incluye los bytes de los buckets.
-- **Cuándo**: diario a las 03:42 UTC, más ejecución manual
-  (`workflow_dispatch`) **antes** de cualquier cambio destructivo (migración que borra
-  columnas, limpieza de datos).
+- **Cuándo**: lo gobierna el panel (`backups.enabled/every/hour/hourly_mode`). Por defecto,
+  cada hora; el tick de GitHub corre cada 15 min y el endpoint decide y reclama el run. El
+  modo `slot` alinea la primera copia del día con `backups.hour`. Antes de cualquier cambio
+  destructivo, lanza una desde `/panel/backups` (*Copiar ahora*).
 - **Dónde**: repositorio restic cifrado en un bucket privado de **otro proveedor**
   (Cloudflare R2 por defecto). Nunca dentro de Supabase ni en artifacts de GitHub.
-- **Retención**: 7 diarios, 4 semanales y 12 mensuales (`restic forget --prune`).
+- **Retención**: `backups.retention` (`short` 6 h/7 d, `standard` 24 h/7 d/4 sem/12 meses,
+  `long` 48 h/30 d/12 sem/24 meses, `last-n` N snapshots) traducida a `restic forget --prune`.
+  Sin configuración, el script conserva 7 diarios / 4 semanales / 12 mensuales.
 - **Cifrado**: restic (AES-256 + autenticación). El bucket, aunque se filtre, es ilegible.
 - **Coste**: la BD son megas; la deduplicación de restic mantiene el repo muy por debajo
   de los 10 GB gratuitos.
@@ -152,7 +155,15 @@ y exfiltrar los secretos.
    gh secret set AWS_SECRET_ACCESS_KEY --repo rferic/027apps
    gh variable set BACKUP_S3_REGION --repo rferic/027apps --body auto   # B2: región real
    gh secret set HEALTHCHECK_URL --repo rferic/027apps                  # opcional
+   gh variable set BACKUP_URL_PRODUCTION --body https://<instancia>/api/v1/maintenance/backup
+   gh variable set APP_URL_PRODUCTION --body https://<instancia>
+   gh secret set CRON_SECRET_PRODUCTION --repo rferic/027apps
+   gh secret set GITHUB_DISPATCH_TOKEN --repo rferic/027apps            # PAT Actions: write
    ```
+   En Vercel, además de `GITHUB_DISPATCH_TOKEN`, define `BACKUP_PROTECTED_REFS` con el *ref* de
+   producción (`pmsxqwcvsvtiipgfgwdt`) en Production y Preview: el guard de restauración compara
+   ese ref, no solo el host, porque la misma base tiene tres cadenas distintas (directa y los dos
+   poolers).
 6. **Vigilancia** (opcional, recomendado): crear un check en healthchecks.io con periodo
    diario y gracia de 6 h; pegar su ping URL en `HEALTHCHECK_URL`. Si el backup no corre,
    el check se pone rojo aunque GitHub no ejecute nada.
@@ -166,14 +177,20 @@ y exfiltrar los secretos.
 - `restic check` valida la estructura e integridad del repo en cada ejecución.
 - Un fallo del workflow llega por email de GitHub; el ping ausente lo detecta healthchecks.
 - **Nada de esto demuestra que el backup se restaura**: eso es el simulacro.
+- El destino de una restauración se cifra y se entrega una vez; el run lo borra al terminar (o al
+  marcarse stale) y el panel exige una sesión: una clave de API con `settings:write` no puede
+  restaurar.
 
 ## 5. Recuperación
 
 Requisitos en local: cliente PostgreSQL 17 (`pg_dump`, `pg_restore`, `psql`) y restic;
 las variables de §3 exportadas. Todo el proceso está en `scripts/backup/`.
 
-**Simulacro automatizado:** `.github/workflows/restore-drill.yml` (`workflow_dispatch`)
-restaura el último snapshot en un Postgres 17 desechable y verifica tablas y ajustes. Antes de
+**Simulacro automatizado:** `.github/workflows/restore-drill.yml` (trimestral y desde el
+panel) reclama una fila `drill`, restaura el último snapshot en un Postgres 17 desechable,
+verifica tablas y ajustes y reporta el resultado; la cabecera de `/panel/backups` muestra la
+edad y avisa cuando supera `backups.drill_stale_days`. El panel también genera el runbook de
+un run con el snapshot ya rellenado (*Runbook*, copia al portapapeles). Antes de
 `pg_restore` crea los roles de Supabase (`anon`, `authenticated`, `service_role`,
 `supabase_admin`, `dashboard_user`…) y los que crean las migraciones (`core_cron`,
 `module_installer`), y el esquema `auth`; el dump lo incluye con `auth.users`, así que la

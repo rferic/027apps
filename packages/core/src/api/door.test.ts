@@ -911,3 +911,127 @@ describe('routeOf — token redaction', () => {
     ).toBe('POST /api/v1/invitations/:id/renew');
   });
 });
+
+describe('withDoor — maintenance mode', () => {
+  function writeRequest(url = URL_BASE) {
+    return new Request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'x' }),
+    });
+  }
+
+  it('blocks a write with 503 maintenance before the body and the handler', async () => {
+    let authCalled = false;
+    let handlerCalled = false;
+    const res = await withDoor(
+      writeRequest(),
+      makeOptions({
+        auth: async () => {
+          authCalled = true;
+          return sessionCaller;
+        },
+      }),
+      makeDeps({ maintenanceMode: async () => true }),
+      async () => {
+        handlerCalled = true;
+        return { ok: true };
+      },
+    );
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as ErrorEnvelope;
+    expect(body.error.code).toBe('maintenance');
+    expect(authCalled).toBe(true);
+    expect(handlerCalled).toBe(false);
+  });
+
+  it('keeps reads serving, so the panel can turn it off', async () => {
+    const res = await withDoor(
+      new Request(URL_BASE),
+      makeOptions(),
+      makeDeps({ maintenanceMode: async () => true }),
+      async () => ({ ok: true }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it('lets the maintenance endpoints through (the cron must finish and report)', async () => {
+    let handlerCalled = false;
+    const res = await withDoor(
+      writeRequest('https://api.test/api/v1/maintenance/backup'),
+      makeOptions(),
+      makeDeps({ maintenanceMode: async () => true }),
+      async () => {
+        handlerCalled = true;
+        return { due: false };
+      },
+    );
+
+    expect(res.status).toBe(200);
+    expect(handlerCalled).toBe(true);
+  });
+
+  it('lets the owner turn maintenance off through the settings PATCH', async () => {
+    let handlerCalled = false;
+    const res = await withDoor(
+      new Request('https://api.test/api/v1/settings/instance/maintenance_mode', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ value: false }),
+      }),
+      makeOptions(),
+      makeDeps({ maintenanceMode: async () => true }),
+      async () => {
+        handlerCalled = true;
+        return { ok: true };
+      },
+    );
+
+    expect(res.status).toBe(200);
+    expect(handlerCalled).toBe(true);
+  });
+
+  it('blocks a settings batch that touches anything besides the flag', async () => {
+    let handlerCalled = false;
+    const res = await withDoor(
+      new Request('https://api.test/api/v1/settings', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          updates: [
+            { key: 'instance.maintenance_mode', value: false },
+            { key: 'instance.name', value: 'Nope' },
+          ],
+        }),
+      }),
+      makeOptions(),
+      makeDeps({ maintenanceMode: async () => true }),
+      async () => {
+        handlerCalled = true;
+        return { ok: true };
+      },
+    );
+
+    expect(res.status).toBe(503);
+    expect(handlerCalled).toBe(false);
+  });
+
+  it('does nothing when the setting is off', async () => {
+    let handlerCalled = false;
+    const res = await withDoor(
+      writeRequest(),
+      makeOptions(),
+      makeDeps({ maintenanceMode: async () => false }),
+      async () => {
+        handlerCalled = true;
+        return { ok: true };
+      },
+    );
+
+    expect(res.status).toBe(200);
+    expect(handlerCalled).toBe(true);
+  });
+});
