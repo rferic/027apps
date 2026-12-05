@@ -4,6 +4,7 @@ import { BookIcon, PanelIcon } from "@/components/landing/action-icons";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
 import { LocaleSync } from "@/components/landing/locale-sync";
+import { ModuleLogo } from "@/components/landing/module-logo";
 import { TechIcon } from "@/components/landing/tech-icon";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
@@ -211,22 +212,28 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
           </div>
           <div className="grid-3">
             <article className="module">
-              <div className="ico">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M16 15h2" />
-                </svg>
+              <div
+                className="ico"
+                style={s(
+                  "background: color-mix(in srgb, var(--module-emerald) 14%, transparent); color: var(--module-emerald)",
+                )}
+              >
+                <ModuleLogo moduleKey="owe-no" size={20} />
               </div>
               <h3>OweNo</h3>
               <p>{t("Shared expenses, balances, settlements and Splitwise import.")}</p>
             </article>
             <article className="module">
-              <div className="ico">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 4.5h12.5A1.5 1.5 0 0 1 19 6v11.5" /><path d="M19 17.5A2.5 2.5 0 0 1 16.5 20H5.5A1.5 1.5 0 0 1 4 18.5v-13" /><path d="m8 11 2.5 2.5L16 8" />
-                </svg>
+              <div
+                className="ico"
+                style={s(
+                  "background: color-mix(in srgb, var(--module-indigo) 14%, transparent); color: var(--module-indigo)",
+                )}
+              >
+                <ModuleLogo moduleKey="todo" size={20} />
               </div>
               <h3>NotNow</h3>
-              <p>{t("Shared tasks as post-its, with requests, power and seasons.")}</p>
+              <p>{t("Lists of shared tasks with planning, deadlines, requests and power seasons.")}</p>
             </article>
             <article className="module">
               <div className="ico">

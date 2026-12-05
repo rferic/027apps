@@ -62,12 +62,12 @@ Cada módulo declara uno:
 **Regla:** nada `planned` se presenta como disponible. Las pantallas de la web son maquetas
 declaradas como simuladas; la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-11-28)
+## Catálogo actual (2026-12-05)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
-| NotNow (`todo`) | Sí: grupos, post-its, solicitudes, planificación, power y resultados | Resumen de grupos y catálogo de categorías | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
+| NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
 | Categorías | Sí (previsto) | Grupos y permisos | app `planned`, panel `available` |
 | Miembros | Invitaciones (niveles, cuota, QR y enlace); roles y bajas previstos | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `in-development` (invitaciones), panel `available` |
 | Módulos | Sí (previsto) | Activar y conceder | app `planned`, panel `available` |
@@ -89,10 +89,22 @@ mientras el ojo está cerrado, y al tocarlas abren el grupo. La sección Android
 avisaba de que eran «planned».
 
 NotNow es **`available`** desde el 2026-12-04: el propietario lo aceptó sobre el APK de staging y
-viajó a producción en la v0.23.0–v0.23.1. Su fila de la app lleva cuatro características y una
-maqueta HTML del grupo con post-its; su tarjeta de `/self-host` dice «Shared tasks as post-its,
-with requests, power and seasons». La píldora «In development» se retiró de las dos páginas en el
-mismo cambio que esta tabla.
+viajó a producción en la v0.23.0–v0.23.1. Su fila de la app lleva cuatro características (libre o
+cogida, solicitudes, planificación/fecha límite/repetición y power por temporadas) y una maqueta
+HTML de la lista con post-its; su tarjeta de `/self-host` dice «Lists of shared tasks with planning,
+deadlines, requests and power seasons». La píldora «In development» se retiró de las dos páginas en
+el mismo cambio que esta tabla.
+
+Los dos módulos implementados —OweNo y NotNow— se presentan con **su propio logo**, no con un icono
+de línea genérico: `packages/<key>/assets/logo.svg`, leído en servidor y teñido con el slot de
+color del manifest (`--module-emerald` y `--module-indigo`). La fila de la app lo lleva delante del
+índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
+`apps/admin/src/components/landing/module-logo.tsx`; si el fichero falta, la página no muestra logo
+en vez de romperse.
+
+La app muestra **dos módulos y el núcleo**: el índice de la sección es «01–05 / WHAT'S INSIDE» y una
+nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra de
+pestañas de la maqueta lista «Overview, OweNo, NotNow, Categories, Members, Modules».
 
 La app ya puede **invitar**: pantalla de invitación con barra de cuota, QR rotativo y enlace, y
 solicitud de más plazas al administrador. Es solo la parte de **invitaciones** del módulo Miembros:
@@ -106,8 +118,8 @@ actualización la tarea no está `finalizada` (ver `docs/ai/module-system.md`, �
 pública»).
 
 - **Un módulo pasa a `available`**: cambia su estado en las dos páginas y en esta tabla,
-  actualiza su ficha y sus maquetas, y actualiza el README. Las capturas reales solo entran
-  cuando se cambien todas a la vez (ver «Capturas»).
+  actualiza su ficha —logo incluido— y sus maquetas, y actualiza el README. Las capturas reales
+  solo entran cuando se cambien todas a la vez (ver «Capturas»).
 - **Se crea un módulo**: rellena su ficha (abajo) y decide si va a la app, al panel o a ambos.
 - **Release del APK**: el botón «Descargar para Android» apunta a `/download/android`, una ruta
   de la instancia que resuelve la última release con APK en GitHub y **la sirve en streaming**,
