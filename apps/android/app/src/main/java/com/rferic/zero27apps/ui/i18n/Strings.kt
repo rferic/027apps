@@ -244,6 +244,21 @@ class Strings(private val values: Map<String, String>) {
     val newVersion: String get() = values.getValue("newVersion")
     val recheck: String get() = values.getValue("recheck")
     val notifications: String get() = values.getValue("notifications")
+    val admin: String get() = values.getValue("admin")
+    val adminSubtitle: String get() = values.getValue("adminSubtitle")
+    val adminHome: String get() = values.getValue("adminHome")
+    val adminPeople: String get() = values.getValue("adminPeople")
+    val adminInvitations: String get() = values.getValue("adminInvitations")
+    val adminModules: String get() = values.getValue("adminModules")
+    val adminAccess: String get() = values.getValue("adminAccess")
+    val adminKeys: String get() = values.getValue("adminKeys")
+    val adminBackups: String get() = values.getValue("adminBackups")
+    val adminSettings: String get() = values.getValue("adminSettings")
+    val adminRequests: String get() = values.getValue("adminRequests")
+    val adminNoAccess: String get() = values.getValue("adminNoAccess")
+    val adminNoAccessNote: String get() = values.getValue("adminNoAccessNote")
+    val adminLoading: String get() = values.getValue("adminLoading")
+    val adminSecurityLocked: String get() = values.getValue("adminSecurityLocked")
     val pushReady: String get() = values.getValue("pushReady")
     val pushNoSession: String get() = values.getValue("pushNoSession")
     val pushUnknown: String get() = values.getValue("pushUnknown")
@@ -968,6 +983,21 @@ object AppStrings {
         "todoPeriodMissed" to "Missed",
         "todoMemberCount" to "{count} members",
         "todoMemberCountOne" to "{count} member",
+        "admin" to "Administration",
+        "adminSubtitle" to "Instance, people and modules",
+        "adminHome" to "Overview",
+        "adminPeople" to "People",
+        "adminInvitations" to "Invitations",
+        "adminModules" to "Modules",
+        "adminAccess" to "Access and categories",
+        "adminKeys" to "API keys",
+        "adminBackups" to "Backups",
+        "adminSettings" to "Instance settings",
+        "adminRequests" to "Requests",
+        "adminNoAccess" to "You don't have access",
+        "adminNoAccessNote" to "Only instance administrators can open this section. Ask an administrator to review your role.",
+        "adminLoading" to "Loading…",
+        "adminSecurityLocked" to "Security: superadmin only",
     ))
 
     val es = Strings(mapOf(
@@ -1444,6 +1474,21 @@ object AppStrings {
         "todoPeriodMissed" to "No hecha",
         "todoMemberCount" to "{count} miembros",
         "todoMemberCountOne" to "{count} miembro",
+        "admin" to "Administración",
+        "adminSubtitle" to "Instancia, personas y módulos",
+        "adminHome" to "Resumen",
+        "adminPeople" to "Personas",
+        "adminInvitations" to "Invitaciones",
+        "adminModules" to "Módulos",
+        "adminAccess" to "Accesos y categorías",
+        "adminKeys" to "Claves API",
+        "adminBackups" to "Copias",
+        "adminSettings" to "Ajustes de la instancia",
+        "adminRequests" to "Peticiones",
+        "adminNoAccess" to "No tienes acceso",
+        "adminNoAccessNote" to "Esta sección es solo para administradores de la instancia. Pide a un administrador que revise tu rol.",
+        "adminLoading" to "Cargando…",
+        "adminSecurityLocked" to "Seguridad: solo superadmin",
     ))
 
     val ca = Strings(mapOf(
@@ -1920,6 +1965,21 @@ object AppStrings {
         "todoPeriodMissed" to "No feta",
         "todoMemberCount" to "{count} membres",
         "todoMemberCountOne" to "{count} membre",
+        "admin" to "Administració",
+        "adminSubtitle" to "Instància, persones i mòduls",
+        "adminHome" to "Resum",
+        "adminPeople" to "Persones",
+        "adminInvitations" to "Invitacions",
+        "adminModules" to "Mòduls",
+        "adminAccess" to "Accessos i categories",
+        "adminKeys" to "Claus API",
+        "adminBackups" to "Còpies",
+        "adminSettings" to "Ajustos de la instància",
+        "adminRequests" to "Peticions",
+        "adminNoAccess" to "No tens accés",
+        "adminNoAccessNote" to "Aquesta secció és només per a administradors de la instància. Demana a un administrador que revisi el teu rol.",
+        "adminLoading" to "Carregant…",
+        "adminSecurityLocked" to "Seguretat: només superadmin",
     ))
 
     val it = Strings(mapOf(
@@ -2396,6 +2456,21 @@ object AppStrings {
         "todoPeriodMissed" to "Non fatta",
         "todoMemberCount" to "{count} membri",
         "todoMemberCountOne" to "{count} membro",
+        "admin" to "Amministrazione",
+        "adminSubtitle" to "Istanza, persone e moduli",
+        "adminHome" to "Panoramica",
+        "adminPeople" to "Persone",
+        "adminInvitations" to "Inviti",
+        "adminModules" to "Moduli",
+        "adminAccess" to "Accessi e categorie",
+        "adminKeys" to "Chiavi API",
+        "adminBackups" to "Backup",
+        "adminSettings" to "Impostazioni dell'istanza",
+        "adminRequests" to "Richieste",
+        "adminNoAccess" to "Non hai accesso",
+        "adminNoAccessNote" to "Questa sezione è riservata agli amministratori dell'istanza. Chiedi a un amministratore di verificare il tuo ruolo.",
+        "adminLoading" to "Caricamento…",
+        "adminSecurityLocked" to "Sicurezza: solo superadmin",
     ))
 
     val fr = Strings(mapOf(
@@ -2872,6 +2947,21 @@ object AppStrings {
         "todoPeriodMissed" to "Non faite",
         "todoMemberCount" to "{count} membres",
         "todoMemberCountOne" to "{count} membre",
+        "admin" to "Administration",
+        "adminSubtitle" to "Instance, personnes et modules",
+        "adminHome" to "Vue d'ensemble",
+        "adminPeople" to "Personnes",
+        "adminInvitations" to "Invitations",
+        "adminModules" to "Modules",
+        "adminAccess" to "Accès et catégories",
+        "adminKeys" to "Clés API",
+        "adminBackups" to "Sauvegardes",
+        "adminSettings" to "Paramètres de l'instance",
+        "adminRequests" to "Requêtes",
+        "adminNoAccess" to "Vous n'avez pas accès",
+        "adminNoAccessNote" to "Cette section est réservée aux administrateurs de l'instance. Demandez à un administrateur de vérifier votre rôle.",
+        "adminLoading" to "Chargement…",
+        "adminSecurityLocked" to "Sécurité : superadmin uniquement",
     ))
 
     val de = Strings(mapOf(
@@ -3348,6 +3438,21 @@ object AppStrings {
         "todoPeriodMissed" to "Verpasst",
         "todoMemberCount" to "{count} Mitglieder",
         "todoMemberCountOne" to "{count} Mitglied",
+        "admin" to "Verwaltung",
+        "adminSubtitle" to "Instanz, Personen und Module",
+        "adminHome" to "Übersicht",
+        "adminPeople" to "Personen",
+        "adminInvitations" to "Einladungen",
+        "adminModules" to "Module",
+        "adminAccess" to "Zugriffe und Kategorien",
+        "adminKeys" to "API-Schlüssel",
+        "adminBackups" to "Sicherungen",
+        "adminSettings" to "Instanzeinstellungen",
+        "adminRequests" to "Anfragen",
+        "adminNoAccess" to "Kein Zugriff",
+        "adminNoAccessNote" to "Dieser Bereich ist nur für Instanzadministratoren. Bitte einen Administrator, deine Rolle zu prüfen.",
+        "adminLoading" to "Wird geladen…",
+        "adminSecurityLocked" to "Sicherheit: nur Superadmin",
     ))
 
     val pt = Strings(mapOf(
@@ -3824,6 +3929,21 @@ object AppStrings {
         "todoPeriodMissed" to "Não feita",
         "todoMemberCount" to "{count} membros",
         "todoMemberCountOne" to "{count} membro",
+        "admin" to "Administração",
+        "adminSubtitle" to "Instância, pessoas e módulos",
+        "adminHome" to "Resumo",
+        "adminPeople" to "Pessoas",
+        "adminInvitations" to "Convites",
+        "adminModules" to "Módulos",
+        "adminAccess" to "Acessos e categorias",
+        "adminKeys" to "Chaves API",
+        "adminBackups" to "Cópias de segurança",
+        "adminSettings" to "Definições da instância",
+        "adminRequests" to "Pedidos",
+        "adminNoAccess" to "Sem acesso",
+        "adminNoAccessNote" to "Esta secção é apenas para administradores da instância. Pede a um administrador que reveja o teu perfil.",
+        "adminLoading" to "A carregar…",
+        "adminSecurityLocked" to "Segurança: apenas superadmin",
     ))
 
     val gl = Strings(mapOf(
@@ -4300,6 +4420,21 @@ object AppStrings {
         "todoPeriodMissed" to "Non feita",
         "todoMemberCount" to "{count} membros",
         "todoMemberCountOne" to "{count} membro",
+        "admin" to "Administración",
+        "adminSubtitle" to "Instancia, persoas e módulos",
+        "adminHome" to "Resumo",
+        "adminPeople" to "Persoas",
+        "adminInvitations" to "Invitacións",
+        "adminModules" to "Módulos",
+        "adminAccess" to "Accesos e categorías",
+        "adminKeys" to "Claves API",
+        "adminBackups" to "Copias",
+        "adminSettings" to "Axustes da instancia",
+        "adminRequests" to "Peticións",
+        "adminNoAccess" to "Non tes acceso",
+        "adminNoAccessNote" to "Esta sección é só para administradores da instancia. Pide a un administrador que revise o teu rol.",
+        "adminLoading" to "Cargando…",
+        "adminSecurityLocked" to "Seguridade: só superadmin",
     ))
 
     val eu = Strings(mapOf(
@@ -4776,5 +4911,20 @@ object AppStrings {
         "todoPeriodMissed" to "Egiteke",
         "todoMemberCount" to "{count} kide",
         "todoMemberCountOne" to "kide {count}",
+        "admin" to "Administrazioa",
+        "adminSubtitle" to "Instantzia, pertsonak eta moduluak",
+        "adminHome" to "Laburpena",
+        "adminPeople" to "Pertsonak",
+        "adminInvitations" to "Gonbidapenak",
+        "adminModules" to "Moduluak",
+        "adminAccess" to "Sarbideak eta kategoriak",
+        "adminKeys" to "API gakoak",
+        "adminBackups" to "Babes-kopiak",
+        "adminSettings" to "Instantziaren ezarpenak",
+        "adminRequests" to "Eskaerak",
+        "adminNoAccess" to "Ez duzu sarbiderik",
+        "adminNoAccessNote" to "Atal hau instantziako administratzaileentzat bakarrik da. Eskatu administratzaile bati zure rola berrikus dezan.",
+        "adminLoading" to "Kargatzen…",
+        "adminSecurityLocked" to "Segurtasuna: superadmin soilik",
     ))
 }
