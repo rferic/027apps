@@ -133,4 +133,25 @@ describe('settings catalog seed (migration 0002)', () => {
       expect(rows).toHaveLength(0);
     });
   });
+
+  it('seeds the seven keys that govern backups (migration 0044)', async () => {
+    await withClient(async (c) => {
+      const { rows } = await query(
+        c,
+        `select key from public.settings
+          where key like 'backups.%' or key = 'instance.maintenance_mode'
+          order by key`,
+      );
+      expect(rows.map((row) => row.key)).toEqual([
+        'backups.drill_stale_days',
+        'backups.enabled',
+        'backups.every',
+        'backups.hour',
+        'backups.hourly_mode',
+        'backups.keep_last',
+        'backups.retention',
+        'instance.maintenance_mode',
+      ]);
+    });
+  });
 });

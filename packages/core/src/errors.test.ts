@@ -14,6 +14,7 @@ const CODES: DomainErrorCode[] = [
   'not_found',
   'conflict',
   'rate_limited',
+  'maintenance',
   'already_setup',
   'invitation_expired',
   'invitation_used',

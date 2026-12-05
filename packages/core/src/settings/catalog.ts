@@ -1,11 +1,11 @@
 /**
- * Instance settings catalog: the 20 canonical keys (instance-config spec §4).
+ * Instance settings catalog: the canonical keys (instance-config spec §4).
  *
  * The catalog is the single source of truth for metadata (label, help, type,
  * secret/public, mcp_access, sort) and validation schemas. The database is
- * seeded from it by migration `0002_settings.sql`; a drift between catalog and
- * seed fails the db-tests sync check. API writes never change metadata: the
- * PATCH body carries only `value`.
+ * seeded from it by migration `0002_settings.sql` and later additions (0044
+ * for backups); a drift between catalog and seed fails the db-tests sync check.
+ * API writes never change metadata: the PATCH body carries only `value`.
  */
 
 import { z } from 'zod';
@@ -60,7 +60,9 @@ const enabledLocalesSchema = z
   .refine((locales) => new Set(locales).size === locales.length, { message: 'duplicated locales' });
 
 const ianaTimezoneSchema = z.string().refine(
-  (tz) => Intl.supportedValuesOf('timeZone').includes(tz),
+  // `supportedValuesOf` omits UTC, which is still a valid IANA zone and the
+  // catalog default; without this the default could never be written back.
+  (tz) => tz === 'UTC' || Intl.supportedValuesOf('timeZone').includes(tz),
   { message: 'not a valid IANA timezone' },
 );
 
@@ -210,6 +212,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryMeta[] = [
   { categoryKey: 'notifications', label: 'Notifications', help: 'Push notification provider (FCM).', icon: 'bell', sortOrder: 40 },
   { categoryKey: 'rate_limit', label: 'Rate limits', help: 'Per-identity request limits (per minute).', icon: 'gauge', sortOrder: 50 },
   { categoryKey: 'invitations', label: 'Invitations', help: 'Who can join and how many people each member may bring.', icon: 'users', sortOrder: 60 },
+  { categoryKey: 'backups', label: 'Backups', help: 'Scheduled logical backups and their retention.', icon: 'server', sortOrder: 70 },
 ];
 
 /** FCM keys that must be present when `notifications.push.provider = fcm`. */
@@ -241,6 +244,13 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     label: 'Demo data', help: 'Allow installing sample members, categories and module data. Refused in production unless ALLOW_DEMO_DATA=true.',
     isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 30,
     superAdminOnly: false, readOnly: false,
+    schema: z.boolean(),
+  },
+  {
+    key: 'instance.maintenance_mode', category: 'instance', type: 'boolean',
+    label: 'Maintenance mode', help: 'Blocks writes with 503 while a restore or a destructive migration runs.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 40,
+    superAdminOnly: true, readOnly: false,
     schema: z.boolean(),
   },
   {
@@ -416,6 +426,62 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     superAdminOnly: false, readOnly: false,
     schema: intInRange(1, 720),
   },
+  {
+    key: 'backups.enabled', category: 'backups', type: 'boolean',
+    label: 'Backups enabled', help: 'Run the scheduled logical backup.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 10,
+    superAdminOnly: false, readOnly: false,
+    schema: z.boolean(),
+  },
+  {
+    key: 'backups.every', category: 'backups', type: 'enum',
+    label: 'Frequency', help: 'How often the scheduled backup runs. Hourly keeps the loss window at one hour.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 20,
+    superAdminOnly: false, readOnly: false,
+    schema: z.enum(['hourly', 'daily', 'weekly']),
+  },
+  {
+    key: 'backups.hourly_mode', category: 'backups', type: 'enum',
+    label: 'Hourly mode', help: 'interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 25,
+    superAdminOnly: false, readOnly: false,
+    schema: z.enum(['interval', 'slot']),
+  },
+  {
+    key: 'backups.hour', category: 'backups', type: 'int',
+    label: 'Slot hour', help: 'Hour of the day for daily and weekly backups, in the instance timezone.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 30,
+    superAdminOnly: false, readOnly: false,
+    schema: intInRange(0, 23),
+  },
+  {
+    key: 'backups.retention', category: 'backups', type: 'enum',
+    label: 'Retention', help: 'Snapshot policy restic keeps: short, standard, long or last-n.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 40,
+    superAdminOnly: false, readOnly: false,
+    schema: z.enum(['short', 'standard', 'long', 'last-n']),
+    validateCoherence(all) {
+      if (all['backups.retention'] !== 'last-n') return;
+      const keepLast = all['backups.keep_last'];
+      if (keepLast === undefined || keepLast === null) {
+        throw new Error('retention=last-n requires backups.keep_last');
+      }
+    },
+  },
+  {
+    key: 'backups.keep_last', category: 'backups', type: 'int',
+    label: 'Snapshots to keep', help: 'Only for the last-n retention: how many snapshots restic keeps.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 50,
+    superAdminOnly: false, readOnly: false,
+    schema: intInRange(1, 60),
+  },
+  {
+    key: 'backups.drill_stale_days', category: 'backups', type: 'int',
+    label: 'Drill staleness (days)', help: 'Warn when the last successful restore drill is older than this.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 60,
+    superAdminOnly: false, readOnly: false,
+    schema: intInRange(1, 365),
+  },
 ];
 
 const CATALOG_BY_KEY: Map<string, SettingMeta> = new Map(
@@ -453,4 +519,12 @@ export const CATALOG_DEFAULTS: Record<string, unknown> = {
     { level: 3, quota: 1 },
   ],
   'invitations.member_ttl_hours': 48,
+  'instance.maintenance_mode': false,
+  'backups.enabled': true,
+  'backups.every': 'hourly',
+  'backups.hourly_mode': 'interval',
+  'backups.hour': 3,
+  'backups.retention': 'standard',
+  'backups.keep_last': 5,
+  'backups.drill_stale_days': 90,
 };
