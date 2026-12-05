@@ -1,0 +1,34 @@
+name: Staging sync guard
+
+# A squashed sync (`main → staging`, what happened in #243 and #244) makes `main`
+# stop being an ancestor of `staging`. The next promotion is then refused with
+# "head branch is not up to date", although `main-protection` is only asking for
+# what `docs/flows/git.md` §4 already promises: the promotion is a merge commit.
+#
+# This warns on every push to `staging` when that happened. It is a warning, not
+# a failure: the state is recoverable with a graft and must not block work.
+
+on:
+  push:
+    branches: [staging]
+
+permissions: {}
+
+jobs:
+  ancestry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: main is an ancestor of staging
+        run: |
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "main is an ancestor of staging: a promotion needs no graft."
+          else
+            echo "::warning title=Squashed sync::main is not an ancestor of staging. Merge main into staging with a merge commit (gh pr merge --merge), never squash: a promotion will be refused as 'not up to date' until the history is grafted."
+          fi
