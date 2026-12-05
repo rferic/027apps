@@ -4,6 +4,7 @@ import { PanelIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
+import { ModuleLogo } from "@/components/landing/module-logo";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
@@ -95,6 +96,7 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
           <div className="tabs">
             <span className="on">{t("Overview")}</span>
             <span>OweNo</span>
+            <span>NotNow</span>
             <span>{t("Categories")}</span>
             <span>{t("Members")}</span>
             <span>{t("Modules")}</span>
@@ -199,17 +201,18 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
             <h2 className="display">{t("The app,")}{" "}<br />
               <span className="dim">{t("inside.")}</span>
             </h2>
-            <span className="index">{t("01–05 / APP MODULES")}</span>
+            <span className="index">{t("01–05 / WHAT'S INSIDE")}</span>
           </div>
           <p>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Modules appear as the current build supports them.")}{" "}</span>
+              <b>●</b>{" "}{t("Two modules today: OweNo and NotNow. Categories, members and module management are core.")}</span>
           </p>
 
           <div className="feature-rows">
             <article className="feature-row">
               <div className="copy">
-                <p className="eyebrow">
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="owe-no" size={16} />
                   <strong>01</strong>{" / "}OWENO
                 </p>
                 <h3>{t("Shared expenses, clear balances.")}</h3>
@@ -263,12 +266,13 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
 
             <article className="feature-row flip">
               <div className="copy">
-                <p className="eyebrow">
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="todo" size={16} />
                   <strong>02</strong>{" / "}NOTNOW
                 </p>
                 <h3>{t("Post-its that live in a group.")}</h3>
-                <p>{t("For the everyday: leave a task, somebody takes it, and whoever does it earns points. Not a kanban and not a project manager.")}</p>
-                <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Free or held: only its holder completes it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask for a task and the holder answers")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Power by season, with ranking and archive")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Recurring tasks keep their history")}</li></ul>
+                <p>{t("For the everyday: lists of tasks, somebody takes one, and whoever does it earns power. Plan it, set a deadline or repeat it — not a kanban and not a project manager.")}</p>
+                <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Free or held: only its holder completes it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask for a task and the holder answers")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Plan the day, set a deadline or repeat it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Power by season, with ranking and archive")}</li></ul>
               </div>
               <div className="visual">
                 <div className="phone">
