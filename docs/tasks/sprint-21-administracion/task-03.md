@@ -2,7 +2,7 @@
 id: sprint-21-task-03
 titulo: Contrato de API y huecos del panel
 area: core
-estado: pendiente
+estado: test · manifiesto y auditoría en verde 2026-12-05
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

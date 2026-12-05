@@ -1,6 +1,6 @@
 # Sistema de módulos — documentación canónica para IA
 
-**Manifest version:** 1.0.0
+**Manifest version:** 1.1.0
 **Estado:** Aprobado (sprint 12, 2026-10-31)
 **Contrato base:** `docs/superpowers/specs/2026-10-26-modulo-system.md` §3
 **Esquema:** `docs/ai/manifest.schema.json`
@@ -99,6 +99,13 @@ Ejemplo completo:
       "icon": "chart",
       "group": "module",
       "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "overview",
+      "title": "Expenses overview",
+      "api_route": "/api/v1/split-expenses/groups"
     }
   ],
   "docs": {
@@ -274,6 +281,14 @@ Ejemplo completo:
   barra lateral del panel, en el grupo **«Módulos»**, con su logo y su nombre; la ficha
   (ajustes, concesiones, demo, trabajos) vive en `/panel/modules/<key>`. Las URLs antiguas
   bajo `/panel/modules/<key>/<route>` redirigen con 308.
+- `admin_screens`: `[{ key, title, api_route? }]` declara las pantallas de administración que el
+  módulo ofrece a la **app** (D1 del sprint 21), para que la sección Administración sepa qué
+  entrada mostrar sin hardcodear. `key` es técnico y `snake_case` (único en el módulo); `title` es
+  el **texto en inglés** que el módulo traduce con su `locales/<locale>.json`, igual que `label`
+  en `admin_pages`; `api_route` es opcional y, si existe, es una ruta **relativa a esta
+  instancia** que empieza por `/api/v1/` (nunca una URL absoluta ni `..`), el endpoint que la
+  pantalla consume. No sustituye a `admin_pages`: una página es la vista del panel, una pantalla
+  es la entrada de la app. Exponerla en `GET /api/v1/modules/{key}` corresponde a la tarea 06.
 - Documentación por capacidad: `docs.readme` obligatorio; `docs.api` obligatorio si declara
   `scopes`; `docs.mcp` si declara `mcp_tools`; `docs.settings` si declara `settings`;
   `docs.events` si declara `events`/`channels`. El CI del Core exigirá el fichero y que cada
