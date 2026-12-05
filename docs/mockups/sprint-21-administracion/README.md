@@ -23,7 +23,7 @@ las capturas no se versionan.
 | 8 | Claves API | Lista con prefijo, scopes y caducidad | La clave completa se ve una sola vez, en una hoja con copiar |
 | 9 | Copias | Estado, historial, backup ahora, simulacro, preparar restauración | Sin restaurar producción: se prepara el destino y el propietario conmuta |
 | 10 | Ajustes de la instancia | Seis secciones, «Seguridad» marcada como superadmin | Mismo catálogo y mismos roles mínimos que el panel |
-| 11 | Peticiones | Registro con filtros, solo lectura | Diagnóstico, no gestión: no se edita ni se borra |
+| 11 | Peticiones | Peticiones de invitación con estado y acciones | Es la pantalla del panel: aprobar o rechazar, no un log técnico |
 | 12 | Sin permiso | Explicación y salida | Estado real del `403 insufficient_scope` cuando el rol cambia con la sesión abierta |
 
 ## Decisiones que este mockup fija

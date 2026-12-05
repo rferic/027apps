@@ -69,7 +69,7 @@ Mapeo del panel actual (`apps/admin/src/app/(panel)/panel/`) a pantallas de la a
 | `/panel/categories` | › Categorías | `/v1/user-categories` | CRUD con miembros y módulos |
 | `/panel/[module]` | según módulo | a definir | **decisión abierta (D1)** |
 | `/panel/keys` | › Claves API | `/v1/api-keys` (+ `[id]`) | crear con scopes y caducidad |
-| `/panel/requests` | › Peticiones | **hueco** | log administrativo, solo lectura |
+| `/panel/requests` | › Peticiones | `/v1/invitation-requests` (+ `approve`, `reject`) | **peticiones de invitación**, no un log HTTP: el endpoint ya existe |
 | `/panel/settings/[section]` | › Ajustes | `/v1/settings` (+ `[category]/[key]`) | 6 secciones, `security` solo `super_admin` |
 | backups (sprint 20) | › Copias | endpoints del sprint 20 | estado, historial, backup ahora, simulacro |
 
@@ -110,10 +110,15 @@ usuarios, invitaciones, módulos, accesos, categorías, claves, dispositivos, aj
 
 Huecos a cerrar en el sprint:
 
-1. **Registro de peticiones** (`/panel/requests`): endpoint de lectura paginado con filtros.
-2. **Pantallas admin de módulo** (D1): contrato de manifiesto + endpoints si faltan.
-3. **Auditoría de `Server Actions`**: 15 ficheros. Ninguno puede ser la única puerta de una
-   función de panel; si lo es, se extrae a la capa de casos de uso y se expone.
+1. **Pantallas admin de módulo** (D1): `admin_screens` en el manifiesto + endpoints si faltan.
+2. **Auditoría de `Server Actions`**: 15 ficheros. Ninguno puede ser la única puerta de una
+   función de panel; si lo es, se extrae a la capa de casos de uso y se expone. La auditoría deja
+   dos huecos reales —el borrado admin de tareas y la administración de grupos de OweNo— que son
+   contrato de módulo y se cierran en las tareas 06 y 07.
+
+> Corrección del 2026-12-05: esta spec daba por hecho que `/panel/requests` era un registro de
+> peticiones HTTP. No lo es: esa pantalla lista **peticiones de invitación**, y su endpoint ya
+> existe. No hay hueco que cubrir ahí.
 
 ## 6. Fuera de alcance
 

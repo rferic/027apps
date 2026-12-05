@@ -38,7 +38,7 @@ servicio.
 | 08 | [Claves API](task-08.md) | app | Lista, crear con scopes y caducidad, editar, revocar | 02, 03 |
 | 09 | [Copias](task-09.md) | app | Estado, historial, backup ahora, simulacro, preparar restauración | 02, 03, sprint 20 |
 | 10 | [Ajustes de la instancia](task-10.md) | app | Las 6 secciones con su rol mínimo; `security` solo `super_admin` | 02, 03 |
-| 11 | [Peticiones y salud](task-11.md) | app + core | Registro administrativo y estado del mantenimiento | 02, 03 |
+| 11 | [Inicio y peticiones](task-11.md) | app | Estado del mantenimiento y peticiones de invitación con aprobar/rechazar | 02 |
 | 12 | [Seguridad, auditoría y cierre](task-12.md) | app + core | Tests de `403` por rol, auditoría de secretos, docs, cierre | 04–11, 13 |
 | 13 | [Landing y documentación pública](task-13.md) | web + docs | `#panel` y la tabla de capacidades dejan de mentir | 04–11 |
 

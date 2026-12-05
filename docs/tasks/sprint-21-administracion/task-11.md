@@ -6,11 +6,11 @@ estado: pendiente
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
-**Alcance**: pantalla de inicio de Administración con salud (versión, jobs, mantenimiento) y el
-registro de peticiones paginado con filtros, solo lectura. Endpoints `/v1/maintenance/status`,
-`/v1/instance` y el registro creado en la tarea 03.
+**Alcance**: pantalla de inicio de Administración con salud (versión, jobs, mantenimiento) y las
+**peticiones de invitación** con su estado y las acciones aprobar/rechazar. Endpoints
+`/v1/maintenance/status`, `/v1/instance` y `/v1/invitation-requests` (+ `approve`, `reject`), que
+ya existen.
 
-**TDD**: el inicio muestra el estado real; una petición fallida aparece en el registro; filtros y
-paginación conservan el estado; `403` en «sin permiso».
+**TDD**: el inicio muestra el estado real; una petición pendiente se aprueba y cambia de estado; una rechazada deja de estar pendiente; `403` en «sin permiso».
 
 **DoD**: DoD de Código + capturas.
