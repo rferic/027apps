@@ -20,7 +20,7 @@ servicio.
 
 ## Puerta
 
-- [ ] **Mockup aprobado** (`docs/mockups/sprint-21-administracion/`). Sin esto no se escribe
+- [x] **Mockup aprobado** (2026-12-05; arranque pedido por el propietario ese día) (`docs/mockups/sprint-21-administracion/`). Sin esto no se escribe
       Compose. Es la misma regla que la spec del acceso Android de 2026-11-12.
 - [ ] Endpoints de copias del sprint 20 en `main` para la tarea 09 (si no, la 09 va parcial).
 
