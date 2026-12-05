@@ -118,6 +118,8 @@ fun AdminScreen(
                                 AdminSection.ACCESS,
                                 AdminSection.KEYS,
                                 AdminSection.SETTINGS,
+                                AdminSection.HOME,
+                                AdminSection.REQUESTS,
                                 -> onOpenSection(section)
                                 else -> notice = true
                             }

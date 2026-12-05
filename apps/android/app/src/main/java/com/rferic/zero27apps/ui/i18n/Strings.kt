@@ -316,6 +316,17 @@ class Strings(private val values: Map<String, String>) {
     val adminKeyExpires: String get() = values.getValue("adminKeyExpires")
     val adminKeyNoExpiry: String get() = values.getValue("adminKeyNoExpiry")
     val adminKeySecretCopied: String get() = values.getValue("adminKeySecretCopied")
+    val adminRequestApprove: String get() = values.getValue("adminRequestApprove")
+    val adminRequestReject: String get() = values.getValue("adminRequestReject")
+    val adminRequestReason: String get() = values.getValue("adminRequestReason")
+    val adminRequestApproved: String get() = values.getValue("adminRequestApproved")
+    val adminRequestRejected: String get() = values.getValue("adminRequestRejected")
+    val adminRequestCancelled: String get() = values.getValue("adminRequestCancelled")
+    val adminRequestsEmpty: String get() = values.getValue("adminRequestsEmpty")
+    val adminOverviewVersion: String get() = values.getValue("adminOverviewVersion")
+    val adminOverviewPeople: String get() = values.getValue("adminOverviewPeople")
+    val adminOverviewModules: String get() = values.getValue("adminOverviewModules")
+    val adminOverviewRequests: String get() = values.getValue("adminOverviewRequests")
     val adminDeactivateModule: String get() = values.getValue("adminDeactivateModule")
     val pushReady: String get() = values.getValue("pushReady")
     val pushNoSession: String get() = values.getValue("pushNoSession")
@@ -1132,6 +1143,17 @@ object AppStrings {
         "adminKeyExpires" to "Expires",
         "adminKeyNoExpiry" to "No expiry",
         "adminKeySecretCopied" to "Secret copied",
+        "adminRequestApprove" to "Approve",
+        "adminRequestReject" to "Reject",
+        "adminRequestReason" to "Reason",
+        "adminRequestApproved" to "Approved",
+        "adminRequestRejected" to "Rejected",
+        "adminRequestCancelled" to "Cancelled",
+        "adminRequestsEmpty" to "No pending requests",
+        "adminOverviewVersion" to "Version",
+        "adminOverviewPeople" to "People",
+        "adminOverviewModules" to "Modules",
+        "adminOverviewRequests" to "Pending requests",
         ),
     )
 
@@ -1683,6 +1705,17 @@ object AppStrings {
         "adminKeyExpires" to "Caduca",
         "adminKeyNoExpiry" to "Sin caducidad",
         "adminKeySecretCopied" to "Secreto copiado",
+        "adminRequestApprove" to "Aprobar",
+        "adminRequestReject" to "Rechazar",
+        "adminRequestReason" to "Motivo",
+        "adminRequestApproved" to "Aprobada",
+        "adminRequestRejected" to "Rechazada",
+        "adminRequestCancelled" to "Cancelada",
+        "adminRequestsEmpty" to "No hay peticiones pendientes",
+        "adminOverviewVersion" to "Versión",
+        "adminOverviewPeople" to "Personas",
+        "adminOverviewModules" to "Módulos",
+        "adminOverviewRequests" to "Peticiones pendientes",
         ),
     )
 
@@ -2234,6 +2267,17 @@ object AppStrings {
         "adminKeyExpires" to "Caduca",
         "adminKeyNoExpiry" to "Sense caducitat",
         "adminKeySecretCopied" to "Secret copiat",
+        "adminRequestApprove" to "Aprova",
+        "adminRequestReject" to "Rebutja",
+        "adminRequestReason" to "Motiu",
+        "adminRequestApproved" to "Aprovada",
+        "adminRequestRejected" to "Rebutjada",
+        "adminRequestCancelled" to "Cancel·lada",
+        "adminRequestsEmpty" to "No hi ha peticions pendents",
+        "adminOverviewVersion" to "Versió",
+        "adminOverviewPeople" to "Persones",
+        "adminOverviewModules" to "Mòduls",
+        "adminOverviewRequests" to "Peticions pendents",
         ),
     )
 
@@ -2785,6 +2829,17 @@ object AppStrings {
         "adminKeyExpires" to "Caduca",
         "adminKeyNoExpiry" to "Sen caducidade",
         "adminKeySecretCopied" to "Segredo copiado",
+        "adminRequestApprove" to "Aprobar",
+        "adminRequestReject" to "Rexeitar",
+        "adminRequestReason" to "Motivo",
+        "adminRequestApproved" to "Aprobada",
+        "adminRequestRejected" to "Rexeitada",
+        "adminRequestCancelled" to "Cancelada",
+        "adminRequestsEmpty" to "Non hai peticións pendentes",
+        "adminOverviewVersion" to "Versión",
+        "adminOverviewPeople" to "Persoas",
+        "adminOverviewModules" to "Módulos",
+        "adminOverviewRequests" to "Peticións pendentes",
         ),
     )
 
@@ -3336,6 +3391,17 @@ object AppStrings {
         "adminKeyExpires" to "Iraungitzen du",
         "adminKeyNoExpiry" to "Iraungitzerik ez",
         "adminKeySecretCopied" to "Sekretua kopiatu da",
+        "adminRequestApprove" to "Onartu",
+        "adminRequestReject" to "Baztertu",
+        "adminRequestReason" to "Arrazoia",
+        "adminRequestApproved" to "Onartuta",
+        "adminRequestRejected" to "Baztertuta",
+        "adminRequestCancelled" to "Bertan behera",
+        "adminRequestsEmpty" to "Ez dago eskaera zain",
+        "adminOverviewVersion" to "Bertsioa",
+        "adminOverviewPeople" to "Pertsonak",
+        "adminOverviewModules" to "Moduluak",
+        "adminOverviewRequests" to "Eskaera zain",
         ),
     )
 
@@ -3887,6 +3953,17 @@ object AppStrings {
         "adminKeyExpires" to "Expire",
         "adminKeyNoExpiry" to "Sans expiration",
         "adminKeySecretCopied" to "Secret copié",
+        "adminRequestApprove" to "Approuver",
+        "adminRequestReject" to "Rejeter",
+        "adminRequestReason" to "Motif",
+        "adminRequestApproved" to "Approuvée",
+        "adminRequestRejected" to "Rejetée",
+        "adminRequestCancelled" to "Annulée",
+        "adminRequestsEmpty" to "Aucune demande en attente",
+        "adminOverviewVersion" to "Version",
+        "adminOverviewPeople" to "Personnes",
+        "adminOverviewModules" to "Modules",
+        "adminOverviewRequests" to "Demandes en attente",
         ),
     )
 
@@ -4438,6 +4515,17 @@ object AppStrings {
         "adminKeyExpires" to "Läuft ab",
         "adminKeyNoExpiry" to "Kein Ablauf",
         "adminKeySecretCopied" to "Geheimnis kopiert",
+        "adminRequestApprove" to "Genehmigen",
+        "adminRequestReject" to "Ablehnen",
+        "adminRequestReason" to "Grund",
+        "adminRequestApproved" to "Genehmigt",
+        "adminRequestRejected" to "Abgelehnt",
+        "adminRequestCancelled" to "Storniert",
+        "adminRequestsEmpty" to "Keine offenen Anfragen",
+        "adminOverviewVersion" to "Version",
+        "adminOverviewPeople" to "Personen",
+        "adminOverviewModules" to "Module",
+        "adminOverviewRequests" to "Offene Anfragen",
         ),
     )
 
@@ -4989,6 +5077,17 @@ object AppStrings {
         "adminKeyExpires" to "Scade",
         "adminKeyNoExpiry" to "Senza scadenza",
         "adminKeySecretCopied" to "Segreto copiato",
+        "adminRequestApprove" to "Approva",
+        "adminRequestReject" to "Rifiuta",
+        "adminRequestReason" to "Motivo",
+        "adminRequestApproved" to "Approvata",
+        "adminRequestRejected" to "Rifiutata",
+        "adminRequestCancelled" to "Annullata",
+        "adminRequestsEmpty" to "Nessuna richiesta in attesa",
+        "adminOverviewVersion" to "Versione",
+        "adminOverviewPeople" to "Persone",
+        "adminOverviewModules" to "Moduli",
+        "adminOverviewRequests" to "Richieste in attesa",
         ),
     )
 
@@ -5540,6 +5639,17 @@ object AppStrings {
         "adminKeyExpires" to "Expira",
         "adminKeyNoExpiry" to "Sem expiração",
         "adminKeySecretCopied" to "Segredo copiado",
+        "adminRequestApprove" to "Aprovar",
+        "adminRequestReject" to "Rejeitar",
+        "adminRequestReason" to "Motivo",
+        "adminRequestApproved" to "Aprovada",
+        "adminRequestRejected" to "Rejeitada",
+        "adminRequestCancelled" to "Cancelada",
+        "adminRequestsEmpty" to "Sem pedidos pendentes",
+        "adminOverviewVersion" to "Versão",
+        "adminOverviewPeople" to "Pessoas",
+        "adminOverviewModules" to "Módulos",
+        "adminOverviewRequests" to "Pedidos pendentes",
         ),
     )
 

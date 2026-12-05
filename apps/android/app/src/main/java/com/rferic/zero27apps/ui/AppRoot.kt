@@ -70,7 +70,9 @@ import com.rferic.zero27apps.ui.migration.MigrationScanScreen
 import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
+import com.rferic.zero27apps.ui.admin.AdminHomeScreen
 import com.rferic.zero27apps.ui.admin.CategoriesScreen
+import com.rferic.zero27apps.ui.admin.InvitationRequestsScreen
 import com.rferic.zero27apps.ui.admin.InstanceSettingsScreen
 import com.rferic.zero27apps.ui.admin.AdminSection
 import com.rferic.zero27apps.ui.admin.InvitationsScreen
@@ -133,6 +135,8 @@ fun AppRoot(
     var showingCategories by rememberSaveable { mutableStateOf(false) }
     var showingApiKeys by rememberSaveable { mutableStateOf(false) }
     var showingInstanceSettings by rememberSaveable { mutableStateOf(false) }
+    var showingAdminHome by rememberSaveable { mutableStateOf(false) }
+    var showingRequests by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -147,6 +151,8 @@ fun AppRoot(
             showingCategories = false
             showingApiKeys = false
             showingInstanceSettings = false
+            showingAdminHome = false
+            showingRequests = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -263,6 +269,25 @@ fun AppRoot(
                             onBack = { showingNotifications = false },
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
+                    } else if (showingRequests) {
+                        InvitationRequestsScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingRequests = false },
+                        )
+                    } else if (showingAdminHome) {
+                        AdminHomeScreen(
+                            api = viewModel.api()!!,
+                            onOpenSection = { section ->
+                                showingAdminHome = false
+                                when (section) {
+                                    AdminSection.INVITATIONS -> showingInvitations = true
+                                    AdminSection.PEOPLE -> showingPeople = true
+                                    AdminSection.MODULES -> showingModules = true
+                                    AdminSection.REQUESTS -> showingRequests = true
+                                    else -> showingAdmin = true
+                                }
+                            },
+                        )
                     } else if (showingInstanceSettings) {
                         InstanceSettingsScreen(
                             api = viewModel.api()!!,
@@ -309,6 +334,8 @@ fun AppRoot(
                                     AdminSection.ACCESS -> showingCategories = true
                                     AdminSection.KEYS -> showingApiKeys = true
                                     AdminSection.SETTINGS -> showingInstanceSettings = true
+                                    AdminSection.HOME -> showingAdminHome = true
+                                    AdminSection.REQUESTS -> showingRequests = true
                                     else -> showingPeople = true
                                 }
                             },

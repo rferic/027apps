@@ -763,6 +763,18 @@ class ApiClient(
             request(HttpMethod.Patch, "/api/v1/settings/$category/$key", AdminSettingPatch(value)),
         ).setting
 
+    // --- Administración: inicio y peticiones (sprint 21) ---------------------
+    /** Approves a quota request for the requested amount or a smaller one. */
+    suspend fun adminApproveInvitationRequest(id: String, amount: Int): AdminInvitationRequestDto =
+        read<AdminInvitationRequestResult>(
+            request(HttpMethod.Post, "/api/v1/invitation-requests/$id/approve", mapOf("amount" to amount)),
+        ).request
+
+    suspend fun adminRejectInvitationRequest(id: String, reason: String): AdminInvitationRequestDto =
+        read<AdminInvitationRequestResult>(
+            request(HttpMethod.Post, "/api/v1/invitation-requests/$id/reject", mapOf("reason" to reason)),
+        ).request
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never

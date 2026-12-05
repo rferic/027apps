@@ -283,3 +283,6 @@ data class AdminSettingResponseDto(val setting: AdminSettingDto)
 
 @Serializable
 data class AdminSettingPatch(val value: kotlinx.serialization.json.JsonElement)
+
+@Serializable
+data class AdminInvitationRequestResult(val request: AdminInvitationRequestDto = AdminInvitationRequestDto())

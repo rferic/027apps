@@ -2,7 +2,7 @@
 id: sprint-21-task-11
 titulo: Inicio, peticiones y salud
 area: app + core
-estado: pendiente
+estado: test · inicio y peticiones de invitación 2026-12-05 · faltan capturas y maintenance/status (contrato sin tipar)
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
