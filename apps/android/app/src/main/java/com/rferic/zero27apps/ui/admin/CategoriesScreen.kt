@@ -2,6 +2,7 @@ package com.rferic.zero27apps.ui.admin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +61,8 @@ fun CategoriesScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<AdminCategoryDto?>(null) }
+    var open by remember { mutableStateOf<AdminCategoryDto?>(null) }
+    var allModules by remember { mutableStateOf<List<com.rferic.zero27apps.data.AdminModuleDto>>(emptyList()) }
 
     suspend fun reload() {
         loading = true
@@ -70,22 +73,40 @@ fun CategoriesScreen(
         loading = false
     }
 
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(Unit) {
+        reload()
+        runCatching { api.adminModules() }.onSuccess { allModules = it.modules }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = { if (open != null) open = null else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(strings.adminAccess, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(
+                open?.name ?: strings.adminAccess,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
             TextButton(onClick = { creating = true }) { Text(strings.adminCategoryNew) }
         }
 
+        val current = open
         when {
             error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            current != null -> CategoryDetail(
+                api = api,
+                category = current,
+                modules = allModules,
+                onChanged = { updated ->
+                    categories = categories.map { if (it.id == updated.id) updated else it }
+                    open = updated
+                },
+            )
             loading || categories.isEmpty() -> LoadingState(loading = loading, empty = strings.adminCategoryEmpty)
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -95,6 +116,7 @@ fun CategoriesScreen(
                 items(categories, key = { it.id }) { category ->
                     CategoryRow(
                         category = category,
+                        onOpen = { open = category },
                         onRename = { renaming = category },
                         onDelete = {
                             scope.launch {
@@ -146,6 +168,7 @@ fun CategoriesScreen(
 @Composable
 private fun CategoryRow(
     category: AdminCategoryDto,
+    onOpen: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -156,6 +179,7 @@ private fun CategoryRow(
     Column(
         Modifier
             .fillMaxWidth()
+            .clickable(onClick = onOpen)
             .background(palette.surface, RoundedCornerShape(16.dp))
             .border(1.dp, palette.border, RoundedCornerShape(16.dp))
             .padding(14.dp),
@@ -188,6 +212,52 @@ private fun CategoryRow(
             },
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) } },
         )
+    }
+}
+
+/**
+ * A category's modules: a switch per active module. Members of the category are
+ * still pending; the panel covers them and this screen says so by omission.
+ */
+@Composable
+private fun CategoryDetail(
+    api: ApiClient,
+    category: AdminCategoryDto,
+    modules: List<com.rferic.zero27apps.data.AdminModuleDto>,
+    onChanged: (AdminCategoryDto) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+
+    val granted = category.modules.map { it.key }.toSet()
+    val active = modules.filter { Modules.isActive(it.state) }
+
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        for (module in active) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(module.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(
+                    checked = module.key in granted,
+                    enabled = !busy,
+                    onCheckedChange = { on ->
+                        busy = true
+                        scope.launch {
+                            runCatching { api.adminCategoryModule(category.id, module.key, on) }
+                            busy = false
+                        }
+                    },
+                )
+            }
+        }
+        if (active.isEmpty()) {
+            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+        }
     }
 }
 

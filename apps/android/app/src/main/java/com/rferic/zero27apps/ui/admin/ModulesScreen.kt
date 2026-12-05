@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -108,8 +109,29 @@ fun ModulesScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                items(modules, key = { it.key }) { module ->
-                    ModuleRow(module = module, onClick = { selected = module })
+                itemsIndexed(modules, key = { _, module -> module.key }) { index, module ->
+                    ModuleRow(
+                        module = module,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < modules.lastIndex,
+                        onClick = { selected = module },
+                        onMove = { delta ->
+                            val target = index + delta
+                            if (target in modules.indices) {
+                                val reordered = modules.toMutableList()
+                                val moved = reordered.removeAt(index)
+                                reordered.add(target, moved)
+                                modules = reordered
+                                scope.launch {
+                                    runCatching { api.adminReorderModules(reordered.map { it.key }) }
+                                        .onFailure {
+                                            error = adminMessage(it, strings)
+                                            reload()
+                                        }
+                                }
+                            }
+                        },
+                    )
                 }
             }
             else -> ModuleDetail(
@@ -136,7 +158,13 @@ fun ModulesScreen(
 }
 
 @Composable
-private fun ModuleRow(module: AdminModuleDto, onClick: () -> Unit) {
+private fun ModuleRow(
+    module: AdminModuleDto,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onClick: () -> Unit,
+    onMove: (Int) -> Unit,
+) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     Row(
@@ -153,6 +181,8 @@ private fun ModuleRow(module: AdminModuleDto, onClick: () -> Unit) {
             Text("v${module.version}", fontSize = 11.sp, color = palette.mutedForeground)
         }
         Text(moduleStateLabel(module.state, strings), fontSize = 10.sp, color = palette.mutedForeground)
+        TextButton(enabled = canMoveUp, onClick = { onMove(-1) }) { Text("↑") }
+        TextButton(enabled = canMoveDown, onClick = { onMove(1) }) { Text("↓") }
     }
 }
 
