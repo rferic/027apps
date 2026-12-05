@@ -259,6 +259,19 @@ class Strings(private val values: Map<String, String>) {
     val adminNoAccessNote: String get() = values.getValue("adminNoAccessNote")
     val adminLoading: String get() = values.getValue("adminLoading")
     val adminSecurityLocked: String get() = values.getValue("adminSecurityLocked")
+    val adminAll: String get() = values.getValue("adminAll")
+    val adminSearchPeople: String get() = values.getValue("adminSearchPeople")
+    val adminPeopleEmpty: String get() = values.getValue("adminPeopleEmpty")
+    val adminRoleSuper: String get() = values.getValue("adminRoleSuper")
+    val adminRoleAdmin: String get() = values.getValue("adminRoleAdmin")
+    val adminRoleUser: String get() = values.getValue("adminRoleUser")
+    val adminDeactivate: String get() = values.getValue("adminDeactivate")
+    val adminReactivate: String get() = values.getValue("adminReactivate")
+    val adminPurge: String get() = values.getValue("adminPurge")
+    val adminConfirmName: String get() = values.getValue("adminConfirmName")
+    val adminDangerZone: String get() = values.getValue("adminDangerZone")
+    val adminActive: String get() = values.getValue("adminActive")
+    val adminInactive: String get() = values.getValue("adminInactive")
     val pushReady: String get() = values.getValue("pushReady")
     val pushNoSession: String get() = values.getValue("pushNoSession")
     val pushUnknown: String get() = values.getValue("pushUnknown")
@@ -998,6 +1011,19 @@ object AppStrings {
         "adminNoAccessNote" to "Only instance administrators can open this section. Ask an administrator to review your role.",
         "adminLoading" to "Loading…",
         "adminSecurityLocked" to "Security: superadmin only",
+        "adminAll" to "All",
+        "adminSearchPeople" to "Search by name",
+        "adminPeopleEmpty" to "Nobody matches this filter",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "User",
+        "adminDeactivate" to "Deactivate account",
+        "adminReactivate" to "Reactivate",
+        "adminPurge" to "Delete permanently",
+        "adminConfirmName" to "Type {name} to confirm",
+        "adminDangerZone" to "Danger zone",
+        "adminActive" to "Active",
+        "adminInactive" to "Inactive",
     ))
 
     val es = Strings(mapOf(
@@ -1489,6 +1515,19 @@ object AppStrings {
         "adminNoAccessNote" to "Esta sección es solo para administradores de la instancia. Pide a un administrador que revise tu rol.",
         "adminLoading" to "Cargando…",
         "adminSecurityLocked" to "Seguridad: solo superadmin",
+        "adminAll" to "Todos",
+        "adminSearchPeople" to "Buscar por nombre",
+        "adminPeopleEmpty" to "Nadie coincide con este filtro",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Usuario",
+        "adminDeactivate" to "Desactivar cuenta",
+        "adminReactivate" to "Reactivar",
+        "adminPurge" to "Eliminar definitivamente",
+        "adminConfirmName" to "Escribe {name} para confirmar",
+        "adminDangerZone" to "Zona de peligro",
+        "adminActive" to "Activa",
+        "adminInactive" to "Desactivada",
     ))
 
     val ca = Strings(mapOf(
@@ -1980,6 +2019,19 @@ object AppStrings {
         "adminNoAccessNote" to "Aquesta secció és només per a administradors de la instància. Demana a un administrador que revisi el teu rol.",
         "adminLoading" to "Carregant…",
         "adminSecurityLocked" to "Seguretat: només superadmin",
+        "adminAll" to "Tots",
+        "adminSearchPeople" to "Cerca per nom",
+        "adminPeopleEmpty" to "Ningú coincideix amb aquest filtre",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Usuari",
+        "adminDeactivate" to "Desactiva el compte",
+        "adminReactivate" to "Reactiva",
+        "adminPurge" to "Elimina definitivament",
+        "adminConfirmName" to "Escriu {name} per confirmar",
+        "adminDangerZone" to "Zona de perill",
+        "adminActive" to "Activa",
+        "adminInactive" to "Desactivada",
     ))
 
     val it = Strings(mapOf(
@@ -2471,6 +2523,19 @@ object AppStrings {
         "adminNoAccessNote" to "Questa sezione è riservata agli amministratori dell'istanza. Chiedi a un amministratore di verificare il tuo ruolo.",
         "adminLoading" to "Caricamento…",
         "adminSecurityLocked" to "Sicurezza: solo superadmin",
+        "adminAll" to "Tutti",
+        "adminSearchPeople" to "Cerca per nome",
+        "adminPeopleEmpty" to "Nessuno corrisponde a questo filtro",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Utente",
+        "adminDeactivate" to "Disattiva account",
+        "adminReactivate" to "Riattiva",
+        "adminPurge" to "Elimina definitivamente",
+        "adminConfirmName" to "Scrivi {name} per confermare",
+        "adminDangerZone" to "Zona a rischio",
+        "adminActive" to "Attivo",
+        "adminInactive" to "Disattivato",
     ))
 
     val fr = Strings(mapOf(
@@ -2962,6 +3027,19 @@ object AppStrings {
         "adminNoAccessNote" to "Cette section est réservée aux administrateurs de l'instance. Demandez à un administrateur de vérifier votre rôle.",
         "adminLoading" to "Chargement…",
         "adminSecurityLocked" to "Sécurité : superadmin uniquement",
+        "adminAll" to "Tous",
+        "adminSearchPeople" to "Rechercher par nom",
+        "adminPeopleEmpty" to "Personne ne correspond à ce filtre",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Utilisateur",
+        "adminDeactivate" to "Désactiver le compte",
+        "adminReactivate" to "Réactiver",
+        "adminPurge" to "Supprimer définitivement",
+        "adminConfirmName" to "Saisissez {name} pour confirmer",
+        "adminDangerZone" to "Zone sensible",
+        "adminActive" to "Actif",
+        "adminInactive" to "Désactivé",
     ))
 
     val de = Strings(mapOf(
@@ -3453,6 +3531,19 @@ object AppStrings {
         "adminNoAccessNote" to "Dieser Bereich ist nur für Instanzadministratoren. Bitte einen Administrator, deine Rolle zu prüfen.",
         "adminLoading" to "Wird geladen…",
         "adminSecurityLocked" to "Sicherheit: nur Superadmin",
+        "adminAll" to "Alle",
+        "adminSearchPeople" to "Nach Namen suchen",
+        "adminPeopleEmpty" to "Niemand passt zu diesem Filter",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Benutzer",
+        "adminDeactivate" to "Konto deaktivieren",
+        "adminReactivate" to "Reaktivieren",
+        "adminPurge" to "Endgültig löschen",
+        "adminConfirmName" to "Zur Bestätigung {name} eingeben",
+        "adminDangerZone" to "Gefahrenbereich",
+        "adminActive" to "Aktiv",
+        "adminInactive" to "Deaktiviert",
     ))
 
     val pt = Strings(mapOf(
@@ -3944,6 +4035,19 @@ object AppStrings {
         "adminNoAccessNote" to "Esta secção é apenas para administradores da instância. Pede a um administrador que reveja o teu perfil.",
         "adminLoading" to "A carregar…",
         "adminSecurityLocked" to "Segurança: apenas superadmin",
+        "adminAll" to "Todos",
+        "adminSearchPeople" to "Procurar por nome",
+        "adminPeopleEmpty" to "Ninguém corresponde a este filtro",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Utilizador",
+        "adminDeactivate" to "Desativar conta",
+        "adminReactivate" to "Reativar",
+        "adminPurge" to "Eliminar definitivamente",
+        "adminConfirmName" to "Escreve {name} para confirmar",
+        "adminDangerZone" to "Zona de perigo",
+        "adminActive" to "Ativa",
+        "adminInactive" to "Desativada",
     ))
 
     val gl = Strings(mapOf(
@@ -4435,6 +4539,19 @@ object AppStrings {
         "adminNoAccessNote" to "Esta sección é só para administradores da instancia. Pide a un administrador que revise o teu rol.",
         "adminLoading" to "Cargando…",
         "adminSecurityLocked" to "Seguridade: só superadmin",
+        "adminAll" to "Todos",
+        "adminSearchPeople" to "Buscar por nome",
+        "adminPeopleEmpty" to "Ninguén coincide con este filtro",
+        "adminRoleSuper" to "Superadmin",
+        "adminRoleAdmin" to "Admin",
+        "adminRoleUser" to "Usuario",
+        "adminDeactivate" to "Desactivar conta",
+        "adminReactivate" to "Reactivar",
+        "adminPurge" to "Eliminar definitivamente",
+        "adminConfirmName" to "Escribe {name} para confirmar",
+        "adminDangerZone" to "Zona de perigo",
+        "adminActive" to "Activa",
+        "adminInactive" to "Desactivada",
     ))
 
     val eu = Strings(mapOf(
@@ -4926,5 +5043,18 @@ object AppStrings {
         "adminNoAccessNote" to "Atal hau instantziako administratzaileentzat bakarrik da. Eskatu administratzaile bati zure rola berrikus dezan.",
         "adminLoading" to "Kargatzen…",
         "adminSecurityLocked" to "Segurtasuna: superadmin soilik",
+        "adminAll" to "Denak",
+        "adminSearchPeople" to "Bilatu izenez",
+        "adminPeopleEmpty" to "Inor ez dator bat iragazki honekin",
+        "adminRoleSuper" to "Superadmina",
+        "adminRoleAdmin" to "Admina",
+        "adminRoleUser" to "Erabiltzailea",
+        "adminDeactivate" to "Desaktibatu kontua",
+        "adminReactivate" to "Berraktibatu",
+        "adminPurge" to "Ezabatu behin betiko",
+        "adminConfirmName" to "Idatzi {name} berresteko",
+        "adminDangerZone" to "Arrisku-eremua",
+        "adminActive" to "Aktiboa",
+        "adminInactive" to "Desaktibatua",
     ))
 }

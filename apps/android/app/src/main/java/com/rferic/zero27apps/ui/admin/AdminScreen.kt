@@ -45,6 +45,7 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 fun AdminScreen(
     role: String?,
     onBack: () -> Unit,
+    onOpenSection: (AdminSection) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
@@ -109,7 +110,9 @@ fun AdminScreen(
                         // The lock is a badge, never a dead row: a plain admin opens
                         // Settings and finds only the sections their role may edit.
                         locked = section == AdminSection.SETTINGS && !AdminAccess.canEditSecurity(role),
-                        onClick = { notice = true },
+                        onClick = {
+                            if (section == AdminSection.PEOPLE) onOpenSection(section) else notice = true
+                        },
                     )
                 }
                 if (notice) {

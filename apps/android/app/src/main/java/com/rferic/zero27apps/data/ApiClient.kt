@@ -599,6 +599,35 @@ class ApiClient(
             request(HttpMethod.Get, "/api/v1/invitation-requests?state=$state"),
         ).requests
 
+    // --- Administración: personas (sprint 21) --------------------------------
+    /** `GET /api/v1/users` with the people-list filters. The server pages. */
+    suspend fun adminUsers(query: AdminUsersQuery): AdminUserListDto =
+        read(request(HttpMethod.Get, query.path()))
+
+    suspend fun adminUser(id: String): AdminUserDto =
+        read<AdminUserResponse>(request(HttpMethod.Get, "/api/v1/users/$id")).user
+
+    /** Profile fields and role. The server answers `403`/`conflict` on its own rules. */
+    suspend fun adminUpdateUser(id: String, patch: AdminUserPatch): AdminUserDto =
+        read<AdminUserResponse>(request(HttpMethod.Patch, "/api/v1/users/$id", patch)).user
+
+    /** Soft deactivation (`DELETE`) and its way back (`POST …/restore`). */
+    suspend fun adminSetUserActive(id: String, active: Boolean): AdminUserDto =
+        if (active) {
+            read<AdminUserResponse>(request(HttpMethod.Post, "/api/v1/users/$id/restore")).user
+        } else {
+            expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$id"))
+            adminUser(id)
+        }
+
+    /**
+     * Irreversible purge. The server allows it only to a `super_admin` and only
+     * for a deactivated profile; the screen asks for the name in writing first.
+     */
+    suspend fun adminPurgeUser(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$id/purge"))
+    }
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never

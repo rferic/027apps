@@ -69,6 +69,7 @@ import com.rferic.zero27apps.ui.migration.MigrationQrScreen
 import com.rferic.zero27apps.ui.migration.MigrationScanScreen
 import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
+import com.rferic.zero27apps.ui.admin.PeopleScreen
 import com.rferic.zero27apps.ui.screens.HomeScreen
 import com.rferic.zero27apps.ui.screens.InviteScreen
 import com.rferic.zero27apps.ui.screens.InviteMembersScreen
@@ -120,6 +121,7 @@ fun AppRoot(
     var showingInviteMembers by rememberSaveable { mutableStateOf(false) }
     var showingNotifications by rememberSaveable { mutableStateOf(false) }
     var showingAdmin by rememberSaveable { mutableStateOf(false) }
+    var showingPeople by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -128,6 +130,7 @@ fun AppRoot(
             showingInviteMembers = false
             showingNotifications = false
             showingAdmin = false
+            showingPeople = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -244,10 +247,18 @@ fun AppRoot(
                             onBack = { showingNotifications = false },
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
+                    } else if (showingPeople) {
+                        PeopleScreen(
+                            api = viewModel.api()!!,
+                            callerId = current.user.id,
+                            callerRole = current.user.role,
+                            onBack = { showingPeople = false },
+                        )
                     } else if (showingAdmin) {
                         AdminScreen(
                             role = current.user.role,
                             onBack = { showingAdmin = false },
+                            onOpenSection = { showingPeople = true },
                         )
                     } else if (showingMigrationQr) {
                         MigrationQrScreen(
