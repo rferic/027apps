@@ -155,6 +155,11 @@ export function createBackupService(deps: {
       throw new DomainError(existing.rows.length === 0 ? 'not_found' : 'conflict');
     },
 
+    async getRun(id: string): Promise<BackupRun | null> {
+      const { rows } = await deps.db.query(`SELECT * FROM public.backup_runs WHERE id = $1`, [id]);
+      return rows[0] ? toRun(rows[0]) : null;
+    },
+
     async listRuns(limit: number): Promise<BackupRun[]> {
       const bounded = Math.min(Math.max(Math.trunc(limit), 1), 100);
       const { rows } = await deps.db.query(

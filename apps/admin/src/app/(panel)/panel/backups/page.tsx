@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RunbookButton } from "@/components/runbook-button";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { BackupRun } from "@027apps/core/backups/types.js";
@@ -177,6 +178,16 @@ function Summary({
       <div className="rounded-card border border-border bg-surface p-4">
         <p className="text-xs text-muted-foreground">{t("Last backup", messages)}</p>
         <p className="mt-1 text-sm font-semibold">{lastBackup}</p>
+        {overview.lastBackup ? (
+          <div className="mt-2">
+            <RunbookButton
+              runId={overview.lastBackup.id}
+              label={t("Runbook", messages)}
+              copied={t("Copied", messages)}
+              failed={t("Copy failed", messages)}
+            />
+          </div>
+        ) : null}
       </div>
       <div className="rounded-card border border-border bg-surface p-4">
         <p className="text-xs text-muted-foreground">{t("Last drill", messages)}</p>

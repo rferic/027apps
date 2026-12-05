@@ -1253,5 +1253,8 @@
   "Target database URL": "Helmugako datu-basearen URLa",
   "The restore was queued.": "Berrezarpena ilaran jarri da.",
   "The target must be a different Postgres database.": "Helmugak Postgres datu-base ezberdina izan behar du.",
-  "Turn on maintenance mode first.": "Aktibatu lehenago mantentze-modua."
+  "Turn on maintenance mode first.": "Aktibatu lehenago mantentze-modua.",
+  "Copied": "Kopiatuta",
+  "Copy failed": "Ezin izan da kopiatu",
+  "Runbook": "Runbook"
 }

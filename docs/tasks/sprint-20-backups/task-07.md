@@ -2,7 +2,7 @@
 id: sprint-20-task-07
 titulo: Runbook, segunda copia y documentación
 area: core + docs
-estado: pendiente
+estado: parcial · 2ª copia bloqueada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -17,3 +17,16 @@ tiene una copia semanal en un segundo proveedor; la documentación deja de acept
 
 **Hecho cuando:** el markdown generado se pega en una terminal y restaura, `restic snapshots --repo2`
 lista la copia semanal, y §4, §5 y §8 de infraestructura describen lo que hay.
+
+**Estado (2026-12-05):** runbook y documentación hechos; la segunda copia queda **bloqueada**.
+`backupRunbook` genera el markdown con el snapshot y el comando de `restore.sh`, sin cadenas ni
+valores de entorno; `GET /api/v1/backups/{id}/runbook` lo sirve como `text/markdown` y el botón
+*Runbook* lo copia. `docs/infrastructure.md` §4/§5 y `docs/flows/cicd.md` actualizados. Evidencia:
+core 736 con el test del runbook, admin 1478, tsc/lint/i18n en verde. **Bloqueo**: `restic copy` a
+un segundo bucket necesita que el propietario cree el bucket y sus secretos
+(`RESTIC_REPOSITORY_2`, `RESTIC_PASSWORD_2`, `AWS_*_2`), y decidir si ambos repos comparten el par
+de claves de R2; sin eso no se puede probar `restic snapshots --repo2` ni quitar el riesgo «pierdo
+el bucket, pierdo todo» de §8. No se implementa a ciegas un comando cuyo modelo de credenciales no
+está verificado.
+
+**Cierre:** pendiente del segundo bucket, despliegue, revisión y auditoría.

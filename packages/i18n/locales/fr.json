@@ -1253,5 +1253,8 @@
   "Target database URL": "URL de la base de données cible",
   "The restore was queued.": "La restauration a été mise en file d'attente.",
   "The target must be a different Postgres database.": "La cible doit être une autre base de données Postgres.",
-  "Turn on maintenance mode first.": "Activez d'abord le mode maintenance."
+  "Turn on maintenance mode first.": "Activez d'abord le mode maintenance.",
+  "Copied": "Copié",
+  "Copy failed": "Échec de la copie",
+  "Runbook": "Runbook"
 }

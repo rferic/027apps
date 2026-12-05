@@ -1253,5 +1253,8 @@
   "Target database URL": "URL der Zieldatenbank",
   "The restore was queued.": "Die Wiederherstellung wurde eingereiht.",
   "The target must be a different Postgres database.": "Das Ziel muss eine andere Postgres-Datenbank sein.",
-  "Turn on maintenance mode first.": "Aktiviere zuerst den Wartungsmodus."
+  "Turn on maintenance mode first.": "Aktiviere zuerst den Wartungsmodus.",
+  "Copied": "Kopiert",
+  "Copy failed": "Kopieren fehlgeschlagen",
+  "Runbook": "Runbook"
 }

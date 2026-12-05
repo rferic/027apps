@@ -1253,5 +1253,8 @@
   "Target database URL": "URL de la base de dades de destinació",
   "The restore was queued.": "La restauració s'ha posat a la cua.",
   "The target must be a different Postgres database.": "La destinació ha de ser una altra base de dades Postgres.",
-  "Turn on maintenance mode first.": "Activa abans el mode manteniment."
+  "Turn on maintenance mode first.": "Activa abans el mode manteniment.",
+  "Copied": "Copiat",
+  "Copy failed": "No s'ha pogut copiar",
+  "Runbook": "Runbook"
 }
