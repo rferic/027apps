@@ -221,16 +221,16 @@ function RestoreForm({ messages }: { messages: TranslationMap }) {
           {t("Turn on maintenance mode first.", messages)}
         </Link>
       </p>
-      <form action={restoreToTarget} className="flex flex-wrap items-end gap-2">
+      <form action={restoreToTarget} className="grid gap-2 sm:flex sm:flex-wrap sm:items-end">
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           {t("Snapshot", messages)}
           <input
             name="snapshot"
             required
-            className="min-h-11 w-44 rounded-control border border-border bg-background px-3 text-sm text-foreground"
+            className="min-h-11 w-full rounded-control border border-border bg-background px-3 text-sm text-foreground sm:w-44"
           />
         </label>
-        <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
           {t("Target database URL", messages)}
           <input
             name="target_url"
@@ -242,7 +242,7 @@ function RestoreForm({ messages }: { messages: TranslationMap }) {
         </label>
         <button
           type="submit"
-          className="min-h-11 rounded-control border border-border px-4 text-sm font-semibold"
+          className="min-h-11 w-full rounded-control border border-border px-4 text-sm font-semibold sm:w-auto"
         >
           {t("Restore to target", messages)}
         </button>
@@ -307,27 +307,27 @@ export default async function BackupsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-semibold">{t("Backups", messages)}</h1>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
           <form action={runBackupNow}>
             <button
               type="submit"
-              className="min-h-11 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground"
+              className="min-h-11 w-full rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground sm:w-auto"
             >
               {t("Back up now", messages)}
             </button>
           </form>
-          <form action={runDrill} className="flex items-center gap-2">
+          <form action={runDrill} className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <input
               name="snapshot"
               defaultValue="latest"
               aria-label={t("Snapshot", messages)}
-              className="min-h-11 w-36 rounded-control border border-border bg-background px-3 text-sm"
+              className="min-h-11 w-full rounded-control border border-border bg-background px-3 text-sm sm:w-36"
             />
             <button
               type="submit"
-              className="min-h-11 rounded-control border border-border px-4 text-sm font-semibold"
+              className="min-h-11 w-full rounded-control border border-border px-4 text-sm font-semibold sm:w-auto"
             >
               {t("Run restore drill", messages)}
             </button>
@@ -335,7 +335,7 @@ export default async function BackupsPage({
           <form action={verifyCredentials}>
             <button
               type="submit"
-              className="min-h-11 rounded-control border border-border px-4 text-sm font-semibold"
+              className="min-h-11 w-full rounded-control border border-border px-4 text-sm font-semibold sm:w-auto"
             >
               {t("Test credentials", messages)}
             </button>
