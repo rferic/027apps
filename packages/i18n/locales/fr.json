@@ -1196,5 +1196,6 @@
   "Due": "Échéance",
   "Planned": "Planifiée",
   "Planned {date}": "Planifiée {date}",
-  "Until {date}": "Jusqu'au {date}"
+  "Until {date}": "Jusqu'au {date}",
+  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.": "Membres, invitations, catégories, modules, clés d'API et paramètres, ainsi que l'administration propre à chaque module. Le panneau vit dans le navigateur et l'application Android reprend cette même administration dans sa propre section."
 }

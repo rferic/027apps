@@ -1196,5 +1196,6 @@
   "Due": "Iraungitze",
   "Planned": "Planifikatua",
   "Planned {date}": "Planifikatua {date}",
-  "Until {date}": "{date} arte"
+  "Until {date}": "{date} arte",
+  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.": "Kideak, gonbidapenak, kategoriak, moduluak, API gakoak eta ezarpenak, eta modulu bakoitzaren administrazioa. Panela nabigatzailean dago eta Android appak administrazio bera darama bere atal propioan."
 }

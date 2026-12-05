@@ -1196,5 +1196,6 @@
   "Due": "Vence",
   "Planned": "Planificada",
   "Planned {date}": "Planificada {date}",
-  "Until {date}": "Ata {date}"
+  "Until {date}": "Ata {date}",
+  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.": "Membros, invitacións, categorías, módulos, claves de API e axustes, ademais da administración propia de cada módulo. O panel vive no navegador e a app Android leva esa mesma administración na súa propia sección."
 }
