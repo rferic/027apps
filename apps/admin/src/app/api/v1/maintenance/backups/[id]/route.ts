@@ -56,7 +56,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       schemaVersion: patch.schema_version ?? null,
       error: patch.error ?? null,
     });
-    return Response.json({ ok: true });
+    return new Response(null, { status: 204 });
   } catch (error) {
     return failure(error);
   }

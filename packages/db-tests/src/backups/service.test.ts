@@ -180,4 +180,61 @@ describe('backup service — claim and finish (real table)', () => {
       }
     });
   });
+
+  it('does not abort the transaction when a scheduled tick loses to a running manual run', async () => {
+    await withClient(async (c) => {
+      await c.query('BEGIN');
+      try {
+        const now = new Date('2026-12-05T10:00:00Z');
+        const service = serviceOf(c, now);
+        const manual = await service.claimDueRun(config, 'manual');
+        expect('runId' in manual).toBe(true);
+        const tick = await service.claimDueRun(config, 'schedule');
+        expect('due' in tick).toBe(true);
+        const { rows } = await query(c, `select count(*)::int as n from public.backup_runs`);
+        expect(Number(rows[0]!.n)).toBe(1);
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    });
+  });
+
+  it('does not fail a run started 39 minutes ago', async () => {
+    await withClient(async (c) => {
+      await c.query('BEGIN');
+      try {
+        const now = new Date('2026-12-05T10:00:00Z');
+        const { rows } = await query(
+          c,
+          `insert into public.backup_runs (trigger, status, claimed_at)
+           values ('schedule', 'running', $1) returning id`,
+          [new Date(now.getTime() - 39 * 60 * 1000)],
+        );
+        const service = serviceOf(c, now);
+        await service.claimDueRun(config, 'schedule');
+        const after = await query(c, `select status from public.backup_runs where id = $1`, [
+          rows[0]!.id,
+        ]);
+        expect(after.rows[0]!.status).toBe('running');
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    });
+  });
+
+  it('creates no row when finishing an unknown id', async () => {
+    await withClient(async (c) => {
+      await c.query('BEGIN');
+      try {
+        const service = serviceOf(c, new Date('2026-12-05T10:00:00Z'));
+        await expect(
+          service.finishRun('00000000-0000-4000-8000-000000000000', { status: 'failed' }),
+        ).rejects.toMatchObject({ code: 'not_found' });
+        const { rows } = await query(c, `select count(*)::int as n from public.backup_runs`);
+        expect(Number(rows[0]!.n)).toBe(0);
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    });
+  });
 });

@@ -29,3 +29,10 @@ verde. **Pendiente de despliegue** la prueba real staging→fila `success` (el e
 en producción hasta mergear); no es un fallo del código.
 
 **Cierre:** pendiente de despliegue, revisión y auditoría de seguridad.
+
+**Corrección tras verificación (2026-12-05):** `restic snapshots --latest 1` sin `--path` devuelve
+una entrada por *path* histórico y `.[0]` es la más antigua, así que el reporte habría guardado un
+snapshot viejo. `backup.sh` filtra con `--path "$dump"` (el path único de este run); el reporte
+responde `204` como dice la spec y el workflow falla el job si el reporte no llega. Añadidos los
+tests de regresión del claim (manual vs tick sin abortar la transacción, 39 min no es stale,
+`finishRun` desconocido no crea fila).

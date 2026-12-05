@@ -78,7 +78,10 @@ restic snapshots --host "$HOST_TAG" --latest 1
 # Optional machine-readable result for the workflow's report step. A laptop run
 # without jq simply skips it.
 if [ -n "${BACKUP_RESULT_FILE:-}" ] && command -v jq > /dev/null 2>&1; then
-  snapshot_id=$(restic snapshots --host "$HOST_TAG" --json --latest 1 | jq -r '.[0].id // empty')
+  # `--path` is what makes this the snapshot THIS run created: every run dumps
+  # to a fresh mktemp path, and without it restic returns one entry per
+  # historical path, oldest first.
+  snapshot_id=$(restic snapshots --host "$HOST_TAG" --path "$dump" --json --latest 1 | jq -r '.[0].id // empty')
   size_bytes=$(wc -c < "$dump" | tr -d ' ')
   finished_at=$(date +%s)
   jq -n \

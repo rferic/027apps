@@ -36,4 +36,16 @@ describe('cron auth', () => {
     expect(sameToken('abc', 'abc')).toBe(true);
     expect(sameToken('abc', 'abd')).toBe(false);
   });
+
+  it('never echoes the secret in a 401 or 503 body', async () => {
+    process.env = { ...original, CRON_SECRET: 'sup3rsecret' };
+    const bad = authorizeCron(
+      new Request('https://x.test/', { headers: { authorization: 'Bearer nope' } }),
+    );
+    expect(await bad!.text()).not.toContain('sup3rsecret');
+    process.env = { ...original, CRON_SECRET: '', MAINTENANCE_CRON_SECRET: '' };
+    const none = authorizeCron(new Request('https://x.test/'));
+    expect(none!.status).toBe(503);
+    expect(await none!.text()).toBe('');
+  });
 });
