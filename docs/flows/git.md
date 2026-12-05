@@ -44,6 +44,13 @@ Cómo se organiza el trabajo en ramas, cómo se promociona de `staging` a `main`
   squash-mergeándose a `staging`. El ruleset `protect-staging` admite ambos métodos desde el
   2026-11-10; `main-protection` mantiene los checks requeridos y el *strict up to date*.
 
+- **Si un sync se squash-mergeó** (pasó con `#243` y `#244`): `main` deja de ser ancestro de
+  `staging` y la siguiente promoción responde *«head branch is not up to date»*. No se arregla con
+  administrador ni con *update branch*: el arreglo es un **graft**, un PR `main → staging` mergeado
+  con merge commit (hecho el 2026-12-05). El workflow
+  [`staging-sync-guard.yml`](../../.github/workflows/staging-sync-guard.yml) avisa en cada push a
+  `staging` cuando `main` no es ancestro, para no descubrirlo en la promoción.
+
 ## 5. Protección de `staging` y `main` (puerta de usuario / admin)
 
 Es acción de administrador del repositorio; **no la ejecuta un agente** (editar rulesets exige acceso admin). Sí se puede **leer** su estado con `gh api repos/rferic/027apps/rulesets` y `.../rules/branches/<rama>`.
