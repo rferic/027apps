@@ -1242,5 +1242,8 @@
   "The GitHub dispatch failed.": "El disparo de GitHub ha fallado.",
   "Trigger": "Origen",
   "When": "Cuándo",
-  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sin el panel, scripts/backup/backup.sh sigue funcionando con las variables de entorno."
+  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sin el panel, scripts/backup/backup.sh sigue funcionando con las variables de entorno.",
+  "Run restore drill": "Lanzar simulacro",
+  "The drill was queued.": "El simulacro se ha puesto en cola.",
+  "Use the snapshot id or latest.": "Usa el id de la instantánea o latest."
 }

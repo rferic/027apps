@@ -1242,5 +1242,8 @@
   "The GitHub dispatch failed.": "L'activació de GitHub ha fallat.",
   "Trigger": "Origen",
   "When": "Quan",
-  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sense el panell, scripts/backup/backup.sh segueix funcionant amb les variables d'entorn."
+  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sense el panell, scripts/backup/backup.sh segueix funcionant amb les variables d'entorn.",
+  "Run restore drill": "Llança el simulacre",
+  "The drill was queued.": "El simulacre s'ha posat a la cua.",
+  "Use the snapshot id or latest.": "Usa l'id de la instantània o latest."
 }

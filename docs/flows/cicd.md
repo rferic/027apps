@@ -31,7 +31,7 @@ Definición completa del flujo de integración y entrega de 027Apps. Se define e
 | `migrations.yml` | `push` a `staging` o `main` que toque `supabase/migrations/**`, y `workflow_dispatch` | `staging` → `027apps-dev` sin aprobación; `main` → `027apps-prod` tras la aprobación del *required reviewer* del Environment `production`; se omite sin `SUPABASE_ACCESS_TOKEN` |
 | `keep-alive.yml` | `schedule` diario (06:17 UTC) y `workflow_dispatch` | ping a producción si existe `PROD_URL` |
 | `backup.yml` | `schedule` cada 15 min y `workflow_dispatch` | pide a `/api/v1/maintenance/backup` si toca; si toca, reclama el run, hace el dump cifrado a restic con la retención del panel y reporta en `backup_runs`. Sin `BACKUP_URL_PRODUCTION` conserva el comportamiento antiguo (diario, 7/4/12) |
-| `restore-drill.yml` | `workflow_dispatch` | simulacro trimestral: restaura el último snapshot en un Postgres 17 desechable, verifica tablas/ajustes y publica el resultado en el summary |
+| `restore-drill.yml` | `schedule` trimestral (1 ene/abr/jul/oct, 05:00) y `workflow_dispatch` | reclama una fila `drill`, restaura el snapshot en un Postgres 17 desechable, verifica tablas/ajustes, publica el resultado en el summary y lo reporta a `backup_runs` |
 | *(Dependabot)* | `.github/dependabot.yml`: semanal, agrupado (npm, actions, gradle), `target-branch: staging` y **sin auto-merge** | PRs de dependencias contra `staging`, nunca contra `main`; una security update no espera a la semana |
 | Vercel (app externa) | PR → preview; `staging` → alias de rama protegido (`027apps-git-staging-eric-rf.vercel.app`, plan B); `main` → `027apps.ericrf.com` | deploy de `apps/admin` |
 

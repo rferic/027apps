@@ -1242,5 +1242,8 @@
   "The GitHub dispatch failed.": "Le déclenchement GitHub a échoué.",
   "Trigger": "Déclencheur",
   "When": "Quand",
-  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sans le panneau, scripts/backup/backup.sh fonctionne toujours avec les variables d'environnement."
+  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sans le panneau, scripts/backup/backup.sh fonctionne toujours avec les variables d'environnement.",
+  "Run restore drill": "Lancer l'exercice",
+  "The drill was queued.": "L'exercice a été mis en file d'attente.",
+  "Use the snapshot id or latest.": "Utilisez l'id de l'instantané ou latest."
 }

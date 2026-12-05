@@ -8,7 +8,7 @@ import { loadBackupOverview, type BackupOverview } from "@/lib/backups";
 import { loadPanelMessages } from "@/lib/panel-i18n";
 import { requirePanel } from "@/lib/panel-guard";
 import { loadPanelTimeZone } from "@/lib/panel-settings";
-import { runBackupNow, verifyCredentials } from "./actions";
+import { runBackupNow, runDrill, verifyCredentials } from "./actions";
 
 /**
  * The page reads the session and the backup history while rendering; it opts
@@ -128,12 +128,19 @@ function PageNotice({
   if (notice === "verified") {
     return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The credentials were readable.", messages)}</p>;
   }
+  if (notice === "drill") {
+    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The drill was queued.", messages)}</p>;
+  }
   if (!error) return null;
+  const message =
+    error === "not_configured"
+      ? t("GitHub dispatch is not configured.", messages)
+      : error === "invalid_snapshot"
+        ? t("Use the snapshot id or latest.", messages)
+        : t("The GitHub dispatch failed.", messages);
   return (
     <p className="rounded-card border border-destructive/40 p-3 text-sm text-destructive">
-      {error === "not_configured"
-        ? t("GitHub dispatch is not configured.", messages)
-        : t("The GitHub dispatch failed.", messages)}
+      {message}
     </p>
   );
 }
@@ -211,6 +218,20 @@ export default async function BackupsPage({
               className="min-h-11 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground"
             >
               {t("Back up now", messages)}
+            </button>
+          </form>
+          <form action={runDrill} className="flex items-center gap-2">
+            <input
+              name="snapshot"
+              defaultValue="latest"
+              aria-label={t("Snapshot", messages)}
+              className="min-h-11 w-36 rounded-control border border-border bg-background px-3 text-sm"
+            />
+            <button
+              type="submit"
+              className="min-h-11 rounded-control border border-border px-4 text-sm font-semibold"
+            >
+              {t("Run restore drill", messages)}
             </button>
           </form>
           <form action={verifyCredentials}>

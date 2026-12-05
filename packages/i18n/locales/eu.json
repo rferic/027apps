@@ -1242,5 +1242,8 @@
   "The GitHub dispatch failed.": "GitHub-en abiarazteak huts egin du.",
   "Trigger": "Jatorria",
   "When": "Noiz",
-  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Panelik gabe, scripts/backup/backup.sh-ek ingurune-aldagaiekin funtzionatzen jarraitzen du."
+  "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Panelik gabe, scripts/backup/backup.sh-ek ingurune-aldagaiekin funtzionatzen jarraitzen du.",
+  "Run restore drill": "Abiarazi entsegua",
+  "The drill was queued.": "Entsegua ilaran jarri da.",
+  "Use the snapshot id or latest.": "Erabili instantanearen id-a edo latest."
 }

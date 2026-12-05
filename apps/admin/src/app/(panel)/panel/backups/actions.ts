@@ -46,6 +46,43 @@ export async function runBackupNow() {
   redirect("/panel/backups?notice=started");
 }
 
+export async function runDrill(formData: FormData) {
+  const gate = await requirePanel("admin");
+  if ("denied" in gate) redirect("/panel");
+
+  const snapshot = String(formData.get("snapshot") ?? "latest").trim() || "latest";
+  if (!/^(latest|[0-9a-f]{8,64})$/i.test(snapshot)) {
+    redirect("/panel/backups?error=invalid_snapshot");
+  }
+
+  const { settingsDeps } = await getInfra();
+  const config = await loadBackupConfig(settingsDeps.db);
+  const service = createBackupService({
+    db: settingsDeps.db,
+    withTransaction: runInTransaction,
+    now: () => new Date(),
+  });
+
+  let runId: string;
+  try {
+    const claim = await service.claimDueRun(config, "drill", gate.user.id);
+    if ("due" in claim) redirect("/panel/backups?notice=busy");
+    runId = claim.runId;
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "conflict") {
+      redirect("/panel/backups?notice=busy");
+    }
+    throw error;
+  }
+
+  const dispatched = await dispatchWorkflow("restore-drill.yml", { run_id: runId, snapshot });
+  if (!dispatched.ok) {
+    await service.finishRun(runId, { status: "failed", error: `dispatch: ${dispatched.code}` });
+    redirect(`/panel/backups?error=${dispatched.code}`);
+  }
+  redirect("/panel/backups?notice=drill");
+}
+
 export async function verifyCredentials() {
   const gate = await requirePanel("admin");
   if ("denied" in gate) redirect("/panel");
