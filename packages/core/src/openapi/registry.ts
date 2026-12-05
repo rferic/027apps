@@ -179,8 +179,8 @@ export interface OpenApiOperation {
   /** Omitted for responses with no body (204). */
   response?: ZodType;
   auth: OperationAuth;
-  /** Successful status; 200 unless the handler returns 201 or 204. */
-  status?: 200 | 201 | 204;
+  /** Successful status; 200 unless the handler returns 201, 202 or 204. */
+  status?: 200 | 201 | 202 | 204;
   /** Additional status codes (health 503, translations 304, ...). */
   responses?: Record<string, OperationResponse>;
   /** Set `false` to omit the `default` error envelope (non-error operations). */
