@@ -1,0 +1,53 @@
+---
+id: sprint-21-administracion
+titulo: Administración completa del panel desde la app Android
+area: app + core
+estado: preparado 2026-12-05 · pendiente de aprobación del mockup
+spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
+plan: docs/superpowers/plans/2026-12-05-administracion-en-app.md
+---
+
+# Sprint 21 — Administración en la app
+
+El panel de administración se gestiona hoy solo por web. Este sprint lleva **todas** las funciones
+del panel a una sección **Administración** de la app Android, visible solo para `admin` y
+`super_admin`, sin retirar el panel web.
+
+El panel y la app pasan a ser **dos clientes del mismo contrato** (`/api/v1`). La seguridad no se
+basa en ocultar pantallas: el servidor resuelve el rol y los scopes (`caller.ts` + `guard.ts`), y un
+`user` recibe `403` en cualquier endpoint de administración. La app nunca transporta una clave de
+servicio.
+
+## Puerta
+
+- [ ] **Mockup aprobado** (`docs/mockups/sprint-21-administracion/`). Sin esto no se escribe
+      Compose. Es la misma regla que la spec del acceso Android de 2026-11-12.
+- [ ] Endpoints de copias del sprint 20 en `main` para la tarea 09 (si no, la 09 va parcial).
+
+## Tareas
+
+| # | Tarea | Área | Entregable | Depende |
+|---|---|---|---|---|
+| 01 | [Mockup navegable y aprobación](task-01.md) | docs | `docs/mockups/sprint-21-administracion/` con las pantallas en marcos de 390 px | — |
+| 02 | [Cimiento de Administración](task-02.md) | app | Entrada en Ajustes, guard por rol desde `/v1/me`, navegación, estados | 01 |
+| 03 | [Contrato y huecos de API](task-03.md) | core | Auditoría de `Server Actions`, endpoint de peticiones, manifiesto de pantallas admin de módulo | — |
+| 04 | [Personas y roles](task-04.md) | app | Lista, ficha, rol, estado, purga y restauración | 02, 03 |
+| 05 | [Invitaciones](task-05.md) | app | Crear, reenviar, renovar, enlace, revocar | 02, 03 |
+| 06 | [Módulos](task-06.md) | app | Catálogo, instalar, activar, orden, ajustes y tareas del módulo | 02, 03 |
+| 07 | [Accesos y categorías](task-07.md) | app | Acceso por usuario, grants por módulo, categorías | 02, 03 |
+| 08 | [Claves API](task-08.md) | app | Lista, crear con scopes y caducidad, editar, revocar | 02, 03 |
+| 09 | [Copias](task-09.md) | app | Estado, historial, backup ahora, simulacro, preparar restauración | 02, 03, sprint 20 |
+| 10 | [Ajustes de la instancia](task-10.md) | app | Las 6 secciones con su rol mínimo; `security` solo `super_admin` | 02, 03 |
+| 11 | [Peticiones y salud](task-11.md) | app + core | Registro administrativo y estado del mantenimiento | 02, 03 |
+| 12 | [Seguridad, auditoría y cierre](task-12.md) | app + core | Tests de `403` por rol, auditoría de secretos, docs, cierre | 04–11 |
+
+Orden: 01 → 02 y 03 en paralelo → 04, 05, 06, 07 (paralelizables por pantallas) → 08, 09, 10, 11 →
+12.
+
+## Decisiones del propietario (2026-12-05)
+
+- **Todo el panel**, sin subconjunto: lo que se puede hacer en el panel se hace en la app.
+- **Sección propia** «Administración», visible y accesible solo por `admin` y `super_admin`.
+- **Sin token de panel en el cliente**: la app usa el JWT del propio usuario y el servidor decide.
+- **Mockup obligatorio** dentro del sprint, antes de código.
+- **El panel web se queda.** No se retira nada.
