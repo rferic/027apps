@@ -67,7 +67,15 @@ permiso» con explicación. Nunca se asume el rol en el cliente.
 - **10 Ajustes**: `security` solo `super_admin`; el resto por rol. Edición por pasos.
 - **11 Peticiones**: lectura paginada con filtros; sin acciones.
 
-## Fase 4 — Cierre (12)
+## Fase 4 — Landing y cierre (tareas 13 y 12)
+
+**13 (web + docs).** La landing afirma que la administración es solo web: sección `#panel` en
+`apps/admin/src/components/landing/app-landing.tsx` y tabla `App · Panel · Estado` en
+`docs/ai/landing.md` (`Miembros` en `in-development`, `Módulos` y `Categorías` en `planned`). Se
+actualiza **solo lo entregado y verificado**; lo que quede para el sprint 22 sigue como está. Es la
+lección del cierre del 19: la landing se quedó diciendo «In development» después de publicar.
+
+**12 (app + core).** Cierre:
 
 1. Tests de autorización: matriz rol × endpoint, esperando `403 insufficient_scope` para `user`
    en todos los de administración.

@@ -15,6 +15,11 @@ visible únicamente para `admin` y `super_admin`. El panel web se mantiene.
 Al terminar, un administrador con el móvil en la mano no necesitará abrir un navegador para
 ninguna tarea de administración.
 
+La landing pública afirma por escrito que la administración es solo web — sección `#panel` y tabla
+`App · Panel · Estado` en `docs/ai/landing.md`. Este sprint incluye corregirla (tarea 13): si la app
+gestiona algo, la landing lo dice; si no se ha entregado, no se toca.
+
+
 ## 2. Seguridad: no hay «token del panel»
 
 La petición del propietario fue: *«internamente los usuarios no deben disponer del token de acceso
@@ -135,5 +140,7 @@ Huecos a cerrar en el sprint:
 3. Un `user` no ve la sección y recibe `403` en cada endpoint de administración (test).
 4. La app no contiene ninguna clave de servicio ni secreto (auditoría de la tarea 12).
 5. Todas las pantallas nuevas están en los 9 idiomas y en claro/oscuro.
-6. `pnpm lint && pnpm tsc && pnpm test && pnpm build` en verde; auditoría de seguridad por ser
+6. La landing y `docs/ai/landing.md` describen exactamente lo entregado: cero menciones obsoletas
+   (`in development` / `planned` para algo ya disponible), y lo pendiente sigue marcado como tal.
+7. `pnpm lint && pnpm tsc && pnpm test && pnpm build` en verde; auditoría de seguridad por ser
    superficie de administración.

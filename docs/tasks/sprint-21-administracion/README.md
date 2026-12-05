@@ -39,10 +39,17 @@ servicio.
 | 09 | [Copias](task-09.md) | app | Estado, historial, backup ahora, simulacro, preparar restauración | 02, 03, sprint 20 |
 | 10 | [Ajustes de la instancia](task-10.md) | app | Las 6 secciones con su rol mínimo; `security` solo `super_admin` | 02, 03 |
 | 11 | [Peticiones y salud](task-11.md) | app + core | Registro administrativo y estado del mantenimiento | 02, 03 |
-| 12 | [Seguridad, auditoría y cierre](task-12.md) | app + core | Tests de `403` por rol, auditoría de secretos, docs, cierre | 04–11 |
+| 12 | [Seguridad, auditoría y cierre](task-12.md) | app + core | Tests de `403` por rol, auditoría de secretos, docs, cierre | 04–11, 13 |
+| 13 | [Landing y documentación pública](task-13.md) | web + docs | `#panel` y la tabla de capacidades dejan de mentir | 04–11 |
 
 Orden: 01 → 02 y 03 en paralelo → 04, 05, 06, 07 (paralelizables por pantallas) → 08, 09, 10, 11 →
-12.
+13 → 12.
+
+**Landing:** el sprint 21 cambia lo que la app puede hacer, y la landing lo afirma por escrito
+(sección `#panel` y tabla `App · Panel · Estado`). La tarea 13 lo corrige con la regla del cierre del
+sprint 19: solo se actualiza lo que se ha entregado y verificado; lo que quede para el 22 sigue en
+`planned`.
+
 
 ## Decisiones del propietario (2026-12-05)
 
