@@ -2,7 +2,7 @@
 id: sprint-21-administracion
 titulo: Administración completa del panel desde la app Android
 area: app + core
-estado: en curso 2026-12-05 · mockup aprobado · 02, 03, 04, 05, 08, 10, 11 y 13 en test · 06 y 07 completadas salvo capturas · 09 bloqueada por el sprint 20
+estado: en curso 2026-12-05 · todo lo implementable en `test` · 09 bloqueada por el sprint 20 · falta aceptación, capturas y release
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 plan: docs/superpowers/plans/2026-12-05-administracion-en-app.md
 ---
@@ -54,7 +54,19 @@ Orden: 01 → 02 y 03 en paralelo → 04, 05, 06, 07 (paralelizables por pantall
 | 03 | `test` | auditoría de Server Actions, `admin_screens`, allowlist de scopes |
 | 13 | `test` | landing y tabla de capacidades; el APK del cierre debe incluir la sección |
 | 09 | **bloqueada** | el sprint 20 no ha publicado sus endpoints de copias en `main` |
-| 12 | pendiente | cierre: matriz rol × endpoint, auditoría de secretos, docs, índice |
+| 12 | `test` | matriz de autorización (5 tests), auditoría de secretos limpia, lint/tsc/test/build en verde |
+
+### Evidencia global del sprint (2026-12-05)
+
+- `pnpm lint` → 0 errores (22 avisos preexistentes). `pnpm tsc` → verde.
+  `pnpm --filter admin build` → build de producción OK.
+- `pnpm test` → i18n 26, core 691, owe-no 26, todo 61, admin 1458 en verde; `packages/db-tests` falla
+  por `SUPABASE_DB_URL` ausente (ambiental, anterior al sprint).
+- `pnpm check:openapi` → 157/157 operaciones. `pnpm i18n:check` → 1199 cadenas, 9 idiomas.
+- Android: `./gradlew :app:testDebugUnitTest` → 273 tests, 0 fallos;
+  `./gradlew :app:assembleDebug` → APK debug generado.
+- **Lo que no está probado**: ninguna pantalla se ha renderizado en un dispositivo ni emulador. La
+  verificación es compilación, tests de lógica y build; las capturas del DoD siguen pendientes.
 
 **Landing:** el sprint 21 cambia lo que la app puede hacer, y la landing lo afirma por escrito
 (sección `#panel` y tabla `App · Panel · Estado`). La tarea 13 lo corrige con la regla del cierre del
