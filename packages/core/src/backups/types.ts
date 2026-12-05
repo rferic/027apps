@@ -11,6 +11,8 @@ export type BackupTrigger = 'schedule' | 'manual' | 'drill' | 'restore';
 export type BackupStatus = 'running' | 'success' | 'failed';
 export type BackupEvery = 'hourly' | 'daily' | 'weekly';
 export type RetentionMode = 'short' | 'standard' | 'long' | 'last-n';
+/** Hourly cadence: pure 60-minute interval, or anchored to the daily slot hour. */
+export type HourlyMode = 'interval' | 'slot';
 
 export interface RetentionPolicy {
   hourly?: number;
@@ -23,6 +25,8 @@ export interface RetentionPolicy {
 export interface BackupConfig {
   enabled: boolean;
   every: BackupEvery;
+  /** Only meaningful when `every` is `hourly`. */
+  hourlyMode: HourlyMode;
   /** 0–23, in `timezone`. */
   hour: number;
   /** IANA zone borrowed from `localization.timezone`. */

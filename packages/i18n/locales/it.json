@@ -1212,5 +1212,7 @@
   "Slot hour": "Ora della finestra",
   "Snapshot policy restic keeps: short, standard, long or last-n.": "Politica di istantanee mantenuta da restic: short, standard, long o last-n.",
   "Snapshots to keep": "Istantanee da mantenere",
-  "Warn when the last successful restore drill is older than this.": "Avvisa quando l'ultima prova di ripristino riuscita supera questa anzianità."
+  "Warn when the last successful restore drill is older than this.": "Avvisa quando l'ultima prova di ripristino riuscita supera questa anzianità.",
+  "Hourly mode": "Modalità oraria",
+  "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.": "interval: un backup ogni 60 minuti; slot: il primo backup del giorno attende l'ora della finestra."
 }

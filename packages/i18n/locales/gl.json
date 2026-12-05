@@ -1212,5 +1212,7 @@
   "Slot hour": "Hora da franxa",
   "Snapshot policy restic keeps: short, standard, long or last-n.": "Política de instantáneas que conserva restic: short, standard, long ou last-n.",
   "Snapshots to keep": "Instantáneas a conservar",
-  "Warn when the last successful restore drill is older than this.": "Avisa cando o último simulacro de restauración correcto supera esta antigüidade."
+  "Warn when the last successful restore drill is older than this.": "Avisa cando o último simulacro de restauración correcto supera esta antigüidade.",
+  "Hourly mode": "Modo horario",
+  "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.": "interval: unha copia cada 60 minutos; slot: a primeira copia do día espera a hora da franxa."
 }

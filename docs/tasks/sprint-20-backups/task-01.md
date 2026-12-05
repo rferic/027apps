@@ -12,8 +12,8 @@ fuente: docs/tasks/sprint-20-backups/README.md
 `backups.*` y `instance.maintenance_mode`) en el catálogo y en la semilla, y la lógica pura que decide
 «toca» y traduce la retención a `restic forget`.
 
-**Estado (2026-12-05):** implementado y en test. Migración `0044`, catálogo (7 categorías, 28
-claves), `packages/core/src/backups/{types,schedule,retention,service}.ts`, RLS en
+**Estado (2026-12-05):** implementado y en test. Migración `0044`, catálogo (7 categorías, 29
+claves; `hourly_mode` decidido el 2026-12-05), `packages/core/src/backups/{types,schedule,retention,service}.ts`, RLS en
 `packages/db-tests/src/rls/backups.test.ts` (admin lee; miembro 0 filas; anon sin grant; un solo run
 `running`). Evidencia: `@027apps/core` 706 tests en verde, `db-tests` de catálogo/API/RLS backups en
 verde (25), `pnpm tsc` y `pnpm lint` limpios. Nota: `db-tests` completo arrastra fallos de la base

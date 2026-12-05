@@ -1212,5 +1212,7 @@
   "Slot hour": "Hora da janela",
   "Snapshot policy restic keeps: short, standard, long or last-n.": "Política de instantâneas que o restic mantém: short, standard, long ou last-n.",
   "Snapshots to keep": "Instantâneas a manter",
-  "Warn when the last successful restore drill is older than this.": "Avisa quando o último ensaio de restauro bem-sucedido for mais antigo do que isto."
+  "Warn when the last successful restore drill is older than this.": "Avisa quando o último ensaio de restauro bem-sucedido for mais antigo do que isto.",
+  "Hourly mode": "Modo horário",
+  "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.": "interval: uma cópia a cada 60 minutos; slot: a primeira cópia do dia espera pela hora da janela."
 }

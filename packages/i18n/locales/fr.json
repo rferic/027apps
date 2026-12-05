@@ -1212,5 +1212,7 @@
   "Slot hour": "Heure du créneau",
   "Snapshot policy restic keeps: short, standard, long or last-n.": "Politique d'instantanés conservée par restic : short, standard, long ou last-n.",
   "Snapshots to keep": "Instantanés à conserver",
-  "Warn when the last successful restore drill is older than this.": "Avertit lorsque le dernier exercice de restauration réussi dépasse cette ancienneté."
+  "Warn when the last successful restore drill is older than this.": "Avertit lorsque le dernier exercice de restauration réussi dépasse cette ancienneté.",
+  "Hourly mode": "Mode horaire",
+  "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.": "interval : une sauvegarde toutes les 60 minutes ; slot : la première sauvegarde du jour attend l'heure du créneau."
 }

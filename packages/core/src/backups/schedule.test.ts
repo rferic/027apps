@@ -5,6 +5,7 @@ import type { BackupConfig } from './types';
 const base: BackupConfig = {
   enabled: true,
   every: 'hourly',
+  hourlyMode: 'interval',
   hour: 3,
   timezone: 'Europe/Madrid',
   retention: { hourly: 24, daily: 7 },
@@ -77,6 +78,26 @@ describe('isBackupDue — weekly and disabled', () => {
 
   it('never runs when the setting is off', () => {
     expect(isBackupDue(new Date('2026-12-05T02:00:00Z'), null, { ...base, enabled: false })).toBe(false);
+  });
+});
+
+describe('isBackupDue — hourly slot mode', () => {
+  const slot: BackupConfig = { ...base, hourlyMode: 'slot' };
+  const last = new Date('2026-12-04T22:00:00Z'); // 23:00 local the day before
+
+  it('waits for the slot hour on the first run of a new day', () => {
+    expect(isBackupDue(new Date('2026-12-05T00:30:00Z'), last, slot)).toBe(false); // 01:30 local
+    expect(isBackupDue(new Date('2026-12-05T02:00:00Z'), last, slot)).toBe(true); // 03:00 local
+  });
+
+  it('keeps the hourly cadence once the day run has happened', () => {
+    const today = new Date('2026-12-05T02:00:00Z'); // 03:00 local
+    expect(isBackupDue(new Date('2026-12-05T03:30:00Z'), today, slot)).toBe(true); // 04:30 local
+  });
+
+  it('points nextDueAt at the slot hour, not at one hour later', () => {
+    const next = nextDueAt(new Date('2026-12-05T00:30:00Z'), last, slot);
+    expect(next.toISOString()).toBe('2026-12-05T02:00:00.000Z');
   });
 });
 

@@ -115,9 +115,14 @@ Decisiones de arquitectura:
 
 - **R1 — Frecuencia.** `backups.every` ∈ `hourly` (por defecto) | `daily` | `weekly`. El backup se
   reclama cuando ha pasado un intervalo completo desde el último run programado con éxito.
-- **R2 — Hora y zona.** `backups.hour` (0–23, por defecto 3) fija el slot de `daily` y `weekly`,
-  interpretado en `localization.timezone`. Con `hourly` solo fija la hora preferida del primer run
-  del día; el resto son cada hora.
+- **R2 — Hora, zona y modo horario.** `backups.hour` (0–23, por defecto 3) fija el slot de
+  `daily` y `weekly`, interpretado en `localization.timezone`. Con `hourly`,
+  `backups.hourly_mode` decide (decisión del propietario, 2026-12-05):
+  - `interval` (por defecto): una copia cada 60 minutos, sin esperar a ninguna hora. Mantiene la
+    ventana de pérdida en 1 h.
+  - `slot`: la primera copia del día espera a `backups.hour` y después va cada hora. Alinea las
+    copias con una hora concreta, a costa de una ventana mayor entre la última copia del día
+    anterior y el slot (por ejemplo, 23:00 → 03:00 = 4 h).
 - **R3 — Retención.** `backups.retention` ∈ `short` | `standard` (por defecto) | `long` | `last-n`.
   `backups.keep_last` (1–60) solo aplica a `last-n`:
 
@@ -191,8 +196,9 @@ alter table public.backup_runs enable row level security;
 produzca una poda distinta de la que se reportó.
 
 Claves nuevas del catálogo (`packages/core/src/settings/catalog.ts` + seed en la misma migración):
-`backups.enabled`, `backups.every`, `backups.hour`, `backups.retention`, `backups.keep_last`,
-`backups.drill_stale_days`, y `instance.maintenance_mode` (categoría `instance`).
+`backups.enabled`, `backups.every`, `backups.hour`, `backups.hourly_mode`,
+`backups.retention`, `backups.keep_last`, `backups.drill_stale_days`, y
+`instance.maintenance_mode` (categoría `instance`).
 
 ## 8. API
 

@@ -200,6 +200,14 @@ function LocaleInput({
   );
 }
 
+/** Allowed values per enum setting; the API sends metadata, not the zod enum. */
+const ENUM_OPTIONS: Record<string, string[]> = {
+  "notifications.push.provider": ["fcm", "none"],
+  "backups.every": ["hourly", "daily", "weekly"],
+  "backups.hourly_mode": ["interval", "slot"],
+  "backups.retention": ["short", "standard", "long", "last-n"],
+};
+
 function EnumInput({
   setting,
   value,
@@ -211,7 +219,7 @@ function EnumInput({
   onChange: (value: string) => void;
   messages: TranslationMap;
 }) {
-  const options = setting.key === "notifications.push.provider" ? ["fcm", "none"] : [value];
+  const options = ENUM_OPTIONS[setting.key] ?? [value];
   return (
     <FormField
       id={fieldId(setting.key)}

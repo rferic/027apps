@@ -439,6 +439,13 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     schema: z.enum(['hourly', 'daily', 'weekly']),
   },
   {
+    key: 'backups.hourly_mode', category: 'backups', type: 'enum',
+    label: 'Hourly mode', help: 'interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 25,
+    superAdminOnly: false, readOnly: false,
+    schema: z.enum(['interval', 'slot']),
+  },
+  {
     key: 'backups.hour', category: 'backups', type: 'int',
     label: 'Slot hour', help: 'Hour of the day for daily and weekly backups, in the instance timezone.',
     isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 30,
@@ -513,6 +520,7 @@ export const CATALOG_DEFAULTS: Record<string, unknown> = {
   'instance.maintenance_mode': false,
   'backups.enabled': true,
   'backups.every': 'hourly',
+  'backups.hourly_mode': 'interval',
   'backups.hour': 3,
   'backups.retention': 'standard',
   'backups.keep_last': 5,

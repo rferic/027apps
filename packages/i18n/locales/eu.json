@@ -1212,5 +1212,7 @@
   "Slot hour": "Tartearen ordua",
   "Snapshot policy restic keeps: short, standard, long or last-n.": "Restic-ek gordetzen duen instantanea-politika: short, standard, long edo last-n.",
   "Snapshots to keep": "Gordetzeko instantaneak",
-  "Warn when the last successful restore drill is older than this.": "Abisatu azken berrezarpen-entsegua zuzena denean adin hau baino zaharragoa bada."
+  "Warn when the last successful restore drill is older than this.": "Abisatu azken berrezarpen-entsegua zuzena denean adin hau baino zaharragoa bada.",
+  "Hourly mode": "Orduko modua",
+  "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.": "interval: babeskopia bat 60 minuturo; slot: eguneko lehen babeskopia tartearen orduaren zain geratzen da."
 }

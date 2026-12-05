@@ -83,7 +83,13 @@ export function isBackupDue(
   if (lastSuccessAt === null) return true;
 
   if (config.every === 'hourly') {
-    return now.getTime() - lastSuccessAt.getTime() >= HOUR_MS;
+    if (now.getTime() - lastSuccessAt.getTime() < HOUR_MS) return false;
+    if (config.hourlyMode === 'interval') return true;
+    // `slot`: the first run of a new local day waits for the configured hour;
+    // once it has run, the rest of the day is a plain hourly cadence.
+    const nowLocal = localParts(now, config.timezone);
+    const lastLocal = localParts(lastSuccessAt, config.timezone);
+    return !(dayKey(nowLocal) !== dayKey(lastLocal) && nowLocal.hour < config.hour);
   }
 
   const nowLocal = localParts(now, config.timezone);
@@ -100,6 +106,13 @@ export function nextDueAt(
   config: BackupConfig,
 ): Date {
   if (config.every === 'hourly') {
+    if (config.hourlyMode === 'slot' && lastSuccessAt) {
+      const nowLocal = localParts(now, config.timezone);
+      const lastLocal = localParts(lastSuccessAt, config.timezone);
+      if (dayKey(nowLocal) !== dayKey(lastLocal) && nowLocal.hour < config.hour) {
+        return instantOfLocalHour(nowLocal, config.hour, config.timezone);
+      }
+    }
     return lastSuccessAt ? new Date(lastSuccessAt.getTime() + HOUR_MS) : new Date(now);
   }
 

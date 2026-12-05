@@ -147,6 +147,7 @@ describe('settings catalog seed (migration 0002)', () => {
         'backups.enabled',
         'backups.every',
         'backups.hour',
+        'backups.hourly_mode',
         'backups.keep_last',
         'backups.retention',
         'instance.maintenance_mode',

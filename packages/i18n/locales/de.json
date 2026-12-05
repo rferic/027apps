@@ -1212,5 +1212,7 @@
   "Slot hour": "Zeitfenster-Stunde",
   "Snapshot policy restic keeps: short, standard, long or last-n.": "Snapshot-Richtlinie, die restic behält: short, standard, long oder last-n.",
   "Snapshots to keep": "Aufzubewahrende Snapshots",
-  "Warn when the last successful restore drill is older than this.": "Warnt, wenn die letzte erfolgreiche Wiederherstellungsübung älter ist als dieser Wert."
+  "Warn when the last successful restore drill is older than this.": "Warnt, wenn die letzte erfolgreiche Wiederherstellungsübung älter ist als dieser Wert.",
+  "Hourly mode": "Stündlicher Modus",
+  "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.": "interval: ein Backup alle 60 Minuten; slot: das erste Backup des Tages wartet auf die Zeitfenster-Stunde."
 }

@@ -38,6 +38,7 @@ const SETTING_LABELS: Record<string, Translator> = {
   "backups.enabled": (messages) => t("Backups enabled", messages),
   "backups.every": (messages) => t("Frequency", messages),
   "backups.hour": (messages) => t("Slot hour", messages),
+  "backups.hourly_mode": (messages) => t("Hourly mode", messages),
   "backups.retention": (messages) => t("Retention", messages),
   "backups.keep_last": (messages) => t("Snapshots to keep", messages),
   "backups.drill_stale_days": (messages) => t("Drill staleness (days)", messages),
@@ -94,6 +95,11 @@ const SETTING_HELPS: Record<string, Translator> = {
     t("How often the scheduled backup runs. Hourly keeps the loss window at one hour.", messages),
   "backups.hour": (messages) =>
     t("Hour of the day for daily and weekly backups, in the instance timezone.", messages),
+  "backups.hourly_mode": (messages) =>
+    t(
+      "interval: one run every 60 minutes; slot: the first run of the day waits for the slot hour.",
+      messages,
+    ),
   "backups.retention": (messages) =>
     t("Snapshot policy restic keeps: short, standard, long or last-n.", messages),
   "backups.keep_last": (messages) =>
