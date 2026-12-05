@@ -115,6 +115,7 @@ fun AdminScreen(
                                 AdminSection.PEOPLE,
                                 AdminSection.INVITATIONS,
                                 AdminSection.MODULES,
+                                AdminSection.ACCESS,
                                 -> onOpenSection(section)
                                 else -> notice = true
                             }

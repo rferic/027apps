@@ -2,7 +2,7 @@
 id: sprint-21-task-07
 titulo: Accesos y categorías
 area: app
-estado: pendiente
+estado: test · categorías, acceso por persona y concesión por módulo en verde 2026-12-05 · faltan capturas y miembros/módulos de una categoría
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

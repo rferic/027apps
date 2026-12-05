@@ -265,6 +265,13 @@ private fun PersonDetail(
     var confirming by remember { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
     var purgeMode by remember { mutableStateOf(false) }
+    var grants by remember { mutableStateOf<List<com.rferic.zero27apps.data.AdminModuleRefDto>>(emptyList()) }
+    var allModules by remember { mutableStateOf<List<com.rferic.zero27apps.data.AdminModuleDto>>(emptyList()) }
+
+    LaunchedEffect(user.id) {
+        runCatching { api.adminUserModules(user.id) }.onSuccess { grants = it }
+        runCatching { api.adminModules() }.onSuccess { allModules = it.modules }
+    }
 
     suspend fun run(action: suspend () -> Unit) {
         busy = true
@@ -298,6 +305,50 @@ private fun PersonDetail(
                             scope.launch { run { onChanged(api.adminUpdateUser(user.id, AdminUserPatch(role = role))) } }
                         }
                     }
+                }
+            }
+        }
+
+        Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        if (grants.isEmpty()) {
+            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            for (grant in grants) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(grant.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(
+                        checked = true,
+                        enabled = !busy,
+                        onCheckedChange = {
+                            scope.launch {
+                                run {
+                                    api.adminRevokeUserModule(user.id, grant.key)
+                                    grants = grants.filterNot { it.key == grant.key }
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        val granted = Categories.grantable(allModules, grants)
+        if (granted.isNotEmpty()) {
+            Text(strings.adminGrant, fontSize = 11.sp, color = palette.mutedForeground)
+            for (module in granted) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(module.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(
+                        checked = false,
+                        enabled = !busy,
+                        onCheckedChange = {
+                            scope.launch {
+                                run {
+                                    api.adminGrantUserModule(user.id, module.key)
+                                    grants = grants + com.rferic.zero27apps.data.AdminModuleRefDto(module.key, module.name)
+                                }
+                            }
+                        },
+                    )
                 }
             }
         }

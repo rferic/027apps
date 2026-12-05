@@ -698,6 +698,40 @@ class ApiClient(
     suspend fun adminUpdateModule(key: String, patch: AdminModuleUpdate): AdminModuleDto =
         read<AdminModuleResponse>(request(HttpMethod.Patch, "/api/v1/modules/$key", patch)).module
 
+    // --- Administración: accesos y categorías (sprint 21) --------------------
+    suspend fun adminUserModules(userId: String): List<AdminModuleRefDto> =
+        read<AdminUserModulesDto>(request(HttpMethod.Get, "/api/v1/users/$userId/modules")).modules
+
+    suspend fun adminGrantUserModule(userId: String, key: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/users/$userId/modules/$key"))
+    }
+
+    suspend fun adminRevokeUserModule(userId: String, key: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$userId/modules/$key"))
+    }
+
+    suspend fun adminCategories(): List<AdminCategoryDto> =
+        read<AdminCategoryListDto>(request(HttpMethod.Get, "/api/v1/user-categories")).categories
+
+    suspend fun adminCreateCategory(name: String, slug: String): AdminCategoryDto =
+        read<AdminCategoryDto>(
+            request(HttpMethod.Post, "/api/v1/user-categories", AdminCategoryCreate(name, slug)),
+        )
+
+    suspend fun adminRenameCategory(id: String, name: String): AdminCategoryDto =
+        read<AdminCategoryDto>(
+            request(HttpMethod.Patch, "/api/v1/user-categories/$id", AdminCategoryRename(name)),
+        )
+
+    suspend fun adminDeleteCategory(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/user-categories/$id"))
+    }
+
+    suspend fun adminCategoryModule(categoryId: String, key: String, granted: Boolean) {
+        val method = if (granted) HttpMethod.Post else HttpMethod.Delete
+        expectSuccess(request(method, "/api/v1/user-categories/$categoryId/modules/$key"))
+    }
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never

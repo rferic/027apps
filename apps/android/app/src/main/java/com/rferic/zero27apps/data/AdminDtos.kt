@@ -154,3 +154,35 @@ data class ModuleSettingResponseDto(val setting: AdminModuleSettingDto)
 
 @Serializable
 data class AdminModuleReorderResponseDto(val modules: List<AdminModuleDto> = emptyList())
+
+// --- Administración: categorías y accesos (sprint 21) -----------------------
+
+@Serializable
+data class AdminModuleRefDto(val key: String, val name: String)
+
+@Serializable
+data class AdminCategoryDto(
+    val id: String,
+    val name: String,
+    val slug: String = "",
+    @SerialName("member_count") val memberCount: Int = 0,
+    val modules: List<AdminModuleRefDto> = emptyList(),
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+data class AdminCategoryListDto(
+    val categories: List<AdminCategoryDto> = emptyList(),
+    val total: Int = 0,
+    val limit: Int = 50,
+    val offset: Int = 0,
+)
+
+@Serializable
+data class AdminCategoryCreate(val name: String, val slug: String)
+
+@Serializable
+data class AdminCategoryRename(val name: String)
+
+@Serializable
+data class AdminUserModulesDto(val modules: List<AdminModuleRefDto> = emptyList())
