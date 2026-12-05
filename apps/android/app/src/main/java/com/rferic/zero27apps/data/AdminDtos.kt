@@ -186,3 +186,67 @@ data class AdminCategoryRename(val name: String)
 
 @Serializable
 data class AdminUserModulesDto(val modules: List<AdminModuleRefDto> = emptyList())
+
+// --- Administración: claves API (sprint 21) --------------------------------
+
+@Serializable
+data class AdminApiKeyDto(
+    val id: String,
+    val name: String,
+    val kind: String = "delegated",
+    val prefix: String = "",
+    val scopes: List<String> = emptyList(),
+    @SerialName("role_cap") val roleCap: String? = null,
+    @SerialName("user_id") val userId: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("revoked_at") val revokedAt: String? = null,
+    @SerialName("last_used_at") val lastUsedAt: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+data class AdminApiKeyListDto(
+    @SerialName("api_keys") val apiKeys: List<AdminApiKeyDto> = emptyList(),
+    val total: Int = 0,
+    val limit: Int = 50,
+    val offset: Int = 0,
+)
+
+@Serializable
+data class AdminApiKeyCreatedDto(
+    @SerialName("api_key") val apiKey: AdminApiKeyDto,
+    val secret: String = "",
+)
+
+@Serializable
+data class AdminApiKeyCreateBody(
+    val kind: String,
+    val name: String,
+    val scopes: List<String>,
+    @SerialName("role_cap") val roleCap: String? = null,
+    @SerialName("user_id") val userId: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+)
+
+@Serializable
+data class AdminApiKeyUpdateBody(
+    val name: String? = null,
+    val scopes: List<String>? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+)
+
+/** The allowlist the Core enforces; the app never repeats it. */
+@Serializable
+data class AdminApiKeyScopesDto(
+    val delegated: List<String> = emptyList(),
+    val service: AdminApiKeyServiceScopesDto = AdminApiKeyServiceScopesDto(),
+)
+
+@Serializable
+data class AdminApiKeyServiceScopesDto(
+    val admin: List<String> = emptyList(),
+    @SerialName("super_admin") val superAdmin: List<String> = emptyList(),
+)
+
+@Serializable
+data class AdminApiKeyResponseDto(@SerialName("api_key") val apiKey: AdminApiKeyDto)

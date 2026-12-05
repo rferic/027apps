@@ -732,6 +732,24 @@ class ApiClient(
         expectSuccess(request(method, "/api/v1/user-categories/$categoryId/modules/$key"))
     }
 
+    // --- Administración: claves API (sprint 21) ------------------------------
+    suspend fun adminApiKeys(): List<AdminApiKeyDto> =
+        read<AdminApiKeyListDto>(request(HttpMethod.Get, "/api/v1/api-keys")).apiKeys
+
+    suspend fun adminApiKeyScopes(): AdminApiKeyScopesDto =
+        read(request(HttpMethod.Get, "/api/v1/api-keys/scopes"))
+
+    /** The secret comes back once and never again: the screen shows it once. */
+    suspend fun adminCreateApiKey(body: AdminApiKeyCreateBody): AdminApiKeyCreatedDto =
+        read(request(HttpMethod.Post, "/api/v1/api-keys", body))
+
+    suspend fun adminRevokeApiKey(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/api-keys/$id"))
+    }
+
+    suspend fun adminUpdateApiKey(id: String, body: AdminApiKeyUpdateBody): AdminApiKeyDto =
+        read<AdminApiKeyResponseDto>(request(HttpMethod.Patch, "/api/v1/api-keys/$id", body)).apiKey
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never

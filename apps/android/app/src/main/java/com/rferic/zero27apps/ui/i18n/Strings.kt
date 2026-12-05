@@ -306,6 +306,16 @@ class Strings(private val values: Map<String, String>) {
     val adminCategoryEmpty: String get() = values.getValue("adminCategoryEmpty")
     val adminModulesAccess: String get() = values.getValue("adminModulesAccess")
     val adminGrant: String get() = values.getValue("adminGrant")
+    val adminKeyNew: String get() = values.getValue("adminKeyNew")
+    val adminKeyKind: String get() = values.getValue("adminKeyKind")
+    val adminKeyService: String get() = values.getValue("adminKeyService")
+    val adminKeyDelegated: String get() = values.getValue("adminKeyDelegated")
+    val adminKeyScopes: String get() = values.getValue("adminKeyScopes")
+    val adminKeySecretOnce: String get() = values.getValue("adminKeySecretOnce")
+    val adminKeysEmpty: String get() = values.getValue("adminKeysEmpty")
+    val adminKeyExpires: String get() = values.getValue("adminKeyExpires")
+    val adminKeyNoExpiry: String get() = values.getValue("adminKeyNoExpiry")
+    val adminKeySecretCopied: String get() = values.getValue("adminKeySecretCopied")
     val adminDeactivateModule: String get() = values.getValue("adminDeactivateModule")
     val pushReady: String get() = values.getValue("pushReady")
     val pushNoSession: String get() = values.getValue("pushNoSession")
@@ -1112,6 +1122,16 @@ object AppStrings {
         "adminCategoryEmpty" to "No categories yet",
         "adminModulesAccess" to "Modules with access",
         "adminGrant" to "Grant",
+        "adminKeyNew" to "New key",
+        "adminKeyKind" to "Type",
+        "adminKeyService" to "Service",
+        "adminKeyDelegated" to "Delegated",
+        "adminKeyScopes" to "Scopes",
+        "adminKeySecretOnce" to "This is the only time the secret is shown",
+        "adminKeysEmpty" to "No keys yet",
+        "adminKeyExpires" to "Expires",
+        "adminKeyNoExpiry" to "No expiry",
+        "adminKeySecretCopied" to "Secret copied",
         ),
     )
 
@@ -1653,6 +1673,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Aún no hay categorías",
         "adminModulesAccess" to "Módulos con acceso",
         "adminGrant" to "Conceder",
+        "adminKeyNew" to "Nueva clave",
+        "adminKeyKind" to "Tipo",
+        "adminKeyService" to "Servicio",
+        "adminKeyDelegated" to "Delegada",
+        "adminKeyScopes" to "Permisos",
+        "adminKeySecretOnce" to "Esta es la única vez que se muestra el secreto",
+        "adminKeysEmpty" to "Aún no hay claves",
+        "adminKeyExpires" to "Caduca",
+        "adminKeyNoExpiry" to "Sin caducidad",
+        "adminKeySecretCopied" to "Secreto copiado",
         ),
     )
 
@@ -2194,6 +2224,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Encara no hi ha categories",
         "adminModulesAccess" to "Mòduls amb accés",
         "adminGrant" to "Concedeix",
+        "adminKeyNew" to "Nova clau",
+        "adminKeyKind" to "Tipus",
+        "adminKeyService" to "Servei",
+        "adminKeyDelegated" to "Delegada",
+        "adminKeyScopes" to "Permisos",
+        "adminKeySecretOnce" to "Aquesta és l'única vegada que es mostra el secret",
+        "adminKeysEmpty" to "Encara no hi ha claus",
+        "adminKeyExpires" to "Caduca",
+        "adminKeyNoExpiry" to "Sense caducitat",
+        "adminKeySecretCopied" to "Secret copiat",
         ),
     )
 
@@ -2735,6 +2775,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Aínda non hai categorías",
         "adminModulesAccess" to "Módulos con acceso",
         "adminGrant" to "Conceder",
+        "adminKeyNew" to "Nova clave",
+        "adminKeyKind" to "Tipo",
+        "adminKeyService" to "Servizo",
+        "adminKeyDelegated" to "Delegada",
+        "adminKeyScopes" to "Permisos",
+        "adminKeySecretOnce" to "Esta é a única vez que se mostra o segredo",
+        "adminKeysEmpty" to "Aínda non hai claves",
+        "adminKeyExpires" to "Caduca",
+        "adminKeyNoExpiry" to "Sen caducidade",
+        "adminKeySecretCopied" to "Segredo copiado",
         ),
     )
 
@@ -3276,6 +3326,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Oraindik ez dago kategoriarik",
         "adminModulesAccess" to "Sarbidea duten moduluak",
         "adminGrant" to "Eman",
+        "adminKeyNew" to "Gako berria",
+        "adminKeyKind" to "Mota",
+        "adminKeyService" to "Zerbitzua",
+        "adminKeyDelegated" to "Delegatua",
+        "adminKeyScopes" to "Baimenak",
+        "adminKeySecretOnce" to "Hau da sekretua erakusten den aldi bakarra",
+        "adminKeysEmpty" to "Oraindik ez dago gakorik",
+        "adminKeyExpires" to "Iraungitzen du",
+        "adminKeyNoExpiry" to "Iraungitzerik ez",
+        "adminKeySecretCopied" to "Sekretua kopiatu da",
         ),
     )
 
@@ -3817,6 +3877,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Aucune catégorie pour l'instant",
         "adminModulesAccess" to "Modules accessibles",
         "adminGrant" to "Accorder",
+        "adminKeyNew" to "Nouvelle clé",
+        "adminKeyKind" to "Type",
+        "adminKeyService" to "Service",
+        "adminKeyDelegated" to "Déléguée",
+        "adminKeyScopes" to "Portées",
+        "adminKeySecretOnce" to "Le secret n'est affiché qu'une seule fois",
+        "adminKeysEmpty" to "Aucune clé pour l'instant",
+        "adminKeyExpires" to "Expire",
+        "adminKeyNoExpiry" to "Sans expiration",
+        "adminKeySecretCopied" to "Secret copié",
         ),
     )
 
@@ -4358,6 +4428,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Noch keine Kategorien",
         "adminModulesAccess" to "Module mit Zugriff",
         "adminGrant" to "Gewähren",
+        "adminKeyNew" to "Neuer Schlüssel",
+        "adminKeyKind" to "Typ",
+        "adminKeyService" to "Dienst",
+        "adminKeyDelegated" to "Delegiert",
+        "adminKeyScopes" to "Berechtigungen",
+        "adminKeySecretOnce" to "Das Geheimnis wird nur einmal angezeigt",
+        "adminKeysEmpty" to "Noch keine Schlüssel",
+        "adminKeyExpires" to "Läuft ab",
+        "adminKeyNoExpiry" to "Kein Ablauf",
+        "adminKeySecretCopied" to "Geheimnis kopiert",
         ),
     )
 
@@ -4899,6 +4979,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Nessuna categoria",
         "adminModulesAccess" to "Moduli con accesso",
         "adminGrant" to "Concedi",
+        "adminKeyNew" to "Nuova chiave",
+        "adminKeyKind" to "Tipo",
+        "adminKeyService" to "Servizio",
+        "adminKeyDelegated" to "Delegata",
+        "adminKeyScopes" to "Ambiti",
+        "adminKeySecretOnce" to "Il segreto viene mostrato una sola volta",
+        "adminKeysEmpty" to "Nessuna chiave",
+        "adminKeyExpires" to "Scade",
+        "adminKeyNoExpiry" to "Senza scadenza",
+        "adminKeySecretCopied" to "Segreto copiato",
         ),
     )
 
@@ -5440,6 +5530,16 @@ object AppStrings {
         "adminCategoryEmpty" to "Ainda não há categorias",
         "adminModulesAccess" to "Módulos com acesso",
         "adminGrant" to "Conceder",
+        "adminKeyNew" to "Nova chave",
+        "adminKeyKind" to "Tipo",
+        "adminKeyService" to "Serviço",
+        "adminKeyDelegated" to "Delegada",
+        "adminKeyScopes" to "Permissões",
+        "adminKeySecretOnce" to "O segredo só é mostrado uma vez",
+        "adminKeysEmpty" to "Ainda não há chaves",
+        "adminKeyExpires" to "Expira",
+        "adminKeyNoExpiry" to "Sem expiração",
+        "adminKeySecretCopied" to "Segredo copiado",
         ),
     )
 

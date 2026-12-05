@@ -14457,6 +14457,79 @@
         ]
       }
     },
+    "/api-keys/scopes": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delegated": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "service": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "admin": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "super_admin": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "admin",
+                        "super_admin"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "delegated",
+                    "service"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The scope allowlist the Core enforces for service and delegated keys.",
+        "x-027-scopes": [
+          "api_keys:read"
+        ]
+      }
+    },
     "/app/android": {
       "get": {
         "responses": {
