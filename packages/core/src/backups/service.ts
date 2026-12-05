@@ -164,6 +164,23 @@ export function createBackupService(deps: {
       return rows.map(toRun);
     },
 
+    /** Stores the destination of a restore, already encrypted, until the job reads it once. */
+    async saveTargetUrl(id: string, encrypted: string): Promise<void> {
+      const { rows } = await deps.db.query(
+        `UPDATE public.backup_runs SET target_url_encrypted = $2 WHERE id = $1 RETURNING id`,
+        [id, encrypted],
+      );
+      if (rows.length === 0) throw new DomainError('not_found');
+    },
+
+    async saveSourceCounts(id: string, source: Record<string, number>): Promise<void> {
+      const { rows } = await deps.db.query(
+        `UPDATE public.backup_runs SET source_counts = $2::jsonb WHERE id = $1 RETURNING id`,
+        [id, JSON.stringify(source)],
+      );
+      if (rows.length === 0) throw new DomainError('not_found');
+    },
+
     async saveTargetCounts(id: string, target: Record<string, number>): Promise<void> {
       const { rows } = await deps.db.query(
         `UPDATE public.backup_runs SET target_counts = $2::jsonb WHERE id = $1 RETURNING id`,

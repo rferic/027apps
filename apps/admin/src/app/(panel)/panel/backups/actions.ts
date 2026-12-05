@@ -7,6 +7,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { dispatchWorkflow } from "@/lib/github-dispatch";
 import { requirePanel } from "@/lib/panel-guard";
+import { prepareRestoreRun } from "@/lib/restore-run";
 
 /**
  * Panel actions: claim a manual run and dispatch the workflow. A run already in
@@ -81,6 +82,23 @@ export async function runDrill(formData: FormData) {
     redirect(`/panel/backups?error=${dispatched.code}`);
   }
   redirect("/panel/backups?notice=drill");
+}
+
+export async function restoreToTarget(formData: FormData) {
+  const gate = await requirePanel("admin");
+  if ("denied" in gate) redirect("/panel");
+
+  const { settingsDeps } = await getInfra();
+  const result = await prepareRestoreRun({
+    db: settingsDeps.db,
+    withTransaction: runInTransaction,
+    snapshot: String(formData.get("snapshot") ?? "").trim(),
+    target: String(formData.get("target_url") ?? "").trim(),
+    requestedBy: gate.user.id,
+    productionUrl: process.env.SUPABASE_DB_URL,
+  });
+  if ("error" in result) redirect(`/panel/backups?error=${result.error}`);
+  redirect("/panel/backups?notice=restore");
 }
 
 export async function verifyCredentials() {

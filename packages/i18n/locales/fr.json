@@ -1245,5 +1245,13 @@
   "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sans le panneau, scripts/backup/backup.sh fonctionne toujours avec les variables d'environnement.",
   "Run restore drill": "Lancer l'exercice",
   "The drill was queued.": "L'exercice a été mis en file d'attente.",
-  "Use the snapshot id or latest.": "Utilisez l'id de l'instantané ou latest."
+  "Use the snapshot id or latest.": "Utilisez l'id de l'instantané ou latest.",
+  "Difference": "Différence",
+  "Restore to target": "Restaurer vers une cible",
+  "Table": "Table",
+  "Target": "Cible",
+  "Target database URL": "URL de la base de données cible",
+  "The restore was queued.": "La restauration a été mise en file d'attente.",
+  "The target must be a different Postgres database.": "La cible doit être une autre base de données Postgres.",
+  "Turn on maintenance mode first.": "Activez d'abord le mode maintenance."
 }

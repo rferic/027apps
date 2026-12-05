@@ -1245,5 +1245,13 @@
   "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Panelik gabe, scripts/backup/backup.sh-ek ingurune-aldagaiekin funtzionatzen jarraitzen du.",
   "Run restore drill": "Abiarazi entsegua",
   "The drill was queued.": "Entsegua ilaran jarri da.",
-  "Use the snapshot id or latest.": "Erabili instantanearen id-a edo latest."
+  "Use the snapshot id or latest.": "Erabili instantanearen id-a edo latest.",
+  "Difference": "Aldea",
+  "Restore to target": "Berrezarri helmugan",
+  "Table": "Taula",
+  "Target": "Helmuga",
+  "Target database URL": "Helmugako datu-basearen URLa",
+  "The restore was queued.": "Berrezarpena ilaran jarri da.",
+  "The target must be a different Postgres database.": "Helmugak Postgres datu-base ezberdina izan behar du.",
+  "Turn on maintenance mode first.": "Aktibatu lehenago mantentze-modua."
 }

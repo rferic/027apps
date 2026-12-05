@@ -1245,5 +1245,13 @@
   "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Sen o panel, scripts/backup/backup.sh segue funcionando coas variables de contorno.",
   "Run restore drill": "Lanzar simulacro",
   "The drill was queued.": "O simulacro púxose na cola.",
-  "Use the snapshot id or latest.": "Usa o id da instantánea ou latest."
+  "Use the snapshot id or latest.": "Usa o id da instantánea ou latest.",
+  "Difference": "Diferenza",
+  "Restore to target": "Restaurar nun destino",
+  "Table": "Táboa",
+  "Target": "Destino",
+  "Target database URL": "URL da base de datos destino",
+  "The restore was queued.": "A restauración púxose na cola.",
+  "The target must be a different Postgres database.": "O destino debe ser outra base de datos Postgres.",
+  "Turn on maintenance mode first.": "Activa antes o modo mantemento."
 }

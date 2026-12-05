@@ -1245,5 +1245,13 @@
   "Without the panel, scripts/backup/backup.sh still works with the environment variables.": "Ohne das Panel funktioniert scripts/backup/backup.sh weiterhin mit den Umgebungsvariablen.",
   "Run restore drill": "Übung starten",
   "The drill was queued.": "Die Übung wurde eingereiht.",
-  "Use the snapshot id or latest.": "Verwende die Snapshot-ID oder latest."
+  "Use the snapshot id or latest.": "Verwende die Snapshot-ID oder latest.",
+  "Difference": "Differenz",
+  "Restore to target": "In Ziel wiederherstellen",
+  "Table": "Tabelle",
+  "Target": "Ziel",
+  "Target database URL": "URL der Zieldatenbank",
+  "The restore was queued.": "Die Wiederherstellung wurde eingereiht.",
+  "The target must be a different Postgres database.": "Das Ziel muss eine andere Postgres-Datenbank sein.",
+  "Turn on maintenance mode first.": "Aktiviere zuerst den Wartungsmodus."
 }

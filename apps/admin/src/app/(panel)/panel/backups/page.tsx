@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { BackupRun } from "@027apps/core/backups/types.js";
@@ -8,7 +9,7 @@ import { loadBackupOverview, type BackupOverview } from "@/lib/backups";
 import { loadPanelMessages } from "@/lib/panel-i18n";
 import { requirePanel } from "@/lib/panel-guard";
 import { loadPanelTimeZone } from "@/lib/panel-settings";
-import { runBackupNow, runDrill, verifyCredentials } from "./actions";
+import { restoreToTarget, runBackupNow, runDrill, verifyCredentials } from "./actions";
 
 /**
  * The page reads the session and the backup history while rendering; it opts
@@ -131,13 +132,18 @@ function PageNotice({
   if (notice === "drill") {
     return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The drill was queued.", messages)}</p>;
   }
+  if (notice === "restore") {
+    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The restore was queued.", messages)}</p>;
+  }
   if (!error) return null;
   const message =
     error === "not_configured"
       ? t("GitHub dispatch is not configured.", messages)
       : error === "invalid_snapshot"
         ? t("Use the snapshot id or latest.", messages)
-        : t("The GitHub dispatch failed.", messages);
+        : error === "invalid_target"
+          ? t("The target must be a different Postgres database.", messages)
+          : t("The GitHub dispatch failed.", messages);
   return (
     <p className="rounded-card border border-destructive/40 p-3 text-sm text-destructive">
       {message}
@@ -192,6 +198,87 @@ function Summary({
         <p className="mt-1 text-sm font-semibold tabular-nums">{overview.runs.length}</p>
       </div>
     </div>
+  );
+}
+
+function RestoreForm({ messages }: { messages: TranslationMap }) {
+  return (
+    <section className="space-y-3 rounded-card border border-border bg-surface p-4">
+      <h2 className="text-sm font-semibold">{t("Restore to target", messages)}</h2>
+      <p className="text-xs text-muted-foreground">
+        <Link href="/panel/settings/instance" className="text-accent underline">
+          {t("Turn on maintenance mode first.", messages)}
+        </Link>
+      </p>
+      <form action={restoreToTarget} className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          {t("Snapshot", messages)}
+          <input
+            name="snapshot"
+            required
+            className="min-h-11 w-44 rounded-control border border-border bg-background px-3 text-sm text-foreground"
+          />
+        </label>
+        <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+          {t("Target database URL", messages)}
+          <input
+            name="target_url"
+            required
+            type="password"
+            autoComplete="off"
+            className="min-h-11 w-full rounded-control border border-border bg-background px-3 text-sm text-foreground"
+          />
+        </label>
+        <button
+          type="submit"
+          className="min-h-11 rounded-control border border-border px-4 text-sm font-semibold"
+        >
+          {t("Restore to target", messages)}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+export function RestoreDiff({ run, messages }: { run: BackupRun; messages: TranslationMap }) {
+  const source = run.sourceCounts ?? {};
+  const target = run.targetCounts ?? {};
+  const tables = [...new Set([...Object.keys(source), ...Object.keys(target)])].sort();
+  if (tables.length === 0) return null;
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold">{t("Restore to target", messages)}</h2>
+      <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-border text-xs text-muted-foreground">
+            <tr>
+              <th className="px-3 py-2 font-medium">{t("Table", messages)}</th>
+              <th className="px-3 py-2 font-medium">{t("Source", messages)}</th>
+              <th className="px-3 py-2 font-medium">{t("Target", messages)}</th>
+              <th className="px-3 py-2 font-medium">{t("Difference", messages)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tables.map((table) => {
+              const from = source[table] ?? 0;
+              const to = target[table] ?? 0;
+              const delta = to - from;
+              const ratio = Math.abs(delta) / Math.max(from, 1);
+              return (
+                <tr key={table} className="border-b border-border last:border-0">
+                  <td className="px-3 py-2 font-mono text-xs">{table}</td>
+                  <td className="px-3 py-2 tabular-nums">{from}</td>
+                  <td className="px-3 py-2 tabular-nums">{to}</td>
+                  <td className={`px-3 py-2 tabular-nums ${ratio > 0.05 ? "text-destructive" : ""}`}>
+                    {delta > 0 ? `+${delta}` : delta}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -252,6 +339,14 @@ export default async function BackupsPage({
       />
 
       <Summary overview={overview} locale={locale} timeZone={timeZone} messages={messages} />
+
+      <RestoreForm messages={messages} />
+      {(() => {
+        const restore = overview.runs.find(
+          (run) => run.trigger === "restore" && run.targetCounts && run.sourceCounts,
+        );
+        return restore ? <RestoreDiff run={restore} messages={messages} /> : null;
+      })()}
 
       <BackupsTable runs={overview.runs} locale={locale} timeZone={timeZone} messages={messages} />
 

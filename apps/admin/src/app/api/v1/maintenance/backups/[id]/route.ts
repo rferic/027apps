@@ -16,9 +16,24 @@ const bodySchema = z
     size_bytes: z.number().int().nonnegative().optional(),
     duration_ms: z.number().int().nonnegative().optional(),
     schema_version: z.number().int().nonnegative().optional(),
+    target_counts: z.record(z.string(), z.number().int().nonnegative()).optional(),
     error: z.string().max(1_000).optional(),
   })
   .strict();
+
+async function saveRestoreCounts(
+  service: ReturnType<typeof createBackupService>,
+  db: { query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }> },
+  id: string,
+  target: Record<string, number>,
+): Promise<void> {
+  await service.saveTargetCounts(id, target);
+  const { rows } = await db.query(
+    `select relname, n_live_tup::bigint as n from pg_stat_user_tables where schemaname = 'public'`,
+  );
+  const source = Object.fromEntries(rows.map((row) => [String(row.relname), Number(row.n)]));
+  await service.saveSourceCounts(id, source);
+}
 
 function failure(error: unknown): Response {
   if (error instanceof DomainError) {
@@ -28,12 +43,38 @@ function failure(error: unknown): Response {
   return Response.json({ error: "internal" }, { status: 500 });
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function applyFinish(
+  id: string,
+  patch: z.infer<typeof bodySchema>,
+): Promise<Response> {
+  const { settingsDeps } = await getInfra();
+  const service = createBackupService({
+    db: settingsDeps.db,
+    withTransaction: async (fn) => fn(settingsDeps.db),
+    now: () => new Date(),
+  });
+  await service.finishRun(id, {
+    status: patch.status,
+    snapshotId: patch.snapshot_id ?? null,
+    sizeBytes: patch.size_bytes ?? null,
+    durationMs: patch.duration_ms ?? null,
+    schemaVersion: patch.schema_version ?? null,
+    error: patch.error ?? null,
+  });
+  if (patch.target_counts) {
+    await saveRestoreCounts(service, settingsDeps.db, id, patch.target_counts);
+  }
+  return new Response(null, { status: 204 });
+}
+
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = authorizeCron(req);
   if (denied) return denied;
 
   const { id } = await params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (!UUID_PATTERN.test(id)) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
 
@@ -41,22 +82,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.success) return Response.json({ error: "validation_failed" }, { status: 400 });
 
   try {
-    const { settingsDeps } = await getInfra();
-    const service = createBackupService({
-      db: settingsDeps.db,
-      withTransaction: async (fn) => fn(settingsDeps.db),
-      now: () => new Date(),
-    });
-    const patch = parsed.data;
-    await service.finishRun(id, {
-      status: patch.status,
-      snapshotId: patch.snapshot_id ?? null,
-      sizeBytes: patch.size_bytes ?? null,
-      durationMs: patch.duration_ms ?? null,
-      schemaVersion: patch.schema_version ?? null,
-      error: patch.error ?? null,
-    });
-    return new Response(null, { status: 204 });
+    return await applyFinish(id, parsed.data);
   } catch (error) {
     return failure(error);
   }
