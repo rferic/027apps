@@ -117,6 +117,7 @@ fun AdminScreen(
                                 AdminSection.MODULES,
                                 AdminSection.ACCESS,
                                 AdminSection.KEYS,
+                                AdminSection.SETTINGS,
                                 -> onOpenSection(section)
                                 else -> notice = true
                             }

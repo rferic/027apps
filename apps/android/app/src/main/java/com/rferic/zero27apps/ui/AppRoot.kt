@@ -71,6 +71,7 @@ import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
 import com.rferic.zero27apps.ui.admin.CategoriesScreen
+import com.rferic.zero27apps.ui.admin.InstanceSettingsScreen
 import com.rferic.zero27apps.ui.admin.AdminSection
 import com.rferic.zero27apps.ui.admin.InvitationsScreen
 import com.rferic.zero27apps.ui.admin.ModulesScreen
@@ -131,6 +132,7 @@ fun AppRoot(
     var showingModules by rememberSaveable { mutableStateOf(false) }
     var showingCategories by rememberSaveable { mutableStateOf(false) }
     var showingApiKeys by rememberSaveable { mutableStateOf(false) }
+    var showingInstanceSettings by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -144,6 +146,7 @@ fun AppRoot(
             showingModules = false
             showingCategories = false
             showingApiKeys = false
+            showingInstanceSettings = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -260,6 +263,12 @@ fun AppRoot(
                             onBack = { showingNotifications = false },
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
+                    } else if (showingInstanceSettings) {
+                        InstanceSettingsScreen(
+                            api = viewModel.api()!!,
+                            callerRole = current.user.role,
+                            onBack = { showingInstanceSettings = false },
+                        )
                     } else if (showingApiKeys) {
                         ApiKeysScreen(
                             api = viewModel.api()!!,
@@ -299,6 +308,7 @@ fun AppRoot(
                                     AdminSection.MODULES -> showingModules = true
                                     AdminSection.ACCESS -> showingCategories = true
                                     AdminSection.KEYS -> showingApiKeys = true
+                                    AdminSection.SETTINGS -> showingInstanceSettings = true
                                     else -> showingPeople = true
                                 }
                             },

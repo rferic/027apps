@@ -2,7 +2,7 @@
 id: sprint-21-task-10
 titulo: Ajustes de la instancia
 area: app
-estado: pendiente
+estado: test · seis secciones con su rol y edición por tipo 2026-12-05 · faltan capturas
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

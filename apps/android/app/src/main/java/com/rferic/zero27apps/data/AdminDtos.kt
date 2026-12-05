@@ -250,3 +250,36 @@ data class AdminApiKeyServiceScopesDto(
 
 @Serializable
 data class AdminApiKeyResponseDto(@SerialName("api_key") val apiKey: AdminApiKeyDto)
+
+// --- Administración: ajustes de la instancia (sprint 21) -------------------
+
+@Serializable
+data class AdminSettingDto(
+    val category: String = "",
+    val key: String,
+    val label: String = "",
+    val help: String = "",
+    val isPublic: Boolean = false,
+    val isSecret: Boolean = false,
+    val configured: Boolean = false,
+    val sortOrder: Int = 0,
+    val value: kotlinx.serialization.json.JsonElement? = null,
+)
+
+@Serializable
+data class AdminSettingCategoryDto(
+    val categoryKey: String,
+    val label: String = "",
+    val help: String = "",
+    val icon: String = "",
+    val settings: List<AdminSettingDto> = emptyList(),
+)
+
+@Serializable
+data class AdminSettingsCategoriesDto(val categories: List<AdminSettingCategoryDto> = emptyList())
+
+@Serializable
+data class AdminSettingResponseDto(val setting: AdminSettingDto)
+
+@Serializable
+data class AdminSettingPatch(val value: kotlinx.serialization.json.JsonElement)

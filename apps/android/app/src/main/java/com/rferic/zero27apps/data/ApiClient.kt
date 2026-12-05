@@ -750,6 +750,19 @@ class ApiClient(
     suspend fun adminUpdateApiKey(id: String, body: AdminApiKeyUpdateBody): AdminApiKeyDto =
         read<AdminApiKeyResponseDto>(request(HttpMethod.Patch, "/api/v1/api-keys/$id", body)).apiKey
 
+    // --- Administración: ajustes de la instancia (sprint 21) -----------------
+    suspend fun adminSettingCategories(): List<AdminSettingCategoryDto> =
+        read<AdminSettingsCategoriesDto>(request(HttpMethod.Get, "/api/v1/settings-categories")).categories
+
+    suspend fun adminWriteSetting(
+        category: String,
+        key: String,
+        value: kotlinx.serialization.json.JsonElement,
+    ): AdminSettingDto =
+        read<AdminSettingResponseDto>(
+            request(HttpMethod.Patch, "/api/v1/settings/$category/$key", AdminSettingPatch(value)),
+        ).setting
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never
