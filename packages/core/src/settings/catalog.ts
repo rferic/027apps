@@ -60,7 +60,9 @@ const enabledLocalesSchema = z
   .refine((locales) => new Set(locales).size === locales.length, { message: 'duplicated locales' });
 
 const ianaTimezoneSchema = z.string().refine(
-  (tz) => Intl.supportedValuesOf('timeZone').includes(tz),
+  // `supportedValuesOf` omits UTC, which is still a valid IANA zone and the
+  // catalog default; without this the default could never be written back.
+  (tz) => tz === 'UTC' || Intl.supportedValuesOf('timeZone').includes(tz),
   { message: 'not a valid IANA timezone' },
 );
 

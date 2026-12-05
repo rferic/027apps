@@ -39,7 +39,8 @@
     "./realtime/*.js": "./src/realtime/*.ts",
     "./push/*.js": "./src/push/*.ts",
     "./maintenance/*.js": "./src/maintenance/*.ts",
-    "./openapi/*.js": "./src/openapi/*.ts"
+    "./openapi/*.js": "./src/openapi/*.ts",
+    "./backups/*.js": "./src/backups/*.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

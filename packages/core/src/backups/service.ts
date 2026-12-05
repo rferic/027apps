@@ -31,6 +31,7 @@ const STALE_SQL = `
 const INSERT_SQL = `
   INSERT INTO public.backup_runs (trigger, status, claimed_at, requested_by, retention)
   VALUES ($1, 'running', $2, $3, $4::jsonb)
+  ON CONFLICT (status) WHERE status = 'running' DO NOTHING
   RETURNING id
 `;
 
@@ -86,15 +87,6 @@ function toRun(row: Record<string, unknown>): BackupRun {
   };
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === '23505'
-  );
-}
-
 export function createBackupService(deps: {
   db: QueryClient;
   withTransaction: TransactionRunner;
@@ -128,23 +120,21 @@ export function createBackupService(deps: {
           if (Number(rows[0]?.n ?? 0) > 0) throw new DomainError('conflict');
         }
 
-        try {
-          const { rows } = await db.query(INSERT_SQL, [
-            trigger,
-            now,
-            requestedBy ?? null,
-            JSON.stringify(config.retention),
-          ]);
-          const id = rows[0]?.id;
-          if (id == null) throw new DomainError('internal');
-          return { runId: String(id), retention: config.retention };
-        } catch (error) {
-          if (isUniqueViolation(error)) {
-            if (trigger !== 'schedule') throw new DomainError('conflict');
-            return { due: false as const, nextDueAt: nextDueAt(now, last, config) };
-          }
-          throw error;
+        const { rows } = await db.query(INSERT_SQL, [
+          trigger,
+          now,
+          requestedBy ?? null,
+          JSON.stringify(config.retention),
+        ]);
+        const id = rows[0]?.id;
+        if (id == null) {
+          // `ON CONFLICT DO NOTHING` keeps the transaction alive: a second tick
+          // inside the hour (or a manual run while one is in flight) loses the
+          // claim without aborting the surrounding transaction.
+          if (trigger !== 'schedule') throw new DomainError('conflict');
+          return { due: false as const, nextDueAt: nextDueAt(now, last, config) };
         }
+        return { runId: String(id), retention: config.retention };
       });
     },
 
