@@ -1196,5 +1196,21 @@
   "Due": "Vence",
   "Planned": "Planificada",
   "Planned {date}": "Planificada {date}",
-  "Until {date}": "Hasta {date}"
+  "Until {date}": "Hasta {date}",
+  "Backups enabled": "Copias de seguridad activadas",
+  "Blocks writes with 503 while a restore or a destructive migration runs.": "Bloquea las escrituras con 503 mientras dura una restauración o una migración destructiva.",
+  "Drill staleness (days)": "Antigüedad del simulacro (días)",
+  "Frequency": "Frecuencia",
+  "Hour of the day for daily and weekly backups, in the instance timezone.": "Hora del día para las copias diarias y semanales, en la zona horaria de la instancia.",
+  "How often the scheduled backup runs. Hourly keeps the loss window at one hour.": "Cada cuánto se ejecuta la copia programada. Cada hora mantiene la ventana de pérdida en una hora.",
+  "Maintenance mode": "Modo mantenimiento",
+  "Maintenance mode is on: writes are blocked until it is turned off.": "El modo mantenimiento está activo: las escrituras están bloqueadas hasta que se desactive.",
+  "Only for the last-n retention: how many snapshots restic keeps.": "Solo para la retención last-n: cuántas instantáneas conserva restic.",
+  "Retention": "Retención",
+  "Run the scheduled logical backup.": "Ejecuta la copia lógica programada.",
+  "Scheduled logical backups and their retention.": "Copias lógicas programadas y su retención.",
+  "Slot hour": "Hora del slot",
+  "Snapshot policy restic keeps: short, standard, long or last-n.": "Política de instantáneas que conserva restic: short, standard, long o last-n.",
+  "Snapshots to keep": "Instantáneas a conservar",
+  "Warn when the last successful restore drill is older than this.": "Avisa cuando el último simulacro de restauración correcto supera esta antigüedad."
 }

@@ -27,6 +27,18 @@ export const loadPanelSettings = cache(async () => {
 });
 
 /**
+ * `instance.maintenance_mode` is not public, so it is not part of
+ * `loadPanelSettings`. The layout reads it once per request to show the band.
+ */
+export const readMaintenanceMode = cache(async () => {
+  const { settingsDeps } = await getInfra();
+  const { rows } = await settingsDeps.db.query(
+    `select value from public.settings where key = 'instance.maintenance_mode'`,
+  );
+  return rows[0]?.value === true;
+});
+
+/**
  * Presentation time zone for the request (ADR 0008 §2). Invalid or missing
  * values fall back to UTC instead of silently using the server zone.
  */

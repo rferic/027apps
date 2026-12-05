@@ -1196,5 +1196,21 @@
   "Due": "Venç",
   "Planned": "Planificada",
   "Planned {date}": "Planificada {date}",
-  "Until {date}": "Fins a {date}"
+  "Until {date}": "Fins a {date}",
+  "Backups enabled": "Còpies de seguretat activades",
+  "Blocks writes with 503 while a restore or a destructive migration runs.": "Bloqueja les escriptures amb 503 mentre dura una restauració o una migració destructiva.",
+  "Drill staleness (days)": "Antiguitat del simulacre (dies)",
+  "Frequency": "Freqüència",
+  "Hour of the day for daily and weekly backups, in the instance timezone.": "Hora del dia per a les còpies diàries i setmanals, a la zona horària de la instància.",
+  "How often the scheduled backup runs. Hourly keeps the loss window at one hour.": "Cada quant s'executa la còpia programada. Cada hora manté la finestra de pèrdua en una hora.",
+  "Maintenance mode": "Mode manteniment",
+  "Maintenance mode is on: writes are blocked until it is turned off.": "El mode manteniment està actiu: les escriptures estan bloquejades fins que es desactivi.",
+  "Only for the last-n retention: how many snapshots restic keeps.": "Només per a la retenció last-n: quantes instantànies conserva restic.",
+  "Retention": "Retenció",
+  "Run the scheduled logical backup.": "Executa la còpia lògica programada.",
+  "Scheduled logical backups and their retention.": "Còpies lògiques programades i la seva retenció.",
+  "Slot hour": "Hora de la franja",
+  "Snapshot policy restic keeps: short, standard, long or last-n.": "Política d'instantànies que conserva restic: short, standard, long o last-n.",
+  "Snapshots to keep": "Instantànies a conservar",
+  "Warn when the last successful restore drill is older than this.": "Avisa quan l'últim simulacre de restauració correcte supera aquesta antiguitat."
 }

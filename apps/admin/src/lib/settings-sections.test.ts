@@ -11,16 +11,24 @@ import {
 
 describe("settings sections", () => {
   it("maps every real category to its route slug", () => {
-    expect(settingsSectionByCategory("instance")?.slug).toBe("instance");
-    expect(settingsSectionByCategory("localization")?.slug).toBe("localization");
-    expect(settingsSectionByCategory("security")?.slug).toBe("security");
-    expect(settingsSectionByCategory("notifications")?.slug).toBe("notifications");
-    expect(settingsSectionByCategory("rate_limit")?.slug).toBe("rate-limits");
-    expect(settingsSectionByCategory("invitations")?.slug).toBe("invitations");
-    expect(settingsSectionBySlug("rate-limits")?.categoryKey).toBe("rate_limit");
-    expect(settingsSectionBySlug("invitations")?.categoryKey).toBe("invitations");
+    const expected: [string, string][] = [
+      ["instance", "instance"],
+      ["localization", "localization"],
+      ["security", "security"],
+      ["notifications", "notifications"],
+      ["rate_limit", "rate-limits"],
+      ["invitations", "invitations"],
+      ["backups", "backups"],
+    ];
+    for (const [category, slug] of expected) {
+      expect(settingsSectionByCategory(category)?.slug, category).toBe(slug);
+      expect(settingsSectionBySlug(slug)?.categoryKey, slug).toBe(category);
+    }
+    expect(SETTINGS_SECTIONS).toHaveLength(expected.length);
+  });
+
+  it("does not invent a slug from a category key", () => {
     expect(settingsSectionBySlug("rate_limit")).toBeUndefined();
-    expect(SETTINGS_SECTIONS).toHaveLength(6);
   });
 
   it("hides security from an admin in the menu and the route guard", () => {
@@ -33,6 +41,7 @@ describe("settings sections", () => {
       "notifications",
       "rate-limits",
       "invitations",
+      "backups",
     ]);
     expect(visibleSettingsSections(root).map((section) => section.slug)).toEqual([
       "instance",
@@ -41,6 +50,7 @@ describe("settings sections", () => {
       "notifications",
       "rate-limits",
       "invitations",
+      "backups",
     ]);
     expect(canSeeSettingsSection(admin, settingsSectionBySlug("security")!)).toBe(false);
     expect(canSeeSettingsSection(root, settingsSectionBySlug("security")!)).toBe(true);

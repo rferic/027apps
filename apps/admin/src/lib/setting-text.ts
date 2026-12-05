@@ -16,6 +16,7 @@ const SETTING_LABELS: Record<string, Translator> = {
   "instance.name": (messages) => t("Instance name", messages),
   "instance.public_url": (messages) => t("Public URL", messages),
   "demo.enabled": (messages) => t("Demo data", messages),
+  "instance.maintenance_mode": (messages) => t("Maintenance mode", messages),
   "localization.default_locale": (messages) => t("Default locale", messages),
   "localization.timezone": (messages) => t("Timezone", messages),
   "localization.default_currency": (messages) => t("Default currency", messages),
@@ -34,6 +35,12 @@ const SETTING_LABELS: Record<string, Translator> = {
   "rate_limit.public_per_min": (messages) => t("Public per minute", messages),
   "invitations.levels": (messages) => t("Invitation levels", messages),
   "invitations.member_ttl_hours": (messages) => t("Member link validity (hours)", messages),
+  "backups.enabled": (messages) => t("Backups enabled", messages),
+  "backups.every": (messages) => t("Frequency", messages),
+  "backups.hour": (messages) => t("Slot hour", messages),
+  "backups.retention": (messages) => t("Retention", messages),
+  "backups.keep_last": (messages) => t("Snapshots to keep", messages),
+  "backups.drill_stale_days": (messages) => t("Drill staleness (days)", messages),
 };
 
 /** One help line per setting key in the same catalog. */
@@ -46,6 +53,8 @@ const SETTING_HELPS: Record<string, Translator> = {
       "Allow installing sample members, categories and module data. Refused in production unless ALLOW_DEMO_DATA=true.",
       messages,
     ),
+  "instance.maintenance_mode": (messages) =>
+    t("Blocks writes with 503 while a restore or a destructive migration runs.", messages),
   "localization.default_locale": (messages) =>
     t("Locale for users without a preference.", messages),
   "localization.timezone": (messages) =>
@@ -80,6 +89,17 @@ const SETTING_HELPS: Record<string, Translator> = {
       "How long a member invitation link stays valid before it expires. 48 hours by default. Links already handed out keep the lifetime they were created with.",
       messages,
     ),
+  "backups.enabled": (messages) => t("Run the scheduled logical backup.", messages),
+  "backups.every": (messages) =>
+    t("How often the scheduled backup runs. Hourly keeps the loss window at one hour.", messages),
+  "backups.hour": (messages) =>
+    t("Hour of the day for daily and weekly backups, in the instance timezone.", messages),
+  "backups.retention": (messages) =>
+    t("Snapshot policy restic keeps: short, standard, long or last-n.", messages),
+  "backups.keep_last": (messages) =>
+    t("Only for the last-n retention: how many snapshots restic keeps.", messages),
+  "backups.drill_stale_days": (messages) =>
+    t("Warn when the last successful restore drill is older than this.", messages),
 };
 
 const CATEGORY_LABELS: Record<string, Translator> = {
@@ -89,6 +109,7 @@ const CATEGORY_LABELS: Record<string, Translator> = {
   notifications: (messages) => t("Notifications", messages),
   rate_limit: (messages) => t("Rate limits", messages),
   invitations: (messages) => t("Invitations", messages),
+  backups: (messages) => t("Backups", messages),
 };
 
 const CATEGORY_HELPS: Record<string, Translator> = {
@@ -99,6 +120,7 @@ const CATEGORY_HELPS: Record<string, Translator> = {
   rate_limit: (messages) => t("Per-identity request limits (per minute).", messages),
   invitations: (messages) =>
     t("Who can join and how many people each member may bring.", messages),
+  backups: (messages) => t("Scheduled logical backups and their retention.", messages),
 };
 
 export function settingLabel(

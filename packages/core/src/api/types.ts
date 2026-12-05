@@ -77,6 +77,12 @@ export interface DoorDeps {
   moduleScopes?: (caller: Caller, moduleKey: string) => Promise<readonly string[] | null>;
   logger: (entry: LogEntry) => void;
   /**
+   * Reads `instance.maintenance_mode` once per unsafe request. When it is on,
+   * writes answer 503 `maintenance` before auth and the handler. Optional:
+   * tests, scripts and read-only hosts keep working without the wiring.
+   */
+  maintenanceMode?: () => Promise<boolean>;
+  /**
    * Runs after a successful write (2xx, non-GET). The admin uses it to publish
    * the outbox at once, so realtime and push do not wait for a scheduler.
    */

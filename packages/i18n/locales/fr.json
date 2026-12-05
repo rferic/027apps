@@ -1196,5 +1196,21 @@
   "Due": "Échéance",
   "Planned": "Planifiée",
   "Planned {date}": "Planifiée {date}",
-  "Until {date}": "Jusqu'au {date}"
+  "Until {date}": "Jusqu'au {date}",
+  "Backups enabled": "Sauvegardes activées",
+  "Blocks writes with 503 while a restore or a destructive migration runs.": "Bloque les écritures avec un 503 pendant une restauration ou une migration destructive.",
+  "Drill staleness (days)": "Ancienneté de l'exercice (jours)",
+  "Frequency": "Fréquence",
+  "Hour of the day for daily and weekly backups, in the instance timezone.": "Heure de la journée pour les sauvegardes quotidiennes et hebdomadaires, dans le fuseau horaire de l'instance.",
+  "How often the scheduled backup runs. Hourly keeps the loss window at one hour.": "Fréquence d'exécution de la sauvegarde planifiée. Toutes les heures, la fenêtre de perte reste d'une heure.",
+  "Maintenance mode": "Mode maintenance",
+  "Maintenance mode is on: writes are blocked until it is turned off.": "Le mode maintenance est activé : les écritures sont bloquées jusqu'à sa désactivation.",
+  "Only for the last-n retention: how many snapshots restic keeps.": "Uniquement pour la rétention last-n : combien d'instantanés restic conserve.",
+  "Retention": "Rétention",
+  "Run the scheduled logical backup.": "Exécute la sauvegarde logique planifiée.",
+  "Scheduled logical backups and their retention.": "Sauvegardes logiques planifiées et leur rétention.",
+  "Slot hour": "Heure du créneau",
+  "Snapshot policy restic keeps: short, standard, long or last-n.": "Politique d'instantanés conservée par restic : short, standard, long ou last-n.",
+  "Snapshots to keep": "Instantanés à conserver",
+  "Warn when the last successful restore drill is older than this.": "Avertit lorsque le dernier exercice de restauration réussi dépasse cette ancienneté."
 }

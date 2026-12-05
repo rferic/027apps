@@ -1196,5 +1196,21 @@
   "Due": "Iraungitze",
   "Planned": "Planifikatua",
   "Planned {date}": "Planifikatua {date}",
-  "Until {date}": "{date} arte"
+  "Until {date}": "{date} arte",
+  "Backups enabled": "Babeskopiak gaituta",
+  "Blocks writes with 503 while a restore or a destructive migration runs.": "Idazketak 503rekin blokeatzen ditu berrezarpena edo migrazio suntsitzailea irauten duen bitartean.",
+  "Drill staleness (days)": "Entseguaren antzinatasuna (egunak)",
+  "Frequency": "Maiztasuna",
+  "Hour of the day for daily and weekly backups, in the instance timezone.": "Eguneko ordua eguneroko eta asteko babeskopietarako, instantziako ordu-eremuan.",
+  "How often the scheduled backup runs. Hourly keeps the loss window at one hour.": "Zenbatetan exekutatzen den programatutako babeskopia. Ordubetean behin eginez gero, galera-leihoa ordubetekoa da.",
+  "Maintenance mode": "Mantentze-modua",
+  "Maintenance mode is on: writes are blocked until it is turned off.": "Mantentze-modua aktibo dago: idazketak blokeatuta daude desaktibatu arte.",
+  "Only for the last-n retention: how many snapshots restic keeps.": "Bakarrik last-n atxikipenerako: zenbat instantanea gordetzen dituen restic-ek.",
+  "Retention": "Atxikipena",
+  "Run the scheduled logical backup.": "Exekutatu programatutako babeskopia logikoa.",
+  "Scheduled logical backups and their retention.": "Programatutako babeskopia logikoak eta haien atxikipena.",
+  "Slot hour": "Tartearen ordua",
+  "Snapshot policy restic keeps: short, standard, long or last-n.": "Restic-ek gordetzen duen instantanea-politika: short, standard, long edo last-n.",
+  "Snapshots to keep": "Gordetzeko instantaneak",
+  "Warn when the last successful restore drill is older than this.": "Abisatu azken berrezarpen-entsegua zuzena denean adin hau baino zaharragoa bada."
 }

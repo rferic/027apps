@@ -1196,5 +1196,21 @@
   "Due": "Fällig",
   "Planned": "Geplant",
   "Planned {date}": "Geplant {date}",
-  "Until {date}": "Bis {date}"
+  "Until {date}": "Bis {date}",
+  "Backups enabled": "Backups aktiviert",
+  "Blocks writes with 503 while a restore or a destructive migration runs.": "Blockiert Schreibvorgänge mit 503, während eine Wiederherstellung oder eine destruktive Migration läuft.",
+  "Drill staleness (days)": "Alter der Übung (Tage)",
+  "Frequency": "Häufigkeit",
+  "Hour of the day for daily and weekly backups, in the instance timezone.": "Tageszeit für tägliche und wöchentliche Backups, in der Zeitzone der Instanz.",
+  "How often the scheduled backup runs. Hourly keeps the loss window at one hour.": "Wie oft das geplante Backup läuft. Stündlich hält das Verlustfenster bei einer Stunde.",
+  "Maintenance mode": "Wartungsmodus",
+  "Maintenance mode is on: writes are blocked until it is turned off.": "Der Wartungsmodus ist aktiv: Schreibvorgänge sind blockiert, bis er deaktiviert wird.",
+  "Only for the last-n retention: how many snapshots restic keeps.": "Nur für die Aufbewahrung last-n: wie viele Snapshots restic behält.",
+  "Retention": "Aufbewahrung",
+  "Run the scheduled logical backup.": "Führt das geplante logische Backup aus.",
+  "Scheduled logical backups and their retention.": "Geplante logische Backups und ihre Aufbewahrung.",
+  "Slot hour": "Zeitfenster-Stunde",
+  "Snapshot policy restic keeps: short, standard, long or last-n.": "Snapshot-Richtlinie, die restic behält: short, standard, long oder last-n.",
+  "Snapshots to keep": "Aufzubewahrende Snapshots",
+  "Warn when the last successful restore drill is older than this.": "Warnt, wenn die letzte erfolgreiche Wiederherstellungsübung älter ist als dieser Wert."
 }

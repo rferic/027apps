@@ -125,6 +125,14 @@ async function createInfra() {
         return { rows: result.rows as Record<string, unknown>[] };
       },
     }),
+    // Read once per unsafe request: a write is refused with 503 `maintenance`
+    // before auth. GET keeps serving, so the panel can turn it off.
+    maintenanceMode: async () => {
+      const result = await pool.query(
+        `select value from public.settings where key = 'instance.maintenance_mode'`,
+      );
+      return result.rows[0]?.value === true;
+    },
     logger,
     // Every successful write publishes the outbox immediately: realtime and push
     // do not wait for a scheduler, and no event sits pending until the next tick.
