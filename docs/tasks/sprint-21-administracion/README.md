@@ -2,7 +2,7 @@
 id: sprint-21-administracion
 titulo: Administración completa del panel desde la app Android
 area: app + core
-estado: preparado 2026-12-05 · pendiente de aprobación del mockup
+estado: en curso 2026-12-05 · mockup aprobado · 02, 03, 04, 05, 08, 10, 11 y 13 en test · 06 y 07 completadas salvo capturas · 09 bloqueada por el sprint 20
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 plan: docs/superpowers/plans/2026-12-05-administracion-en-app.md
 ---
@@ -44,6 +44,17 @@ servicio.
 
 Orden: 01 → 02 y 03 en paralelo → 04, 05, 06, 07 (paralelizables por pantallas) → 08, 09, 10, 11 →
 13 → 12.
+
+### Estado a 2026-12-05
+
+| Tarea | Estado | Evidencia |
+|---|---|---|
+| 01 | finalizada | mockup aprobado por el propietario; commit `52dac436` |
+| 02, 04, 05, 06, 07, 08, 10, 11 | `test` | código y tests en verde; commit por tarea; faltan capturas en claro/oscuro |
+| 03 | `test` | auditoría de Server Actions, `admin_screens`, allowlist de scopes |
+| 13 | `test` | landing y tabla de capacidades; el APK del cierre debe incluir la sección |
+| 09 | **bloqueada** | el sprint 20 no ha publicado sus endpoints de copias en `main` |
+| 12 | pendiente | cierre: matriz rol × endpoint, auditoría de secretos, docs, índice |
 
 **Landing:** el sprint 21 cambia lo que la app puede hacer, y la landing lo afirma por escrito
 (sección `#panel` y tabla `App · Panel · Estado`). La tarea 13 lo corrige con la regla del cierre del
