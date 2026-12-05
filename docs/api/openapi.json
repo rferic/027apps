@@ -14486,6 +14486,882 @@
         "summary": "Latest Android build the app can update to (public)."
       }
     },
+    "/backups": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "drillAgeDays": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "drillStale": {
+                      "type": "boolean"
+                    },
+                    "lastBackup": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "claimedAt": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "durationMs": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "requestedBy": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "retention": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "daily": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "hourly": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "last": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "monthly": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "weekly": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "schemaVersion": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "sizeBytes": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "snapshotId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceCounts": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": {
+                                    "type": "number"
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "running",
+                                "success",
+                                "failed"
+                              ],
+                              "type": "string"
+                            },
+                            "targetCounts": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": {
+                                    "type": "number"
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "trigger": {
+                              "enum": [
+                                "schedule",
+                                "manual",
+                                "drill",
+                                "restore"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "trigger",
+                            "status",
+                            "claimedAt",
+                            "finishedAt",
+                            "requestedBy",
+                            "snapshotId",
+                            "sizeBytes",
+                            "durationMs",
+                            "schemaVersion",
+                            "retention",
+                            "targetCounts",
+                            "sourceCounts",
+                            "error",
+                            "createdAt"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastDrill": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "claimedAt": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "durationMs": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "requestedBy": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "retention": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "daily": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "hourly": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "last": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "monthly": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "weekly": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "schemaVersion": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "sizeBytes": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "snapshotId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceCounts": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": {
+                                    "type": "number"
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "running",
+                                "success",
+                                "failed"
+                              ],
+                              "type": "string"
+                            },
+                            "targetCounts": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": {
+                                    "type": "number"
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "trigger": {
+                              "enum": [
+                                "schedule",
+                                "manual",
+                                "drill",
+                                "restore"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "trigger",
+                            "status",
+                            "claimedAt",
+                            "finishedAt",
+                            "requestedBy",
+                            "snapshotId",
+                            "sizeBytes",
+                            "durationMs",
+                            "schemaVersion",
+                            "retention",
+                            "targetCounts",
+                            "sourceCounts",
+                            "error",
+                            "createdAt"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "maintenance": {
+                      "type": "boolean"
+                    },
+                    "runs": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "claimedAt": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "durationMs": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "finishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "requestedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "retention": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "daily": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "hourly": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "last": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "monthly": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "weekly": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "schemaVersion": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "sizeBytes": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "snapshotId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceCounts": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": {
+                                  "type": "number"
+                                },
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "running",
+                              "success",
+                              "failed"
+                            ],
+                            "type": "string"
+                          },
+                          "targetCounts": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": {
+                                  "type": "number"
+                                },
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "trigger": {
+                            "enum": [
+                              "schedule",
+                              "manual",
+                              "drill",
+                              "restore"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "trigger",
+                          "status",
+                          "claimedAt",
+                          "finishedAt",
+                          "requestedBy",
+                          "snapshotId",
+                          "sizeBytes",
+                          "durationMs",
+                          "schemaVersion",
+                          "retention",
+                          "targetCounts",
+                          "sourceCounts",
+                          "error",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "staleDays": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "runs",
+                    "lastBackup",
+                    "lastDrill",
+                    "drillAgeDays",
+                    "drillStale",
+                    "staleDays",
+                    "maintenance"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Backup history, last backup/drill and maintenance state.",
+        "x-027-scopes": [
+          "settings:read"
+        ]
+      }
+    },
+    "/backups/{id}/runbook": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "404": {
+            "description": "Unknown run."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Generated restore runbook for one run (markdown, snapshot filled).",
+        "x-027-scopes": [
+          "settings:read"
+        ]
+      }
+    },
+    "/backups/drill": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "snapshot": {
+                    "pattern": "^(latest|[0-9a-f]{8,64})$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "run_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "run_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "400": {
+            "description": "The snapshot is neither latest nor a hex id."
+          },
+          "409": {
+            "description": "Another backup or drill is running."
+          },
+          "502": {
+            "description": "GitHub rejected the dispatch."
+          },
+          "503": {
+            "description": "GITHUB_DISPATCH_TOKEN is not configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Claim a restore drill and dispatch the workflow.",
+        "x-027-scopes": [
+          "settings:write"
+        ]
+      }
+    },
+    "/backups/restore": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "snapshot": {
+                    "pattern": "^(latest|[0-9a-f]{8,64})$",
+                    "type": "string"
+                  },
+                  "target_url": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "snapshot",
+                  "target_url"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "run_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "run_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "400": {
+            "description": "Invalid snapshot or a target that resolves to production."
+          },
+          "409": {
+            "description": "Another backup or drill is running."
+          },
+          "502": {
+            "description": "GitHub rejected the dispatch."
+          },
+          "503": {
+            "description": "GitHub dispatch or the encryption key is not configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Prepare a restore into a non-productive target (URL encrypted, read once).",
+        "x-027-scopes": [
+          "settings:write"
+        ]
+      }
+    },
+    "/backups/run": {
+      "post": {
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "run_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "run_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "409": {
+            "description": "A backup is already running."
+          },
+          "502": {
+            "description": "GitHub rejected the dispatch."
+          },
+          "503": {
+            "description": "GITHUB_DISPATCH_TOKEN is not configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Claim a manual backup and dispatch the workflow.",
+        "x-027-scopes": [
+          "settings:write"
+        ]
+      }
+    },
+    "/backups/verify": {
+      "post": {
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "502": {
+            "description": "GitHub rejected the dispatch."
+          },
+          "503": {
+            "description": "GITHUB_DISPATCH_TOKEN is not configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Dispatch a read-only restic credential check.",
+        "x-027-scopes": [
+          "settings:write"
+        ]
+      }
+    },
     "/currencies": {
       "get": {
         "responses": {
@@ -15805,6 +16681,315 @@
         },
         "security": [],
         "summary": "Public preview of a join code (never exchanges it)."
+      }
+    },
+    "/maintenance/backup": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "due": {
+                      "type": "boolean"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "next_due_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "retention": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "daily": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "hourly": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "last": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "monthly": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "weekly": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "retention_args": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "run_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "due"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "401": {
+            "description": "The bearer token does not match the cron secret."
+          },
+          "503": {
+            "description": "No cron secret is configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Whether a scheduled backup is due; claims the run when it is (cron secret)."
+      }
+    },
+    "/maintenance/backups/{id}": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "duration_ms": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "error": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "size_bytes": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "snapshot_id": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "success",
+                      "failed"
+                    ],
+                    "type": "string"
+                  },
+                  "target_counts": {
+                    "additionalProperties": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "The bearer token does not match the cron secret."
+          },
+          "404": {
+            "description": "Unknown run."
+          },
+          "409": {
+            "description": "The run had already finished."
+          },
+          "503": {
+            "description": "No cron secret is configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Report the result of a claimed run (cron secret)."
+      }
+    },
+    "/maintenance/backups/{id}/target": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "target_url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "target_url"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "401": {
+            "description": "The bearer token does not match the cron secret."
+          },
+          "404": {
+            "description": "No target stored for this run."
+          },
+          "503": {
+            "description": "No cron secret is configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Read the restore target once; the column is nulled atomically (cron secret)."
+      }
+    },
+    "/maintenance/backups/drill": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "run_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "run_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "401": {
+            "description": "The bearer token does not match the cron secret."
+          },
+          "409": {
+            "description": "Another run is already running."
+          },
+          "503": {
+            "description": "No cron secret is configured."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Claim a drill row for the quarterly workflow (cron secret)."
       }
     },
     "/maintenance/module-jobs": {
