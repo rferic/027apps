@@ -16,6 +16,7 @@ const ALL_HREFS = [
   "/panel/invitations",
   "/panel/modules",
   "/panel/keys",
+  "/panel/backups",
   "/panel/settings/instance",
   "/panel/settings/localization",
   "/panel/settings/security",

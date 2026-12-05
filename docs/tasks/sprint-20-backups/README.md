@@ -2,7 +2,7 @@
 id: sprint-20-backups
 titulo: Backups configurables, visibles y verificados
 area: infra + core + web
-estado: en curso 2026-12-05 · spec y plan aprobados · tareas 01–03 en test
+estado: en curso 2026-12-05 · spec y plan aprobados · tareas 01–04 en test
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 ---

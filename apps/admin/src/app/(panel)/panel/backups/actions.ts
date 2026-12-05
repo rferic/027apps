@@ -1,0 +1,56 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createBackupService } from "@027apps/core/backups/service.js";
+import { loadBackupConfig } from "@027apps/core/backups/config.js";
+import { DomainError } from "@027apps/core/errors.js";
+import { getInfra, runInTransaction } from "@/lib/api/door";
+import { dispatchWorkflow } from "@/lib/github-dispatch";
+import { requirePanel } from "@/lib/panel-guard";
+
+/**
+ * Panel actions: claim a manual run and dispatch the workflow. A run already in
+ * flight is a notice, not a stack trace; a missing PAT is a typed message.
+ */
+export async function runBackupNow() {
+  const gate = await requirePanel("admin");
+  if ("denied" in gate) redirect("/panel");
+
+  const { settingsDeps } = await getInfra();
+  const config = await loadBackupConfig(settingsDeps.db);
+  const service = createBackupService({
+    db: settingsDeps.db,
+    withTransaction: runInTransaction,
+    now: () => new Date(),
+  });
+
+  let runId: string;
+  let retention: string;
+  try {
+    const claim = await service.claimDueRun(config, "manual", gate.user.id);
+    if ("due" in claim) redirect("/panel/backups?notice=busy");
+    runId = claim.runId;
+    retention = JSON.stringify(claim.retention);
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "conflict") {
+      redirect("/panel/backups?notice=busy");
+    }
+    throw error;
+  }
+
+  const dispatched = await dispatchWorkflow("backup.yml", { run_id: runId, retention });
+  if (!dispatched.ok) {
+    await service.finishRun(runId, { status: "failed", error: `dispatch: ${dispatched.code}` });
+    redirect(`/panel/backups?error=${dispatched.code}`);
+  }
+  redirect("/panel/backups?notice=started");
+}
+
+export async function verifyCredentials() {
+  const gate = await requirePanel("admin");
+  if ("denied" in gate) redirect("/panel");
+
+  const dispatched = await dispatchWorkflow("backup.yml", { verify: "true" });
+  if (!dispatched.ok) redirect(`/panel/backups?error=${dispatched.code}`);
+  redirect("/panel/backups?notice=verified");
+}

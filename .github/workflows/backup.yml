@@ -13,6 +13,16 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Manual run already claimed by the panel'
+        required: false
+      retention:
+        description: 'JSON retention claimed by the panel'
+        required: false
+      verify:
+        description: 'Only check that restic can read the repository'
+        required: false
 
 permissions: {}
 
@@ -57,7 +67,22 @@ jobs:
           BACKUP_URL: ${{ vars.BACKUP_URL_PRODUCTION }}
           CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
           BACKUP_BYPASS: ${{ secrets.VERCEL_BYPASS_STAGING }}
+          MANUAL_RUN_ID: ${{ inputs.run_id }}
+          MANUAL_RETENTION: ${{ inputs.retention }}
+          VERIFY_ONLY: ${{ inputs.verify }}
         run: |
+          if [ -n "$VERIFY_ONLY" ]; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "verify=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -n "$MANUAL_RUN_ID" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "run_id=$MANUAL_RUN_ID" >> "$GITHUB_OUTPUT"
+            echo "$MANUAL_RETENTION" | jq -r \
+              'to_entries[] | "KEEP_\(.key | ascii_upcase)=\(.value)"' >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ -z "$BACKUP_URL" ] || [ -z "$CRON_SECRET" ]; then
             echo "::notice::BACKUP_URL_PRODUCTION or CRON_SECRET_PRODUCTION is not set; using the legacy daily policy."
             echo "go=true" >> "$GITHUB_OUTPUT"
@@ -84,13 +109,13 @@ jobs:
           jq -r '.retention | to_entries[] | "KEEP_\(.key | ascii_upcase)=\(.value)"' "$body" >> "$GITHUB_ENV"
 
       - name: Checkout
-        if: steps.config.outputs.enabled == 'true' && steps.decide.outputs.go == 'true'
+        if: steps.config.outputs.enabled == 'true' && (steps.decide.outputs.go == 'true' || steps.decide.outputs.verify == 'true')
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Install restic
-        if: steps.config.outputs.enabled == 'true' && steps.decide.outputs.go == 'true'
+        if: steps.config.outputs.enabled == 'true' && (steps.decide.outputs.go == 'true' || steps.decide.outputs.verify == 'true')
         run: |
           version=0.19.1
           sha256=f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c
@@ -117,6 +142,17 @@ jobs:
           # put the 17 client first for the following steps.
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
           /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Verify credentials
+        if: steps.config.outputs.enabled == 'true' && steps.decide.outputs.verify == 'true'
+        env:
+          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          restic snapshots --host 027apps-supabase --latest 1
+          restic check --read-data-subset=1%
 
       - name: Dump and upload
         id: dump
@@ -184,7 +220,10 @@ jobs:
             --data "$payload" "${BACKUP_URL%/backup}/backups/$RUN_ID")
           cat "$RUNNER_TEMP/report.json" 2>/dev/null || true
           echo
-          [ "$code" = "200" ] || echo "::error::backup report answered $code"
+          if [ "$code" != "204" ]; then
+            echo "::error::backup report answered $code"
+            exit 1
+          fi
 
       - name: Ping healthcheck
         if: success() && steps.config.outputs.enabled == 'true' && steps.decide.outputs.go == 'true'
