@@ -78,7 +78,7 @@ export interface DoorDeps {
   logger: (entry: LogEntry) => void;
   /**
    * Reads `instance.maintenance_mode` once per unsafe request. When it is on,
-   * writes answer 503 `maintenance` before auth and the handler. Optional:
+   * writes answer 503 `maintenance` after auth and before the handler. Optional:
    * tests, scripts and read-only hosts keep working without the wiring.
    */
   maintenanceMode?: () => Promise<boolean>;

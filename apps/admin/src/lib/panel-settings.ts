@@ -6,6 +6,7 @@ import { settingsCategoriesRoute } from "@027apps/core/settings/api.js";
 import { SETTINGS_CATALOG, getSettingMeta } from "@027apps/core/settings/catalog.js";
 import { getInfra } from "@/lib/api/door";
 import { resolveTimeZone } from "@/lib/format-date";
+import { readMaintenanceMode } from "@/lib/maintenance";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   CurrencyList,
@@ -30,12 +31,9 @@ export const loadPanelSettings = cache(async () => {
  * `instance.maintenance_mode` is not public, so it is not part of
  * `loadPanelSettings`. The layout reads it once per request to show the band.
  */
-export const readMaintenanceMode = cache(async () => {
+export const readPanelMaintenanceMode = cache(async () => {
   const { settingsDeps } = await getInfra();
-  const { rows } = await settingsDeps.db.query(
-    `select value from public.settings where key = 'instance.maintenance_mode'`,
-  );
-  return rows[0]?.value === true;
+  return readMaintenanceMode(settingsDeps.db);
 });
 
 /**

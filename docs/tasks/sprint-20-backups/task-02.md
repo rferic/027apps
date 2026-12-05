@@ -23,7 +23,7 @@ exento) y el panel avisa del modo activo, editable solo por `super_admin`.
 BD), deja pasar `GET/HEAD/OPTIONS`, exime `/api/v1/maintenance/*` y el PATCH que cambia
 `instance.maintenance_mode` (single o batch de solo esa clave), para que la instancia restaurada
 pueda salir del modo. Banda en el layout del panel; el catálogo ya lo marca `superAdminOnly` y la
-sección `backups` aparece en `/panel/settings`. Evidencia: `door.test.ts` 62 casos (5 nuevos de
-mantenimiento), core 712, admin 1458, `tsc` y `lint` limpios, `i18n:check` 1214 claves.
+sección `backups` aparece en `/panel/settings`. Evidencia: `door.test.ts` 62 casos (6 nuevos de mantenimiento), `maintenance.test.ts` y
+`maintenance-auth.test.ts` como regresión, core 712, admin 1459, `tsc` y `lint` limpios, `i18n:check` 1214 claves.
 
 **Cierre:** pendiente de revisión y de la auditoría de seguridad del sprint.

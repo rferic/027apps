@@ -8,7 +8,7 @@ import { PanelNav } from "@/components/panel-nav";
 import { loadPanelMessages } from "@/lib/panel-i18n";
 import { requirePanel } from "@/lib/panel-guard";
 import { loadPanelModuleNav } from "@/lib/panel-module-nav";
-import { loadPanelSettings, readMaintenanceMode } from "@/lib/panel-settings";
+import { loadPanelSettings, readPanelMaintenanceMode } from "@/lib/panel-settings";
 import { t } from "@027apps/i18n/t.js";
 
 /**
@@ -40,7 +40,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/">) {
 
   const settings = await loadPanelSettings();
   const instanceName = typeof settings["instance.name"] === "string" ? settings["instance.name"] : "";
-  const maintenance = await readMaintenanceMode();
+  const maintenance = await readPanelMaintenanceMode();
   const role = gate.user.role === "super_admin" ? "super_admin" : "admin";
   const moduleNav = await loadPanelModuleNav(role);
 
