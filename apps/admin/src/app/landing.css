@@ -419,6 +419,7 @@
 /* ---- Dark variant ---- */
 
 .lp.dark {
+  color-scheme: dark;
   --bg: #08090a;
   --surface: #0e0f11;
   --ink: #f7f8f8;
