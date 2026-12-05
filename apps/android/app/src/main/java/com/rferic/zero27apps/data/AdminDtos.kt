@@ -72,3 +72,85 @@ data class AdminUserPatch(
     /** An empty patch is a 400 from the server; the app should not send it. */
     fun isEmpty(): Boolean = displayName == null && role == null
 }
+
+// --- Administración: módulos (sprint 21) ------------------------------------
+
+@Serializable
+data class AdminModuleDto(
+    val key: String,
+    val name: String,
+    @SerialName("default_name") val defaultName: String? = null,
+    val version: String = "0.0.0",
+    val state: String = "installed",
+    val delegable: Boolean = false,
+    @SerialName("is_public") val isPublic: Boolean = false,
+    @SerialName("mcp_exposed") val mcpExposed: String = "none",
+    @SerialName("installed_at") val installedAt: String = "",
+)
+
+@Serializable
+data class AdminModuleListDto(
+    val modules: List<AdminModuleDto> = emptyList(),
+    val total: Int = 0,
+    val limit: Int = 50,
+    val offset: Int = 0,
+)
+
+@Serializable
+data class AdminModuleResponse(val module: AdminModuleDto)
+
+@Serializable
+data class AdminModuleDetailDto(
+    val module: AdminModuleDto,
+    @SerialName("settings_public") val settingsPublic: List<AdminModuleSettingDto> = emptyList(),
+    @SerialName("app_actions") val appActions: List<kotlinx.serialization.json.JsonElement> = emptyList(),
+)
+
+/** A setting as the server lists it. The value's runtime type is the only type. */
+@Serializable
+data class AdminModuleSettingDto(
+    val key: String,
+    val label: String,
+    val help: String? = null,
+    @SerialName("category_key") val categoryKey: String = "",
+    val configured: Boolean = false,
+    @SerialName("is_secret") val isSecret: Boolean = false,
+    @SerialName("is_public") val isPublic: Boolean = false,
+    @SerialName("mcp_access") val mcpAccess: String = "none",
+    @SerialName("sort_order") val sortOrder: Int = 0,
+    val value: kotlinx.serialization.json.JsonElement? = null,
+)
+
+@Serializable
+data class AdminModuleSettingsDto(val settings: List<AdminModuleSettingDto> = emptyList())
+
+@Serializable
+data class AdminModuleSettingWrite(val key: String, val value: kotlinx.serialization.json.JsonElement)
+
+@Serializable
+data class AdminModuleJobsDto(val runs: List<AdminModuleJobRunDto> = emptyList())
+
+@Serializable
+data class AdminModuleJobRunDto(
+    @SerialName("job_key") val jobKey: String,
+    @SerialName("module_key") val moduleKey: String = "",
+    val status: String = "ok",
+    val error: String? = null,
+    @SerialName("duration_ms") val durationMs: Int = 0,
+)
+
+@Serializable
+data class AdminModuleReorder(val keys: List<String>)
+
+@Serializable
+data class AdminModuleUpdate(
+    val delegable: Boolean? = null,
+    @SerialName("is_public") val isPublic: Boolean? = null,
+    @SerialName("mcp_exposed") val mcpExposed: String? = null,
+)
+
+@Serializable
+data class ModuleSettingResponseDto(val setting: AdminModuleSettingDto)
+
+@Serializable
+data class AdminModuleReorderResponseDto(val modules: List<AdminModuleDto> = emptyList())

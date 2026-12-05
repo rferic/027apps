@@ -652,6 +652,52 @@ class ApiClient(
         expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$id/purge"))
     }
 
+    // --- Administración: módulos (sprint 21) ---------------------------------
+    suspend fun adminModules(): AdminModuleListDto =
+        read(request(HttpMethod.Get, "/api/v1/modules"))
+
+    suspend fun adminModule(key: String): AdminModuleDetailDto =
+        read(request(HttpMethod.Get, "/api/v1/modules/$key"))
+
+    suspend fun adminModuleSettings(key: String): List<AdminModuleSettingDto> =
+        read<AdminModuleSettingsDto>(request(HttpMethod.Get, "/api/v1/modules/$key/settings")).settings
+
+    suspend fun adminWriteModuleSetting(
+        key: String,
+        settingKey: String,
+        value: kotlinx.serialization.json.JsonElement,
+    ): AdminModuleSettingDto =
+        read<com.rferic.zero27apps.data.ModuleSettingResponseDto>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/modules/$key/settings",
+                AdminModuleSettingWrite(settingKey, value),
+            ),
+        ).setting
+
+    suspend fun adminActivateModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/activate")).module
+
+    suspend fun adminDeactivateModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/deactivate")).module
+
+    /** Applies the trusted packaged manifest; the server owns the catalogue. */
+    suspend fun adminInstallModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/install")).module
+
+    suspend fun adminReorderModules(keys: List<String>): List<AdminModuleDto> =
+        read<AdminModuleReorderResponseDto>(request(HttpMethod.Patch, "/api/v1/modules/order", AdminModuleReorder(keys))).modules
+
+    suspend fun adminModuleJobs(key: String): List<AdminModuleJobRunDto> =
+        read<AdminModuleJobsDto>(request(HttpMethod.Get, "/api/v1/modules/$key/jobs")).runs
+
+    suspend fun adminRunModuleJob(key: String, job: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/modules/$key/jobs/$job/run"))
+    }
+
+    suspend fun adminUpdateModule(key: String, patch: AdminModuleUpdate): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Patch, "/api/v1/modules/$key", patch)).module
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never

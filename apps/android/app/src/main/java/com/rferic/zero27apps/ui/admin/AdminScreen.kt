@@ -111,10 +111,12 @@ fun AdminScreen(
                         // Settings and finds only the sections their role may edit.
                         locked = section == AdminSection.SETTINGS && !AdminAccess.canEditSecurity(role),
                         onClick = {
-                            if (section == AdminSection.PEOPLE || section == AdminSection.INVITATIONS) {
-                                onOpenSection(section)
-                            } else {
-                                notice = true
+                            when (section) {
+                                AdminSection.PEOPLE,
+                                AdminSection.INVITATIONS,
+                                AdminSection.MODULES,
+                                -> onOpenSection(section)
+                                else -> notice = true
                             }
                         },
                     )

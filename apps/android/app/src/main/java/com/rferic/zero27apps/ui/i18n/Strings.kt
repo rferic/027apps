@@ -287,6 +287,20 @@ class Strings(private val values: Map<String, String>) {
     val adminStatusExpired: String get() = values.getValue("adminStatusExpired")
     val adminStatusRevoked: String get() = values.getValue("adminStatusRevoked")
     val adminInviteCreated: String get() = values.getValue("adminInviteCreated")
+    val adminStateActive: String get() = values.getValue("adminStateActive")
+    val adminStateInstalled: String get() = values.getValue("adminStateInstalled")
+    val adminStateDisabled: String get() = values.getValue("adminStateDisabled")
+    val adminInstall: String get() = values.getValue("adminInstall")
+    val adminInstallKey: String get() = values.getValue("adminInstallKey")
+    val adminSettingsReadOnly: String get() = values.getValue("adminSettingsReadOnly")
+    val adminRunJob: String get() = values.getValue("adminRunJob")
+    val adminJobs: String get() = values.getValue("adminJobs")
+    val adminModuleSettings: String get() = values.getValue("adminModuleSettings")
+    val adminJobOk: String get() = values.getValue("adminJobOk")
+    val adminJobError: String get() = values.getValue("adminJobError")
+    val adminJobSkipped: String get() = values.getValue("adminJobSkipped")
+    val adminActivate: String get() = values.getValue("adminActivate")
+    val adminDeactivateModule: String get() = values.getValue("adminDeactivateModule")
     val pushReady: String get() = values.getValue("pushReady")
     val pushNoSession: String get() = values.getValue("pushNoSession")
     val pushUnknown: String get() = values.getValue("pushUnknown")
@@ -1054,6 +1068,20 @@ object AppStrings {
         "adminStatusExpired" to "Expired",
         "adminStatusRevoked" to "Revoked",
         "adminInviteCreated" to "Invitation created",
+        "adminStateActive" to "Active",
+        "adminStateInstalled" to "Installed",
+        "adminStateDisabled" to "Disabled",
+        "adminInstall" to "Install",
+        "adminInstallKey" to "Module key",
+        "adminSettingsReadOnly" to "Read only here",
+        "adminRunJob" to "Run",
+        "adminJobs" to "Tasks",
+        "adminModuleSettings" to "Module settings",
+        "adminJobOk" to "OK",
+        "adminJobError" to "Error",
+        "adminJobSkipped" to "Skipped",
+        "adminDeactivateModule" to "Deactivate module",
+        "adminActivate" to "Activate",
     ))
 
     val es = Strings(mapOf(
@@ -1573,6 +1601,20 @@ object AppStrings {
         "adminStatusExpired" to "Caducada",
         "adminStatusRevoked" to "Revocada",
         "adminInviteCreated" to "Invitación creada",
+        "adminStateActive" to "Activo",
+        "adminStateInstalled" to "Instalado",
+        "adminStateDisabled" to "Desactivado",
+        "adminInstall" to "Instalar",
+        "adminInstallKey" to "Clave del módulo",
+        "adminSettingsReadOnly" to "Solo lectura aquí",
+        "adminRunJob" to "Ejecutar",
+        "adminJobs" to "Tareas",
+        "adminModuleSettings" to "Ajustes del módulo",
+        "adminJobOk" to "Correcto",
+        "adminJobError" to "Error",
+        "adminJobSkipped" to "Omitida",
+        "adminDeactivateModule" to "Desactivar módulo",
+        "adminActivate" to "Activar",
     ))
 
     val ca = Strings(mapOf(
@@ -2092,6 +2134,20 @@ object AppStrings {
         "adminStatusExpired" to "Caducada",
         "adminStatusRevoked" to "Revocada",
         "adminInviteCreated" to "Invitació creada",
+        "adminStateActive" to "Actiu",
+        "adminStateInstalled" to "Installat",
+        "adminStateDisabled" to "Desactivat",
+        "adminInstall" to "Instal·la",
+        "adminInstallKey" to "Clau del mòdul",
+        "adminSettingsReadOnly" to "Només lectura aquí",
+        "adminRunJob" to "Executa",
+        "adminJobs" to "Tasques",
+        "adminModuleSettings" to "Ajustos del mòdul",
+        "adminJobOk" to "Correcte",
+        "adminJobError" to "Error",
+        "adminJobSkipped" to "Omesa",
+        "adminDeactivateModule" to "Desactiva el mòdul",
+        "adminActivate" to "Activa",
     ))
 
     val it = Strings(mapOf(
@@ -2611,6 +2667,20 @@ object AppStrings {
         "adminStatusExpired" to "Scaduto",
         "adminStatusRevoked" to "Revocato",
         "adminInviteCreated" to "Invito creato",
+        "adminStateActive" to "Attivo",
+        "adminStateInstalled" to "Installato",
+        "adminStateDisabled" to "Disattivato",
+        "adminInstall" to "Installa",
+        "adminInstallKey" to "Chiave del modulo",
+        "adminSettingsReadOnly" to "Solo lettura qui",
+        "adminRunJob" to "Esegui",
+        "adminJobs" to "Attività",
+        "adminModuleSettings" to "Impostazioni del modulo",
+        "adminJobOk" to "Corretto",
+        "adminJobError" to "Errore",
+        "adminJobSkipped" to "Saltata",
+        "adminDeactivateModule" to "Disattiva modulo",
+        "adminActivate" to "Attiva",
     ))
 
     val fr = Strings(mapOf(
@@ -3130,6 +3200,20 @@ object AppStrings {
         "adminStatusExpired" to "Expirée",
         "adminStatusRevoked" to "Révoquée",
         "adminInviteCreated" to "Invitation créée",
+        "adminStateActive" to "Actif",
+        "adminStateInstalled" to "Installé",
+        "adminStateDisabled" to "Désactivé",
+        "adminInstall" to "Installer",
+        "adminInstallKey" to "Clé du module",
+        "adminSettingsReadOnly" to "Lecture seule ici",
+        "adminRunJob" to "Exécuter",
+        "adminJobs" to "Tâches",
+        "adminModuleSettings" to "Paramètres du module",
+        "adminJobOk" to "Correct",
+        "adminJobError" to "Erreur",
+        "adminJobSkipped" to "Ignorée",
+        "adminDeactivateModule" to "Désactiver le module",
+        "adminActivate" to "Activer",
     ))
 
     val de = Strings(mapOf(
@@ -3649,6 +3733,20 @@ object AppStrings {
         "adminStatusExpired" to "Abgelaufen",
         "adminStatusRevoked" to "Zurückgezogen",
         "adminInviteCreated" to "Einladung erstellt",
+        "adminStateActive" to "Aktiv",
+        "adminStateInstalled" to "Installiert",
+        "adminStateDisabled" to "Deaktiviert",
+        "adminInstall" to "Installieren",
+        "adminInstallKey" to "Modulschlüssel",
+        "adminSettingsReadOnly" to "Hier nur lesbar",
+        "adminRunJob" to "Ausführen",
+        "adminJobs" to "Aufgaben",
+        "adminModuleSettings" to "Moduleinstellungen",
+        "adminJobOk" to "OK",
+        "adminJobError" to "Fehler",
+        "adminJobSkipped" to "Übersprungen",
+        "adminDeactivateModule" to "Modul deaktivieren",
+        "adminActivate" to "Aktivieren",
     ))
 
     val pt = Strings(mapOf(
@@ -4168,6 +4266,20 @@ object AppStrings {
         "adminStatusExpired" to "Expirado",
         "adminStatusRevoked" to "Revogado",
         "adminInviteCreated" to "Convite criado",
+        "adminStateActive" to "Ativo",
+        "adminStateInstalled" to "Instalado",
+        "adminStateDisabled" to "Desativado",
+        "adminInstall" to "Instalar",
+        "adminInstallKey" to "Chave do módulo",
+        "adminSettingsReadOnly" to "Apenas leitura aqui",
+        "adminRunJob" to "Executar",
+        "adminJobs" to "Tarefas",
+        "adminModuleSettings" to "Definições do módulo",
+        "adminJobOk" to "Correto",
+        "adminJobError" to "Erro",
+        "adminJobSkipped" to "Ignorada",
+        "adminDeactivateModule" to "Desativar módulo",
+        "adminActivate" to "Ativar",
     ))
 
     val gl = Strings(mapOf(
@@ -4687,6 +4799,20 @@ object AppStrings {
         "adminStatusExpired" to "Caducada",
         "adminStatusRevoked" to "Revogada",
         "adminInviteCreated" to "Invitación creada",
+        "adminStateActive" to "Activo",
+        "adminStateInstalled" to "Instalado",
+        "adminStateDisabled" to "Desactivado",
+        "adminInstall" to "Instalar",
+        "adminInstallKey" to "Clave do módulo",
+        "adminSettingsReadOnly" to "Só lectura aquí",
+        "adminRunJob" to "Executar",
+        "adminJobs" to "Tarefas",
+        "adminModuleSettings" to "Axustes do módulo",
+        "adminJobOk" to "Correcto",
+        "adminJobError" to "Erro",
+        "adminJobSkipped" to "Omitida",
+        "adminDeactivateModule" to "Desactivar módulo",
+        "adminActivate" to "Activar",
     ))
 
     val eu = Strings(mapOf(
@@ -5206,5 +5332,19 @@ object AppStrings {
         "adminStatusExpired" to "Iraungita",
         "adminStatusRevoked" to "Ezeztatua",
         "adminInviteCreated" to "Gonbidapena sortu da",
+        "adminStateActive" to "Aktiboa",
+        "adminStateInstalled" to "Instalatua",
+        "adminStateDisabled" to "Desaktibatua",
+        "adminInstall" to "Instalatu",
+        "adminInstallKey" to "Moduluaren gakoa",
+        "adminSettingsReadOnly" to "Irakurtzeko soilik hemen",
+        "adminRunJob" to "Exekutatu",
+        "adminJobs" to "Zereginak",
+        "adminModuleSettings" to "Moduluaren ezarpenak",
+        "adminJobOk" to "Zuzena",
+        "adminJobError" to "Errorea",
+        "adminJobSkipped" to "Saltatua",
+        "adminDeactivateModule" to "Desaktibatu modulua",
+        "adminActivate" to "Aktibatu",
     ))
 }

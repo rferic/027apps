@@ -71,6 +71,7 @@ import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.AdminSection
 import com.rferic.zero27apps.ui.admin.InvitationsScreen
+import com.rferic.zero27apps.ui.admin.ModulesScreen
 import com.rferic.zero27apps.ui.admin.PeopleScreen
 import com.rferic.zero27apps.ui.screens.HomeScreen
 import com.rferic.zero27apps.ui.screens.InviteScreen
@@ -125,6 +126,7 @@ fun AppRoot(
     var showingAdmin by rememberSaveable { mutableStateOf(false) }
     var showingPeople by rememberSaveable { mutableStateOf(false) }
     var showingInvitations by rememberSaveable { mutableStateOf(false) }
+    var showingModules by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -135,6 +137,7 @@ fun AppRoot(
             showingAdmin = false
             showingPeople = false
             showingInvitations = false
+            showingModules = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -251,6 +254,11 @@ fun AppRoot(
                             onBack = { showingNotifications = false },
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
+                    } else if (showingModules) {
+                        ModulesScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingModules = false },
+                        )
                     } else if (showingInvitations) {
                         InvitationsScreen(
                             api = viewModel.api()!!,
@@ -271,6 +279,7 @@ fun AppRoot(
                             onOpenSection = { section ->
                                 when (section) {
                                     AdminSection.INVITATIONS -> showingInvitations = true
+                                    AdminSection.MODULES -> showingModules = true
                                     else -> showingPeople = true
                                 }
                             },

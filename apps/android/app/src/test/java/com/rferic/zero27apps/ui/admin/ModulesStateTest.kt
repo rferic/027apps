@@ -1,0 +1,106 @@
+package com.rferic.zero27apps.ui.admin
+
+import com.rferic.zero27apps.data.AdminModuleSettingDto
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Modules: the state machine the UI offers and how a setting is edited. The app
+ * never decides whether a module is installed — the server does — but it must
+ * not offer actions that cannot apply.
+ */
+class ModulesStateTest {
+    @Test
+    fun `each state maps to its own label`() {
+        assertEquals("adminStateActive", Modules.stateKey("active"))
+        assertEquals("adminStateInstalled", Modules.stateKey("installed"))
+        assertEquals("adminStateDisabled", Modules.stateKey("disabled"))
+        assertEquals("adminStateInstalled", Modules.stateKey("unknown-state"))
+    }
+
+    @Test
+    fun `activation and deactivation are mutually exclusive`() {
+        assertTrue(Modules.canActivate("installed"))
+        assertTrue(Modules.canActivate("disabled"))
+        assertFalse(Modules.canDeactivate("installed"))
+        assertTrue(Modules.canDeactivate("active"))
+        assertFalse(Modules.canActivate("active"))
+    }
+
+    @Test
+    fun `installing is offered only for a module the list does not have`() {
+        assertTrue(Modules.canInstall(null))
+        assertFalse(Modules.canInstall("installed"))
+    }
+
+    @Test
+    fun `a setting is edited by the type it actually has`() {
+        assertEquals(Modules.SettingKind.TEXT, Modules.settingKind(JsonPrimitive("hola")))
+        assertEquals(Modules.SettingKind.NUMBER, Modules.settingKind(JsonPrimitive(3)))
+        assertEquals(Modules.SettingKind.BOOLEAN, Modules.settingKind(JsonPrimitive(true)))
+        assertEquals(Modules.SettingKind.TEXT, Modules.settingKind(JsonNull))
+        assertEquals(Modules.SettingKind.TEXT, Modules.settingKind(null))
+    }
+
+    @Test
+    fun `arrays and objects are read only, never edited from the phone`() {
+        assertEquals(
+            Modules.SettingKind.READ_ONLY,
+            Modules.settingKind(buildJsonArray { add(JsonPrimitive("a")) }),
+        )
+        assertEquals(
+            Modules.SettingKind.READ_ONLY,
+            Modules.settingKind(buildJsonObject { put("k", JsonPrimitive("v")) }),
+        )
+    }
+
+    @Test
+    fun `a secret is never rendered, configured or not`() {
+        val secret = setting(key = "token", value = JsonPrimitive("s3cr3t"), secret = true)
+        assertEquals("••••••", Modules.settingText(secret))
+        val configuredSecret = setting(key = "token", value = JsonNull, secret = true, configured = true)
+        assertEquals("••••••", Modules.settingText(configuredSecret))
+    }
+
+    @Test
+    fun `an unset setting shows a dash, not an empty value`() {
+        assertEquals("—", Modules.settingText(setting(key = "a", value = null)))
+        assertEquals("—", Modules.settingText(setting(key = "a", value = JsonNull)))
+    }
+
+    @Test
+    fun `a write keeps the type the value had`() {
+        assertEquals(JsonPrimitive(3.0), Modules.settingValue(Modules.SettingKind.NUMBER, "3", false))
+        assertEquals(JsonPrimitive(true), Modules.settingValue(Modules.SettingKind.BOOLEAN, "", true))
+        assertEquals(JsonPrimitive("hola"), Modules.settingValue(Modules.SettingKind.TEXT, "hola", false))
+        // A non-numeric text where a number was expected is still sent as text and
+        // the server answers validation_failed; the app does not swallow it.
+        assertEquals(JsonPrimitive("abc"), Modules.settingValue(Modules.SettingKind.NUMBER, "abc", false))
+    }
+
+    @Test
+    fun `a job run maps to its label`() {
+        assertEquals("adminJobOk", Modules.jobStatusKey("ok"))
+        assertEquals("adminJobError", Modules.jobStatusKey("error"))
+        assertEquals("adminJobSkipped", Modules.jobStatusKey("skipped"))
+    }
+
+    private fun setting(
+        key: String,
+        value: kotlinx.serialization.json.JsonElement?,
+        secret: Boolean = false,
+        configured: Boolean = false,
+    ) = AdminModuleSettingDto(
+        key = key,
+        label = key,
+        isSecret = secret,
+        configured = configured,
+        value = value,
+    )
+}

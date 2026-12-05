@@ -1,0 +1,373 @@
+package com.rferic.zero27apps.ui.admin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.AdminModuleDto
+import com.rferic.zero27apps.data.AdminModuleJobRunDto
+import com.rferic.zero27apps.data.AdminModuleSettingDto
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.theme.LocalPalette
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonNull
+
+/**
+ * Módulos: the catalogue, one module's file (state, settings, tasks) and the
+ * install action. Settings are edited by the type their value already has;
+ * arrays and objects stay read-only on the phone.
+ */
+@Composable
+fun ModulesScreen(
+    api: ApiClient,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val scope = rememberCoroutineScope()
+
+    var modules by remember { mutableStateOf<List<AdminModuleDto>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var selected by remember { mutableStateOf<AdminModuleDto?>(null) }
+    var installing by remember { mutableStateOf(false) }
+
+    suspend fun reload() {
+        loading = true
+        error = null
+        runCatching { api.adminModules() }
+            .onSuccess { modules = it.modules }
+            .onFailure { error = adminMessage(it, strings) }
+        loading = false
+    }
+
+    LaunchedEffect(Unit) { reload() }
+
+    val current = selected
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { if (current != null) selected = null else onBack() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
+            }
+            Text(
+                if (current == null) strings.adminModules else current.name,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            if (current == null) {
+                TextButton(onClick = { installing = true }) { Text(strings.adminInstall) }
+            }
+        }
+
+        when {
+            error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            loading -> LoadingState(loading = true, empty = strings.adminModules)
+            current == null -> LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                items(modules, key = { it.key }) { module ->
+                    ModuleRow(module = module, onClick = { selected = module })
+                }
+            }
+            else -> ModuleDetail(
+                api = api,
+                module = current,
+                onChanged = { updated ->
+                    modules = modules.map { if (it.key == updated.key) updated else it }
+                    selected = updated
+                },
+            )
+        }
+    }
+
+    if (installing) {
+        InstallModuleDialog(
+            api = api,
+            onDismiss = { installing = false },
+            onInstalled = {
+                installing = false
+                scope.launch { reload() }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ModuleRow(module: AdminModuleDto, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(module.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("v${module.version}", fontSize = 11.sp, color = palette.mutedForeground)
+        }
+        Text(moduleStateLabel(module.state, strings), fontSize = 10.sp, color = palette.mutedForeground)
+    }
+}
+
+@Composable
+private fun ModuleDetail(
+    api: ApiClient,
+    module: AdminModuleDto,
+    onChanged: (AdminModuleDto) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var settings by remember { mutableStateOf<List<AdminModuleSettingDto>>(emptyList()) }
+    var runs by remember { mutableStateOf<List<AdminModuleJobRunDto>>(emptyList()) }
+    var editing by remember { mutableStateOf<AdminModuleSettingDto?>(null) }
+
+    suspend fun run(action: suspend () -> Unit) {
+        busy = true
+        failure = null
+        runCatching { action() }.onFailure { failure = adminMessage(it, strings) }
+        busy = false
+    }
+
+    LaunchedEffect(module.key, module.state) {
+        runCatching { api.adminModuleSettings(module.key) }.onSuccess { settings = it }
+        runCatching { api.adminModuleJobs(module.key) }.onSuccess { runs = it }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (failure != null) Text(failure!!, color = palette.destructive, fontSize = 12.sp)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (Modules.canActivate(module.state)) {
+                TextButton(
+                    enabled = !busy,
+                    onClick = { scope.launch { run { onChanged(api.adminActivateModule(module.key)) } } },
+                ) { Text(strings.adminActivate) }
+            }
+            if (Modules.canDeactivate(module.state)) {
+                TextButton(
+                    enabled = !busy,
+                    onClick = { scope.launch { run { onChanged(api.adminDeactivateModule(module.key)) } } },
+                ) { Text(strings.adminDeactivateModule, color = palette.destructive) }
+            }
+        }
+
+        Text(strings.adminModuleSettings, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        if (settings.isEmpty()) {
+            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (setting in settings.sortedBy { it.sortOrder }) {
+                    SettingRow(setting = setting, onClick = { editing = setting })
+                }
+            }
+        }
+
+        Text(strings.adminJobs, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        if (runs.isEmpty()) {
+            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (run in runs.take(10)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(run.jobKey, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(
+                            "${runLabel(run.status, strings)} · ${run.durationMs} ms",
+                            fontSize = 11.sp,
+                            color = if (run.status == "error") palette.destructive else palette.mutedForeground,
+                        )
+                    }
+                }
+                for (job in runs.map { it.jobKey }.distinct()) {
+                    TextButton(
+                        enabled = !busy,
+                        onClick = { scope.launch { run { api.adminRunModuleJob(module.key, job) } } },
+                    ) { Text("${strings.adminRunJob} · $job") }
+                }
+            }
+        }
+    }
+
+    val setting = editing
+    if (setting != null) {
+        EditSettingDialog(
+            setting = setting,
+            onDismiss = { editing = null },
+            onSave = { value ->
+                scope.launch {
+                    busy = true
+                    failure = null
+                    runCatching { api.adminWriteModuleSetting(module.key, setting.key, value) }
+                        .onSuccess { saved -> settings = settings.map { if (it.key == saved.key) saved else it } }
+                        .onFailure { failure = adminMessage(it, strings) }
+                    busy = false
+                    editing = null
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SettingRow(setting: AdminModuleSettingDto, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val kind = Modules.settingKind(setting.value)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = kind != Modules.SettingKind.READ_ONLY && !setting.isSecret, onClick = onClick)
+            .background(palette.surface, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(setting.label.ifBlank { setting.key }, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            setting.help?.let { Text(it, fontSize = 10.sp, color = palette.mutedForeground) }
+        }
+        Text(
+            if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
+            else Modules.settingText(setting),
+            fontSize = 11.sp,
+            color = palette.mutedForeground,
+        )
+    }
+}
+
+@Composable
+private fun EditSettingDialog(
+    setting: AdminModuleSettingDto,
+    onDismiss: () -> Unit,
+    onSave: (kotlinx.serialization.json.JsonElement) -> Unit,
+) {
+    val strings = LocalStrings.current
+    val kind = Modules.settingKind(setting.value)
+    var text by rememberSaveable { mutableStateOf(if (setting.value is JsonNull) "" else Modules.settingText(setting)) }
+    var flag by rememberSaveable { mutableStateOf(setting.value == kotlinx.serialization.json.JsonPrimitive(true)) }
+
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(setting.label.ifBlank { setting.key }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                setting.help?.let { Text(it, fontSize = 11.sp) }
+                when (kind) {
+                    Modules.SettingKind.BOOLEAN -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = flag, onCheckedChange = { flag = it })
+                        Text(if (flag) "true" else "false", fontSize = 12.sp)
+                    }
+                    else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(Modules.settingValue(kind, text, flag)) }) { Text(strings.save) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
+}
+
+@Composable
+private fun InstallModuleDialog(
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onInstalled: (AdminModuleDto) -> Unit,
+) {
+    val strings = LocalStrings.current
+    val scope = rememberCoroutineScope()
+    var key by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.adminInstall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = key, onValueChange = { key = it }, singleLine = true, label = { Text(strings.adminInstallKey) })
+                failure?.let { Text(it, color = LocalPalette.current.destructive, fontSize = 11.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = key.isNotBlank() && !busy,
+                onClick = {
+                    busy = true
+                    failure = null
+                    scope.launch {
+                        runCatching { api.adminInstallModule(key.trim()) }
+                            .onSuccess(onInstalled)
+                            .onFailure { failure = adminMessage(it, strings) }
+                        busy = false
+                    }
+                },
+            ) { Text(strings.adminInstall) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
+}
+
+private fun moduleStateLabel(state: String, strings: Strings): String = when (Modules.stateKey(state)) {
+    "adminStateActive" -> strings.adminStateActive
+    "adminStateDisabled" -> strings.adminStateDisabled
+    else -> strings.adminStateInstalled
+}
+
+private fun runLabel(status: String, strings: Strings): String = when (Modules.jobStatusKey(status)) {
+    "adminJobError" -> strings.adminJobError
+    "adminJobSkipped" -> strings.adminJobSkipped
+    else -> strings.adminJobOk
+}
