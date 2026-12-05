@@ -29,7 +29,8 @@ async function saveRestoreCounts(
 ): Promise<void> {
   await service.saveTargetCounts(id, target);
   const { rows } = await db.query(
-    `select relname, n_live_tup::bigint as n from pg_stat_user_tables where schemaname = 'public'`,
+    `select relname, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', relname), false, true, '')))[1]::text::bigint as n
+       from pg_stat_user_tables where schemaname = 'public'`,
   );
   const source = Object.fromEntries(rows.map((row) => [String(row.relname), Number(row.n)]));
   await service.saveSourceCounts(id, source);

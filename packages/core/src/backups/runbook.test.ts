@@ -25,7 +25,7 @@ describe('backupRunbook', () => {
     const markdown = backupRunbook(run, { projectRef: 'project-ref' });
     expect(markdown).toContain('abcdef1234567890');
     expect(markdown).toContain(
-      'scripts/backup/restore.sh --snapshot abcdef1234567890 --target <NEW_PROJECT_URL> --schema all',
+      'scripts/backup/restore.sh --snapshot abcdef1234567890 --target <NEW_PROJECT_URL> --schema all --yes',
     );
     expect(markdown).toContain('maintenance mode');
     expect(markdown).toContain('2026-12-05');

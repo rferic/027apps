@@ -27,6 +27,7 @@ un segundo bucket necesita que el propietario cree el bucket y sus secretos
 (`RESTIC_REPOSITORY_2`, `RESTIC_PASSWORD_2`, `AWS_*_2`), y decidir si ambos repos comparten el par
 de claves de R2; sin eso no se puede probar `restic snapshots --repo2` ni quitar el riesgo «pierdo
 el bucket, pierdo todo» de §8. No se implementa a ciegas un comando cuyo modelo de credenciales no
-está verificado.
+está verificado. El comando del runbook lleva `--yes` (verificado: sin él `restore.sh` se niega a
+escribir en un host no local).
 
 **Cierre:** pendiente del segundo bucket, despliegue, revisión y auditoría.

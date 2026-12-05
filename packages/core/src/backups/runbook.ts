@@ -24,7 +24,7 @@ export function backupRunbook(run: BackupRun, opts: { projectRef: string }): str
     '3. Restore the snapshot into that database:',
     '',
     '   ```bash',
-    `   scripts/backup/restore.sh --snapshot ${snapshot} --target <NEW_PROJECT_URL> --schema all`,
+    `   scripts/backup/restore.sh --snapshot ${snapshot} --target <NEW_PROJECT_URL> --schema all --yes`,
     '   ```',
     '',
     '4. Run the pending migrations against the target if the dump is older than the code.',

@@ -30,7 +30,10 @@ function validationError(
   productionUrl: string | null | undefined,
 ): RestoreError | null {
   if (!SNAPSHOT_PATTERN.test(snapshot)) return "invalid_snapshot";
-  if (!normalizeTargetUrl(target) || isSameDatabase(target, productionUrl ?? "")) {
+  // Without the production URL there is no way to prove the target is not
+  // production: fail closed instead of allowing an unguarded restore.
+  if (!productionUrl) return "invalid_target";
+  if (!normalizeTargetUrl(target) || isSameDatabase(target, productionUrl)) {
     return "invalid_target";
   }
   return null;
@@ -83,6 +86,8 @@ export async function prepareRestoreRun(input: {
     snapshot: input.snapshot,
   });
   if (!dispatched.ok) {
+    // The job will never read it: do not leave the encrypted target at rest.
+    await service.clearTargetUrl(claimed.runId);
     await service.finishRun(claimed.runId, { status: "failed", error: `dispatch: ${dispatched.code}` });
     return { error: dispatched.code };
   }

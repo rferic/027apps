@@ -178,6 +178,13 @@ export function createBackupService(deps: {
       if (rows.length === 0) throw new DomainError('not_found');
     },
 
+    async clearTargetUrl(id: string): Promise<void> {
+      await deps.db.query(
+        `UPDATE public.backup_runs SET target_url_encrypted = NULL WHERE id = $1`,
+        [id],
+      );
+    },
+
     async saveSourceCounts(id: string, source: Record<string, number>): Promise<void> {
       const { rows } = await deps.db.query(
         `UPDATE public.backup_runs SET source_counts = $2::jsonb WHERE id = $1 RETURNING id`,

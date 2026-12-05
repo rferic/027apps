@@ -36,6 +36,10 @@ describe("restore targets", () => {
     expect(
       isSameDatabase(production, "postgresql://postgres:one@staging.example.com/postgres"),
     ).toBe(false);
+    // A trailing root dot must not make production look like another database.
+    expect(
+      isSameDatabase(production, "postgresql://postgres:one@db.example.com.:5432/postgres"),
+    ).toBe(true);
   });
 
   it("round-trips through the crypto port and fails closed with a wrong slot", async () => {

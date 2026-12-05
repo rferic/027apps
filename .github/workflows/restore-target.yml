@@ -108,14 +108,15 @@ jobs:
           bash scripts/backup/restore.sh \
             --target "$TARGET_URL" \
             --snapshot "$SNAPSHOT" \
-            --schema public,auth
+            --schema public,auth \
+            --yes
 
       - name: Count the restored rows
         id: counts
         if: steps.config.outputs.enabled == 'true'
         run: |
           counts=$(psql "$TARGET_URL" -Atc \
-            "select coalesce(json_object_agg(relname, n_live_tup), '{}'::json) from pg_stat_user_tables where schemaname = 'public'")
+            "select coalesce(json_object_agg(relname, n), '{}'::json) from (select relname, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', relname), false, true, '')))[1]::text::bigint as n from pg_stat_user_tables where schemaname = 'public') s")
           echo "counts=$counts" >> "$GITHUB_OUTPUT"
 
       - name: Report the restore

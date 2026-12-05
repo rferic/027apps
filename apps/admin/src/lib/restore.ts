@@ -14,7 +14,10 @@ export function normalizeTargetUrl(raw: string): string | null {
     if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") return null;
     const database = url.pathname.replace(/^\//, "");
     if (!url.hostname || !database) return null;
-    return `${url.hostname.toLowerCase()}:${url.port || "5432"}/${database}`;
+    // A trailing dot is the DNS root and must not turn production into a
+    // "different" database.
+    const host = url.hostname.toLowerCase().replace(/\.$/, "");
+    return `${host}:${url.port || "5432"}/${database}`;
   } catch {
     return null;
   }

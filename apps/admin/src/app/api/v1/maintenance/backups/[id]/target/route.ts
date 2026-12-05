@@ -16,8 +16,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   const { settingsDeps } = await getInfra();
+  // One statement: the row is nulled and returned atomically, so two concurrent
+  // reads cannot both receive the URL.
   const { rows } = await settingsDeps.db.query(
-    `SELECT target_url_encrypted FROM public.backup_runs WHERE id = $1`,
+    `UPDATE public.backup_runs
+        SET target_url_encrypted = NULL
+      WHERE id = $1 AND target_url_encrypted IS NOT NULL
+      RETURNING target_url_encrypted`,
     [id],
   );
   const encrypted = rows[0]?.target_url_encrypted;
@@ -25,12 +30,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return Response.json({ error: "not_found" }, { status: 404 });
   }
   const target = await decryptTargetUrl(encrypted);
+  // A wrong key or a corrupted value was consumed; fail closed.
   if (!target) return Response.json({ error: "not_found" }, { status: 404 });
 
-  await settingsDeps.db.query(
-    `UPDATE public.backup_runs SET target_url_encrypted = NULL WHERE id = $1`,
-    [id],
-  );
   return Response.json(
     { target_url: target },
     { headers: { "cache-control": "no-store" } },

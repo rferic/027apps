@@ -29,4 +29,11 @@ enlaza a activar mantenimiento antes. Evidencia: 1478 admin (cifrado, mismo dest
 clave ausente), tsc/lint/i18n en verde. **Pendiente**: una base destino real y el PAT para probar el
 flujo completo; no se persiste ni se registra la URL.
 
+**Corrección tras verificación (2026-12-05):** el workflow y el runbook llamaban a `restore.sh`
+sin `--yes`, y el script se niega a escribir en cualquier host no local: toda restauración real
+habría fallado. Añadido `--yes` en ambos. El destino falla cerrado si falta `SUPABASE_DB_URL` (no se
+puede demostrar que no es producción), la normalización quita el punto final del host, la lectura
+del destino es un único `UPDATE ... RETURNING NULL` (dos GET concurrentes no lo reciben), el
+cifrado se borra si el dispatch falla, y los recuentos usan `count(*)` exacto en vez de `n_live_tup`.
+
 **Cierre:** pendiente de destino real, PAT, despliegue, revisión y auditoría.
