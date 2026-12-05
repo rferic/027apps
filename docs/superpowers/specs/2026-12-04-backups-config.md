@@ -1,7 +1,7 @@
 # Spec — Backups configurables, visibles y verificados
 
 - **Fecha:** 2026-12-04
-- **Estado:** propuesta para aprobación del propietario
+- **Estado:** aprobada 2026-12-05 (el propietario pidió arrancar el sprint)
 - **Ámbito:** programación y retención configurables del backup lógico, historial y acciones en el
   panel, simulacro programado, restauración a un destino no productivo y segunda copia
 - **Base:** [`2026-10-26-backups.md`](2026-10-26-backups.md) (decisión de backup vigente) ·

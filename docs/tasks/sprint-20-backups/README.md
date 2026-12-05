@@ -2,7 +2,7 @@
 id: sprint-20-backups
 titulo: Backups configurables, visibles y verificados
 area: infra + core + web
-estado: propuesta 2026-12-04 · spec y plan pendientes de aprobación
+estado: en curso 2026-12-05 · spec y plan aprobados · tarea 01 en test
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 ---
@@ -47,8 +47,8 @@ hacerse en paralelo. Auditoría de seguridad al final, obligatoria por ser infra
 
 ## Puertas
 
-- [ ] Spec aprobada (2026-12-04).
-- [ ] Plan aprobado.
+- [x] Spec aprobada (2026-12-04; arranque pedido por el propietario el 2026-12-05).
+- [x] Plan aprobado (2026-12-05).
 - [ ] `GITHUB_DISPATCH_TOKEN` (PAT fine-grained: solo este repo, solo `Actions: write`, caducidad
       12 meses) en Vercel.
 - [ ] Segundo bucket y sus secretos (`RESTIC_REPOSITORY_2`, `AWS_ACCESS_KEY_ID_2`,

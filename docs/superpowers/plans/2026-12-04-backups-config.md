@@ -1,12 +1,11 @@
 # Plan — Backups configurables, visibles y verificados
 
 **Fecha:** 2026-12-04
+**Estado:** aprobado 2026-12-05
 **Spec:** [`docs/superpowers/specs/2026-12-04-backups-config.md`](../specs/2026-12-04-backups-config.md)
-(propuesta)
 **Sprint:** [`docs/tasks/sprint-20-backups/`](../../tasks/sprint-20-backups/README.md)
-**Rama:** `sprint/20-backups`, cortada de `main` (no toca NotNow ni la app). El PR va contra
-`staging` como manda `AGENTS.md`; puede estar preparado y en verde mientras el propietario prueba el
-sprint 19, y su merge espera orden explícita como cualquier otro.
+**Rama:** `sprint/20-backups`, cortada de `main` y rebasada el 2026-12-05 (main ya tiene NotNow).
+El PR va contra `staging` como manda `AGENTS.md`.
 **Base técnica existente:** `.github/workflows/backup.yml`, `restore-drill.yml`,
 `scripts/backup/{backup,restore}.sh`, patrón de tick de `module-jobs.yml` + `runDueModuleJobs`.
 

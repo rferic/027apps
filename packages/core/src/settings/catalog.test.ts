@@ -1,18 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_DEFAULTS, SETTINGS_CATALOG, SETTINGS_CATEGORIES } from './catalog';
+import { CATALOG_DEFAULTS, SETTINGS_CATALOG, SETTINGS_CATEGORIES, getSettingMeta } from './catalog';
 
 describe('catalog shape', () => {
-  it('registers the 6 categories', () => {
-    expect(SETTINGS_CATEGORIES).toHaveLength(6);
+  it('registers the 7 categories', () => {
+    expect(SETTINGS_CATEGORIES).toHaveLength(7);
     expect(SETTINGS_CATEGORIES.map((category) => category.categoryKey)).toContain('invitations');
+    expect(SETTINGS_CATEGORIES.map((category) => category.categoryKey)).toContain('backups');
   });
 
-  it('registers the 21 canonical keys', () => {
-    expect(SETTINGS_CATALOG).toHaveLength(21);
+  it('registers the 28 canonical keys', () => {
+    expect(SETTINGS_CATALOG).toHaveLength(28);
   });
 
   it('defaults the member link to 48 hours', () => {
     expect(CATALOG_DEFAULTS['invitations.member_ttl_hours']).toBe(48);
+  });
+
+  it('defaults backups to hourly and the standard retention', () => {
+    expect(CATALOG_DEFAULTS['backups.enabled']).toBe(true);
+    expect(CATALOG_DEFAULTS['backups.every']).toBe('hourly');
+    expect(CATALOG_DEFAULTS['backups.hour']).toBe(3);
+    expect(CATALOG_DEFAULTS['backups.retention']).toBe('standard');
+    expect(CATALOG_DEFAULTS['instance.maintenance_mode']).toBe(false);
+  });
+
+  it('requires keep_last only when retention is last-n', () => {
+    const meta = getSettingMeta('backups.retention');
+    expect(meta?.validateCoherence).toBeTypeOf('function');
+    expect(() =>
+      meta!.validateCoherence!({ 'backups.retention': 'last-n', 'backups.keep_last': 5 }),
+    ).not.toThrow();
+    expect(() => meta!.validateCoherence!({ 'backups.retention': 'last-n' })).toThrow(
+      /keep_last/,
+    );
+    expect(() => meta!.validateCoherence!({ 'backups.retention': 'standard' })).not.toThrow();
   });
 
   it('seeds the club levels as an admin invitee starts at level 1', () => {
