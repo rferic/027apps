@@ -21,6 +21,11 @@ export async function dispatchWorkflow(
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) return { ok: false, code: "not_configured" };
 
+  // Dispatch the workflow version of the deployment's own ref: a preview on a
+  // feature branch must not send inputs that only exist on that branch to the
+  // default branch's older workflow (GitHub answers 422).
+  const ref = process.env.GITHUB_DISPATCH_REF || process.env.VERCEL_GIT_COMMIT_REF || "main";
+
   try {
     const response = await fetchImpl(
       `https://api.github.com/repos/${REPO}/actions/workflows/${file}/dispatches`,
@@ -32,7 +37,7 @@ export async function dispatchWorkflow(
           "content-type": "application/json",
           "x-github-api-version": "2022-11-28",
         },
-        body: JSON.stringify({ ref: "main", inputs }),
+        body: JSON.stringify({ ref, inputs }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       },
     );

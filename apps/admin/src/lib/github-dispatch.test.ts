@@ -33,6 +33,22 @@ describe("dispatchWorkflow", () => {
     expect(JSON.parse(String(init.body))).toEqual({ ref: "main", inputs: { run_id: "r1" } });
   });
 
+  it("dispatches the deployment's own ref so a preview uses its branch workflow", async () => {
+    process.env = {
+      ...original,
+      GITHUB_DISPATCH_TOKEN: "pat",
+      VERCEL_GIT_COMMIT_REF: "sprint/20-backups",
+      GITHUB_DISPATCH_REF: "",
+    };
+    const fetchImpl = fetchOf(204);
+    await dispatchWorkflow("backup.yml", { verify: "true" }, fetchImpl as never);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      ref: "sprint/20-backups",
+      inputs: { verify: "true" },
+    });
+  });
+
   it("never leaks the token or the body in a GitHub failure", async () => {
     process.env = { ...original, GITHUB_DISPATCH_TOKEN: "secret-pat" };
     const result = await dispatchWorkflow("backup.yml", {}, fetchOf(422) as never);
