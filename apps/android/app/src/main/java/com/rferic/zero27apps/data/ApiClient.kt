@@ -620,6 +620,30 @@ class ApiClient(
             adminUser(id)
         }
 
+    // --- Administración: invitaciones (sprint 21) ----------------------------
+    suspend fun adminInvitations(query: AdminInvitationsQuery): AdminInvitationListDto =
+        read(request(HttpMethod.Get, query.path()))
+
+    /** `delivery = "link"`: no email is sent, the administrator shares the link. */
+    suspend fun adminCreateInvitation(body: AdminInvitationCreateBody): AdminInvitationCreatedDto =
+        read(request(HttpMethod.Post, "/api/v1/invitations", body))
+
+    suspend fun adminRevokeInvitation(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/invitations/$id"))
+    }
+
+    suspend fun adminResendInvitation(id: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/invitations/$id/resend-email"))
+    }
+
+    suspend fun adminRenewInvitation(id: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/invitations/$id/renew"))
+    }
+
+    /** Mints (or returns) the shareable token of an invitation. */
+    suspend fun adminInvitationLink(id: String): AdminInvitationLinkDto =
+        read(request(HttpMethod.Post, "/api/v1/invitations/$id/link"))
+
     /**
      * Irreversible purge. The server allows it only to a `super_admin` and only
      * for a deactivated profile; the screen asks for the name in writing first.

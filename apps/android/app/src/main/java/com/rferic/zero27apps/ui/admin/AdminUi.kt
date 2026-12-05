@@ -1,0 +1,69 @@
+package com.rferic.zero27apps.ui.admin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.theme.LocalPalette
+
+/**
+ * The few pieces every Administration screen shares, so a chip, a role label or
+ * a `403` never looks different from one block to the next.
+ */
+
+/** A filter chip: selected is a different surface and weight, not only colour. */
+@Composable
+internal fun AdminChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Text(
+        label,
+        fontSize = 11.sp,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (selected) palette.accent else palette.mutedForeground,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .background(if (selected) palette.successSubtle else palette.surface, RoundedCornerShape(999.dp))
+            .border(1.dp, if (selected) palette.accent else palette.border, RoundedCornerShape(999.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+/** A row of chips that can wrap is a Row with scrolling in this app; see screens. */
+@Composable
+internal fun AdminRow(content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth()) { content() }
+}
+
+internal fun adminRoleLabel(role: String, strings: Strings): String = when (People.roleLabelKey(role)) {
+    "adminRoleSuper" -> strings.adminRoleSuper
+    "adminRoleAdmin" -> strings.adminRoleAdmin
+    else -> strings.adminRoleUser
+}
+
+internal fun adminInvitationStatusLabel(status: String, strings: Strings): String =
+    when (Invitations.statusKey(status)) {
+        "adminStatusUsed" -> strings.adminStatusUsed
+        "adminStatusExpired" -> strings.adminStatusExpired
+        "adminStatusRevoked" -> strings.adminStatusRevoked
+        else -> strings.adminStatusPending
+    }
+
+/**
+ * What the screen shows for a failed call. A `403` is the server's answer and is
+ * said as such; anything else keeps its code, never a raw stack message.
+ */
+internal fun adminMessage(error: Throwable, strings: Strings): String = when (error) {
+    is ApiException -> if (error.status == 403) strings.adminNoAccess else error.code
+    else -> error.message ?: strings.adminNoAccess
+}

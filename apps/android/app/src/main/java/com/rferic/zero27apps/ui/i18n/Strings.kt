@@ -272,6 +272,21 @@ class Strings(private val values: Map<String, String>) {
     val adminDangerZone: String get() = values.getValue("adminDangerZone")
     val adminActive: String get() = values.getValue("adminActive")
     val adminInactive: String get() = values.getValue("adminInactive")
+    val adminInviteNew: String get() = values.getValue("adminInviteNew")
+    val adminInviteName: String get() = values.getValue("adminInviteName")
+    val adminInviteDays: String get() = values.getValue("adminInviteDays")
+    val adminCopy: String get() = values.getValue("adminCopy")
+    val adminCopied: String get() = values.getValue("adminCopied")
+    val adminResend: String get() = values.getValue("adminResend")
+    val adminLink: String get() = values.getValue("adminLink")
+    val adminRenew: String get() = values.getValue("adminRenew")
+    val adminRevoke: String get() = values.getValue("adminRevoke")
+    val adminInvitationsEmpty: String get() = values.getValue("adminInvitationsEmpty")
+    val adminStatusPending: String get() = values.getValue("adminStatusPending")
+    val adminStatusUsed: String get() = values.getValue("adminStatusUsed")
+    val adminStatusExpired: String get() = values.getValue("adminStatusExpired")
+    val adminStatusRevoked: String get() = values.getValue("adminStatusRevoked")
+    val adminInviteCreated: String get() = values.getValue("adminInviteCreated")
     val pushReady: String get() = values.getValue("pushReady")
     val pushNoSession: String get() = values.getValue("pushNoSession")
     val pushUnknown: String get() = values.getValue("pushUnknown")
@@ -1024,6 +1039,21 @@ object AppStrings {
         "adminDangerZone" to "Danger zone",
         "adminActive" to "Active",
         "adminInactive" to "Inactive",
+        "adminInviteNew" to "New invitation",
+        "adminInviteName" to "Name",
+        "adminInviteDays" to "Expires in days",
+        "adminCopy" to "Copy",
+        "adminCopied" to "Copied",
+        "adminResend" to "Resend",
+        "adminLink" to "Link",
+        "adminRenew" to "Renew",
+        "adminRevoke" to "Revoke",
+        "adminInvitationsEmpty" to "No invitations here",
+        "adminStatusPending" to "Pending",
+        "adminStatusUsed" to "Used",
+        "adminStatusExpired" to "Expired",
+        "adminStatusRevoked" to "Revoked",
+        "adminInviteCreated" to "Invitation created",
     ))
 
     val es = Strings(mapOf(
@@ -1528,6 +1558,21 @@ object AppStrings {
         "adminDangerZone" to "Zona de peligro",
         "adminActive" to "Activa",
         "adminInactive" to "Desactivada",
+        "adminInviteNew" to "Nueva invitación",
+        "adminInviteName" to "Nombre",
+        "adminInviteDays" to "Caduca en días",
+        "adminCopy" to "Copiar",
+        "adminCopied" to "Copiado",
+        "adminResend" to "Reenviar",
+        "adminLink" to "Enlace",
+        "adminRenew" to "Renovar",
+        "adminRevoke" to "Revocar",
+        "adminInvitationsEmpty" to "No hay invitaciones aquí",
+        "adminStatusPending" to "Pendiente",
+        "adminStatusUsed" to "Usada",
+        "adminStatusExpired" to "Caducada",
+        "adminStatusRevoked" to "Revocada",
+        "adminInviteCreated" to "Invitación creada",
     ))
 
     val ca = Strings(mapOf(
@@ -2032,6 +2077,21 @@ object AppStrings {
         "adminDangerZone" to "Zona de perill",
         "adminActive" to "Activa",
         "adminInactive" to "Desactivada",
+        "adminInviteNew" to "Nova invitació",
+        "adminInviteName" to "Nom",
+        "adminInviteDays" to "Caduca en dies",
+        "adminCopy" to "Copia",
+        "adminCopied" to "Copiat",
+        "adminResend" to "Reenvia",
+        "adminLink" to "Enllaç",
+        "adminRenew" to "Renova",
+        "adminRevoke" to "Revoca",
+        "adminInvitationsEmpty" to "No hi ha invitacions aquí",
+        "adminStatusPending" to "Pendent",
+        "adminStatusUsed" to "Utilitzada",
+        "adminStatusExpired" to "Caducada",
+        "adminStatusRevoked" to "Revocada",
+        "adminInviteCreated" to "Invitació creada",
     ))
 
     val it = Strings(mapOf(
@@ -2536,6 +2596,21 @@ object AppStrings {
         "adminDangerZone" to "Zona a rischio",
         "adminActive" to "Attivo",
         "adminInactive" to "Disattivato",
+        "adminInviteNew" to "Nuovo invito",
+        "adminInviteName" to "Nome",
+        "adminInviteDays" to "Scade tra (giorni)",
+        "adminCopy" to "Copia",
+        "adminCopied" to "Copiato",
+        "adminResend" to "Invia di nuovo",
+        "adminLink" to "Link",
+        "adminRenew" to "Rinnova",
+        "adminRevoke" to "Revoca",
+        "adminInvitationsEmpty" to "Nessun invito qui",
+        "adminStatusPending" to "In attesa",
+        "adminStatusUsed" to "Usato",
+        "adminStatusExpired" to "Scaduto",
+        "adminStatusRevoked" to "Revocato",
+        "adminInviteCreated" to "Invito creato",
     ))
 
     val fr = Strings(mapOf(
@@ -3040,6 +3115,21 @@ object AppStrings {
         "adminDangerZone" to "Zone sensible",
         "adminActive" to "Actif",
         "adminInactive" to "Désactivé",
+        "adminInviteNew" to "Nouvelle invitation",
+        "adminInviteName" to "Nom",
+        "adminInviteDays" to "Expire dans (jours)",
+        "adminCopy" to "Copier",
+        "adminCopied" to "Copié",
+        "adminResend" to "Renvoyer",
+        "adminLink" to "Lien",
+        "adminRenew" to "Renouveler",
+        "adminRevoke" to "Révoquer",
+        "adminInvitationsEmpty" to "Aucune invitation ici",
+        "adminStatusPending" to "En attente",
+        "adminStatusUsed" to "Utilisée",
+        "adminStatusExpired" to "Expirée",
+        "adminStatusRevoked" to "Révoquée",
+        "adminInviteCreated" to "Invitation créée",
     ))
 
     val de = Strings(mapOf(
@@ -3544,6 +3634,21 @@ object AppStrings {
         "adminDangerZone" to "Gefahrenbereich",
         "adminActive" to "Aktiv",
         "adminInactive" to "Deaktiviert",
+        "adminInviteNew" to "Neue Einladung",
+        "adminInviteName" to "Name",
+        "adminInviteDays" to "Gültig für (Tage)",
+        "adminCopy" to "Kopieren",
+        "adminCopied" to "Kopiert",
+        "adminResend" to "Erneut senden",
+        "adminLink" to "Link",
+        "adminRenew" to "Erneuern",
+        "adminRevoke" to "Widerrufen",
+        "adminInvitationsEmpty" to "Keine Einladungen vorhanden",
+        "adminStatusPending" to "Ausstehend",
+        "adminStatusUsed" to "Verwendet",
+        "adminStatusExpired" to "Abgelaufen",
+        "adminStatusRevoked" to "Zurückgezogen",
+        "adminInviteCreated" to "Einladung erstellt",
     ))
 
     val pt = Strings(mapOf(
@@ -4048,6 +4153,21 @@ object AppStrings {
         "adminDangerZone" to "Zona de perigo",
         "adminActive" to "Ativa",
         "adminInactive" to "Desativada",
+        "adminInviteNew" to "Novo convite",
+        "adminInviteName" to "Nome",
+        "adminInviteDays" to "Expira em (dias)",
+        "adminCopy" to "Copiar",
+        "adminCopied" to "Copiado",
+        "adminResend" to "Reenviar",
+        "adminLink" to "Ligação",
+        "adminRenew" to "Renovar",
+        "adminRevoke" to "Revogar",
+        "adminInvitationsEmpty" to "Sem convites aqui",
+        "adminStatusPending" to "Pendente",
+        "adminStatusUsed" to "Utilizado",
+        "adminStatusExpired" to "Expirado",
+        "adminStatusRevoked" to "Revogado",
+        "adminInviteCreated" to "Convite criado",
     ))
 
     val gl = Strings(mapOf(
@@ -4552,6 +4672,21 @@ object AppStrings {
         "adminDangerZone" to "Zona de perigo",
         "adminActive" to "Activa",
         "adminInactive" to "Desactivada",
+        "adminInviteNew" to "Nova invitación",
+        "adminInviteName" to "Nome",
+        "adminInviteDays" to "Caduca en días",
+        "adminCopy" to "Copiar",
+        "adminCopied" to "Copiado",
+        "adminResend" to "Reenviar",
+        "adminLink" to "Enlace",
+        "adminRenew" to "Renovar",
+        "adminRevoke" to "Revogar",
+        "adminInvitationsEmpty" to "Non hai invitacións aquí",
+        "adminStatusPending" to "Pendente",
+        "adminStatusUsed" to "Usada",
+        "adminStatusExpired" to "Caducada",
+        "adminStatusRevoked" to "Revogada",
+        "adminInviteCreated" to "Invitación creada",
     ))
 
     val eu = Strings(mapOf(
@@ -5056,5 +5191,20 @@ object AppStrings {
         "adminDangerZone" to "Arrisku-eremua",
         "adminActive" to "Aktiboa",
         "adminInactive" to "Desaktibatua",
+        "adminInviteNew" to "Gonbidapen berria",
+        "adminInviteName" to "Izena",
+        "adminInviteDays" to "Egunetan iraungitzen da",
+        "adminCopy" to "Kopiatu",
+        "adminCopied" to "Kopiatuta",
+        "adminResend" to "Berbidali",
+        "adminLink" to "Esteka",
+        "adminRenew" to "Berritu",
+        "adminRevoke" to "Ezeztatu",
+        "adminInvitationsEmpty" to "Ez dago gonbidapenik hemen",
+        "adminStatusPending" to "Zain",
+        "adminStatusUsed" to "Erabilia",
+        "adminStatusExpired" to "Iraungita",
+        "adminStatusRevoked" to "Ezeztatua",
+        "adminInviteCreated" to "Gonbidapena sortu da",
     ))
 }

@@ -82,7 +82,7 @@ fun PeopleScreen(
         }.onSuccess {
             users = it.users
             total = it.total
-        }.onFailure { error = apiMessage(it, strings) }
+        }.onFailure { error = adminMessage(it, strings) }
         loading = false
     }
 
@@ -177,10 +177,10 @@ private fun PeopleList(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(strings.adminAll, query.role == null) { onRole(null) }
-            FilterChip(strings.adminRoleAdmin, query.role == "admin") { onRole("admin") }
-            FilterChip(strings.adminRoleUser, query.role == "user") { onRole("user") }
-            FilterChip(strings.adminInactive, query.state == "deactivated") { onState("deactivated") }
+            AdminChip(strings.adminAll, query.role == null) { onRole(null) }
+            AdminChip(strings.adminRoleAdmin, query.role == "admin") { onRole("admin") }
+            AdminChip(strings.adminRoleUser, query.role == "user") { onRole("user") }
+            AdminChip(strings.adminInactive, query.state == "deactivated") { onState("deactivated") }
         }
 
         if (error != null) {
@@ -234,13 +234,13 @@ private fun PersonRow(user: AdminUserDto, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(user.displayName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                user.email ?: roleLabel(user.role, strings),
+                user.email ?: adminRoleLabel(user.role, strings),
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
             )
         }
         Text(
-            if (user.deactivatedAt == null) roleLabel(user.role, strings) else strings.adminInactive,
+            if (user.deactivatedAt == null) adminRoleLabel(user.role, strings) else strings.adminInactive,
             fontSize = 10.sp,
             color = palette.mutedForeground,
         )
@@ -269,7 +269,7 @@ private fun PersonDetail(
     suspend fun run(action: suspend () -> Unit) {
         busy = true
         failure = null
-        runCatching { action() }.onFailure { failure = apiMessage(it, strings) }
+        runCatching { action() }.onFailure { failure = adminMessage(it, strings) }
         busy = false
     }
 
@@ -279,7 +279,7 @@ private fun PersonDetail(
     ) {
         DetailCard(
             rows = listOfNotNull(
-                strings.inviteRole to roleLabel(user.role, strings),
+                strings.inviteRole to adminRoleLabel(user.role, strings),
                 strings.adminActive to if (user.deactivatedAt == null) strings.done else strings.adminInactive,
                 user.email?.let { strings.email to it },
             ),
@@ -293,7 +293,7 @@ private fun PersonDetail(
             Text(strings.inviteRole, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (role in assignable) {
-                    FilterChip(roleLabel(role, strings), user.role == role) {
+                    AdminChip(adminRoleLabel(role, strings), user.role == role) {
                         if (!busy && role != user.role) {
                             scope.launch { run { onChanged(api.adminUpdateUser(user.id, AdminUserPatch(role = role))) } }
                         }
@@ -374,32 +374,4 @@ private fun DetailCard(rows: List<Pair<String, String>>) {
             }
         }
     }
-}
-
-@Composable
-private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    Text(
-        label,
-        fontSize = 11.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = if (selected) palette.accent else palette.mutedForeground,
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .background(if (selected) palette.successSubtle else palette.surface, RoundedCornerShape(999.dp))
-            .border(1.dp, if (selected) palette.accent else palette.border, RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    )
-}
-
-private fun roleLabel(role: String, strings: Strings): String = when (People.roleLabelKey(role)) {
-    "adminRoleSuper" -> strings.adminRoleSuper
-    "adminRoleAdmin" -> strings.adminRoleAdmin
-    else -> strings.adminRoleUser
-}
-
-/** A 403 is the server's answer, not a crash: it is shown as it is. */
-private fun apiMessage(error: Throwable, strings: Strings): String = when (error) {
-    is ApiException -> if (error.status == 403) strings.adminNoAccess else error.code
-    else -> error.message ?: strings.adminNoAccess
 }
