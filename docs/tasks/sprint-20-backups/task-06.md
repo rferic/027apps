@@ -36,4 +36,12 @@ puede demostrar que no es producción), la normalización quita el punto final d
 del destino es un único `UPDATE ... RETURNING NULL` (dos GET concurrentes no lo reciben), el
 cifrado se borra si el dispatch falla, y los recuentos usan `count(*)` exacto en vez de `n_live_tup`.
 
-**Cierre:** pendiente de destino real, PAT, despliegue, revisión y auditoría.
+**Auditoría de seguridad (2026-12-05):** el guard comparaba `host:puerto/base` y la misma base tiene
+tres alias (directa, session pooler 5432 y transaction pooler 6543), así que producción podía pasar
+en un preview. Ahora compara el *ref* de Supabase (`supabaseProjectRef`) contra los refs de
+`SUPABASE_DB_URL`, `NEXT_PUBLIC_SUPABASE_URL` y `BACKUP_PROTECTED_REFS`. El cifrado se borra al
+terminar o marcar stale el run, y la lectura exige `status='running'`; las rutas del panel exigen
+sesión (una API key no restaura); y `run_id` ya no se interpola en un `run:` del workflow. Tests:
+11 de servicio (incluye el borrado del destino) y 9 de normalización/cifrado/refs.
+
+**Cierre:** pendiente de destino real, despliegue, aceptación y promoción.

@@ -160,6 +160,10 @@ y exfiltrar los secretos.
    gh secret set CRON_SECRET_PRODUCTION --repo rferic/027apps
    gh secret set GITHUB_DISPATCH_TOKEN --repo rferic/027apps            # PAT Actions: write
    ```
+   En Vercel, además de `GITHUB_DISPATCH_TOKEN`, define `BACKUP_PROTECTED_REFS` con el *ref* de
+   producción (`pmsxqwcvsvtiipgfgwdt`) en Production y Preview: el guard de restauración compara
+   ese ref, no solo el host, porque la misma base tiene tres cadenas distintas (directa y los dos
+   poolers).
 6. **Vigilancia** (opcional, recomendado): crear un check en healthchecks.io con periodo
    diario y gracia de 6 h; pegar su ping URL en `HEALTHCHECK_URL`. Si el backup no corre,
    el check se pone rojo aunque GitHub no ejecute nada.
@@ -173,6 +177,9 @@ y exfiltrar los secretos.
 - `restic check` valida la estructura e integridad del repo en cada ejecución.
 - Un fallo del workflow llega por email de GitHub; el ping ausente lo detecta healthchecks.
 - **Nada de esto demuestra que el backup se restaura**: eso es el simulacro.
+- El destino de una restauración se cifra y se entrega una vez; el run lo borra al terminar (o al
+  marcarse stale) y el panel exige una sesión: una clave de API con `settings:write` no puede
+  restaurar.
 
 ## 5. Recuperación
 

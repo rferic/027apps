@@ -83,11 +83,13 @@ jobs:
       - name: Fetch the target once
         id: target
         if: steps.config.outputs.enabled == 'true'
+        env:
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           body="$RUNNER_TEMP/target.json"
           code=$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
             --max-time 30 -H "Authorization: Bearer $CRON_SECRET" \
-            "${APP_URL%/}/api/v1/maintenance/backups/${{ inputs.run_id }}/target")
+            "${APP_URL%/}/api/v1/maintenance/backups/$RUN_ID/target")
           if [ "$code" != "200" ]; then
             echo "::error::target endpoint answered $code"
             exit 1

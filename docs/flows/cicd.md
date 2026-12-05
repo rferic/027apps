@@ -121,7 +121,9 @@ La configuración son **variables** para las URLs (`vars.MODULE_JOBS_URL_STAGING
 ### Backup gobernado
 
 `backup.yml` ya no decide por sí solo: llama con `Authorization: Bearer $CRON_SECRET_PRODUCTION` a
-`vars.BACKUP_URL_PRODUCTION` (`https://<instancia>/api/v1/maintenance/backup`). El endpoint lee
+`vars.BACKUP_URL_PRODUCTION` (`https://<instancia>/api/v1/maintenance/backup`). El guard de
+restauración compara el *ref* de Supabase (`BACKUP_PROTECTED_REFS`), no solo el host, porque la base
+tiene tres alias. El endpoint lee
 `backups.*`, decide si toca (`isBackupDue`) y reclama el run en `public.backup_runs`; si no toca,
 termina en segundos. Cuando toca, el workflow pasa los `KEEP_*` de la retención resuelta a
 `scripts/backup/backup.sh` y, al acabar, reporta snapshot, tamaño, duración, versión de esquema y

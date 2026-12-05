@@ -6,7 +6,7 @@ import {
 } from "@027apps/core/backups/service.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { dispatchWorkflow } from "./github-dispatch";
-import { encryptTargetUrl, isSameDatabase, normalizeTargetUrl } from "./restore";
+import { encryptTargetUrl, isProtectedTarget, normalizeTargetUrl } from "./restore";
 
 export type RestoreError =
   | "invalid_snapshot"
@@ -28,12 +28,13 @@ function validationError(
   snapshot: string,
   target: string,
   productionUrl: string | null | undefined,
+  protectedRefs: readonly string[],
 ): RestoreError | null {
   if (!SNAPSHOT_PATTERN.test(snapshot)) return "invalid_snapshot";
   // Without the production URL there is no way to prove the target is not
   // production: fail closed instead of allowing an unguarded restore.
   if (!productionUrl) return "invalid_target";
-  if (!normalizeTargetUrl(target) || isSameDatabase(target, productionUrl)) {
+  if (!normalizeTargetUrl(target) || isProtectedTarget(target, protectedRefs, productionUrl)) {
     return "invalid_target";
   }
   return null;
@@ -62,8 +63,14 @@ export async function prepareRestoreRun(input: {
   target: string;
   requestedBy?: string;
   productionUrl?: string | null;
+  protectedRefs?: readonly string[];
 }): Promise<PrepareRestoreResult> {
-  const invalid = validationError(input.snapshot, input.target, input.productionUrl);
+  const invalid = validationError(
+    input.snapshot,
+    input.target,
+    input.productionUrl,
+    input.protectedRefs ?? [],
+  );
   if (invalid) return { error: invalid };
 
   const service = createBackupService({

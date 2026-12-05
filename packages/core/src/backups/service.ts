@@ -24,7 +24,8 @@ const RUNNING_SQL = `SELECT count(*)::int AS n FROM public.backup_runs WHERE sta
 
 const STALE_SQL = `
   UPDATE public.backup_runs
-     SET status = 'failed', finished_at = $1, error = 'stale: no report from the job'
+     SET status = 'failed', finished_at = $1, error = 'stale: no report from the job',
+         target_url_encrypted = NULL
    WHERE status = 'running' AND claimed_at < $2
 `;
 
@@ -43,7 +44,8 @@ const FINISH_SQL = `
          size_bytes = coalesce($5, size_bytes),
          duration_ms = coalesce($6, duration_ms),
          schema_version = coalesce($7, schema_version),
-         error = $8
+         error = $8,
+         target_url_encrypted = NULL
    WHERE id = $1 AND status = 'running'
   RETURNING id
 `;

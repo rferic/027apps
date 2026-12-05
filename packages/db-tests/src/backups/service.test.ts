@@ -237,4 +237,51 @@ describe('backup service — claim and finish (real table)', () => {
       }
     });
   });
+
+  it('clears the encrypted restore target when the run finishes', async () => {
+    await withClient(async (c) => {
+      await c.query('BEGIN');
+      try {
+        const now = new Date('2026-12-05T10:00:00Z');
+        const service = serviceOf(c, now);
+        const claimed = await service.claimDueRun(config, 'restore');
+        if (!('runId' in claimed)) throw new Error('expected a claim');
+        await service.saveTargetUrl(claimed.runId, 'v1:a:b:c');
+        await service.finishRun(claimed.runId, { status: 'success' });
+        const { rows } = await query(
+          c,
+          `select target_url_encrypted from public.backup_runs where id = $1`,
+          [claimed.runId],
+        );
+        expect(rows[0]!.target_url_encrypted).toBeNull();
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    });
+  });
+
+  it('clears the encrypted target of a stale run', async () => {
+    await withClient(async (c) => {
+      await c.query('BEGIN');
+      try {
+        const now = new Date('2026-12-05T10:00:00Z');
+        const { rows } = await query(
+          c,
+          `insert into public.backup_runs (trigger, status, claimed_at, target_url_encrypted)
+           values ('restore', 'running', $1, 'v1:a:b:c') returning id`,
+          [new Date(now.getTime() - 41 * 60 * 1000)],
+        );
+        const service = serviceOf(c, now);
+        await service.claimDueRun(config, 'schedule');
+        const after = await query(
+          c,
+          `select target_url_encrypted from public.backup_runs where id = $1`,
+          [rows[0]!.id],
+        );
+        expect(after.rows[0]!.target_url_encrypted).toBeNull();
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    });
+  });
 });

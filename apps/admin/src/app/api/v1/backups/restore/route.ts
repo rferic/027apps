@@ -2,6 +2,8 @@ import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
 import { getInfra } from "@/lib/api/door";
 import { prepareRestoreRun, type RestoreError } from "@/lib/restore-run";
+import { protectedRefsFromEnv } from "@/lib/restore";
+import { requireSessionCaller } from "@/lib/session-caller";
 
 const STATUS: Record<RestoreError, number> = {
   invalid_snapshot: 400,
@@ -30,6 +32,7 @@ export async function POST(req: Request) {
     { scopes: ["settings:write"], auth, rateLimit: { identity: "user", limit: 3 } },
     deps,
     async (ctx) => {
+      requireSessionCaller(ctx.caller);
       const parsed = bodySchema.safeParse(ctx.body ?? {});
       if (!parsed.success) return Response.json({ error: "validation_failed" }, { status: 400 });
 
@@ -40,6 +43,7 @@ export async function POST(req: Request) {
         target: parsed.data.target_url,
         requestedBy: ctx.caller.kind === "session" ? ctx.caller.userId : undefined,
         productionUrl: process.env.SUPABASE_DB_URL,
+        protectedRefs: protectedRefsFromEnv(),
       });
       if ("error" in result) {
         const status = STATUS[result.error];

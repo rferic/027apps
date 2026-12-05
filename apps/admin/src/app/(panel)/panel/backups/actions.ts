@@ -8,6 +8,7 @@ import { getInfra, runInTransaction } from "@/lib/api/door";
 import { dispatchWorkflow } from "@/lib/github-dispatch";
 import { requirePanel } from "@/lib/panel-guard";
 import { prepareRestoreRun } from "@/lib/restore-run";
+import { protectedRefsFromEnv } from "@/lib/restore";
 
 /**
  * Panel actions: claim a manual run and dispatch the workflow. A run already in
@@ -96,6 +97,7 @@ export async function restoreToTarget(formData: FormData) {
     target: String(formData.get("target_url") ?? "").trim(),
     requestedBy: gate.user.id,
     productionUrl: process.env.SUPABASE_DB_URL,
+    protectedRefs: protectedRefsFromEnv(),
   });
   if ("error" in result) redirect(`/panel/backups?error=${result.error}`);
   redirect("/panel/backups?notice=restore");

@@ -5,6 +5,7 @@ import { createBackupService } from "@027apps/core/backups/service.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { getInfra } from "@/lib/api/door";
 import { dispatchWorkflow } from "@/lib/github-dispatch";
+import { requireSessionCaller } from "@/lib/session-caller";
 
 const bodySchema = z
   .object({ snapshot: z.string().regex(/^(latest|[0-9a-f]{8,64})$/i).default("latest") })
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
     { scopes: ["settings:write"], auth, rateLimit: { identity: "user", limit: 5 } },
     deps,
     async (ctx) => {
+      requireSessionCaller(ctx.caller);
       const parsed = bodySchema.safeParse(ctx.body ?? {});
       if (!parsed.success) return Response.json({ error: "validation_failed" }, { status: 400 });
 

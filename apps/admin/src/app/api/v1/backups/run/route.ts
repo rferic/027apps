@@ -4,6 +4,7 @@ import { createBackupService } from "@027apps/core/backups/service.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { getInfra } from "@/lib/api/door";
 import { dispatchWorkflow } from "@/lib/github-dispatch";
+import { requireSessionCaller } from "@/lib/session-caller";
 
 /**
  * POST /api/v1/backups/run — claims a manual run and dispatches `backup.yml`.
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
     { scopes: ["settings:write"], auth, rateLimit: { identity: "user", limit: 10 } },
     deps,
     async (ctx) => {
+      requireSessionCaller(ctx.caller);
       const config = await loadBackupConfig(settingsDeps.db);
       const service = createBackupService({
         db: settingsDeps.db,

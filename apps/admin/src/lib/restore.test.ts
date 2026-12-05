@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   decryptTargetUrl,
   encryptTargetUrl,
+  isProtectedTarget,
   isSameDatabase,
   normalizeTargetUrl,
   RESTORE_TARGET_SLOT,
+  supabaseProjectRef,
 } from "./restore";
 
 const original = process.env;
@@ -64,5 +66,28 @@ describe("restore targets", () => {
   it("returns null instead of throwing when the master key is missing", async () => {
     process.env = { ...original, SETTINGS_ENCRYPTION_KEY: "" };
     await expect(encryptTargetUrl("postgresql://u:p@h:5432/d")).resolves.toBeNull();
+  });
+
+  it("reads the Supabase ref from every alias of the same project", () => {
+    const ref = "pmsxqwcvsvtiipgfgwdt";
+    expect(supabaseProjectRef(`postgresql://postgres:x@db.${ref}.supabase.co:5432/postgres`)).toBe(ref);
+    expect(
+      supabaseProjectRef(`postgresql://postgres.${ref}:x@aws-0-eu-west-2.pooler.supabase.com:5432/postgres`),
+    ).toBe(ref);
+    expect(
+      supabaseProjectRef(`postgresql://postgres.${ref}:x@aws-0-eu-west-2.pooler.supabase.com:6543/postgres`),
+    ).toBe(ref);
+    expect(supabaseProjectRef(`https://${ref}.supabase.co`)).toBe(ref);
+    expect(supabaseProjectRef("postgresql://u:p@other.example.com:5432/db")).toBeNull();
+  });
+
+  it("rejects production through its pooler alias, and fails closed without a production URL", () => {
+    const ref = "pmsxqwcvsvtiipgfgwdt";
+    const production = `postgresql://postgres:x@db.${ref}.supabase.co:5432/postgres`;
+    const pooler = `postgresql://postgres.${ref}:y@aws-0-eu-west-2.pooler.supabase.com:6543/postgres`;
+    const target = "postgresql://postgres:z@db.newproject.supabase.co:5432/postgres";
+    expect(isProtectedTarget(pooler, [ref], production)).toBe(true);
+    expect(isProtectedTarget(target, [ref], production)).toBe(false);
+    expect(isProtectedTarget(target, [ref], null)).toBe(true);
   });
 });

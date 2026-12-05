@@ -21,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { rows } = await settingsDeps.db.query(
     `UPDATE public.backup_runs
         SET target_url_encrypted = NULL
-      WHERE id = $1 AND target_url_encrypted IS NOT NULL
+      WHERE id = $1 AND status = 'running' AND target_url_encrypted IS NOT NULL
       RETURNING target_url_encrypted`,
     [id],
   );
