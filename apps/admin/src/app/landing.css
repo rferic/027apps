@@ -1189,12 +1189,51 @@
   font-size: 10px;
   color: var(--muted);
 }
+.lp .showcase-single {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.lp .showcase-single .showcase-frame {
+  width: 250px;
+  max-width: 100%;
+}
+.lp .showcase-single figcaption {
+  font-size: 11px;
+  color: var(--muted);
+}
+.lp .showcase-single.is-panel .showcase-frame {
+  width: 100%;
+  max-width: 560px;
+  padding: 8px;
+}
+.lp .showcase-single.is-panel .showcase-shot {
+  border-radius: 14px;
+}
+.lp .hero-shots .showcase-frame {
+  width: 270px;
+}
+.lp .hero-shots .showcase-frame + .showcase-frame {
+  margin-top: 44px;
+}
 @media (max-width: 900px) {
   .lp .showcase-hero {
     width: 230px;
   }
   .lp .showcase-thumbs figure {
     width: 88px;
+  }
+  .lp .hero-shots {
+    gap: 12px;
+  }
+  .lp .hero-shots .showcase-frame {
+    width: 240px;
+  }
+  .lp .hero-shots .showcase-frame + .showcase-frame {
+    display: none;
   }
 }
 
@@ -1469,30 +1508,13 @@
   }
 }
 
-/* Two phones, staggered, under the centered hero. */
-.lp .phones {
+/* Two real captures, staggered, under the centered hero. */
+.lp .hero-shots {
   display: flex;
   justify-content: center;
   align-items: flex-start;
   gap: 22px;
   margin-top: 20px;
-}
-.lp .phones .phone {
-  width: 270px;
-}
-.lp .phones .phone + .phone {
-  margin-top: 44px;
-}
-@media (max-width: 900px) {
-  .lp .phones {
-    gap: 12px;
-  }
-  .lp .phones .phone {
-    width: 240px;
-  }
-  .lp .phones .phone + .phone {
-    display: none;
-  }
 }
 
 /* ---- Self-host page ---- */
