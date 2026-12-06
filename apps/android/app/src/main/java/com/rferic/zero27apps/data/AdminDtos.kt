@@ -286,3 +286,53 @@ data class AdminSettingPatch(val value: kotlinx.serialization.json.JsonElement)
 
 @Serializable
 data class AdminInvitationRequestResult(val request: AdminInvitationRequestDto = AdminInvitationRequestDto())
+
+// --- Administración: copias (sprint 20, llevadas a la app en el 21) ---------
+
+/**
+ * One backup run as `GET /api/v1/backups` returns it. `schemaVersion` is the
+ * migration the dump was taken at, and only the server sets it.
+ */
+@Serializable
+data class AdminBackupRunDto(
+    val id: String,
+    val trigger: String = "manual",
+    val status: String = "running",
+    @SerialName("claimed_at") val claimedAt: String = "",
+    @SerialName("finished_at") val finishedAt: String? = null,
+    @SerialName("requested_by") val requestedBy: String? = null,
+    @SerialName("snapshot_id") val snapshotId: String? = null,
+    @SerialName("size_bytes") val sizeBytes: Long? = null,
+    @SerialName("duration_ms") val durationMs: Long? = null,
+    @SerialName("schema_version") val schemaVersion: Int? = null,
+    val retention: kotlinx.serialization.json.JsonElement? = null,
+    @SerialName("target_counts") val targetCounts: Map<String, Int>? = null,
+    @SerialName("source_counts") val sourceCounts: Map<String, Int>? = null,
+    val error: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+data class AdminBackupOverviewDto(
+    val runs: List<AdminBackupRunDto> = emptyList(),
+    @SerialName("last_backup") val lastBackup: AdminBackupRunDto? = null,
+    @SerialName("last_drill") val lastDrill: AdminBackupRunDto? = null,
+    @SerialName("drill_age_days") val drillAgeDays: Int? = null,
+    @SerialName("drill_stale") val drillStale: Boolean = false,
+    @SerialName("stale_days") val staleDays: Int = 0,
+    val maintenance: Boolean = false,
+)
+
+/** `POST /backups/run`, `/drill` and `/restore` answer with the claimed run id. */
+@Serializable
+data class AdminBackupRunResponseDto(@SerialName("run_id") val runId: String = "")
+
+@Serializable
+data class AdminBackupDrillBody(val snapshot: String = "latest")
+
+/** The URL is sent once and never returned or logged by the server. */
+@Serializable
+data class AdminBackupRestoreBody(
+    val snapshot: String,
+    @SerialName("target_url") val targetUrl: String,
+)

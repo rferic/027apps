@@ -19,10 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +46,6 @@ fun AdminScreen(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    // Los bloques llegan con sus tareas (04–11); hasta entonces la sección
-    // responde con la verdad en vez de abrir una pantalla vacía.
-    var notice by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -110,28 +103,7 @@ fun AdminScreen(
                         // The lock is a badge, never a dead row: a plain admin opens
                         // Settings and finds only the sections their role may edit.
                         locked = section == AdminSection.SETTINGS && !AdminAccess.canEditSecurity(role),
-                        onClick = {
-                            when (section) {
-                                AdminSection.PEOPLE,
-                                AdminSection.INVITATIONS,
-                                AdminSection.MODULES,
-                                AdminSection.ACCESS,
-                                AdminSection.KEYS,
-                                AdminSection.SETTINGS,
-                                AdminSection.HOME,
-                                AdminSection.REQUESTS,
-                                -> onOpenSection(section)
-                                else -> notice = true
-                            }
-                        },
-                    )
-                }
-                if (notice) {
-                    Text(
-                        strings.actionSoon,
-                        fontSize = 12.sp,
-                        color = palette.mutedForeground,
-                        modifier = Modifier.padding(8.dp),
+                        onClick = { onOpenSection(section) },
                     )
                 }
             }

@@ -763,6 +763,39 @@ class ApiClient(
             request(HttpMethod.Patch, "/api/v1/settings/$category/$key", AdminSettingPatch(value)),
         ).setting
 
+    // --- Administración: copias (sprint 20, llevadas a la app en el 21) ------
+    /** The engine's state, the history and the maintenance flag. */
+    suspend fun adminBackupOverview(): AdminBackupOverviewDto =
+        read(request(HttpMethod.Get, "/api/v1/backups"))
+
+    /** Claims a manual run and dispatches the workflow; a `409` means one is running. */
+    suspend fun adminRunBackup(): String =
+        read<AdminBackupRunResponseDto>(request(HttpMethod.Post, "/api/v1/backups/run")).runId
+
+    /** Read-only restic check: no history row. */
+    suspend fun adminVerifyBackupCredentials() {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/backups/verify"))
+    }
+
+    /** Claims a restore drill against a snapshot (or `latest`) and dispatches it. */
+    suspend fun adminRunBackupDrill(snapshot: String = "latest"): String =
+        read<AdminBackupRunResponseDto>(
+            request(HttpMethod.Post, "/api/v1/backups/drill", AdminBackupDrillBody(snapshot)),
+        ).runId
+
+    /**
+     * Prepares a restore into a separate, non-productive target. The app never
+     * restores production: the server rejects a target that resolves to it.
+     */
+    suspend fun adminPrepareRestore(snapshot: String, targetUrl: String): String =
+        read<AdminBackupRunResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/backups/restore",
+                AdminBackupRestoreBody(snapshot, targetUrl),
+            ),
+        ).runId
+
     // --- Administración: inicio y peticiones (sprint 21) ---------------------
     /** Approves a quota request for the requested amount or a smaller one. */
     suspend fun adminApproveInvitationRequest(id: String, amount: Int): AdminInvitationRequestDto =

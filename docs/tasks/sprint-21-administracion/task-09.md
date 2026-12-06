@@ -2,7 +2,7 @@
 id: sprint-21-task-09
 titulo: Copias
 area: app
-estado: bloqueada 2026-12-05 · el sprint 20 no ha publicado sus endpoints de copias
+estado: test · estado del motor, historial, backup, credenciales, simulacro y restauración a destino no productivo 2026-12-06 · faltan capturas y auditoría
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
@@ -13,8 +13,8 @@ producción** (D2). Endpoints del sprint 20.
 **TDD**: lanzar un backup lo deja en el historial; el simulacro caducado muestra badge; preparar
 restauración exige confirmación y no toca producción; `403` en «sin permiso».
 
-**Dependencia**: endpoints del sprint 20 en `main`. **Comprobado el 2026-12-05**: `docs/api/openapi.json`
-de esta rama no tiene ninguna ruta de copias, porque el sprint 20 sigue en `sprint/20-backups`. La
-tarea no puede implementarse contra un contrato que no existe: inventar la forma de la respuesta
-sería peor que no tener la pantalla. Se retoma en cuanto el 20 haga merge, sin rehacer nada de lo
-demás.
+**Dependencia resuelta**: el sprint 20 se promovió a `main` (PRs #257, #259, #260) y esta rama se
+puso al día el 2026-12-06. `docs/api/openapi.json` ya publica `GET /backups` y
+`POST /backups/{run,verify,drill,restore}`; la app se implementa contra ese contrato
+(`docs/api/openapi.json` y `packages/core/src/openapi/backups.ts`). La restauración sigue la
+decisión D2: solo prepara un destino no productivo y **nunca restaura producción**.

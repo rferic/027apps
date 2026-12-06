@@ -71,6 +71,7 @@ import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
 import com.rferic.zero27apps.ui.admin.AdminHomeScreen
+import com.rferic.zero27apps.ui.admin.BackupsScreen
 import com.rferic.zero27apps.ui.admin.CategoriesScreen
 import com.rferic.zero27apps.ui.admin.InvitationRequestsScreen
 import com.rferic.zero27apps.ui.admin.InstanceSettingsScreen
@@ -137,6 +138,7 @@ fun AppRoot(
     var showingInstanceSettings by rememberSaveable { mutableStateOf(false) }
     var showingAdminHome by rememberSaveable { mutableStateOf(false) }
     var showingRequests by rememberSaveable { mutableStateOf(false) }
+    var showingBackups by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -153,6 +155,7 @@ fun AppRoot(
             showingInstanceSettings = false
             showingAdminHome = false
             showingRequests = false
+            showingBackups = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -323,6 +326,11 @@ fun AppRoot(
                             callerRole = current.user.role,
                             onBack = { showingPeople = false },
                         )
+                    } else if (showingBackups) {
+                        BackupsScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingBackups = false },
+                        )
                     } else if (showingAdmin) {
                         AdminScreen(
                             role = current.user.role,
@@ -333,6 +341,7 @@ fun AppRoot(
                                     AdminSection.MODULES -> showingModules = true
                                     AdminSection.ACCESS -> showingCategories = true
                                     AdminSection.KEYS -> showingApiKeys = true
+                                    AdminSection.BACKUPS -> showingBackups = true
                                     AdminSection.SETTINGS -> showingInstanceSettings = true
                                     AdminSection.HOME -> showingAdminHome = true
                                     AdminSection.REQUESTS -> showingRequests = true
