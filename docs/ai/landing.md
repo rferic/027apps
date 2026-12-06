@@ -77,7 +77,7 @@ Cada módulo declara uno:
 | Copias y recuperación | — | Dump diario y simulacro | `available` |
 | 9 idiomas | Sí | Sí | `available`; revisión nativa de las traducciones pendiente |
 
-**Las tres páginas usan capturas reales** de la app y del panel: quince pantallas, cada una en claro
+**Las tres páginas usan capturas reales** de la app y del panel: catorce pantallas, cada una en claro
 y oscuro, servidas desde `apps/admin/public/showcase/` (ver su `README.md`). Las de la app se
 tomaron del emulador con la app ejecutándose contra un servidor local; las del panel, con Playwright
 sobre el panel local. La regla no cambia: se cambian **todas a la vez**, también las de `/self-host`,
@@ -154,8 +154,8 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 
 ## Capturas
 
-- Datos de demo, nunca de la familia: sin nombres, correos, importes ni tokens reales.
-- Las tres páginas usan **capturas reales**: quince pantallas en claro y oscuro, servidas desde
+- Datos de demo en inglés e impersonales, nunca de la familia: sin nombres, correos, importes ni tokens reales.
+- Las tres páginas usan **capturas reales**: catorce pantallas en claro y oscuro, servidas desde
   `apps/admin/public/showcase/` y documentadas en su `README.md`. La fuente son las capturas de
   `docs/mockups/` (emulador para la app, Playwright para el panel).
 - Se cambian **todas de golpe** (app, panel y `/self-host`), cuantizadas a 256 colores, con

@@ -134,7 +134,7 @@ fun SettingsScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    user.displayName.take(1).uppercase().ifEmpty { "?" },
+                    com.rferic.zero27apps.ui.components.avatarInitials(user.displayName),
                     color = palette.background,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
