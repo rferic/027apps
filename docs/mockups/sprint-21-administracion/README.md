@@ -8,10 +8,13 @@
 Abrir `index.html` en el navegador. Arriba hay un selector de pantallas y un botón para alternar
 claro/oscuro. Cada marco mide 390 × 844 (iPhone 14 / Pixel 7 de referencia).
 
-Las **capturas reales** de la app —renderizadas desde Compose, en claro y oscuro— viven en
-[`captures/`](captures/index.html), con su inventario y el comando de regeneración en
-[`captures/README.md`](captures/README.md). Este HTML sigue siendo la fuente de la decisión de
-diseño; las capturas son la prueba de lo que la app pinta hoy.
+Las **capturas reales** de la app viven en
+[`captures-real/`](captures-real/index.html): tomadas del emulador con la app debug ejecutándose
+contra un servidor local y una sesión `super_admin` real, en claro y oscuro. Su inventario y el
+comando de regeneración están en [`captures-real/README.md`](captures-real/README.md).
+[`captures/`](captures/index.html) queda como el juego anterior, renderizado desde Compose por el
+test de JVM. Este HTML sigue siendo la fuente de la decisión de diseño; las capturas son la prueba
+de lo que la app pinta hoy.
 
 ## Inventario
 

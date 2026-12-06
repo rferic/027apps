@@ -1,0 +1,73 @@
+# Capturas reales — Administración en la app Android
+
+Una captura por pantalla y estado, en pareja claro/oscuro, **tomada del emulador con la app
+debug ejecutándose**: no hay render de JVM ni fixture. Lo que se ve es la app real contra un
+servidor local, con sesión `super_admin` y los datos de esa instancia.
+
+Índice: [`index.html`](index.html) (rejilla con marco de dispositivo, pareja lado a lado).
+
+## Cómo se generan
+
+Con el panel en `http://localhost:3000` desde el worktree, Supabase local levantado y el emulador
+arrancado:
+
+```bash
+# 1. Panel (apps/admin/.env.local con las claves locales, archivo sin trackear)
+pnpm --filter admin dev
+
+# 2. APK debug e instalación
+cd apps/android && ./gradlew :app:assembleDebug
+~/Library/Android/sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# 3. La app entra por el host del emulador; el auth de Supabase (127.0.0.1) se alcanza por reverse
+adb reverse tcp:54321 tcp:54321
+
+# 4. Captura
+adb exec-out screencap -p > docs/mockups/sprint-21-administracion/captures-real/<pantalla>-<tema>.png
+```
+
+La instancia se elige en la app con **Cambiar** → `http://10.0.2.2:3000`. El tema se cambia en
+**Ajustes → Tema** (Claro / Oscuro), no con el tema del sistema: el valor vive en el perfil y la
+app lo aplica al instante.
+
+- **Dispositivo:** Pixel 7 (AVD `admin21`), 1080 × 2400 px, densidad 420.
+- **Idioma:** el perfil está en `es`; la app pinta en español.
+- **Datos:** instancia local con `eric.rojasfuerte@gmail.com` como `super_admin`, los usuarios
+  demo y el módulo NotNow instalado; la clave API se creó por la propia API de la app.
+- **Sin retoque:** el PNG es la pantalla tal cual, incluida la barra de estado y la de navegación.
+
+## Inventario
+
+| Fichero base | Pantalla | Estado en la captura |
+|---|---|---|
+| `ajustes` | Ajustes con la entrada a Administración | Armazón completo: cabecera, barra inferior y fila de Administración |
+| `admin-blocks` | Bloques de Administración | Nueve bloques y ojo de privacidad |
+| `admin-home` | Inicio de Administración | Cinco cifras cargadas y cuatro atajos |
+| `admin-people` | Personas | Cinco personas con búsqueda y filtros |
+| `admin-person` | Ficha de persona | `super_admin`, módulos con acceso y zona de peligro |
+| `admin-invitations` | Invitaciones | Una pendiente con sus acciones |
+| `admin-modules` | Módulos | NotNow 1.9.0 activo |
+| `admin-module` | Detalle de módulo | Ajustes del descriptor y desactivar |
+| `admin-categories` | Categorías | `Demo family` con 3 miembros |
+| `admin-category` | Detalle de categoría | Miembros, buscador y módulo con acceso |
+| `admin-keys` | Claves API | Una clave de servicio con prefijo y caducidad |
+| `admin-backups` | Copias | Sin copia previa; acciones disponibles |
+| `admin-settings` | Ajustes de la instancia | Grupos de ajustes con su número |
+| `admin-settings-security` | Ajustes · Seguridad | JWT y CORS en lectura |
+| `admin-requests` | Peticiones | Sin peticiones pendientes |
+
+## Verificación
+
+```bash
+cd docs/mockups/sprint-21-administracion/captures-real
+for f in *.png; do echo "$f $(stat -f%z "$f") $(md5 -q "$f")"; done
+```
+
+Cada PNG pesa más de 30 KB y `light`/`dark` de la misma pantalla tienen checksum distinto: si
+coincidieran, el tema no se aplicó.
+
+## Aviso de revisión
+
+En esta build la cabecera de las pantallas de Administración se dibuja **bajo la barra de estado
+del sistema** (el bloque de título y su botón de volver quedan tapados por la barra). Se ve en
+todas las capturas de `admin-*`; la pantalla de Ajustes, que vive dentro del armazón, no lo sufre.

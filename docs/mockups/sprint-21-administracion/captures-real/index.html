@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>027Apps · Administración · capturas reales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+/* Identidad D — los mismos tokens que index.html y la app. Nada de hex libres. */
+:root{
+  --background:#F6F7F8; --surface:#FFFFFF; --surface-2:#F6F7F8;
+  --muted:#ECEEF0; --muted-foreground:#5B6472; --foreground:#17191C;
+  --border:#E3E5E8; --input:#E3E5E8;
+  --primary:#17191C; --primary-foreground:#FFFFFF;
+  --accent:#09795F; --accent-foreground:#FFFFFF; --accent-tint:#ACE4D6; --accent-on-tint:#0C3C32;
+  --destructive:#BE123C; --destructive-tint:rgba(190,18,60,.10);
+  --success:#15803D; --success-tint:#E0F7E8; --success-on-tint:#136B33;
+  --warning:#B93815; --warning-tint:#FDEBE3;
+}
+.dark{
+  --background:#08090A; --surface:#0E0F11; --surface-2:#141517;
+  --muted:#1A1B1E; --muted-foreground:#8A8F98; --foreground:#F7F8F8;
+  --border:rgba(255,255,255,.09); --input:rgba(255,255,255,.10);
+  --primary:#F7F8F8; --primary-foreground:#08090A;
+  --accent:#1CC29F; --accent-foreground:#05231C; --accent-tint:#102825; --accent-on-tint:#1CC29F;
+  --destructive:#FB7185; --destructive-tint:rgba(251,113,133,.12);
+  --success:#4ADE80; --success-tint:rgba(74,222,128,.14); --success-on-tint:#4ADE80;
+  --warning:#FF8A5C; --warning-tint:rgba(255,138,92,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.45;
+  background:var(--background);color:var(--foreground)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* ===== Cabecera del revisor ===== */
+.review{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.review b{font-size:14px;letter-spacing:-.01em}
+.review .sub{font-size:11px;color:var(--muted-foreground)}
+.review a{color:var(--accent);text-decoration:none;font-weight:600;font-size:11px}
+.review .sep{width:1px;height:20px;background:var(--border)}
+.review .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:var(--muted);color:var(--muted-foreground);font-size:11px;border:1px solid transparent}
+
+/* ===== Rejilla ===== */
+main{max-width:1180px;margin:0 auto;padding:26px 18px 64px}
+.lede{max-width:760px;margin:0 0 26px}
+.lede h1{font-size:22px;letter-spacing:-.02em;margin:0 0 8px}
+.lede p{margin:0;color:var(--muted-foreground)}
+
+.screen{margin-bottom:38px;scroll-margin-top:70px}
+.screen h2{font-size:15px;letter-spacing:-.01em;margin:0 0 2px}
+.screen .what{margin:0 0 12px;color:var(--muted-foreground);font-size:12px}
+.pair{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+
+/* El marco es presentación: borde y radio, ni sombra ni filtro sobre la captura. */
+.shot{display:flex;flex-direction:column;gap:7px}
+.shot .tag{font-size:10px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted-foreground);font-weight:600;padding-left:2px}
+.phone{width:390px;max-width:100%;border:1px solid var(--border);border-radius:34px;
+  overflow:hidden;background:var(--background);line-height:0}
+.phone img{display:block;width:100%;height:auto}
+
+footer{border-top:1px solid var(--border);margin-top:8px;padding-top:16px;
+  color:var(--muted-foreground);font-size:11px}
+footer code{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--foreground)}
+</style>
+<div class="review">
+  <b>Administración en la app</b>
+  <span class="sub">Sprint 21 · capturas reales</span>
+  <span class="sep"></span>
+  <a href="../index.html">Ver el mockup navegable</a>
+  <div class="right">
+    <span class="pill">Pixel 7 · 1080 × 2400</span>
+    <span class="pill">15 pantallas · claro y oscuro</span>
+  </div>
+</div>
+
+<main>
+  <div class="lede">
+    <h1>La app de verdad, en la sección de Administración</h1>
+    <p>Capturadas con <code>adb</code> del emulador con la app debug abierta contra el servidor local
+      (<code>http://10.0.2.2:3000</code>, Supabase local) y una sesión <b>super_admin</b> real: los
+      datos son los de esa instancia, no un fixture. Cada pareja es la misma pantalla en claro y en
+      oscuro. En esta build la cabecera de las pantallas de Administración se dibuja bajo la barra de
+      estado del sistema; se ve en todas las capturas.</p>
+  </div>
+
+  <section class="screen" id="ajustes">
+    <h2>Ajustes · entrada a Administración</h2>
+    <p class="what">El armazón de la app: cabecera, barra inferior con iconos y la fila de Administración como única entrada.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="ajustes-light.png" alt="Ajustes con la entrada a Administración en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="ajustes-dark.png" alt="Ajustes con la entrada a Administración en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="bloques">
+    <h2>Administración · bloques</h2>
+    <p class="what">Nueve bloques con el ojo de privacidad en la cabecera: la sección completa.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-blocks-light.png" alt="Bloques de Administración en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-blocks-dark.png" alt="Bloques de Administración en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="inicio">
+    <h2>Inicio de Administración</h2>
+    <p class="what">Cinco cifras de la instancia y los cuatro atajos de uso diario.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-home-light.png" alt="Inicio de Administración en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-home-dark.png" alt="Inicio de Administración en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="personas">
+    <h2>Personas</h2>
+    <p class="what">Búsqueda, filtros por rol y estado, y una tarjeta por persona con su rol.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-people-light.png" alt="Lista de personas en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-people-dark.png" alt="Lista de personas en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="ficha">
+    <h2>Ficha de persona</h2>
+    <p class="what">Rol editable en un toque, módulos con acceso y la zona de peligro.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-person-light.png" alt="Ficha de persona en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-person-dark.png" alt="Ficha de persona en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="invitaciones">
+    <h2>Invitaciones</h2>
+    <p class="what">Pendientes con reenviar, enlace, renovar y revocar en la propia tarjeta.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-invitations-light.png" alt="Invitaciones en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-invitations-dark.png" alt="Invitaciones en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="modulos">
+    <h2>Módulos · catálogo</h2>
+    <p class="what">Lo instalado con versión y estado, y el botón de instalar.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-modules-light.png" alt="Catálogo de módulos en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-modules-dark.png" alt="Catálogo de módulos en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="modulo">
+    <h2>Detalle de módulo</h2>
+    <p class="what">Ajustes pintados desde el descriptor del módulo, tareas ejecutables y desactivar.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-module-light.png" alt="Detalle del módulo en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-module-dark.png" alt="Detalle del módulo en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="categorias">
+    <h2>Categorías · lista</h2>
+    <p class="what">Accesos y categorías: cada una con su slug, sus miembros y los módulos concedidos.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-categories-light.png" alt="Lista de categorías en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-categories-dark.png" alt="Lista de categorías en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="categoria">
+    <h2>Categoría · detalle</h2>
+    <p class="what">Miembros con quitar, buscador para añadir y los módulos a los que da acceso.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-category-light.png" alt="Detalle de categoría en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-category-dark.png" alt="Detalle de categoría en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="claves">
+    <h2>Claves API</h2>
+    <p class="what">La lista con nombre, prefijo, número de scopes y caducidad; el secreto no se relee.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-keys-light.png" alt="Claves API en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-keys-dark.png" alt="Claves API en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="copias">
+    <h2>Copias</h2>
+    <p class="what">Estado, último simulacro, copiar ahora y preparar restauración sin restaurar producción.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-backups-light.png" alt="Copias en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-backups-dark.png" alt="Copias en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="ajustes-instancia">
+    <h2>Ajustes de la instancia</h2>
+    <p class="what">Los grupos de ajustes con cuántos valores lleva cada uno.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-settings-light.png" alt="Ajustes de la instancia en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-settings-dark.png" alt="Ajustes de la instancia en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="seguridad">
+    <h2>Ajustes · Seguridad</h2>
+    <p class="what">Solo superadmin: caducidad del JWT y lista de orígenes CORS, en lectura aquí.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-settings-security-light.png" alt="Sección Seguridad en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-settings-security-dark.png" alt="Sección Seguridad en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="peticiones">
+    <h2>Peticiones</h2>
+    <p class="what">Solicitudes de invitación: aprobar o rechazar. En esta instancia no hay pendientes.</p>
+    <div class="pair">
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-requests-light.png" alt="Peticiones en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-requests-dark.png" alt="Peticiones en oscuro" width="1080" height="2400"></div></div>
+    </div>
+  </section>
+
+  <footer>
+    App <code>0.23.1-debug (2301)</code> · emulador Pixel 7 (Android 14+) · instancia
+    <code>http://10.0.2.2:3000</code> con Supabase local · capturadas con
+    <code>adb exec-out screencap -p</code>. Sin retoque ni recorte: el PNG es la pantalla tal cual.
+    Las capturas antiguas, renderizadas desde Compose por el test de JVM, siguen en
+    <a href="../captures/index.html">captures/</a>.
+  </footer>
+</main>
+</body>
+</html>
