@@ -258,7 +258,7 @@ private fun Podium(rows: List<TodoPowerRow>, userId: String?) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        initial(row.displayName),
+                        com.rferic.zero27apps.ui.components.avatarInitials(row.displayName),
                         color = if (place == 1) palette.accentForeground else palette.foreground,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -369,9 +369,4 @@ private fun medal(place: Int): String = when (place) {
     1 -> "🥇"
     2 -> "🥈"
     else -> "🥉"
-}
-
-private fun initial(name: String): String {
-    val letter = name.trim().firstOrNull() ?: return "?"
-    return letter.uppercase()
 }

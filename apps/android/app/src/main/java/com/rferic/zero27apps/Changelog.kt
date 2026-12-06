@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.1",
+            date = "2026-12-06",
+            notes = mapOf(
+                "en" to listOf("Profile and member avatars now show up to two initials."),
+                "es" to listOf("Los avatares de perfil y de miembros muestran ahora hasta dos iniciales."),
+                "ca" to listOf("Els avatars de perfil i de membres mostren ara fins a dues inicials."),
+                "gl" to listOf("Os avatares de perfil e de membros mostran agora ata dúas iniciais."),
+                "eu" to listOf("Profilaren eta kideen avatarrek orain bi hasierako letra arte erakusten dituzte."),
+                "pt" to listOf("Os avatares de perfil e de membros mostram agora até duas iniciais."),
+                "fr" to listOf("Les avatars de profil et de membres affichent désormais jusqu'à deux initiales."),
+                "it" to listOf("Gli avatar del profilo e dei membri mostrano ora fino a due iniziali."),
+                "de" to listOf("Profil- und Mitglieder-Avatare zeigen jetzt bis zu zwei Initialen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.0",
             date = "2026-12-06",
             notes = mapOf(

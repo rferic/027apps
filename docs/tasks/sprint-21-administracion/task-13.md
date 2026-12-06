@@ -2,7 +2,7 @@
 id: sprint-21-task-13
 titulo: Landing y documentación pública
 area: web + docs
-estado: parcial 2026-12-06 · copy y tabla publicadas en producción con capturas reales; falta el APK 0.24.0 que haga cierta la fila `app available`
+estado: finalizada 2026-12-06 · landing y tabla publicadas en producción con capturas reales; APK 0.24.0 publicado (release `v0.24.0`, `/download/android` sirviendo 0.24.0)
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
@@ -26,3 +26,13 @@ cierre del 19).
 
 **DoD**: landing y `docs/ai/landing.md` coherentes con lo entregado; captura de la sección `#panel`
 en el PR; todas las cadenas nuevas en los 9 idiomas.
+
+## Cierre (2026-12-06)
+
+La fila `app available` de Miembros, Módulos y Categorías ya es cierta: el APK 0.24.0 está
+publicado. `versionName` 0.24.0 en el release
+[`v0.24.0`](https://github.com/rferic/027apps/releases/tag/v0.24.0) (tag sobre `main`, APK firmado
+por el CI con el Environment `release`, sha256 `61f1aa56…`). `/download/android` sirve ese mismo
+APK —descargado el 2026-12-06, 19 254 011 bytes, sha256 idéntico al asset del release— y `/` y
+`/self-host` responden 200 con las capturas reales. `docs/ai/landing.md` deja de hablar en futuro
+del 0.24.0.
