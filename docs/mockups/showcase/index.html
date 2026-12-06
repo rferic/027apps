@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>027Apps · OweNo y NotNow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+/* Identidad D: los mismos tokens que la app y los mockups. Ningún hex suelto. */
+:root{
+  --background:#F6F7F8; --surface:#FFFFFF; --surface-2:#F6F7F8;
+  --muted:#ECEEF0; --muted-foreground:#5B6472; --foreground:#17191C;
+  --border:#E3E5E8; --input:#E3E5E8;
+  --primary:#17191C; --primary-foreground:#FFFFFF;
+  --accent:#09795F; --accent-foreground:#FFFFFF; --accent-tint:#ACE4D6; --accent-on-tint:#0C3C32;
+  --owe:#09795F; --owe-tint:#ACE4D6;
+  --notnow:#4F46E5; --notnow-tint:#DCDAFB;
+  --destructive:#BE123C; --success:#15803D; --warning:#B93815;
+  --shadow:0 24px 60px -30px rgba(23,25,28,.40), 0 2px 8px rgba(23,25,28,.05);
+}
+html[data-theme="dark"]{
+  --background:#08090A; --surface:#0E0F11; --surface-2:#141517;
+  --muted:#1A1B1E; --muted-foreground:#8A8F98; --foreground:#F7F8F8;
+  --border:rgba(255,255,255,.09); --input:rgba(255,255,255,.10);
+  --primary:#F7F8F8; --primary-foreground:#08090A;
+  --accent:#1CC29F; --accent-foreground:#05231C; --accent-tint:#102825; --accent-on-tint:#1CC29F;
+  --owe:#1CC29F; --owe-tint:#102825;
+  --notnow:#A9A4FF; --notnow-tint:#191833;
+  --destructive:#FB7185; --success:#4ADE80; --warning:#FF8A5C;
+  --shadow:0 30px 70px -30px rgba(0,0,0,.85), 0 2px 10px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;
+  background:var(--background);color:var(--foreground);-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+img{max-width:100%}
+a{color:inherit}
+
+/* ===== Barra ===== */
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.top-in{max-width:1120px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.wordmark{font-weight:800;letter-spacing:-.04em;font-size:16px}
+.wordmark span{color:var(--accent)}
+.top .where{font-size:12px;color:var(--muted-foreground);letter-spacing:.02em}
+.top .spacer{flex:1}
+.theme{display:inline-flex;background:var(--muted);border-radius:999px;padding:3px;gap:2px}
+.theme button{appearance:none;border:0;background:transparent;color:var(--muted-foreground);
+  font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.theme button[aria-pressed="true"]{background:var(--surface);color:var(--foreground);
+  box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+main{max-width:1120px;margin:0 auto;padding:0 20px 72px}
+
+/* ===== Portada ===== */
+.opener{padding:52px 0 18px;max-width:760px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;font-weight:700;color:var(--accent);margin:0 0 16px}
+.kicker::before{content:"";width:22px;height:2px;background:var(--accent);border-radius:2px}
+h1{font-size:clamp(34px,6vw,62px);line-height:1.02;letter-spacing:-.045em;margin:0 0 18px;font-weight:800}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:clamp(15px,1.8vw,18px);color:var(--muted-foreground);margin:0;max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.chip{font-size:11px;font-weight:600;color:var(--muted-foreground);background:var(--surface);
+  border:1px solid var(--border);border-radius:999px;padding:6px 11px}
+
+.intro-shot{display:grid;gap:28px;align-items:center;margin:34px 0 76px;padding:26px;
+  border:1px solid var(--border);border-radius:28px;background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
+    var(--surface)}
+.intro-shot .copy h2{font-size:clamp(22px,3.4vw,30px);letter-spacing:-.03em;margin:0 0 8px}
+.intro-shot .copy p{margin:0;color:var(--muted-foreground);max-width:44ch}
+.intro-shot .frame{width:100%;max-width:340px;justify-self:center}
+
+/* ===== Módulo ===== */
+.module{margin:0 0 84px;scroll-margin-top:84px}
+.module-head{display:flex;align-items:center;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.logo-tile{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--module-tint);color:var(--module)}
+.logo-tile svg{width:30px;height:30px;display:block}
+.module-head h2{font-size:clamp(28px,4.4vw,42px);letter-spacing:-.04em;margin:0;line-height:1}
+.module-head .tag{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--module)}
+.module-lede{margin:0 0 24px;color:var(--muted-foreground);max-width:66ch;font-size:clamp(14px,1.6vw,16px)}
+
+.owe{--module:var(--owe);--module-tint:var(--owe-tint)}
+.notnow{--module:var(--notnow);--module-tint:var(--notnow-tint)}
+
+.hero{display:flex;flex-direction:column;align-items:center;gap:12px;margin:0 0 26px}
+.caption{font-size:12px;color:var(--muted-foreground);text-align:center;max-width:46ch}
+.caption b{color:var(--foreground);font-weight:600}
+
+.cards{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:2px 2px 14px;-webkit-overflow-scrolling:touch}
+.card{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;gap:7px;
+  width:min(68vw,250px)}
+.card .name{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.card .what{font-size:11.5px;color:var(--muted-foreground);margin:0;min-height:2.6em}
+
+/* ===== Marco del teléfono ===== */
+.frame{display:inline-flex;padding:8px;border-radius:36px;background:var(--surface);
+  border:1px solid var(--border);box-shadow:var(--shadow)}
+.frame .screen{border-radius:28px;overflow:hidden;background:var(--background);line-height:0}
+.frame img{display:block;width:100%;height:auto}
+.hero .frame{width:min(76vw,400px)}
+.card .frame{width:100%;padding:6px;border-radius:28px}
+.card .frame .screen{border-radius:22px}
+
+/* El par claro/oscuro vive en el DOM; el selector elige cuál se ve. */
+.shot img{display:none}
+html[data-theme="light"] .shot img.light{display:block}
+html[data-theme="dark"] .shot img.dark{display:block}
+
+/* ===== Configuración ===== */
+.settings{margin:0 0 64px;padding-top:38px;border-top:1px solid var(--border)}
+.settings-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.settings h2{font-size:clamp(22px,3.2vw,28px);letter-spacing:-.03em;margin:0}
+.settings p{margin:0 0 20px;color:var(--muted-foreground);max-width:58ch;font-size:14px}
+.settings .cards .card{width:min(62vw,230px)}
+@media (max-width:819px){
+  .settings .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible}
+  .settings .cards .card{width:auto}
+  .settings .cards .what{font-size:11px}
+}
+.cards::-webkit-scrollbar{display:none}
+.cards{scrollbar-width:none}
+.scroll-hint{display:none;font-size:11px;color:var(--muted-foreground);margin:4px 0 0 2px}
+@media (max-width:819px){.scroll-hint{display:block}}
+
+footer{border-top:1px solid var(--border);padding:22px 0 0;color:var(--muted-foreground);font-size:11.5px}
+footer code{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--foreground)}
+
+@media (min-width:820px){
+  .intro-shot{grid-template-columns:1.05fr .95fr;padding:34px 40px}
+  .intro-shot .copy{padding-left:6px}
+  .intro-shot .frame{width:340px;justify-self:end}
+  .hero .frame{width:390px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:22px}
+  .card{width:auto}
+  .settings .cards{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px}
+  .settings .cards .card{width:auto}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (max-width:620px){
+  .top-in{padding:10px 14px;gap:10px}
+  .top .where{display:none}
+  .theme button{padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="wordmark">027<span>Apps</span></div>
+    <div class="where">OweNo · NotNow</div>
+    <div class="spacer"></div>
+    <div class="theme" role="group" aria-label="Tema de la galería">
+      <button type="button" data-set-theme="light" aria-pressed="true">Claro</button>
+      <button type="button" data-set-theme="dark" aria-pressed="false">Oscuro</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="opener">
+    <p class="kicker">Dos módulos, un producto familiar</p>
+    <h1>La casa, <em>de un vistazo</em>.</h1>
+    <p class="lede">OweNo ordena los gastos compartidos; NotNow reparte las tareas y convierte
+      el esfuerzo en una temporada de power. Capturas de la app real, con datos de demo, en claro
+      y en oscuro.</p>
+    <div class="meta">
+      <span class="chip">Android · Pixel 7</span>
+      <span class="chip">Datos de demo locales</span>
+      <span class="chip">Cada captura, en claro y oscuro</span>
+    </div>
+  </div>
+
+  <section class="intro-shot" aria-labelledby="home-title">
+    <div class="copy">
+      <h2 id="home-title">Todo empieza en Inicio</h2>
+      <p>Tus tareas, lo que te deben y el último gasto de la casa. Las tarjetas de cada módulo
+        viven en la portada, no en un menú escondido.</p>
+    </div>
+    <div class="frame shot">
+      <div class="screen">
+        <img class="light" src="home-light.png" alt="Inicio de 027Apps con las tarjetas de tareas y OweNo, en claro" width="1080" height="2400">
+        <img class="dark" src="home-dark.png" alt="Inicio de 027Apps con las tarjetas de tareas y OweNo, en oscuro" width="1080" height="2400">
+      </div>
+    </div>
+  </section>
+
+  <!-- OweNo -->
+  <section class="module owe" id="owe-no" aria-labelledby="owe-no-title">
+    <div class="module-head">
+      <div class="logo-tile" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img">
+          <circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/>
+          <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="tag">Gastos compartidos</div>
+        <h2 id="owe-no-title">OweNo</h2>
+      </div>
+    </div>
+    <p class="module-lede">El grupo Casa Ferrer, con cinco personas y diez gastos del último mes:
+      quién pagó, cuánto y qué le toca a cada uno. Sin hojas de cálculo ni cuentas mentales.</p>
+
+    <figure class="hero">
+      <div class="frame shot">
+        <div class="screen">
+          <img class="light" src="owe-no-activity-light.png" alt="Actividad del grupo Casa Ferrer en OweNo, en claro" width="1080" height="2400">
+          <img class="dark" src="owe-no-activity-dark.png" alt="Actividad del grupo Casa Ferrer en OweNo, en oscuro" width="1080" height="2400">
+        </div>
+      </div>
+      <figcaption class="caption"><b>El grupo, día a día.</b> Diez gastos con su categoría y emoji,
+        quién pagó y lo que te corresponde.</figcaption>
+    </figure>
+
+    <div class="cards">
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="owe-no-groups-light.png" alt="Lista de grupos de OweNo, en claro" width="1080" height="2400">
+            <img class="dark" src="owe-no-groups-dark.png" alt="Lista de grupos de OweNo, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Grupos</div>
+        <p class="what">Cada casa, viaje o cena con su propio saldo.</p>
+      </div>
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="owe-no-balances-light.png" alt="Balances del grupo en OweNo, en claro" width="1080" height="2400">
+            <img class="dark" src="owe-no-balances-dark.png" alt="Balances del grupo en OweNo, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Balances</div>
+        <p class="what">Quién debe y a quién, en positivo y en negativo.</p>
+      </div>
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="owe-no-settlement-light.png" alt="Plan de liquidación de OweNo, en claro" width="1080" height="2400">
+            <img class="dark" src="owe-no-settlement-dark.png" alt="Plan de liquidación de OweNo, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Liquidación</div>
+        <p class="what">El plan exacto para saldar cuentas, sin hacer números.</p>
+      </div>
+    </div>
+    <p class="scroll-hint">Desliza para ver las demás capturas →</p>
+  </section>
+
+  <!-- NotNow -->
+  <section class="module notnow" id="notnow" aria-labelledby="notnow-title">
+    <div class="module-head">
+      <div class="logo-tile" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img">
+          <g transform="translate(-2.5 0)">
+            <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="tag">Tareas compartidas</div>
+        <h2 id="notnow-title">NotNow</h2>
+      </div>
+    </div>
+    <p class="module-lede">Casa, Trabajo y Viaje a Lisboa. Tareas libres, reclamadas, con plazo
+      o con nota; peticiones para quitárselas a alguien y una temporada de power con ranking.</p>
+
+    <figure class="hero">
+      <div class="frame shot">
+        <div class="screen">
+          <img class="light" src="todo-tasks-light.png" alt="Lista Casa en NotNow con tareas y ranking de power, en claro" width="1080" height="2400">
+          <img class="dark" src="todo-tasks-dark.png" alt="Lista Casa en NotNow con tareas y ranking de power, en oscuro" width="1080" height="2400">
+        </div>
+      </div>
+      <figcaption class="caption"><b>La lista, con todo lo que está pasando.</b> Pendientes, reclamadas,
+        con plazo, con nota y el marcador de la temporada, en la misma pantalla.</figcaption>
+    </figure>
+
+    <div class="cards">
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="todo-lists-light.png" alt="Listas de NotNow, en claro" width="1080" height="2400">
+            <img class="dark" src="todo-lists-dark.png" alt="Listas de NotNow, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Listas</div>
+        <p class="what">Casa, Trabajo o Viaje a Lisboa, cada una con su ritmo.</p>
+      </div>
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="todo-power-light.png" alt="Ranking de power de NotNow, en claro" width="1080" height="2400">
+            <img class="dark" src="todo-power-dark.png" alt="Ranking de power de NotNow, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Power</div>
+        <p class="what">La temporada y el ranking de quien más aporta.</p>
+      </div>
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="todo-requests-light.png" alt="Peticiones de tareas de NotNow, en claro" width="1080" height="2400">
+            <img class="dark" src="todo-requests-dark.png" alt="Peticiones de tareas de NotNow, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Peticiones</div>
+        <p class="what">Pedir una tarea y aceptarla desde el móvil, sin escribir.</p>
+      </div>
+    </div>
+    <p class="scroll-hint">Desliza para ver las demás capturas →</p>
+  </section>
+
+  <section class="settings" aria-labelledby="settings-title">
+    <div class="settings-head"><h2 id="settings-title">Configuración, al final</h2></div>
+    <p>Lo justo para que cada grupo y cada lista sean suyos: los miembros de un grupo y las reglas
+      de una lista. Nada de pantallas de ajustes que no cambian nada.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="owe-no-members-light.png" alt="Miembros del grupo en OweNo, en claro" width="1080" height="2400">
+            <img class="dark" src="owe-no-members-dark.png" alt="Miembros del grupo en OweNo, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Miembros · OweNo</div>
+        <p class="what">Quién está, cuánto debe y el alta de una persona.</p>
+      </div>
+      <div class="card">
+        <div class="frame shot">
+          <div class="screen">
+            <img class="light" src="todo-config-light.png" alt="Ajustes de una lista en NotNow, en claro" width="1080" height="2400">
+            <img class="dark" src="todo-config-dark.png" alt="Ajustes de una lista en NotNow, en oscuro" width="1080" height="2400">
+          </div>
+        </div>
+        <div class="name">Ajustes de la lista · NotNow</div>
+        <p class="what">Nombre, power y temporada: lo que cambia el juego.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Capturas reales del emulador Pixel 7 · instancia local con datos de demo · pareja claro/oscuro
+    en cada imagen (el selector de arriba cambia cuál se ve) · <code>027Apps 0.23.1-debug</code>.
+    Sin retoque ni recorte: el PNG es la pantalla tal cual.
+  </footer>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-set-theme]"));
+  function paint(theme) {
+    root.setAttribute("data-theme", theme);
+    try { localStorage.setItem("showcase-theme", theme); } catch (e) {}
+    buttons.forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.setTheme === theme));
+    });
+  }
+  var saved = null;
+  try { saved = localStorage.getItem("showcase-theme"); } catch (e) {}
+  var queryTheme = new URLSearchParams(window.location.search).get("theme");
+  var preferred = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  paint(queryTheme === "light" || queryTheme === "dark" ? queryTheme : (saved || preferred));
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () { paint(button.dataset.setTheme); });
+  });
+})();
+</script>
+</body>
+</html>

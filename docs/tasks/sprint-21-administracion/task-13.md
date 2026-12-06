@@ -1,0 +1,28 @@
+---
+id: sprint-21-task-13
+titulo: Landing y documentación pública
+area: web + docs
+estado: test · copy y tabla actualizadas 2026-12-05 · el APK del cierre debe incluir la sección antes de publicar
+spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
+---
+
+**Alcance**: la landing afirma hoy cosas que este sprint cambia. Hay que auditarla y corregirla:
+
+1. `apps/admin/src/components/landing/app-landing.tsx` — la sección `#panel` («THE PANEL») y la tabla
+   de capacidades describen el panel como algo solo web. Al terminar, la administración también
+   vive en la app.
+2. `docs/ai/landing.md` — tabla `App · Panel · Estado`: `Miembros` está `in-development` y `Módulos`
+   y `Categorías` en `planned` para la app. Si el sprint los entrega, pasan a `available` con fecha.
+3. **Nada más**: no se cambia la identidad visual ni se reescribe la landing. Solo lo que deja de ser
+   cierto.
+
+**Regla**: se actualiza **solo** lo que se ha entregado y verificado en la app. Una capacidad parada
+en el sprint 22 sigue en `planned`; mentir en la landing ya costó una corrección en el cierre del
+sprint 19.
+
+**TDD**: no aplica test unitario de copy; sí `pnpm build` y la comprobación en preview de que no
+queda ninguna mención obsoleta (`grep -ri "in development"` sobre el HTML servido = 0, como en el
+cierre del 19).
+
+**DoD**: landing y `docs/ai/landing.md` coherentes con lo entregado; captura de la sección `#panel`
+en el PR; todas las cadenas nuevas en los 9 idiomas.

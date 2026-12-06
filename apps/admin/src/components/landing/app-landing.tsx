@@ -468,7 +468,7 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
             <h2 className="display" style={s("margin-top: 16px")}>{t("The desktop")}{" "}<br />
               <span className="dim">{t("side.")}</span>
             </h2>
-            <p className="lead" style={s("font-size: 16px")}>{t("Members, invitations, categories, OweNo groups and imports, modules, API keys and MCP. The panel lives in the browser and is where everything is set up.")}{" "}</p>
+            <p className="lead" style={s("font-size: 16px")}>{t("Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.")}{" "}</p>
             <div className="hero-actions">
               <Link className="btn primary" href={landingHref(locale, "selfhost")}>
                 <ServerIcon />{" "}{t("Self-host the project")}{" "}

@@ -12,6 +12,7 @@ import type {
   ModuleSettingView,
   ModuleView,
 } from "../modules/service";
+import type { ModuleAdminScreen } from "../modules/manifest";
 import type { JobRunResult } from "../modules/jobs";
 import type { DashboardWidget } from "../modules/widgets";
 import type { DemoStatus } from "../demo/service";
@@ -712,8 +713,18 @@ export const moduleSettingSchema = component(
     .strict() satisfies z.ZodType<ModuleSettingView>,
 );
 
-export const moduleAppActionSchema = component(
-  "ModuleAppAction",
+export const moduleAdminScreenSchema = component(
+  "ModuleAdminScreen",
+  z
+    .object({
+      key: z.string(),
+      title: z.string(),
+      api_route: z.string().optional(),
+    })
+    .strict() satisfies z.ZodType<ModuleAdminScreen>,
+);
+
+export const moduleAppActionSchema = component(  "ModuleAppAction",
   z
     .object({
       key: z.string(),
@@ -762,7 +773,10 @@ export const moduleSchema = component(
 export const moduleDetailSchema = component(
   "ModuleDetail",
   moduleSchema
-    .extend({ settings_public: z.array(moduleSettingSchema) })
+    .extend({
+      settings_public: z.array(moduleSettingSchema),
+      admin_screens: z.array(moduleAdminScreenSchema),
+    })
     .strict() satisfies z.ZodType<ModuleDetail>,
 );
 

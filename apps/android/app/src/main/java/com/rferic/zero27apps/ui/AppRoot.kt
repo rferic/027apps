@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -66,6 +67,18 @@ import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.migration.MigrationProgressScreen
 import com.rferic.zero27apps.ui.migration.MigrationQrScreen
 import com.rferic.zero27apps.ui.migration.MigrationScanScreen
+import com.rferic.zero27apps.ui.admin.AdminAccess
+import com.rferic.zero27apps.ui.admin.AdminScreen
+import com.rferic.zero27apps.ui.admin.ApiKeysScreen
+import com.rferic.zero27apps.ui.admin.AdminHomeScreen
+import com.rferic.zero27apps.ui.admin.BackupsScreen
+import com.rferic.zero27apps.ui.admin.CategoriesScreen
+import com.rferic.zero27apps.ui.admin.InvitationRequestsScreen
+import com.rferic.zero27apps.ui.admin.InstanceSettingsScreen
+import com.rferic.zero27apps.ui.admin.AdminSection
+import com.rferic.zero27apps.ui.admin.InvitationsScreen
+import com.rferic.zero27apps.ui.admin.ModulesScreen
+import com.rferic.zero27apps.ui.admin.PeopleScreen
 import com.rferic.zero27apps.ui.screens.HomeScreen
 import com.rferic.zero27apps.ui.screens.InviteScreen
 import com.rferic.zero27apps.ui.screens.InviteMembersScreen
@@ -116,6 +129,16 @@ fun AppRoot(
     var showingMigrationQr by rememberSaveable { mutableStateOf(false) }
     var showingInviteMembers by rememberSaveable { mutableStateOf(false) }
     var showingNotifications by rememberSaveable { mutableStateOf(false) }
+    var showingAdmin by rememberSaveable { mutableStateOf(false) }
+    var showingPeople by rememberSaveable { mutableStateOf(false) }
+    var showingInvitations by rememberSaveable { mutableStateOf(false) }
+    var showingModules by rememberSaveable { mutableStateOf(false) }
+    var showingCategories by rememberSaveable { mutableStateOf(false) }
+    var showingApiKeys by rememberSaveable { mutableStateOf(false) }
+    var showingInstanceSettings by rememberSaveable { mutableStateOf(false) }
+    var showingAdminHome by rememberSaveable { mutableStateOf(false) }
+    var showingRequests by rememberSaveable { mutableStateOf(false) }
+    var showingBackups by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -123,6 +146,16 @@ fun AppRoot(
         if (state !is AppState.SignedIn) {
             showingInviteMembers = false
             showingNotifications = false
+            showingAdmin = false
+            showingPeople = false
+            showingInvitations = false
+            showingModules = false
+            showingCategories = false
+            showingApiKeys = false
+            showingInstanceSettings = false
+            showingAdminHome = false
+            showingRequests = false
+            showingBackups = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -239,6 +272,84 @@ fun AppRoot(
                             onBack = { showingNotifications = false },
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
+                    } else if (showingRequests) {
+                        InvitationRequestsScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingRequests = false },
+                        )
+                    } else if (showingAdminHome) {
+                        AdminHomeScreen(
+                            api = viewModel.api()!!,
+                            onOpenSection = { section ->
+                                showingAdminHome = false
+                                when (section) {
+                                    AdminSection.INVITATIONS -> showingInvitations = true
+                                    AdminSection.PEOPLE -> showingPeople = true
+                                    AdminSection.MODULES -> showingModules = true
+                                    AdminSection.REQUESTS -> showingRequests = true
+                                    else -> showingAdmin = true
+                                }
+                            },
+                            onBack = { showingAdminHome = false },
+                        )
+                    } else if (showingInstanceSettings) {
+                        InstanceSettingsScreen(
+                            api = viewModel.api()!!,
+                            callerRole = current.user.role,
+                            onBack = { showingInstanceSettings = false },
+                        )
+                    } else if (showingApiKeys) {
+                        ApiKeysScreen(
+                            api = viewModel.api()!!,
+                            callerRole = current.user.role,
+                            onBack = { showingApiKeys = false },
+                        )
+                    } else if (showingCategories) {
+                        CategoriesScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingCategories = false },
+                        )
+                    } else if (showingModules) {
+                        ModulesScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingModules = false },
+                        )
+                    } else if (showingInvitations) {
+                        InvitationsScreen(
+                            api = viewModel.api()!!,
+                            instance = current.instance,
+                            onBack = { showingInvitations = false },
+                        )
+                    } else if (showingPeople) {
+                        PeopleScreen(
+                            api = viewModel.api()!!,
+                            callerId = current.user.id,
+                            callerRole = current.user.role,
+                            onBack = { showingPeople = false },
+                        )
+                    } else if (showingBackups) {
+                        BackupsScreen(
+                            api = viewModel.api()!!,
+                            onBack = { showingBackups = false },
+                        )
+                    } else if (showingAdmin) {
+                        AdminScreen(
+                            role = current.user.role,
+                            onBack = { showingAdmin = false },
+                            onOpenSection = { section ->
+                                when (section) {
+                                    AdminSection.INVITATIONS -> showingInvitations = true
+                                    AdminSection.MODULES -> showingModules = true
+                                    AdminSection.ACCESS -> showingCategories = true
+                                    AdminSection.KEYS -> showingApiKeys = true
+                                    AdminSection.BACKUPS -> showingBackups = true
+                                    AdminSection.SETTINGS -> showingInstanceSettings = true
+                                    AdminSection.HOME -> showingAdminHome = true
+                                    AdminSection.REQUESTS -> showingRequests = true
+                                    else -> showingPeople = true
+                                }
+                            },
+                        )
                     } else if (showingMigrationQr) {
                         MigrationQrScreen(
                             instance = current.instance,
@@ -260,6 +371,7 @@ fun AppRoot(
                             onMigrate = { showingMigrationQr = true },
                             onOpenInviteMembers = { showingInviteMembers = true },
                             onOpenNotifications = { showingNotifications = true },
+                            onOpenAdmin = { showingAdmin = true },
                         )
                     }
                     is AppState.Failure -> FailureScreen(
@@ -498,6 +610,7 @@ private fun Shell(
     onMigrate: () -> Unit,
     onOpenInviteMembers: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenAdmin: () -> Unit,
 ) {
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val inviteMembers by viewModel.inviteMembers.collectAsStateWithLifecycle()
@@ -726,11 +839,16 @@ private fun Shell(
                     onLocale = { viewModel.updateProfile(locale = it) },
                     onMigrate = onMigrate,
                     onSignOut = viewModel::signOut,
+                    adminRow = {
+                        if (AdminAccess.canOpen(state.user.role)) {
+                            AdminSettingsRow(onOpen = onOpenAdmin)
+                        }
+                    },
                     clubRow = {
                         InviteSettingsRow(
                             quota = inviteMembers.quota,
                             adminPending = inviteMembers.adminRequests.size,
-                            isAdmin = state.user.role == "admin" || state.user.role == "super_admin",
+                            isAdmin = AdminAccess.canOpen(state.user.role),
                             onOpen = onOpenInviteMembers,
                         )
                     },
@@ -931,6 +1049,40 @@ private fun InviteClubCard(
                 color = palette.mutedForeground,
             )
         }
+    }
+}
+
+/** Ajustes' Administración row: the only door to the admin section. */
+@Composable
+private fun AdminSettingsRow(onOpen: () -> Unit) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.accent, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                strings.admin,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+            )
+            Text(
+                strings.adminSubtitle,
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palette.mutedForeground,
+        )
     }
 }
 

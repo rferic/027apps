@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Caller, DoorDeps } from "../api/types";
 import type { RateLimitStorage } from "../api/rate-limit-storage";
-import { apiKeysRoute, createApiKeyRoute, updateApiKeyRoute, type ApiKeysRouteDeps } from "./api.js";
+import { apiKeyScopesRoute, apiKeysRoute, createApiKeyRoute, updateApiKeyRoute, type ApiKeysRouteDeps } from "./api.js";
 
 const admin: Caller = { kind: "session", userId: "admin-1", role: "super_admin" };
 
@@ -599,5 +599,28 @@ describe("api keys route state filter", () => {
 
     expect(status).toBe(400);
     expect(body.error?.code).toBe("validation_failed");
+  });
+});
+
+describe("apiKeyScopesRoute", () => {
+  const deps = {
+    door: { rateLimitStorage: countingStorage(), logger: () => {} } as DoorDeps,
+    auth: async () => admin,
+    apiKeys: {} as ApiKeysRouteDeps["apiKeys"],
+  } as ApiKeysRouteDeps;
+
+  it("returns the allowlist the guard enforces, never a hand-written copy", async () => {
+    const response = await apiKeyScopesRoute(deps)(new Request("http://door.internal/api/v1/api-keys/scopes"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      delegated: string[];
+      service: { admin: string[]; super_admin: string[] };
+    };
+    expect(body.delegated).toContain("profile:read");
+    expect(body.delegated).not.toContain("maintenance:run");
+    expect(body.service.admin).toContain("users:write");
+    expect(body.service.super_admin).toContain("maintenance:run");
+    // A service super_admin is the widest allowlist: it contains the admin one.
+    for (const scope of body.service.admin) expect(body.service.super_admin).toContain(scope);
   });
 });

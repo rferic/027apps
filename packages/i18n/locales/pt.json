@@ -1197,6 +1197,7 @@
   "Planned": "Planeada",
   "Planned {date}": "Planeada {date}",
   "Until {date}": "Até {date}",
+  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.": "Membros, convites, categorias, módulos, chaves de API e definições, além da administração própria de cada módulo. O painel vive no navegador e a app Android leva essa mesma administração numa secção própria.",
   "Backups enabled": "Cópias de segurança ativadas",
   "Blocks writes with 503 while a restore or a destructive migration runs.": "Bloqueia as escritas com 503 enquanto dura um restauro ou uma migração destrutiva.",
   "Drill staleness (days)": "Idade do ensaio (dias)",

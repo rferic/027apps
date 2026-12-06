@@ -68,9 +68,9 @@ declaradas como simuladas; la app publicada no se presenta como «en desarrollo�
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
-| Categorías | Sí (previsto) | Grupos y permisos | app `planned`, panel `available` |
-| Miembros | Invitaciones (niveles, cuota, QR y enlace); roles y bajas previstos | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `in-development` (invitaciones), panel `available` |
-| Módulos | Sí (previsto) | Activar y conceder | app `planned`, panel `available` |
+| Categorías | Sí: lista, crear, renombrar y borrar (miembros y módulos de una categoría, previstos) | Grupos y permisos | app `in-development`, panel `available` |
+| Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-05), panel `available` |
+| Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (2026-12-05), panel `available` |
 | API v1 | — | Claves con permisos | `available` |
 | MCP | — | Agentes con OAuth | `available` |
 | App Android | Sí | — | `available` (APK firmado en GitHub Releases; push verificado el 2026-11-15) |
