@@ -1,10 +1,12 @@
-# Capturas reales — Administración en la app Android
+# Capturas reales — Módulos y Administración en la app Android
 
 Una captura por pantalla y estado, en pareja claro/oscuro, **tomada del emulador con la app
 debug ejecutándose**: no hay render de JVM ni fixture. Lo que se ve es la app real contra un
-servidor local, con sesión `super_admin` y los datos de esa instancia.
+servidor local, con sesión `super_admin` y los datos de esa instancia. Arriba, una diapositiva por
+módulo (la portada y sus ajustes reales); debajo, la sección Administración completa.
 
-Índice: [`index.html`](index.html) (rejilla con marco de dispositivo, pareja lado a lado).
+Índice: [`index.html`](index.html) (diapositivas de módulo y rejilla con marco de dispositivo,
+pareja lado a lado).
 
 ## Cómo se generan
 
@@ -12,6 +14,10 @@ Con el panel en `http://localhost:3000` desde el worktree, Supabase local levant
 arrancado:
 
 ```bash
+# 0. Módulos: OweNo y NotNow instalados y activos, con datos de ejemplo
+#    (grupo Casa Ferrer con gastos y miembros; lista Casa con tareas y power).
+#    Los módulos privados se conceden al superadmin desde Administración → Módulos.
+
 # 1. Panel (apps/admin/.env.local con las claves locales, archivo sin trackear)
 pnpm --filter admin dev
 
@@ -26,9 +32,11 @@ adb reverse tcp:54321 tcp:54321
 adb exec-out screencap -p > docs/mockups/sprint-21-administracion/captures-real/<pantalla>-<tema>.png
 ```
 
-La instancia se elige en la app con **Cambiar** → `http://10.0.2.2:3000`. El tema se cambia en
-**Ajustes → Tema** (Claro / Oscuro), no con el tema del sistema: el valor vive en el perfil y la
-app lo aplica al instante.
+Las pantallas de módulo se capturan en la app de producto (**Módulos → OweNo / NotNow**); las de
+Administración, dentro de **Ajustes → Administración**. La instancia se elige en la app con
+**Cambiar** → `http://10.0.2.2:3000`. El tema se cambia en **Ajustes → Tema** (Claro / Oscuro),
+no con el tema del sistema: el valor vive en el perfil y la app lo aplica al instante.
+
 
 - **Dispositivo:** Pixel 7 (AVD `admin21`), 1080 × 2400 px, densidad 420.
 - **Idioma:** el perfil está en `es`; la app pinta en español.
@@ -46,6 +54,19 @@ que mantiene el título y el botón de volver por debajo de la barra de estado y
 
 ## Inventario
 
+### Módulos (nuevo, arriba en el índice)
+
+| Fichero base | Pantalla | Estado en la captura |
+|---|---|---|
+| `owe-no-dashboard` | OweNo · portada del grupo | Casa Ferrer: 3 personas, 6 gastos del mes y el balance del grupo |
+| `owe-no-members` | OweNo · miembros | Eric, Luis y Marta, con su balance y el alta de personas |
+| `owe-no-categories` | OweNo · categorías | Las categorías del grupo, con editar y archivar desde el gasto |
+| `todo-dashboard` | NotNow · portada de la lista | Casa: 7 tareas, 2 hechas, temporada de power mensual |
+| `todo-settings` | NotNow · ajustes de la lista | Miembros, editar y borrar la lista |
+| `todo-edit` | NotNow · configuración de la lista | Nombre, power y temporada |
+
+### Administración
+
 | Fichero base | Pantalla | Estado en la captura |
 |---|---|---|
 | `ajustes` | Ajustes con la entrada a Administración | Armazón completo: cabecera, barra inferior y fila de Administración |
@@ -54,8 +75,8 @@ que mantiene el título y el botón de volver por debajo de la barra de estado y
 | `admin-people` | Personas | Seis personas con búsqueda y filtros |
 | `admin-person` | Ficha de persona | `super_admin`, módulos con acceso y zona de peligro |
 | `admin-invitations` | Invitaciones | Una pendiente con sus acciones |
-| `admin-modules` | Módulos | NotNow 1.9.0 activo |
-| `admin-module` | Detalle de módulo | Ajustes del descriptor y desactivar |
+| `admin-modules` | Módulos | NotNow y OweNo activos, cada uno con su logo |
+| `admin-module` | Detalle de módulo | Cabecera con el logo, ajustes del descriptor y desactivar |
 | `admin-categories` | Categorías | `Demo family` con 3 miembros |
 | `admin-category` | Detalle de categoría | Miembros, buscador y módulo con acceso |
 | `admin-keys` | Claves API | Una clave de servicio con prefijo y caducidad |

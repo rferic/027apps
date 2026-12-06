@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>027Apps · Administración · capturas reales</title>
+<title>027Apps · Módulos y Administración · capturas reales</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
@@ -65,29 +65,118 @@ main{max-width:1180px;margin:0 auto;padding:26px 18px 64px}
   overflow:hidden;background:var(--background);line-height:0}
 .phone img{display:block;width:100%;height:auto}
 
+/* ===== Diapositiva por módulo ===== */
+.slide{margin:0 0 56px;padding:22px;border:1px solid var(--border);border-radius:24px;
+  background:var(--surface);scroll-margin-top:78px}
+.slide-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.slide-head h2{font-size:24px;letter-spacing:-.02em;margin:0}
+.slide-head .lede-module{margin:0;color:var(--muted-foreground);font-size:12px}
+.slide-head .chip{font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:600;
+  color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
+.hero{margin-top:14px}
+.hero .phone{width:460px}
+.hero .shot .tag{font-size:11px}
+.thumbs{margin-top:22px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.thumb{flex:0 1 auto}
+.thumb h3{font-size:12px;letter-spacing:-.01em;margin:0 0 2px}
+.thumb .what{margin:0 0 9px;color:var(--muted-foreground);font-size:11px}
+.thumb .pair{gap:14px}
+.thumb .phone{width:250px;border-radius:24px}
+
+.divider{display:flex;align-items:center;gap:14px;margin:8px 0 34px;color:var(--muted-foreground)}
+.divider span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+.divider::before,.divider::after{content:"";height:1px;flex:1;background:var(--border)}
+
 footer{border-top:1px solid var(--border);margin-top:8px;padding-top:16px;
   color:var(--muted-foreground);font-size:11px}
 footer code{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--foreground)}
 </style>
 <div class="review">
-  <b>Administración en la app</b>
+  <b>Módulos y Administración en la app</b>
   <span class="sub">Sprint 21 · capturas reales</span>
   <span class="sep"></span>
   <a href="../index.html">Ver el mockup navegable</a>
   <div class="right">
     <span class="pill">Pixel 7 · 1080 × 2400</span>
-    <span class="pill">15 pantallas · claro y oscuro</span>
+    <span class="pill">21 pantallas · claro y oscuro</span>
   </div>
 </div>
 
 <main>
   <div class="lede">
-    <h1>La app de verdad, en la sección de Administración</h1>
+    <h1>Primero los módulos; después, Administración</h1>
     <p>Capturadas con <code>adb</code> del emulador con la app debug abierta contra el servidor local
       (<code>http://10.0.2.2:3000</code>, Supabase local) y una sesión <b>super_admin</b> real: los
-      datos son los de esa instancia, no un fixture. Cada pareja es la misma pantalla en claro y en
-      oscuro; las cabeceras respetan la barra de estado del sistema.</p>
+      datos son los de esa instancia, no un fixture. Cada pantalla va en claro y en oscuro; la barra
+      de estado la pinta el sistema, así que cada pasada usa su modo de noche. Arriba, cada módulo
+      como diapositiva: su portada y sus ajustes reales. Debajo, la sección Administración completa.</p>
   </div>
+
+  <!-- ===================== OweNo ===================== -->
+  <section class="slide" id="owe-no">
+    <div class="slide-head">
+      <h2>OweNo</h2>
+      <span class="chip">Gastos compartidos</span>
+      <p class="lede-module">Casa Ferrer: 3 personas, los gastos del mes y lo que se debe. Debajo, los
+        ajustes reales del grupo: sus miembros y sus categorías.</p>
+    </div>
+    <div class="pair hero">
+      <div class="shot"><span class="tag">Portada · claro</span><div class="phone"><img src="owe-no-dashboard-light.png" alt="Portada de OweNo, la actividad del grupo Casa Ferrer, en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Portada · oscuro</span><div class="phone"><img src="owe-no-dashboard-dark.png" alt="Portada de OweNo, la actividad del grupo Casa Ferrer, en oscuro" width="1080" height="2400"></div></div>
+    </div>
+    <div class="thumbs">
+      <div class="thumb">
+        <h3>Miembros</h3>
+        <p class="what">Quién está, quién debe y cómo se añade a alguien.</p>
+        <div class="pair">
+          <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="owe-no-members-light.png" alt="Miembros del grupo en OweNo, en claro" width="1080" height="2400"></div></div>
+          <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="owe-no-members-dark.png" alt="Miembros del grupo en OweNo, en oscuro" width="1080" height="2400"></div></div>
+        </div>
+      </div>
+      <div class="thumb">
+        <h3>Categorías</h3>
+        <p class="what">Las categorías del grupo: elegir, crear y editar desde el propio gasto.</p>
+        <div class="pair">
+          <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="owe-no-categories-light.png" alt="Gestión de categorías de OweNo, en claro" width="1080" height="2400"></div></div>
+          <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="owe-no-categories-dark.png" alt="Gestión de categorías de OweNo, en oscuro" width="1080" height="2400"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== NotNow ===================== -->
+  <section class="slide" id="notnow">
+    <div class="slide-head">
+      <h2>NotNow</h2>
+      <span class="chip">Tareas compartidas</span>
+      <p class="lede-module">La lista Casa: siete tareas, dos hechas y la temporada de power en marcha.
+        Debajo, sus ajustes: miembros y la configuración de la lista.</p>
+    </div>
+    <div class="pair hero">
+      <div class="shot"><span class="tag">Portada · claro</span><div class="phone"><img src="todo-dashboard-light.png" alt="Portada de NotNow, la lista Casa con sus tareas, en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Portada · oscuro</span><div class="phone"><img src="todo-dashboard-dark.png" alt="Portada de NotNow, la lista Casa con sus tareas, en oscuro" width="1080" height="2400"></div></div>
+    </div>
+    <div class="thumbs">
+      <div class="thumb">
+        <h3>Ajustes de la lista</h3>
+        <p class="what">Miembros, editar la lista y borrarla.</p>
+        <div class="pair">
+          <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="todo-settings-light.png" alt="Ajustes de la lista en NotNow, en claro" width="1080" height="2400"></div></div>
+          <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="todo-settings-dark.png" alt="Ajustes de la lista en NotNow, en oscuro" width="1080" height="2400"></div></div>
+        </div>
+      </div>
+      <div class="thumb">
+        <h3>Configuración</h3>
+        <p class="what">Nombre, power y temporada: lo que cambia el juego de la lista.</p>
+        <div class="pair">
+          <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="todo-edit-light.png" alt="Formulario de configuración de la lista en NotNow, en claro" width="1080" height="2400"></div></div>
+          <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="todo-edit-dark.png" alt="Formulario de configuración de la lista en NotNow, en oscuro" width="1080" height="2400"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"><span>La sección Administración</span></div>
 
   <section class="screen" id="ajustes">
     <h2>Ajustes · entrada a Administración</h2>
@@ -145,19 +234,19 @@ footer code{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--fore
 
   <section class="screen" id="modulos">
     <h2>Módulos · catálogo</h2>
-    <p class="what">Lo instalado con versión y estado, y el botón de instalar.</p>
+    <p class="what">NotNow y OweNo activos, cada uno con su logo, versión y orden; el botón de instalar.</p>
     <div class="pair">
-      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-modules-light.png" alt="Catálogo de módulos en claro" width="1080" height="2400"></div></div>
-      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-modules-dark.png" alt="Catálogo de módulos en oscuro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-modules-light.png" alt="Catálogo de módulos con sus logos en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-modules-dark.png" alt="Catálogo de módulos con sus logos en oscuro" width="1080" height="2400"></div></div>
     </div>
   </section>
 
   <section class="screen" id="modulo">
     <h2>Detalle de módulo</h2>
-    <p class="what">Ajustes pintados desde el descriptor del módulo, tareas ejecutables y desactivar.</p>
+    <p class="what">Cabecera con el logo, ajustes pintados desde el descriptor del módulo y desactivar.</p>
     <div class="pair">
-      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-module-light.png" alt="Detalle del módulo en claro" width="1080" height="2400"></div></div>
-      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-module-dark.png" alt="Detalle del módulo en oscuro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Claro</span><div class="phone"><img src="admin-module-light.png" alt="Detalle del módulo OweNo con su logo en claro" width="1080" height="2400"></div></div>
+      <div class="shot"><span class="tag">Oscuro</span><div class="phone"><img src="admin-module-dark.png" alt="Detalle del módulo OweNo con su logo en oscuro" width="1080" height="2400"></div></div>
     </div>
   </section>
 
