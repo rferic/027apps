@@ -2,7 +2,7 @@
 id: sprint-21-task-08
 titulo: Claves API
 area: app
-estado: test · lista, creación con la allowlist del Core, secreto una vez y revocación 2026-12-05
+estado: finalizada 2026-12-06 · lista, creación con la allowlist del Core, secreto una vez y revocación, con capturas reales
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

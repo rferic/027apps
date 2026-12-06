@@ -2,7 +2,7 @@
 id: sprint-21-administracion
 titulo: Administración completa del panel desde la app Android
 area: app + core
-estado: en curso 2026-12-05 · todo lo implementable en `test` · 09 bloqueada por el sprint 20 · falta aceptación, capturas y release
+estado: cerrada 2026-12-06 · 11/13 finalizadas · 11 parcial (maintenance/status sin tipar) · 13 parcial (APK 0.24.0 pendiente) · promovida a producción (PR #264)
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 plan: docs/superpowers/plans/2026-12-05-administracion-en-app.md
 ---
@@ -22,7 +22,7 @@ servicio.
 
 - [x] **Mockup aprobado** (2026-12-05; arranque pedido por el propietario ese día) (`docs/mockups/sprint-21-administracion/`). Sin esto no se escribe
       Compose. Es la misma regla que la spec del acceso Android de 2026-11-12.
-- [ ] Endpoints de copias del sprint 20 en `main` para la tarea 09 (si no, la 09 va parcial).
+- [x] Endpoints de copias del sprint 20 en `main` para la tarea 09 (promovidos en #260 el 2026-12-06).
 
 ## Tareas
 
@@ -45,16 +45,17 @@ servicio.
 Orden: 01 → 02 y 03 en paralelo → 04, 05, 06, 07 (paralelizables por pantallas) → 08, 09, 10, 11 →
 13 → 12.
 
-### Estado a 2026-12-05
+### Estado final (2026-12-06)
 
 | Tarea | Estado | Evidencia |
 |---|---|---|
 | 01 | finalizada | mockup aprobado por el propietario; commit `52dac436` |
-| 02, 04, 05, 06, 07, 08, 10, 11 | `test` | código y tests en verde; commit por tarea; faltan capturas en claro/oscuro |
-| 03 | `test` | auditoría de Server Actions, `admin_screens`, allowlist de scopes |
-| 13 | `test` | landing y tabla de capacidades; el APK del cierre debe incluir la sección |
-| 09 | **bloqueada** | el sprint 20 no ha publicado sus endpoints de copias en `main` |
-| 12 | `test` | matriz de autorización (5 tests), auditoría de secretos limpia, lint/tsc/test/build en verde |
+| 02–10, 12 | finalizada | código, tests en verde y capturas reales del emulador en claro/oscuro; commit por tarea |
+| 03 | finalizada | auditoría de Server Actions, `admin_screens`, allowlist de scopes y registro de peticiones en OpenAPI |
+| 09 | finalizada | contra el contrato de copias del sprint 20, ya en `main` (#260); capturas de estado, historial y ajustes |
+| 11 | parcial | inicio y peticiones hechas; `maintenance/status` no se pinta porque el contrato no declara su forma |
+| 13 | parcial | copy y tabla publicadas en producción con capturas reales; falta el APK 0.24.0 |
+| 12 | finalizada | matriz de autorización (5 tests), auditoría de secretos limpia, lint/tsc/test/build y CI en verde |
 
 ### Evidencia global del sprint (2026-12-05)
 
@@ -81,3 +82,33 @@ sprint 19: solo se actualiza lo que se ha entregado y verificado; lo que quede p
 - **Sin token de panel en el cliente**: la app usa el JWT del propio usuario y el servidor decide.
 - **Mockup obligatorio** dentro del sprint, antes de código.
 - **El panel web se queda.** No se retira nada.
+
+## Cierre (2026-12-06)
+
+Promovida a producción con el PR [#264](https://github.com/rferic/027apps/pull/264) (`staging → main`,
+merge commit `b48cd34d`), el mismo día en que se cerró el sprint 20. El deploy de producción de
+Vercel terminó en verde para `b48cd34d`.
+
+**Evidencia**
+
+- CI de staging en `7366320b` (run [47678768043](https://github.com/rferic/027apps/actions/runs/47678768043)):
+  `admin`, `android`, `supabase`, `ai-docs` y `guard-secrets` en verde; `commitlint` y `release`
+  omitidos por el evento.
+- PR de promoción #264: `admin`, `android`, `supabase`, `ai-docs`, `guard-secrets` y `commitlint`
+  en verde, más el deploy de Vercel; merge commit `b48cd34d`.
+- Android: 273 tests unitarios y `assembleDebug` en verde; capturas reales del emulador en claro y
+  oscuro (`docs/mockups/sprint-21-administracion/captures-real/`) con la sección Administración
+  completa.
+- El volcado `apps/android/.kotlin/errors/*.log` que se coló en el squash se retiró en el PR de
+  promoción y `apps/android/.kotlin/` quedó ignorado.
+
+**Excepciones registradas (no trabajo terminado)**
+
+- **13 parcial — APK 0.24.0.** El `versionName` sigue en `0.23.1`: la sección Administración está en
+  el código y en las capturas, pero no en un APK publicado. Hasta el release (bump de versión,
+  changelog en los 9 idiomas y tag `v0.24.0`, que el CI firma con el Environment `release`) la app
+  descargable no la trae, y las filas de Miembros, Módulos y Categorías de la landing lo esperan.
+- **11 parcial — `maintenance/status`.** Inicio pinta versión, personas, módulos y peticiones; el
+  estado de mantenimiento no se pinta porque `GET /maintenance/status` no declara la forma de su
+  respuesta (arrays polimórficos). La decisión está escrita en `AdminHomeScreen.kt`; se añade cuando
+  el contrato la tipe.

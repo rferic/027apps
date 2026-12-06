@@ -2,7 +2,7 @@
 id: sprint-21-task-11
 titulo: Inicio, peticiones y salud
 area: app + core
-estado: test · inicio y peticiones de invitación 2026-12-05 · faltan capturas y maintenance/status (contrato sin tipar)
+estado: parcial 2026-12-06 · inicio (versión, personas, módulos, peticiones) y peticiones de invitación con capturas reales; `maintenance/status` no se pinta porque el contrato no declara su forma (decisión escrita en `AdminHomeScreen`)
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
