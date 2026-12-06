@@ -34,7 +34,15 @@ app lo aplica al instante.
 - **Idioma:** el perfil está en `es`; la app pinta en español.
 - **Datos:** instancia local con `eric.rojasfuerte@gmail.com` como `super_admin`, los usuarios
   demo y el módulo NotNow instalado; la clave API se creó por la propia API de la app.
+- **Barra de estado:** los iconos de la barra los pinta el sistema, no la app. Para que la pasada
+  oscura no salga con iconos oscuros sobre negro, el emulador va en modo oscuro
+  (`adb shell cmd uimode night yes`) y la pasada clara en modo claro (`... night no`).
 - **Sin retoque:** el PNG es la pantalla tal cual, incluida la barra de estado y la de navegación.
+
+Las pantallas de Administración se montan fuera del armazón (lo sustituyen mientras están
+abiertas), así que cada una lleva su propio `AdminFrame`: un `Scaffold` de Material 3 —el mismo
+que usa el armazón— que convierte los insets del sistema en el margen de la cabecera. Eso es lo
+que mantiene el título y el botón de volver por debajo de la barra de estado y pulsables.
 
 ## Inventario
 
@@ -42,8 +50,8 @@ app lo aplica al instante.
 |---|---|---|
 | `ajustes` | Ajustes con la entrada a Administración | Armazón completo: cabecera, barra inferior y fila de Administración |
 | `admin-blocks` | Bloques de Administración | Nueve bloques y ojo de privacidad |
-| `admin-home` | Inicio de Administración | Cinco cifras cargadas y cuatro atajos |
-| `admin-people` | Personas | Cinco personas con búsqueda y filtros |
+| `admin-home` | Inicio de Administración | Cuatro cifras cargadas y cuatro atajos |
+| `admin-people` | Personas | Seis personas con búsqueda y filtros |
 | `admin-person` | Ficha de persona | `super_admin`, módulos con acceso y zona de peligro |
 | `admin-invitations` | Invitaciones | Una pendiente con sus acciones |
 | `admin-modules` | Módulos | NotNow 1.9.0 activo |
@@ -65,9 +73,3 @@ for f in *.png; do echo "$f $(stat -f%z "$f") $(md5 -q "$f")"; done
 
 Cada PNG pesa más de 30 KB y `light`/`dark` de la misma pantalla tienen checksum distinto: si
 coincidieran, el tema no se aplicó.
-
-## Aviso de revisión
-
-En esta build la cabecera de las pantallas de Administración se dibuja **bajo la barra de estado
-del sistema** (el bloque de título y su botón de volver quedan tapados por la barra). Se ve en
-todas las capturas de `admin-*`; la pantalla de Ajustes, que vive dentro del armazón, no lo sufre.
