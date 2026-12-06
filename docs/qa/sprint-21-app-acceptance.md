@@ -1,41 +1,61 @@
 # Aceptación funcional de Administración en la app — 2026-12-06
 
-Emulador `admin21` (`emulator-5554`), APK `0.23.1-debug (2301)` recién instalado, instancia
-`http://10.0.2.2:3000` con Supabase local (`adb reverse tcp:54321`), sesión `super_admin`
-(Eric Rojas). Cada caso se ejecutó en la UI real y se comprobó el efecto tras recargar o reabrir.
+Emulador `admin21` (`emulator-5554`), APK `0.23.1-debug (2301)`, instancia
+`http://10.0.2.2:3000` con Supabase local (`adb reverse tcp:54321`), sesión `super_admin`.
+La comprobación de permisos se hizo en el segundo emulador (`qa34`, `emulator-5556`) con una cuenta
+`user` real. Criterio: ejecutar, recargar o volver a entrar, y comprobar que el efecto persiste.
 
 ## Casos
 
 | # | Caso | Acción ejecutada | Observado | Veredicto |
 |---|---|---|---|---|
 | 1 | Personas — rol | Ana Gil `Usuario` → `Admin`; app cerrada y reabierta | La lista y la ficha muestran `Admin` tras el reinicio | **OK** |
-| 1 | Personas — baja y alta | Luis Soto → *Desactivar cuenta* (confirmación escrita «Luis Soto») → *Reactivar* | Estado pasa a `Desactivada` con *Reactivar* / *Eliminar definitivamente*; al reactivar vuelve a `Activa` | **OK** |
-| 2 | Invitaciones | Crear (`qa-aceptacion@example.test`), *Enlace*, *Revocar* | «Invitación creada»; *Enlace* muestra «Copiado»; tras revocar, la fila queda `Revocada` | **OK** |
-| 3 | Módulos | — | No ejecutado | **pendiente** |
-| 4 | Accesos y categorías | — | No ejecutado | **pendiente** |
-| 5 | Claves API | Crear delegada «QA aceptacion» con `api_keys:read` y `currencies:read`; *Revocar* | El secreto `027_usr_…` se muestra una sola vez con el aviso «Esta es la única vez…»; tras revocar, `Revocada` | **OK** |
-| 6 | Copias | — | No ejecutado (depende de restic/R2) | **pendiente** |
-| 7 | Ajustes de la instancia | — | No ejecutado | **pendiente** |
-| 8 | Peticiones | — | No ejecutado | **pendiente** |
-| 9 | Permisos de UI | Inicio de sesión como usuario normal en un AVD aparte | **Bloqueado**: las cuentas locales se invalidaron a mitad de la prueba (otra sesión está reiniciando la autenticación local; las cuentas `qa-*` desaparecen entre pasos). La parte de API está probada al 100 % en la matriz | **pendiente (bloqueado)** |
+| 1 | Personas — baja y alta | Luis Soto → *Desactivar cuenta* (confirmación escrita) → *Reactivar* | Pasa a `Desactivada` con *Reactivar*; al reactivar vuelve a `Activa` | **OK** |
+| 2 | Invitaciones | Crear, *Enlace*, *Revocar* | «Invitación creada»; *Enlace* → «Copiado»; tras revocar, `Revocada` | **OK** |
+| 3 | Módulos — ajuste | `Power por defecto` 1 → 2, salir y volver | Persiste en 2; se dejó en 1 | **OK** |
+| 3 | Módulos — activar/desactivar | *Desactivar módulo* / *Activar* | Desactivar funciona (estado `disabled` en `module_registry` y la UI lo refleja). **Activar no cambió el estado al pulsar dos veces**; activado por API (200) la app lo muestra correcto | **falla (activar desde la UI)** |
+| 3 | Módulos — tarea | — | El módulo no declara tareas en ejecución (`—`) | **no aplicable** |
+| 3 | Módulos — reordenar | ↓ y ↑ entre NotNow y OweNo | El orden cambia y se restaura | **OK** |
+| 4 | Categorías | Crear «QA aceptacion», añadir a Ana Gil | La categoría queda con `member_count: 1` y Ana Gil en miembros (verificado por API) | **OK** |
+| 4 | Accesos — conceder/retirar módulo | Interruptores OweNo/NotNow en la persona y en la categoría | Deshabilitados: ambos módulos son `delegable: false`; no hay nada que conceder | **no aplicable** |
+| 5 | Claves API | Crear delegada con `api_keys:read` + `currencies:read`; *Revocar* | El secreto `027_usr_…` se muestra una sola vez con el aviso; tras revocar, `Revocada` | **OK** |
+| 6 | Copias — estado | Abrir el bloque | Última copia `Nunca`, simulacro `Nunca`, `0` ejecuciones, historial vacío | **OK** (lectura) |
+| 6 | Copias — probar credenciales | *Probar credenciales* | La app dice **«No tienes acceso»**; la API responde `403 not_available` (proveedor sin configurar) | **falla (error engañoso)** |
+| 7 | Ajustes | Cambiar `Instance name` y guardar | La app muestra `not_found` y **no persiste**: envía `PATCH /settings/instance/instance.name` (el `key` del DTO ya lleva el prefijo) y el servidor resuelve `instance.instance.name` → 404. El mismo cambio por API con `/settings/instance/name` responde 200 | **falla** |
+| 8 | Peticiones | Aprobar la de Ana Gil; rechazar la de Luis Soto con motivo | Lista vacía al terminar; en la base, `approved` y `rejected` con su motivo | **OK** |
+| 9 | Permisos de UI | Sesión `user` real en `qa34`; Ajustes | **No aparece Administración** (0 menciones) y no hay otra entrada; la API ya devuelve 403 en las 56 operaciones | **OK** |
+
+## Defectos encontrados (no maquillados)
+
+1. **Ajustes de la instancia no se pueden guardar desde la app.** `adminWriteSetting` recibe
+   `setting.key` completo (`instance.name`) además de la categoría, y la ruta concatena
+   `${category}.${key}` → `instance.instance.name` → `404 not_found`; la pantalla pinta el código
+   crudo en rojo. Ningún ajuste de la sección se persiste desde el móvil. Lo correcto es enviar el
+   sufijo (`name`) o dejar que la ruta acepte la clave completa.
+2. **«Probar credenciales» miente.** El endpoint responde `403 not_available` cuando el proveedor
+   de copias no está configurado; `adminMessage` traduce todo 403 a «No tienes acceso». Debería
+   leer el código del cuerpo y decir que faltan credenciales, y el endpoint no debería usar 403
+   para «no disponible».
+3. **Activar módulo desde la UI no aplica el cambio.** Pulsado dos veces sobre `Activar`, el
+   estado siguió `disabled`; por API funciona y la app lo refleja al recargar.
+4. **No hay concesiones de módulo que probar**: OweNo y NotNow son `delegable: false`, así que los
+   interruptores están deshabilitados. No es un fallo de la app.
 
 ## Sin crashes
 
-`logcat -b crash` vacío y sin `FATAL EXCEPTION` de `com.rferic.zero27apps.debug` en ninguno de los dos
-emuladores durante la pasada. No hubo ANR.
+`logcat -b crash` vacío y sin `FATAL EXCEPTION` de `com.rferic.zero27apps.debug` en ninguno de los
+dos emuladores. Sin ANR.
+
+## Incoherencia landing / APK (decisión del propietario)
+
+Antes del revert, `https://027apps.ericrf.com` afirmaba que la app trae la administración y
+`/download/android` servía `027apps-v0.23.1.apk`, que no la incluye. Tras el revert de #264 la
+portada ya no lo afirma. **La re-promoción exige publicar el APK 0.24.0 o corregir la afirmación**;
+no se toca por cuenta del worker.
 
 ## Veredicto
 
-Lo crítico que solo se puede ver en la app se comportó como debe: los cambios **persisten** al
-recargar (rol, baja/alta, invitación, clave) y el **secreto de una clave se muestra una sola vez**.
-No es suficiente para dar por aceptada toda la sección: quedan cinco casos funcionales sin ejecutar
-(módulos, accesos/categorías, copias, ajustes, peticiones) y el de permisos de UI, bloqueado por los
-reinicios concurrentes del entorno local. La autorización de API sí está cerrada y probada con la
-matriz de `docs/qa/sprint-21-authz-matrix.md`.
-
-## Entorno inestable
-
-Durante la pasada, otra sesión recreó las cuentas `qa-authz-*` con otro dominio (`@example.test`) y
-después las invalidó; el usuario creado para la prueba de permisos (`qa-ui-user@test.local`) dejó de
-existir entre dos pasos. Cualquier pasada completa necesita el entorno local sin otra sesión
-tocándolo.
+La matriz de autorización está cerrada (56 operaciones, `user` 403 en todas) y la app se comporta
+bien en persistencia, claves de un solo uso, peticiones y ocultación por rol. **No está lista para
+re-promocionar**: los ajustes de la instancia no se guardan desde la app y el error de credenciales
+de copias es engañoso. Con esos dos arreglos y el APK 0.24.0, el sprint se puede volver a promover.
