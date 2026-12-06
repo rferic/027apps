@@ -257,6 +257,8 @@ class Strings(private val values: Map<String, String>) {
     val adminRequests: String get() = values.getValue("adminRequests")
     val adminNoAccess: String get() = values.getValue("adminNoAccess")
     val adminNoAccessNote: String get() = values.getValue("adminNoAccessNote")
+    val adminNotAvailable: String get() = values.getValue("adminNotAvailable")
+    val adminNotDelegable: String get() = values.getValue("adminNotDelegable")
     val adminLoading: String get() = values.getValue("adminLoading")
     val adminSecurityLocked: String get() = values.getValue("adminSecurityLocked")
     val adminAll: String get() = values.getValue("adminAll")
@@ -1158,6 +1160,8 @@ object AppStrings {
         "adminSettings" to "Instance settings",
         "adminRequests" to "Requests",
         "adminNoAccess" to "You don't have access",
+        "adminNotAvailable" to "This feature is not configured on the instance.",
+        "adminNotDelegable" to "This module is not delegable",
         "adminNoAccessNote" to "Only instance administrators can open this section. Ask an administrator to review your role.",
         "adminLoading" to "Loading…",
         "adminSecurityLocked" to "Security: superadmin only",
@@ -1761,6 +1765,8 @@ object AppStrings {
         "adminSettings" to "Ajustes de la instancia",
         "adminRequests" to "Peticiones",
         "adminNoAccess" to "No tienes acceso",
+        "adminNotAvailable" to "Esta función no está configurada en la instancia.",
+        "adminNotDelegable" to "Este módulo no se delega",
         "adminNoAccessNote" to "Esta sección es solo para administradores de la instancia. Pide a un administrador que revise tu rol.",
         "adminLoading" to "Cargando…",
         "adminSecurityLocked" to "Seguridad: solo superadmin",
@@ -2364,6 +2370,8 @@ object AppStrings {
         "adminSettings" to "Ajustos de la instància",
         "adminRequests" to "Peticions",
         "adminNoAccess" to "No tens accés",
+        "adminNotAvailable" to "Aquesta funció no està configurada a la instància.",
+        "adminNotDelegable" to "Aquest mòdul no es delega",
         "adminNoAccessNote" to "Aquesta secció és només per a administradors de la instància. Demana a un administrador que revisi el teu rol.",
         "adminLoading" to "Carregant…",
         "adminSecurityLocked" to "Seguretat: només superadmin",
@@ -2967,6 +2975,8 @@ object AppStrings {
         "adminSettings" to "Axustes da instancia",
         "adminRequests" to "Peticións",
         "adminNoAccess" to "Non tes acceso",
+        "adminNotAvailable" to "Esta función non está configurada na instancia.",
+        "adminNotDelegable" to "Este módulo non se delega",
         "adminNoAccessNote" to "Esta sección é só para administradores da instancia. Pide a un administrador que revise o teu rol.",
         "adminLoading" to "Cargando…",
         "adminSecurityLocked" to "Seguridade: só superadmin",
@@ -3570,6 +3580,8 @@ object AppStrings {
         "adminSettings" to "Instantziaren ezarpenak",
         "adminRequests" to "Eskaerak",
         "adminNoAccess" to "Ez duzu sarbiderik",
+        "adminNotAvailable" to "Funtzio hau ez dago instantzian konfiguratuta.",
+        "adminNotDelegable" to "Modulu hau ez da delegagarria",
         "adminNoAccessNote" to "Atal hau instantziako administratzaileentzat bakarrik da. Eskatu administratzaile bati zure rola berrikus dezan.",
         "adminLoading" to "Kargatzen…",
         "adminSecurityLocked" to "Segurtasuna: superadmin soilik",
@@ -4173,6 +4185,8 @@ object AppStrings {
         "adminSettings" to "Paramètres de l'instance",
         "adminRequests" to "Requêtes",
         "adminNoAccess" to "Vous n'avez pas accès",
+        "adminNotAvailable" to "Cette fonction n'est pas configurée sur l'instance.",
+        "adminNotDelegable" to "Ce module n'est pas délégable",
         "adminNoAccessNote" to "Cette section est réservée aux administrateurs de l'instance. Demandez à un administrateur de vérifier votre rôle.",
         "adminLoading" to "Chargement…",
         "adminSecurityLocked" to "Sécurité : superadmin uniquement",
@@ -4776,6 +4790,8 @@ object AppStrings {
         "adminSettings" to "Instanzeinstellungen",
         "adminRequests" to "Anfragen",
         "adminNoAccess" to "Kein Zugriff",
+        "adminNotAvailable" to "Diese Funktion ist auf der Instanz nicht konfiguriert.",
+        "adminNotDelegable" to "Dieses Modul ist nicht delegierbar",
         "adminNoAccessNote" to "Dieser Bereich ist nur für Instanzadministratoren. Bitte einen Administrator, deine Rolle zu prüfen.",
         "adminLoading" to "Wird geladen…",
         "adminSecurityLocked" to "Sicherheit: nur Superadmin",
@@ -5379,6 +5395,8 @@ object AppStrings {
         "adminSettings" to "Impostazioni dell'istanza",
         "adminRequests" to "Richieste",
         "adminNoAccess" to "Non hai accesso",
+        "adminNotAvailable" to "Questa funzione non è configurata nell'istanza.",
+        "adminNotDelegable" to "Questo modulo non è delegabile",
         "adminNoAccessNote" to "Questa sezione è riservata agli amministratori dell'istanza. Chiedi a un amministratore di verificare il tuo ruolo.",
         "adminLoading" to "Caricamento…",
         "adminSecurityLocked" to "Sicurezza: solo superadmin",
@@ -5982,6 +6000,8 @@ object AppStrings {
         "adminSettings" to "Definições da instância",
         "adminRequests" to "Pedidos",
         "adminNoAccess" to "Sem acesso",
+        "adminNotAvailable" to "Esta funcionalidade não está configurada na instância.",
+        "adminNotDelegable" to "Este módulo não é delegável",
         "adminNoAccessNote" to "Esta secção é apenas para administradores da instância. Pede a um administrador que reveja o teu perfil.",
         "adminLoading" to "A carregar…",
         "adminSecurityLocked" to "Segurança: apenas superadmin",

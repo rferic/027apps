@@ -10,6 +10,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -938,14 +939,29 @@ class ApiClient(
                 android.util.Log.w("027api", "HTTP $status ${redactPath(response.call.request.url.encodedPath)}")
             }
         }
-        val envelope = runCatching { response.body<ErrorEnvelope>() }.getOrNull()
-        return if (envelope != null) {
-            val detail = envelope.error.details
-                ?.get("code")
-                ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-            ApiException(envelope.error.code, status, envelope.error.message, detail)
-        } else {
-            ApiException("http_$status", status, "HTTP $status")
+        // One read: the body is a stream. Two error shapes exist in the API —
+        // the Core envelope (`{"error":{"code":…}}`, ADR 0007) and a bare code
+        // some endpoints answer (`{"error":"not_available"}`, the backups
+        // credential check). The bare one used to arrive as `http_403`, hiding
+        // the real cause from the screen.
+        val text = runCatching { response.bodyAsText() }.getOrNull()
+        val error = text
+            ?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
+            ?.let { it as? kotlinx.serialization.json.JsonObject }
+            ?.get("error")
+        return when (error) {
+            is kotlinx.serialization.json.JsonObject -> {
+                val code = error["code"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                val message = error["message"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                val detail = (error["details"] as? kotlinx.serialization.json.JsonObject)
+                    ?.get("code")
+                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                if (code != null) ApiException(code, status, message ?: code, detail)
+                else ApiException("http_$status", status, "HTTP $status")
+            }
+            is kotlinx.serialization.json.JsonPrimitive ->
+                ApiException(error.content, status, error.content)
+            else -> ApiException("http_$status", status, "HTTP $status")
         }
     }
 

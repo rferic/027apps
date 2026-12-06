@@ -47,6 +47,19 @@ class CategoriesStateTest {
     }
 
     @Test
+    fun `a non-delegable module is listed as not grantable`() {
+        val modules = listOf(
+            module("todo", "active", delegable = true),
+            module("owe-no", "active", delegable = false),
+            module("ops", "active", delegable = true),
+        )
+        val grants = listOf(AdminModuleRefDto("ops", "Ops"))
+        val offers = Categories.offers(modules, grants)
+        assertEquals(listOf("todo", "owe-no"), offers.map { it.module.key })
+        assertEquals(listOf(true, false), offers.map { it.allowed })
+    }
+
+    @Test
     fun `a search waits for two characters`() {
         assertFalse(Categories.canSearch(""))
         assertFalse(Categories.canSearch(" a "))
@@ -64,5 +77,6 @@ class CategoriesStateTest {
         assertEquals(listOf("u2"), Categories.addable(people, members).map { it.id })
     }
 
-    private fun module(key: String, state: String) = AdminModuleDto(key = key, name = key, state = state)
+    private fun module(key: String, state: String, delegable: Boolean = false) =
+        AdminModuleDto(key = key, name = key, state = state, delegable = delegable)
 }

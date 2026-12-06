@@ -331,20 +331,32 @@ private fun PersonDetail(
                 }
             }
         }
-        val granted = Categories.grantable(allModules, grants)
-        if (granted.isNotEmpty()) {
+        val offered = Categories.offers(allModules, grants)
+        if (offered.isNotEmpty()) {
             Text(strings.adminGrant, fontSize = 11.sp, color = palette.mutedForeground)
-            for (module in granted) {
+            for (offer in offered) {
+                val module = offer.module
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(module.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(module.name, fontSize = 13.sp)
+                        if (!offer.allowed) {
+                            Text(
+                                strings.adminNotDelegable,
+                                fontSize = 10.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                    }
                     androidx.compose.material3.Switch(
                         checked = false,
-                        enabled = !busy,
+                        enabled = !busy && offer.allowed,
                         onCheckedChange = {
-                            scope.launch {
-                                run {
-                                    api.adminGrantUserModule(user.id, module.key)
-                                    grants = grants + com.rferic.zero27apps.data.AdminModuleRefDto(module.key, module.name)
+                            if (!busy && offer.allowed) {
+                                scope.launch {
+                                    run {
+                                        api.adminGrantUserModule(user.id, module.key)
+                                        grants = grants + com.rferic.zero27apps.data.AdminModuleRefDto(module.key, module.name)
+                                    }
                                 }
                             }
                         },
