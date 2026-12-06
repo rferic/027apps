@@ -78,6 +78,11 @@ Se reutilizan `packages/i18n` (9 idiomas, inglés como clave), `design-tokens.cs
 `public/brand`. El idioma se resuelve por cookie y `Accept-Language`, como hoy: la PWA no introduce
 idioma en la URL. Tema claro y oscuro siguen el perfil, con `prefers-color-scheme` como defecto.
 
+**El cliente se ve como la app.** No hay una estética web propia: el lenguaje visual es el de la app
+Android (Material 3, paleta de identidad D, barra inferior de tres pestañas, mismos radios, densidad
+y patrones de lista y tarjeta). `Tokens.kt` y `Theme.kt` son la referencia; `apps/admin/tokens.json`
+y `design-tokens.css` son su espejo en web, y el test de paridad ya los vigila.
+
 ## 6. Caché y comportamiento sin red
 
 - El SW cachea **solo el cascarón**: HTML de `/app`, JS, CSS, fuentes e iconos, en una caché

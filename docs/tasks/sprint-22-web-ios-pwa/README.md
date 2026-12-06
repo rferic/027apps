@@ -27,6 +27,9 @@ comprobación de mismo origen.
 - **PWA sí, pero solo la app.** Landing y panel no son PWA y no cambian de naturaleza.
 - **La separación de despliegue le da igual:** una sola app, un solo despliegue.
 - **Replica la app**, no el panel.
+- **Se ve como la app.** El mockup y el cliente web replican el lenguaje visual de la app Android
+  (Material 3, paleta de identidad D, misma barra inferior y mismos patrones de lista y tarjeta), no
+  una estética web propia.
 
 ## Puertas
 
