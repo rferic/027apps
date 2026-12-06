@@ -20,6 +20,7 @@ verdad), no contra mocks. Un test unitario en verde no demuestra que la página 
 | 6 | Cada endpoint nuevo, llamado con sesión (200 y forma de la respuesta) | `curl` |
 | 7 | Si hay UI: la página cargada en navegador con `lerd` `diag` `browser_toggle` y `request` `lenses` sin incidencias | captura o lista de lenses |
 | 8 | El APK publicado se instala y arranca (no solo compila) | versión y origen del APK |
+| 9 | Matriz de autorización de administración con `user`, `admin` y `super_admin` | `pnpm qa:authz` (ver `docs/security/authorization-matrix.md`) |
 
 Los puntos 1, 5 y 6 los automatiza el script; el resto es manual y se pega igual.
 

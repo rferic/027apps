@@ -1174,7 +1174,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/modules/{key}/jobs",
     summary: "Last runs of the module's scheduled jobs.",
-    scopes: ["modules:read"],
+    scopes: ["modules:manage"],
     response: moduleJobRunListSchema,
     auth: "session",
   },

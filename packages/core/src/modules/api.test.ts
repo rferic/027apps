@@ -4,6 +4,7 @@ import type { RateLimitStorage } from "../api/rate-limit-storage";
 import {
   modulesRoute,
   moduleGrantsRoute,
+  moduleJobRunsRoute,
   moduleUpdateSchema,
   myModulesRoute,
   reorderModulesRoute,
@@ -122,6 +123,36 @@ async function list(route: ReturnType<typeof modulesRoute>, url: string) {
     },
   };
 }
+
+describe("module job runs route", () => {
+  function jobsDeps(who: Caller): ModulesRouteDeps {
+    const door: DoorDeps = { rateLimitStorage: countingStorage(), logger: () => {} };
+    return {
+      door,
+      auth: async () => who,
+      manifest: async () => null,
+      modules: {
+        db: {
+          async query() {
+            return { rows: [{ job_key: "ping", status: "success", duration_ms: 2 }] };
+          },
+        },
+      },
+    };
+  }
+
+  it("requires modules:manage: a plain user cannot read the job history", async () => {
+    const user: Caller = { kind: "session", userId: "user-1", role: "user" };
+    const res = await moduleJobRunsRoute(jobsDeps(user))(new Request("http://local"), "todo");
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("insufficient_scope");
+  });
+
+  it("lets an admin read the job history", async () => {
+    const res = await moduleJobRunsRoute(jobsDeps(admin))(new Request("http://local"), "todo");
+    expect(res.status).toBe(200);
+  });
+});
 
 describe("module grants route", () => {
   function grantsDeps(input: {
