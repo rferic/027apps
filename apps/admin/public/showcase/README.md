@@ -1,8 +1,8 @@
 # Real captures in the landing
 
-The app landing (`/`) uses real screens from the app and the panel. No hand-built UI mock is left
-in the hero, the modules, the desktop panel or the Android section. Thirteen screens, each in light
-and dark (26 PNG):
+The landings (`/` and `/self-host`) use real screens from the app and the panel. No hand-built UI
+mock is left in the hero, the modules, the desktop panels or the Android section. Fifteen screens, each in light
+and dark (28 PNG):
 
 | Landing capture | Where it appears | Source |
 |---|---|---|
@@ -18,10 +18,11 @@ and dark (26 PNG):
 | `admin-categories-*` | Categories feature row | `docs/mockups/sprint-21-administracion/captures-real` |
 | `admin-people-*` | Members feature row | `docs/mockups/sprint-21-administracion/captures-real` |
 | `admin-modules-*` | Modules feature row | `docs/mockups/sprint-21-administracion/captures-real` |
-| `panel-members-*` | The panel section | Captured from the local panel with Playwright (1440 × 900, temporary superadmin) |
+| `panel-members-*` | App landing, the panel section | Captured from the local panel with Playwright (1440 × 900, temporary superadmin) |
+| `panel-overview-*` | Self-host landing, the desktop panel hero | Captured from the local panel with Playwright (1440 × 900, temporary superadmin) |
 
 The phone captures are resized to 540 × 1200 and the panel to 1200 × 750, all quantized to 256
-colours and stripped of metadata with ImageMagick. The 26 files weigh about 916 KB and stay
+colours and stripped of metadata with ImageMagick. The 28 files weigh about 1.0 MB and stay
 legible at the size the landing paints them (250 px hero, 96 px secondary, 560 px panel).
 
 ```bash

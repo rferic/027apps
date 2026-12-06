@@ -1273,6 +1273,9 @@
 .lp .showcase-single.is-panel .showcase-shot {
   border-radius: 14px;
 }
+.lp .app-shot .showcase-single.is-panel .showcase-frame {
+  max-width: 1020px;
+}
 @media (max-width: 900px) {
   .lp .showcase-hero {
     width: 230px;
