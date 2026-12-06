@@ -206,7 +206,7 @@ private fun InvitationRow(
                     color = palette.mutedForeground,
                 )
             }
-            Invitations.daysLeft(invitation.expiresInDays)?.let { days ->
+            Invitations.daysLeftFor(invitation.status, invitation.expiresInDays)?.let { days ->
                 Text("$days d", fontSize = 10.sp, color = palette.mutedForeground)
             }
         }

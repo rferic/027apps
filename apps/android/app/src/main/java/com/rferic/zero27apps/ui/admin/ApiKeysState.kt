@@ -2,6 +2,11 @@ package com.rferic.zero27apps.ui.admin
 
 import com.rferic.zero27apps.data.AdminApiKeyDto
 import com.rferic.zero27apps.data.AdminApiKeyScopesDto
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /**
  * API keys: what the list may offer and how the scope allowlist is presented.
@@ -41,4 +46,19 @@ object ApiKeys {
     /** A key row shows the prefix, never a secret the server did not send. */
     fun display(key: AdminApiKeyDto): String =
         if (key.prefix.isBlank()) key.name else "${key.name} · ${key.prefix}…"
+
+    /**
+     * The expiry as a readable date in [locale] and [zone]; null when the key has
+     * none or the server sent a value that is not an ISO instant, so the caller
+     * falls back to the "no expiry" text.
+     */
+    fun expiryText(expiresAt: String?, locale: Locale, zone: ZoneId): String? {
+        if (expiresAt.isNullOrBlank()) return null
+        return runCatching {
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(locale)
+                .withZone(zone)
+                .format(Instant.parse(expiresAt))
+        }.getOrNull()
+    }
 }

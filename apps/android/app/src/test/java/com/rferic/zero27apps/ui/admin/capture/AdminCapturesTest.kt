@@ -53,7 +53,7 @@ class AdminCapturesTest {
     @Test
     fun home() {
         compose.capturePair("admin-home", readyText = "128") {
-            AdminHomeScreen(api = api, onOpenSection = {})
+            AdminHomeScreen(api = api, onOpenSection = {}, onBack = {})
         }
     }
 

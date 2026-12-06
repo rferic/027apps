@@ -7,6 +7,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,6 +73,14 @@ class ModulesStateTest {
     fun `an unset setting shows a dash, not an empty value`() {
         assertEquals("—", Modules.settingText(setting(key = "a", value = null)))
         assertEquals("—", Modules.settingText(setting(key = "a", value = JsonNull)))
+    }
+
+    @Test
+    fun `a boolean setting reads as yes or no, other values keep their text`() {
+        assertEquals("Sí", Modules.booleanText(JsonPrimitive(true), "Sí", "No"))
+        assertEquals("No", Modules.booleanText(JsonPrimitive(false), "Sí", "No"))
+        assertNull(Modules.booleanText(JsonPrimitive("texto"), "Sí", "No"))
+        assertNull(Modules.booleanText(null, "Sí", "No"))
     }
 
     @Test

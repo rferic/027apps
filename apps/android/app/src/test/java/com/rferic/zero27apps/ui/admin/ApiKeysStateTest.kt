@@ -3,8 +3,11 @@ package com.rferic.zero27apps.ui.admin
 import com.rferic.zero27apps.data.AdminApiKeyDto
 import com.rferic.zero27apps.data.AdminApiKeyScopesDto
 import com.rferic.zero27apps.data.AdminApiKeyServiceScopesDto
+import java.time.ZoneOffset
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -61,6 +64,21 @@ class ApiKeysStateTest {
     fun `the row shows the prefix and never an invented secret`() {
         assertEquals("CI · 027_svc_ab…", ApiKeys.display(key(prefix = "027_svc_ab")))
         assertEquals("CI", ApiKeys.display(key(prefix = "")))
+    }
+
+    @Test
+    fun `the expiry reads as a date in the given locale and zone`() {
+        assertEquals(
+            "Sep 1, 2026",
+            ApiKeys.expiryText("2026-09-01T00:00:00Z", Locale.US, ZoneOffset.UTC),
+        )
+    }
+
+    @Test
+    fun `an absent or invalid expiry has no text`() {
+        assertNull(ApiKeys.expiryText(null, Locale.US, ZoneOffset.UTC))
+        assertNull(ApiKeys.expiryText("", Locale.US, ZoneOffset.UTC))
+        assertNull(ApiKeys.expiryText("not-a-date", Locale.US, ZoneOffset.UTC))
     }
 
     private fun key(revokedAt: String? = null, prefix: String = "027_usr_x") = AdminApiKeyDto(

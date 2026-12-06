@@ -61,6 +61,15 @@ class InvitationsStateTest {
     }
 
     @Test
+    fun `days left only belong to a pending invitation`() {
+        assertEquals(5, Invitations.daysLeftFor("pending", 5))
+        assertNull(Invitations.daysLeftFor("used", 0))
+        assertNull(Invitations.daysLeftFor("expired", 0))
+        assertNull(Invitations.daysLeftFor("revoked", 3))
+        assertNull(Invitations.daysLeftFor("pending", null))
+    }
+
+    @Test
     fun `a query always sends the status and the page`() {
         val params = Invitations.Query().toData().params()
         assertTrue(params.contains("status" to "pending"))

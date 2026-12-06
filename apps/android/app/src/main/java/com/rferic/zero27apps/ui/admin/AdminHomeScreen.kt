@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +44,7 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 fun AdminHomeScreen(
     api: ApiClient,
     onOpenSection: (AdminSection) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
@@ -56,27 +62,42 @@ fun AdminHomeScreen(
         runCatching { api.adminInvitationRequests("pending") }.onSuccess { pending = it.size }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Stat(strings.adminOverviewPeople, people?.toString() ?: "…", Modifier.weight(1f))
-            Stat(strings.adminOverviewModules, modules?.toString() ?: "…", Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Stat(strings.adminOverviewRequests, pending?.toString() ?: "…", Modifier.weight(1f))
-            Stat(strings.adminOverviewVersion, version.ifBlank { "…" }, Modifier.weight(1f))
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(strings.admin, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(strings.adminSubtitle, fontSize = 11.sp, color = palette.mutedForeground)
+            }
         }
 
-        Text(strings.adminInviteNew, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        Shortcut(strings.adminInvitations) { onOpenSection(AdminSection.INVITATIONS) }
-        Shortcut(strings.adminPeople) { onOpenSection(AdminSection.PEOPLE) }
-        Shortcut(strings.adminModules) { onOpenSection(AdminSection.MODULES) }
-        Shortcut(strings.adminRequests) { onOpenSection(AdminSection.REQUESTS) }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Stat(strings.adminOverviewPeople, people?.toString() ?: "…", Modifier.weight(1f))
+                Stat(strings.adminOverviewModules, modules?.toString() ?: "…", Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Stat(strings.adminOverviewRequests, pending?.toString() ?: "…", Modifier.weight(1f))
+                Stat(strings.adminOverviewVersion, version.ifBlank { "…" }, Modifier.weight(1f))
+            }
+
+            Text(strings.adminInviteNew, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Shortcut(strings.adminInvitations) { onOpenSection(AdminSection.INVITATIONS) }
+            Shortcut(strings.adminPeople) { onOpenSection(AdminSection.PEOPLE) }
+            Shortcut(strings.adminModules) { onOpenSection(AdminSection.MODULES) }
+            Shortcut(strings.adminRequests) { onOpenSection(AdminSection.REQUESTS) }
+        }
     }
 }
 

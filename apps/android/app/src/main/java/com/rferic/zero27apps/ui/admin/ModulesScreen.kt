@@ -360,7 +360,8 @@ private fun SettingRow(setting: AdminModuleSettingDto, onClick: () -> Unit) {
         }
         Text(
             if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
-            else Modules.settingText(setting),
+            else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
+                ?: Modules.settingText(setting),
             fontSize = 11.sp,
             color = palette.mutedForeground,
         )
@@ -387,7 +388,7 @@ private fun EditSettingDialog(
                 when (kind) {
                     Modules.SettingKind.BOOLEAN -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(checked = flag, onCheckedChange = { flag = it })
-                        Text(if (flag) "true" else "false", fontSize = 12.sp)
+                        Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                     }
                     else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
                 }

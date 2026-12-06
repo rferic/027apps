@@ -46,6 +46,8 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import java.time.ZoneId
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -144,6 +146,7 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     var confirming by remember { mutableStateOf(false) }
+    val expiry = ApiKeys.expiryText(key.expiresAt, Locale.getDefault(), ZoneId.systemDefault())
 
     Column(
         Modifier
@@ -157,7 +160,7 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${key.kind} · ${key.scopes.size} · ${key.expiresAt ?: strings.adminKeyNoExpiry}",
+                    "${key.kind} · ${key.scopes.size} · ${expiry ?: strings.adminKeyNoExpiry}",
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )

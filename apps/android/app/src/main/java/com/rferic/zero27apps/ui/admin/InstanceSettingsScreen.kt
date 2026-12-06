@@ -174,7 +174,8 @@ private fun SectionDetail(
                 }
                 Text(
                     if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
-                    else InstanceSettings.display(setting),
+                    else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
+                        ?: InstanceSettings.display(setting),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )
@@ -201,7 +202,7 @@ private fun SectionDetail(
                     when (kind) {
                         Modules.SettingKind.BOOLEAN -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Switch(checked = flag, onCheckedChange = { flag = it })
-                            Text(if (flag) "true" else "false", fontSize = 12.sp)
+                            Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                         }
                         else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
                     }

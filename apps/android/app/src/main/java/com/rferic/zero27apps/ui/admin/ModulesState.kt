@@ -41,6 +41,10 @@ object Modules {
 
     enum class SettingKind { TEXT, NUMBER, BOOLEAN, READ_ONLY }
 
+    /** A boolean value as the reader's yes/no; null when it is not a boolean. */
+    fun booleanText(value: JsonElement?, yes: String, no: String): String? =
+        (value as? JsonPrimitive)?.booleanOrNull?.let { if (it) yes else no }
+
     /** What the row shows: a secret is never rendered, configured or not. */
     fun settingText(setting: com.rferic.zero27apps.data.AdminModuleSettingDto): String {
         if (setting.isSecret) return "••••••"

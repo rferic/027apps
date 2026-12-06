@@ -290,6 +290,7 @@ fun AppRoot(
                                     else -> showingAdmin = true
                                 }
                             },
+                            onBack = { showingAdminHome = false },
                         )
                     } else if (showingInstanceSettings) {
                         InstanceSettingsScreen(

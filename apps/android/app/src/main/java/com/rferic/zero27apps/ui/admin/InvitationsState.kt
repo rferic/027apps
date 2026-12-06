@@ -66,6 +66,13 @@ object Invitations {
     /** Days left, never negative: negative is the server's "expired". */
     fun daysLeft(expiresInDays: Int?): Int? = expiresInDays?.coerceAtLeast(0)
 
+    /**
+     * The days badge only belongs to a pending invitation: a used, expired or
+     * revoked row has no countdown left, so "0 d" there would be a lie.
+     */
+    fun daysLeftFor(status: String, expiresInDays: Int?): Int? =
+        if (isPending(status)) daysLeft(expiresInDays) else null
+
     fun statusKey(status: String): String = when (status) {
         "used" -> "adminStatusUsed"
         "expired" -> "adminStatusExpired"

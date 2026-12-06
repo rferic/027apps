@@ -319,6 +319,8 @@ class Strings(private val values: Map<String, String>) {
     val adminKeysEmpty: String get() = values.getValue("adminKeysEmpty")
     val adminKeyExpires: String get() = values.getValue("adminKeyExpires")
     val adminKeyNoExpiry: String get() = values.getValue("adminKeyNoExpiry")
+    val adminYes: String get() = values.getValue("adminYes")
+    val adminNo: String get() = values.getValue("adminNo")
     val adminKeySecretCopied: String get() = values.getValue("adminKeySecretCopied")
     val adminRequestApprove: String get() = values.getValue("adminRequestApprove")
     val adminRequestReject: String get() = values.getValue("adminRequestReject")
@@ -1220,6 +1222,8 @@ object AppStrings {
         "adminKeysEmpty" to "No keys yet",
         "adminKeyExpires" to "Expires",
         "adminKeyNoExpiry" to "No expiry",
+        "adminYes" to "Yes",
+        "adminNo" to "No",
         "adminKeySecretCopied" to "Secret copied",
         "adminRequestApprove" to "Approve",
         "adminRequestReject" to "Reject",
@@ -1821,6 +1825,8 @@ object AppStrings {
         "adminKeysEmpty" to "Aún no hay claves",
         "adminKeyExpires" to "Caduca",
         "adminKeyNoExpiry" to "Sin caducidad",
+        "adminYes" to "Sí",
+        "adminNo" to "No",
         "adminKeySecretCopied" to "Secreto copiado",
         "adminRequestApprove" to "Aprobar",
         "adminRequestReject" to "Rechazar",
@@ -2422,6 +2428,8 @@ object AppStrings {
         "adminKeysEmpty" to "Encara no hi ha claus",
         "adminKeyExpires" to "Caduca",
         "adminKeyNoExpiry" to "Sense caducitat",
+        "adminYes" to "Sí",
+        "adminNo" to "No",
         "adminKeySecretCopied" to "Secret copiat",
         "adminRequestApprove" to "Aprova",
         "adminRequestReject" to "Rebutja",
@@ -3023,6 +3031,8 @@ object AppStrings {
         "adminKeysEmpty" to "Aínda non hai claves",
         "adminKeyExpires" to "Caduca",
         "adminKeyNoExpiry" to "Sen caducidade",
+        "adminYes" to "Si",
+        "adminNo" to "Non",
         "adminKeySecretCopied" to "Segredo copiado",
         "adminRequestApprove" to "Aprobar",
         "adminRequestReject" to "Rexeitar",
@@ -3624,6 +3634,8 @@ object AppStrings {
         "adminKeysEmpty" to "Oraindik ez dago gakorik",
         "adminKeyExpires" to "Iraungitzen du",
         "adminKeyNoExpiry" to "Iraungitzerik ez",
+        "adminYes" to "Bai",
+        "adminNo" to "Ez",
         "adminKeySecretCopied" to "Sekretua kopiatu da",
         "adminRequestApprove" to "Onartu",
         "adminRequestReject" to "Baztertu",
@@ -4225,6 +4237,8 @@ object AppStrings {
         "adminKeysEmpty" to "Aucune clé pour l'instant",
         "adminKeyExpires" to "Expire",
         "adminKeyNoExpiry" to "Sans expiration",
+        "adminYes" to "Oui",
+        "adminNo" to "Non",
         "adminKeySecretCopied" to "Secret copié",
         "adminRequestApprove" to "Approuver",
         "adminRequestReject" to "Rejeter",
@@ -4826,6 +4840,8 @@ object AppStrings {
         "adminKeysEmpty" to "Noch keine Schlüssel",
         "adminKeyExpires" to "Läuft ab",
         "adminKeyNoExpiry" to "Kein Ablauf",
+        "adminYes" to "Ja",
+        "adminNo" to "Nein",
         "adminKeySecretCopied" to "Geheimnis kopiert",
         "adminRequestApprove" to "Genehmigen",
         "adminRequestReject" to "Ablehnen",
@@ -5427,6 +5443,8 @@ object AppStrings {
         "adminKeysEmpty" to "Nessuna chiave",
         "adminKeyExpires" to "Scade",
         "adminKeyNoExpiry" to "Senza scadenza",
+        "adminYes" to "Sì",
+        "adminNo" to "No",
         "adminKeySecretCopied" to "Segreto copiato",
         "adminRequestApprove" to "Approva",
         "adminRequestReject" to "Rifiuta",
@@ -6028,6 +6046,8 @@ object AppStrings {
         "adminKeysEmpty" to "Ainda não há chaves",
         "adminKeyExpires" to "Expira",
         "adminKeyNoExpiry" to "Sem expiração",
+        "adminYes" to "Sim",
+        "adminNo" to "Não",
         "adminKeySecretCopied" to "Segredo copiado",
         "adminRequestApprove" to "Aprovar",
         "adminRequestReject" to "Rejeitar",
