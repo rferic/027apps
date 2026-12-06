@@ -474,6 +474,25 @@ describe("module settings in the reader's language", () => {
     expect(module.settings_public[0]!.label).toBe("Moneda por defecto");
   });
 
+  it("reads the package catalog before the mirrored table", async () => {
+    const deps: ModulesDeps = {
+      ...settingsDeps([]),
+      moduleRoot: () => "/modules/owe-no",
+      readFile: async (path) =>
+        path.endsWith("/locales/es.json")
+          ? JSON.stringify({
+              "Default currency": "Moneda del paquete",
+              "Currency a new group starts with.": "La moneda del paquete.",
+            })
+          : "",
+    };
+
+    const settings = await getModuleSettings(deps, admin, "owe-no", "es");
+
+    expect(settings[0]!.label).toBe("Moneda del paquete");
+    expect(settings[0]!.help).toBe("La moneda del paquete.");
+  });
+
   it("asks the catalog once for every label and help", async () => {
     const queries: string[] = [];
     const deps: ModulesDeps = {

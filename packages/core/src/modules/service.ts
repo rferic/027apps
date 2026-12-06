@@ -253,12 +253,42 @@ function toSettingView(row: Record<string, unknown>): ModuleSettingView {
 }
 
 /**
+ * The module's own locale catalog, read from the trusted package. The manifest
+ * writes setting labels and help in English; this map is the source of truth
+ * for their translation and does not wait for an install/upgrade to mirror it
+ * into `public.translations`.
+ */
+async function readModuleCatalog(
+  deps: ModulesDeps,
+  key: string,
+  locale: ModuleLocale,
+): Promise<Map<string, string>> {
+  const catalog = new Map<string, string>();
+  if (locale === "en" || !deps.readFile || !deps.moduleRoot) return catalog;
+  try {
+    const raw = JSON.parse(
+      await deps.readFile(`${deps.moduleRoot(key)}/locales/${locale}.json`),
+    ) as unknown;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return catalog;
+    for (const [text, translated] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof translated === "string" && translated.trim() !== "") {
+        catalog.set(text, translated);
+      }
+    }
+  } catch {
+    // A package without a locale file falls back to the mirrored catalog.
+  }
+  return catalog;
+}
+
+/**
  * The manifest writes setting labels and help in English. The module's locale
- * files are mirrored into `public.translations`, so the detail answers in the
- * reader's language; a text without a translation keeps its English original.
+ * file translates them; the mirrored `public.translations` fills anything the
+ * package does not declare. A text without either keeps its English original.
  */
 async function localizeSettings(
   deps: ModulesDeps,
+  key: string,
   rows: Record<string, unknown>[],
   locale: ModuleLocale,
 ): Promise<ModuleSettingView[]> {
@@ -268,16 +298,22 @@ async function localizeSettings(
     ...new Set(views.flatMap((view) => [view.label, ...(view.help === null ? [] : [view.help])])),
   ];
   if (texts.length === 0) return views;
-  const { rows: translations } = await deps.db.query(
-    `select text_en, translated_text
-       from public.translations
-      where locale = $1 and text_en = any($2::text[])`,
-    [locale, texts],
-  );
-  if (translations.length === 0) return views;
-  const translated = new Map(
-    translations.map((row) => [String(row.text_en), String(row.translated_text)]),
-  );
+  const fromPackage = await readModuleCatalog(deps, key, locale);
+  const missing = texts.filter((text) => !fromPackage.has(text));
+  const translated = new Map<string, string>();
+  if (missing.length > 0) {
+    const { rows: translations } = await deps.db.query(
+      `select text_en, translated_text
+         from public.translations
+        where locale = $1 and text_en = any($2::text[])`,
+      [locale, missing],
+    );
+    for (const row of translations) {
+      translated.set(String(row.text_en), String(row.translated_text));
+    }
+  }
+  for (const [text, value] of fromPackage) translated.set(text, value);
+  if (translated.size === 0) return views;
   return views.map((view) => ({
     ...view,
     label: translated.get(view.label) ?? view.label,
@@ -925,7 +961,7 @@ export async function getModule(
   );
   return {
     ...toModuleView(row, await readBranding(deps, key), locale),
-    settings_public: await localizeSettings(deps, rows, locale),
+    settings_public: await localizeSettings(deps, key, rows, locale),
     admin_screens: await readAdminScreens(deps, key),
   };
 }
@@ -1392,7 +1428,7 @@ export async function getModuleSettings(
       order by sort_order asc, key asc`,
     [categoryFor(key)],
   );
-  return localizeSettings(deps, rows, locale);
+  return localizeSettings(deps, key, rows, locale);
 }
 
 type SettingRules = {
@@ -1491,7 +1527,7 @@ export async function updateModuleSetting(
     [value, encrypted, actor.by, actor.byKey, category, fullKey],
   );
   if (!rows[0]) throw new DomainError("not_found");
-  return (await localizeSettings(deps, [rows[0]], locale))[0]!;
+  return (await localizeSettings(deps, key, [rows[0]], locale))[0]!;
 }
 
 export async function listModuleGrants(
