@@ -3,128 +3,190 @@
 **Sprint:** 22 · **Tarea:** [01](../../tasks/sprint-22-web-ios-pwa/task-01.md)
 **Spec:** [`2026-12-06-web-ios-pwa-design.md`](../../superpowers/specs/2026-12-06-web-ios-pwa-design.md)
 **Plan:** [`2026-12-06-web-ios-pwa.md`](../../superpowers/plans/2026-12-06-web-ios-pwa.md)
-**Estado:** pendiente de aprobación del propietario (puerta del sprint). Sin esta aprobación no se
-escribe código de producto.
+**Estado:** pendiente de aprobación del propietario (puerta del sprint). Esta revisión sustituye el
+lenguaje visual de la primera entrega por el de la app Compose; el historial queda en git.
 
 ## Cómo verlo
 
-Abrir [`index.html`](index.html) en el navegador. No carga fuentes, scripts ni hojas externas: todo
-vive en el fichero y funciona incluso sin red.
+Abrir [`index.html`](index.html). No carga fuentes, scripts ni hojas externas: todo vive en el
+fichero y funciona sin red.
 
-- **En el móvil:** arriba hay un selector nativo de pantalla, dos flechas de 44 px y el botón de
-  tema. El selector agrupa las pantallas (App, OweNo, NotNow, Entrada y estados), así que ninguna
-  queda escondida.
-- **En el escritorio:** la barra superior muestra todas las pantallas como chips. Las flechas
-  izquierda/derecha del teclado también cambian de pantalla.
-- **Enlace directo:** `index.html?screen=owe-detalle&theme=dark` (también vale `#owe-detalle`).
-  Tema: `system` (defecto), `light` o `dark`.
-- Cada marco mide **390 × 844** (iPhone 14). En una pantalla de móvil el marco ocupa el ancho
-  disponible y el contenido se desplaza dentro del teléfono.
-- La barra inferior del producto navega de verdad: Inicio, Módulos y Ajustes. Las tarjetas abren su
-  pantalla y la flecha ‹ vuelve. El segmento de tema de Ajustes cambia también el mockup.
-- **Sin red** y **Vacío** son estados, no destinos: se abren desde la barra de revisión porque la app
-  no navega a ellos. La barra de revisión no es UI del producto; el teléfono sí.
+- **En el móvil:** selector nativo de pantalla agrupado (App, OweNo, NotNow, Entrada y estados), dos
+  flechas de 44 px y el botón de tema. Cada pantalla se alcanza en dos toques como mucho.
+- **En el escritorio:** todas las pantallas como chips; las flechas izquierda/derecha del teclado
+  también cambian de pantalla.
+- **Enlace directo:** `index.html?screen=owe-detalle&theme=dark` (también `#owe-detalle`). Tema:
+  `system` (defecto), `light` o `dark`.
+- Cada marco mide **390 × 844**. En un móvil el marco ocupa el ancho disponible y el contenido se
+  desplaza dentro del teléfono.
+- La barra inferior navega de verdad: Inicio, Módulos y Ajustes. Las tarjetas abren su pantalla y
+  ‹ vuelve. El selector de tema de Ajustes cambia el mockup; el switch «Mostrar hechas» enseña las
+  tareas completadas.
+- **Sin red** y **Vacío** se abren desde la barra de revisión: son estados, no destinos. La barra de
+  revisión no es UI del producto; el teléfono sí.
 
 Los textos de demo están en español porque es el idioma de revisión; en producto salen de
-`packages/i18n` (9 idiomas, inglés como clave). Los datos —familia, saldos, tareas— son inventados.
+`packages/i18n` (9 idiomas, inglés como clave). La familia y los importes son inventados.
+
+## Qué se alineó con Compose
+
+La primera entrega usaba los tokens del admin y una composición propia: radios 12/8, tipografía de
+13/14 y una barra inferior de estilo iOS. Esta revisión deriva del código Android y cambia cuatro
+cosas de raíz: **radios, tipografía y alturas de línea, densidad y barra inferior**. También añade el
+lavado de fondo de `appGradient`.
+
+### Tipografía
+
+`Theme.kt:88-97` parte de la tipografía M3 por defecto y recorta cinco alturas de línea. El mockup
+usa esa escala y aplica a cada tamaño el line height de su estilo:
+
+| Estilo | Tamaño / línea | Uso en el mockup | Fuente |
+|---|---|---|---|
+| `bodyLarge` | **16 / 20** | Texto base, nombre de grupo, mensajes | `Theme.kt:91` |
+| `bodyMedium` | **14 / 18** | Títulos de fila, selects, campos | `Theme.kt:92` |
+| `labelLarge` | **14 / 20** | Botones M3 (M3 por defecto, sin recorte) | `Theme.kt` (base M3) |
+| `bodySmall` | **12 / 16** | Secundarios, subtítulos, tabs | `Theme.kt:93` |
+| `labelSmall` | **11 / 14** | Metadatos, tags, etiquetas y nav | `Theme.kt:94` |
+| `titleLarge` | **22 / 26** | Referencia de título de sección | `Theme.kt:95` |
+
+Los tamaños explícitos de cada pantalla se conservan: 20 para la cabecera de módulo, 24 para
+«Módulos», 26 para «Ajustes», 30 para el valor de un widget, 38 para el total del resumen, 15 para la
+tarjeta de tarea, 13 para el título de un movimiento, 11 para un tag y 9 para la acción de la tarjeta
+de tarea. No se inventó una escala nueva.
+
+> **Límite del navegador:** un valor de 30 sp con la caja de línea de 20 sp del código se recorta en
+> CSS. Los números grandes y los títulos de 24/26 usan cajas propias (30/30, 24/28 y 26/26); el resto
+> de estilos sí lleva las alturas exactas. Véase «Lo que no es trasladable».
+
+### Radios
+
+Recuento real en `ui/`: 16 dp es el dominante en tarjetas; 14, 12 y 10 en controles. El mockup los
+aplica así:
+
+| Radio | Piezas | Código |
+|---|---|---|
+| **16** | Tarjetas, grupos, widgets, tareas, ajustes | `OweNoScreen.kt:1113`, `TodoTaskCard.kt:98`, `HomeScreen.kt:318` |
+| **14** | Botones con shape explícito, caja de tabs, tarjetas de solicitud | `OweNoScreen.kt:1430`, `TodoRequestsScreen.kt:64`, `TodoGroupScreen.kt:386` |
+| **12** | Movimientos, selects, ranking, botón de actualización | `OweNoScreen.kt:1971`, `SettingsScreen.kt:425`, `TodoPowerScreen.kt:322` |
+| **10** | Tiles, píldoras, tab seleccionado, chip «+ Gasto» | `OweNoScreen.kt:1166`, `TodoShared.kt:76`, `OweNoScreen.kt:334` |
+| **18** | Tarjeta de módulo | `ModulesScreen.kt:117` |
+| **24** | Tarjetas del resumen de OweNo | `OweSummaryScreen.kt:155` |
+| **28** | Hoja modal, arriba | `AppSheet.kt` (M3 `ModalBottomSheet`) |
+| **999** | Avatares, badges, anillos | — |
+
+`apps/admin/tokens.json` declara radios 12/8, pero no son los de la app: el mockup sigue el código
+Compose, no el JSON del panel. Dos `Button` no pasan `shape` y conservan la forma **pill** de M3:
+«Añadir gasto» (`OweNoScreen.kt:1350`) y el reintento de `FailureScreen` (`AppRoot.kt:593`). El resto
+de botones usa 14.
+
+### Barra inferior M3
+
+`AppRoot.kt:732-771`: `NavigationBar` con `tonalElevation = 0`, contenedor `surface`, etiqueta de
+**11 sp**, iconos de 24 (el de Módulos, 20) y un **indicador pill de 64 × 32** en `muted` detrás del
+icono. Seleccionado en `accent`; no seleccionado en `mutedForeground`.
+
+El mockup reproduce los 80 dp de alto, el pill, la etiqueta y los colores. No dibuja el borde
+superior que tenía la versión anterior ni elevación tonal. La fila de actualización va encima de la
+barra, dentro del `bottomBar` de Compose: fondo `accent` al 14 %, padding 20/10 y texto de 12.
+
+### Densidad
+
+| Pieza | Valor Compose | Dónde |
+|---|---|---|
+| Padding lateral de pantalla | **20** | `HomeScreen.kt:67`, `ModulesScreen.kt:73`, `SettingsScreen.kt:113` |
+| Separación de pantalla | **14** (Home, Módulos, Ajustes) · **12** (OweNo, listas) | `HomeScreen.kt:68`, `OweNoScreen.kt:614` |
+| Padding de tarjeta | **16** | `HomeScreen.kt:320`, `ModulesScreen.kt:119`, `TodoModuleScreen.kt` |
+| Fila de grupo | **84 mínimo**, tile 36/10 | `OweNoScreen.kt:1116`, `:1166` |
+| Avatar de perfil / miembros | **44** / **32** | `HomeScreen.kt:124`, `OweNoScreen.kt:1510` |
+| Tarjeta de tarea | **16**, estado 48, acción 66 | `TodoTaskCard.kt:98`, `:274`, `:313` |
+| Movimiento | Tarjeta 12, padding 12, tile 30/10 | `OweNoScreen.kt:1971-1980` |
+| Lista de tareas | Separación **8**, lateral 20 | `TodoMyTasksScreen.kt:59-62` |
+| Solicitudes | Lateral **16**, tarjeta 14/12 | `TodoRequestsScreen.kt:53-66` |
+| Hoja modal | Padding **20**, asa **36 × 4**, título **17** | `AppSheet.kt:88-94` |
+
+### Fondo
+
+`AppRoot.kt:691` pinta `appGradient` (`Theme.kt:100-104`): acento al **24 %** arriba, `background` al
+**45 %**. El mockup usa ese lavado en las 14 pantallas. En claro tiñe de verde casi la mitad superior; en
+oscuro, de verde profundo.
 
 ## Inventario
 
-| # | Pantalla | Qué muestra | Tarea del sprint |
-|---|---|---|---|
-| 1 | **Inicio** | Saludo, widgets del servidor de OweNo y NotNow, aviso de versión nueva y campana | 04, 05 |
-| 2 | **Módulos** | Rejilla de módulos activos; solo lo concedido, sin tienda | 04, 05 |
-| 3 | **OweNo · grupos** | Saldo total y grupos con su saldo; menú a ajustes del grupo | 06 |
-| 4 | **OweNo · detalle** | Saldo del grupo, pestañas Actividad/Saldos, liquidación sugerida y movimientos | 06 |
-| 5 | **OweNo · miembros** | Miembros con rol y saldo, invitación pendiente y salida bloqueada por deuda | 07 |
-| 6 | **OweNo · ajustes** | Nombre, emoji, moneda, categorías, importación CSV, archivar y borrar | 07, 08 |
-| 7 | **NotNow · listas** | Mis tareas, solicitudes, listas con progreso y power, nueva lista y reordenar | 09 |
-| 8 | **NotNow · mis tareas** | Pendientes y hechas de todas las listas; reclamar y completar en la tarjeta | 09 |
-| 9 | **NotNow · tarea** | Tarea con fecha, repetición y power; completar, reclamar, editar y petición | 09 |
-| 10 | **NotNow · peticiones** | Recibidas y enviadas con aceptar/rechazar, y clasificación de power de la temporada | 10 |
-| 11 | **Ajustes** | Perfil, idioma, tema, notificaciones, instalar, dispositivos, changelog y sesión | 11 |
-| 12 | **Instalar en Safari** | Los tres gestos reales de Safari y la hoja de compartir con «Añadir a pantalla de inicio» | 02, 03, 13 |
-| 13 | **Sin red** | Cascarón cacheado, aviso explícito, reintento y ningún dato guardado | 02, 04 |
-| 14 | **Estado vacío** | Usuario sin módulos: explicación y salida, sin rejilla vacía | 04, 05 |
+| # | Pantalla | Se lee como | Qué fija | Tarea |
+|---|---|---|---|---|
+| 1 | **Inicio** | `HomeScreen` | Saludo 13/20, avatar 44, `OweNoHomeCard` y `WidgetCard` | 04, 05 |
+| 2 | **Módulos** | `ModulesScreen` | Título 24, rejilla 2×, tarjeta 18/16, tile 52/14 | 04, 05 |
+| 3 | **OweNo · grupos** | `OweNoScreen → Groups` | Fila 84, saldo como tercera línea, «Nuevo grupo» TextButton | 06 |
+| 4 | **OweNo · detalle** | `OweNoScreen` | BalanceStrip, 4 tabs 14/10, actividad, saldos, resumen | 06 |
+| 5 | **OweNo · miembros** | `MembersTab` | Una tarjeta 16, filas 14/8, avatar 32, salir TextButton | 07 |
+| 6 | **OweNo · ajustes** | `AppSheet` (no hay pantalla) | Hoja 28, asa, título 17, campos y destructiva | 07, 08 |
+| 7 | **NotNow · listas** | `TodoHeader` + `TodoModulePane` | Cabecera 20/48, «Mis tareas» primero, anillo 34/3 | 09 |
+| 8 | **NotNow · mis tareas** | `TodoMyTasksPane` + `TodoTaskCard` | Switch, tarjeta 16, estado 48, acción 66, tags 11 | 09 |
+| 9 | **NotNow · tarea** | `TodoTaskDetailSheet` | Hoja, título 17, filas 104/12/13, acciones 48 | 09 |
+| 10 | **NotNow · peticiones** | `TodoRequestsPane` + `TodoPowerPane` | Pills 10/44, tarjeta 14/12, podio 128/100/80 | 10 |
+| 11 | **Ajustes** | `SettingsScreen` | Título 26, tarjetas 16, selects 12/44, versión | 11 |
+| 12 | **Instalar en Safari** | Pantalla web | URL, hoja de compartir, guía de tres pasos | 02, 03, 13 |
+| 13 | **Sin red** | `FailureScreen` + cascarón PWA | Marca 26, mensaje 16/20, reintento | 02, 04 |
+| 14 | **Estado vacío** | `LoadingState` | Texto 13 sin tarjeta ni icono | 04, 05 |
 
-### Trazabilidad con las tareas del plan
+## Lo que no es trasladable
 
-| Tarea | Dónde se revisa en el mockup |
-|---|---|
-| 02 · Cascarón PWA | Aviso «Versión nueva lista» (Inicio), pantalla sin red, guía de instalación, `scope` visible en la URL `/app` |
-| 03 · Enrutado por plataforma | Guía de instalación: solo iOS; el pie recuerda que Android va a la app |
-| 04 · Cimiento del cliente | Barra de tres pestañas, cabeceras con volver, estados vacío y sin red, tema e idioma en Ajustes |
-| 05 · Inicio y módulos | Pantallas 1 y 2 |
-| 06 · OweNo grupos y detalle | Pantallas 3 y 4 |
-| 07 · OweNo miembros y ajustes | Pantallas 5 y 6 |
-| 08 · OweNo import CSV | Fila «Importar de Splitwise» en la pantalla 6 (el asistente de 4 pasos no entra en este brief) |
-| 09 · NotNow listas y tareas | Pantallas 7, 8 y 9 |
-| 10 · NotNow peticiones y powers | Pantalla 10 |
-| 11 · Ajustes | Pantalla 11 |
-| 13 · Landing, docs y cierre | Guía de instalación y encuadre de la URL `/app`; la landing no se rediseña aquí |
+1. **La fuente.** Compose pinta Roboto en Android. Sin dependencias externas no se puede incrustar;
+   el mockup usa la pila del sistema, que en iPhone es SF Pro. Los tamaños y las líneas coinciden; los
+   glifos y algunos anchos, no.
+2. **El dispositivo.** El marco sigue siendo un iPhone de 390 × 844 con indicador de inicio, como pide
+   el brief. Android no tiene ese indicador: tiene barras o gesto del sistema. Ni las safe areas ni
+   `100dvh` son iguales.
+3. **Botones y ripple.** Un `Button` M3 mide 40 dp visibles con un objetivo táctil de 48. El mockup
+   usa 40 visibles y un `::after` que lleva el área a 48; no hay ripple, elevación ni háptica.
+4. **Cajas de texto.** Un valor de widget de 30 sp hereda la caja de 20 sp de `bodyLarge` en Compose.
+   En CSS eso se recorta; los números grandes y los títulos de 24/26 usan 30/30, 24/28 y 26/26. Son
+   desviaciones de render, no de escala.
+5. **Color de módulo.** NotNow es índigo en su `branding.color`; el índice no está en
+   `apps/admin/tokens.json`. El mockup lo deja monocromo para no inventar un token.
+6. **Actualización.** En Android la fila ofrece instalar un APK; aquí representa el service worker en
+   espera y ofrece «Instalar/Actualizar». El sitio y el tamaño son los mismos.
+7. **Ajustes de grupo de OweNo.** No existe una pantalla Compose: se edita con hojas. La pantalla 6
+   reproduce la forma de `AppSheet` —28, asa, 17, cuerpo 20—; los campos son una propuesta, no una
+   pantalla existente. El import es el selector de fichero del navegador.
+8. **Peticiones y power.** El brief pide una sola pantalla para las dos cosas; Compose las separa en
+   `TodoRequestsPane` y `TodoPowerPane`. Se apilan con su propio lenguaje (pills 10/44 y podio
+   128/100/80); en la app serían dos paneles.
+9. **El panel de una lista de NotNow.** La app abre un grupo con sus tareas, su switch y «Nueva
+   tarea»; ese panel no está en el inventario aprobado. Por eso las tarjetas de lista son estáticas y
+   la tarea se abre desde «Mis tareas».
+10. **La guía de Safari.** Es una pantalla web, no Compose. Conserva la URL, la hoja de compartir y
+    la barra de Safari porque es lo que verá el iPhone; imitarla con Material sería mentir.
+11. **El estado sin red.** Compose tiene una `FailureScreen` sin barra; la PWA debe enseñar el
+    cascarón cacheado. Se combinan: lenguaje de la FailureScreen dentro del cascarón navegable.
+12. **Ajustes web.** «Instalar en iPhone» y «Dispositivos» son propios de la PWA. Compose usa una
+    fila de migración a un teléfono nuevo que aquí no tiene sentido.
+13. **Logos e imágenes.** Los módulos reales traen logos; el mockup usa glifos del sprite. No se
+    descargan activos.
 
-## Decisiones que este mockup fija
+## Contraste y accesibilidad
 
-1. **Tres pestañas persistentes.** Inicio, Módulos y Ajustes viven en la barra inferior en todas las
-   pantallas de la app; los módulos son pilas dentro de Módulos, con ‹ para volver. Ninguna pantalla
-   queda sin una salida visible.
-2. **Dedo, no ratón.** Todo objetivo táctil mide al menos 44 × 44 px: pestañas, botones, filas,
-   selectores y acciones de tarjeta. El contenido no genera scroll horizontal a 390 px.
-3. **OweNo elige su grupo dentro del módulo.** No hay selector global de grupo. El detalle agrupa
-   Actividad y Saldos; Miembros es pantalla propia. El dinero solo se registra en el cliente.
-4. **NotNow pone «Mis tareas» primero.** Reclamar y completar ocurren en la tarjeta, sin abrir la
-   lista. Solicitudes y power comparten pantalla porque se consultan juntos.
-5. **Plazos y power se ven antes de actuar.** Una tarea muestra fecha, repetición, power y quién la
-   pide en la misma pantalla que sus acciones.
-6. **Estados honestos.** Sin red se ve el cascarón y un aviso, nunca cifras guardadas. Sin módulos se
-   ve una explicación, no una rejilla vacía. La app no oculta permisos por UI: decide el servidor.
-7. **Actualización sin sorpresas.** El service worker nuevo espera y la app ofrece «Actualizar»; no
-   recarga a espaldas del usuario.
-8. **La instalación es una guía, no un botón.** Safari no ofrece `beforeinstallprompt`; la guía
-   enseña Compartir → Añadir a pantalla de inicio. Solo aparece en iOS y dentro de `/app`.
-9. **La PWA está confinada a `/app`.** El mockup muestra esa URL en la guía; landing y panel no
-   llevan manifest, service worker ni instalación.
-10. **Tokens de `apps/admin/tokens.json`, sin colores nuevos.** Los tintes de estado se derivan del
-    token con `color-mix` sobre `surface`; no hay ningún hex fuera de la tabla. Sin fuentes externas:
-    pila del sistema.
-11. **Idioma por cookie, tema por perfil.** El idioma nunca va en la URL; el tema usa el perfil y, sin
-    elección, `prefers-color-scheme`.
-
-## Ambigüedades resueltas
-
-- **`estado vacío`:** se representa como Módulos sin módulos activos, el caso real de un usuario
-  recién invitado sin concesiones. Las listas vacías de NotNow usan el mismo patrón.
-- **NotNow «peticiones»:** incluye la clasificación de power y temporada en la misma pantalla porque
-  la tarea 10 los entrega juntos; no se añade una pantalla extra fuera del brief.
-- **Lista de NotNow:** el brief no pide detalle de lista. La tarjeta de lista enseña dos tareas y
-  «Ver todas» lleva a Mis tareas; tocar una tarea abre la tarea.
-- **Import de OweNo:** aparece como fila en ajustes del grupo; el asistente de cuatro pasos de la
-  tarea 08 no forma parte de las pantallas mínimas.
-- **Idioma del mockup:** español, igual que los mockups anteriores; la implementación traduce desde
-  `packages/i18n` y estos textos no son literales de producto.
-
-## Tokens y accesibilidad
-
-- Paleta de identidad D, espejo exacto de `apps/admin/tokens.json`; claro y oscuro.
-- Radios de tarjeta 12 px y control 8 px, los del token; la píldora y el marco son excepciones de
-  forma, no de color.
-- Contraste AA comprobado en ambos temas para texto principal, secundario, acento y las cuatro
-  píldoras de estado (≥ 4,5:1 en texto normal; ≥ 4,6:1 en las píldoras tras ajustar el tinte).
-- Foco visible con `:focus-visible`; el segmento, las pestañas y el selector se anuncian con
-  `aria-current`/`aria-selected` cuando aplica.
-- Revisado a 390 px y a 1200 px con render headless: `scrollWidth == clientWidth` en las 14
-  pantallas (sin scroll horizontal) y ningún objetivo táctil visible por debajo de 44 px.
+- Texto sobre superficie: `mutedForeground` 5,98:1 en claro y 5,9:1 en oscuro. Acento 5,37:1 (claro)
+  y 8,46:1 (oscuro). Píldoras de estado entre 4,52:1 y 5,12:1 tras ajustar el tinte.
+- El acento sobre el lavado del gradiente (arriba) baja a ~3,6:1 en claro. Es el resultado de aplicar
+  el 24 % del código; el texto sobre tarjetas y hojas sí cumple AA. Si se exige AA también sobre el
+  lavado, hay que bajar el gradiente en la app, no solo en el mockup. Queda anotado, no oculto.
+- Foco visible con `:focus-visible` y `aria-current`/`aria-selected` donde aplica.
+- Revisado con render headless a **390 px y 1200 px**: `scrollWidth == clientWidth` en las 14
+  pantallas (sin scroll horizontal) y ningún objetivo táctil por debajo de **44 px**, contando el
+  área extendida de los botones. La navegación, las tabs, el switch y el selector de tema se probaron
+  con eventos reales.
 
 ## Qué no cubre, a propósito
 
-- Login, alta por invitación y migración por QR: reutilizan `/invite/[token]` y no cambian.
+- Login, alta por invitación y migración por QR: reutilizan `/invite/[token]`.
 - El asistente completo de importación de Splitwise (tarea 08), más allá de su entrada.
-- Pantalla propia de power/temporadas y archivo de temporadas: la clasificación se enseña dentro de
-  peticiones.
-- push web (tarea 12, puerta aparte), notificaciones del sistema y widgets de iOS.
+- El panel de tareas de una lista de NotNow y la temporada archivada; la clasificación vive dentro
+  de peticiones.
+- Push web (tarea 12, puerta aparte), notificaciones del sistema y widgets de iOS.
 - Administración de la instancia: en iPhone se usa el panel; no hay pantalla admin en `/app`.
 - Android y escritorio: en Android se va a la app; el escritorio conserva la landing.
-- Capturas PNG: el HTML navegable es el artefacto de revisión, como en el sprint 21.
+- Capturas PNG: el HTML navegable es el artefacto de revisión.
 
 ## Cómo se aprueba
 

@@ -7,8 +7,12 @@
 <style>
 /* ============================================================
    027Apps · Web de iPhone como PWA · mockup navegable
-   Tokens: apps/admin/tokens.json (identidad D). Sin fuentes ni
-   scripts externos. Los tintes se derivan del token con color-mix:
+   Lenguaje visual derivado de Compose:
+   - apps/android/.../ui/theme/Theme.kt (tipografía y line heights)
+   - apps/android/.../ui/theme/Tokens.kt (identidad D)
+   - apps/android/.../ui/AppRoot.kt (gradiente, NavigationBar M3)
+   - apps/android/.../ui/screens/* (radios, padding y densidad)
+   Sin fuentes ni scripts externos. Los tintes derivan del token:
    no hay ningún color fuera de la tabla.
    ============================================================ */
 :root{
@@ -27,18 +31,33 @@
   --destructive:#BE123C;
   --destructive-foreground:#FFFFFF;
   --success:#15803D;
-  --success-subtle:rgba(34,197,94,0.12);
+  --success-subtle:#E4F8EC;
   --warning:#B93815;
   --android:#3DDC84;
   --android-foreground:#073042;
-  --radius-card:12px;
-  --radius-control:8px;
+
+  /* Theme.kt: M3 por defecto, line heights recortados. */
+  --fs-body-large:16px;  --lh-body-large:20px;
+  --fs-body-medium:14px; --lh-body-medium:18px;
+  --fs-body-small:12px;  --lh-body-small:16px;
+  --fs-label-small:11px; --lh-label-small:14px;
+  --fs-title-large:22px; --lh-title-large:26px;
+
+  /* Radios reales: 16 domina tarjetas; 14/12/10 controles. */
+  --r-card:16px;
+  --r-control:14px;
+  --r-nested:12px;
+  --r-chip:10px;
+  --r-summary:24px;
+  --r-sheet:28px;
+
   /* Derivados del token sobre superficie; no añaden colores. */
   --accent-tint:color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --accent-tint-14:color-mix(in srgb, var(--accent) 14%, var(--surface));
   --accent-line:color-mix(in srgb, var(--accent) 32%, var(--border));
-  --success-tint:color-mix(in srgb, var(--success) 6%, var(--surface));
+  --success-tint:var(--success-subtle);
   --warning-tint:color-mix(in srgb, var(--warning) 12%, var(--surface));
-  --destructive-tint:color-mix(in srgb, var(--destructive) 10%, var(--surface));
+  --destructive-tint:color-mix(in srgb, var(--destructive) 12%, var(--surface));
   --shadow-soft:0 1px 2px rgba(0,0,0,.06);
   --shadow-phone:0 18px 50px rgba(0,0,0,.18);
 }
@@ -54,11 +73,11 @@ html.dark{
   --accent:#1CC29F;
   --accent-foreground:#05231C;
   --brand:#1CC29F;
-  --border:rgba(255,255,255,0.09);
+  --border:#1E1F20;
   --destructive:#FB7185;
   --destructive-foreground:#2A0A10;
   --success:#4ADE80;
-  --success-subtle:rgba(74,222,128,0.12);
+  --success-subtle:#102318;
   --warning:#FF8A5C;
   --android:#3DDC84;
   --android-foreground:#073042;
@@ -70,23 +89,25 @@ html,body{max-width:100%;overflow-x:hidden}
 html{background:var(--background)}
 body{margin:0;background:var(--background);color:var(--foreground);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
-button{font-family:inherit}
+  font-size:var(--fs-body-large);line-height:var(--lh-body-large);
+  -webkit-font-smoothing:antialiased}
+button,select{font-family:inherit}
 a{color:var(--accent)}
 [hidden]{display:none!important}
 ::selection{background:var(--accent-tint)}
 
 /* ===== Iconos ===== */
-svg.ic{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
+svg.ic{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
   stroke-linecap:round;stroke-linejoin:round}
-svg.chev{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
+svg.chev{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
   stroke-linecap:round;stroke-linejoin:round;color:var(--muted-foreground)}
 svg.sic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;
   stroke-linecap:round;stroke-linejoin:round}
 
-/* ===== Barra de revisión ===== */
+/* ===== Barra de revisión (no es UI del producto) ===== */
 .review{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+  padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);
+  font-size:12px;line-height:1.4}
 .review .brand{display:flex;flex-direction:column;line-height:1.15;flex:none}
 .review .brand b{font-size:13px;letter-spacing:-.01em}
 .review .brand small{font-size:10.5px;color:var(--muted-foreground)}
@@ -116,168 +137,347 @@ svg.sic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;
 .screen{display:none;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:430px}
 .screen.on{display:flex}
 
-/* Marco de iPhone: 390 × 844 (referencia iPhone 14) */
+/* Marco de iPhone 390 × 844. El contenido imita Compose. */
 .phone{width:390px;height:844px;flex:none;display:flex;flex-direction:column;position:relative;
-  background:var(--background);border:1px solid var(--border);border-radius:40px;overflow:hidden;
+  background:linear-gradient(180deg,
+    color-mix(in srgb,var(--accent) 24%,var(--background)) 0%,
+    var(--background) 45%);
+  border:1px solid var(--border);border-radius:40px;overflow:hidden;
   box-shadow:var(--shadow-phone)}
 .statusbar{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;
   padding:0 24px 0 28px;font-size:11.5px;font-weight:600;color:var(--foreground)}
 .status-icons{display:flex;align-items:center;gap:5px}
-.appbar{flex:none;display:flex;align-items:center;gap:8px;padding:2px 8px 8px 12px;background:var(--background)}
-.appbar h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.appbar .sub{font-size:11.5px;color:var(--muted-foreground);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.appbar .grow{flex:1;min-width:0}
-.iconbtn{width:44px;height:44px;flex:none;border:0;border-radius:999px;background:var(--muted);color:var(--foreground);
-  display:grid;place-items:center;cursor:pointer}
-.iconbtn.plain{background:transparent}
-.iconbtn.acc{background:var(--accent-tint);color:var(--accent)}
-.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
-  padding:8px 16px 20px;display:flex;flex-direction:column;gap:12px}
-.body::-webkit-scrollbar{width:0;height:0}
-.body.center{justify-content:center}
 
-/* Barra inferior de tres pestañas + indicador de iOS */
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);
-  background:var(--surface)}
-.tabbar button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  border:0;background:none;color:var(--muted-foreground);font:inherit;font-size:10.5px;font-weight:500;cursor:pointer}
-.tabbar button.on{color:var(--accent);font-weight:700}
-.tabbar button svg{width:23px;height:23px}
+/* Cabecera Compose: IconButton 48, título 20, sin banda. */
+.head{flex:none;display:flex;align-items:center;gap:0;padding:20px 20px 4px 20px;min-height:72px}
+.head .modulelogo{width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;
+  background:var(--success-subtle);color:var(--accent);margin-right:8px}
+.head .modulelogo.dark{background:var(--muted);color:var(--foreground)}
+.head .modulelogo svg{width:16px;height:16px}
+.head .grow{min-width:0}
+.head-title{font-size:20px;line-height:24px;font-weight:700;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-sub{font-size:12px;line-height:16px;color:var(--muted-foreground);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagehead{flex:none;padding:20px 20px 8px;display:flex;align-items:flex-end;gap:12px}
+.pagehead .grow{min-width:0}
+.pagehead h1{margin:0;font-size:24px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.pagehead.settings h1{font-size:26px;line-height:26px}
+.pagehead p{margin:4px 0 0;font-size:13px;line-height:18px;color:var(--muted-foreground)}
+
+.iconbtn{width:48px;height:48px;flex:none;border:0;border-radius:999px;background:transparent;
+  color:var(--foreground);display:grid;place-items:center;cursor:pointer;position:relative}
+@media (hover:hover){.iconbtn:hover{background:var(--muted)}}
+.iconbtn.acc{color:var(--accent)}
+.iconbtn .badge{position:absolute;top:5px;right:3px}
+
+.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  padding:8px 20px 24px;display:flex;flex-direction:column;gap:12px}
+.body::-webkit-scrollbar{width:0;height:0}
+.body>*{flex:0 0 auto}
+.sheet-panel>*{flex:0 0 auto}
+.body.home{padding-top:0;gap:14px}
+.body.wide{gap:14px}
+.body.plain{padding:0 0 24px;gap:0}
+.body.center{justify-content:center;align-items:center;padding:24px;text-align:center;gap:10px}
+.body.center .brandword{font-size:26px;line-height:30px;font-weight:800;letter-spacing:-.03em}
+
+/* ===== Barra inferior: NavigationBar M3 ===== */
+.updatebar{display:flex;align-items:center;gap:12px;background:var(--accent-tint-14);
+  padding:10px 20px;flex:none}
+.updatebar span{flex:1;min-width:0;font-size:12px;line-height:16px;font-weight:600;color:var(--accent)}
+.updatebar button{position:relative;border:0;background:none;padding:4px 0;font-size:12px;line-height:16px;
+  font-weight:700;color:var(--accent);cursor:pointer;min-height:24px}
+.updatebar button::after{content:"";position:absolute;inset:-10px -6px}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface)}
+.tabbar button{min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:10px 0 12px;border:0;background:none;color:var(--muted-foreground);
+  font:inherit;cursor:pointer}
+.tabbar .ind{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;background:transparent}
+.tabbar button.on .ind{background:var(--muted)}
+.tabbar button.on{color:var(--accent)}
+.tabbar .lbl{font-size:11px;line-height:14px;font-weight:600}
+.tabbar button[data-goto="modulos"] svg{width:20px;height:20px}
 .homebar{flex:none;height:22px;background:var(--surface);display:grid;place-items:center;padding-bottom:4px}
 .homebar i{width:126px;height:5px;border-radius:3px;background:var(--foreground);opacity:.3}
 
-/* ===== Piezas ===== */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);
-  padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-button.card{font:inherit;color:inherit;text-align:left;width:100%}
+/* ===== Piezas Compose ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);
+  padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0;color:inherit}
+.card.gap8{gap:8px}
+.card.gap12{gap:12px}
+.card.pad12{padding:12px}
+.card.flat{padding:0}
+a.card,button.card{font:inherit;text-align:left;width:100%;text-decoration:none}
 .tap{cursor:pointer}
 @media (hover:hover){.tap:hover{border-color:var(--accent-line)}}
 .tap:focus-visible,.btn:focus-visible,.chip:focus-visible,.iconbtn:focus-visible,
-.tabbar button:focus-visible,.seg button:focus-visible,
-.linkrow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabbar button:focus-visible,.tabs button:focus-visible,.pills button:focus-visible,
+.linkrow:focus-visible,.switchline:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:flex;align-items:center;gap:12px;min-width:0}
 .grow{flex:1;min-width:0}
-.title{font-size:15px;font-weight:600;letter-spacing:-.01em;overflow-wrap:break-word}
-.dim{font-size:12.5px;color:var(--muted-foreground);overflow-wrap:break-word}
-.tiny{font-size:11px;color:var(--muted-foreground)}
-.label{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);
-  font-weight:700;padding:2px 2px 0}
-.hello{display:flex;align-items:center;gap:12px;padding:4px 2px 2px}
-.hello .name{font-size:20px;font-weight:700;letter-spacing:-.02em}
-.hello .when{margin-left:auto;font-size:11px;color:var(--muted-foreground);text-align:right}
-.avatar{width:38px;height:38px;flex:none;border-radius:999px;background:var(--muted);color:var(--muted-foreground);
-  display:grid;place-items:center;font-size:12.5px;font-weight:700}
-.avatar.sm{width:32px;height:32px;font-size:11px}
-.avatar.acc{background:var(--accent-tint);color:var(--accent)}
-.tile{width:44px;height:44px;flex:none;border-radius:12px;background:var(--accent);color:var(--accent-foreground);
-  display:grid;place-items:center}
-.tile svg{width:24px;height:24px}
-.tile.dark{background:var(--foreground);color:var(--background)}
-.tile.sm{width:34px;height:34px;border-radius:10px}
-.tile.sm svg{width:19px;height:19px}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;flex:none;
-  background:var(--muted);color:var(--muted-foreground);font-size:11px;font-weight:600;white-space:nowrap}
-.pill.ok{background:var(--success-tint);color:var(--success)}
-.pill.warn{background:var(--warning-tint);color:var(--warning)}
-.pill.bad{background:var(--destructive-tint);color:var(--destructive)}
-.pill.acc{background:var(--accent-tint);color:var(--accent)}
-.pos{color:var(--success)}
+.spacer{flex:1}
+.title{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:break-word}
+.wtitle{font-size:14px;line-height:20px;font-weight:600}
+.mini-amount{font-size:12px;line-height:16px;font-weight:600}
+.group-name{font-size:16px;line-height:20px;font-weight:600;overflow-wrap:break-word}
+.dim{font-size:12px;line-height:16px;color:var(--muted-foreground);overflow-wrap:break-word}
+.tiny{font-size:11px;line-height:14px;color:var(--muted-foreground);overflow-wrap:break-word}
+.label{font-size:11px;line-height:14px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--muted-foreground);font-weight:600;padding:2px 0 0}
+.hello{display:flex;align-items:center;gap:12px;padding:20px 0 0}
+.hello .avatar{width:44px;height:44px;font-size:18px}
+.hello .hi{font-size:13px;line-height:18px;color:var(--muted-foreground)}
+.hello .name{font-size:20px;line-height:24px;font-weight:700;letter-spacing:-.01em}
+.avatar{width:32px;height:32px;flex:none;border-radius:999px;background:var(--border);
+  color:var(--foreground);display:grid;place-items:center;font-size:13px;font-weight:600}
+.avatar.acc{background:var(--accent);color:var(--background);font-size:18px;font-weight:700}
+.avatar.sm{width:28px;height:28px;font-size:11px}
+.avatar.big{width:44px;height:44px;font-size:18px}
+.tile{width:36px;height:36px;flex:none;border-radius:var(--r-chip);background:var(--success-subtle);
+  color:var(--accent);display:grid;place-items:center;font-size:16px;font-weight:700}
+.tile svg{width:20px;height:20px}
+.tile.xs{width:32px;height:32px;border-radius:var(--r-chip);font-size:14px}
+.tile.sm{width:36px;height:36px}
+.tile.lg{width:52px;height:52px;border-radius:var(--r-control);font-size:22px}
+.tile.lg svg{width:26px;height:26px}
+.tile.dark{background:var(--muted);color:var(--foreground)}
+.tile.acc{background:var(--accent-tint-14);color:var(--accent)}
+.tile.tint{background:var(--accent-tint-14);color:var(--accent)}
+.big-amount{font-size:30px;line-height:30px;font-weight:700;letter-spacing:-.02em}
+.amount{font-size:18px;line-height:22px;font-weight:700;letter-spacing:-.01em}
+.amount-sm{font-size:13px;line-height:18px;font-weight:700}
+.pos{color:var(--accent)}
 .neg{color:var(--destructive)}
-.big-amount{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
-.mid-amount{font-size:17px;font-weight:700;letter-spacing:-.02em}
-.btn{min-height:48px;width:100%;border:1px solid transparent;border-radius:var(--radius-control);
-  background:var(--primary);color:var(--primary-foreground);font:inherit;font-size:14px;font-weight:650;
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;
-  text-decoration:none}
+.muted{color:var(--muted-foreground)}
+.tag{display:inline;font-size:11px;line-height:14px;font-weight:500;color:var(--muted-foreground)}
+.tag.acc{color:var(--accent);font-weight:600}
+.tag.bad{color:var(--destructive);font-weight:600}
+.tag.warn{color:var(--warning);font-weight:600}
+.tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);
+  color:var(--accent-foreground);font-size:10px;line-height:10px;font-weight:700;
+  display:inline-grid;place-items:center}
+.widget-badge{background:var(--muted);color:var(--muted-foreground);border-radius:999px;
+  padding:3px 8px;font-size:10px;line-height:12px;letter-spacing:.6px;font-weight:600}
+.addchip{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;
+  border-radius:var(--r-chip);background:color-mix(in srgb,var(--accent) 12%,var(--surface));
+  color:var(--accent);font:inherit;font-size:12px;line-height:16px;font-weight:600;
+  padding:6px 10px;cursor:pointer;white-space:nowrap}
+.addchip::after{content:"";position:absolute;inset:-8px -6px}
+.modgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modcard{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:12px;text-decoration:none;
+  color:inherit;min-height:146px}
+.modcard .title{font-size:15px;line-height:20px}
+.modcard .dim{font-size:12px;line-height:16px}
+.searchline{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-control);padding:0 14px;
+  color:var(--muted-foreground);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer}
+.settingcard{text-decoration:none;color:inherit}
+.statuschip{display:inline-flex;align-items:center;border-radius:8px;padding:4px 8px;
+  background:var(--muted);color:var(--muted-foreground);font-size:11px;line-height:14px;font-weight:600}
+.statuschip.ok{background:var(--success-subtle);color:var(--success)}
+
+/* Botones M3: 40 dp visibles, 48 dp de área táctil. */
+.btn{position:relative;min-height:40px;width:auto;border:1px solid transparent;
+  border-radius:var(--r-control);background:var(--primary);color:var(--primary-foreground);
+  font:inherit;font-size:14px;line-height:20px;font-weight:600;display:inline-flex;
+  align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;text-decoration:none}
+.btn::after{content:"";position:absolute;inset:-4px;border-radius:inherit}
+.btn.block{width:100%}
+.btn.pill{border-radius:999px}
+.btn.lg{min-height:48px}
 .btn.ghost{background:var(--surface);border-color:var(--border);color:var(--foreground)}
-.btn.soft{background:var(--accent-tint);border-color:transparent;color:var(--accent)}
-.btn.danger{background:transparent;border-color:var(--destructive);color:var(--destructive)}
-.btn.sm{min-height:44px;width:auto;font-size:13px;padding:0 14px}
-.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btnrow .btn{width:100%}
-.banner{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:var(--radius-card);
-  background:var(--warning-tint);color:var(--warning);font-size:12.5px;font-weight:600}
-.banner .grow b{display:block;font-size:12.5px}
-.banner .tiny{color:inherit;opacity:.85;font-weight:500}
-.banner.acc{background:var(--accent-tint);color:var(--accent)}
-.banner svg{width:20px;height:20px}
-.strip{display:flex;align-items:center;gap:12px}
-.strip .metric{flex:1;min-width:0}
+.btn.outline{background:transparent;border-color:var(--border);color:var(--foreground)}
+.btn.accent{background:var(--accent);color:var(--accent-foreground)}
+.btn.danger-fill{background:var(--destructive);color:var(--background)}
+.btn.text{background:none;border:0;color:var(--accent);min-height:40px;padding:0 12px;
+  font-size:14px;line-height:20px;font-weight:600;border-radius:var(--r-nested)}
+.btn.text.sm{font-size:12px;line-height:16px}
+.btn.text.danger{color:var(--destructive)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow .btn{flex:1}
 .linkrow{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;background:none;border:0;
   padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.field{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;
+.field{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;
   background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .field + .field{border-top:1px solid var(--border)}
-.field .val{margin-left:auto;color:var(--muted-foreground);font-size:13px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;max-width:55%}
-.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;padding:7px 0;
+.field .fname{font-size:14px;line-height:18px;font-weight:600;flex:none}
+.field .fval{margin-left:auto;color:var(--muted-foreground);font-size:13px;line-height:18px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.kv{display:flex;align-items:flex-start;gap:12px;font-size:13px;line-height:18px;padding:7px 0;
   border-top:1px solid var(--border)}
 .kv:first-of-type{border-top:0}
-.kv span:first-child{color:var(--muted-foreground)}
-.kv span:last-child{font-weight:600;text-align:right}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--muted);
-  border-radius:10px;padding:3px}
-.seg button{min-height:44px;border:0;border-radius:8px;background:none;color:var(--muted-foreground);
-  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:0 4px}
-.seg button.on{background:var(--surface);color:var(--foreground);box-shadow:var(--shadow-soft)}
-.modgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.modcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);
-  padding:14px;min-height:148px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;
-  text-align:left;font:inherit;color:inherit;cursor:pointer}
-.modcard .title{font-size:15.5px}
-.modcard .dim{font-size:11.5px}
-.modcard .foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
-  color:var(--muted-foreground)}
-.modcard.accent{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-color:var(--accent-line)}
-.ring{width:36px;height:36px;flex:none;border-radius:50%;position:relative;
+.kv .k{width:104px;flex:none;color:var(--muted-foreground);font-size:12px;line-height:16px}
+.kv .v{flex:1;min-width:0}
+
+/* Tabs de OweNo: caja 14, ítem 10, 44 de alto. */
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:var(--r-control);
+  background:var(--surface);overflow:hidden}
+.tabs button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:var(--r-chip);
+  border:1px solid transparent;background:none;color:var(--muted-foreground);
+  font:inherit;font-size:12px;line-height:16px;font-weight:400;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--accent-tint-14);border-color:var(--accent);color:var(--accent);font-weight:600}
+/* Pills del inbox: 10/44. */
+.pills{display:flex;gap:8px}
+.pills button{min-height:44px;padding:0 12px;border-radius:var(--r-chip);border:1px solid var(--border);
+  background:var(--muted);color:var(--muted-foreground);font:inherit;font-size:13px;line-height:18px;
+  font-weight:500;cursor:pointer}
+.pills button.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface));
+  border-color:var(--accent);color:var(--accent)}
+
+/* Filas de grupo OweNo: 84 dp, 16/16. */
+.grouprow{display:flex;align-items:center;gap:12px;min-height:84px;padding:16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-card);text-decoration:none;color:inherit}
+.grouprow .info{display:flex;flex-direction:column;gap:0;min-width:0}
+.grouprow .balance{font-size:11px;line-height:14px;font-weight:600;margin-top:2px}
+
+/* Strip de saldo: una línea, 16/12. */
+.balance-strip{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:12px 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);
+  font:inherit;color:var(--accent);text-align:left;cursor:pointer}
+.balance-strip span{flex:1;font-size:13px;line-height:18px;font-weight:600}
+
+/* Movimientos: tarjeta 12, padding 12, tile 30/10. */
+.movcard{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-nested);padding:12px;min-width:0}
+.movcard .mico{width:30px;height:30px;flex:none;border-radius:var(--r-chip);display:grid;
+  place-items:center;font-size:16px;font-weight:700;background:var(--muted);color:var(--muted-foreground)}
+.movcard .mico.acc{background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+.movcard .mico.bad{background:color-mix(in srgb,var(--destructive) 12%,var(--surface));color:var(--destructive)}
+.movcard .mbody{flex:1;min-width:0}
+.movcard .mtitle{font-size:13px;line-height:18px;font-weight:600}
+.movcard .mright{text-align:right;flex:none}
+.movcard .mright .amount-sm{display:block}
+.movcard .mright .tiny{display:block}
+
+/* Tarjeta de tarea: 16, estado 48, acción 66. */
+.taskcard{display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-card);overflow:hidden;min-height:76px}
+.taskcard.done{background:var(--success-subtle)}
+.taskstate{width:48px;flex:none;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer}
+.taskstate .ring{width:22px;height:22px;border-radius:999px;border:2px solid var(--accent);display:block}
+.taskstate .checkdot{width:22px;height:22px;border-radius:999px;background:var(--success);
+  display:grid;place-items:center;color:var(--background)}
+.taskstate .checkdot svg{width:14px;height:14px}
+.taskmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:10px 0;border:0;
+  background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.taskmain .groupname{font-size:11px;line-height:14px;color:var(--muted-foreground);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.taskmain .tasktitle{font-size:15px;line-height:20px;font-weight:600;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.taskcard.done .tasktitle{color:var(--muted-foreground);text-decoration:line-through}
+.taskaction{width:66px;flex:none;border:0;background:none;padding:6px 2px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--accent);
+  font:inherit;font-size:9px;line-height:12px;font-weight:600;cursor:pointer;text-align:center}
+.taskaction svg{width:18px;height:18px}
+.switchline{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 20px;
+  cursor:pointer}
+.switchline .slabel{flex:1;font-size:13px;line-height:18px;color:var(--muted-foreground)}
+.switchline input{position:absolute;opacity:0;pointer-events:none}
+.switchtrack{width:52px;height:32px;flex:none;border-radius:999px;background:var(--muted);
+  border:2px solid var(--border);position:relative;transition:background .15s,border-color .15s}
+.switchtrack::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;
+  border-radius:999px;background:var(--foreground);opacity:.6;transition:transform .15s,opacity .15s}
+.switchline input:checked + .switchtrack{background:var(--accent);border-color:var(--accent)}
+.switchline input:checked + .switchtrack::after{transform:translateX(20px);background:var(--accent-foreground);
+  opacity:1}
+.tasklist{display:flex;flex-direction:column;gap:8px;padding:8px 20px 0}
+
+/* Anillo 34/3 de TodoProgressRing. */
+.ring{width:34px;height:34px;flex:none;border-radius:50%;position:relative;
   background:conic-gradient(var(--accent) var(--p,0%),var(--muted) 0)}
-.ring::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--surface)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:700;
-  color:var(--muted-foreground)}
-.taskline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 0;border:0;
-  background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.taskline .check{width:20px;height:20px;flex:none;border-radius:999px;border:1.5px solid var(--border)}
-.taskline .ttl{font-size:13px;font-weight:600}
-.taskline .meta{font-size:11px;color:var(--muted-foreground)}
-.taskline + .taskline{border-top:1px solid var(--border)}
-.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
-  padding:34px 20px;color:var(--muted-foreground)}
-.empty .ring-icon{width:66px;height:66px;border-radius:999px;background:var(--muted);display:grid;
-  place-items:center;color:var(--muted-foreground)}
-.empty .ring-icon svg{width:30px;height:30px}
-.empty .title{font-size:17px;color:var(--foreground)}
-.empty .dim{max-width:280px}
-.note{max-width:390px;width:100%;font-size:12px;line-height:1.55;color:var(--muted-foreground);
-  padding:0 4px 8px}
-.note b{color:var(--foreground)}
-.note code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
-  background:var(--muted);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
-.mov{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
-.mov:first-of-type{border-top:0}
-.mov .ico{width:34px;height:34px;border-radius:10px;background:var(--muted);display:grid;place-items:center;
-  font-size:15px;flex:none}
-.mov .amt{font-weight:650;font-size:13.5px;white-space:nowrap}
-.balance-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
-.balance-row:first-of-type{border-top:0}
-.bar{height:7px;border-radius:4px;background:var(--muted);overflow:hidden;margin-top:5px}
-.bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
-.bar i.neg{background:var(--destructive)}
-.rank{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
-.rank:first-of-type{border-top:0}
-.rank .pos{width:22px;text-align:center;font-weight:700;font-size:12.5px;color:var(--muted-foreground)}
-.rank .pts{margin-left:auto;font-weight:700;font-size:13px;white-space:nowrap}
-.rank.you .name{font-weight:700}
-.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
-.steps li:first-child{border-top:0}
-.stepnum{width:30px;height:30px;flex:none;border-radius:999px;background:var(--accent-tint);color:var(--accent);
-  display:grid;place-items:center;font-size:13px;font-weight:700}
-.steps .grow b{display:block;font-size:13.5px}
+.ring::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--surface)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;line-height:10px;
+  font-weight:600;color:var(--foreground)}
+.listrow{display:flex;align-items:center;gap:12px;min-height:68px;padding:16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-card);text-decoration:none;color:inherit}
+.listrow .info{display:flex;flex-direction:column;gap:0;min-width:0}
+
+/* Solicitudes: tarjeta 14/12. */
+.requestcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-control);
+  padding:12px;display:flex;flex-direction:column;gap:6px}
+.requestcard .reqtitle{font-size:13.5px;line-height:18px;font-weight:500}
+.requestcard .reqmeta{font-size:11.5px;line-height:15px;color:var(--muted-foreground)}
+.requestcard .reqactions{display:flex;gap:8px;margin-left:-12px;margin-top:2px}
+.requestcard .reqactions .btn.text{font-size:12px}
+.emptytext{font-size:13px;line-height:18px;color:var(--muted-foreground)}
+
+/* Power: ResultsHead + podio 128/100/80 + ranking. */
+.powerhead{padding-top:8px}
+.powerhead .bolt{font-size:28px;line-height:30px}
+.powerhead h2{margin:0;font-size:26px;line-height:30px;font-weight:900;letter-spacing:-.02em}
+.powerhead .tiny{margin-top:2px}
+.podium{display:flex;align-items:flex-end;gap:8px;padding-top:8px}
+.pcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pcol .medal{font-size:22px;line-height:24px}
+.pavatar{width:38px;height:38px;border-radius:999px;background:var(--muted);color:var(--foreground);
+  display:grid;place-items:center;font-size:16px;font-weight:700;margin-top:4px}
+.pcol.first .pavatar{background:var(--accent);color:var(--accent-foreground)}
+.pname{margin-top:4px;font-size:12px;line-height:16px;font-weight:600;max-width:100%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.pcol.me .pname{color:var(--accent)}
+.ppoints{margin-top:4px;font-size:17px;line-height:20px;font-weight:900}
+.pcol.me .ppoints{color:var(--accent)}
+.pbar{width:100%;border-radius:10px 10px 0 0;background:var(--muted);margin-top:6px}
+.pcol.first .pbar{background:var(--accent)}
+.ptotals{font-size:11px;line-height:14px;color:var(--muted-foreground);text-align:center;padding-top:10px}
+.rankrow{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-nested);padding:10px 12px;margin-top:6px}
+.rankrow .rank{width:22px;flex:none;font-size:12px;line-height:14px;font-weight:600;color:var(--muted-foreground)}
+.rankrow .rname{font-size:13px;line-height:18px;font-weight:500}
+.rankrow.me .rname,.rankrow.me .rpoints{color:var(--accent);font-weight:600}
+.rankrow .rsub{font-size:10px;line-height:13px;color:var(--muted-foreground)}
+.rankrow .rpoints{margin-left:auto;font-size:16px;line-height:20px;font-weight:700}
+
+/* Selects de Ajustes: 12, 44. */
+.selectrow{display:flex;align-items:center;gap:12px}
+.selectrow .sname{font-size:14px;line-height:18px;font-weight:600;flex:1}
+select.select{appearance:none;min-height:44px;max-width:160px;border:1px solid var(--border);
+  border-radius:var(--r-nested);background:var(--surface);color:var(--foreground);
+  font:inherit;font-size:13px;line-height:18px;padding:0 30px 0 12px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted-foreground) 50%),
+    linear-gradient(135deg,var(--muted-foreground) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.selectmark{font-size:13px;line-height:18px;color:var(--foreground);border:1px solid var(--border);
+  border-radius:var(--r-nested);padding:9px 12px;max-width:170px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+
+/* Hoja modal AppSheet: 28, asa 36×4. */
+.backdrop{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none}
+.sheet-stage{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet-panel{position:relative;background:var(--surface);border-radius:var(--r-sheet) var(--r-sheet) 0 0;
+  max-height:calc(100% - 16px);overflow-y:auto;padding:4px 20px 20px;display:flex;
+  flex-direction:column;gap:12px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.sheet-panel::-webkit-scrollbar{width:0}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:10px auto 4px;flex:none}
+.sheet-head{display:flex;align-items:center;gap:8px}
+.sheet-title{font-size:17px;line-height:22px;font-weight:700;flex:1;min-width:0}
+.sheet-sub{font-size:12px;line-height:16px;color:var(--muted-foreground)}
+.sectiontitle{font-size:11px;line-height:14px;color:var(--muted-foreground);padding-top:6px}
+
+/* Ajustes: selects y filas. */
+.settingcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);
+  padding:16px;display:flex;flex-direction:column;gap:14px}
+.settingrow{display:flex;align-items:center;gap:12px;min-height:48px;text-decoration:none;color:inherit}
+.settingrow .stitle{font-size:14px;line-height:18px;font-weight:600}
+.settingrow .ssub{font-size:12px;line-height:16px;color:var(--muted-foreground)}
+.settingrow .schev{margin-left:auto;color:var(--muted-foreground)}
+.signout{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-card);padding:16px;color:var(--destructive);font-size:14px;line-height:18px;
+  font-weight:600;text-decoration:none;min-height:56px}
+.brandfoot{font-size:18px;line-height:22px;font-weight:800;letter-spacing:-.03em;color:var(--foreground);padding-top:10px}
+.sessionnote{font-size:12px;line-height:16px;color:var(--muted-foreground)}
+
+/* Instalar en Safari: pantalla web, no Compose. */
+.safari-top{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 8px;background:var(--surface);
+  border-bottom:1px solid var(--border)}
 .urlbar{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:38px;border-radius:10px;
   background:var(--muted);padding:0 10px;font-size:12px;color:var(--muted-foreground)}
 .urlbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.safari-top{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 8px;background:var(--surface);
-  border-bottom:1px solid var(--border)}
 .safari-bar{flex:none;display:flex;align-items:center;justify-content:space-around;background:var(--surface);
   border-top:1px solid var(--border);padding:4px 6px}
 .safari-bar .tool{width:44px;height:44px;border:0;background:none;color:var(--accent);display:grid;
@@ -291,12 +491,28 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
 .sheet-row.on{background:var(--accent-tint);color:var(--accent);font-weight:700}
 .sheet-row .ic{width:20px;height:20px}
 .sheet-row:not(.on) .ic{color:var(--muted-foreground)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.steps li:first-child{border-top:0}
+.stepnum{width:30px;height:30px;flex:none;border-radius:999px;background:var(--accent-tint);color:var(--accent);
+  display:grid;place-items:center;font-size:13px;font-weight:700}
+.steps .grow b{display:block;font-size:13.5px}
 .brandrow{display:flex;align-items:center;gap:10px;padding:2px 0}
 .brandrow .name{font-weight:700;font-size:15px}
-.offline .body{gap:14px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
 
-/* ===== En un móvil real el marco se adapta: se revisa en el propio teléfono ===== */
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+.note{max-width:390px;width:100%;font-size:12px;line-height:1.55;color:var(--muted-foreground);
+  padding:0 4px 8px}
+.note b{color:var(--foreground)}
+.note code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
+  background:var(--muted);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+.center{text-align:center}
+.mt6{margin-top:6px}
+.mt12{margin-top:12px}
+.mt20{margin-top:20px}
+.hr{height:1px;background:var(--border);margin:4px 0}
+
+/* En un móvil real el marco se adapta: se revisa en el propio teléfono. */
 @media (max-width:520px){
   .review{padding:8px 10px;gap:8px}
   .review .brand b{font-size:12px}
@@ -309,39 +525,39 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
   .stage{padding:10px 6px 28px}
   .phone{width:100%;max-width:390px;height:min(844px,calc(100dvh - 132px));min-height:540px;border-radius:30px}
   .note{max-width:390px;padding:0 8px 10px}
-  .appbar h2{font-size:19px}
 }
 @media (pointer:coarse){
   .chip{min-height:44px;padding:0 14px}
 }
 @media (prefers-reduced-motion:reduce){
-  *{scroll-behavior:auto!important}
+  *{scroll-behavior:auto!important;transition:none!important}
 }
 </style>
 </head>
 <body>
 
-<!-- Sprite de iconos: SVG inline, sin dependencias. -->
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/><path d="M10 20v-5h4v5"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14.5 21 10 14 3 9.5 21 3Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
   <symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h7"/><path d="M3.5 6l1.4 1.4L7.5 4.8"/><path d="M3.5 12l1.4 1.4 2.6-2.6"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5L18 10.5h-5.5L13 3Z"/></symbol>
-  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.8"/><path d="M17.5 14.2A5 5 0 0 1 20.5 19"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="M8.5 6.5 12 3l3.5 3.5"/><path d="M6 10.5H4.5V21h15V10.5H18"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8.5 10.5 12 14l3.5-3.5"/><path d="M4.5 17.5v2h15v-2"/></symbol>
-  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M4 8.5a15 15 0 0 1 16 0"/><path d="M7 12a10 10 0 0 1 10 0"/><path d="M10 15.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M3 3l18 18"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M4 8.5a15 15 0 0 1 16 0"/><path d="M7 12a10 10 0 0 1 10 0"/><path d="M10 15.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M3 3l18 18"/></symbol>
   <symbol id="i-signal" viewBox="0 0 24 24"><rect x="2" y="13" width="3" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="7" y="10" width="3" height="10" rx="1" fill="currentColor" stroke="none"/><rect x="12" y="7" width="3" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="3" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 7.5a17 17 0 0 1 19 0"/><path d="M5.5 11a12 12 0 0 1 13 0"/><path d="M8.5 14.5a7 7 0 0 1 7 0"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3"/><rect x="4" y="9" width="11" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M21 10v4"/></symbol>
@@ -349,7 +565,7 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
 </svg>
 
 <header class="review">
-  <div class="brand"><b>027Apps · Web de iPhone</b><small>Mockup sprint 22 · PWA solo en /app</small></div>
+  <div class="brand"><b>027Apps · Web de iPhone</b><small>Mockup sprint 22 · lenguaje Compose</small></div>
   <span class="sep"></span>
   <div id="chips" role="tablist" aria-label="Pantallas del mockup"></div>
   <div class="right">
@@ -368,649 +584,663 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
 <section class="screen on" data-screen="inicio">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar"><h2>Inicio</h2><div class="grow"></div>
-      <button class="iconbtn plain" type="button" aria-label="Notificaciones" data-go-ignore><svg class="ic"><use href="#i-bell"/></svg></button>
-    </header>
-    <div class="body">
+    <div class="body home">
       <div class="hello">
-        <div class="avatar acc">ER</div>
-        <div class="grow"><div class="dim">Hola,</div><div class="name">Eric</div></div>
-        <div class="when">Dom<br>6 dic</div>
+        <div class="avatar acc big">E</div>
+        <div class="grow"><div class="hi">Hola,</div><div class="name">Eric</div></div>
+        <button class="iconbtn" type="button" aria-label="Privacidad" data-go-ignore><svg class="ic"><use href="#i-eye"/></svg></button>
       </div>
 
-      <div class="banner acc">
-        <svg class="ic"><use href="#i-install"/></svg>
-        <div class="grow"><b>Versión nueva lista</b><div class="tiny">Se aplica cuando tú quieras.</div></div>
-        <button class="btn sm" type="button" data-go-ignore>Actualizar</button>
+      <div class="label">Mi espacio</div>
+
+      <div class="card gap12">
+        <div class="row" style="gap:8px">
+          <a class="linkrow" href="#owe-grupos" data-goto="owe-grupos" style="flex:1">
+            <span class="tile xs">€</span>
+            <span class="wtitle">OweNo</span>
+          </a>
+          <button class="addchip" type="button" data-go-ignore>+ Gasto</button>
+          <a href="#owe-grupos" data-goto="owe-grupos" aria-label="Abrir OweNo"
+             style="width:44px;height:44px;display:grid;place-items:center;flex:none;color:var(--muted-foreground)">
+            <svg class="chev" style="width:18px;height:18px"><use href="#i-chevron"/></svg>
+          </a>
+        </div>
+        <div class="row" style="gap:24px">
+          <div><div class="tiny">Te deben</div><div class="amount pos">12,00 €</div></div>
+          <div><div class="tiny">Debes</div><div class="amount neg">8,40 €</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="row"><span class="grow" style="font-size:13px;line-height:18px">Casa</span><span class="mini-amount pos">+12,00 €</span></div>
+          <div class="row"><span class="grow" style="font-size:13px;line-height:18px">Viaje a Cádiz</span><span class="mini-amount neg">−8,40 €</span></div>
+          <div class="row"><span class="grow" style="font-size:13px;line-height:18px">Taller</span><span class="mini-amount muted">0,00 €</span></div>
+        </div>
+        <div class="dim">Última actividad: Supermercado · 48,20 €</div>
       </div>
 
-      <div class="label">Tu espacio</div>
-
-      <div class="card">
-        <div class="linkrow tap" role="button" tabindex="0" data-goto="owe-grupos">
-          <span class="tile sm"><svg class="ic"><use href="#i-banknote"/></svg></span>
-          <div class="grow"><div class="title">OweNo</div><div class="dim">3 grupos · gastos compartidos</div></div>
-          <svg class="chev"><use href="#i-chevron"/></svg>
+      <a class="card tap" href="#nn-listas" data-goto="nn-listas">
+        <div class="row" style="gap:10px">
+          <span class="tile xs">N</span>
+          <span class="wtitle">NotNow</span>
+          <span class="spacer"></span>
+          <span class="widget-badge">Widget</span>
         </div>
-        <div>
-          <div class="tiny">Saldo total</div>
-          <div class="big-amount pos">3,60 €</div>
+        <div class="row" style="align-items:flex-end;gap:8px">
+          <span class="big-amount">6</span>
+          <span style="font-size:12px;line-height:16px;color:var(--muted-foreground);padding-bottom:5px">pendientes</span>
         </div>
-        <div class="row" style="gap:6px">
-          <span class="pill ok">Casa +12,00 €</span>
-          <span class="pill bad">Cádiz −8,40 €</span>
-        </div>
-        <div class="btnrow">
-          <button class="btn ghost sm" type="button" data-goto="owe-grupos">Ver grupos</button>
-          <button class="btn sm" type="button" data-goto="owe-detalle">+ Gasto</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-listas">
-          <span class="tile sm dark"><svg class="ic"><use href="#i-list"/></svg></span>
-          <div class="grow"><div class="title">NotNow</div><div class="dim">3 listas · tareas compartidas</div></div>
-          <svg class="chev"><use href="#i-chevron"/></svg>
-        </div>
-        <div class="row">
-          <div class="grow"><div class="mid-amount">6 pendientes</div><div class="dim">3 son para ti · temporada 2</div></div>
-          <span class="pill acc">24 ⚡</span>
-        </div>
-        <div class="taskline" style="border-top:1px solid var(--border);padding-top:10px">
-          <span class="check"></span>
-          <div class="grow"><div class="ttl">Comprar detergente</div><div class="meta">Casa · para ti</div></div>
-          <span class="pill">Sin fecha</span>
-        </div>
-        <button class="btn ghost" type="button" data-goto="nn-mis-tareas">Ver mis tareas</button>
-      </div>
+        <div class="dim">3 son para ti · 2 listas</div>
+      </a>
     </div>
     <nav class="tabbar" data-tab="inicio" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Inicio = lo que manda el servidor.</b> Las tarjetas son widgets de <code>/me/dashboard</code>, no widgets de la pantalla de inicio de iOS. El aviso de versión es el service worker en espera: la app nunca recarga a espaldas del usuario. La barra inferior es la misma en todas las pantallas de la app.</p>
+  <p class="note"><b>Inicio como <code>HomeScreen.kt</code>.</b> Saludo 13/20, nombre 20, avatar 44 y «MI ESPACIO» 11/14 con 1 px de tracking. OweNo reproduce <code>OweNoHomeCard</code>: dos totales 11/18, tres grupos 13/12, chip «+ Gasto» 10 y ningún botón de ancho completo. NotNow es el <code>WidgetCard</code> genérico: valor 30, etiqueta 12 y badge 10. La fila de versión vive sobre la barra inferior, como el <code>bottomBar</code> de <code>AppRoot.kt</code>, no dentro del contenido.</p>
 </section>
 
 <!-- ============ 2 · Módulos ============ -->
 <section class="screen" data-screen="modulos">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar"><h2>Módulos</h2><div class="grow"></div></header>
-    <div class="body">
-      <p class="dim" style="margin:0 2px">Solo ves los módulos que tienes concedidos. Si uno no aparece, no está activo para ti.</p>
+    <div class="pagehead"><div class="grow"><h1>Módulos</h1><p>Solo los módulos activos y concedidos.</p></div></div>
+    <div class="body wide">
       <div class="modgrid">
-        <button class="modcard accent" type="button" data-goto="owe-grupos">
-          <span class="tile"><svg class="ic"><use href="#i-banknote"/></svg></span>
+        <a class="modcard" href="#owe-grupos" data-goto="owe-grupos">
+          <span class="tile lg tint"><svg class="ic"><use href="#i-banknote"/></svg></span>
           <span class="title">OweNo</span>
-          <span class="dim">Gastos compartidos</span>
-          <span class="foot">3 grupos <svg class="chev" style="width:14px;height:14px"><use href="#i-chevron"/></svg></span>
-        </button>
-        <button class="modcard" type="button" data-goto="nn-listas">
-          <span class="tile dark"><svg class="ic"><use href="#i-list"/></svg></span>
+          <span class="dim">v1.4.0</span>
+        </a>
+        <a class="modcard" href="#nn-listas" data-goto="nn-listas">
+          <span class="tile lg dark"><svg class="ic"><use href="#i-list"/></svg></span>
           <span class="title">NotNow</span>
-          <span class="dim">Tareas compartidas</span>
-          <span class="foot">3 listas <svg class="chev" style="width:14px;height:14px"><use href="#i-chevron"/></svg></span>
-        </button>
+          <span class="dim">v1.11.0</span>
+        </a>
       </div>
-      <div class="card" style="border-style:dashed;background:transparent">
-        <div class="dim" style="text-align:center">Un módulo nuevo aparece aquí cuando el administrador lo activa. La app no ofrece una tienda.</div>
-      </div>
+      <p class="emptytext" style="margin:0;padding:0 2px">Un módulo nuevo aparece cuando el administrador lo activa. La app no ofrece una tienda.</p>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>La rejilla viene de <code>/me/modules</code>.</b> Dos columnas caben a 390 px sin scroll horizontal y cada tarjeta es un objetivo táctil completo (148 px de alto). No hay tarjetas «Próximamente»: la app solo enseña lo activo, y decidir qué ve cada uno es trabajo del servidor.</p>
+  <p class="note"><b>Módulos como <code>ModulesScreen.kt</code>.</b> Título 24/28 dentro del contenido, subtítulo 13/18, rejilla de dos columnas con 12 de separación, tarjeta de 18, padding 16 y tile de 52/14. Se quitaron el recuento de grupos y el chevron que no existen en Compose: la tarjeta dice nombre y versión. El color de marca de NotNow (índigo) no está en <code>tokens.json</code>; el mockup lo deja monocromo.</p>
 </section>
 
 <!-- ============ 3 · OweNo · grupos ============ -->
 <section class="screen" data-screen="owe-grupos">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver a Módulos" data-goto="modulos"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>OweNo</h2><div class="sub">Gastos compartidos</div></div>
+    <header class="head">
+      <button class="iconbtn" type="button" aria-label="Volver a Módulos" data-goto="modulos"><svg class="ic"><use href="#i-back"/></svg></button>
+      <span class="modulelogo"><svg class="ic"><use href="#i-banknote"/></svg></span>
+      <div class="grow"><div class="head-title">OweNo</div></div>
+      <button class="iconbtn" type="button" aria-label="Privacidad" data-go-ignore><svg class="ic"><use href="#i-eye"/></svg></button>
+      <button class="iconbtn" type="button" aria-label="Menú del módulo" data-go-ignore><svg class="ic"><use href="#i-more"/></svg></button>
     </header>
     <div class="body">
-      <div class="card">
-        <div class="tiny">En total</div>
-        <div class="row">
-          <div class="grow"><div class="big-amount pos">+3,60 €</div><div class="dim">a tu favor</div></div>
-          <span class="pill warn">Por liquidar</span>
-        </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn text" type="button" data-go-ignore>Nuevo grupo</button>
       </div>
 
-      <div class="label">Grupos</div>
-
-      <div class="card tap" role="button" tabindex="0" data-goto="owe-detalle">
-        <div class="row">
-          <span class="avatar acc">🏠</span>
-          <div class="grow"><div class="title">Casa</div><div class="dim">4 miembros · EUR</div></div>
-          <span class="pill ok">+12,00 €</span>
-          <svg class="chev"><use href="#i-chevron"/></svg>
-        </div>
+      <a class="grouprow tap" href="#owe-detalle" data-goto="owe-detalle">
+        <span class="tile sm">C</span>
+        <span class="info grow">
+          <span class="group-name">Casa</span>
+          <span class="tiny">4 miembros · EUR</span>
+          <span class="balance pos">Te deben 12,00 €</span>
+        </span>
+      </a>
+      <div class="grouprow">
+        <span class="tile sm">V</span>
+        <span class="info grow">
+          <span class="group-name">Viaje a Cádiz</span>
+          <span class="tiny">5 miembros · EUR</span>
+          <span class="balance neg">Debes 8,40 €</span>
+        </span>
       </div>
-
-      <div class="card tap" role="button" tabindex="0" data-goto="owe-detalle">
-        <div class="row">
-          <span class="avatar">🌊</span>
-          <div class="grow"><div class="title">Viaje a Cádiz</div><div class="dim">5 miembros · EUR</div></div>
-          <span class="pill bad">−8,40 €</span>
-          <svg class="chev"><use href="#i-chevron"/></svg>
-        </div>
+      <div class="grouprow">
+        <span class="tile sm">T</span>
+        <span class="info grow">
+          <span class="group-name">Taller</span>
+          <span class="tiny">3 miembros · EUR</span>
+          <span class="balance muted">En paz</span>
+        </span>
       </div>
-
-      <div class="card tap" role="button" tabindex="0" data-goto="owe-detalle">
-        <div class="row">
-          <span class="avatar">🛠️</span>
-          <div class="grow"><div class="title">Taller</div><div class="dim">3 miembros · archivado</div></div>
-          <span class="pill">En paz</span>
-          <svg class="chev"><use href="#i-chevron"/></svg>
-        </div>
-      </div>
-
-      <button class="btn ghost" type="button" data-go-ignore>＋ Nuevo grupo</button>
-      <p class="tiny" style="text-align:center;margin:0">Los grupos son del módulo; no hay un selector global de grupo.</p>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>OweNo elige su propio grupo.</b> La lista responde primero «¿quién me debe?» con el saldo por grupo y el signo a la derecha. Tocar la tarjeta abre el detalle; los ajustes del grupo salen del detalle, donde ya hay un grupo seleccionado, no de un menú de la app.</p>
+  <p class="note"><b>Grupos como <code>OweNoScreen.kt → Groups</code>.</b> Fila de 84 mínimos, tarjeta 16 con padding 16, tile 36/10 y el saldo como tercera línea de 11, no una píldora a la derecha. El nombre va a 16/20 y el subtítulo a 12/16. No hay chevron ni tarjeta de total: «Nuevo grupo» es un <code>TextButton</code> alineado a la derecha.</p>
 </section>
 
 <!-- ============ 4 · OweNo · detalle ============ -->
 <section class="screen" data-screen="owe-detalle">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver a grupos" data-goto="owe-grupos"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>Casa</h2><div class="sub">4 miembros · EUR</div></div>
+    <header class="head">
+      <button class="iconbtn" type="button" aria-label="Volver a grupos" data-goto="owe-grupos"><svg class="ic"><use href="#i-back"/></svg></button>
+      <span class="modulelogo"><svg class="ic"><use href="#i-banknote"/></svg></span>
+      <div class="grow"><div class="head-title">Casa</div><div class="head-sub">4 miembros · EUR</div></div>
+      <button class="iconbtn" type="button" aria-label="Renombrar grupo" data-go-ignore><svg class="ic"><use href="#i-edit"/></svg></button>
+      <button class="iconbtn" type="button" aria-label="Privacidad" data-go-ignore><svg class="ic"><use href="#i-eye"/></svg></button>
       <button class="iconbtn" type="button" aria-label="Ajustes del grupo" data-goto="owe-ajustes"><svg class="ic"><use href="#i-more"/></svg></button>
     </header>
     <div class="body">
-      <div class="card">
-        <div class="strip">
-          <div class="metric"><div class="tiny">Tu saldo</div><div class="big-amount pos">+12,00 €</div><div class="dim">te deben</div></div>
-          <button class="btn sm ghost" type="button" data-go-ignore>Liquidar</button>
-        </div>
-      </div>
+      <button class="balance-strip" type="button" data-show-pane="saldos">
+        <span>Te deben 12,00 €</span>
+        <svg class="chev"><use href="#i-chevron"/></svg>
+      </button>
 
-      <div class="seg" role="tablist" aria-label="Secciones del grupo">
+      <div class="tabs" role="tablist" aria-label="Secciones del grupo">
         <button type="button" class="on" data-pane="actividad">Actividad</button>
         <button type="button" data-pane="saldos">Saldos</button>
         <button type="button" data-goto="owe-miembros">Miembros</button>
+        <button type="button" data-pane="resumen">Resumen</button>
       </div>
 
-      <div class="pane" data-pane="actividad">
-        <div class="card" style="background:var(--accent-tint);border-color:var(--accent-line)">
-          <div class="tiny" style="color:var(--accent)">Liquidación sugerida</div>
-          <div class="row">
-            <div class="grow"><div class="title">Ana paga a Eric</div><div class="dim" style="color:var(--accent)">Es el menor número de pagos para 4 personas.</div></div>
-            <div class="mid-amount">12,00 €</div>
-          </div>
-          <button class="btn sm" type="button" data-go-ignore style="width:100%">Registrar pago</button>
-        </div>
+      <div class="pane" data-pane="actividad" style="display:flex;flex-direction:column;gap:12px">
+        <button class="btn pill block" type="button" data-go-ignore>Añadir gasto</button>
+        <div class="dim">Este mes: 948,20 €</div>
+        <button class="searchline" type="button" data-go-ignore>
+          <svg class="ic" style="width:18px;height:18px"><use href="#i-search"/></svg>
+          <span>Buscar</span>
+        </button>
 
-        <div class="label">Últimos movimientos</div>
-        <div class="card" style="padding-top:4px;padding-bottom:4px">
-          <div class="mov">
-            <span class="ico">🛒</span>
-            <div class="grow"><div class="title" style="font-size:13.5px">Supermercado</div><div class="dim">Hoy · pagó Eric · 4 de 4</div></div>
-            <div class="amt">48,20 €</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="movcard">
+            <span class="mico acc">↑</span>
+            <div class="mbody"><div class="mtitle">Supermercado</div><div class="tiny">Pagó Eric · Hoy</div></div>
+            <div class="mright"><span class="amount-sm pos">+36,15 €</span><span class="tiny">48,20 €</span></div>
           </div>
-          <div class="mov">
-            <span class="ico">🏠</span>
-            <div class="grow"><div class="title" style="font-size:13.5px">Alquiler diciembre</div><div class="dim">1 dic · pagó Ana · 4 de 4</div></div>
-            <div class="amt">900,00 €</div>
+          <div class="movcard">
+            <span class="mico bad">↓</span>
+            <div class="mbody"><div class="mtitle">Alquiler diciembre</div><div class="tiny">Pagó Ana · 1 dic</div></div>
+            <div class="mright"><span class="amount-sm neg">−225,00 €</span><span class="tiny">900,00 €</span></div>
           </div>
-          <div class="mov">
-            <span class="ico">✓</span>
-            <div class="grow"><div class="title" style="font-size:13.5px">Pago de Ana</div><div class="dim">28 nov · liquidación</div></div>
-            <div class="amt">24,50 €</div>
+          <div class="movcard">
+            <span class="mico">·</span>
+            <div class="mbody"><div class="mtitle">Pago</div><div class="tiny">Ana liquidó a Eric · 28 nov</div></div>
+            <div class="mright"><span class="tiny">24,50 €</span></div>
           </div>
         </div>
-        <button class="btn" type="button" data-go-ignore>＋ Añadir gasto</button>
       </div>
 
-      <div class="pane" data-pane="saldos" hidden>
-        <div class="card">
-          <div class="balance-row">
-            <div class="avatar sm acc">ER</div>
-            <div class="grow"><div class="title" style="font-size:13.5px">Eric</div><div class="bar"><i style="width:80%"></i></div></div>
-            <div class="amt pos">+12,00 €</div>
-          </div>
-          <div class="balance-row">
-            <div class="avatar sm">AN</div>
-            <div class="grow"><div class="title" style="font-size:13.5px">Ana</div><div class="bar"><i class="neg" style="width:100%"></i></div></div>
-            <div class="amt neg">−12,00 €</div>
-          </div>
-          <div class="balance-row">
-            <div class="avatar sm">JL</div>
-            <div class="grow"><div class="title" style="font-size:13.5px">Javier</div><div class="bar"><i style="width:0"></i></div></div>
-            <div class="amt" style="color:var(--muted-foreground)">0,00 €</div>
-          </div>
-          <div class="balance-row">
-            <div class="avatar sm">MA</div>
-            <div class="grow"><div class="title" style="font-size:13.5px">Marta</div><div class="bar"><i style="width:0"></i></div></div>
-            <div class="amt" style="color:var(--muted-foreground)">0,00 €</div>
-          </div>
+      <div class="pane" data-pane="saldos" hidden style="display:flex;flex-direction:column;gap:12px">
+        <div class="card gap8" style="padding:14px">
+          <div class="row"><span class="grow" style="font-size:13px">Eric</span><span class="tag acc">Te deben 12,00 €</span></div>
+          <div class="row"><span class="grow" style="font-size:13px">Ana</span><span class="tag bad">Debe 12,00 €</span>
+            <button class="btn text sm" type="button" data-go-ignore style="padding:0 8px;min-height:40px">Liquidar</button></div>
+          <div class="row"><span class="grow" style="font-size:13px">Javier</span><span class="tag">En paz</span></div>
         </div>
-        <button class="btn ghost" type="button" data-go-ignore>Saldar cuentas</button>
+        <div class="btnrow">
+          <button class="btn" type="button" data-go-ignore>Ver plan</button>
+          <button class="btn outline" type="button" data-go-ignore>Registrar pago</button>
+        </div>
+        <button class="btn block" type="button" data-go-ignore>Liquidar todo</button>
+      </div>
+
+      <div class="pane" data-pane="resumen" hidden>
+        <div class="card" style="border-radius:var(--r-summary);padding:20px;gap:8px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-color:var(--accent-line)">
+          <div class="label" style="letter-spacing:1.2px">Este mes</div>
+          <div style="font-size:38px;line-height:40px;font-weight:700;letter-spacing:-.03em">948,20 €</div>
+          <div class="dim">12,00 € más que en noviembre</div>
+          <div class="hr"></div>
+          <div class="row"><span class="grow" style="font-size:12px">Casa</span><span class="tiny">62%</span></div>
+          <div style="height:6px;border-radius:3px;background:var(--muted);overflow:hidden"><div style="height:100%;width:62%;background:var(--accent)"></div></div>
+          <div class="row"><span class="grow" style="font-size:12px">Ocio</span><span class="tiny">24%</span></div>
+          <div style="height:6px;border-radius:3px;background:var(--muted);overflow:hidden"><div style="height:100%;width:24%;background:var(--accent)"></div></div>
+        </div>
       </div>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Tres pestañas dentro del grupo.</b> Actividad y Saldos viven en la misma pantalla; Miembros navega a la suya. La liquidación sugerida se calcula en servidor y se registra como un pago, no como un gasto. El dinero solo se mueve en el cliente; el panel lee y administra, nunca registra importes.</p>
+  <p class="note"><b>Detalle como <code>OweNoScreen.kt</code>.</b> <code>BalanceStrip</code> de una línea 13/16 con chevron; tabs en caja de 14 con ítem de 10 y 44 de alto, cuatro pestañas. Actividad empieza por «Añadir gasto» y busca con un campo de 14; los movimientos son tarjetas de 12 con tile 30/10, título 13 y dos importes 13/11. La liquidación se fue a Saldos: Compose la ofrece con «Ver plan», «Registrar pago» y «Liquidar todo». Resumen usa las tarjetas de 24 de <code>OweSummaryScreen</code>.</p>
 </section>
 
 <!-- ============ 5 · OweNo · miembros ============ -->
 <section class="screen" data-screen="owe-miembros">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver al grupo" data-goto="owe-detalle"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>Miembros</h2><div class="sub">Casa · 4 miembros</div></div>
-      <button class="iconbtn acc" type="button" aria-label="Invitar a un miembro" data-go-ignore><svg class="ic"><use href="#i-plus"/></svg></button>
+    <header class="head">
+      <button class="iconbtn" type="button" aria-label="Volver al grupo" data-goto="owe-detalle"><svg class="ic"><use href="#i-back"/></svg></button>
+      <span class="modulelogo"><svg class="ic"><use href="#i-banknote"/></svg></span>
+      <div class="grow"><div class="head-title">Casa</div><div class="head-sub">4 miembros · EUR</div></div>
+      <button class="iconbtn" type="button" aria-label="Privacidad" data-go-ignore><svg class="ic"><use href="#i-eye"/></svg></button>
+      <button class="iconbtn" type="button" aria-label="Ajustes del grupo" data-goto="owe-ajustes"><svg class="ic"><use href="#i-more"/></svg></button>
     </header>
     <div class="body">
-      <div class="card">
-        <div class="row">
-          <div class="avatar acc">ER</div>
-          <div class="grow"><div class="title">Eric</div><div class="dim">Creador · eric@027apps.dev</div></div>
-          <span class="pill ok">+12,00 €</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="row">
-          <div class="avatar">AN</div>
-          <div class="grow"><div class="title">Ana Ortiz</div><div class="dim">Miembro · ana@ejemplo.com</div></div>
-          <span class="pill bad">−12,00 €</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="row">
-          <div class="avatar">JL</div>
-          <div class="grow"><div class="title">Javier López</div><div class="dim">Miembro · javier@ejemplo.com</div></div>
-          <span class="pill">En paz</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="row">
-          <div class="avatar">MA</div>
-          <div class="grow"><div class="title">Marta Ruiz</div><div class="dim">Miembro ficticio · sin cuenta</div></div>
-          <span class="pill">En paz</span>
-        </div>
+      <div class="tabs" role="tablist" aria-label="Secciones del grupo">
+        <button type="button" data-goto="owe-detalle" data-open-pane="actividad">Actividad</button>
+        <button type="button" data-goto="owe-detalle" data-open-pane="saldos">Saldos</button>
+        <button type="button" class="on" data-pane="miembros">Miembros</button>
+        <button type="button" data-goto="owe-detalle" data-open-pane="resumen">Resumen</button>
       </div>
 
-      <div class="label">Invitación pendiente</div>
-      <div class="card">
-        <div class="row">
-          <div class="avatar">LU</div>
-          <div class="grow"><div class="title">Luis Ramírez</div><div class="dim">luis@ejemplo.com · caduca en 2 días</div></div>
-          <span class="pill warn">Enviada</span>
-        </div>
-        <div class="btnrow">
-          <button class="btn ghost sm" type="button" data-go-ignore>Reenviar</button>
-          <button class="btn ghost sm" type="button" data-go-ignore>Copiar enlace</button>
-        </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn text" type="button" data-go-ignore>Añadir persona</button>
       </div>
 
-      <button class="btn" type="button" data-go-ignore>＋ Invitar a un miembro</button>
-      <div class="card" style="background:var(--muted);border-color:transparent">
-        <div class="dim"><b style="color:var(--foreground)">Salir del grupo</b> no está disponible: tu saldo no es cero. Un miembro que se va debe estar en paz para que se le pueda pagar.</div>
+      <div class="card flat" style="padding:4px 0">
+        <button class="linkrow" type="button" style="padding:8px 14px;min-height:52px" data-go-ignore>
+          <span class="avatar sm">E</span>
+          <span class="grow"><span style="display:block;font-size:13px;line-height:18px;font-weight:600">Eric · tú</span><span class="tiny">Activo</span></span>
+          <span class="tag acc">Te deben 12,00 €</span>
+          <svg class="chev" style="width:16px;height:16px"><use href="#i-chevron"/></svg>
+        </button>
+        <button class="linkrow" type="button" style="padding:8px 14px;min-height:52px;border-top:1px solid var(--border)" data-go-ignore>
+          <span class="avatar sm" style="background:var(--muted)">A</span>
+          <span class="grow"><span style="display:block;font-size:13px;line-height:18px;font-weight:600">Ana Ortiz</span><span class="tiny">Activo</span></span>
+          <span class="tag bad">Debe 12,00 €</span>
+          <svg class="chev" style="width:16px;height:16px"><use href="#i-chevron"/></svg>
+        </button>
+        <button class="linkrow" type="button" style="padding:8px 14px;min-height:52px;border-top:1px solid var(--border)" data-go-ignore>
+          <span class="avatar sm" style="background:var(--muted)">J</span>
+          <span class="grow"><span style="display:block;font-size:13px;line-height:18px;font-weight:600">Javier López</span><span class="tiny">Activo</span></span>
+          <span class="tag">En paz</span>
+          <svg class="chev" style="width:16px;height:16px"><use href="#i-chevron"/></svg>
+        </button>
+        <button class="linkrow" type="button" style="padding:8px 14px;min-height:52px;border-top:1px solid var(--border)" data-go-ignore>
+          <span class="avatar sm" style="background:var(--muted)">M</span>
+          <span class="grow"><span style="display:block;font-size:13px;line-height:18px;font-weight:600">Marta Ruiz</span><span class="tiny">Miembro sin cuenta</span></span>
+          <span class="tag">En paz</span>
+          <svg class="chev" style="width:16px;height:16px"><use href="#i-chevron"/></svg>
+        </button>
+        <button class="linkrow" type="button" style="padding:8px 14px;min-height:52px;border-top:1px solid var(--border)" data-go-ignore>
+          <span class="avatar sm" style="background:var(--muted)">L</span>
+          <span class="grow"><span style="display:block;font-size:13px;line-height:18px;font-weight:600">Luis Ramírez</span><span class="tiny">Invitación pendiente</span></span>
+          <svg class="chev" style="width:16px;height:16px"><use href="#i-chevron"/></svg>
+        </button>
       </div>
+
+      <button class="btn text sm danger" type="button" data-go-ignore style="align-self:flex-start">Salir del grupo</button>
+      <p class="tiny" style="margin:0">Con saldo distinto de cero la app abre una hoja que pide liquidar primero; no es un botón deshabilitado.</p>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Quitar a alguien exige saldo cero.</b> Si no, ya no se le podría pagar. El creador invita, echa y bloquea; un miembro ficticio nunca puede liquidar. Las acciones de cada invitación viven en su tarjeta —reenviar, enlace— sin entrar en una pantalla intermedia. El enlace se muestra una sola vez al crearlo.</p>
+  <p class="note"><b>Miembros como <code>MembersTab</code>.</b> Una sola tarjeta de 16 con filas de 52 (padding 8/14), avatar de 32 y nombre 13/18; el saldo va como texto de 11 a la derecha, con chevron solo para el creador. «Añadir persona» y «Salir del grupo» son <code>TextButton</code>, no botones rellenos. La pestaña Miembros es parte del detalle en Compose; aquí se aísla para revisarla, con las mismas tabs.</p>
 </section>
 
 <!-- ============ 6 · OweNo · ajustes ============ -->
 <section class="screen" data-screen="owe-ajustes">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver al grupo" data-goto="owe-detalle"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>Ajustes del grupo</h2></div>
-    </header>
-    <div class="body">
-      <div class="card">
-        <div class="row">
-          <span class="avatar acc" style="font-size:19px">🏠</span>
-          <div class="grow"><div class="title">Casa</div><div class="dim">4 miembros · creado el 4 oct</div></div>
-        </div>
+    <div class="backdrop">
+      <header class="head">
+        <button class="iconbtn" type="button" data-go-ignore aria-label="Volver"><svg class="ic"><use href="#i-back"/></svg></button>
+        <span class="modulelogo"><svg class="ic"><use href="#i-banknote"/></svg></span>
+        <div class="grow"><div class="head-title">Casa</div><div class="head-sub">4 miembros · EUR</div></div>
+      </header>
+      <div class="body">
+        <div class="balance-strip"><span>Te deben 12,00 €</span><svg class="chev"><use href="#i-chevron"/></svg></div>
+        <div class="tabs"><button type="button" class="on">Actividad</button><button type="button">Saldos</button><button type="button">Miembros</button><button type="button">Resumen</button></div>
+        <div class="movcard"><span class="mico acc">↑</span><div class="mbody"><div class="mtitle">Supermercado</div><div class="tiny">Pagó Eric · Hoy</div></div><div class="mright"><span class="amount-sm pos">+36,15 €</span><span class="tiny">48,20 €</span></div></div>
       </div>
-
-      <div class="card" style="padding-top:4px;padding-bottom:4px">
-        <button class="field" type="button" data-go-ignore><span>Nombre</span><span class="val">Casa</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span>Emoji</span><span class="val">🏠</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span>Moneda</span><span class="val">EUR</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span>Categorías</span><span class="val">5 categorías</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span>Importar de Splitwise</span><span class="val">CSV</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-      </div>
-      <p class="tiny" style="margin:0 2px">Importar abre el selector de fichero del navegador, enseña una previsualización y confirma una sola vez: repetir la importación no duplica movimientos.</p>
-
-      <div class="label">Grupo</div>
-      <button class="btn ghost" type="button" data-go-ignore>Archivar grupo</button>
-      <button class="btn danger" type="button" data-go-ignore>Borrar grupo</button>
-      <p class="tiny" style="text-align:center;margin:0">Borrar pide escribir «Casa». Dos pasos, nunca un botón suelto.</p>
     </div>
-    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="sheet-stage">
+      <div class="scrim"></div>
+      <div class="sheet-panel">
+        <div class="handle"></div>
+        <div class="sheet-head">
+          <div class="grow"><div class="sheet-title">Casa</div><div class="sheet-sub">4 miembros · EUR</div></div>
+        </div>
+        <div class="card flat" style="padding:0">
+          <button class="field" type="button" data-go-ignore><span class="fname">Nombre</span><span class="fval">Casa</span><svg class="chev" style="width:20px;height:20px"><use href="#i-chevron"/></svg></button>
+          <button class="field" type="button" data-go-ignore><span class="fname">Emoji</span><span class="fval">🏠</span><svg class="chev" style="width:20px;height:20px"><use href="#i-chevron"/></svg></button>
+          <button class="field" type="button" data-go-ignore><span class="fname">Moneda</span><span class="fval">EUR</span><svg class="chev" style="width:20px;height:20px"><use href="#i-chevron"/></svg></button>
+          <button class="field" type="button" data-go-ignore><span class="fname">Categorías</span><span class="fval">5 categorías</span><svg class="chev" style="width:20px;height:20px"><use href="#i-chevron"/></svg></button>
+          <button class="field" type="button" data-go-ignore><span class="fname">Importar de Splitwise</span><span class="fval">CSV</span><svg class="chev" style="width:20px;height:20px"><use href="#i-chevron"/></svg></button>
+        </div>
+        <p class="tiny" style="margin:0">El import usa el selector de fichero del navegador y confirma una sola vez: repetirlo no duplica movimientos.</p>
+        <button class="btn outline block" type="button" data-go-ignore>Archivar grupo</button>
+        <button class="btn danger-fill block lg" type="button" data-go-ignore>Borrar grupo</button>
+        <button class="btn outline block lg" type="button" data-goto="owe-detalle">Cerrar</button>
+      </div>
+    </div>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Ajustes por grupo, no de la app.</b> Nombre, emoji, moneda, categorías e importación. El import de Splitwise usa el selector de fichero del navegador y la confirmación idempotente de la tarea 08. Las acciones destructivas son de dos pasos y el grupo archivado pasa a solo lectura.</p>
+  <p class="note"><b>Ajustes de grupo: no hay pantalla Compose.</b> En la app el grupo se edita con hojas modales (<code>AppSheet</code>). Se reproduce su forma: esquinas de 28, asa de 36×4, título 17/22, subtítulo 12, cuerpo a 20 y acciones de 14; «Borrar» es la primaria destructiva y «Cerrar» la secundaria. Importar sigue siendo el selector de fichero del navegador y la confirmación idempotente.</p>
 </section>
 
 <!-- ============ 7 · NotNow · listas ============ -->
 <section class="screen" data-screen="nn-listas">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver a Módulos" data-goto="modulos"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>NotNow</h2><div class="sub">Tareas compartidas</div></div>
+    <header class="head">
+      <button class="iconbtn" type="button" aria-label="Volver a Módulos" data-goto="modulos"><svg class="ic"><use href="#i-back"/></svg></button>
+      <span class="modulelogo dark"><svg class="ic"><use href="#i-list"/></svg></span>
+      <div class="grow"><div class="head-title">NotNow</div></div>
+      <button class="iconbtn" type="button" aria-label="Solicitudes" data-goto="nn-peticiones"><svg class="ic"><use href="#i-mail"/></svg><span class="badge">2</span></button>
     </header>
     <div class="body">
-      <div class="card tap" role="button" tabindex="0" data-goto="nn-mis-tareas" style="background:var(--success-subtle);border-color:transparent">
-        <div class="row">
-          <span class="tile sm" style="background:var(--success-tint);color:var(--success)"><svg class="ic"><use href="#i-check"/></svg></span>
-          <div class="grow"><div class="title">Mis tareas</div><div class="dim">3 pendientes para ti</div></div>
-          <svg class="chev"><use href="#i-chevron"/></svg>
-        </div>
+      <a class="listrow tap" href="#nn-mis-tareas" data-goto="nn-mis-tareas">
+        <span class="tile sm"><svg class="ic"><use href="#i-check"/></svg></span>
+        <span class="info grow"><span class="title">Mis tareas</span><span class="tiny">3 pendientes para ti</span></span>
+        <svg class="chev"><use href="#i-chevron"/></svg>
+      </a>
+
+      <div class="listrow">
+        <span class="tile sm">📋</span>
+        <span class="info grow"><span class="title">Casa</span><span class="tiny">4 miembros · 3 pendientes</span></span>
+        <span class="tag acc" style="font-size:14px">⚡</span>
+        <span class="ring" style="--p:60%"><b>60%</b></span>
+      </div>
+      <div class="listrow">
+        <span class="tile sm">📋</span>
+        <span class="info grow"><span class="title">Viaje a Cádiz</span><span class="tiny">5 miembros · 1 pendiente</span></span>
+        <span class="tag acc" style="font-size:14px">⚡</span>
+        <span class="ring" style="--p:40%"><b>40%</b></span>
+      </div>
+      <div class="listrow">
+        <span class="tile sm">📋</span>
+        <span class="info grow"><span class="title">Personal</span><span class="tiny">1 miembro · 2 pendientes</span></span>
+        <span class="ring" style="--p:25%"><b>25%</b></span>
       </div>
 
-      <div class="card tap" role="button" tabindex="0" data-goto="nn-peticiones">
-        <div class="row">
-          <span class="tile sm" style="background:var(--warning-tint);color:var(--warning)"><svg class="ic"><use href="#i-bell"/></svg></span>
-          <div class="grow"><div class="title">Solicitudes</div><div class="dim">Ana y Javier esperan respuesta</div></div>
-          <span class="pill warn">2</span>
-          <svg class="chev"><use href="#i-chevron"/></svg>
-        </div>
-      </div>
-
-      <div class="label">Listas</div>
-
-      <div class="card">
-        <div class="row">
-          <span class="avatar acc">🏠</span>
-          <div class="grow"><div class="title">Casa</div><div class="dim">4 miembros · 3 pendientes</div></div>
-          <span class="pill acc">⚡</span>
-          <div class="ring" style="--p:60%"><b>3/5</b></div>
-        </div>
-        <div class="taskline tap" role="button" tabindex="0" data-goto="nn-tarea">
-          <span class="check"></span>
-          <div class="grow"><div class="ttl">Sacar la basura</div><div class="meta">Hoy, 20:00</div></div>
-          <span class="pill warn">Hoy</span>
-        </div>
-        <div class="taskline tap" role="button" tabindex="0" data-goto="nn-tarea">
-          <span class="check"></span>
-          <div class="grow"><div class="ttl">Comprar detergente</div><div class="meta">Sin fecha</div></div>
-          <span class="pill acc">+1 ⚡</span>
-        </div>
-        <button class="btn ghost sm" type="button" data-goto="nn-mis-tareas" style="width:100%">Ver las 5 tareas</button>
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <span class="avatar">🌊</span>
-          <div class="grow"><div class="title">Viaje a Cádiz</div><div class="dim">5 miembros · 1 pendiente</div></div>
-          <span class="pill acc">⚡</span>
-          <div class="ring" style="--p:40%"><b>2/5</b></div>
-        </div>
-        <div class="taskline tap" role="button" tabindex="0" data-goto="nn-tarea">
-          <span class="check"></span>
-          <div class="grow"><div class="ttl">Reservar el parking</div><div class="meta">Vie, 12:00</div></div>
-          <span class="pill">+2 ⚡</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <span class="avatar">📋</span>
-          <div class="grow"><div class="title">Personal</div><div class="dim">1 miembro · 2 pendientes</div></div>
-          <div class="ring" style="--p:25%"><b>1/4</b></div>
-        </div>
-      </div>
-
-      <div class="row" style="gap:8px">
-        <button class="btn ghost" type="button" data-go-ignore>＋ Nueva lista</button>
-        <button class="btn ghost" type="button" data-go-ignore style="min-width:120px">Reordenar</button>
+      <div class="row" style="gap:8px;margin-top:2px">
+        <button class="btn" type="button" data-go-ignore style="flex:1">Nueva lista</button>
+        <button class="btn text" type="button" data-go-ignore>Reordenar</button>
       </div>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>«Mis tareas» va primero.</b> Es la razón por la que se abre el módulo. Debajo, cada lista con su progreso y el rayo si usa power; tocar una tarea abre la tarea. El orden de las listas es de cada usuario y se cambia con «Reordenar», sin arrastrar y soltar.</p>
+  <p class="note"><b>Puerta del módulo como <code>TodoHeader</code> + <code>TodoModulePane</code>.</b> Cabecera a 20/12 con iconos de 48 y correo con badge; «Mis tareas» va primero con tarjeta 16/16, tile 36/10 y subtítulo 12. Cada lista es 16/16 con anillo de 34 a 3 px y porcentaje de 9. El botón «Nueva lista» es relleno de 14 y «Reordenar» un <code>TextButton</code>. En Compose, la lista abre su panel de tareas; ese panel no está en el inventario de este sprint.</p>
 </section>
 
 <!-- ============ 8 · NotNow · mis tareas ============ -->
 <section class="screen" data-screen="nn-mis-tareas">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver a las listas" data-goto="nn-listas"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>Mis tareas</h2><div class="sub">3 pendientes · 2 listas</div></div>
-      <button class="iconbtn" type="button" aria-label="Solicitudes" data-goto="nn-peticiones"><svg class="ic"><use href="#i-bell"/></svg></button>
+    <header class="head">
+      <button class="iconbtn" type="button" aria-label="Volver a las listas" data-goto="nn-listas"><svg class="ic"><use href="#i-back"/></svg></button>
+      <span class="modulelogo dark"><svg class="ic"><use href="#i-list"/></svg></span>
+      <div class="grow"><div class="head-title">Mis tareas</div></div>
     </header>
-    <div class="body">
-      <div class="seg" role="tablist" aria-label="Estado de las tareas">
-        <button type="button" class="on" data-pane="pendientes">Pendientes (3)</button>
-        <button type="button" data-pane="hechas">Hechas (2)</button>
-      </div>
+    <div class="body plain">
+      <label class="switchline">
+        <span class="slabel">Mostrar hechas</span>
+        <input type="checkbox" id="show-done">
+        <span class="switchtrack" aria-hidden="true"></span>
+      </label>
 
-      <div class="pane" data-pane="pendientes" style="display:flex;flex-direction:column;gap:10px">
-        <div class="card task">
-          <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-tarea">
-            <div class="grow"><div class="title">Sacar la basura</div><div class="dim">Casa · Hoy, 20:00</div></div>
-            <span class="pill warn">Hoy</span>
-          </div>
-          <div class="row">
-            <span class="pill">Sin asignar</span><span class="pill acc">+3 ⚡</span>
-            <div class="grow"></div>
-            <button class="btn sm ghost" type="button" data-go-ignore>Reclamar</button>
-          </div>
+      <div class="tasklist">
+        <div class="taskcard">
+          <button class="taskstate" type="button" aria-label="Completar" data-go-ignore><span class="ring"></span></button>
+          <button class="taskmain" type="button" data-goto="nn-tarea">
+            <span class="groupname">Casa</span>
+            <span class="tasktitle">Sacar la basura</span>
+            <span class="tags"><span class="tag acc">⚡ 3</span><span class="tag">Semanal</span><span class="tag">Sin asignar</span></span>
+          </button>
+          <button class="taskaction" type="button" data-go-ignore><svg class="ic"><use href="#i-plus"/></svg><span>Reclamar</span></button>
         </div>
 
-        <div class="card task">
-          <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-tarea">
-            <div class="grow"><div class="title">Comprar detergente</div><div class="dim">Casa · sin fecha</div></div>
-            <span class="pill ok">Asignada a ti</span>
-          </div>
-          <div class="row">
-            <span class="pill acc">+1 ⚡</span>
-            <div class="grow"></div>
-            <button class="btn sm" type="button" data-go-ignore>Completar</button>
-          </div>
+        <div class="taskcard">
+          <button class="taskstate" type="button" aria-label="Completar" data-go-ignore><span class="ring"></span></button>
+          <button class="taskmain" type="button" data-goto="nn-tarea">
+            <span class="groupname">Casa</span>
+            <span class="tasktitle">Comprar detergente</span>
+            <span class="tags"><span class="tag acc">⚡ 1</span><span class="tag">Sin fecha</span><span class="tag">Tuya</span></span>
+          </button>
         </div>
 
-        <div class="card task">
-          <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-tarea">
-            <div class="grow"><div class="title">Reservar el parking</div><div class="dim">Viaje a Cádiz · Vie, 12:00</div></div>
-            <span class="pill">Vie</span>
-          </div>
-          <div class="row">
-            <span class="pill warn">Pedida por Ana</span><span class="pill acc">+2 ⚡</span>
-            <div class="grow"></div>
-            <button class="btn sm ghost" type="button" data-goto="nn-peticiones">Ver petición</button>
-          </div>
+        <div class="taskcard">
+          <button class="taskstate" type="button" aria-label="Completar" data-go-ignore><span class="ring"></span></button>
+          <button class="taskmain" type="button" data-goto="nn-tarea">
+            <span class="groupname">Viaje a Cádiz</span>
+            <span class="tasktitle">Reservar el parking</span>
+            <span class="tags"><span class="tag acc">⚡ 2</span><span class="tag">Vie 12:00</span><span class="tag">De Ana</span></span>
+          </button>
+          <button class="taskaction" type="button" data-goto="nn-peticiones"><svg class="ic"><use href="#i-send"/></svg><span>Pedir</span></button>
         </div>
-      </div>
 
-      <div class="pane" data-pane="hechas" hidden>
-        <div class="card task">
-          <div class="row">
-            <div class="avatar sm acc">✓</div>
-            <div class="grow"><div class="title" style="text-decoration:line-through;opacity:.65">Fregar los platos</div><div class="dim">Casa · hecha por Eric · +2 ⚡</div></div>
+        <div id="done-tasks" hidden style="display:flex;flex-direction:column;gap:8px">
+          <div class="taskcard done">
+            <button class="taskstate" type="button" aria-label="Reabrir" data-go-ignore><span class="checkdot"><svg class="ic"><use href="#i-check"/></svg></span></button>
+            <button class="taskmain" type="button" data-goto="nn-tarea">
+              <span class="groupname">Casa</span>
+              <span class="tasktitle">Fregar los platos</span>
+              <span class="tags"><span class="tag acc">⚡ 2</span><span class="tag">Hecha por Eric</span></span>
+            </button>
           </div>
-        </div>
-        <div class="card task">
-          <div class="row">
-            <div class="avatar sm acc">✓</div>
-            <div class="grow"><div class="title" style="text-decoration:line-through;opacity:.65">Cambiar las sábanas</div><div class="dim">Casa · hecha por Ana · +2 ⚡</div></div>
+          <div class="taskcard done">
+            <button class="taskstate" type="button" aria-label="Reabrir" data-go-ignore><span class="checkdot"><svg class="ic"><use href="#i-check"/></svg></span></button>
+            <button class="taskmain" type="button" data-goto="nn-tarea">
+              <span class="groupname">Casa</span>
+              <span class="tasktitle">Cambiar las sábanas</span>
+              <span class="tags"><span class="tag acc">⚡ 2</span><span class="tag">Hecha por Ana</span></span>
+            </button>
           </div>
         </div>
       </div>
-      <p class="tiny" style="text-align:center;margin:2px 0 0">Una tarea hecha no se borra: las periódicas conservan su historial.</p>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Mis tareas cruza todas las listas.</b> Pendientes arriba, con la lista de origen y la fecha límite; reclamar y completar se hacen aquí mismo. La pestaña «Hechas» conserva lo completado. Las tareas periódicas no se borran al hacerse: dejan historial para el power.</p>
+  <p class="note"><b>Mis tareas como <code>TodoMyTasksPane</code> + <code>TodoTaskCard</code>.</b> «Mostrar hechas» es un <code>Switch</code> en una fila de 44, no dos pestañas; al activarlo aparecen las hechas al final. La tarjeta mide 16, reserva 48 a la izquierda para el círculo de estado de 22 y 66 a la derecha para la acción (icono 18 + texto 9). Los metadatos son texto de 11/14 sin fondo; la lista respira 8 entre tarjetas y 20 a los lados.</p>
 </section>
 
 <!-- ============ 9 · NotNow · tarea ============ -->
 <section class="screen" data-screen="nn-tarea">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver a mis tareas" data-goto="nn-mis-tareas"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>Tarea</h2></div>
-      <button class="iconbtn" type="button" aria-label="Editar tarea" data-go-ignore><svg class="ic"><use href="#i-more"/></svg></button>
-    </header>
-    <div class="body">
-      <div class="card">
-        <div class="row">
-          <span class="pill warn">Pendiente</span>
-          <div class="grow"></div>
-          <span class="pill acc">+3 ⚡</span>
+    <div class="backdrop">
+      <header class="head">
+        <button class="iconbtn" type="button" data-go-ignore aria-label="Volver"><svg class="ic"><use href="#i-back"/></svg></button>
+        <span class="modulelogo dark"><svg class="ic"><use href="#i-list"/></svg></span>
+        <div class="grow"><div class="head-title">Mis tareas</div></div>
+      </header>
+      <div class="body plain">
+        <div class="switchline"><span class="slabel">Mostrar hechas</span><span class="switchtrack" aria-hidden="true"></span></div>
+        <div class="tasklist">
+          <div class="taskcard"><button class="taskstate" type="button"><span class="ring"></span></button><div class="taskmain"><span class="groupname">Casa</span><span class="tasktitle">Sacar la basura</span><span class="tags"><span class="tag acc">⚡ 3</span><span class="tag warn">Hoy 20:00</span></span></div></div>
+          <div class="taskcard"><button class="taskstate" type="button"><span class="ring"></span></button><div class="taskmain"><span class="groupname">Casa</span><span class="tasktitle">Comprar detergente</span><span class="tags"><span class="tag acc">⚡ 1</span><span class="tag">Tuya</span></span></div></div>
         </div>
-        <div class="title" style="font-size:20px">Sacar la basura</div>
-        <div class="dim">Casa · lista compartida</div>
-        <p style="margin:0;font-size:13.5px">Bajar los dos cubos y el orgánico. Está en el patio, junto a la puerta.</p>
-      </div>
-
-      <div class="card" style="padding-top:6px;padding-bottom:6px">
-        <div class="kv"><span>Fecha límite</span><span style="color:var(--warning)">Hoy, 20:00</span></div>
-        <div class="kv"><span>Repetición</span><span>Semanal · martes</span></div>
-        <div class="kv"><span>Power</span><span>+3 ⚡</span></div>
-        <div class="kv"><span>Pide</span><span>Ana Ortiz</span></div>
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <div class="avatar">AN</div>
-          <div class="grow"><div class="title">Ana Ortiz</div><div class="dim">Pide que alguien la haga · caduca en 22 h</div></div>
-          <span class="pill">Enviada</span>
-        </div>
-      </div>
-
-      <button class="btn" type="button" data-go-ignore>Completar</button>
-      <div class="btnrow">
-        <button class="btn ghost" type="button" data-go-ignore>Reclamar</button>
-        <button class="btn ghost" type="button" data-go-ignore>Editar</button>
       </div>
     </div>
-    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="sheet-stage">
+      <div class="scrim"></div>
+      <div class="sheet-panel">
+        <div class="handle"></div>
+        <div class="sheet-head">
+          <div class="sheet-title">Sacar la basura</div>
+          <button class="iconbtn acc" type="button" aria-label="Editar tarea" data-go-ignore><svg class="ic"><use href="#i-edit"/></svg></button>
+        </div>
+        <div class="row" style="gap:8px">
+          <span class="statuschip">Pendiente</span>
+          <span class="tiny">·</span>
+          <span class="dim">Sin asignar</span>
+        </div>
+        <div>
+          <div class="kv"><span class="k">Power</span><span class="v">⚡ 3</span></div>
+          <div class="kv"><span class="k">Se repite</span><span class="v">Semanal · 4 nov → 31 dic</span></div>
+        </div>
+        <div>
+          <div class="sectiontitle">Notas</div>
+          <div style="font-size:13px;line-height:18px">Bajar los dos cubos y el orgánico. Está en el patio, junto a la puerta.</div>
+        </div>
+        <button class="btn accent block lg" type="button" data-go-ignore>Reclamar</button>
+        <button class="btn outline block lg" type="button" data-go-ignore style="border-color:var(--destructive);color:var(--destructive)">Borrar</button>
+        <div class="sectiontitle" style="padding-top:0">Historial</div>
+        <div class="row"><span class="grow tiny">25 nov → 1 dic</span><span class="tag acc">Hecha por Eric</span></div>
+        <div class="row"><span class="grow tiny">18 nov → 24 nov</span><span class="tag acc">Hecha por Eric</span></div>
+        <div class="row"><span class="grow tiny">11 nov → 17 nov</span><span class="tag bad">No hecha</span></div>
+        <button class="btn outline block lg" type="button" data-goto="nn-mis-tareas">Cerrar</button>
+      </div>
+    </div>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Una sola pantalla para crear, editar, reclamar y completar.</b> La fecha, la repetición y el power se ven antes de actuar, y la petición muestra cuándo caduca. Completar no borra: la tarea pasa a «hecha» y suma power. La edición es el mismo formulario, no una pantalla distinta.</p>
+  <p class="note"><b>Tarea como <code>TodoTaskDetailSheet</code>.</b> En Compose es una hoja (<code>AppFormSheet</code>), no una página: asa, título 17 de la tarea con lápiz accent, chip de estado 11/14 y filas etiqueta 12/valor 13. Las acciones se apilan a 48 con radio 14 y la principal usa accent; «Cerrar» es la salida de 48. El historial es texto de 11 con el resultado en accent o destructive.</p>
 </section>
 
 <!-- ============ 10 · NotNow · peticiones ============ -->
 <section class="screen" data-screen="nn-peticiones">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <button class="iconbtn plain" type="button" aria-label="Volver a las listas" data-goto="nn-listas"><svg class="ic"><use href="#i-back"/></svg></button>
-      <div class="grow"><h2>Solicitudes</h2><div class="sub">2 por responder</div></div>
+    <header class="head">
+      <button class="iconbtn" type="button" aria-label="Volver a las listas" data-goto="nn-listas"><svg class="ic"><use href="#i-back"/></svg></button>
+      <span class="modulelogo dark"><svg class="ic"><use href="#i-list"/></svg></span>
+      <div class="grow"><div class="head-title">Solicitudes</div></div>
     </header>
-    <div class="body">
-      <div class="seg" role="tablist" aria-label="Solicitudes recibidas y enviadas">
-        <button type="button" class="on" data-pane="recibidas">Recibidas (2)</button>
-        <button type="button" data-pane="enviadas">Enviadas (1)</button>
+    <div class="body" style="padding-left:16px;padding-right:16px;gap:8px">
+      <div class="pills" role="tablist" aria-label="Solicitudes recibidas y enviadas">
+        <button type="button" class="on" data-pane="recibidas">Recibidas 2</button>
+        <button type="button" data-pane="enviadas">Enviadas</button>
       </div>
 
-      <div class="pane" data-pane="recibidas" style="display:flex;flex-direction:column;gap:10px">
-        <div class="card">
-          <div class="row">
-            <div class="avatar">AN</div>
-            <div class="grow"><div class="title">Ana pide hacer «Sacar la basura»</div><div class="dim">Casa · caduca en 22 h</div></div>
-          </div>
-          <div class="btnrow">
-            <button class="btn ghost sm" type="button" data-go-ignore>Rechazar</button>
-            <button class="btn sm" type="button" data-go-ignore>Aceptar</button>
+      <div class="pane" data-pane="recibidas" style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
+        <div class="requestcard">
+          <div class="reqtitle">«Limpiar el garaje»</div>
+          <div class="reqmeta">Javier López · Casa</div>
+          <div class="reqactions">
+            <button class="btn text sm" type="button" data-go-ignore>Aceptar</button>
+            <button class="btn text sm" type="button" data-go-ignore>Rechazar</button>
           </div>
         </div>
-        <div class="card">
-          <div class="row">
-            <div class="avatar">JL</div>
-            <div class="grow"><div class="title">Javier pide hacer «Reservar el parking»</div><div class="dim">Viaje a Cádiz · caduca en 4 h</div></div>
-          </div>
-          <div class="btnrow">
-            <button class="btn ghost sm" type="button" data-go-ignore>Rechazar</button>
-            <button class="btn sm" type="button" data-go-ignore>Aceptar</button>
+        <div class="requestcard">
+          <div class="reqtitle">«Pintar la valla»</div>
+          <div class="reqmeta">Ana Ortiz · Casa</div>
+          <div class="reqactions">
+            <button class="btn text sm" type="button" data-go-ignore>Aceptar</button>
+            <button class="btn text sm" type="button" data-go-ignore>Rechazar</button>
           </div>
         </div>
       </div>
 
-      <div class="pane" data-pane="enviadas" hidden>
-        <div class="card">
-          <div class="row">
-            <div class="grow"><div class="title">Pediste «Comprar filtros» a Javier</div><div class="dim">Casa · caduca en 18 h</div></div>
-            <span class="pill warn">Esperando</span>
+      <div class="pane" data-pane="enviadas" hidden style="padding-top:4px">
+        <div class="requestcard">
+          <div class="reqtitle">«Reservar el parking»</div>
+          <div class="reqmeta">Viaje a Cádiz · caduca 2026-12-08 18:00</div>
+          <div class="reqactions">
+            <button class="btn text sm" type="button" data-go-ignore>Cancelar</button>
           </div>
-          <button class="btn ghost sm" type="button" data-go-ignore style="width:100%">Cancelar petición</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="row">
-          <div class="grow"><div class="label" style="padding:0">Power · temporada 2</div><div class="dim">Termina el 31 de diciembre</div></div>
-          <span class="pill acc">24 ⚡</span>
+      <div class="powerhead mt20">
+        <div class="bolt">⚡</div>
+        <h2>Temporada 2</h2>
+        <div class="tiny">Mensual · termina el 31 de diciembre</div>
+      </div>
+      <div class="podium">
+        <div class="pcol">
+          <div class="medal">🥈</div>
+          <div class="pavatar">A</div>
+          <div class="pname">Ana</div>
+          <div class="ppoints">19 ⚡</div>
+          <div class="pbar" style="height:100px"></div>
         </div>
-        <div>
-          <div class="rank you"><span class="pos">1</span><span class="name grow">Eric</span><span class="pts">24 ⚡</span></div>
-          <div class="rank"><span class="pos">2</span><span class="name grow">Ana</span><span class="pts">19 ⚡</span></div>
-          <div class="rank"><span class="pos">3</span><span class="name grow">Javier</span><span class="pts">11 ⚡</span></div>
-          <div class="rank"><span class="pos">4</span><span class="name grow">Marta</span><span class="pts">4 ⚡</span></div>
+        <div class="pcol first me">
+          <div class="medal">🥇</div>
+          <div class="pavatar">E</div>
+          <div class="pname">Eric</div>
+          <div class="ppoints">24 ⚡</div>
+          <div class="pbar" style="height:128px"></div>
         </div>
-        <button class="btn ghost sm" type="button" data-go-ignore style="width:100%">Temporadas anteriores</button>
+        <div class="pcol">
+          <div class="medal">🥉</div>
+          <div class="pavatar">J</div>
+          <div class="pname">Javier</div>
+          <div class="ppoints">11 ⚡</div>
+          <div class="pbar" style="height:80px"></div>
+        </div>
+      </div>
+      <div class="ptotals">54 ⚡ · 9 tareas hechas</div>
+      <div class="rankrow">
+        <span class="rank">4</span>
+        <span class="grow"><span class="rname">Marta</span><span class="rsub">1 tarea hecha</span></span>
+        <span class="rpoints">4 ⚡</span>
       </div>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Recibidas y enviadas en la misma pantalla.</b> Aceptar o rechazar vive en la tarjeta y la caducidad se ve antes de decidir; una rechazada se puede volver a pedir. La temporada de power ocupa el mismo sitio: clasificación, podio y archivo, sin otra pestaña ni pantalla nueva.</p>
+  <p class="note"><b>Solicitudes como <code>TodoRequestsPane</code>; power como <code>TodoPowerPane</code>.</b> Pills de 10 y 44, tarjetas de 14/12, título 13.5 y acciones <code>TextButton</code> de 12. El brief pide una sola pantalla para peticiones y power, y Compose los separa: aquí el power se apila debajo con el mismo lenguaje —cabecera 26, podio de 128/100/80 y ranking de 12—. En la app serían dos paneles.</p>
 </section>
 
 <!-- ============ 11 · Ajustes ============ -->
 <section class="screen" data-screen="ajustes">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar"><h2>Ajustes</h2><div class="grow"></div></header>
-    <div class="body">
-      <div class="card">
-        <div class="row">
-          <div class="avatar acc">ER</div>
-          <div class="grow"><div class="title">Eric</div><div class="dim">eric@027apps.dev</div></div>
-          <span class="pill ok">Miembro</span>
+    <div class="pagehead settings"><div class="grow"><h1>Ajustes</h1></div>
+      <button class="iconbtn" type="button" aria-label="Privacidad" data-go-ignore><svg class="ic"><use href="#i-eye"/></svg></button>
+    </div>
+    <div class="body wide">
+      <div class="card" style="flex-direction:row;align-items:center;gap:14px">
+        <div class="avatar acc big">E</div>
+        <div class="grow"><div style="font-size:16px;line-height:20px;font-weight:600">Eric</div><div class="dim">Miembro</div></div>
+      </div>
+
+      <a class="settingcard tap" href="#ajustes" data-go-ignore style="text-decoration:none;color:inherit">
+        <div class="settingrow">
+          <div class="grow"><div class="stitle">Instancia</div><div class="ssub">027apps.ericrf.com</div><div style="font-size:13px;line-height:18px;color:var(--accent)">Cambiar</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </a>
+
+      <div class="settingcard">
+        <div class="selectrow">
+          <span class="sname">Idioma</span>
+          <select class="select" aria-label="Idioma">
+            <option>Español</option><option>English</option><option>Català</option><option>Italiano</option>
+            <option>Français</option><option>Deutsch</option><option>Português</option><option>Galego</option><option>Euskara</option>
+          </select>
+        </div>
+        <div class="selectrow">
+          <span class="sname">Tema</span>
+          <select class="select" id="theme-select" aria-label="Tema">
+            <option value="system">Sistema</option>
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
+          </select>
         </div>
       </div>
 
-      <div class="label">Preferencias</div>
-      <div class="card" style="padding-top:4px;padding-bottom:4px">
-        <button class="field" type="button" data-go-ignore><span>Idioma</span><span class="val">Español</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span>Notificaciones</span><span class="val">Dentro de la app</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-goto="instalar"><span>Instalar en iPhone</span><span class="pill acc" style="margin-left:auto">Guía</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-      </div>
-
-      <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <span class="title">Tema</span>
-          <span class="tiny" id="theme-hint">Sigue el sistema</span>
+      <a class="settingcard tap" href="#instalar" data-goto="instalar" style="text-decoration:none;color:inherit">
+        <div class="settingrow">
+          <div class="grow"><div class="stitle">Instalar en iPhone</div><div class="ssub">Guía de Safari · abre sin barras</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
         </div>
-        <div class="seg" role="group" aria-label="Tema">
-          <button type="button" data-theme-set="system" class="on">Sistema</button>
-          <button type="button" data-theme-set="light">Claro</button>
-          <button type="button" data-theme-set="dark">Oscuro</button>
+      </a>
+
+      <div class="settingcard" style="gap:10px">
+        <div class="stitle">Versión</div>
+        <div class="ssub">0.24.0 (24) · web</div>
+        <div class="row"><span class="grow" style="font-size:12px;line-height:16px;color:var(--accent);font-weight:600">Nueva versión lista</span>
+          <button class="btn" type="button" data-go-ignore style="font-size:12px;min-height:36px;border-radius:12px">Instalar</button></div>
+      </div>
+
+      <a class="settingcard tap" href="#ajustes" data-go-ignore style="text-decoration:none;color:inherit">
+        <div class="settingrow">
+          <div class="grow"><div class="stitle">Notificaciones</div><div class="ssub">Dentro de la app · push al instalar</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
         </div>
-      </div>
+      </a>
 
-      <div class="label">Cuenta</div>
-      <div class="card" style="padding-top:4px;padding-bottom:4px">
-        <button class="field" type="button" data-go-ignore><span>Dispositivos</span><span class="val">2 · iPhone de Eric</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span>Changelog</span><span class="val">v0.24.0</span><svg class="chev"><use href="#i-chevron"/></svg></button>
-        <button class="field" type="button" data-go-ignore><span style="color:var(--destructive)">Cerrar sesión</span><span class="val"></span></button>
-      </div>
+      <a class="settingcard tap" href="#ajustes" data-go-ignore style="text-decoration:none;color:inherit">
+        <div class="settingrow">
+          <div class="grow"><div class="stitle">Changelog</div><div class="ssub">Qué cambió en cada versión</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </a>
 
-      <div class="label">Servidor</div>
-      <div class="card">
-        <div class="row"><span class="grow mono">027apps.ericrf.com</span><span class="pill ok">Conectado</span></div>
-        <div class="tiny">Instancia de la familia · sin anuncios</div>
-      </div>
+      <a class="settingcard tap" href="#ajustes" data-go-ignore style="text-decoration:none;color:inherit">
+        <div class="settingrow">
+          <div class="grow"><div class="stitle">Dispositivos</div><div class="ssub">2 · iPhone de Eric</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </a>
+
+      <a class="signout" href="#ajustes" data-go-ignore>
+        <svg class="ic" style="width:20px;height:20px"><use href="#i-back"/></svg>
+        <span>Cerrar sesión</span>
+      </a>
+
+      <div class="brandfoot">027Apps</div>
+      <div class="sessionnote">Sesión por cookie HttpOnly. El proxy refresca y el servidor decide permisos.</div>
     </div>
     <nav class="tabbar" data-tab="ajustes" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Idioma por cookie, nunca en la URL.</b> El tema sigue el perfil y, sin elección, <code>prefers-color-scheme</code>; el segmento de aquí cambia el mockup de verdad. La instalación se ofrece en Ajustes y en la guía de Safari. El push web no se promete todavía: iOS solo lo permite con la PWA instalada y el permiso concedido después.</p>
+  <p class="note"><b>Ajustes como <code>SettingsScreen.kt</code>.</b> Título 26, tarjetas 16/16, filas con título 14 y subtítulo 12, selects de 12 con 44 de alto. Idioma y tema comparten tarjeta, como en Compose; el tema aplica el mockup de verdad. «Instalar en iPhone» y «Dispositivos» son propios de la web: Compose usa una fila de migración que aquí no tiene sentido. La versión y el aviso de actualización siguen el mismo sitio y tamaño que la app.</p>
 </section>
 
 <!-- ============ 12 · Instalar en Safari ============ -->
@@ -1019,7 +1249,7 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
     <div class="safari-top">
       <div class="urlbar"><svg class="ic" style="width:14px;height:14px"><use href="#i-lock"/></svg><span>027apps.ericrf.com/app</span></div>
-      <button class="iconbtn plain" type="button" aria-label="Recargar" data-go-ignore><svg class="ic"><use href="#i-refresh"/></svg></button>
+      <button class="iconbtn" type="button" aria-label="Recargar" data-go-ignore><svg class="ic"><use href="#i-refresh"/></svg></button>
     </div>
     <div class="body">
       <div class="brandrow">
@@ -1027,7 +1257,7 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
         <div><div class="name">027Apps</div><div class="tiny">Tu grupo, tus apps, tus datos</div></div>
       </div>
 
-      <h2 style="margin:4px 0 0;font-size:23px;letter-spacing:-.03em">Instala 027Apps en tu iPhone</h2>
+      <h2 style="margin:4px 0 0;font-size:23px;line-height:28px;letter-spacing:-.03em">Instala 027Apps en tu iPhone</h2>
       <p class="dim" style="margin:0">Safari no ofrece instalar de un toque. Son tres pasos y queda como una app, con su icono y a pantalla completa.</p>
 
       <ol class="steps">
@@ -1055,7 +1285,7 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
         <div class="sheet-row"><svg class="ic"><use href="#i-list"/></svg><span class="grow">Añadir a marcadores</span></div>
       </div>
 
-      <button class="btn ghost" type="button" data-go-ignore>Ya la he instalado</button>
+      <button class="btn outline block" type="button" data-go-ignore>Ya la he instalado</button>
       <p class="tiny" style="text-align:center;margin:0">En Android esta página no aparece: la entrada lleva a la app.</p>
     </div>
     <div class="safari-bar">
@@ -1064,57 +1294,43 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
       <button class="tool" type="button" aria-label="Compartir" data-go-ignore><svg class="ic"><use href="#i-share"/></svg></button>
       <button class="tool muted" type="button" aria-label="Pestañas" data-go-ignore><svg class="ic"><use href="#i-grid"/></svg></button>
     </div>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Safari no tiene prompt de instalación.</b> La guía enseña los tres gestos reales y no inventa un botón que iOS no da. Solo se muestra en iOS: en Android se va a la app y en escritorio no hay nada que instalar. Es una página de Safari, por eso no lleva la barra de pestañas de la app.</p>
+  <p class="note"><b>La guía de Safari no es una pantalla Compose.</b> En la app Android no existe: allí se va a la app. Se conserva el lenguaje del navegador —URL, hoja de compartir y barra de Safari— porque es la superficie real que verá el iPhone. Su tipografía es la del sistema, no la de <code>Theme.kt</code>; imitarla sería mentir sobre la pantalla.</p>
 </section>
 
 <!-- ============ 13 · Sin red ============ -->
 <section class="screen" data-screen="sin-red">
-  <div class="phone offline">
+  <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar">
-      <h2>Inicio</h2><div class="grow"></div>
-      <span class="pill warn">Sin conexión</span>
-    </header>
-    <div class="body">
-      <div class="banner">
-        <svg class="ic"><use href="#i-wifi-off"/></svg>
-        <div class="grow"><b>Sin conexión</b><div class="tiny">Estás viendo el cascarón guardado. Los datos vuelven cuando recuperes la red.</div></div>
-      </div>
-
-      <div class="empty">
-        <div class="ring-icon"><svg class="ic"><use href="#i-wifi-off"/></svg></div>
-        <div class="title">No podemos cargar tus módulos</div>
-        <div class="dim">La app nunca enseña cifras guardadas: los saldos, las tareas y los movimientos siempre vienen del servidor.</div>
-        <button class="btn" type="button" data-go-ignore style="max-width:220px">Reintentar</button>
-      </div>
-
-      <div class="card" style="background:var(--muted);border-color:transparent">
-        <div class="tiny">El cascarón (HTML, JS, CSS, fuentes e iconos) está en caché. Las respuestas de <code class="mono">/api</code> no se guardan nunca.</div>
-      </div>
+    <div class="body center">
+      <div class="brandword">027Apps</div>
+      <div style="font-size:16px;line-height:20px;font-weight:600">No podemos cargar tus módulos</div>
+      <div class="tiny" style="max-width:280px">Sin conexión. El cascarón está guardado; los saldos, tareas y movimientos vuelven cuando recuperes la red.</div>
+      <div class="tiny">027apps.ericrf.com</div>
+      <button class="btn pill" type="button" data-go-ignore style="margin-top:6px">Reintentar</button>
+      <button class="btn text" type="button" data-goto="ajustes">Cambiar instancia</button>
     </div>
-    <nav class="tabbar" data-tab="inicio" aria-label="Navegación principal"></nav>
+    <nav class="tabbar" data-tab="inicio" data-no-update="1" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Sin red se ve la app, no datos inventados.</b> El service worker cachea solo el cascarón y nunca <code>/api/**</code>. El aviso es explícito, la barra inferior sigue funcionando porque está en caché y «Reintentar» vuelve a pedir al servidor. iOS puede desalojar la caché tras días sin uso: por eso ninguna decisión depende de ella.</p>
+  <p class="note"><b>Sin red, con el lenguaje de <code>FailureScreen</code>.</b> Columna centrada de 24, marca 26, mensaje 16/20, instancia 12 y botón de reintento; sin tarjeta ilustrada ni icono grande. La barra inferior sigue porque el cascarón está en caché; las respuestas de <code>/api</code> no se guardan nunca y no se inventan cifras.</p>
 </section>
 
 <!-- ============ 14 · Estado vacío ============ -->
 <section class="screen" data-screen="vacio">
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
-    <header class="appbar"><h2>Módulos</h2><div class="grow"></div></header>
-    <div class="body center">
-      <div class="empty">
-        <div class="ring-icon"><svg class="ic"><use href="#i-grid"/></svg></div>
-        <div class="title">Todavía no hay módulos activos</div>
-        <div class="dim">Cuando el administrador active uno, aparecerá aquí. La app solo muestra los módulos que tienes concedidos.</div>
-        <button class="btn ghost" type="button" data-go-ignore style="max-width:220px">Actualizar</button>
-        <p class="tiny" style="margin:10px 0 0">¿Administras la instancia? Los módulos se activan desde el panel de escritorio.</p>
-      </div>
+    <div class="pagehead"><div class="grow"><h1>Módulos</h1><p>Solo los módulos activos y concedidos.</p></div></div>
+    <div class="body">
+      <p class="emptytext" style="margin:0">Todavía no hay módulos activos. Cuando el administrador active uno, aparecerá aquí.</p>
+      <button class="btn text" type="button" data-go-ignore style="align-self:flex-start;padding-left:0">Actualizar</button>
+      <p class="tiny" style="margin:0">¿Administras la instancia? Los módulos se activan desde el panel de escritorio.</p>
     </div>
     <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Un usuario sin módulos ve una explicación, no una rejilla vacía.</b> La app no oculta permisos por UI: el servidor decide qué llega a <code>/me/modules</code>. No hay tarjetas «Próximamente» ni una tienda; la administración sigue viviendo en el panel.</p>
+  <p class="note"><b>Vacío como <code>LoadingState</code>.</b> Compose pinta un texto de 13 en <code>mutedForeground</code>, no una tarjeta con icono: el título 24 es el de <code>ModulesScreen</code> y el vacío es una frase. La app no oculta permisos por UI; el servidor decide qué llega a <code>/me/modules</code>.</p>
 </section>
 
 </main>
@@ -1125,22 +1341,21 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
 (function () {
   'use strict';
 
-  /* Una única lista manda: barra de revisión, selector móvil, atajos y URL. */
   var SCREENS = [
-    { id: 'inicio',        group: 'App',              chip: 'Inicio',            title: 'Inicio' },
-    { id: 'modulos',       group: 'App',              chip: 'Módulos',           title: 'Módulos' },
-    { id: 'ajustes',       group: 'App',              chip: 'Ajustes',           title: 'Ajustes' },
-    { id: 'owe-grupos',    group: 'OweNo',            chip: 'OweNo · grupos',    title: 'OweNo · grupos' },
-    { id: 'owe-detalle',   group: 'OweNo',            chip: 'OweNo · detalle',   title: 'OweNo · detalle' },
-    { id: 'owe-miembros',  group: 'OweNo',            chip: 'OweNo · miembros',  title: 'OweNo · miembros' },
-    { id: 'owe-ajustes',   group: 'OweNo',            chip: 'OweNo · ajustes',   title: 'OweNo · ajustes' },
-    { id: 'nn-listas',     group: 'NotNow',           chip: 'NotNow · listas',   title: 'NotNow · listas' },
-    { id: 'nn-mis-tareas', group: 'NotNow',           chip: 'NotNow · mis tareas', title: 'NotNow · mis tareas' },
-    { id: 'nn-tarea',      group: 'NotNow',           chip: 'NotNow · tarea',    title: 'NotNow · tarea' },
-    { id: 'nn-peticiones', group: 'NotNow',           chip: 'NotNow · peticiones', title: 'NotNow · peticiones' },
-    { id: 'instalar',      group: 'Entrada y estados', chip: 'Instalar en Safari', title: 'Instalar en Safari' },
-    { id: 'sin-red',       group: 'Entrada y estados', chip: 'Sin red',           title: 'Sin red' },
-    { id: 'vacio',         group: 'Entrada y estados', chip: 'Vacío',             title: 'Estado vacío' }
+    { id: 'inicio',        group: 'App',               chip: 'Inicio',              title: 'Inicio' },
+    { id: 'modulos',       group: 'App',               chip: 'Módulos',             title: 'Módulos' },
+    { id: 'ajustes',       group: 'App',               chip: 'Ajustes',             title: 'Ajustes' },
+    { id: 'owe-grupos',    group: 'OweNo',             chip: 'OweNo · grupos',      title: 'OweNo · grupos' },
+    { id: 'owe-detalle',   group: 'OweNo',             chip: 'OweNo · detalle',     title: 'OweNo · detalle' },
+    { id: 'owe-miembros',  group: 'OweNo',             chip: 'OweNo · miembros',    title: 'OweNo · miembros' },
+    { id: 'owe-ajustes',   group: 'OweNo',             chip: 'OweNo · ajustes',     title: 'OweNo · ajustes' },
+    { id: 'nn-listas',     group: 'NotNow',            chip: 'NotNow · listas',     title: 'NotNow · listas' },
+    { id: 'nn-mis-tareas', group: 'NotNow',            chip: 'NotNow · mis tareas', title: 'NotNow · mis tareas' },
+    { id: 'nn-tarea',      group: 'NotNow',            chip: 'NotNow · tarea',      title: 'NotNow · tarea' },
+    { id: 'nn-peticiones', group: 'NotNow',            chip: 'NotNow · peticiones', title: 'NotNow · peticiones' },
+    { id: 'instalar',      group: 'Entrada y estados', chip: 'Instalar en Safari',  title: 'Instalar en Safari' },
+    { id: 'sin-red',       group: 'Entrada y estados', chip: 'Sin red',             title: 'Sin red' },
+    { id: 'vacio',         group: 'Entrada y estados', chip: 'Vacío',               title: 'Estado vacío' }
   ];
   var ORDER = SCREENS.map(function (s) { return s.id; });
   var TABS = [
@@ -1157,10 +1372,9 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
   var picker = document.getElementById('picker');
   var themeBtn = document.getElementById('theme');
   var themeLabel = document.getElementById('theme-label');
-  var themeHint = document.getElementById('theme-hint');
+  var themeSelect = document.getElementById('theme-select');
   var current = 'inicio';
 
-  /* ---- Construir la barra de revisión, el selector y las barras de pestañas ---- */
   chips.innerHTML = SCREENS.map(function (s) {
     return '<button type="button" class="chip" role="tab" data-goto="' + s.id + '">' + s.chip + '</button>';
   }).join('');
@@ -1177,29 +1391,29 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
     }).join('') + '</optgroup>';
   }).join('');
 
+  // NavigationBar M3: indicador pill de 64 × 32 detrás del icono.
   document.querySelectorAll('.tabbar').forEach(function (nav) {
     var active = nav.dataset.tab;
     nav.innerHTML = TABS.map(function (t) {
       var on = t.id === active;
       return '<button type="button" data-goto="' + t.id + '"' +
         (on ? ' class="on" aria-current="page"' : '') + '>' +
-        '<svg class="ic"><use href="#' + t.icon + '"/></svg><span>' + t.label + '</span></button>';
+        '<span class="ind"><svg class="ic"><use href="#' + t.icon + '"/></svg></span>' +
+        '<span class="lbl">' + t.label + '</span></button>';
     }).join('');
-  });
 
-  document.querySelectorAll('.phone').forEach(function (phone) {
-    var bar = document.createElement('div');
-    bar.className = 'homebar';
-    bar.setAttribute('aria-hidden', 'true');
-    bar.innerHTML = '<i></i>';
-    phone.appendChild(bar);
+    // El aviso de actualización vive entre el contenido y la barra, como el bottomBar de Compose.
+    if (nav.dataset.noUpdate) return;
+    var update = document.createElement('div');
+    update.className = 'updatebar';
+    update.innerHTML = '<span>Versión nueva · v0.24.1</span><button type="button" data-go-ignore>Instalar</button>';
+    nav.parentNode.insertBefore(update, nav);
   });
 
   document.querySelectorAll('.status-icons').forEach(function (el) {
     el.innerHTML = STATUS_ICONS;
   });
 
-  /* ---- Navegación entre pantallas ---- */
   function show(id, writeHash) {
     if (ORDER.indexOf(id) === -1) id = 'inicio';
     current = id;
@@ -1227,27 +1441,40 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
     show(ORDER[(i + delta + ORDER.length) % ORDER.length]);
   }
 
+  function selectPane(scope, name) {
+    scope.querySelectorAll('.tabs [data-pane], .pills [data-pane]').forEach(function (b) {
+      var on = b.dataset.pane === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    scope.querySelectorAll('.pane').forEach(function (p) {
+      p.hidden = p.dataset.pane !== name;
+    });
+  }
+
   document.addEventListener('click', function (e) {
     var themeChoice = e.target.closest('[data-theme-set]');
-    if (themeChoice) { applyTheme(themeChoice.dataset.themeSet); return; }
+    if (themeChoice) { applyTheme(themeChoice.dataset.themeSet, true); return; }
     if (e.target.closest('[data-go-ignore]')) return;
     var go = e.target.closest('[data-goto]');
     if (go) {
       e.preventDefault();
       show(go.dataset.goto);
+      if (go.dataset.openPane) {
+        var target = document.querySelector('.screen.on');
+        if (target) selectPane(target, go.dataset.openPane);
+      }
+      return;
+    }
+    var trigger = e.target.closest('[data-show-pane]');
+    if (trigger) {
+      selectPane(trigger.closest('.screen'), trigger.dataset.showPane);
       return;
     }
     var paneBtn = e.target.closest('[data-pane]');
-    if (paneBtn && paneBtn.parentElement.classList.contains('seg')) {
-      var scope = paneBtn.closest('.screen');
-      scope.querySelectorAll('.seg [data-pane]').forEach(function (b) {
-        var on = b === paneBtn;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      scope.querySelectorAll('.pane').forEach(function (p) {
-        p.hidden = p.dataset.pane !== paneBtn.dataset.pane;
-      });
+    if (paneBtn) {
+      var seg = paneBtn.closest('.tabs, .pills');
+      if (seg) selectPane(paneBtn.closest('.screen'), paneBtn.dataset.pane);
     }
   });
 
@@ -1272,7 +1499,6 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
     if (id !== current) show(id, false);
   });
 
-  /* ---- Tema: sistema por defecto, elección explícita en Ajustes ---- */
   var THEME_KEY = '027-mockup-sprint22-theme';
   var media = window.matchMedia('(prefers-color-scheme: dark)');
   var choice = 'system';
@@ -1283,10 +1509,7 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
     var dark = value === 'dark' || (value === 'system' && media.matches);
     root.classList.toggle('dark', dark);
     themeLabel.textContent = dark ? 'Claro' : 'Oscuro';
-    if (themeHint) {
-      themeHint.textContent = value === 'system' ? 'Sigue el sistema'
-        : value === 'dark' ? 'Siempre oscuro' : 'Siempre claro';
-    }
+    if (themeSelect) themeSelect.value = value;
     themeBtn.setAttribute('aria-label', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
     document.querySelectorAll('[data-theme-set]').forEach(function (b) {
       b.classList.toggle('on', b.dataset.themeSet === value);
@@ -1299,11 +1522,21 @@ button.card{font:inherit;color:inherit;text-align:left;width:100%}
   themeBtn.addEventListener('click', function () {
     applyTheme(root.classList.contains('dark') ? 'light' : 'dark', true);
   });
+  if (themeSelect) {
+    themeSelect.addEventListener('change', function () { applyTheme(themeSelect.value, true); });
+  }
   media.addEventListener('change', function () {
     if (choice === 'system') applyTheme('system', false);
   });
 
-  /* ---- Arranque: URL manda; luego preferencia guardada ---- */
+  var showDone = document.getElementById('show-done');
+  if (showDone) {
+    showDone.addEventListener('change', function () {
+      var done = document.getElementById('done-tasks');
+      if (done) done.hidden = !showDone.checked;
+    });
+  }
+
   var params = new URLSearchParams(location.search);
   var requestedTheme = params.get('theme');
   var storedTheme = null;
