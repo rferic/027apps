@@ -23,8 +23,8 @@ export interface HeroTab {
  * The hero's real captures behind a tab strip. The server renders the first
  * panel visible, so without JS the hero still shows a real screen; hydration
  * starts on the same index, so the first paint never changes. Arrow keys,
- * Home and End move the selection and the focus, and the strip scrolls
- * horizontally on a phone instead of wrapping the page.
+ * Home and End move the selection and the focus, and on a phone the strip
+ * wraps onto two rows of three instead of scrolling sideways.
  */
 export function HeroTabs({
   tabs,
