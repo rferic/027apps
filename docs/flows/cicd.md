@@ -121,7 +121,7 @@ La configuración son **variables** para las URLs (`vars.MODULE_JOBS_URL_STAGING
 ### Backup gobernado
 
 `backup.yml` ya no decide por sí solo: llama con `Authorization: Bearer $CRON_SECRET_PRODUCTION` a
-`vars.BACKUP_URL_PRODUCTION` (`https://<instancia>/api/v1/maintenance/backup`). El guard de
+`vars.BACKUP_URL_PRODUCTION` (`https://<instancia>/api/v1/maintenance/backup`). Los tres workflows de backup **solo corren desde `main`**: un tick o un disparo desde otra rama falla antes de leer secretos, y el panel solo ofrece las acciones cuando `VERCEL_ENV=production`. En staging el panel es de solo lectura: los secretos de backup son de producción y un preview no debe respaldar ni restaurar producción. El guard de
 restauración compara el *ref* de Supabase (`BACKUP_PROTECTED_REFS`), no solo el host, porque la base
 tiene tres alias. El endpoint lee
 `backups.*`, decide si toca (`isBackupDue`) y reclama el run en `public.backup_runs`; si no toca,

@@ -1256,5 +1256,6 @@
   "Turn on maintenance mode first.": "Aktibatu lehenago mantentze-modua.",
   "Copied": "Kopiatuta",
   "Copy failed": "Ezin izan da kopiatu",
-  "Runbook": "Runbook"
+  "Runbook": "Runbook",
+  "Backup actions are only available in production.": "Babeskopia-ekintzak produkzioan soilik daude erabilgarri."
 }

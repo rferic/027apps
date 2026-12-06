@@ -9,6 +9,7 @@ import { panelLocale } from "@/lib/panel-locale";
 import { loadBackupOverview, type BackupOverview } from "@/lib/backups";
 import { loadPanelMessages } from "@/lib/panel-i18n";
 import { requirePanel } from "@/lib/panel-guard";
+import { isProductionDeployment } from "@/lib/production-only";
 import { loadPanelTimeZone } from "@/lib/panel-settings";
 import { restoreToTarget, runBackupNow, runDrill, verifyCredentials } from "./actions";
 
@@ -112,6 +113,21 @@ export function BackupsTable({
   );
 }
 
+const NOTICE_KEYS: Record<string, string> = {
+  started: "The backup run was queued.",
+  busy: "A backup is already running.",
+  verified: "The credentials were readable.",
+  drill: "The drill was queued.",
+  restore: "The restore was queued.",
+};
+
+const ERROR_KEYS: Record<string, string> = {
+  not_configured: "GitHub dispatch is not configured.",
+  invalid_snapshot: "Use the snapshot id or latest.",
+  invalid_target: "The target must be a different Postgres database.",
+  not_available: "Backup actions are only available in production.",
+};
+
 function PageNotice({
   notice,
   error,
@@ -121,33 +137,17 @@ function PageNotice({
   error?: string;
   messages: TranslationMap;
 }) {
-  if (notice === "started") {
-    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The backup run was queued.", messages)}</p>;
-  }
-  if (notice === "busy") {
-    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("A backup is already running.", messages)}</p>;
-  }
-  if (notice === "verified") {
-    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The credentials were readable.", messages)}</p>;
-  }
-  if (notice === "drill") {
-    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The drill was queued.", messages)}</p>;
-  }
-  if (notice === "restore") {
-    return <p className="rounded-card border border-border bg-surface p-3 text-sm">{t("The restore was queued.", messages)}</p>;
+  if (notice && NOTICE_KEYS[notice]) {
+    return (
+      <p className="rounded-card border border-border bg-surface p-3 text-sm">
+        {t(NOTICE_KEYS[notice], messages)}
+      </p>
+    );
   }
   if (!error) return null;
-  const message =
-    error === "not_configured"
-      ? t("GitHub dispatch is not configured.", messages)
-      : error === "invalid_snapshot"
-        ? t("Use the snapshot id or latest.", messages)
-        : error === "invalid_target"
-          ? t("The target must be a different Postgres database.", messages)
-          : t("The GitHub dispatch failed.", messages);
   return (
     <p className="rounded-card border border-destructive/40 p-3 text-sm text-destructive">
-      {message}
+      {t(ERROR_KEYS[error] ?? "The GitHub dispatch failed.", messages)}
     </p>
   );
 }
@@ -304,13 +304,15 @@ export default async function BackupsPage({
   const timeZone = await loadPanelTimeZone();
   const overview = await loadBackupOverview();
   const params = await searchParams;
+  const actionsEnabled = isProductionDeployment();
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-semibold">{t("Backups", messages)}</h1>
-        <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <form action={runBackupNow}>
+        {actionsEnabled ? (
+          <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <form action={runBackupNow}>
             <button
               type="submit"
               className="min-h-11 w-full rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground sm:w-auto"
@@ -332,15 +334,20 @@ export default async function BackupsPage({
               {t("Run restore drill", messages)}
             </button>
           </form>
-          <form action={verifyCredentials}>
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-control border border-border px-4 text-sm font-semibold sm:w-auto"
-            >
-              {t("Test credentials", messages)}
-            </button>
-          </form>
-        </div>
+            <form action={verifyCredentials}>
+              <button
+                type="submit"
+                className="min-h-11 w-full rounded-control border border-border px-4 text-sm font-semibold sm:w-auto"
+              >
+                {t("Test credentials", messages)}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <p className="rounded-card border border-border bg-surface p-3 text-xs text-muted-foreground">
+            {t("Backup actions are only available in production.", messages)}
+          </p>
+        )}
       </div>
 
       <PageNotice
@@ -351,7 +358,7 @@ export default async function BackupsPage({
 
       <Summary overview={overview} locale={locale} timeZone={timeZone} messages={messages} />
 
-      <RestoreForm messages={messages} />
+      {actionsEnabled ? <RestoreForm messages={messages} /> : null}
       {(() => {
         const restore = overview.runs.find(
           (run) => run.trigger === "restore" && run.targetCounts && run.sourceCounts,

@@ -5,6 +5,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import { getInfra } from "@/lib/api/door";
 import { dispatchWorkflow } from "@/lib/github-dispatch";
 import { requireSessionCaller } from "@/lib/session-caller";
+import { isProductionDeployment } from "@/lib/production-only";
 
 /**
  * POST /api/v1/backups/run — claims a manual run and dispatches `backup.yml`.
@@ -19,6 +20,9 @@ export async function POST(req: Request) {
     deps,
     async (ctx) => {
       requireSessionCaller(ctx.caller);
+      if (!isProductionDeployment()) {
+        return Response.json({ error: "not_available" }, { status: 403 });
+      }
       const config = await loadBackupConfig(settingsDeps.db);
       const service = createBackupService({
         db: settingsDeps.db,

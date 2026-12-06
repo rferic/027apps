@@ -37,6 +37,15 @@ jobs:
     env:
       AWS_DEFAULT_REGION: ${{ vars.BACKUP_S3_REGION || 'auto' }}
     steps:
+      - name: Refuse non-main refs
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_NAME" != "main" ]; then
+            echo "::error::Backups only run from the main branch (got $REF_NAME)."
+            exit 1
+          fi
+
       # Secrets are read here once so the rest of the steps never expose them to
       # third-party actions. Without them (fork, fresh clone) the job is a no-op.
       - name: Check configuration

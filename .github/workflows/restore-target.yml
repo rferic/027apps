@@ -31,6 +31,15 @@ jobs:
       APP_URL: ${{ vars.APP_URL_PRODUCTION }}
       CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
     steps:
+      - name: Refuse non-main refs
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_NAME" != "main" ]; then
+            echo "::error::Backups only run from the main branch (got $REF_NAME)."
+            exit 1
+          fi
+
       - name: Check configuration
         id: config
         env:
