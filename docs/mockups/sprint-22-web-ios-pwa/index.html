@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inicio · 027Apps web iPhone (mockup)</title>
+<style>
+/* ============================================================
+   027Apps · Web de iPhone como PWA · mockup navegable
+   Tokens: apps/admin/tokens.json (identidad D). Sin fuentes ni
+   scripts externos. Los tintes se derivan del token con color-mix:
+   no hay ningún color fuera de la tabla.
+   ============================================================ */
+:root{
+  color-scheme:light;
+  --background:#F6F7F8;
+  --surface:#FFFFFF;
+  --muted:#ECEEF0;
+  --muted-foreground:#5B6472;
+  --foreground:#17191C;
+  --primary:#17191C;
+  --primary-foreground:#FFFFFF;
+  --accent:#09795F;
+  --accent-foreground:#FFFFFF;
+  --brand:#0F9B7D;
+  --border:#E3E5E8;
+  --destructive:#BE123C;
+  --destructive-foreground:#FFFFFF;
+  --success:#15803D;
+  --success-subtle:rgba(34,197,94,0.12);
+  --warning:#B93815;
+  --android:#3DDC84;
+  --android-foreground:#073042;
+  --radius-card:12px;
+  --radius-control:8px;
+  /* Derivados del token sobre superficie; no añaden colores. */
+  --accent-tint:color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --accent-line:color-mix(in srgb, var(--accent) 32%, var(--border));
+  --success-tint:color-mix(in srgb, var(--success) 6%, var(--surface));
+  --warning-tint:color-mix(in srgb, var(--warning) 12%, var(--surface));
+  --destructive-tint:color-mix(in srgb, var(--destructive) 10%, var(--surface));
+  --shadow-soft:0 1px 2px rgba(0,0,0,.06);
+  --shadow-phone:0 18px 50px rgba(0,0,0,.18);
+}
+html.dark{
+  color-scheme:dark;
+  --background:#08090A;
+  --surface:#0E0F11;
+  --muted:#1A1B1E;
+  --muted-foreground:#8A8F98;
+  --foreground:#F7F8F8;
+  --primary:#F7F8F8;
+  --primary-foreground:#08090A;
+  --accent:#1CC29F;
+  --accent-foreground:#05231C;
+  --brand:#1CC29F;
+  --border:rgba(255,255,255,0.09);
+  --destructive:#FB7185;
+  --destructive-foreground:#2A0A10;
+  --success:#4ADE80;
+  --success-subtle:rgba(74,222,128,0.12);
+  --warning:#FF8A5C;
+  --android:#3DDC84;
+  --android-foreground:#073042;
+  --shadow-soft:0 1px 2px rgba(0,0,0,.4);
+  --shadow-phone:0 18px 50px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+html{background:var(--background)}
+body{margin:0;background:var(--background);color:var(--foreground);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+::selection{background:var(--accent-tint)}
+
+/* ===== Iconos ===== */
+svg.ic{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+svg.chev{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;color:var(--muted-foreground)}
+svg.sic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== Barra de revisión ===== */
+.review{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.review .brand{display:flex;flex-direction:column;line-height:1.15;flex:none}
+.review .brand b{font-size:13px;letter-spacing:-.01em}
+.review .brand small{font-size:10.5px;color:var(--muted-foreground)}
+.review .sep{width:1px;height:22px;background:var(--border);flex:none}
+#chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:0 11px;
+  border-radius:999px;background:var(--muted);border:1px solid transparent;color:var(--muted-foreground);
+  font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.chip:hover{border-color:var(--border)}
+.chip.on{background:var(--accent-tint);border-color:var(--accent);color:var(--accent)}
+.review .right{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.pickers{display:none;align-items:center;gap:6px}
+.pickers select{min-height:44px;max-width:190px;border-radius:10px;border:1px solid var(--border);
+  background:var(--background);color:var(--foreground);font:inherit;font-size:12.5px;font-weight:600;
+  padding:0 10px}
+.navbtn{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--background);
+  color:var(--foreground);display:grid;place-items:center;cursor:pointer}
+.navbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.themebtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;
+  padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--background);
+  color:var(--foreground);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.themebtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== Escenario ===== */
+.stage{padding:22px 16px 40px;display:flex;justify-content:center}
+.screen{display:none;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:430px}
+.screen.on{display:flex}
+
+/* Marco de iPhone: 390 × 844 (referencia iPhone 14) */
+.phone{width:390px;height:844px;flex:none;display:flex;flex-direction:column;position:relative;
+  background:var(--background);border:1px solid var(--border);border-radius:40px;overflow:hidden;
+  box-shadow:var(--shadow-phone)}
+.statusbar{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px 0 28px;font-size:11.5px;font-weight:600;color:var(--foreground)}
+.status-icons{display:flex;align-items:center;gap:5px}
+.appbar{flex:none;display:flex;align-items:center;gap:8px;padding:2px 8px 8px 12px;background:var(--background)}
+.appbar h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .sub{font-size:11.5px;color:var(--muted-foreground);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .grow{flex:1;min-width:0}
+.iconbtn{width:44px;height:44px;flex:none;border:0;border-radius:999px;background:var(--muted);color:var(--foreground);
+  display:grid;place-items:center;cursor:pointer}
+.iconbtn.plain{background:transparent}
+.iconbtn.acc{background:var(--accent-tint);color:var(--accent)}
+.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  padding:8px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.body::-webkit-scrollbar{width:0;height:0}
+.body.center{justify-content:center}
+
+/* Barra inferior de tres pestañas + indicador de iOS */
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);
+  background:var(--surface)}
+.tabbar button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:0;background:none;color:var(--muted-foreground);font:inherit;font-size:10.5px;font-weight:500;cursor:pointer}
+.tabbar button.on{color:var(--accent);font-weight:700}
+.tabbar button svg{width:23px;height:23px}
+.homebar{flex:none;height:22px;background:var(--surface);display:grid;place-items:center;padding-bottom:4px}
+.homebar i{width:126px;height:5px;border-radius:3px;background:var(--foreground);opacity:.3}
+
+/* ===== Piezas ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);
+  padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+button.card{font:inherit;color:inherit;text-align:left;width:100%}
+.tap{cursor:pointer}
+@media (hover:hover){.tap:hover{border-color:var(--accent-line)}}
+.tap:focus-visible,.btn:focus-visible,.chip:focus-visible,.iconbtn:focus-visible,
+.tabbar button:focus-visible,.seg button:focus-visible,
+.linkrow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;align-items:center;gap:12px;min-width:0}
+.grow{flex:1;min-width:0}
+.title{font-size:15px;font-weight:600;letter-spacing:-.01em;overflow-wrap:break-word}
+.dim{font-size:12.5px;color:var(--muted-foreground);overflow-wrap:break-word}
+.tiny{font-size:11px;color:var(--muted-foreground)}
+.label{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);
+  font-weight:700;padding:2px 2px 0}
+.hello{display:flex;align-items:center;gap:12px;padding:4px 2px 2px}
+.hello .name{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.hello .when{margin-left:auto;font-size:11px;color:var(--muted-foreground);text-align:right}
+.avatar{width:38px;height:38px;flex:none;border-radius:999px;background:var(--muted);color:var(--muted-foreground);
+  display:grid;place-items:center;font-size:12.5px;font-weight:700}
+.avatar.sm{width:32px;height:32px;font-size:11px}
+.avatar.acc{background:var(--accent-tint);color:var(--accent)}
+.tile{width:44px;height:44px;flex:none;border-radius:12px;background:var(--accent);color:var(--accent-foreground);
+  display:grid;place-items:center}
+.tile svg{width:24px;height:24px}
+.tile.dark{background:var(--foreground);color:var(--background)}
+.tile.sm{width:34px;height:34px;border-radius:10px}
+.tile.sm svg{width:19px;height:19px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;flex:none;
+  background:var(--muted);color:var(--muted-foreground);font-size:11px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--success-tint);color:var(--success)}
+.pill.warn{background:var(--warning-tint);color:var(--warning)}
+.pill.bad{background:var(--destructive-tint);color:var(--destructive)}
+.pill.acc{background:var(--accent-tint);color:var(--accent)}
+.pos{color:var(--success)}
+.neg{color:var(--destructive)}
+.big-amount{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.mid-amount{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.btn{min-height:48px;width:100%;border:1px solid transparent;border-radius:var(--radius-control);
+  background:var(--primary);color:var(--primary-foreground);font:inherit;font-size:14px;font-weight:650;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;
+  text-decoration:none}
+.btn.ghost{background:var(--surface);border-color:var(--border);color:var(--foreground)}
+.btn.soft{background:var(--accent-tint);border-color:transparent;color:var(--accent)}
+.btn.danger{background:transparent;border-color:var(--destructive);color:var(--destructive)}
+.btn.sm{min-height:44px;width:auto;font-size:13px;padding:0 14px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btnrow .btn{width:100%}
+.banner{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:var(--radius-card);
+  background:var(--warning-tint);color:var(--warning);font-size:12.5px;font-weight:600}
+.banner .grow b{display:block;font-size:12.5px}
+.banner .tiny{color:inherit;opacity:.85;font-weight:500}
+.banner.acc{background:var(--accent-tint);color:var(--accent)}
+.banner svg{width:20px;height:20px}
+.strip{display:flex;align-items:center;gap:12px}
+.strip .metric{flex:1;min-width:0}
+.linkrow{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;background:none;border:0;
+  padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.field{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;
+  background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.field + .field{border-top:1px solid var(--border)}
+.field .val{margin-left:auto;color:var(--muted-foreground);font-size:13px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;padding:7px 0;
+  border-top:1px solid var(--border)}
+.kv:first-of-type{border-top:0}
+.kv span:first-child{color:var(--muted-foreground)}
+.kv span:last-child{font-weight:600;text-align:right}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--muted);
+  border-radius:10px;padding:3px}
+.seg button{min-height:44px;border:0;border-radius:8px;background:none;color:var(--muted-foreground);
+  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:0 4px}
+.seg button.on{background:var(--surface);color:var(--foreground);box-shadow:var(--shadow-soft)}
+.modgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);
+  padding:14px;min-height:148px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  text-align:left;font:inherit;color:inherit;cursor:pointer}
+.modcard .title{font-size:15.5px}
+.modcard .dim{font-size:11.5px}
+.modcard .foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+  color:var(--muted-foreground)}
+.modcard.accent{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-color:var(--accent-line)}
+.ring{width:36px;height:36px;flex:none;border-radius:50%;position:relative;
+  background:conic-gradient(var(--accent) var(--p,0%),var(--muted) 0)}
+.ring::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--surface)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:700;
+  color:var(--muted-foreground)}
+.taskline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 0;border:0;
+  background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.taskline .check{width:20px;height:20px;flex:none;border-radius:999px;border:1.5px solid var(--border)}
+.taskline .ttl{font-size:13px;font-weight:600}
+.taskline .meta{font-size:11px;color:var(--muted-foreground)}
+.taskline + .taskline{border-top:1px solid var(--border)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+  padding:34px 20px;color:var(--muted-foreground)}
+.empty .ring-icon{width:66px;height:66px;border-radius:999px;background:var(--muted);display:grid;
+  place-items:center;color:var(--muted-foreground)}
+.empty .ring-icon svg{width:30px;height:30px}
+.empty .title{font-size:17px;color:var(--foreground)}
+.empty .dim{max-width:280px}
+.note{max-width:390px;width:100%;font-size:12px;line-height:1.55;color:var(--muted-foreground);
+  padding:0 4px 8px}
+.note b{color:var(--foreground)}
+.note code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
+  background:var(--muted);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+.mov{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.mov:first-of-type{border-top:0}
+.mov .ico{width:34px;height:34px;border-radius:10px;background:var(--muted);display:grid;place-items:center;
+  font-size:15px;flex:none}
+.mov .amt{font-weight:650;font-size:13.5px;white-space:nowrap}
+.balance-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+.balance-row:first-of-type{border-top:0}
+.bar{height:7px;border-radius:4px;background:var(--muted);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.bar i.neg{background:var(--destructive)}
+.rank{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+.rank:first-of-type{border-top:0}
+.rank .pos{width:22px;text-align:center;font-weight:700;font-size:12.5px;color:var(--muted-foreground)}
+.rank .pts{margin-left:auto;font-weight:700;font-size:13px;white-space:nowrap}
+.rank.you .name{font-weight:700}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.steps li:first-child{border-top:0}
+.stepnum{width:30px;height:30px;flex:none;border-radius:999px;background:var(--accent-tint);color:var(--accent);
+  display:grid;place-items:center;font-size:13px;font-weight:700}
+.steps .grow b{display:block;font-size:13.5px}
+.urlbar{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:38px;border-radius:10px;
+  background:var(--muted);padding:0 10px;font-size:12px;color:var(--muted-foreground)}
+.urlbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.safari-top{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 8px;background:var(--surface);
+  border-bottom:1px solid var(--border)}
+.safari-bar{flex:none;display:flex;align-items:center;justify-content:space-around;background:var(--surface);
+  border-top:1px solid var(--border);padding:4px 6px}
+.safari-bar .tool{width:44px;height:44px;border:0;background:none;color:var(--accent);display:grid;
+  place-items:center;border-radius:10px}
+.safari-bar .tool.muted{color:var(--muted-foreground)}
+.sheet{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:8px 10px;
+  display:flex;flex-direction:column;box-shadow:var(--shadow-soft)}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:var(--border);margin:2px auto 8px}
+.sheet-row{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 8px;border-radius:10px;
+  font-size:13px}
+.sheet-row.on{background:var(--accent-tint);color:var(--accent);font-weight:700}
+.sheet-row .ic{width:20px;height:20px}
+.sheet-row:not(.on) .ic{color:var(--muted-foreground)}
+.brandrow{display:flex;align-items:center;gap:10px;padding:2px 0}
+.brandrow .name{font-weight:700;font-size:15px}
+.offline .body{gap:14px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+
+/* ===== En un móvil real el marco se adapta: se revisa en el propio teléfono ===== */
+@media (max-width:520px){
+  .review{padding:8px 10px;gap:8px}
+  .review .brand b{font-size:12px}
+  .review .brand small,.review .sep{display:none}
+  #chips{display:none}
+  .pickers{display:flex}
+  .review .right{margin-left:auto}
+  .themebtn{min-height:44px;min-width:44px;padding:0 10px}
+  .themebtn #theme-label{display:none}
+  .stage{padding:10px 6px 28px}
+  .phone{width:100%;max-width:390px;height:min(844px,calc(100dvh - 132px));min-height:540px;border-radius:30px}
+  .note{max-width:390px;padding:0 8px 10px}
+  .appbar h2{font-size:19px}
+}
+@media (pointer:coarse){
+  .chip{min-height:44px;padding:0 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Sprite de iconos: SVG inline, sin dependencias. -->
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h7"/><path d="M3.5 6l1.4 1.4L7.5 4.8"/><path d="M3.5 12l1.4 1.4 2.6-2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5L18 10.5h-5.5L13 3Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.8"/><path d="M17.5 14.2A5 5 0 0 1 20.5 19"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="M8.5 6.5 12 3l3.5 3.5"/><path d="M6 10.5H4.5V21h15V10.5H18"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8.5 10.5 12 14l3.5-3.5"/><path d="M4.5 17.5v2h15v-2"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M4 8.5a15 15 0 0 1 16 0"/><path d="M7 12a10 10 0 0 1 10 0"/><path d="M10 15.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><rect x="2" y="13" width="3" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="7" y="10" width="3" height="10" rx="1" fill="currentColor" stroke="none"/><rect x="12" y="7" width="3" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="3" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 7.5a17 17 0 0 1 19 0"/><path d="M5.5 11a12 12 0 0 1 13 0"/><path d="M8.5 14.5a7 7 0 0 1 7 0"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3"/><rect x="4" y="9" width="11" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M21 10v4"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<header class="review">
+  <div class="brand"><b>027Apps · Web de iPhone</b><small>Mockup sprint 22 · PWA solo en /app</small></div>
+  <span class="sep"></span>
+  <div id="chips" role="tablist" aria-label="Pantallas del mockup"></div>
+  <div class="right">
+    <div class="pickers">
+      <button class="navbtn" type="button" id="prev" aria-label="Pantalla anterior"><svg><use href="#i-back"/></svg></button>
+      <select id="picker" aria-label="Elegir pantalla"></select>
+      <button class="navbtn" type="button" id="next" aria-label="Pantalla siguiente"><svg><use href="#i-chevron"/></svg></button>
+    </div>
+    <button class="themebtn" type="button" id="theme"><svg><use href="#i-theme"/></svg><span id="theme-label">Oscuro</span></button>
+  </div>
+</header>
+
+<main class="stage">
+
+<!-- ============ 1 · Inicio ============ -->
+<section class="screen on" data-screen="inicio">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar"><h2>Inicio</h2><div class="grow"></div>
+      <button class="iconbtn plain" type="button" aria-label="Notificaciones" data-go-ignore><svg class="ic"><use href="#i-bell"/></svg></button>
+    </header>
+    <div class="body">
+      <div class="hello">
+        <div class="avatar acc">ER</div>
+        <div class="grow"><div class="dim">Hola,</div><div class="name">Eric</div></div>
+        <div class="when">Dom<br>6 dic</div>
+      </div>
+
+      <div class="banner acc">
+        <svg class="ic"><use href="#i-install"/></svg>
+        <div class="grow"><b>Versión nueva lista</b><div class="tiny">Se aplica cuando tú quieras.</div></div>
+        <button class="btn sm" type="button" data-go-ignore>Actualizar</button>
+      </div>
+
+      <div class="label">Tu espacio</div>
+
+      <div class="card">
+        <div class="linkrow tap" role="button" tabindex="0" data-goto="owe-grupos">
+          <span class="tile sm"><svg class="ic"><use href="#i-banknote"/></svg></span>
+          <div class="grow"><div class="title">OweNo</div><div class="dim">3 grupos · gastos compartidos</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+        <div>
+          <div class="tiny">Saldo total</div>
+          <div class="big-amount pos">3,60 €</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="pill ok">Casa +12,00 €</span>
+          <span class="pill bad">Cádiz −8,40 €</span>
+        </div>
+        <div class="btnrow">
+          <button class="btn ghost sm" type="button" data-goto="owe-grupos">Ver grupos</button>
+          <button class="btn sm" type="button" data-goto="owe-detalle">+ Gasto</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-listas">
+          <span class="tile sm dark"><svg class="ic"><use href="#i-list"/></svg></span>
+          <div class="grow"><div class="title">NotNow</div><div class="dim">3 listas · tareas compartidas</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="row">
+          <div class="grow"><div class="mid-amount">6 pendientes</div><div class="dim">3 son para ti · temporada 2</div></div>
+          <span class="pill acc">24 ⚡</span>
+        </div>
+        <div class="taskline" style="border-top:1px solid var(--border);padding-top:10px">
+          <span class="check"></span>
+          <div class="grow"><div class="ttl">Comprar detergente</div><div class="meta">Casa · para ti</div></div>
+          <span class="pill">Sin fecha</span>
+        </div>
+        <button class="btn ghost" type="button" data-goto="nn-mis-tareas">Ver mis tareas</button>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="inicio" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Inicio = lo que manda el servidor.</b> Las tarjetas son widgets de <code>/me/dashboard</code>, no widgets de la pantalla de inicio de iOS. El aviso de versión es el service worker en espera: la app nunca recarga a espaldas del usuario. La barra inferior es la misma en todas las pantallas de la app.</p>
+</section>
+
+<!-- ============ 2 · Módulos ============ -->
+<section class="screen" data-screen="modulos">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar"><h2>Módulos</h2><div class="grow"></div></header>
+    <div class="body">
+      <p class="dim" style="margin:0 2px">Solo ves los módulos que tienes concedidos. Si uno no aparece, no está activo para ti.</p>
+      <div class="modgrid">
+        <button class="modcard accent" type="button" data-goto="owe-grupos">
+          <span class="tile"><svg class="ic"><use href="#i-banknote"/></svg></span>
+          <span class="title">OweNo</span>
+          <span class="dim">Gastos compartidos</span>
+          <span class="foot">3 grupos <svg class="chev" style="width:14px;height:14px"><use href="#i-chevron"/></svg></span>
+        </button>
+        <button class="modcard" type="button" data-goto="nn-listas">
+          <span class="tile dark"><svg class="ic"><use href="#i-list"/></svg></span>
+          <span class="title">NotNow</span>
+          <span class="dim">Tareas compartidas</span>
+          <span class="foot">3 listas <svg class="chev" style="width:14px;height:14px"><use href="#i-chevron"/></svg></span>
+        </button>
+      </div>
+      <div class="card" style="border-style:dashed;background:transparent">
+        <div class="dim" style="text-align:center">Un módulo nuevo aparece aquí cuando el administrador lo activa. La app no ofrece una tienda.</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>La rejilla viene de <code>/me/modules</code>.</b> Dos columnas caben a 390 px sin scroll horizontal y cada tarjeta es un objetivo táctil completo (148 px de alto). No hay tarjetas «Próximamente»: la app solo enseña lo activo, y decidir qué ve cada uno es trabajo del servidor.</p>
+</section>
+
+<!-- ============ 3 · OweNo · grupos ============ -->
+<section class="screen" data-screen="owe-grupos">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver a Módulos" data-goto="modulos"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>OweNo</h2><div class="sub">Gastos compartidos</div></div>
+    </header>
+    <div class="body">
+      <div class="card">
+        <div class="tiny">En total</div>
+        <div class="row">
+          <div class="grow"><div class="big-amount pos">+3,60 €</div><div class="dim">a tu favor</div></div>
+          <span class="pill warn">Por liquidar</span>
+        </div>
+      </div>
+
+      <div class="label">Grupos</div>
+
+      <div class="card tap" role="button" tabindex="0" data-goto="owe-detalle">
+        <div class="row">
+          <span class="avatar acc">🏠</span>
+          <div class="grow"><div class="title">Casa</div><div class="dim">4 miembros · EUR</div></div>
+          <span class="pill ok">+12,00 €</span>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </div>
+
+      <div class="card tap" role="button" tabindex="0" data-goto="owe-detalle">
+        <div class="row">
+          <span class="avatar">🌊</span>
+          <div class="grow"><div class="title">Viaje a Cádiz</div><div class="dim">5 miembros · EUR</div></div>
+          <span class="pill bad">−8,40 €</span>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </div>
+
+      <div class="card tap" role="button" tabindex="0" data-goto="owe-detalle">
+        <div class="row">
+          <span class="avatar">🛠️</span>
+          <div class="grow"><div class="title">Taller</div><div class="dim">3 miembros · archivado</div></div>
+          <span class="pill">En paz</span>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </div>
+
+      <button class="btn ghost" type="button" data-go-ignore>＋ Nuevo grupo</button>
+      <p class="tiny" style="text-align:center;margin:0">Los grupos son del módulo; no hay un selector global de grupo.</p>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>OweNo elige su propio grupo.</b> La lista responde primero «¿quién me debe?» con el saldo por grupo y el signo a la derecha. Tocar la tarjeta abre el detalle; los ajustes del grupo salen del detalle, donde ya hay un grupo seleccionado, no de un menú de la app.</p>
+</section>
+
+<!-- ============ 4 · OweNo · detalle ============ -->
+<section class="screen" data-screen="owe-detalle">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver a grupos" data-goto="owe-grupos"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Casa</h2><div class="sub">4 miembros · EUR</div></div>
+      <button class="iconbtn" type="button" aria-label="Ajustes del grupo" data-goto="owe-ajustes"><svg class="ic"><use href="#i-more"/></svg></button>
+    </header>
+    <div class="body">
+      <div class="card">
+        <div class="strip">
+          <div class="metric"><div class="tiny">Tu saldo</div><div class="big-amount pos">+12,00 €</div><div class="dim">te deben</div></div>
+          <button class="btn sm ghost" type="button" data-go-ignore>Liquidar</button>
+        </div>
+      </div>
+
+      <div class="seg" role="tablist" aria-label="Secciones del grupo">
+        <button type="button" class="on" data-pane="actividad">Actividad</button>
+        <button type="button" data-pane="saldos">Saldos</button>
+        <button type="button" data-goto="owe-miembros">Miembros</button>
+      </div>
+
+      <div class="pane" data-pane="actividad">
+        <div class="card" style="background:var(--accent-tint);border-color:var(--accent-line)">
+          <div class="tiny" style="color:var(--accent)">Liquidación sugerida</div>
+          <div class="row">
+            <div class="grow"><div class="title">Ana paga a Eric</div><div class="dim" style="color:var(--accent)">Es el menor número de pagos para 4 personas.</div></div>
+            <div class="mid-amount">12,00 €</div>
+          </div>
+          <button class="btn sm" type="button" data-go-ignore style="width:100%">Registrar pago</button>
+        </div>
+
+        <div class="label">Últimos movimientos</div>
+        <div class="card" style="padding-top:4px;padding-bottom:4px">
+          <div class="mov">
+            <span class="ico">🛒</span>
+            <div class="grow"><div class="title" style="font-size:13.5px">Supermercado</div><div class="dim">Hoy · pagó Eric · 4 de 4</div></div>
+            <div class="amt">48,20 €</div>
+          </div>
+          <div class="mov">
+            <span class="ico">🏠</span>
+            <div class="grow"><div class="title" style="font-size:13.5px">Alquiler diciembre</div><div class="dim">1 dic · pagó Ana · 4 de 4</div></div>
+            <div class="amt">900,00 €</div>
+          </div>
+          <div class="mov">
+            <span class="ico">✓</span>
+            <div class="grow"><div class="title" style="font-size:13.5px">Pago de Ana</div><div class="dim">28 nov · liquidación</div></div>
+            <div class="amt">24,50 €</div>
+          </div>
+        </div>
+        <button class="btn" type="button" data-go-ignore>＋ Añadir gasto</button>
+      </div>
+
+      <div class="pane" data-pane="saldos" hidden>
+        <div class="card">
+          <div class="balance-row">
+            <div class="avatar sm acc">ER</div>
+            <div class="grow"><div class="title" style="font-size:13.5px">Eric</div><div class="bar"><i style="width:80%"></i></div></div>
+            <div class="amt pos">+12,00 €</div>
+          </div>
+          <div class="balance-row">
+            <div class="avatar sm">AN</div>
+            <div class="grow"><div class="title" style="font-size:13.5px">Ana</div><div class="bar"><i class="neg" style="width:100%"></i></div></div>
+            <div class="amt neg">−12,00 €</div>
+          </div>
+          <div class="balance-row">
+            <div class="avatar sm">JL</div>
+            <div class="grow"><div class="title" style="font-size:13.5px">Javier</div><div class="bar"><i style="width:0"></i></div></div>
+            <div class="amt" style="color:var(--muted-foreground)">0,00 €</div>
+          </div>
+          <div class="balance-row">
+            <div class="avatar sm">MA</div>
+            <div class="grow"><div class="title" style="font-size:13.5px">Marta</div><div class="bar"><i style="width:0"></i></div></div>
+            <div class="amt" style="color:var(--muted-foreground)">0,00 €</div>
+          </div>
+        </div>
+        <button class="btn ghost" type="button" data-go-ignore>Saldar cuentas</button>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Tres pestañas dentro del grupo.</b> Actividad y Saldos viven en la misma pantalla; Miembros navega a la suya. La liquidación sugerida se calcula en servidor y se registra como un pago, no como un gasto. El dinero solo se mueve en el cliente; el panel lee y administra, nunca registra importes.</p>
+</section>
+
+<!-- ============ 5 · OweNo · miembros ============ -->
+<section class="screen" data-screen="owe-miembros">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver al grupo" data-goto="owe-detalle"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Miembros</h2><div class="sub">Casa · 4 miembros</div></div>
+      <button class="iconbtn acc" type="button" aria-label="Invitar a un miembro" data-go-ignore><svg class="ic"><use href="#i-plus"/></svg></button>
+    </header>
+    <div class="body">
+      <div class="card">
+        <div class="row">
+          <div class="avatar acc">ER</div>
+          <div class="grow"><div class="title">Eric</div><div class="dim">Creador · eric@027apps.dev</div></div>
+          <span class="pill ok">+12,00 €</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="avatar">AN</div>
+          <div class="grow"><div class="title">Ana Ortiz</div><div class="dim">Miembro · ana@ejemplo.com</div></div>
+          <span class="pill bad">−12,00 €</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="avatar">JL</div>
+          <div class="grow"><div class="title">Javier López</div><div class="dim">Miembro · javier@ejemplo.com</div></div>
+          <span class="pill">En paz</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="avatar">MA</div>
+          <div class="grow"><div class="title">Marta Ruiz</div><div class="dim">Miembro ficticio · sin cuenta</div></div>
+          <span class="pill">En paz</span>
+        </div>
+      </div>
+
+      <div class="label">Invitación pendiente</div>
+      <div class="card">
+        <div class="row">
+          <div class="avatar">LU</div>
+          <div class="grow"><div class="title">Luis Ramírez</div><div class="dim">luis@ejemplo.com · caduca en 2 días</div></div>
+          <span class="pill warn">Enviada</span>
+        </div>
+        <div class="btnrow">
+          <button class="btn ghost sm" type="button" data-go-ignore>Reenviar</button>
+          <button class="btn ghost sm" type="button" data-go-ignore>Copiar enlace</button>
+        </div>
+      </div>
+
+      <button class="btn" type="button" data-go-ignore>＋ Invitar a un miembro</button>
+      <div class="card" style="background:var(--muted);border-color:transparent">
+        <div class="dim"><b style="color:var(--foreground)">Salir del grupo</b> no está disponible: tu saldo no es cero. Un miembro que se va debe estar en paz para que se le pueda pagar.</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Quitar a alguien exige saldo cero.</b> Si no, ya no se le podría pagar. El creador invita, echa y bloquea; un miembro ficticio nunca puede liquidar. Las acciones de cada invitación viven en su tarjeta —reenviar, enlace— sin entrar en una pantalla intermedia. El enlace se muestra una sola vez al crearlo.</p>
+</section>
+
+<!-- ============ 6 · OweNo · ajustes ============ -->
+<section class="screen" data-screen="owe-ajustes">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver al grupo" data-goto="owe-detalle"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Ajustes del grupo</h2></div>
+    </header>
+    <div class="body">
+      <div class="card">
+        <div class="row">
+          <span class="avatar acc" style="font-size:19px">🏠</span>
+          <div class="grow"><div class="title">Casa</div><div class="dim">4 miembros · creado el 4 oct</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding-top:4px;padding-bottom:4px">
+        <button class="field" type="button" data-go-ignore><span>Nombre</span><span class="val">Casa</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span>Emoji</span><span class="val">🏠</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span>Moneda</span><span class="val">EUR</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span>Categorías</span><span class="val">5 categorías</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span>Importar de Splitwise</span><span class="val">CSV</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+      </div>
+      <p class="tiny" style="margin:0 2px">Importar abre el selector de fichero del navegador, enseña una previsualización y confirma una sola vez: repetir la importación no duplica movimientos.</p>
+
+      <div class="label">Grupo</div>
+      <button class="btn ghost" type="button" data-go-ignore>Archivar grupo</button>
+      <button class="btn danger" type="button" data-go-ignore>Borrar grupo</button>
+      <p class="tiny" style="text-align:center;margin:0">Borrar pide escribir «Casa». Dos pasos, nunca un botón suelto.</p>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Ajustes por grupo, no de la app.</b> Nombre, emoji, moneda, categorías e importación. El import de Splitwise usa el selector de fichero del navegador y la confirmación idempotente de la tarea 08. Las acciones destructivas son de dos pasos y el grupo archivado pasa a solo lectura.</p>
+</section>
+
+<!-- ============ 7 · NotNow · listas ============ -->
+<section class="screen" data-screen="nn-listas">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver a Módulos" data-goto="modulos"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>NotNow</h2><div class="sub">Tareas compartidas</div></div>
+    </header>
+    <div class="body">
+      <div class="card tap" role="button" tabindex="0" data-goto="nn-mis-tareas" style="background:var(--success-subtle);border-color:transparent">
+        <div class="row">
+          <span class="tile sm" style="background:var(--success-tint);color:var(--success)"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="grow"><div class="title">Mis tareas</div><div class="dim">3 pendientes para ti</div></div>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </div>
+
+      <div class="card tap" role="button" tabindex="0" data-goto="nn-peticiones">
+        <div class="row">
+          <span class="tile sm" style="background:var(--warning-tint);color:var(--warning)"><svg class="ic"><use href="#i-bell"/></svg></span>
+          <div class="grow"><div class="title">Solicitudes</div><div class="dim">Ana y Javier esperan respuesta</div></div>
+          <span class="pill warn">2</span>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </div>
+      </div>
+
+      <div class="label">Listas</div>
+
+      <div class="card">
+        <div class="row">
+          <span class="avatar acc">🏠</span>
+          <div class="grow"><div class="title">Casa</div><div class="dim">4 miembros · 3 pendientes</div></div>
+          <span class="pill acc">⚡</span>
+          <div class="ring" style="--p:60%"><b>3/5</b></div>
+        </div>
+        <div class="taskline tap" role="button" tabindex="0" data-goto="nn-tarea">
+          <span class="check"></span>
+          <div class="grow"><div class="ttl">Sacar la basura</div><div class="meta">Hoy, 20:00</div></div>
+          <span class="pill warn">Hoy</span>
+        </div>
+        <div class="taskline tap" role="button" tabindex="0" data-goto="nn-tarea">
+          <span class="check"></span>
+          <div class="grow"><div class="ttl">Comprar detergente</div><div class="meta">Sin fecha</div></div>
+          <span class="pill acc">+1 ⚡</span>
+        </div>
+        <button class="btn ghost sm" type="button" data-goto="nn-mis-tareas" style="width:100%">Ver las 5 tareas</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <span class="avatar">🌊</span>
+          <div class="grow"><div class="title">Viaje a Cádiz</div><div class="dim">5 miembros · 1 pendiente</div></div>
+          <span class="pill acc">⚡</span>
+          <div class="ring" style="--p:40%"><b>2/5</b></div>
+        </div>
+        <div class="taskline tap" role="button" tabindex="0" data-goto="nn-tarea">
+          <span class="check"></span>
+          <div class="grow"><div class="ttl">Reservar el parking</div><div class="meta">Vie, 12:00</div></div>
+          <span class="pill">+2 ⚡</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <span class="avatar">📋</span>
+          <div class="grow"><div class="title">Personal</div><div class="dim">1 miembro · 2 pendientes</div></div>
+          <div class="ring" style="--p:25%"><b>1/4</b></div>
+        </div>
+      </div>
+
+      <div class="row" style="gap:8px">
+        <button class="btn ghost" type="button" data-go-ignore>＋ Nueva lista</button>
+        <button class="btn ghost" type="button" data-go-ignore style="min-width:120px">Reordenar</button>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>«Mis tareas» va primero.</b> Es la razón por la que se abre el módulo. Debajo, cada lista con su progreso y el rayo si usa power; tocar una tarea abre la tarea. El orden de las listas es de cada usuario y se cambia con «Reordenar», sin arrastrar y soltar.</p>
+</section>
+
+<!-- ============ 8 · NotNow · mis tareas ============ -->
+<section class="screen" data-screen="nn-mis-tareas">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver a las listas" data-goto="nn-listas"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Mis tareas</h2><div class="sub">3 pendientes · 2 listas</div></div>
+      <button class="iconbtn" type="button" aria-label="Solicitudes" data-goto="nn-peticiones"><svg class="ic"><use href="#i-bell"/></svg></button>
+    </header>
+    <div class="body">
+      <div class="seg" role="tablist" aria-label="Estado de las tareas">
+        <button type="button" class="on" data-pane="pendientes">Pendientes (3)</button>
+        <button type="button" data-pane="hechas">Hechas (2)</button>
+      </div>
+
+      <div class="pane" data-pane="pendientes" style="display:flex;flex-direction:column;gap:10px">
+        <div class="card task">
+          <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-tarea">
+            <div class="grow"><div class="title">Sacar la basura</div><div class="dim">Casa · Hoy, 20:00</div></div>
+            <span class="pill warn">Hoy</span>
+          </div>
+          <div class="row">
+            <span class="pill">Sin asignar</span><span class="pill acc">+3 ⚡</span>
+            <div class="grow"></div>
+            <button class="btn sm ghost" type="button" data-go-ignore>Reclamar</button>
+          </div>
+        </div>
+
+        <div class="card task">
+          <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-tarea">
+            <div class="grow"><div class="title">Comprar detergente</div><div class="dim">Casa · sin fecha</div></div>
+            <span class="pill ok">Asignada a ti</span>
+          </div>
+          <div class="row">
+            <span class="pill acc">+1 ⚡</span>
+            <div class="grow"></div>
+            <button class="btn sm" type="button" data-go-ignore>Completar</button>
+          </div>
+        </div>
+
+        <div class="card task">
+          <div class="linkrow tap" role="button" tabindex="0" data-goto="nn-tarea">
+            <div class="grow"><div class="title">Reservar el parking</div><div class="dim">Viaje a Cádiz · Vie, 12:00</div></div>
+            <span class="pill">Vie</span>
+          </div>
+          <div class="row">
+            <span class="pill warn">Pedida por Ana</span><span class="pill acc">+2 ⚡</span>
+            <div class="grow"></div>
+            <button class="btn sm ghost" type="button" data-goto="nn-peticiones">Ver petición</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="hechas" hidden>
+        <div class="card task">
+          <div class="row">
+            <div class="avatar sm acc">✓</div>
+            <div class="grow"><div class="title" style="text-decoration:line-through;opacity:.65">Fregar los platos</div><div class="dim">Casa · hecha por Eric · +2 ⚡</div></div>
+          </div>
+        </div>
+        <div class="card task">
+          <div class="row">
+            <div class="avatar sm acc">✓</div>
+            <div class="grow"><div class="title" style="text-decoration:line-through;opacity:.65">Cambiar las sábanas</div><div class="dim">Casa · hecha por Ana · +2 ⚡</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="tiny" style="text-align:center;margin:2px 0 0">Una tarea hecha no se borra: las periódicas conservan su historial.</p>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Mis tareas cruza todas las listas.</b> Pendientes arriba, con la lista de origen y la fecha límite; reclamar y completar se hacen aquí mismo. La pestaña «Hechas» conserva lo completado. Las tareas periódicas no se borran al hacerse: dejan historial para el power.</p>
+</section>
+
+<!-- ============ 9 · NotNow · tarea ============ -->
+<section class="screen" data-screen="nn-tarea">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver a mis tareas" data-goto="nn-mis-tareas"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Tarea</h2></div>
+      <button class="iconbtn" type="button" aria-label="Editar tarea" data-go-ignore><svg class="ic"><use href="#i-more"/></svg></button>
+    </header>
+    <div class="body">
+      <div class="card">
+        <div class="row">
+          <span class="pill warn">Pendiente</span>
+          <div class="grow"></div>
+          <span class="pill acc">+3 ⚡</span>
+        </div>
+        <div class="title" style="font-size:20px">Sacar la basura</div>
+        <div class="dim">Casa · lista compartida</div>
+        <p style="margin:0;font-size:13.5px">Bajar los dos cubos y el orgánico. Está en el patio, junto a la puerta.</p>
+      </div>
+
+      <div class="card" style="padding-top:6px;padding-bottom:6px">
+        <div class="kv"><span>Fecha límite</span><span style="color:var(--warning)">Hoy, 20:00</span></div>
+        <div class="kv"><span>Repetición</span><span>Semanal · martes</span></div>
+        <div class="kv"><span>Power</span><span>+3 ⚡</span></div>
+        <div class="kv"><span>Pide</span><span>Ana Ortiz</span></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="avatar">AN</div>
+          <div class="grow"><div class="title">Ana Ortiz</div><div class="dim">Pide que alguien la haga · caduca en 22 h</div></div>
+          <span class="pill">Enviada</span>
+        </div>
+      </div>
+
+      <button class="btn" type="button" data-go-ignore>Completar</button>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" data-go-ignore>Reclamar</button>
+        <button class="btn ghost" type="button" data-go-ignore>Editar</button>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Una sola pantalla para crear, editar, reclamar y completar.</b> La fecha, la repetición y el power se ven antes de actuar, y la petición muestra cuándo caduca. Completar no borra: la tarea pasa a «hecha» y suma power. La edición es el mismo formulario, no una pantalla distinta.</p>
+</section>
+
+<!-- ============ 10 · NotNow · peticiones ============ -->
+<section class="screen" data-screen="nn-peticiones">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <button class="iconbtn plain" type="button" aria-label="Volver a las listas" data-goto="nn-listas"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Solicitudes</h2><div class="sub">2 por responder</div></div>
+    </header>
+    <div class="body">
+      <div class="seg" role="tablist" aria-label="Solicitudes recibidas y enviadas">
+        <button type="button" class="on" data-pane="recibidas">Recibidas (2)</button>
+        <button type="button" data-pane="enviadas">Enviadas (1)</button>
+      </div>
+
+      <div class="pane" data-pane="recibidas" style="display:flex;flex-direction:column;gap:10px">
+        <div class="card">
+          <div class="row">
+            <div class="avatar">AN</div>
+            <div class="grow"><div class="title">Ana pide hacer «Sacar la basura»</div><div class="dim">Casa · caduca en 22 h</div></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost sm" type="button" data-go-ignore>Rechazar</button>
+            <button class="btn sm" type="button" data-go-ignore>Aceptar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <div class="avatar">JL</div>
+            <div class="grow"><div class="title">Javier pide hacer «Reservar el parking»</div><div class="dim">Viaje a Cádiz · caduca en 4 h</div></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost sm" type="button" data-go-ignore>Rechazar</button>
+            <button class="btn sm" type="button" data-go-ignore>Aceptar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="enviadas" hidden>
+        <div class="card">
+          <div class="row">
+            <div class="grow"><div class="title">Pediste «Comprar filtros» a Javier</div><div class="dim">Casa · caduca en 18 h</div></div>
+            <span class="pill warn">Esperando</span>
+          </div>
+          <button class="btn ghost sm" type="button" data-go-ignore style="width:100%">Cancelar petición</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="grow"><div class="label" style="padding:0">Power · temporada 2</div><div class="dim">Termina el 31 de diciembre</div></div>
+          <span class="pill acc">24 ⚡</span>
+        </div>
+        <div>
+          <div class="rank you"><span class="pos">1</span><span class="name grow">Eric</span><span class="pts">24 ⚡</span></div>
+          <div class="rank"><span class="pos">2</span><span class="name grow">Ana</span><span class="pts">19 ⚡</span></div>
+          <div class="rank"><span class="pos">3</span><span class="name grow">Javier</span><span class="pts">11 ⚡</span></div>
+          <div class="rank"><span class="pos">4</span><span class="name grow">Marta</span><span class="pts">4 ⚡</span></div>
+        </div>
+        <button class="btn ghost sm" type="button" data-go-ignore style="width:100%">Temporadas anteriores</button>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Recibidas y enviadas en la misma pantalla.</b> Aceptar o rechazar vive en la tarjeta y la caducidad se ve antes de decidir; una rechazada se puede volver a pedir. La temporada de power ocupa el mismo sitio: clasificación, podio y archivo, sin otra pestaña ni pantalla nueva.</p>
+</section>
+
+<!-- ============ 11 · Ajustes ============ -->
+<section class="screen" data-screen="ajustes">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar"><h2>Ajustes</h2><div class="grow"></div></header>
+    <div class="body">
+      <div class="card">
+        <div class="row">
+          <div class="avatar acc">ER</div>
+          <div class="grow"><div class="title">Eric</div><div class="dim">eric@027apps.dev</div></div>
+          <span class="pill ok">Miembro</span>
+        </div>
+      </div>
+
+      <div class="label">Preferencias</div>
+      <div class="card" style="padding-top:4px;padding-bottom:4px">
+        <button class="field" type="button" data-go-ignore><span>Idioma</span><span class="val">Español</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span>Notificaciones</span><span class="val">Dentro de la app</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-goto="instalar"><span>Instalar en iPhone</span><span class="pill acc" style="margin-left:auto">Guía</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <span class="title">Tema</span>
+          <span class="tiny" id="theme-hint">Sigue el sistema</span>
+        </div>
+        <div class="seg" role="group" aria-label="Tema">
+          <button type="button" data-theme-set="system" class="on">Sistema</button>
+          <button type="button" data-theme-set="light">Claro</button>
+          <button type="button" data-theme-set="dark">Oscuro</button>
+        </div>
+      </div>
+
+      <div class="label">Cuenta</div>
+      <div class="card" style="padding-top:4px;padding-bottom:4px">
+        <button class="field" type="button" data-go-ignore><span>Dispositivos</span><span class="val">2 · iPhone de Eric</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span>Changelog</span><span class="val">v0.24.0</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <button class="field" type="button" data-go-ignore><span style="color:var(--destructive)">Cerrar sesión</span><span class="val"></span></button>
+      </div>
+
+      <div class="label">Servidor</div>
+      <div class="card">
+        <div class="row"><span class="grow mono">027apps.ericrf.com</span><span class="pill ok">Conectado</span></div>
+        <div class="tiny">Instancia de la familia · sin anuncios</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="ajustes" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Idioma por cookie, nunca en la URL.</b> El tema sigue el perfil y, sin elección, <code>prefers-color-scheme</code>; el segmento de aquí cambia el mockup de verdad. La instalación se ofrece en Ajustes y en la guía de Safari. El push web no se promete todavía: iOS solo lo permite con la PWA instalada y el permiso concedido después.</p>
+</section>
+
+<!-- ============ 12 · Instalar en Safari ============ -->
+<section class="screen" data-screen="instalar">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <div class="safari-top">
+      <div class="urlbar"><svg class="ic" style="width:14px;height:14px"><use href="#i-lock"/></svg><span>027apps.ericrf.com/app</span></div>
+      <button class="iconbtn plain" type="button" aria-label="Recargar" data-go-ignore><svg class="ic"><use href="#i-refresh"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="brandrow">
+        <span class="tile sm"><svg class="ic"><use href="#i-banknote"/></svg></span>
+        <div><div class="name">027Apps</div><div class="tiny">Tu grupo, tus apps, tus datos</div></div>
+      </div>
+
+      <h2 style="margin:4px 0 0;font-size:23px;letter-spacing:-.03em">Instala 027Apps en tu iPhone</h2>
+      <p class="dim" style="margin:0">Safari no ofrece instalar de un toque. Son tres pasos y queda como una app, con su icono y a pantalla completa.</p>
+
+      <ol class="steps">
+        <li>
+          <span class="stepnum">1</span>
+          <div class="grow"><b>Toca Compartir</b><div class="dim">En la barra de abajo de Safari.</div></div>
+          <svg class="ic" style="color:var(--accent)"><use href="#i-share"/></svg>
+        </li>
+        <li>
+          <span class="stepnum">2</span>
+          <div class="grow"><b>Añadir a pantalla de inicio</b><div class="dim">Desliza la hoja hasta encontrarlo.</div></div>
+          <svg class="ic" style="color:var(--muted-foreground)"><use href="#i-install"/></svg>
+        </li>
+        <li>
+          <span class="stepnum">3</span>
+          <div class="grow"><b>Abre 027Apps desde el icono</b><div class="dim">Se abre sin barras de Safari.</div></div>
+          <svg class="ic" style="color:var(--muted-foreground)"><use href="#i-home"/></svg>
+        </li>
+      </ol>
+
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-row"><svg class="ic"><use href="#i-share"/></svg><span class="grow">Copiar</span></div>
+        <div class="sheet-row on"><svg class="ic"><use href="#i-install"/></svg><span class="grow">Añadir a pantalla de inicio</span><svg class="chev" style="color:var(--accent)"><use href="#i-chevron"/></svg></div>
+        <div class="sheet-row"><svg class="ic"><use href="#i-list"/></svg><span class="grow">Añadir a marcadores</span></div>
+      </div>
+
+      <button class="btn ghost" type="button" data-go-ignore>Ya la he instalado</button>
+      <p class="tiny" style="text-align:center;margin:0">En Android esta página no aparece: la entrada lleva a la app.</p>
+    </div>
+    <div class="safari-bar">
+      <button class="tool muted" type="button" aria-label="Atrás" data-go-ignore><svg class="ic"><use href="#i-back"/></svg></button>
+      <button class="tool muted" type="button" aria-label="Adelante" data-go-ignore><svg class="ic" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>
+      <button class="tool" type="button" aria-label="Compartir" data-go-ignore><svg class="ic"><use href="#i-share"/></svg></button>
+      <button class="tool muted" type="button" aria-label="Pestañas" data-go-ignore><svg class="ic"><use href="#i-grid"/></svg></button>
+    </div>
+  </div>
+  <p class="note"><b>Safari no tiene prompt de instalación.</b> La guía enseña los tres gestos reales y no inventa un botón que iOS no da. Solo se muestra en iOS: en Android se va a la app y en escritorio no hay nada que instalar. Es una página de Safari, por eso no lleva la barra de pestañas de la app.</p>
+</section>
+
+<!-- ============ 13 · Sin red ============ -->
+<section class="screen" data-screen="sin-red">
+  <div class="phone offline">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar">
+      <h2>Inicio</h2><div class="grow"></div>
+      <span class="pill warn">Sin conexión</span>
+    </header>
+    <div class="body">
+      <div class="banner">
+        <svg class="ic"><use href="#i-wifi-off"/></svg>
+        <div class="grow"><b>Sin conexión</b><div class="tiny">Estás viendo el cascarón guardado. Los datos vuelven cuando recuperes la red.</div></div>
+      </div>
+
+      <div class="empty">
+        <div class="ring-icon"><svg class="ic"><use href="#i-wifi-off"/></svg></div>
+        <div class="title">No podemos cargar tus módulos</div>
+        <div class="dim">La app nunca enseña cifras guardadas: los saldos, las tareas y los movimientos siempre vienen del servidor.</div>
+        <button class="btn" type="button" data-go-ignore style="max-width:220px">Reintentar</button>
+      </div>
+
+      <div class="card" style="background:var(--muted);border-color:transparent">
+        <div class="tiny">El cascarón (HTML, JS, CSS, fuentes e iconos) está en caché. Las respuestas de <code class="mono">/api</code> no se guardan nunca.</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="inicio" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Sin red se ve la app, no datos inventados.</b> El service worker cachea solo el cascarón y nunca <code>/api/**</code>. El aviso es explícito, la barra inferior sigue funcionando porque está en caché y «Reintentar» vuelve a pedir al servidor. iOS puede desalojar la caché tras días sin uso: por eso ninguna decisión depende de ella.</p>
+</section>
+
+<!-- ============ 14 · Estado vacío ============ -->
+<section class="screen" data-screen="vacio">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <header class="appbar"><h2>Módulos</h2><div class="grow"></div></header>
+    <div class="body center">
+      <div class="empty">
+        <div class="ring-icon"><svg class="ic"><use href="#i-grid"/></svg></div>
+        <div class="title">Todavía no hay módulos activos</div>
+        <div class="dim">Cuando el administrador active uno, aparecerá aquí. La app solo muestra los módulos que tienes concedidos.</div>
+        <button class="btn ghost" type="button" data-go-ignore style="max-width:220px">Actualizar</button>
+        <p class="tiny" style="margin:10px 0 0">¿Administras la instancia? Los módulos se activan desde el panel de escritorio.</p>
+      </div>
+    </div>
+    <nav class="tabbar" data-tab="modulos" aria-label="Navegación principal"></nav>
+  </div>
+  <p class="note"><b>Un usuario sin módulos ve una explicación, no una rejilla vacía.</b> La app no oculta permisos por UI: el servidor decide qué llega a <code>/me/modules</code>. No hay tarjetas «Próximamente» ni una tienda; la administración sigue viviendo en el panel.</p>
+</section>
+
+</main>
+
+<noscript><p style="padding:16px;text-align:center;color:#BE123C">Activa JavaScript para navegar este mockup.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Una única lista manda: barra de revisión, selector móvil, atajos y URL. */
+  var SCREENS = [
+    { id: 'inicio',        group: 'App',              chip: 'Inicio',            title: 'Inicio' },
+    { id: 'modulos',       group: 'App',              chip: 'Módulos',           title: 'Módulos' },
+    { id: 'ajustes',       group: 'App',              chip: 'Ajustes',           title: 'Ajustes' },
+    { id: 'owe-grupos',    group: 'OweNo',            chip: 'OweNo · grupos',    title: 'OweNo · grupos' },
+    { id: 'owe-detalle',   group: 'OweNo',            chip: 'OweNo · detalle',   title: 'OweNo · detalle' },
+    { id: 'owe-miembros',  group: 'OweNo',            chip: 'OweNo · miembros',  title: 'OweNo · miembros' },
+    { id: 'owe-ajustes',   group: 'OweNo',            chip: 'OweNo · ajustes',   title: 'OweNo · ajustes' },
+    { id: 'nn-listas',     group: 'NotNow',           chip: 'NotNow · listas',   title: 'NotNow · listas' },
+    { id: 'nn-mis-tareas', group: 'NotNow',           chip: 'NotNow · mis tareas', title: 'NotNow · mis tareas' },
+    { id: 'nn-tarea',      group: 'NotNow',           chip: 'NotNow · tarea',    title: 'NotNow · tarea' },
+    { id: 'nn-peticiones', group: 'NotNow',           chip: 'NotNow · peticiones', title: 'NotNow · peticiones' },
+    { id: 'instalar',      group: 'Entrada y estados', chip: 'Instalar en Safari', title: 'Instalar en Safari' },
+    { id: 'sin-red',       group: 'Entrada y estados', chip: 'Sin red',           title: 'Sin red' },
+    { id: 'vacio',         group: 'Entrada y estados', chip: 'Vacío',             title: 'Estado vacío' }
+  ];
+  var ORDER = SCREENS.map(function (s) { return s.id; });
+  var TABS = [
+    { id: 'inicio',  label: 'Inicio',  icon: 'i-home' },
+    { id: 'modulos', label: 'Módulos', icon: 'i-grid' },
+    { id: 'ajustes', label: 'Ajustes', icon: 'i-sliders' }
+  ];
+  var STATUS_ICONS = '<svg class="sic"><use href="#i-signal"/></svg>' +
+    '<svg class="sic"><use href="#i-wifi"/></svg>' +
+    '<svg class="sic"><use href="#i-battery"/></svg>';
+
+  var root = document.documentElement;
+  var chips = document.getElementById('chips');
+  var picker = document.getElementById('picker');
+  var themeBtn = document.getElementById('theme');
+  var themeLabel = document.getElementById('theme-label');
+  var themeHint = document.getElementById('theme-hint');
+  var current = 'inicio';
+
+  /* ---- Construir la barra de revisión, el selector y las barras de pestañas ---- */
+  chips.innerHTML = SCREENS.map(function (s) {
+    return '<button type="button" class="chip" role="tab" data-goto="' + s.id + '">' + s.chip + '</button>';
+  }).join('');
+
+  var groups = [];
+  SCREENS.forEach(function (s) {
+    var g = groups.filter(function (x) { return x.name === s.group; })[0];
+    if (!g) { g = { name: s.group, items: [] }; groups.push(g); }
+    g.items.push(s);
+  });
+  picker.innerHTML = groups.map(function (g) {
+    return '<optgroup label="' + g.name + '">' + g.items.map(function (s) {
+      return '<option value="' + s.id + '">' + s.title + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+
+  document.querySelectorAll('.tabbar').forEach(function (nav) {
+    var active = nav.dataset.tab;
+    nav.innerHTML = TABS.map(function (t) {
+      var on = t.id === active;
+      return '<button type="button" data-goto="' + t.id + '"' +
+        (on ? ' class="on" aria-current="page"' : '') + '>' +
+        '<svg class="ic"><use href="#' + t.icon + '"/></svg><span>' + t.label + '</span></button>';
+    }).join('');
+  });
+
+  document.querySelectorAll('.phone').forEach(function (phone) {
+    var bar = document.createElement('div');
+    bar.className = 'homebar';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<i></i>';
+    phone.appendChild(bar);
+  });
+
+  document.querySelectorAll('.status-icons').forEach(function (el) {
+    el.innerHTML = STATUS_ICONS;
+  });
+
+  /* ---- Navegación entre pantallas ---- */
+  function show(id, writeHash) {
+    if (ORDER.indexOf(id) === -1) id = 'inicio';
+    current = id;
+    document.querySelectorAll('.screen').forEach(function (s) {
+      s.classList.toggle('on', s.dataset.screen === id);
+    });
+    document.querySelectorAll('#chips .chip').forEach(function (c) {
+      var on = c.dataset.goto === id;
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    picker.value = id;
+    var meta = SCREENS.filter(function (s) { return s.id === id; })[0];
+    document.title = meta.title + ' · 027Apps web iPhone (mockup)';
+    if (writeHash !== false && location.hash !== '#' + id) {
+      location.hash = id;
+    }
+    var activeBody = document.querySelector('.screen.on .body');
+    if (activeBody) activeBody.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function step(delta) {
+    var i = ORDER.indexOf(current);
+    show(ORDER[(i + delta + ORDER.length) % ORDER.length]);
+  }
+
+  document.addEventListener('click', function (e) {
+    var themeChoice = e.target.closest('[data-theme-set]');
+    if (themeChoice) { applyTheme(themeChoice.dataset.themeSet); return; }
+    if (e.target.closest('[data-go-ignore]')) return;
+    var go = e.target.closest('[data-goto]');
+    if (go) {
+      e.preventDefault();
+      show(go.dataset.goto);
+      return;
+    }
+    var paneBtn = e.target.closest('[data-pane]');
+    if (paneBtn && paneBtn.parentElement.classList.contains('seg')) {
+      var scope = paneBtn.closest('.screen');
+      scope.querySelectorAll('.seg [data-pane]').forEach(function (b) {
+        var on = b === paneBtn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      scope.querySelectorAll('.pane').forEach(function (p) {
+        p.hidden = p.dataset.pane !== paneBtn.dataset.pane;
+      });
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') { step(1); }
+    if (e.key === 'ArrowLeft') { step(-1); }
+    var active = document.activeElement;
+    if ((e.key === 'Enter' || e.key === ' ') && active &&
+        active.getAttribute('role') === 'button' && active.dataset.goto) {
+      e.preventDefault();
+      show(active.dataset.goto);
+    }
+  });
+
+  picker.addEventListener('change', function () { show(picker.value); });
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  window.addEventListener('hashchange', function () {
+    var id = location.hash.replace('#', '');
+    if (id !== current) show(id, false);
+  });
+
+  /* ---- Tema: sistema por defecto, elección explícita en Ajustes ---- */
+  var THEME_KEY = '027-mockup-sprint22-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+  var choice = 'system';
+
+  function applyTheme(value, persist) {
+    if (['system', 'light', 'dark'].indexOf(value) === -1) value = 'system';
+    choice = value;
+    var dark = value === 'dark' || (value === 'system' && media.matches);
+    root.classList.toggle('dark', dark);
+    themeLabel.textContent = dark ? 'Claro' : 'Oscuro';
+    if (themeHint) {
+      themeHint.textContent = value === 'system' ? 'Sigue el sistema'
+        : value === 'dark' ? 'Siempre oscuro' : 'Siempre claro';
+    }
+    themeBtn.setAttribute('aria-label', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.themeSet === value);
+    });
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, value); } catch (err) { /* file:// sin storage */ }
+    }
+  }
+
+  themeBtn.addEventListener('click', function () {
+    applyTheme(root.classList.contains('dark') ? 'light' : 'dark', true);
+  });
+  media.addEventListener('change', function () {
+    if (choice === 'system') applyTheme('system', false);
+  });
+
+  /* ---- Arranque: URL manda; luego preferencia guardada ---- */
+  var params = new URLSearchParams(location.search);
+  var requestedTheme = params.get('theme');
+  var storedTheme = null;
+  try { storedTheme = localStorage.getItem(THEME_KEY); } catch (err) { /* ignore */ }
+  applyTheme(requestedTheme || storedTheme || 'system', false);
+
+  var requestedScreen = params.get('screen') || location.hash.replace('#', '');
+  show(ORDER.indexOf(requestedScreen) !== -1 ? requestedScreen : 'inicio', false);
+})();
+</script>
+</body>
+</html>
