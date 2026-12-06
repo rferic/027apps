@@ -2,7 +2,7 @@
 id: sprint-20-task-01
 titulo: Esquema, catálogo y servicio de configuración
 area: sql + core
-estado: test
+estado: finalizada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -19,7 +19,7 @@ claves; `hourly_mode` decidido el 2026-12-05), `packages/core/src/backups/{types
 verde (25), `pnpm tsc` y `pnpm lint` limpios. Nota: `db-tests` completo arrastra fallos de la base
 local con módulos instalados y `SUPABASE_URL` sin exportar; no son de esta tarea.
 
-**Cierre:** pendiente de revisión y de la auditoría de seguridad del sprint.
+**Cierre (2026-12-06):** aceptada por el propietario en staging, promovida a producción y con la auditoría de seguridad aplicada.
 
 **Ficheros:** `supabase/migrations/0044_backups.sql` · `packages/core/src/settings/catalog.ts` ·
 `packages/core/src/backups/{types,schedule,retention,service}.ts` y sus tests ·

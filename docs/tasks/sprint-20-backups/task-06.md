@@ -2,7 +2,7 @@
 id: sprint-20-task-06
 titulo: Restaurar a un destino no productivo
 area: web + ci
-estado: test
+estado: finalizada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -44,4 +44,4 @@ terminar o marcar stale el run, y la lectura exige `status='running'`; las rutas
 sesión (una API key no restaura); y `run_id` ya no se interpola en un `run:` del workflow. Tests:
 11 de servicio (incluye el borrado del destino) y 9 de normalización/cifrado/refs.
 
-**Cierre:** pendiente de destino real, despliegue, aceptación y promoción.
+**Cierre (2026-12-06):** aceptada por el propietario en staging, promovida a producción y con la auditoría de seguridad aplicada.

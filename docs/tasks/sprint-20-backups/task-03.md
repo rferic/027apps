@@ -2,7 +2,7 @@
 id: sprint-20-task-03
 titulo: Tick, claim y ejecución programada
 area: web + ci
-estado: test
+estado: finalizada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -28,7 +28,7 @@ core 734, admin 1463, db-tests de servicio/RLS/catálogo 31 (6 nuevos del claim)
 verde. **Pendiente de despliegue** la prueba real staging→fila `success` (el endpoint nuevo no está
 en producción hasta mergear); no es un fallo del código.
 
-**Cierre:** pendiente de despliegue, revisión y auditoría de seguridad.
+**Cierre (2026-12-06):** aceptada por el propietario en staging, promovida a producción y con la auditoría de seguridad aplicada.
 
 **Corrección tras verificación (2026-12-05):** `restic snapshots --latest 1` sin `--path` devuelve
 una entrada por *path* histórico y `.[0]` es la más antigua, así que el reporte habría guardado un

@@ -2,7 +2,7 @@
 id: sprint-20-task-07
 titulo: Runbook, segunda copia y documentación
 area: core + docs
-estado: parcial · 2ª copia bloqueada
+estado: parcial · runbook hecho, 2ª copia pendiente
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -30,4 +30,4 @@ el bucket, pierdo todo» de §8. No se implementa a ciegas un comando cuyo model
 está verificado. El comando del runbook lleva `--yes` (verificado: sin él `restore.sh` se niega a
 escribir en un host no local).
 
-**Cierre:** pendiente del segundo bucket, despliegue, revisión y auditoría.
+**Cierre (2026-12-06):** runbook y documentación aceptados; la segunda copia queda como excepción pendiente de que el propietario cree el bucket y sus secretos.

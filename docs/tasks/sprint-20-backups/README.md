@@ -2,7 +2,7 @@
 id: sprint-20-backups
 titulo: Backups configurables, visibles y verificados
 area: infra + core + web
-estado: en curso 2026-12-05 · spec y plan aprobados · tareas 01–06 en test · 07 parcial (2ª copia bloqueada)
+estado: cerrado 2026-12-06 · 6/7 finalizadas · 07 parcial (2ª copia pendiente) · aceptado por el propietario
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 ---
@@ -54,3 +54,11 @@ hacerse en paralelo. Auditoría de seguridad al final, obligatoria por ser infra
 - [ ] Segundo bucket y sus secretos (`RESTIC_REPOSITORY_2`, `AWS_ACCESS_KEY_ID_2`,
       `AWS_SECRET_ACCESS_KEY_2`, `RESTIC_PASSWORD_2`).
 - [ ] Aceptación del propietario en staging.
+
+## Cierre (2026-12-06)
+
+Aceptado por el propietario y promovido a producción. T01–T06 `finalizada`; la auditoría de
+seguridad se hizo y sus hallazgos están corregidos (guard por ref, URL de destino de un solo uso,
+sesión obligatoria, inyección cerrada, acciones solo en producción). T07 queda **parcial**: el
+runbook y la documentación están, pero la segunda copia (`restic copy`) espera a que el propietario
+cree el bucket y sus secretos; se registra como excepción, no como trabajo terminado.

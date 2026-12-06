@@ -2,7 +2,7 @@
 id: sprint-20-task-02
 titulo: Modo mantenimiento
 area: core + web
-estado: test
+estado: finalizada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -26,4 +26,4 @@ pueda salir del modo. Banda en el layout del panel; el catálogo ya lo marca `su
 sección `backups` aparece en `/panel/settings`. Evidencia: `door.test.ts` 62 casos (6 nuevos de mantenimiento), `maintenance.test.ts` y
 `maintenance-auth.test.ts` como regresión, core 712, admin 1459, `tsc` y `lint` limpios, `i18n:check` 1214 claves.
 
-**Cierre:** pendiente de revisión y de la auditoría de seguridad del sprint.
+**Cierre (2026-12-06):** aceptada por el propietario en staging, promovida a producción y con la auditoría de seguridad aplicada.
