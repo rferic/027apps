@@ -4,7 +4,6 @@ import { BookIcon, PanelIcon } from "@/components/landing/action-icons";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
 import { LocaleSync } from "@/components/landing/locale-sync";
-import { CaptureFigure } from "@/components/landing/module-showcase";
 import { ModuleLogo } from "@/components/landing/module-logo";
 import { TechIcon } from "@/components/landing/tech-icon";
 import { landingHref, translator } from "@/lib/landing/i18n";
@@ -103,14 +102,104 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
       </header>
 
       <div className="wrap app-shot" style={s("margin-top: 8px")}>
-        <CaptureFigure
-          className="is-panel"
-          shot={{
-            light: "/showcase/panel-overview-light.png",
-            dark: "/showcase/panel-overview-dark.png",
-            alt: `027Apps · ${t("Home")}`,
-          }}
-        />
+        <div className="window app2">
+          <div className="bar">
+            <i></i>
+            <i></i>
+            <i></i>
+          </div>
+          <div className="screen">
+            <aside className="side">
+              <div className="side-brand">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static brand asset */}
+                <img src="/brand/wordmark-bare-dark.svg" alt="" />
+              </div>
+              <a className="nav-item on">
+                <span className="bullet"></span>{t("Home")}{" "}</a>
+              <a className="nav-item">
+                <span className="bullet"></span>{t("Members")}{" "}</a>
+              <a className="nav-item">
+                <span className="bullet"></span>{t("Categories")}{" "}</a>
+              <a className="nav-item">
+                <span className="bullet"></span>{t("Invitations")}{" "}</a>
+              <a className="nav-item">
+                <span className="bullet"></span>{t("Modules")}{" "}</a>
+              <a className="nav-item">
+                <span className="bullet"></span>{t("API keys")}{" "}</a>
+              <a className="nav-item">
+                <span className="bullet"></span>{t("Settings")}{" "}</a>
+              <div className="side-foot">Eric · super_admin</div>
+            </aside>
+            <div className="main">
+              <div className="topbar">
+                <span className="title">{t("Home")}</span>
+                <span className="pill">{t("Everything ready")}</span>
+                <span className="search">{t("Search…")}</span>
+                <span className="avatar">ER</span>
+              </div>
+              <div className="kpis">
+                <div className="card">
+                  <div className="k">{t("Balance this month")}</div>
+                  <div className="v teal">1.842,50 €</div>
+                </div>
+                <div className="card">
+                  <div className="k">{t("Members")}</div>
+                  <div className="v">4</div>
+                </div>
+                <div className="card">
+                  <div className="k">{t("Active modules")}</div>
+                  <div className="v">6</div>
+                </div>
+              </div>
+              <div className="content-grid">
+                <div className="card">
+                  <div className="k">{t("Spending by category")}</div>
+                  <div className="chart">
+                    <i style={s("height: 38%")}></i>
+                    <i style={s("height: 62%")}></i>
+                    <i className="hi" style={s("height: 90%")}></i>
+                    <i style={s("height: 48%")}></i>
+                    <i style={s("height: 72%")}></i>
+                    <i style={s("height: 30%")}></i>
+                    <i style={s("height: 55%")}></i>
+                    <i style={s("height: 44%")}></i>
+                  </div>
+                  <div className="legend">
+                    <span>
+                      <i style={s("background:#1cc29f")}></i>{t("Home")}{" "}</span>
+                    <span>
+                      <i style={s("background:#2f333a")}></i>{t("Leisure")}{" "}</span>
+                    <span>
+                      <i style={s("background:#2f333a")}></i>{t("School")}{" "}</span>
+                  </div>
+                </div>
+                <div className="card">
+                  <div className="k">{t("Members")}</div>
+                  <div className="list-row">
+                    <span className="mini-avatar">ER</span>
+                    <span className="who">Eric</span>
+                    <span className="role">super_admin</span>
+                  </div>
+                  <div className="list-row">
+                    <span className="mini-avatar">MR</span>
+                    <span className="who">Marta</span>
+                    <span className="role">admin</span>
+                  </div>
+                  <div className="list-row">
+                    <span className="mini-avatar">LR</span>
+                    <span className="who">Lucas</span>
+                    <span className="role">user</span>
+                  </div>
+                  <div className="list-row">
+                    <span className="mini-avatar">NR</span>
+                    <span className="who">Nora</span>
+                    <span className="role">user</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <section className="section" id="incluye" style={s("margin-top: 56px")}>

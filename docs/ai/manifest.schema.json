@@ -3,7 +3,7 @@
   "$id": "https://027apps.local/schemas/manifest.schema.json",
   "title": "027Apps module manifest",
   "description": "Contract for packages/<key>/manifest.json. See docs/ai/module-system.md.",
-  "x-manifest-version": "1.1.0",
+  "x-manifest-version": "1.0.0",
   "type": "object",
   "additionalProperties": false,
   "required": ["key", "name", "branding", "version", "is_public", "i18n", "docs"],
@@ -41,7 +41,6 @@
       "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$" }
     },
     "admin_pages": { "type": "array", "items": { "$ref": "#/$defs/adminPage" } },
-    "admin_screens": { "type": "array", "items": { "$ref": "#/$defs/adminScreen" } },
     "dashboard_widgets": { "type": "array", "items": { "$ref": "#/$defs/dashboardWidget" } },
     "demo": { "$ref": "#/$defs/demoHooks" },
     "app": {
@@ -230,20 +229,6 @@
         "icon": { "type": "string", "minLength": 1 },
         "group": { "type": "string", "enum": ["module"] },
         "role": { "type": "string", "enum": ["admin", "super_admin"] }
-      }
-    },
-    "adminScreen": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["key", "title"],
-      "properties": {
-        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-        "title": { "type": "string", "minLength": 1 },
-        "api_route": {
-          "type": "string",
-          "pattern": "^/api/v1/[a-z0-9][a-z0-9/_-]*$",
-          "description": "Endpoint behind the screen, relative to this instance."
-        }
       }
     },
     "dashboardWidget": {

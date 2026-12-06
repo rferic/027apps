@@ -34,9 +34,5 @@
   "List": "Lista",
   "Lists": "Listas",
   "No lists yet.": "Aínda non hai listas.",
-  "Only the tasks of the selected list.": "Só as tarefas da lista escollida.",
-  "Default power": "Power por defecto",
-  "Value a new task gets when the group uses power.": "Valor que recibe unha tarefa nova cando o grupo usa power.",
-  "Request validity (hours)": "Validez das peticións (horas)",
-  "How long a request to take a task stays open.": "Canto tempo segue aberta unha petición para coller unha tarefa."
+  "Only the tasks of the selected list.": "Só as tarefas da lista escollida."
 }

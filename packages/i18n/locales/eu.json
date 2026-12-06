@@ -1197,7 +1197,6 @@
   "Planned": "Planifikatua",
   "Planned {date}": "Planifikatua {date}",
   "Until {date}": "{date} arte",
-  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.": "Kideak, gonbidapenak, kategoriak, moduluak, API gakoak eta ezarpenak, eta modulu bakoitzaren administrazioa. Panela nabigatzailean dago eta Android appak administrazio bera darama bere atal propioan.",
   "Backups enabled": "Babeskopiak gaituta",
   "Blocks writes with 503 while a restore or a destructive migration runs.": "Idazketak 503rekin blokeatzen ditu berrezarpena edo migrazio suntsitzailea irauten duen bitartean.",
   "Drill staleness (days)": "Entseguaren antzinatasuna (egunak)",
@@ -1258,9 +1257,5 @@
   "Copied": "Kopiatuta",
   "Copy failed": "Ezin izan da kopiatu",
   "Runbook": "Runbook",
-  "Backup actions are only available in production.": "Babeskopia-ekintzak produkzioan soilik daude erabilgarri.",
-  "The group, day by day": "Taldea, egunez egun",
-  "The list, with everything happening": "Zerrenda, gertatzen den guztiarekin",
-  "Real captures of the app, with sample data.": "Apparen benetako kapturak, adibide-datuekin.",
-  "App screens": "Apparen pantailak"
+  "Backup actions are only available in production.": "Babeskopia-ekintzak produkzioan soilik daude erabilgarri."
 }

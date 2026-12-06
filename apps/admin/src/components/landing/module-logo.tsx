@@ -12,34 +12,6 @@ const COLORS: Record<LandingModuleKey, string> = {
 
 const art = new Map<LandingModuleKey, string>();
 
-export interface ModuleLogoMarkup {
-  /** The inner SVG of the module's package logo. */
-  markup: string;
-  /** The manifest branding colour slot. */
-  color: string;
-}
-
-/**
- * The module's own mark as serializable data, for client components that
- * cannot import this server-only file. It reads the package once and caches
- * it; a missing file returns null so a logo never breaks the public page.
- */
-export function moduleLogoMarkup(moduleKey: LandingModuleKey): ModuleLogoMarkup | null {
-  let paths = art.get(moduleKey);
-  if (paths === undefined) {
-    try {
-      paths = readFileSync(join(modulesRoot(), moduleKey, "assets/logo.svg"), "utf8")
-        .replace(/^[\s\S]*?<svg[^>]*>/, "")
-        .replace(/<\/svg>\s*$/, "");
-    } catch {
-      paths = "";
-    }
-    art.set(moduleKey, paths);
-  }
-  if (!paths) return null;
-  return { markup: paths, color: COLORS[moduleKey] };
-}
-
 /**
  * The module's own two-tone mark, read from its package (`assets/logo.svg`,
  * the file the manifest brands the module with) and tinted with its colour
@@ -53,8 +25,18 @@ export function ModuleLogo({
   moduleKey: LandingModuleKey;
   size?: number;
 }) {
-  const logo = moduleLogoMarkup(moduleKey);
-  if (!logo) return null;
+  let paths = art.get(moduleKey);
+  if (paths === undefined) {
+    try {
+      paths = readFileSync(join(modulesRoot(), moduleKey, "assets/logo.svg"), "utf8")
+        .replace(/^[\s\S]*?<svg[^>]*>/, "")
+        .replace(/<\/svg>\s*$/, "");
+    } catch {
+      paths = "";
+    }
+    art.set(moduleKey, paths);
+  }
+  if (!paths) return null;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -62,8 +44,8 @@ export function ModuleLogo({
       height={size}
       fill="currentColor"
       aria-hidden="true"
-      style={{ color: logo.color, flex: "none" }}
-      dangerouslySetInnerHTML={{ __html: logo.markup }}
+      style={{ color: COLORS[moduleKey], flex: "none" }}
+      dangerouslySetInnerHTML={{ __html: paths }}
     />
   );
 }
