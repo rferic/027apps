@@ -580,16 +580,34 @@
     gap: 16px;
     margin-top: 22px;
   }
+  /* On a phone the strip wraps instead of scrolling sideways: showing three
+     tabs per row keeps all six visible without a hidden horizontal scroll. */
   .lp .hero-tablist {
     width: 100%;
     border-radius: 14px;
-    justify-content: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
   }
   .lp .hero-tab {
     padding: 8px 10px;
   }
   .lp .hero-panel .showcase-frame {
     width: 260px;
+  }
+}
+@media (max-width: 560px) {
+  /* Three fixed columns, so the six tabs land as two even rows of three.
+     A long label (French "Vue d'ensemble") wraps inside its cell instead of
+     spilling over the neighbour. */
+  .lp .hero-tab {
+    flex: 1 1 calc((100% - 4px) / 3);
+    justify-content: center;
+    min-width: 0;
+    padding: 8px 6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
 }
 
@@ -971,6 +989,15 @@
 }
 .lp .term span {
   color: #5f6b73;
+}
+/* On a phone a command block breaks its long lines instead of scrolling
+   sideways, so the page never gains a hidden horizontal scroll. */
+@media (max-width: 560px) {
+  .lp .term {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-x: visible;
+  }
 }
 
 .lp .android-close {
