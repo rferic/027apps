@@ -127,6 +127,7 @@
   "App actions",
   "App ID",
   "App in development · these screens are the planned design",
+  "App screens",
   "Applications that call the API from these origins will no longer be able to:",
   "Apply",
   "Apply the migrations (supabase db push) before installing.",

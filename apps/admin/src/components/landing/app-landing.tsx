@@ -4,8 +4,9 @@ import { PanelIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
-import { ModuleLogo } from "@/components/landing/module-logo";
-import { CaptureFigure, ModuleShowcase, ThemeImage } from "@/components/landing/module-showcase";
+import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
+import { HeroTabs } from "@/components/landing/hero-tabs";
+import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
@@ -94,22 +95,55 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
               <b>●</b>{" "}{t("Real captures of the app, with sample data.")}{" "}</span>
           </p>
 
-          <div className="hero-shots">
-            <div className="showcase-frame hero-frame">
-              <ThemeImage
-                light="/showcase/home-light.png"
-                dark="/showcase/home-dark.png"
-                alt={`027Apps · ${t("Home")}`}
-              />
-            </div>
-            <div className="showcase-frame hero-frame">
-              <ThemeImage
-                light="/showcase/owe-no-activity-light.png"
-                dark="/showcase/owe-no-activity-dark.png"
-                alt={`OweNo · ${t("The group, day by day")}`}
-              />
-            </div>
-          </div>
+          <HeroTabs
+            label={t("App screens")}
+            tabs={[
+              {
+                id: "overview",
+                label: t("Overview"),
+                light: "/showcase/home-light.png",
+                dark: "/showcase/home-dark.png",
+                alt: `027Apps · ${t("Home")}`,
+              },
+              {
+                id: "owe-no",
+                label: "OweNo",
+                logo: moduleLogoMarkup("owe-no") ?? undefined,
+                light: "/showcase/owe-no-activity-light.png",
+                dark: "/showcase/owe-no-activity-dark.png",
+                alt: `OweNo · ${t("The group, day by day")}`,
+              },
+              {
+                id: "notnow",
+                label: t("NotNow"),
+                logo: moduleLogoMarkup("todo") ?? undefined,
+                light: "/showcase/todo-tasks-light.png",
+                dark: "/showcase/todo-tasks-dark.png",
+                alt: `NotNow · ${t("The list, with everything happening")}`,
+              },
+              {
+                id: "categories",
+                label: t("Categories"),
+                light: "/showcase/admin-categories-light.png",
+                dark: "/showcase/admin-categories-dark.png",
+                alt: `027Apps · ${t("Categories")}`,
+              },
+              {
+                id: "members",
+                label: t("Members"),
+                light: "/showcase/admin-people-light.png",
+                dark: "/showcase/admin-people-dark.png",
+                alt: `027Apps · ${t("Members")}`,
+              },
+              {
+                id: "modules",
+                label: t("Modules"),
+                light: "/showcase/admin-modules-light.png",
+                dark: "/showcase/admin-modules-dark.png",
+                alt: `027Apps · ${t("Modules")}`,
+              },
+            ]}
+          />
         </div>
       </header>
 

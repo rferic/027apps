@@ -1261,5 +1261,6 @@
   "Backup actions are only available in production.": "Las acciones de backup solo están disponibles en producción.",
   "The group, day by day": "El grupo, día a día",
   "The list, with everything happening": "La lista, con todo lo que pasa",
-  "Real captures of the app, with sample data.": "Capturas reales de la app, con datos de ejemplo."
+  "Real captures of the app, with sample data.": "Capturas reales de la app, con datos de ejemplo.",
+  "App screens": "Pantallas de la app"
 }

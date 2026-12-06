@@ -510,27 +510,87 @@
   color: var(--muted);
 }
 
-.lp .tabs {
+/* Interactive hero: real captures behind a real tab strip. */
+.lp .hero-tabs {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-top: 26px;
+  max-width: 100%;
+}
+.lp .hero-tablist {
+  display: flex;
   gap: 2px;
-  flex-wrap: wrap;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 4px;
   width: max-content;
   max-width: 100%;
-  margin: 44px auto 18px;
-  font-size: 12px;
-  color: var(--muted);
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
-.lp .tabs span {
-  padding: 8px 14px;
+.lp .hero-tablist::-webkit-scrollbar {
+  display: none;
+}
+.lp .hero-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.lp .tabs span.on {
+.lp .hero-tab[aria-selected="true"] {
   background: var(--soft);
   color: var(--ink);
+}
+.lp .hero-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lp .hero-tab-logo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.lp .hero-panel {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.lp .hero-panel[hidden] {
+  display: none;
+}
+.lp .hero-panel .showcase-frame {
+  width: 300px;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .lp .hero-tabs {
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .lp .hero-tablist {
+    width: 100%;
+    border-radius: 14px;
+    justify-content: flex-start;
+  }
+  .lp .hero-tab {
+    padding: 8px 10px;
+  }
+  .lp .hero-panel .showcase-frame {
+    width: 260px;
+  }
 }
 
 .lp .app-shot {
@@ -1213,27 +1273,12 @@
 .lp .showcase-single.is-panel .showcase-shot {
   border-radius: 14px;
 }
-.lp .hero-shots .showcase-frame {
-  width: 270px;
-}
-.lp .hero-shots .showcase-frame + .showcase-frame {
-  margin-top: 44px;
-}
 @media (max-width: 900px) {
   .lp .showcase-hero {
     width: 230px;
   }
   .lp .showcase-thumbs figure {
     width: 88px;
-  }
-  .lp .hero-shots {
-    gap: 12px;
-  }
-  .lp .hero-shots .showcase-frame {
-    width: 240px;
-  }
-  .lp .hero-shots .showcase-frame + .showcase-frame {
-    display: none;
   }
 }
 
@@ -1506,15 +1551,6 @@
   .lp .segmented button {
     flex: 1;
   }
-}
-
-/* Two real captures, staggered, under the centered hero. */
-.lp .hero-shots {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 22px;
-  margin-top: 20px;
 }
 
 /* ---- Self-host page ---- */
