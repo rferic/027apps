@@ -186,7 +186,11 @@ fun TodoGroupSettingsDialog(
     AppSheet(
         onDismissRequest = onDismiss,
         title = group.name,
-        subtitle = if (group.powerEnabled) "⚡ ${group.powerPeriod}" else strings.todoNoPower,
+        subtitle = if (group.powerEnabled) {
+            "⚡ ${powerPeriodName(group.powerPeriod, strings) ?: group.powerPeriod}"
+        } else {
+            strings.todoNoPower
+        },
         secondaryLabel = strings.close,
         onSecondary = onDismiss,
         content = {

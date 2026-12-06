@@ -67,6 +67,19 @@ class ApiClientTest {
         assertEquals("owe-no", list.modules.single().key)
     }
 
+    @Test
+    fun `the admin module list parses the branding the logo needs`() = runTest {
+        val engine = ok(
+            """{"modules":[{"key":"owe-no","name":"OweNo","version":"1.9.0","state":"active",
+               "branding":{"color":"emerald","icon":"assets/icon.svg"}}],"total":1,"limit":50,"offset":0}""",
+        )
+
+        val module = client(engine).adminModules().modules.single()
+
+        assertEquals("emerald", module.branding.color)
+        assertEquals("assets/icon.svg", module.branding.icon)
+    }
+
     // A resume can leave the SDK without a session while the encrypted blob is
     // still fine: the 401 is retried with the restored token, never signed out.
     @Test
