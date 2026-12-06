@@ -87,6 +87,8 @@ data class AdminModuleDto(
     @SerialName("mcp_exposed") val mcpExposed: String = "none",
     @SerialName("installed_at") val installedAt: String = "",
     @SerialName("admin_screens") val adminScreens: List<AdminModuleScreenDto> = emptyList(),
+    /** The module's own colour and icon, the same the app's launcher paints. */
+    val branding: ModuleBrandingDto = ModuleBrandingDto(),
 )
 
 /** One administration screen the module offers; the app only lists it for now. */

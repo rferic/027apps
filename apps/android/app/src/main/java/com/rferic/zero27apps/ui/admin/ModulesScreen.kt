@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -44,6 +46,7 @@ import com.rferic.zero27apps.data.AdminModuleSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -64,6 +67,8 @@ fun ModulesScreen(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
+    // Coil does not go through `request`: the icon needs the same bearer.
+    val iconHeaders = api.imageHeaders()
 
     var modules by remember { mutableStateOf<List<AdminModuleDto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -91,6 +96,15 @@ fun ModulesScreen(
             IconButton(onClick = { if (current != null) selected = null else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
+            if (current != null) {
+                ModuleLogo(
+                    url = Modules.logoUrl(current.branding, api.moduleIconUrl(current.key)),
+                    headers = iconHeaders,
+                    size = 30.dp,
+                    fallback = current.name,
+                )
+                Spacer(Modifier.width(10.dp))
+            }
             Text(
                 if (current == null) strings.adminModules else current.name,
                 fontSize = 18.sp,
@@ -113,6 +127,8 @@ fun ModulesScreen(
                 itemsIndexed(modules, key = { _, module -> module.key }) { index, module ->
                     ModuleRow(
                         module = module,
+                        logoUrl = Modules.logoUrl(module.branding, api.moduleIconUrl(module.key)),
+                        iconHeaders = iconHeaders,
                         canMoveUp = index > 0,
                         canMoveDown = index < modules.lastIndex,
                         onClick = { selected = module },
@@ -161,6 +177,8 @@ fun ModulesScreen(
 @Composable
 private fun ModuleRow(
     module: AdminModuleDto,
+    logoUrl: String?,
+    iconHeaders: Map<String, String>,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onClick: () -> Unit,
@@ -177,6 +195,8 @@ private fun ModuleRow(
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ModuleLogo(logoUrl, iconHeaders, 40.dp, module.name)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(module.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text("v${module.version}", fontSize = 11.sp, color = palette.mutedForeground)

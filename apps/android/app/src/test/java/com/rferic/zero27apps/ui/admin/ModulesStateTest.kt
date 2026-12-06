@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.ui.admin
 
 import com.rferic.zero27apps.data.AdminModuleSettingDto
+import com.rferic.zero27apps.data.ModuleBrandingDto
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -38,6 +39,15 @@ class ModulesStateTest {
     fun `installing is offered only for a module the list does not have`() {
         assertTrue(Modules.canInstall(null))
         assertFalse(Modules.canInstall("installed"))
+    }
+
+    @Test
+    fun `the logo comes from the module branding, absent icon means the app fallback`() {
+        val iconUrl = "https://027apps.test/api/v1/modules/owe-no/icon"
+        assertEquals(iconUrl, Modules.logoUrl(ModuleBrandingDto(icon = "assets/icon.svg"), iconUrl))
+        // No icon: null, so ModuleLogo paints the initial instead of a hole.
+        assertNull(Modules.logoUrl(ModuleBrandingDto(icon = null), iconUrl))
+        assertNull(Modules.logoUrl(ModuleBrandingDto(icon = "  "), iconUrl))
     }
 
     @Test

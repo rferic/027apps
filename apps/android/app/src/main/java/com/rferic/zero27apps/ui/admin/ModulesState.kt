@@ -30,6 +30,14 @@ object Modules {
 
     fun canInstall(state: String?): Boolean = state == null
 
+    /**
+     * The logo URL a module resolves to: its icon endpoint only when the
+     * branding declares an icon. Without one the URL is null, so [ModuleLogo]
+     * paints the module's initial instead of an empty square.
+     */
+    fun logoUrl(branding: com.rferic.zero27apps.data.ModuleBrandingDto, iconUrl: String): String? =
+        if (branding.icon.isNullOrBlank()) null else iconUrl
+
     /** How a setting's current value is edited, from that value alone. */
     fun settingKind(value: JsonElement?): SettingKind = when {
         value == null || value is JsonNull -> SettingKind.TEXT

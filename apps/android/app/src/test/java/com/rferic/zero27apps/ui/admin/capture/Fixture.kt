@@ -68,12 +68,15 @@ internal object Fixture {
         {"modules":[
           {"key":"owe-no","name":"OweNo","default_name":"OweNo","version":"1.9.0","state":"active",
            "delegable":true,"is_public":false,"mcp_exposed":"read","installed_at":"2025-02-11T09:30:00Z",
+           "branding":{"color":"emerald","icon":"assets/icon.svg"},
            "admin_screens":[{"key":"overview","title":"Resumen de gastos","api_route":"/admin/owe-no"}]},
           {"key":"todo","name":"NotNow","default_name":"NotNow","version":"1.11.0","state":"active",
            "delegable":true,"is_public":true,"mcp_exposed":"none","installed_at":"2025-02-11T09:31:00Z",
+           "branding":{"color":"indigo","icon":"assets/icon.svg"},
            "admin_screens":[]},
           {"key":"fixture","name":"Demo","default_name":"Demo","version":"1.5.0","state":"installed",
            "delegable":false,"is_public":false,"mcp_exposed":"none","installed_at":"2026-11-30T21:02:00Z",
+           "branding":{"color":"emerald","icon":null},
            "admin_screens":[]}
         ],"total":3,"limit":50,"offset":0}
     """.trimIndent()
@@ -81,6 +84,7 @@ internal object Fixture {
     private val MODULE_DETAIL = """
         {"module":{"key":"owe-no","name":"OweNo","default_name":"OweNo","version":"1.9.0","state":"active",
          "delegable":true,"is_public":false,"mcp_exposed":"read","installed_at":"2025-02-11T09:30:00Z",
+         "branding":{"color":"emerald","icon":"assets/icon.svg"},
          "admin_screens":[{"key":"overview","title":"Resumen de gastos","api_route":"/admin/owe-no"}]}}
     """.trimIndent()
 
