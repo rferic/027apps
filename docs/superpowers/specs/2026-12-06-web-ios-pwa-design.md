@@ -1,7 +1,7 @@
 # Spec — Web de iPhone como PWA
 
 - **Fecha:** 2026-12-06
-- **Estado:** propuesta · pendiente de aprobación del propietario
+- **Estado:** aprobada 2026-12-06 por el propietario
 - **Ámbito:** un cliente web mobile-first para iPhone, instalable como PWA, que replica la app
   Android. La landing y el panel **no** son PWA y no cambian de naturaleza.
 - **Base:** [`docs/tasks/README.md`](../../tasks/README.md) · ADR 0004 (bordes), 0005 (estado y

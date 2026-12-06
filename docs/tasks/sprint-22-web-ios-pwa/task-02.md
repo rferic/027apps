@@ -1,0 +1,31 @@
+---
+id: sprint-22-task-02
+titulo: Cascarón PWA confinado a /app
+area: web
+estado: pendiente
+spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
+plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
+fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
+---
+
+**Objetivo:** que `/app` sea instalable como PWA en iOS y que la landing y el panel no lo sean.
+
+**Ficheros:** `apps/admin/src/app/app/layout.tsx` ·
+`apps/admin/src/app/app/manifest.webmanifest/route.ts` · `apps/admin/src/app/app/sw.js/route.ts` ·
+`apps/admin/src/app/app/offline/page.tsx` · `apps/admin/src/lib/pwa/{manifest.ts,service-worker.ts,register.ts}` ·
+`apps/admin/public/icons/` · `apps/admin/src/lib/content-security-policy.ts`.
+
+**Alcance:** manifest con `scope: "/app/"`, `start_url: "/app"`, `id: "/app/"`, `display:
+standalone`, iconos y splash de iOS; service worker servido en `/app/sw.js` con caché versionada del
+cascarón y sin cachear `/api`, `/panel` ni `/`; aviso de actualización cuando el SW nuevo espera;
+metas `apple-mobile-web-app-*` y `theme-color`; CSP que permita el SW y el manifest.
+
+**TDD:** el manifest responde con el `scope` y el `start_url` correctos; `/` y `/panel` no emiten
+`<link rel="manifest">`; el registro del SW solo ocurre bajo `/app`; una respuesta de `/api` no
+entra en caché.
+
+**Hecho cuando:** en Safari iOS se instala desde `/app`, abre en modo standalone y `/` sigue sin
+ofrecer instalación.
+
+**Riesgo:** el SW es lo único que puede dejar a un usuario con una versión vieja; la caché va
+versionada y el aviso es explícito.

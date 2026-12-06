@@ -2,9 +2,9 @@
 id: sprint-22-web-ios-pwa
 titulo: Web de iPhone como PWA, replicando la app
 area: web + docs
-estado: planificado 2026-12-06 · spec propuesta, pendiente de aprobación · tareas por escribir
+estado: planificado 2026-12-06 · spec y plan aprobados · 13 tareas escritas, ninguna iniciada
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
-plan: pendiente (se escribe tras aprobar la spec)
+plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 ---
 
 # Sprint 22 — Web de iPhone como PWA
@@ -31,8 +31,8 @@ comprobación de mismo origen.
 ## Puertas
 
 - [ ] Mockup navegable aprobado, en marcos de 390 px y revisable desde el móvil.
-- [ ] Spec aprobada.
-- [ ] Plan aprobado.
+- [x] Spec aprobada (2026-12-06).
+- [x] Plan aprobado (2026-12-06).
 - [ ] Verificación en un iPhone real: instalación, sesión, OweNo, NotNow y actualización del SW.
 
 ## Tareas
@@ -62,5 +62,5 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 
 ## Estado
 
-- Spec escrita el 2026-12-06, pendiente de aprobación.
-- Los ficheros `task-NN.md` se escriben al aprobar la spec, junto con el plan.
+- Spec y plan aprobados el 2026-12-06; los 13 `task-NN.md` escritos.
+- Siguiente: tarea 01 (mockup). Sin ese aprobado no se escribe código de producto.
