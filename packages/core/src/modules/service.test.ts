@@ -3,6 +3,7 @@ import type { QueryClient } from "../api/rate-limit-storage.js";
 import type { Caller } from "../api/types.js";
 import {
   getModule,
+  getModuleSettings,
   installModule,
   listModuleGrants,
   listModules,
@@ -334,6 +335,180 @@ describe("public names per language", () => {
     );
 
     expect(module.name).toBe("Deutes");
+  });
+});
+
+describe("admin screens in the module detail", () => {
+  const ROW = {
+    key: "split-expenses",
+    name: "Split expenses",
+    version: "1.1.0",
+    state: "active",
+    is_public: true,
+    mcp_exposed: "read",
+    manifest_digest: "sha256:abc",
+    installed_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+
+  function detailDeps(manifest: unknown, withFiles = true): ModulesDeps {
+    return {
+      db: {
+        async query(sql: string) {
+          if (sql.includes("from public.module_registry")) return { rows: [ROW] };
+          return { rows: [] };
+        },
+      },
+      ...(withFiles
+        ? {
+            moduleRoot: () => "/modules/split-expenses",
+            readFile: async () => JSON.stringify(manifest),
+          }
+        : {}),
+    };
+  }
+
+  it("returns the screens the manifest declares", async () => {
+    const module = await getModule(
+      detailDeps({
+        admin_screens: [
+          { key: "overview", title: "Expenses overview", api_route: "/api/v1/split-expenses/groups" },
+        ],
+      }),
+      admin,
+      "split-expenses",
+    );
+
+    expect(module.admin_screens).toEqual([
+      { key: "overview", title: "Expenses overview", api_route: "/api/v1/split-expenses/groups" },
+    ]);
+  });
+
+  it("returns an empty list when the manifest declares none", async () => {
+    const module = await getModule(detailDeps({ admin_screens: [] }), admin, "split-expenses");
+
+    expect(module.admin_screens).toEqual([]);
+  });
+
+  it("returns an empty list when there is no package to read", async () => {
+    const module = await getModule(detailDeps({}, false), admin, "split-expenses");
+
+    expect(module.admin_screens).toEqual([]);
+  });
+});
+
+describe("module settings in the reader's language", () => {
+  const ROW = {
+    key: "owe-no",
+    name: "OweNo",
+    version: "1.0.0",
+    state: "active",
+    is_public: true,
+    mcp_exposed: "read",
+    manifest_digest: "sha256:abc",
+    installed_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const SETTING = {
+    category_key: "owe_no",
+    key: "owe_no.default_currency",
+    label: "Default currency",
+    help: "Currency a new group starts with.",
+    value: "EUR",
+    value_encrypted: null,
+    is_secret: false,
+    is_public: false,
+    mcp_access: "read",
+    sort_order: 10,
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+
+  function settingsDeps(translations: { text_en: string; translated_text: string }[]): ModulesDeps {
+    return {
+      db: {
+        async query(sql: string) {
+          if (sql.includes("from public.module_registry")) return { rows: [ROW] };
+          if (sql.includes("from public.settings")) return { rows: [SETTING] };
+          if (sql.includes("from public.translations")) return { rows: translations };
+          return { rows: [] };
+        },
+      },
+    };
+  }
+
+  it("translates label and help for the requested language", async () => {
+    const settings = await getModuleSettings(
+      settingsDeps([
+        { text_en: "Default currency", translated_text: "Moneda por defecto" },
+        {
+          text_en: "Currency a new group starts with.",
+          translated_text: "Moneda con la que empieza un grupo nuevo.",
+        },
+      ]),
+      admin,
+      "owe-no",
+      "es",
+    );
+
+    expect(settings[0]!.label).toBe("Moneda por defecto");
+    expect(settings[0]!.help).toBe("Moneda con la que empieza un grupo nuevo.");
+  });
+
+  it("keeps the manifest text when the catalog has no translation", async () => {
+    const settings = await getModuleSettings(settingsDeps([]), admin, "owe-no", "ca");
+
+    expect(settings[0]!.label).toBe("Default currency");
+    expect(settings[0]!.help).toBe("Currency a new group starts with.");
+  });
+
+  it("localizes the public settings of the module detail too", async () => {
+    const module = await getModule(
+      settingsDeps([
+        { text_en: "Default currency", translated_text: "Moneda por defecto" },
+      ]),
+      admin,
+      "owe-no",
+      "es",
+    );
+
+    expect(module.settings_public[0]!.label).toBe("Moneda por defecto");
+  });
+
+  it("reads the package catalog before the mirrored table", async () => {
+    const deps: ModulesDeps = {
+      ...settingsDeps([]),
+      moduleRoot: () => "/modules/owe-no",
+      readFile: async (path) =>
+        path.endsWith("/locales/es.json")
+          ? JSON.stringify({
+              "Default currency": "Moneda del paquete",
+              "Currency a new group starts with.": "La moneda del paquete.",
+            })
+          : "",
+    };
+
+    const settings = await getModuleSettings(deps, admin, "owe-no", "es");
+
+    expect(settings[0]!.label).toBe("Moneda del paquete");
+    expect(settings[0]!.help).toBe("La moneda del paquete.");
+  });
+
+  it("asks the catalog once for every label and help", async () => {
+    const queries: string[] = [];
+    const deps: ModulesDeps = {
+      db: {
+        async query(sql: string) {
+          queries.push(sql);
+          if (sql.includes("from public.module_registry")) return { rows: [ROW] };
+          if (sql.includes("from public.settings")) return { rows: [SETTING] };
+          return { rows: [] };
+        },
+      },
+    };
+
+    await getModuleSettings(deps, admin, "owe-no", "es");
+
+    expect(queries.filter((sql) => sql.includes("from public.translations"))).toHaveLength(1);
   });
 });
 
