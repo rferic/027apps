@@ -6643,6 +6643,25 @@
         ],
         "type": "object"
       },
+      "ModuleAdminScreen": {
+        "additionalProperties": false,
+        "properties": {
+          "api_route": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title"
+        ],
+        "type": "object"
+      },
       "ModuleAppAction": {
         "additionalProperties": false,
         "properties": {
@@ -6686,6 +6705,28 @@
       "ModuleDetail": {
         "additionalProperties": false,
         "properties": {
+          "admin_screens": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "api_route": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "app_actions": {
             "items": {
               "additionalProperties": false,
@@ -6899,7 +6940,8 @@
           "app_actions",
           "demo",
           "branding",
-          "settings_public"
+          "settings_public",
+          "admin_screens"
         ],
         "type": "object"
       },
@@ -6937,6 +6979,28 @@
           "module": {
             "additionalProperties": false,
             "properties": {
+              "admin_screens": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "api_route": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "app_actions": {
                 "items": {
                   "additionalProperties": false,
@@ -7150,7 +7214,8 @@
               "app_actions",
               "demo",
               "branding",
-              "settings_public"
+              "settings_public",
+              "admin_screens"
             ],
             "type": "object"
           }
@@ -14455,6 +14520,79 @@
         "summary": "Rename, re-scope or extend a key; kind, role cap and owner are immutable.",
         "x-027-scopes": [
           "api_keys:write"
+        ]
+      }
+    },
+    "/api-keys/scopes": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delegated": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "service": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "admin": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "super_admin": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "admin",
+                        "super_admin"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "delegated",
+                    "service"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The scope allowlist the Core enforces for service and delegated keys.",
+        "x-027-scopes": [
+          "api_keys:read"
         ]
       }
     },

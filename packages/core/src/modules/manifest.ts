@@ -175,6 +175,23 @@ const adminPageSchema = z
   })
   .strict();
 
+/**
+ * A screen the module offers inside the app's Administration section (D1 of the
+ * sprint 21 spec). `title` is the English source text, translated by the
+ * module's own `locales/<locale>.json`; `api_route` is the endpoint behind the
+ * screen, relative to this instance (never an absolute URL).
+ */
+export const adminScreenSchema = z
+  .object({
+    key: z.string().regex(SNAKE),
+    title: z.string().trim().min(1),
+    api_route: z
+      .string()
+      .regex(/^\/api\/v1\/[a-z0-9][a-z0-9/_-]*$/)
+      .optional(),
+  })
+  .strict();
+
 const dashboardWidgetSchema = z
   .object({
     key: z.string().regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_]*$/),
@@ -256,6 +273,7 @@ export const manifestSchema = z
     events: z.array(eventSchema).default([]),
     hooks: z.record(z.string(), z.string().regex(FUNCTION_NAME)).default({}),
     admin_pages: z.array(adminPageSchema).default([]),
+    admin_screens: z.array(adminScreenSchema).default([]),
     dashboard_widgets: z.array(dashboardWidgetSchema).default([]),
     demo: demoHooksSchema.optional(),
     app: z
@@ -363,6 +381,14 @@ export const manifestSchema = z
     if (new Set(routes).size !== routes.length) {
       ctx.addIssue({ code: "custom", path: ["admin_pages"], message: "duplicate admin route" });
     }
+    const screenKeys = manifest.admin_screens.map((screen) => screen.key);
+    if (new Set(screenKeys).size !== screenKeys.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["admin_screens"],
+        message: "duplicate admin screen key",
+      });
+    }
     for (const page of manifest.admin_pages) {
       if (RESERVED_ROUTES.has(page.route)) {
         ctx.addIssue({
@@ -397,6 +423,9 @@ export const manifestSchema = z
   });
 
 export type ModuleManifest = z.infer<typeof manifestSchema>;
+
+/** One administration screen a module offers to the app (manifest 1.1.0). */
+export type ModuleAdminScreen = z.infer<typeof adminScreenSchema>;
 
 export function sha256(value: string): string {
   return `sha256:${createHash("sha256").update(value).digest("hex")}`;
