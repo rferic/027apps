@@ -26,6 +26,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 19 | `sprint-19-todo` | 2026-11-27 | cerrada 2026-12-04 · releases 0.23.0 y 0.23.1 · NotNow `available` |
 | 20 | `sprint-20-backups` | 2026-12-04 | cerrada 2026-12-06 · 6/7 · segunda copia pendiente (excepción) |
 | 21 | `sprint-21-administracion` | 2026-12-05 | cerrada 2026-12-06 · 11/13 · 11 parcial (`maintenance/status` sin tipar) y 13 parcial (APK 0.24.0) · promovida a producción (PR #264) |
+| 22 | `sprint-22-web-ios-pwa` | 2026-12-06 | planificado · spec propuesta, pendiente de aprobación |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
