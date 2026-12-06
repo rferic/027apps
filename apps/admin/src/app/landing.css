@@ -1111,6 +1111,93 @@
   min-height: 400px;
 }
 
+/* ---- Real captures inside the module rows ----
+ * Each shot is a pair: both PNGs live in the DOM and the page's theme class
+ * chooses one. It follows the brand wordmark, never a filter over the capture. */
+.lp .showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+.lp .showcase-hero,
+.lp .showcase-thumbs figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.lp .showcase-frame {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.lp .showcase-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 21px;
+}
+.lp .showcase-shot-dark {
+  display: none;
+}
+.lp.light .showcase-shot-light {
+  display: block;
+}
+.lp.light .showcase-shot-dark {
+  display: none;
+}
+.lp.dark .showcase-shot-light {
+  display: none;
+}
+.lp.dark .showcase-shot-dark {
+  display: block;
+}
+.lp .showcase-hero {
+  width: 250px;
+}
+.lp .showcase-hero figcaption {
+  max-width: 300px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.lp .showcase-thumbs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lp .showcase-thumbs figure {
+  width: 96px;
+}
+.lp .showcase-thumbs .showcase-frame {
+  padding: 5px;
+  border-radius: 18px;
+}
+.lp .showcase-thumbs .showcase-shot {
+  border-radius: 13px;
+}
+.lp .showcase-thumbs figcaption {
+  font-size: 10px;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .lp .showcase-hero {
+    width: 230px;
+  }
+  .lp .showcase-thumbs figure {
+    width: 88px;
+  }
+}
+
 .lp .ph-bars {
   display: flex;
   align-items: flex-end;

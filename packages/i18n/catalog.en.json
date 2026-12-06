@@ -597,6 +597,7 @@
   "Members and categories that hold this module lose access immediately.",
   "Members of this instance. Filter by name or email.",
   "Members, invitations, categories, modules, API keys and MCP. The panel lives in the browser and is where everything is set up.",
+  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.",
   "Members, invitations, categories, OweNo groups and imports, modules, API keys and MCP. The panel lives in the browser and is where everything is set up.",
   "Menu",
   "Migrations",
@@ -796,6 +797,7 @@
   "Read settings",
   "Read-only: the app composes its add button from these actions.",
   "Ready",
+  "Real captures of the app, with sample data.",
   "Reason",
   "Reason (optional)",
   "Recurring tasks keep their history",
@@ -1004,6 +1006,7 @@
   "The group becomes read-only for everyone.",
   "The group becomes writable again.",
   "The group starts with you as its creator and first member.",
+  "The group, day by day",
   "The invitation email was sent.",
   "The invitation has been applied to your existing account; no new member was created.",
   "The invitation link is no longer valid.",
@@ -1020,6 +1023,7 @@
   "The license is MIT: no subscription. You pay for your hosting; the Vercel and Supabase free tiers are enough for a family.",
   "The link for {email} stops working immediately.",
   "The link is not valid or has expired. Request a new one.",
+  "The list, with everything happening",
   "The member is active from the moment you add them; there is no email invitation.",
   "The message arrives with the subject “Reset your password”: that is the test. Send whatever you like back, but do not use the link — it would change your admin password. Running locally, Supabase captures mail in its own inbox viewer (Mailpit) instead of delivering it.",
   "The module package is not valid.",
@@ -1257,6 +1261,5 @@
   "Your role change conflicts with the instance rules.",
   "Your session has ended. Sign in again.",
   "Your session has expired. Sign in again.",
-  "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime.",
-  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section."
+  "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime."
 ]

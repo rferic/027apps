@@ -1258,5 +1258,8 @@
   "Copied": "Copiat",
   "Copy failed": "No s'ha pogut copiar",
   "Runbook": "Runbook",
-  "Backup actions are only available in production.": "Les accions de còpia només estan disponibles en producció."
+  "Backup actions are only available in production.": "Les accions de còpia només estan disponibles en producció.",
+  "The group, day by day": "El grup, dia a dia",
+  "The list, with everything happening": "La llista, amb tot el que passa",
+  "Real captures of the app, with sample data.": "Captures reals de l'app, amb dades d'exemple."
 }

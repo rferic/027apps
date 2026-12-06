@@ -5,6 +5,7 @@ import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
 import { ModuleLogo } from "@/components/landing/module-logo";
+import { ModuleShowcase } from "@/components/landing/module-showcase";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
@@ -205,7 +206,9 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
           </div>
           <p>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Two modules today: OweNo and NotNow. Categories, members and module management are core.")}</span>
+              <b>●</b>{" "}{t("Two modules today: OweNo and NotNow. Categories, members and module management are core.")}</span>{" "}
+            <span className="note-pill">
+              <b>●</b>{" "}{t("Real captures of the app, with sample data.")}</span>
           </p>
 
           <div className="feature-rows">
@@ -220,46 +223,34 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
               <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Equal or exact split")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Settle up and record the payment")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("History, filters and monthly summary")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Categories and Splitwise import")}</li></ul>
               </div>
               <div className="visual">
-                <div className="phone">
-                  <div className="notch"></div>
-                  <div className="screen">
-                    <div className="ph-head">
-                      <span>{t("This month")}</span>
-                      <span>ER</span>
-                    </div>
-                    <div className="ph-card">
-                      <div className="k">{t("Group balance")}</div>
-                      <div className="v teal">0,00 €</div>
-                    </div>
-                    <div className="ph-card">
-                      <div className="k">{t("Food · 62%")}</div>
-                      <div className="ph-bars">
-                        <i className="hi" style={s("height: 62%")}></i>
-                        <i style={s("height: 26%")}></i>
-                        <i style={s("height: 18%")}></i>
-                        <i style={s("height: 12%")}></i>
-                      </div>
-                    </div>
-                    <div className="ph-list">
-                      <div className="ph-item">
-                        <span className="ph-dot">D</span>
-                        <span className="who">{t("Dinner")}</span>
-                        <span className="amt neg">−48,00 €</span>
-                      </div>
-                      <div className="ph-item">
-                        <span className="ph-dot">G</span>
-                        <span className="who">{t("Groceries")}</span>
-                        <span className="amt neg">−64,20 €</span>
-                      </div>
-                    </div>
-                    <div className="ph-tabs">
-                      <b>{t("Activity")}</b>
-                      <span>{t("Balances")}</span>
-                      <span>{t("Members")}</span>
-                      <span>{t("Summary")}</span>
-                    </div>
-                  </div>
-                </div>
+                <ModuleShowcase
+                  hero={{
+                    light: "/showcase/owe-no-activity-light.png",
+                    dark: "/showcase/owe-no-activity-dark.png",
+                    alt: `OweNo · ${t("The group, day by day")}`,
+                    caption: t("The group, day by day"),
+                  }}
+                  shots={[
+                    {
+                      light: "/showcase/owe-no-groups-light.png",
+                      dark: "/showcase/owe-no-groups-dark.png",
+                      alt: `OweNo · ${t("Groups")}`,
+                      label: t("Groups"),
+                    },
+                    {
+                      light: "/showcase/owe-no-balances-light.png",
+                      dark: "/showcase/owe-no-balances-dark.png",
+                      alt: `OweNo · ${t("Balances")}`,
+                      label: t("Balances"),
+                    },
+                    {
+                      light: "/showcase/owe-no-settlement-light.png",
+                      dark: "/showcase/owe-no-settlement-dark.png",
+                      alt: `OweNo · ${t("Settlement")}`,
+                      label: t("Settlement"),
+                    },
+                  ]}
+                />
               </div>
             </article>
 
@@ -275,42 +266,34 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
                 <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Free or held: only its holder completes it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask for a task and the holder answers")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Plan the day, set a deadline or repeat it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Power by season, with ranking and archive")}</li></ul>
               </div>
               <div className="visual">
-                <div className="phone">
-                  <div className="notch"></div>
-                  <div className="screen">
-                    <div className="ph-head">
-                      <span>NotNow</span>
-                      <span>ER</span>
-                    </div>
-                    <div className="ph-card">
-                      <div className="k">{t("Demo family · season 1")}</div>
-                      <div className="v teal">{t("Eric 5 power")}</div>
-                    </div>
-                    <div className="ph-list">
-                      <div className="ph-item">
-                        <span className="ph-dot">🛒</span>
-                        <span className="who">{t("Buy for the week")}</span>
-                        <span className="amt">Eric</span>
-                      </div>
-                      <div className="ph-item">
-                        <span className="ph-dot">🧾</span>
-                        <span className="who">{t("Pay the community")}</span>
-                        <span className="amt">{t("Free")}</span>
-                      </div>
-                      <div className="ph-item">
-                        <span className="ph-dot">💡</span>
-                        <span className="who">{t("Change the bulb")}</span>
-                        <span className="amt pos">{t("Done")}</span>
-                      </div>
-                    </div>
-                    <div className="ph-tabs">
-                      <b>{t("Home")}</b>
-                      <span>{t("Categories")}</span>
-                      <span>{t("Members")}</span>
-                      <span>{t("Modules")}</span>
-                    </div>
-                  </div>
-                </div>
+                <ModuleShowcase
+                  hero={{
+                    light: "/showcase/todo-tasks-light.png",
+                    dark: "/showcase/todo-tasks-dark.png",
+                    alt: `NotNow · ${t("The list, with everything happening")}`,
+                    caption: t("The list, with everything happening"),
+                  }}
+                  shots={[
+                    {
+                      light: "/showcase/todo-lists-light.png",
+                      dark: "/showcase/todo-lists-dark.png",
+                      alt: `NotNow · ${t("Lists")}`,
+                      label: t("Lists"),
+                    },
+                    {
+                      light: "/showcase/todo-power-light.png",
+                      dark: "/showcase/todo-power-dark.png",
+                      alt: `NotNow · ${t("Power")}`,
+                      label: t("Power"),
+                    },
+                    {
+                      light: "/showcase/todo-requests-light.png",
+                      dark: "/showcase/todo-requests-dark.png",
+                      alt: `NotNow · ${t("Requests")}`,
+                      label: t("Requests"),
+                    },
+                  ]}
+                />
               </div>
             </article>
 
