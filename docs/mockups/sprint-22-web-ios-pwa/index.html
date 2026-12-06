@@ -200,6 +200,20 @@ svg.sic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;
 .tabbar button[data-goto="modulos"] svg{width:20px;height:20px}
 .homebar{flex:none;height:22px;background:var(--surface);display:grid;place-items:center;padding-bottom:4px}
 .homebar i{width:126px;height:5px;border-radius:3px;background:var(--foreground);opacity:.3}
+.fab{position:absolute;right:16px;bottom:154px;width:56px;height:56px;border-radius:16px;
+  border:0;background:var(--accent);color:var(--background);display:grid;place-items:center;
+  box-shadow:0 6px 16px rgba(0,0,0,.24);z-index:15;cursor:pointer}
+.fab svg{width:24px;height:24px}
+.fab:focus-visible{outline:2px solid var(--foreground);outline-offset:3px}
+.sheet-panel.actions{gap:0;padding-bottom:20px}
+.actionrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 0;
+  border:0;border-top:1px solid var(--border);background:none;font:inherit;color:inherit;
+  text-align:left;cursor:pointer}
+.actionrow:first-of-type{border-top:0}
+.actionrow .tile{width:36px;height:36px;border-radius:var(--r-chip);background:var(--success-subtle);
+  color:var(--accent);display:grid;place-items:center}
+.actionrow .tile svg{width:18px;height:18px}
+.actionlabel{font-size:14px;line-height:20px;font-weight:600}
 
 /* ===== Piezas Compose ===== */
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);
@@ -631,10 +645,88 @@ select.select{appearance:none;min-height:44px;max-width:160px;border:1px solid v
         <div class="dim">3 son para ti · 2 listas</div>
       </a>
     </div>
+    <button class="fab" type="button" aria-label="Añadir" data-goto="inicio-add">
+      <svg class="ic"><use href="#i-plus"/></svg>
+    </button>
     <nav class="tabbar" data-tab="inicio" aria-label="Navegación principal"></nav>
     <div class="homebar" aria-hidden="true"><i></i></div>
   </div>
-  <p class="note"><b>Inicio como <code>HomeScreen.kt</code>.</b> Saludo 13/20, nombre 20, avatar 44 y «MI ESPACIO» 11/14 con 1 px de tracking. OweNo reproduce <code>OweNoHomeCard</code>: dos totales 11/18, tres grupos 13/12, chip «+ Gasto» 10 y ningún botón de ancho completo. NotNow es el <code>WidgetCard</code> genérico: valor 30, etiqueta 12 y badge 10. La fila de versión vive sobre la barra inferior, como el <code>bottomBar</code> de <code>AppRoot.kt</code>, no dentro del contenido.</p>
+  <p class="note"><b>Inicio como <code>HomeScreen.kt</code>.</b> Saludo 13/20, nombre 20, avatar 44 y «MI ESPACIO» 11/14 con 1 px de tracking. OweNo reproduce <code>OweNoHomeCard</code>: dos totales 11/18, tres grupos 13/12, chip «+ Gasto» 10 y ningún botón de ancho completo. NotNow es el <code>WidgetCard</code> genérico: valor 30, etiqueta 12 y badge 10. La fila de versión vive sobre la barra inferior, como el <code>bottomBar</code> de <code>AppRoot.kt</code>, no dentro del contenido. El FAB de 56 y forma 16 es el único de la app: sale del <code>Scaffold</code> y abre la hoja de acciones de los módulos.</p>
+</section>
+
+<!-- ============ 1b · Inicio · añadir ============ -->
+<section class="screen" data-screen="inicio-add">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="status-icons"></span></div>
+    <div class="body home">
+      <div class="hello">
+        <div class="avatar acc big">E</div>
+        <div class="grow"><div class="hi">Hola,</div><div class="name">Eric</div></div>
+        <button class="iconbtn" type="button" aria-label="Privacidad" data-go-ignore><svg class="ic"><use href="#i-eye"/></svg></button>
+      </div>
+
+      <div class="label">Mi espacio</div>
+
+      <div class="card gap12">
+        <div class="row" style="gap:8px">
+          <a class="linkrow" href="#owe-grupos" data-goto="owe-grupos" style="flex:1">
+            <span class="tile xs">€</span>
+            <span class="wtitle">OweNo</span>
+          </a>
+          <button class="addchip" type="button" data-go-ignore>+ Gasto</button>
+          <a href="#owe-grupos" data-goto="owe-grupos" aria-label="Abrir OweNo"
+             style="width:44px;height:44px;display:grid;place-items:center;flex:none;color:var(--muted-foreground)">
+            <svg class="chev" style="width:18px;height:18px"><use href="#i-chevron"/></svg>
+          </a>
+        </div>
+        <div class="row" style="gap:24px">
+          <div><div class="tiny">Te deben</div><div class="amount pos">12,00 €</div></div>
+          <div><div class="tiny">Debes</div><div class="amount neg">8,40 €</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="row"><span class="grow" style="font-size:13px;line-height:18px">Casa</span><span class="mini-amount pos">+12,00 €</span></div>
+          <div class="row"><span class="grow" style="font-size:13px;line-height:18px">Viaje a Cádiz</span><span class="mini-amount neg">−8,40 €</span></div>
+          <div class="row"><span class="grow" style="font-size:13px;line-height:18px">Taller</span><span class="mini-amount muted">0,00 €</span></div>
+        </div>
+        <div class="dim">Última actividad: Supermercado · 48,20 €</div>
+      </div>
+
+      <a class="card tap" href="#nn-listas" data-goto="nn-listas">
+        <div class="row" style="gap:10px">
+          <span class="tile xs">N</span>
+          <span class="wtitle">NotNow</span>
+          <span class="spacer"></span>
+          <span class="widget-badge">Widget</span>
+        </div>
+        <div class="row" style="align-items:flex-end;gap:8px">
+          <span class="big-amount">6</span>
+          <span style="font-size:12px;line-height:16px;color:var(--muted-foreground);padding-bottom:5px">pendientes</span>
+        </div>
+        <div class="dim">3 son para ti · 2 listas</div>
+      </a>
+    </div>
+    <button class="fab" type="button" aria-label="Añadir" data-goto="inicio-add">
+      <svg class="ic"><use href="#i-plus"/></svg>
+    </button>
+    <nav class="tabbar" data-tab="inicio" aria-label="Navegación principal"></nav>
+    <div class="homebar" aria-hidden="true"><i></i></div>
+    <div class="sheet-stage">
+      <div class="scrim"></div>
+      <div class="sheet-panel actions">
+        <div class="handle"></div>
+        <button class="actionrow" type="button" data-goto="owe-detalle">
+          <span class="tile"><svg class="ic"><use href="#i-plus"/></svg></span>
+          <span class="actionlabel">Añadir gasto</span>
+        </button>
+        <button class="actionrow" type="button" data-goto="nn-mis-tareas">
+          <span class="tile"><svg class="ic"><use href="#i-plus"/></svg></span>
+          <span class="actionlabel">Nueva tarea</span>
+        </button>
+        <div style="height:16px"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>FAB y hoja de acciones.</b> El único FAB de la app sale del <code>Scaffold</code> de <code>AppRoot.kt</code>: se muestra si hay acciones de módulo y <code>openModule == null &amp;&amp; tab == 0</code>, con <code>containerColor = accent</code> y <code>contentColor = background</code>. Es de 56 y forma 16. La hoja es el <code>ModalBottomSheet</code> de <code>AppRoot.kt:890-941</code>: filas con tile 36/10, icono + y etiqueta 14/20; las acciones salen de <code>state.modules.flatMap { it.appActions }</code> (OweNo «Añadir gasto», NotNow «Nueva tarea»). En este mockup cada fila lleva al módulo; el formulario de alta no está en el inventario.</p>
 </section>
 
 <!-- ============ 2 · Módulos ============ -->
@@ -1343,6 +1435,7 @@ select.select{appearance:none;min-height:44px;max-width:160px;border:1px solid v
 
   var SCREENS = [
     { id: 'inicio',        group: 'App',               chip: 'Inicio',              title: 'Inicio' },
+    { id: 'inicio-add',    group: 'App',               chip: 'Inicio · añadir',     title: 'Inicio · añadir' },
     { id: 'modulos',       group: 'App',               chip: 'Módulos',             title: 'Módulos' },
     { id: 'ajustes',       group: 'App',               chip: 'Ajustes',             title: 'Ajustes' },
     { id: 'owe-grupos',    group: 'OweNo',             chip: 'OweNo · grupos',      title: 'OweNo · grupos' },

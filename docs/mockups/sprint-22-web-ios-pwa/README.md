@@ -22,6 +22,8 @@ fichero y funciona sin red.
 - La barra inferior navega de verdad: Inicio, Módulos y Ajustes. Las tarjetas abren su pantalla y
   ‹ vuelve. El selector de tema de Ajustes cambia el mockup; el switch «Mostrar hechas» enseña las
   tareas completadas.
+- El **FAB** de Inicio abre **Inicio · añadir**, el estado con la hoja de acciones de los módulos
+  abierta. También se puede abrir directamente desde el selector de revisión.
 - **Sin red** y **Vacío** se abren desde la barra de revisión: son estados, no destinos. La barra de
   revisión no es UI del producto; el teléfono sí.
 
@@ -33,7 +35,10 @@ Los textos de demo están en español porque es el idioma de revisión; en produ
 La primera entrega usaba los tokens del admin y una composición propia: radios 12/8, tipografía de
 13/14 y una barra inferior de estilo iOS. Esta revisión deriva del código Android y cambia cuatro
 cosas de raíz: **radios, tipografía y alturas de línea, densidad y barra inferior**. También añade el
-lavado de fondo de `appGradient`.
+lavado de fondo de `appGradient` y el **FAB de Inicio con su hoja de acciones**.
+
+Las líneas citadas son las del árbol de este sprint; cuando importa, la frase de código acompaña a
+la referencia para que siga siendo verificable.
 
 ### Tipografía
 
@@ -89,6 +94,20 @@ El mockup reproduce los 80 dp de alto, el pill, la etiqueta y los colores. No di
 superior que tenía la versión anterior ni elevación tonal. La fila de actualización va encima de la
 barra, dentro del `bottomBar` de Compose: fondo `accent` al 14 %, padding 20/10 y texto de 12.
 
+### FAB y hoja de acciones
+
+`AppRoot.kt` es el único sitio de la app con un `FloatingActionButton` (no hay ninguno en
+`ui/screens/`). Las acciones se juntan en **`AppRoot.kt:656`** con
+`state.modules.flatMap { it.appActions }`. El FAB se pinta en el `Scaffold` (**690-704**) solo si
+`actions.isNotEmpty() && openModule == null && tab == 0`; es de 56, forma 16, `containerColor =
+accent` y `contentColor = background`.
+
+Al pulsarlo abre un `ModalBottomSheet` (**890-941**) con una fila por acción: tile de 36/10 en
+`successSubtle` con un `+` accent de 18, y etiqueta de 14/20 semibold, con 12 de padding vertical.
+Los manifiestos aportan `add_expense` (OweNo) y `new_task` (NotNow), que en la app se traducen como
+«Añadir gasto» y «Nueva tarea». El mockup los enseña en **Inicio · añadir**; cada fila lleva al
+módulo, porque el formulario de alta no está en el inventario.
+
 ### Densidad
 
 | Pieza | Valor Compose | Dónde |
@@ -106,15 +125,17 @@ barra, dentro del `bottomBar` de Compose: fondo `accent` al 14 %, padding 20/10 
 
 ### Fondo
 
-`AppRoot.kt:691` pinta `appGradient` (`Theme.kt:100-104`): acento al **24 %** arriba, `background` al
-**45 %**. El mockup usa ese lavado en las 14 pantallas. En claro tiñe de verde casi la mitad superior; en
-oscuro, de verde profundo.
+`AppRoot.kt:690-691` pinta `appGradient` (`Theme.kt:100-104`); la línea 691 del árbol actual es
+`modifier = Modifier.background(appGradient(palette))`. Acento al **24 %** arriba, `background` al
+**45 %**. El mockup usa ese lavado en las 14 pantallas y el estado del FAB. En claro
+tiñe de verde casi la mitad superior; en oscuro, de verde profundo.
 
 ## Inventario
 
 | # | Pantalla | Se lee como | Qué fija | Tarea |
 |---|---|---|---|---|
 | 1 | **Inicio** | `HomeScreen` | Saludo 13/20, avatar 44, `OweNoHomeCard` y `WidgetCard` | 04, 05 |
+| 1b | **Inicio · añadir** | `Scaffold` FAB + `ModalBottomSheet` | FAB 56 accent, hoja con las acciones de los módulos | 04, 05 |
 | 2 | **Módulos** | `ModulesScreen` | Título 24, rejilla 2×, tarjeta 18/16, tile 52/14 | 04, 05 |
 | 3 | **OweNo · grupos** | `OweNoScreen → Groups` | Fila 84, saldo como tercera línea, «Nuevo grupo» TextButton | 06 |
 | 4 | **OweNo · detalle** | `OweNoScreen` | BalanceStrip, 4 tabs 14/10, actividad, saldos, resumen | 06 |
@@ -163,6 +184,8 @@ oscuro, de verde profundo.
     fila de migración a un teléfono nuevo que aquí no tiene sentido.
 13. **Logos e imágenes.** Los módulos reales traen logos; el mockup usa glifos del sprite. No se
     descargan activos.
+14. **Las acciones del FAB.** «Añadir gasto» y «Nueva tarea» abren el alta real en la app; el mockup
+    lleva al módulo porque el formulario de alta de cada módulo no está en el inventario aprobado.
 
 ## Contraste y accesibilidad
 
@@ -172,10 +195,10 @@ oscuro, de verde profundo.
   el 24 % del código; el texto sobre tarjetas y hojas sí cumple AA. Si se exige AA también sobre el
   lavado, hay que bajar el gradiente en la app, no solo en el mockup. Queda anotado, no oculto.
 - Foco visible con `:focus-visible` y `aria-current`/`aria-selected` donde aplica.
-- Revisado con render headless a **390 px y 1200 px**: `scrollWidth == clientWidth` en las 14
-  pantallas (sin scroll horizontal) y ningún objetivo táctil por debajo de **44 px**, contando el
-  área extendida de los botones. La navegación, las tabs, el switch y el selector de tema se probaron
-  con eventos reales.
+- Revisado con render headless a **390 px y 1200 px**: `scrollWidth == clientWidth` en las 15
+  superficies (14 pantallas + el estado del FAB), sin scroll horizontal, y ningún objetivo táctil
+  por debajo de **44 px**, contando el área extendida de los botones. La navegación, las tabs, el
+  switch y el selector de tema se probaron con eventos reales.
 
 ## Qué no cubre, a propósito
 
@@ -190,7 +213,7 @@ oscuro, de verde profundo.
 
 ## Cómo se aprueba
 
-1. Abrir `index.html` desde el móvil y recorrer las 14 pantallas con el selector, en claro y oscuro.
+1. Abrir `index.html` desde el móvil y recorrer las 14 pantallas y el estado del FAB con el selector, en claro y oscuro.
 2. Anotar los cambios sobre el HTML; cualquier cambio de este documento o de las pantallas exige una
    nueva aprobación.
 3. El propietario aprueba por escrito. Solo entonces empieza la tarea 02.
