@@ -51,6 +51,30 @@ class InstanceSettingsStateTest {
         assertEquals(Modules.SettingKind.BOOLEAN, InstanceSettings.kind(JsonPrimitive(false)))
     }
 
+    @Test
+    fun `the patch path uses the setting's own category and the key suffix`() {
+        // The DTO key already carries the category prefix; repeating it produced
+        // `instance.instance.name` and the server answered 404.
+        assertEquals(
+            "instance" to "name",
+            InstanceSettings.path(AdminSettingDto(category = "instance", key = "instance.name")),
+        )
+        assertEquals(
+            "security" to "jwt_expiry",
+            InstanceSettings.path(AdminSettingDto(category = "security", key = "security.jwt_expiry")),
+        )
+        // A key without a prefix is passed through untouched.
+        assertEquals(
+            "instance" to "name",
+            InstanceSettings.path(AdminSettingDto(category = "instance", key = "name")),
+        )
+        // Missing category: the prefix of the key still gives the right pair.
+        assertEquals(
+            "instance" to "name",
+            InstanceSettings.path(AdminSettingDto(category = "", key = "instance.name")),
+        )
+    }
+
     private fun setting(isSecret: Boolean = false, value: kotlinx.serialization.json.JsonElement?) =
         AdminSettingDto(key = "k", label = "k", isSecret = isSecret, value = value)
 }

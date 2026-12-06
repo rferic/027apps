@@ -199,10 +199,11 @@ private fun SectionDetail(
                     busy = true
                     failure = null
                     scope.launch {
+                        val (pathCategory, pathKey) = InstanceSettings.path(setting)
                         runCatching {
                             api.adminWriteSetting(
-                                category.categoryKey,
-                                setting.key,
+                                pathCategory,
+                                pathKey,
                                 InstanceSettings.value(kind, text, flag),
                             )
                         }.onSuccess { saved ->

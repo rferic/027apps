@@ -47,6 +47,25 @@ object Categories {
     ): List<com.rferic.zero27apps.data.AdminModuleDto> =
         modules.filter { Modules.isActive(it.state) && !isGranted(grants, it.key) }
 
+    /** One row of the grant list: a non-delegable module is shown but cannot be granted. */
+    data class GrantOffer(
+        val module: com.rferic.zero27apps.data.AdminModuleDto,
+        val allowed: Boolean,
+    )
+
+    /**
+     * The rows the grant list paints. Unlike [grantable], a module that does not
+     * delegate is still listed, with `allowed = false`, so the screen can explain
+     * why instead of hiding a capability the instance advertises.
+     */
+    fun offers(
+        modules: List<com.rferic.zero27apps.data.AdminModuleDto>,
+        grants: List<com.rferic.zero27apps.data.AdminModuleRefDto>,
+    ): List<GrantOffer> =
+        modules
+            .filter { Modules.isActive(it.state) && !isGranted(grants, it.key) }
+            .map { GrantOffer(it, it.delegable) }
+
     /** A search is worth sending with two characters; one letter matches half the instance. */
     fun canSearch(query: String): Boolean = query.trim().length >= 2
 

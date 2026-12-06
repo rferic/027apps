@@ -333,17 +333,28 @@ private fun CategoryDetail(
         Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         for (module in active) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(module.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(module.name, fontSize = 13.sp)
+                    if (!module.delegable) {
+                        Text(
+                            strings.adminNotDelegable,
+                            fontSize = 10.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                }
                 androidx.compose.material3.Switch(
                     checked = module.key in granted,
-                    enabled = !busy,
+                    enabled = !busy && module.delegable,
                     onCheckedChange = { on ->
-                        busy = true
-                        scope.launch {
-                            runCatching { api.adminCategoryModule(category.id, module.key, on) }
-                                .onFailure { failure = adminMessage(it, strings) }
-                            busy = false
-                            reload()
+                        if (!busy && module.delegable) {
+                            busy = true
+                            scope.launch {
+                                runCatching { api.adminCategoryModule(category.id, module.key, on) }
+                                    .onFailure { failure = adminMessage(it, strings) }
+                                busy = false
+                                reload()
+                            }
                         }
                     },
                 )

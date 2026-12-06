@@ -34,6 +34,24 @@ object InstanceSettings {
     /** Reuses the module rule: the value's type decides how it is edited. */
     fun kind(value: kotlinx.serialization.json.JsonElement?) = Modules.settingKind(value)
 
+    /**
+     * The two path segments `PATCH /settings/{category}/{key}` needs.
+     *
+     * The server rebuilds the full key as `${category}.${key}`, but the DTO's
+     * `key` already carries the category prefix (`instance.name`). Sending the
+     * whole key repeated the category and the server answered `404`: the path
+     * becomes `instance.instance.name`. The key must be the suffix.
+     */
+    fun path(setting: com.rferic.zero27apps.data.AdminSettingDto): Pair<String, String> {
+        val category = setting.category.ifBlank { setting.key.substringBefore('.', "") }
+        val key = if (category.isNotBlank() && setting.key.startsWith("$category.")) {
+            setting.key.removePrefix("$category.")
+        } else {
+            setting.key
+        }
+        return category to key
+    }
+
     fun value(kind: Modules.SettingKind, text: String, boolean: Boolean) =
         Modules.settingValue(kind, text, boolean)
 }
