@@ -2,7 +2,7 @@
 id: sprint-21-task-02
 titulo: Cimiento de la sección Administración
 area: app
-estado: test · código y tests en verde 2026-12-05 · faltan capturas
+estado: finalizada 2026-12-06 · Administración en Ajustes con guard por rol, navegación, estados y capturas reales
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

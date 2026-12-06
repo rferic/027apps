@@ -2,7 +2,7 @@
 id: sprint-21-task-12
 titulo: Seguridad, auditoría y cierre
 area: app + core
-estado: test 2026-12-05 · matriz derivada del contrato en verde y auditoría de secretos limpia · falta el índice y el cierre del propietario
+estado: finalizada 2026-12-06 · matriz derivada del contrato en verde, auditoría de secretos limpia, CI en verde e índice de sprints cerrado
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

@@ -2,7 +2,7 @@
 id: sprint-21-task-04
 titulo: Personas y roles
 area: app
-estado: test · código y tests en verde 2026-12-05 · faltan capturas
+estado: finalizada 2026-12-06 · personas, roles, activación y purga con capturas reales
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

@@ -2,7 +2,7 @@
 id: sprint-21-task-06
 titulo: Módulos
 area: app
-estado: test · catálogo, detalle con admin_screens, ajustes escalares, tareas y reordenar 2026-12-06 · faltan capturas
+estado: finalizada 2026-12-06 · catálogo, detalle con admin_screens, ajustes escalares, tareas y reordenar, con capturas reales
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

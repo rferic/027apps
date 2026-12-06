@@ -2,7 +2,7 @@
 id: sprint-21-task-01
 titulo: Mockup navegable de Administración y aprobación
 area: docs
-estado: pendiente
+estado: finalizada 2026-12-05 · mockup aprobado por el propietario (commit 52dac436)
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
