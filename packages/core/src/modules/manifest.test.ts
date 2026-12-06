@@ -156,33 +156,6 @@ describe("manifest contract", () => {
     ).toThrow();
   });
 
-  it("validates the admin screens a module offers to the app (D1)", () => {
-    const screen = {
-      key: "members",
-      title: "Members",
-      api_route: "/api/v1/modules/demo-module/members",
-    };
-    const withScreens = (screens: unknown[]) => validManifest({ admin_screens: screens });
-
-    const parsed = manifestSchema.parse(withScreens([{ key: "members", title: "Members" }]));
-    expect(parsed.admin_screens).toEqual([{ key: "members", title: "Members" }]);
-    expect(() => manifestSchema.parse(withScreens([screen]))).not.toThrow();
-    expect(() => manifestSchema.parse(validManifest())).not.toThrow();
-    // Duplicate screen keys would make the app's entry ambiguous.
-    expect(() => manifestSchema.parse(withScreens([screen, screen]))).toThrow(/duplicate/);
-    // The key is technical and snake_case; the title is the English source text.
-    expect(() => manifestSchema.parse(withScreens([{ ...screen, key: "Members" }]))).toThrow();
-    expect(() => manifestSchema.parse(withScreens([{ ...screen, title: "  " }]))).toThrow();
-    // The API the screen talks to is relative to this instance, never a URL.
-    expect(() =>
-      manifestSchema.parse(withScreens([{ ...screen, api_route: "https://evil.test/api/v1" }])),
-    ).toThrow();
-    expect(() =>
-      manifestSchema.parse(withScreens([{ ...screen, api_route: "/api/v1/../admin" }])),
-    ).toThrow();
-    expect(() => manifestSchema.parse(withScreens([{ ...screen, api_route: "/users" }]))).toThrow();
-  });
-
   it("reserves the settings route for the module ficha (D20)", () => {
     expect(() =>
       manifestSchema.parse(

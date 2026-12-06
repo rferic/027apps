@@ -4,9 +4,7 @@ import { PanelIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
-import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
-import { HeroTabs } from "@/components/landing/hero-tabs";
-import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
+import { ModuleLogo } from "@/components/landing/module-logo";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
@@ -92,58 +90,108 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
           </div>
           <p style={s("margin-top: 14px")}>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Real captures of the app, with sample data.")}{" "}</span>
+              <b>●</b>{" "}{t("Android app published · the screens are simulated with sample data")}{" "}</span>
           </p>
 
-          <HeroTabs
-            label={t("App screens")}
-            tabs={[
-              {
-                id: "overview",
-                label: t("Overview"),
-                light: "/showcase/home-light.png",
-                dark: "/showcase/home-dark.png",
-                alt: `027Apps · ${t("Home")}`,
-              },
-              {
-                id: "owe-no",
-                label: "OweNo",
-                logo: moduleLogoMarkup("owe-no") ?? undefined,
-                light: "/showcase/owe-no-activity-light.png",
-                dark: "/showcase/owe-no-activity-dark.png",
-                alt: `OweNo · ${t("The group, day by day")}`,
-              },
-              {
-                id: "notnow",
-                label: t("NotNow"),
-                logo: moduleLogoMarkup("todo") ?? undefined,
-                light: "/showcase/todo-tasks-light.png",
-                dark: "/showcase/todo-tasks-dark.png",
-                alt: `NotNow · ${t("The list, with everything happening")}`,
-              },
-              {
-                id: "categories",
-                label: t("Categories"),
-                light: "/showcase/admin-categories-light.png",
-                dark: "/showcase/admin-categories-dark.png",
-                alt: `027Apps · ${t("Categories")}`,
-              },
-              {
-                id: "members",
-                label: t("Members"),
-                light: "/showcase/admin-people-light.png",
-                dark: "/showcase/admin-people-dark.png",
-                alt: `027Apps · ${t("Members")}`,
-              },
-              {
-                id: "modules",
-                label: t("Modules"),
-                light: "/showcase/admin-modules-light.png",
-                dark: "/showcase/admin-modules-dark.png",
-                alt: `027Apps · ${t("Modules")}`,
-              },
-            ]}
-          />
+          <div className="tabs">
+            <span className="on">{t("Overview")}</span>
+            <span>OweNo</span>
+            <span>NotNow</span>
+            <span>{t("Categories")}</span>
+            <span>{t("Members")}</span>
+            <span>{t("Modules")}</span>
+          </div>
+
+          <div className="phones">
+            <div className="phone lg">
+              <div className="notch"></div>
+              <div className="screen">
+                <div className="ph-head">
+                  <span>OweNo</span>
+                  <span>ER</span>
+                </div>
+                <div className="ph-card">
+                  <div className="k">{t("Group balance")}</div>
+                  <div className="v teal">0,00 €</div>
+                </div>
+                <div className="ph-card">
+                  <div className="k">{t("This month")}</div>
+                  <div className="ph-bars">
+                    <i style={s("height: 42%")}></i>
+                    <i style={s("height: 68%")}></i>
+                    <i className="hi" style={s("height: 92%")}></i>
+                    <i style={s("height: 50%")}></i>
+                    <i style={s("height: 74%")}></i>
+                    <i style={s("height: 34%")}></i>
+                  </div>
+                </div>
+                <div className="ph-list">
+                  <div className="ph-item">
+                    <span className="ph-dot">D</span>
+                    <span className="who">{t("Dinner")}</span>
+                    <span className="amt neg">−48,00 €</span>
+                  </div>
+                  <div className="ph-item">
+                    <span className="ph-dot">G</span>
+                    <span className="who">{t("Groceries")}</span>
+                    <span className="amt neg">−62,30 €</span>
+                  </div>
+                  <div className="ph-item">
+                    <span className="ph-dot">A</span>
+                    <span className="who">{t("Ana settled")}</span>
+                    <span className="amt pos">+32,10 €</span>
+                  </div>
+                </div>
+                <div className="ph-tabs">
+                  <b>{t("Activity")}</b>
+                  <span>{t("Balances")}</span>
+                  <span>{t("Members")}</span>
+                  <span>{t("Summary")}</span>
+                </div>
+              </div>
+            </div>
+            <div className="phone lg">
+              <div className="notch"></div>
+              <div className="screen">
+                <div className="ph-head">
+                  <span>{t("Members")}</span>
+                  <span>4</span>
+                </div>
+                <div className="ph-list">
+                  <div className="ph-item">
+                    <span className="mini-avatar">ER</span>
+                    <span className="who">Eric</span>
+                    <span className="amt">super_admin</span>
+                  </div>
+                  <div className="ph-item">
+                    <span className="mini-avatar">MR</span>
+                    <span className="who">Marta</span>
+                    <span className="amt">admin</span>
+                  </div>
+                  <div className="ph-item">
+                    <span className="mini-avatar">LR</span>
+                    <span className="who">Lucas</span>
+                    <span className="amt">user</span>
+                  </div>
+                  <div className="ph-item">
+                    <span className="mini-avatar">NR</span>
+                    <span className="who">Nora</span>
+                    <span className="amt">user</span>
+                  </div>
+                </div>
+                <div className="ph-card" style={s("margin-top: 10px")}>
+                  <div className="k">{t("Categories")}</div>
+                  <div className="v">3</div>
+                </div>
+                <div className="ph-tabs">
+                  <span>{t("Home")}</span>
+                  <span>{t("Categories")}</span>
+                  <b>{t("Members")}</b>
+                  <span>{t("Modules")}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -172,34 +220,46 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
               <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Equal or exact split")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Settle up and record the payment")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("History, filters and monthly summary")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Categories and Splitwise import")}</li></ul>
               </div>
               <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/owe-no-activity-light.png",
-                    dark: "/showcase/owe-no-activity-dark.png",
-                    alt: `OweNo · ${t("The group, day by day")}`,
-                    caption: t("The group, day by day"),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/owe-no-groups-light.png",
-                      dark: "/showcase/owe-no-groups-dark.png",
-                      alt: `OweNo · ${t("Groups")}`,
-                      label: t("Groups"),
-                    },
-                    {
-                      light: "/showcase/owe-no-balances-light.png",
-                      dark: "/showcase/owe-no-balances-dark.png",
-                      alt: `OweNo · ${t("Balances")}`,
-                      label: t("Balances"),
-                    },
-                    {
-                      light: "/showcase/owe-no-settlement-light.png",
-                      dark: "/showcase/owe-no-settlement-dark.png",
-                      alt: `OweNo · ${t("Settlement")}`,
-                      label: t("Settlement"),
-                    },
-                  ]}
-                />
+                <div className="phone">
+                  <div className="notch"></div>
+                  <div className="screen">
+                    <div className="ph-head">
+                      <span>{t("This month")}</span>
+                      <span>ER</span>
+                    </div>
+                    <div className="ph-card">
+                      <div className="k">{t("Group balance")}</div>
+                      <div className="v teal">0,00 €</div>
+                    </div>
+                    <div className="ph-card">
+                      <div className="k">{t("Food · 62%")}</div>
+                      <div className="ph-bars">
+                        <i className="hi" style={s("height: 62%")}></i>
+                        <i style={s("height: 26%")}></i>
+                        <i style={s("height: 18%")}></i>
+                        <i style={s("height: 12%")}></i>
+                      </div>
+                    </div>
+                    <div className="ph-list">
+                      <div className="ph-item">
+                        <span className="ph-dot">D</span>
+                        <span className="who">{t("Dinner")}</span>
+                        <span className="amt neg">−48,00 €</span>
+                      </div>
+                      <div className="ph-item">
+                        <span className="ph-dot">G</span>
+                        <span className="who">{t("Groceries")}</span>
+                        <span className="amt neg">−64,20 €</span>
+                      </div>
+                    </div>
+                    <div className="ph-tabs">
+                      <b>{t("Activity")}</b>
+                      <span>{t("Balances")}</span>
+                      <span>{t("Members")}</span>
+                      <span>{t("Summary")}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </article>
 
@@ -215,34 +275,42 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
                 <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Free or held: only its holder completes it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask for a task and the holder answers")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Plan the day, set a deadline or repeat it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Power by season, with ranking and archive")}</li></ul>
               </div>
               <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/todo-tasks-light.png",
-                    dark: "/showcase/todo-tasks-dark.png",
-                    alt: `NotNow · ${t("The list, with everything happening")}`,
-                    caption: t("The list, with everything happening"),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/todo-lists-light.png",
-                      dark: "/showcase/todo-lists-dark.png",
-                      alt: `NotNow · ${t("Lists")}`,
-                      label: t("Lists"),
-                    },
-                    {
-                      light: "/showcase/todo-power-light.png",
-                      dark: "/showcase/todo-power-dark.png",
-                      alt: `NotNow · ${t("Power")}`,
-                      label: t("Power"),
-                    },
-                    {
-                      light: "/showcase/todo-requests-light.png",
-                      dark: "/showcase/todo-requests-dark.png",
-                      alt: `NotNow · ${t("Requests")}`,
-                      label: t("Requests"),
-                    },
-                  ]}
-                />
+                <div className="phone">
+                  <div className="notch"></div>
+                  <div className="screen">
+                    <div className="ph-head">
+                      <span>NotNow</span>
+                      <span>ER</span>
+                    </div>
+                    <div className="ph-card">
+                      <div className="k">{t("Demo family · season 1")}</div>
+                      <div className="v teal">{t("Eric 5 power")}</div>
+                    </div>
+                    <div className="ph-list">
+                      <div className="ph-item">
+                        <span className="ph-dot">🛒</span>
+                        <span className="who">{t("Buy for the week")}</span>
+                        <span className="amt">Eric</span>
+                      </div>
+                      <div className="ph-item">
+                        <span className="ph-dot">🧾</span>
+                        <span className="who">{t("Pay the community")}</span>
+                        <span className="amt">{t("Free")}</span>
+                      </div>
+                      <div className="ph-item">
+                        <span className="ph-dot">💡</span>
+                        <span className="who">{t("Change the bulb")}</span>
+                        <span className="amt pos">{t("Done")}</span>
+                      </div>
+                    </div>
+                    <div className="ph-tabs">
+                      <b>{t("Home")}</b>
+                      <span>{t("Categories")}</span>
+                      <span>{t("Members")}</span>
+                      <span>{t("Modules")}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </article>
 
@@ -256,14 +324,33 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
               <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Groups with their own members")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Permissions per category")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Shared budgets")}</li></ul>
               </div>
               <div className="visual">
-                <CaptureFigure
-                  shot={{
-                    light: "/showcase/admin-categories-light.png",
-                    dark: "/showcase/admin-categories-dark.png",
-                    alt: `027Apps · ${t("Categories")}`,
-                    label: t("Categories"),
-                  }}
-                />
+                <div className="phone">
+                  <div className="notch"></div>
+                  <div className="screen">
+                    <div className="ph-head">
+                      <span>{t("Categories")}</span>
+                      <span>+</span>
+                    </div>
+                    <div className="ph-card">
+                      <div className="k">{t("Home")}</div>
+                      <div className="v">{t("3 members")}</div>
+                    </div>
+                    <div className="ph-card">
+                      <div className="k">{t("School")}</div>
+                      <div className="v">{t("2 members")}</div>
+                    </div>
+                    <div className="ph-card">
+                      <div className="k">{t("Leisure")}</div>
+                      <div className="v">{t("4 members")}</div>
+                    </div>
+                    <div className="ph-tabs">
+                      <span>{t("Home")}</span>
+                      <b>{t("Categories")}</b>
+                      <span>{t("Members")}</span>
+                      <span>{t("Modules")}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </article>
 
@@ -277,14 +364,43 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
                 <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Levels with a live quota")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Rotating QR or shareable link")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask the admin for more seats")}</li></ul>
               </div>
               <div className="visual">
-                <CaptureFigure
-                  shot={{
-                    light: "/showcase/admin-people-light.png",
-                    dark: "/showcase/admin-people-dark.png",
-                    alt: `027Apps · ${t("Members")}`,
-                    label: t("Members"),
-                  }}
-                />
+                <div className="phone">
+                  <div className="notch"></div>
+                  <div className="screen">
+                    <div className="ph-head">
+                      <span>{t("Members")}</span>
+                      <span>4</span>
+                    </div>
+                    <div className="ph-list">
+                      <div className="ph-item">
+                        <span className="mini-avatar">ER</span>
+                        <span className="who">Eric</span>
+                        <span className="amt">super_admin</span>
+                      </div>
+                      <div className="ph-item">
+                        <span className="mini-avatar">MR</span>
+                        <span className="who">Marta</span>
+                        <span className="amt">admin</span>
+                      </div>
+                      <div className="ph-item">
+                        <span className="mini-avatar">LR</span>
+                        <span className="who">Lucas</span>
+                        <span className="amt">user</span>
+                      </div>
+                      <div className="ph-item">
+                        <span className="mini-avatar">NR</span>
+                        <span className="who">Nora</span>
+                        <span className="amt">user</span>
+                      </div>
+                    </div>
+                    <div className="ph-tabs">
+                      <span>{t("Home")}</span>
+                      <span>{t("Categories")}</span>
+                      <b>{t("Members")}</b>
+                      <span>{t("Modules")}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </article>
 
@@ -298,14 +414,41 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
               <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Turn modules on and off")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Only active modules in the app")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Access per member")}</li></ul>
               </div>
               <div className="visual">
-                <CaptureFigure
-                  shot={{
-                    light: "/showcase/admin-modules-light.png",
-                    dark: "/showcase/admin-modules-dark.png",
-                    alt: `027Apps · ${t("Modules")}`,
-                    label: t("Modules"),
-                  }}
-                />
+                <div className="phone">
+                  <div className="notch"></div>
+                  <div className="screen">
+                    <div className="ph-head">
+                      <span>{t("Modules")}</span>
+                      <span>4/6</span>
+                    </div>
+                    <div className="ph-toggle">
+                      <span className="who">OweNo</span>
+                      <span className="ph-switch on"></span>
+                    </div>
+                    <div className="ph-toggle">
+                      <span className="who">{t("Categories")}</span>
+                      <span className="ph-switch on"></span>
+                    </div>
+                    <div className="ph-toggle">
+                      <span className="who">{t("Members")}</span>
+                      <span className="ph-switch on"></span>
+                    </div>
+                    <div className="ph-toggle">
+                      <span className="who">API v1</span>
+                      <span className="ph-switch"></span>
+                    </div>
+                    <div className="ph-toggle">
+                      <span className="who">{t("Notifications")}</span>
+                      <span className="ph-switch"></span>
+                    </div>
+                    <div className="ph-tabs">
+                      <span>{t("Home")}</span>
+                      <span>{t("Categories")}</span>
+                      <span>{t("Members")}</span>
+                      <b>{t("Modules")}</b>
+                    </div>
+                  </div>
+                </div>
               </div>
             </article>
           </div>
@@ -325,7 +468,7 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
             <h2 className="display" style={s("margin-top: 16px")}>{t("The desktop")}{" "}<br />
               <span className="dim">{t("side.")}</span>
             </h2>
-            <p className="lead" style={s("font-size: 16px")}>{t("Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.")}{" "}</p>
+            <p className="lead" style={s("font-size: 16px")}>{t("Members, invitations, categories, OweNo groups and imports, modules, API keys and MCP. The panel lives in the browser and is where everything is set up.")}{" "}</p>
             <div className="hero-actions">
               <Link className="btn primary" href={landingHref(locale, "selfhost")}>
                 <ServerIcon />{" "}{t("Self-host the project")}{" "}
@@ -334,14 +477,45 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
                 <GitHubIcon />{" "}{t("View on GitHub")}{" "}</a>
             </div>
           </div>
-          <CaptureFigure
-            className="is-panel"
-            shot={{
-              light: "/showcase/panel-members-light.png",
-              dark: "/showcase/panel-members-dark.png",
-              alt: `027Apps · ${t("Members")}`,
-            }}
-          />
+          <div className="window">
+            <div className="bar">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <div
+              className="screen"
+              style={s("grid-template-columns: 110px 1fr; min-height: 300px")}
+            >
+              <div className="side" style={s("padding: 10px 8px")}>
+                <div className="dot on"></div>
+                <div className="dot"></div>
+                <div className="dot"></div>
+                <div className="dot"></div>
+              </div>
+              <div className="main" style={s("padding: 14px")}>
+                <div className="topbar">
+                  <span className="title">{t("Home")}</span>
+                  <span className="pill">{t("Everything ready")}</span>
+                  <span className="avatar">ER</span>
+                </div>
+                <div className="kpis">
+                  <div className="card">
+                    <div className="k">{t("Members")}</div>
+                    <div className="v">4</div>
+                  </div>
+                  <div className="card">
+                    <div className="k">{t("Invitations")}</div>
+                    <div className="v">1</div>
+                  </div>
+                </div>
+                <div className="card">
+                  <div className="k">{t("Active modules")}</div>
+                  <div className="v">6</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -361,13 +535,42 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
                 <GitHubIcon />{" "}{t("Code on GitHub")}{" "}</a>
             </div>
           </div>
-          <CaptureFigure
-            shot={{
-              light: "/showcase/todo-tasks-light.png",
-              dark: "/showcase/todo-tasks-dark.png",
-              alt: `NotNow · ${t("The list, with everything happening")}`,
-            }}
-          />
+          <div className="phone">
+            <div className="notch"></div>
+            <div className="screen">
+              {/* Simulated screen: every visual on the site is drawn, not a
+                  capture, so the page keeps one style and one theme. */}
+              <div className="ph-head">
+                <span>{t("OweNo · Home")}</span>
+                <span>ER</span>
+              </div>
+              <div className="ph-card">
+                <div className="k">{t("Balances")}</div>
+                <div className="ph-list">
+                  <div className="ph-item">
+                    <span className="mini-avatar">A</span>
+                    <span className="who">{t("Ana")}</span>
+                    <span className="amt pos">+32,10 €</span>
+                  </div>
+                  <div className="ph-item">
+                    <span className="mini-avatar">L</span>
+                    <span className="who">{t("Luis")}</span>
+                    <span className="amt neg">−32,10 €</span>
+                  </div>
+                </div>
+              </div>
+              <div className="ph-card">
+                <div className="k">{t("This month")}</div>
+                <div className="v teal">18,75 €</div>
+              </div>
+              <div className="ph-tabs">
+                <b>{t("Activity")}</b>
+                <span>{t("Balances")}</span>
+                <span>{t("Members")}</span>
+                <span>{t("Summary")}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
