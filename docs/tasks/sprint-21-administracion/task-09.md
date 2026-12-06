@@ -2,7 +2,7 @@
 id: sprint-21-task-09
 titulo: Copias
 area: app
-estado: test · estado del motor, historial, backup, credenciales, simulacro y restauración a destino no productivo 2026-12-06 · faltan capturas y auditoría
+estado: finalizada 2026-12-06 · estado del motor, historial, backup, credenciales, simulacro y restauración a destino no productivo, con capturas reales; auditoría cubierta en la 12
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 

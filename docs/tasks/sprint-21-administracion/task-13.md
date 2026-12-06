@@ -2,7 +2,7 @@
 id: sprint-21-task-13
 titulo: Landing y documentación pública
 area: web + docs
-estado: test · copy y tabla actualizadas 2026-12-05 · el APK del cierre debe incluir la sección antes de publicar
+estado: parcial 2026-12-06 · copy y tabla publicadas en producción con capturas reales; falta el APK 0.24.0 que haga cierta la fila `app available`
 spec: docs/superpowers/specs/2026-12-05-administracion-en-app.md
 ---
 
