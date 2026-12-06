@@ -4,6 +4,7 @@ import { getInfra } from "@/lib/api/door";
 import { prepareRestoreRun, type RestoreError } from "@/lib/restore-run";
 import { protectedRefsFromEnv } from "@/lib/restore";
 import { requireSessionCaller } from "@/lib/session-caller";
+import { isProductionDeployment } from "@/lib/production-only";
 
 const STATUS: Record<RestoreError, number> = {
   invalid_snapshot: 400,
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
     deps,
     async (ctx) => {
       requireSessionCaller(ctx.caller);
+      if (!isProductionDeployment()) {
+        return Response.json({ error: "not_available" }, { status: 403 });
+      }
       const parsed = bodySchema.safeParse(ctx.body ?? {});
       if (!parsed.success) return Response.json({ error: "validation_failed" }, { status: 400 });
 

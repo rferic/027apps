@@ -1256,5 +1256,6 @@
   "Turn on maintenance mode first.": "Ativa primeiro o modo de manutenção.",
   "Copied": "Copiado",
   "Copy failed": "Não foi possível copiar",
-  "Runbook": "Runbook"
+  "Runbook": "Runbook",
+  "Backup actions are only available in production.": "As ações de cópia só estão disponíveis em produção."
 }

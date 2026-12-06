@@ -180,6 +180,10 @@ y exfiltrar los secretos.
 - El destino de una restauración se cifra y se entrega una vez; el run lo borra al terminar (o al
   marcarse stale) y el panel exige una sesión: una clave de API con `settings:write` no puede
   restaurar.
+- Las acciones de backup (copiar, simulacro, probar, restaurar) solo están en el despliegue de
+  **producción**, y los workflows solo aceptan el ref `main`. Staging y los previews comparten los
+  secretos de producción en GitHub, así que se bloquean en servidor; para probar acciones en
+  staging harían falta secretos propios por entorno.
 
 ## 5. Recuperación
 
