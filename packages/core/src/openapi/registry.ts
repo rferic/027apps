@@ -26,6 +26,16 @@ import {
 } from "../invitations/api";
 import { maintenanceRunSchema } from "../maintenance/api";
 import {
+  backupDecisionSchema,
+  backupDrillRequestSchema,
+  backupFinishRequestSchema,
+  backupOverviewSchema,
+  backupRestoreRequestSchema,
+  backupRunResponseSchema,
+  backupTargetSchema,
+  backupVerifyResponseSchema,
+} from "./backups";
+import {
   moduleSettingSchema,
   moduleUninstallSchema,
   moduleUpdateSchema,
@@ -169,8 +179,8 @@ export interface OpenApiOperation {
   /** Omitted for responses with no body (204). */
   response?: ZodType;
   auth: OperationAuth;
-  /** Successful status; 200 unless the handler returns 201 or 204. */
-  status?: 200 | 201 | 204;
+  /** Successful status; 200 unless the handler returns 201, 202 or 204. */
+  status?: 200 | 201 | 202 | 204;
   /** Additional status codes (health 503, translations 304, ...). */
   responses?: Record<string, OperationResponse>;
   /** Set `false` to omit the `default` error envelope (non-error operations). */
@@ -1341,6 +1351,137 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     responses: {
       "401": { description: "The bearer token does not match the cron secret." },
       "503": { description: "Neither CRON_SECRET nor MAINTENANCE_CRON_SECRET is configured." },
+    },
+  },
+  // Backups: the panel, the cron decision and the job reports.
+  {
+    method: "get",
+    path: "/backups",
+    summary: "Backup history, last backup/drill and maintenance state.",
+    scopes: ["settings:read"],
+    response: backupOverviewSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/backups/run",
+    summary: "Claim a manual backup and dispatch the workflow.",
+    scopes: ["settings:write"],
+    response: backupRunResponseSchema,
+    auth: "session",
+    status: 202,
+    responses: {
+      "409": { description: "A backup is already running." },
+      "502": { description: "GitHub rejected the dispatch." },
+      "503": { description: "GITHUB_DISPATCH_TOKEN is not configured." },
+    },
+  },
+  {
+    method: "post",
+    path: "/backups/verify",
+    summary: "Dispatch a read-only restic credential check.",
+    scopes: ["settings:write"],
+    response: backupVerifyResponseSchema,
+    auth: "session",
+    status: 202,
+    responses: {
+      "502": { description: "GitHub rejected the dispatch." },
+      "503": { description: "GITHUB_DISPATCH_TOKEN is not configured." },
+    },
+  },
+  {
+    method: "post",
+    path: "/backups/drill",
+    summary: "Claim a restore drill and dispatch the workflow.",
+    scopes: ["settings:write"],
+    request: backupDrillRequestSchema,
+    response: backupRunResponseSchema,
+    auth: "session",
+    status: 202,
+    responses: {
+      "400": { description: "The snapshot is neither latest nor a hex id." },
+      "409": { description: "Another backup or drill is running." },
+      "502": { description: "GitHub rejected the dispatch." },
+      "503": { description: "GITHUB_DISPATCH_TOKEN is not configured." },
+    },
+  },
+  {
+    method: "post",
+    path: "/backups/restore",
+    summary: "Prepare a restore into a non-productive target (URL encrypted, read once).",
+    scopes: ["settings:write"],
+    request: backupRestoreRequestSchema,
+    response: backupRunResponseSchema,
+    auth: "session",
+    status: 202,
+    responses: {
+      "400": { description: "Invalid snapshot or a target that resolves to production." },
+      "409": { description: "Another backup or drill is running." },
+      "502": { description: "GitHub rejected the dispatch." },
+      "503": { description: "GitHub dispatch or the encryption key is not configured." },
+    },
+  },
+  {
+    method: "get",
+    path: "/backups/{id}/runbook",
+    summary: "Generated restore runbook for one run (markdown, snapshot filled).",
+    scopes: ["settings:read"],
+    response: z.string(),
+    auth: "session",
+    responses: { "404": { description: "Unknown run." } },
+  },
+  {
+    method: "get",
+    path: "/maintenance/backup",
+    summary: "Whether a scheduled backup is due; claims the run when it is (cron secret).",
+    scopes: [],
+    response: backupDecisionSchema,
+    auth: "service-key",
+    responses: {
+      "401": { description: "The bearer token does not match the cron secret." },
+      "503": { description: "No cron secret is configured." },
+    },
+  },
+  {
+    method: "post",
+    path: "/maintenance/backups/{id}",
+    summary: "Report the result of a claimed run (cron secret).",
+    scopes: [],
+    request: backupFinishRequestSchema,
+    auth: "service-key",
+    status: 204,
+    responses: {
+      "400": { description: "Invalid body." },
+      "401": { description: "The bearer token does not match the cron secret." },
+      "404": { description: "Unknown run." },
+      "409": { description: "The run had already finished." },
+      "503": { description: "No cron secret is configured." },
+    },
+  },
+  {
+    method: "post",
+    path: "/maintenance/backups/drill",
+    summary: "Claim a drill row for the quarterly workflow (cron secret).",
+    scopes: [],
+    response: backupRunResponseSchema,
+    auth: "service-key",
+    responses: {
+      "401": { description: "The bearer token does not match the cron secret." },
+      "409": { description: "Another run is already running." },
+      "503": { description: "No cron secret is configured." },
+    },
+  },
+  {
+    method: "get",
+    path: "/maintenance/backups/{id}/target",
+    summary: "Read the restore target once; the column is nulled atomically (cron secret).",
+    scopes: [],
+    response: backupTargetSchema,
+    auth: "service-key",
+    responses: {
+      "401": { description: "The bearer token does not match the cron secret." },
+      "404": { description: "No target stored for this run." },
+      "503": { description: "No cron secret is configured." },
     },
   },
   // NotNow (the `todo` module): groups, tasks, requests and power.

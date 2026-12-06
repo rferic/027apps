@@ -23,6 +23,34 @@ import type {
 } from './types';
 
 const BODY_METHODS = new Set(['POST', 'PATCH', 'PUT']);
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/**
+ * The maintenance guard exempts its own endpoints: the cron must be able to
+ * finish a run (and mark it) while the instance is read-only. Login lives
+ * outside the door, so it is never blocked either.
+ */
+function maintenanceExempt(req: Request): boolean {
+  const pathname = new URL(req.url).pathname;
+  return pathname === '/api/v1/maintenance' || pathname.startsWith('/api/v1/maintenance/');
+}
+
+/**
+ * The one write allowed while maintenance is on: changing the flag itself.
+ * The panel writes it through the generic settings PATCH (single key or batch),
+ * so both shapes are recognised; a batch that touches anything else is blocked.
+ */
+function maintenanceToggle(req: Request, body: unknown): boolean {
+  if (req.method !== 'PATCH') return false;
+  const pathname = new URL(req.url).pathname;
+  if (pathname === '/api/v1/settings/instance/maintenance_mode') return true;
+  if (pathname !== '/api/v1/settings') return false;
+  const updates = (body as { updates?: { key?: unknown }[] } | undefined)?.updates;
+  return (
+    Array.isArray(updates) &&
+    updates.length > 0 &&
+    updates.every((update) => update?.key === 'instance.maintenance_mode')
+  );
+}
 const ALLOW_METHODS = 'GET,POST,PATCH,PUT,DELETE,OPTIONS';
 const ALLOW_HEADERS = 'Authorization,Content-Type';
 const WINDOW_SECONDS = 60;
@@ -362,6 +390,22 @@ async function runDoor(
     }
 
     const body = BODY_METHODS.has(req.method) ? await readBody(req, options) : undefined;
+
+    // Maintenance mode is a write guard, not a read lock: GET/HEAD/OPTIONS keep
+    // serving the app and the panel. It runs after auth and rate limiting so an
+    // anonymous flood cannot turn it into an unauthenticated DB read. Its own
+    // cron endpoints are exempt so a run can finish and report, and the write
+    // that turns it off must pass too: the restored instance boots with the
+    // flag already on and the owner needs a way back.
+    if (
+      !SAFE_METHODS.has(req.method) &&
+      deps.maintenanceMode &&
+      !maintenanceExempt(req) &&
+      !maintenanceToggle(req, body) &&
+      (await deps.maintenanceMode())
+    ) {
+      return errorResponse(new DomainError('maintenance'), requestId, cors, deps, routeOf(req));
+    }
 
     const ctx: RequestContext = {
       requestId,

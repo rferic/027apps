@@ -30,8 +30,9 @@ Definición completa del flujo de integración y entrega de 027Apps. Se define e
 | `ci.yml` | `push` de tag `v*` | los mismos checks + job `release` |
 | `migrations.yml` | `push` a `staging` o `main` que toque `supabase/migrations/**`, y `workflow_dispatch` | `staging` → `027apps-dev` sin aprobación; `main` → `027apps-prod` tras la aprobación del *required reviewer* del Environment `production`; se omite sin `SUPABASE_ACCESS_TOKEN` |
 | `keep-alive.yml` | `schedule` diario (06:17 UTC) y `workflow_dispatch` | ping a producción si existe `PROD_URL` |
-| `backup.yml` | `schedule` diario (03:42 UTC) y `workflow_dispatch` | dump de Postgres + subida cifrada a restic si existen los secrets |
-| `restore-drill.yml` | `workflow_dispatch` | simulacro trimestral: restaura el último snapshot en un Postgres 17 desechable, verifica tablas/ajustes y publica el resultado en el summary |
+| `backup.yml` | `schedule` cada 15 min y `workflow_dispatch` | pide a `/api/v1/maintenance/backup` si toca; si toca, reclama el run, hace el dump cifrado a restic con la retención del panel y reporta en `backup_runs`. Sin `BACKUP_URL_PRODUCTION` conserva el comportamiento antiguo (diario, 7/4/12) |
+| `restore-target.yml` | `workflow_dispatch` | restaura un snapshot en la base destino que indica el panel: lee la URL cifrada una vez, restaura, cuenta filas por tabla y reporta el diff |
+| `restore-drill.yml` | `schedule` trimestral (1 ene/abr/jul/oct, 05:00) y `workflow_dispatch` | reclama una fila `drill`, restaura el snapshot en un Postgres 17 desechable, verifica tablas/ajustes, publica el resultado en el summary y lo reporta a `backup_runs` |
 | *(Dependabot)* | `.github/dependabot.yml`: semanal, agrupado (npm, actions, gradle), `target-branch: staging` y **sin auto-merge** | PRs de dependencias contra `staging`, nunca contra `main`; una security update no espera a la semana |
 | Vercel (app externa) | PR → preview; `staging` → alias de rama protegido (`027apps-git-staging-eric-rf.vercel.app`, plan B); `main` → `027apps.ericrf.com` | deploy de `apps/admin` |
 
@@ -116,6 +117,18 @@ segundo de la acción. El job `outbox.publish` sigue existiendo para reintentos,
 fallidos y limpieza.
 
 La configuración son **variables** para las URLs (`vars.MODULE_JOBS_URL_STAGING`, `vars.MODULE_JOBS_URL_PRODUCTION`) y **secretos** para los tokens (`CRON_SECRET_STAGING`, `CRON_SECRET_PRODUCTION`). La URL es pública y no se guarda como secreto; leerla de `secrets` fue el fallo que mantuvo el cron en verde y sin disparar ni una petición hasta el 2026-12-04. Si falta cualquiera de las dos piezas, el paso se salta y el workflow emite un `::warning::` en vez de fingir salud. Staging está tras **Vercel Authentication**: sin el secreto `VERCEL_BYPASS_STAGING` (`x-vercel-protection-bypass`) el tick recibe un `302` al login y el run falla en vez de pasar desapercibido. Los workflows programados solo se ejecutan desde la rama por defecto, así que el tick empieza a funcionar cuando el fichero está en `main`; en staging se puede lanzar a mano con `workflow_dispatch` o un `curl` puntual.
+
+### Backup gobernado
+
+`backup.yml` ya no decide por sí solo: llama con `Authorization: Bearer $CRON_SECRET_PRODUCTION` a
+`vars.BACKUP_URL_PRODUCTION` (`https://<instancia>/api/v1/maintenance/backup`). Los tres workflows de backup **solo corren desde `main`**: un tick o un disparo desde otra rama falla antes de leer secretos, y el panel solo ofrece las acciones cuando `VERCEL_ENV=production`. En staging el panel es de solo lectura: los secretos de backup son de producción y un preview no debe respaldar ni restaurar producción. El guard de
+restauración compara el *ref* de Supabase (`BACKUP_PROTECTED_REFS`), no solo el host, porque la base
+tiene tres alias. El endpoint lee
+`backups.*`, decide si toca (`isBackupDue`) y reclama el run en `public.backup_runs`; si no toca,
+termina en segundos. Cuando toca, el workflow pasa los `KEEP_*` de la retención resuelta a
+`scripts/backup/backup.sh` y, al acabar, reporta snapshot, tamaño, duración, versión de esquema y
+error a `/api/v1/maintenance/backups/{id}`. Si la variable o el secreto faltan, el workflow ejecuta
+el backup antiguo y no reporta: la recuperación manual no depende del panel (R12).
 
 ## App Links (invitaciones y migración en la app)
 

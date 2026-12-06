@@ -2,15 +2,21 @@ name: Restore drill
 
 # Quarterly restore drill (docs/infrastructure.md §5): restores the latest
 # snapshot into a disposable PostgreSQL 17 and checks the product tables.
-# Manual only; inactive until the backup secrets exist.
+# Runs on the 1st of January, April, July and October at 05:00, can be launched
+# from the panel, and leaves a `drill` row so staleness is visible.
 
 on:
+  schedule:
+    - cron: '0 5 1 1,4,7,10 *'
   workflow_dispatch:
     inputs:
       snapshot:
         description: Snapshot ID to restore ("latest" for the newest one)
         required: false
         default: latest
+      run_id:
+        description: Drill row already claimed by the panel
+        required: false
 
 permissions: {}
 
@@ -37,6 +43,15 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     steps:
+      - name: Refuse non-main refs
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_NAME" != "main" ]; then
+            echo "::error::Backups only run from the main branch (got $REF_NAME)."
+            exit 1
+          fi
+
       - name: Check configuration
         id: config
         env:
@@ -52,6 +67,33 @@ jobs:
             echo "::notice::Backup secrets are not configured; skipping."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
+
+      # A scheduled drill has no panel row yet: claim one before restoring, so
+      # the age and the result are visible even when nobody launched it.
+      - name: Claim the drill row
+        id: claim
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          APP_URL: ${{ vars.APP_URL_PRODUCTION }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
+          MANUAL_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          if [ -n "$MANUAL_RUN_ID" ]; then
+            echo "run_id=$MANUAL_RUN_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::APP_URL_PRODUCTION or CRON_SECRET_PRODUCTION is missing; running without a panel row."
+            exit 0
+          fi
+          body="$RUNNER_TEMP/drill-claim.json"
+          code=$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
+            --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${APP_URL%/}/api/v1/maintenance/backups/drill")
+          cat "$body" 2>/dev/null || true
+          echo
+          [ "$code" = "200" ] || { echo "::error::drill claim answered $code"; exit 1; }
+          echo "run_id=$(jq -r '.run_id' "$body")" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
         if: steps.config.outputs.enabled == 'true'
@@ -113,7 +155,7 @@ jobs:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          SNAPSHOT: ${{ inputs.snapshot }}
+          SNAPSHOT: ${{ inputs.snapshot || 'latest' }}
         run: |
           bash scripts/backup/restore.sh \
             --target "postgresql://postgres:postgres@127.0.0.1:5432/postgres" \
@@ -124,7 +166,7 @@ jobs:
       - name: Verify the restored data
         if: steps.config.outputs.enabled == 'true'
         env:
-          SNAPSHOT: ${{ inputs.snapshot }}
+          SNAPSHOT: ${{ inputs.snapshot || 'latest' }}
         run: |
           target="postgresql://postgres:postgres@127.0.0.1:5432/postgres"
           tables=$(psql "$target" -Atc \
@@ -150,3 +192,29 @@ jobs:
             echo "| Settings rows | ${settings} |"
             echo "| Migration rows | ${migrations} |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report the drill
+        if: always() && steps.claim.outputs.run_id != ''
+        env:
+          APP_URL: ${{ vars.APP_URL_PRODUCTION }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
+          RUN_ID: ${{ steps.claim.outputs.run_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          status=success
+          error=""
+          if [ "$JOB_STATUS" != "success" ]; then
+            status=failed
+            error="the drill failed"
+          fi
+          code=$(curl --silent --show-error --output "$RUNNER_TEMP/drill-report.json" --write-out '%{http_code}' \
+            --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            -H "content-type: application/json" \
+            --data "{\"status\":\"$status\",\"error\":\"$error\"}" \
+            "${APP_URL%/}/api/v1/maintenance/backups/$RUN_ID")
+          cat "$RUNNER_TEMP/drill-report.json" 2>/dev/null || true
+          echo
+          if [ "$code" != "204" ]; then
+            echo "::error::drill report answered $code"
+            exit 1
+          fi

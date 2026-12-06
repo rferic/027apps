@@ -262,6 +262,7 @@ describe("settingsVisibility", () => {
 
     expect(visibility.restricted.map((setting) => setting.key)).toEqual([
       "instance.public_url",
+      "instance.maintenance_mode",
       "security.jwt_expiry",
       "security.cors_allowlist",
     ]);
