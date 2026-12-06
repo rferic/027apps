@@ -510,27 +510,105 @@
   color: var(--muted);
 }
 
-.lp .tabs {
+/* Interactive hero: real captures behind a real tab strip. */
+.lp .hero-tabs {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-top: 26px;
+  max-width: 100%;
+}
+.lp .hero-tablist {
+  display: flex;
   gap: 2px;
-  flex-wrap: wrap;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 4px;
   width: max-content;
   max-width: 100%;
-  margin: 44px auto 18px;
-  font-size: 12px;
-  color: var(--muted);
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
-.lp .tabs span {
-  padding: 8px 14px;
+.lp .hero-tablist::-webkit-scrollbar {
+  display: none;
+}
+.lp .hero-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.lp .tabs span.on {
+.lp .hero-tab[aria-selected="true"] {
   background: var(--soft);
   color: var(--ink);
+}
+.lp .hero-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lp .hero-tab-logo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.lp .hero-panel {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.lp .hero-panel[hidden] {
+  display: none;
+}
+.lp .hero-panel .showcase-frame {
+  width: 300px;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .lp .hero-tabs {
+    gap: 16px;
+    margin-top: 22px;
+  }
+  /* On a phone the strip wraps instead of scrolling sideways: showing three
+     tabs per row keeps all six visible without a hidden horizontal scroll. */
+  .lp .hero-tablist {
+    width: 100%;
+    border-radius: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+  .lp .hero-tab {
+    padding: 8px 10px;
+  }
+  .lp .hero-panel .showcase-frame {
+    width: 260px;
+  }
+}
+@media (max-width: 560px) {
+  /* Three fixed columns, so the six tabs land as two even rows of three.
+     A long label (French "Vue d'ensemble") wraps inside its cell instead of
+     spilling over the neighbour. */
+  .lp .hero-tab {
+    flex: 1 1 calc((100% - 4px) / 3);
+    justify-content: center;
+    min-width: 0;
+    padding: 8px 6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
 }
 
 .lp .app-shot {
@@ -912,6 +990,15 @@
 .lp .term span {
   color: #5f6b73;
 }
+/* On a phone a command block breaks its long lines instead of scrolling
+   sideways, so the page never gains a hidden horizontal scroll. */
+@media (max-width: 560px) {
+  .lp .term {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-x: visible;
+  }
+}
 
 .lp .android-close {
   display: grid;
@@ -1109,6 +1196,120 @@
 }
 .lp .feature-row .phone .screen {
   min-height: 400px;
+}
+
+/* ---- Real captures inside the module rows ----
+ * Each shot is a pair: both PNGs live in the DOM and the page's theme class
+ * chooses one. It follows the brand wordmark, never a filter over the capture. */
+.lp .showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+.lp .showcase-hero,
+.lp .showcase-thumbs figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.lp .showcase-frame {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.lp .showcase-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 21px;
+}
+.lp .showcase-shot-dark {
+  display: none;
+}
+.lp.light .showcase-shot-light {
+  display: block;
+}
+.lp.light .showcase-shot-dark {
+  display: none;
+}
+.lp.dark .showcase-shot-light {
+  display: none;
+}
+.lp.dark .showcase-shot-dark {
+  display: block;
+}
+.lp .showcase-hero {
+  width: 250px;
+}
+.lp .showcase-hero figcaption {
+  max-width: 300px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.lp .showcase-thumbs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lp .showcase-thumbs figure {
+  width: 96px;
+}
+.lp .showcase-thumbs .showcase-frame {
+  padding: 5px;
+  border-radius: 18px;
+}
+.lp .showcase-thumbs .showcase-shot {
+  border-radius: 13px;
+}
+.lp .showcase-thumbs figcaption {
+  font-size: 10px;
+  color: var(--muted);
+}
+.lp .showcase-single {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.lp .showcase-single .showcase-frame {
+  width: 250px;
+  max-width: 100%;
+}
+.lp .showcase-single figcaption {
+  font-size: 11px;
+  color: var(--muted);
+}
+.lp .showcase-single.is-panel .showcase-frame {
+  width: 100%;
+  max-width: 560px;
+  padding: 8px;
+}
+.lp .showcase-single.is-panel .showcase-shot {
+  border-radius: 14px;
+}
+.lp .app-shot .showcase-single.is-panel .showcase-frame {
+  max-width: 1020px;
+}
+@media (max-width: 900px) {
+  .lp .showcase-hero {
+    width: 230px;
+  }
+  .lp .showcase-thumbs figure {
+    width: 88px;
+  }
 }
 
 .lp .ph-bars {
@@ -1379,32 +1580,6 @@
   }
   .lp .segmented button {
     flex: 1;
-  }
-}
-
-/* Two phones, staggered, under the centered hero. */
-.lp .phones {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 22px;
-  margin-top: 20px;
-}
-.lp .phones .phone {
-  width: 270px;
-}
-.lp .phones .phone + .phone {
-  margin-top: 44px;
-}
-@media (max-width: 900px) {
-  .lp .phones {
-    gap: 12px;
-  }
-  .lp .phones .phone {
-    width: 240px;
-  }
-  .lp .phones .phone + .phone {
-    display: none;
   }
 }
 

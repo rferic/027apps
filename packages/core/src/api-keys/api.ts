@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { withDoor } from "../api/door";
+import { MACHINE_SCOPES } from "../auth/guard";
 import { pageParams } from "../api/pagination";
 import { DEFAULT_READ_LIMIT, DEFAULT_WRITE_LIMIT } from "../api/rate-limits";
 import { DomainError } from "../errors";
@@ -175,4 +176,29 @@ export function updateApiKeyRoute(deps: ApiKeysRouteDeps) {
         ),
       }),
     );
+}
+
+/**
+ * GET /api/v1/api-keys/scopes — the scope allowlist the Core actually enforces,
+ * so the app never duplicates it. Read-only, administration scope.
+ */
+export const apiKeyScopesResponseSchema = z
+  .object({
+    delegated: z.array(z.string()),
+    service: z.object({
+      admin: z.array(z.string()),
+      super_admin: z.array(z.string()),
+    }),
+  })
+  .strict();
+
+export function apiKeyScopesRoute(deps: ApiKeysRouteDeps) {
+  return (req: Request): Promise<Response> =>
+    withDoor(req, readOptions(deps, ["api_keys:read"]), deps.door, async () => ({
+      delegated: [...MACHINE_SCOPES.delegated],
+      service: {
+        admin: [...MACHINE_SCOPES.service.admin],
+        super_admin: [...MACHINE_SCOPES.service.super_admin],
+      },
+    }));
 }

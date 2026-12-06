@@ -21,6 +21,48 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.0",
+            date = "2026-12-06",
+            notes = mapOf(
+                "en" to listOf(
+                    "Administration reaches the app: admins and super admins manage people and roles, invitations, modules, accesses and categories, API keys, backups, instance settings and join requests without leaving the phone.",
+                    "Modules now show their own logo.",
+                ),
+                "es" to listOf(
+                    "La administración llega a la app: admin y superadmin gestionan personas y roles, invitaciones, módulos, accesos y categorías, claves API, copias, ajustes de la instancia y peticiones sin salir del móvil.",
+                    "Los módulos muestran ya su propio logo.",
+                ),
+                "ca" to listOf(
+                    "L'administració arriba a l'app: admin i superadmin gestionen persones i rols, invitacions, mòduls, accessos i categories, claus API, còpies, ajustos de la instància i peticions sense sortir del mòbil.",
+                    "Els mòduls ja mostren el seu propi logotip.",
+                ),
+                "gl" to listOf(
+                    "A administración chega á app: admin e superadmin xestionan persoas e roles, invitacións, módulos, accesos e categorías, claves API, copias, axustes da instancia e peticións sen saír do móbil.",
+                    "Os módulos xa mostran o seu propio logotipo.",
+                ),
+                "eu" to listOf(
+                    "Administrazioa aplikaziora iritsi da: admin eta superadmin erabiltzaileek pertsonak eta rolak, gonbidapenak, moduluak, sarbideak eta kategoriak, API giltzak, kopiaak, instantziaren ezarpenak eta eskaerak kudeatzen dituzte mugikorretik atera gabe.",
+                    "Moduluek beren logoa erakusten dute orain.",
+                ),
+                "pt" to listOf(
+                    "A administração chega à app: admin e superadmin gerem pessoas e papéis, convites, módulos, acessos e categorias, chaves API, cópias, definições da instância e pedidos sem sair do telemóvel.",
+                    "Os módulos já mostram o seu próprio logótipo.",
+                ),
+                "fr" to listOf(
+                    "L'administration arrive dans l'application : les admins et superadmins gèrent les personnes et les rôles, les invitations, les modules, les accès et les catégories, les clés API, les sauvegardes, les réglages de l'instance et les demandes sans quitter le téléphone.",
+                    "Les modules affichent désormais leur propre logo.",
+                ),
+                "it" to listOf(
+                    "L'amministrazione arriva nell'app: admin e superadmin gestiscono persone e ruoli, inviti, moduli, accessi e categorie, chiavi API, copie, impostazioni dell'istanza e richieste senza uscire dallo smartphone.",
+                    "I moduli ora mostrano il proprio logo.",
+                ),
+                "de" to listOf(
+                    "Die Verwaltung kommt in die App: Admins und Superadmins verwalten Personen und Rollen, Einladungen, Module, Zugriffe und Kategorien, API-Schlüssel, Backups, Instanz-Einstellungen und Anfragen, ohne das Handy zu verlassen.",
+                    "Die Module zeigen jetzt ihr eigenes Logo.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.23.1",
             date = "2026-12-04",
             notes = mapOf(

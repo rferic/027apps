@@ -83,6 +83,7 @@ fun SettingsScreen(
     onMigrate: () -> Unit,
     onSignOut: () -> Unit,
     clubRow: @Composable () -> Unit = {},
+    adminRow: @Composable () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -192,6 +193,7 @@ fun SettingsScreen(
             )
         }
 
+        adminRow()
         clubRow()
 
         // App version and updates

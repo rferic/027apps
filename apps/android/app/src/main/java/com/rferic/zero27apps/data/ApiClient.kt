@@ -10,6 +10,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -599,6 +600,229 @@ class ApiClient(
             request(HttpMethod.Get, "/api/v1/invitation-requests?state=$state"),
         ).requests
 
+    // --- Administración: personas (sprint 21) --------------------------------
+    /** `GET /api/v1/users` with the people-list filters. The server pages. */
+    suspend fun adminUsers(query: AdminUsersQuery): AdminUserListDto =
+        read(request(HttpMethod.Get, query.path()))
+
+    suspend fun adminUser(id: String): AdminUserDto =
+        read<AdminUserResponse>(request(HttpMethod.Get, "/api/v1/users/$id")).user
+
+    /** Profile fields and role. The server answers `403`/`conflict` on its own rules. */
+    suspend fun adminUpdateUser(id: String, patch: AdminUserPatch): AdminUserDto =
+        read<AdminUserResponse>(request(HttpMethod.Patch, "/api/v1/users/$id", patch)).user
+
+    /** Soft deactivation (`DELETE`) and its way back (`POST …/restore`). */
+    suspend fun adminSetUserActive(id: String, active: Boolean): AdminUserDto =
+        if (active) {
+            read<AdminUserResponse>(request(HttpMethod.Post, "/api/v1/users/$id/restore")).user
+        } else {
+            expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$id"))
+            adminUser(id)
+        }
+
+    // --- Administración: invitaciones (sprint 21) ----------------------------
+    suspend fun adminInvitations(query: AdminInvitationsQuery): AdminInvitationListDto =
+        read(request(HttpMethod.Get, query.path()))
+
+    /** `delivery = "link"`: no email is sent, the administrator shares the link. */
+    suspend fun adminCreateInvitation(body: AdminInvitationCreateBody): AdminInvitationCreatedDto =
+        read(request(HttpMethod.Post, "/api/v1/invitations", body))
+
+    suspend fun adminRevokeInvitation(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/invitations/$id"))
+    }
+
+    suspend fun adminResendInvitation(id: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/invitations/$id/resend-email"))
+    }
+
+    suspend fun adminRenewInvitation(id: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/invitations/$id/renew"))
+    }
+
+    /** Mints (or returns) the shareable token of an invitation. */
+    suspend fun adminInvitationLink(id: String): AdminInvitationLinkDto =
+        read(request(HttpMethod.Post, "/api/v1/invitations/$id/link"))
+
+    /**
+     * Irreversible purge. The server allows it only to a `super_admin` and only
+     * for a deactivated profile; the screen asks for the name in writing first.
+     */
+    suspend fun adminPurgeUser(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$id/purge"))
+    }
+
+    // --- Administración: módulos (sprint 21) ---------------------------------
+    suspend fun adminModules(): AdminModuleListDto =
+        read(request(HttpMethod.Get, "/api/v1/modules"))
+
+    suspend fun adminModule(key: String): AdminModuleDetailDto =
+        read(request(HttpMethod.Get, "/api/v1/modules/$key"))
+
+    suspend fun adminModuleSettings(key: String): List<AdminModuleSettingDto> =
+        read<AdminModuleSettingsDto>(request(HttpMethod.Get, "/api/v1/modules/$key/settings")).settings
+
+    suspend fun adminWriteModuleSetting(
+        key: String,
+        settingKey: String,
+        value: kotlinx.serialization.json.JsonElement,
+    ): AdminModuleSettingDto =
+        read<com.rferic.zero27apps.data.ModuleSettingResponseDto>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/modules/$key/settings",
+                AdminModuleSettingWrite(settingKey, value),
+            ),
+        ).setting
+
+    suspend fun adminActivateModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/activate")).module
+
+    suspend fun adminDeactivateModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/deactivate")).module
+
+    /** Applies the trusted packaged manifest; the server owns the catalogue. */
+    suspend fun adminInstallModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/install")).module
+
+    suspend fun adminReorderModules(keys: List<String>): List<AdminModuleDto> =
+        read<AdminModuleReorderResponseDto>(request(HttpMethod.Patch, "/api/v1/modules/order", AdminModuleReorder(keys))).modules
+
+    suspend fun adminModuleJobs(key: String): List<AdminModuleJobRunDto> =
+        read<AdminModuleJobsDto>(request(HttpMethod.Get, "/api/v1/modules/$key/jobs")).runs
+
+    suspend fun adminRunModuleJob(key: String, job: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/modules/$key/jobs/$job/run"))
+    }
+
+    suspend fun adminUpdateModule(key: String, patch: AdminModuleUpdate): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Patch, "/api/v1/modules/$key", patch)).module
+
+    // --- Administración: accesos y categorías (sprint 21) --------------------
+    suspend fun adminUserModules(userId: String): List<AdminModuleRefDto> =
+        read<AdminUserModulesDto>(request(HttpMethod.Get, "/api/v1/users/$userId/modules")).modules
+
+    suspend fun adminGrantUserModule(userId: String, key: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/users/$userId/modules/$key"))
+    }
+
+    suspend fun adminRevokeUserModule(userId: String, key: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/users/$userId/modules/$key"))
+    }
+
+    suspend fun adminCategories(): List<AdminCategoryDto> =
+        read<AdminCategoryListDto>(request(HttpMethod.Get, "/api/v1/user-categories")).categories
+
+    suspend fun adminCreateCategory(name: String, slug: String): AdminCategoryDto =
+        read<AdminCategoryDto>(
+            request(HttpMethod.Post, "/api/v1/user-categories", AdminCategoryCreate(name, slug)),
+        )
+
+    suspend fun adminRenameCategory(id: String, name: String): AdminCategoryDto =
+        read<AdminCategoryDto>(
+            request(HttpMethod.Patch, "/api/v1/user-categories/$id", AdminCategoryRename(name)),
+        )
+
+    suspend fun adminDeleteCategory(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/user-categories/$id"))
+    }
+
+    /** The detail carries the members; the list does not. */
+    suspend fun adminCategory(id: String): AdminCategoryDto =
+        read<com.rferic.zero27apps.data.AdminCategoryResponseDto>(
+            request(HttpMethod.Get, "/api/v1/user-categories/$id"),
+        ).category
+
+    suspend fun adminAddCategoryMember(categoryId: String, userId: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/user-categories/$categoryId/members/$userId"))
+    }
+
+    suspend fun adminRemoveCategoryMember(categoryId: String, userId: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/user-categories/$categoryId/members/$userId"))
+    }
+
+    suspend fun adminCategoryModule(categoryId: String, key: String, granted: Boolean) {
+        val method = if (granted) HttpMethod.Post else HttpMethod.Delete
+        expectSuccess(request(method, "/api/v1/user-categories/$categoryId/modules/$key"))
+    }
+
+    // --- Administración: claves API (sprint 21) ------------------------------
+    suspend fun adminApiKeys(): List<AdminApiKeyDto> =
+        read<AdminApiKeyListDto>(request(HttpMethod.Get, "/api/v1/api-keys")).apiKeys
+
+    suspend fun adminApiKeyScopes(): AdminApiKeyScopesDto =
+        read(request(HttpMethod.Get, "/api/v1/api-keys/scopes"))
+
+    /** The secret comes back once and never again: the screen shows it once. */
+    suspend fun adminCreateApiKey(body: AdminApiKeyCreateBody): AdminApiKeyCreatedDto =
+        read(request(HttpMethod.Post, "/api/v1/api-keys", body))
+
+    suspend fun adminRevokeApiKey(id: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/api-keys/$id"))
+    }
+
+    suspend fun adminUpdateApiKey(id: String, body: AdminApiKeyUpdateBody): AdminApiKeyDto =
+        read<AdminApiKeyResponseDto>(request(HttpMethod.Patch, "/api/v1/api-keys/$id", body)).apiKey
+
+    // --- Administración: ajustes de la instancia (sprint 21) -----------------
+    suspend fun adminSettingCategories(): List<AdminSettingCategoryDto> =
+        read<AdminSettingsCategoriesDto>(request(HttpMethod.Get, "/api/v1/settings-categories")).categories
+
+    suspend fun adminWriteSetting(
+        category: String,
+        key: String,
+        value: kotlinx.serialization.json.JsonElement,
+    ): AdminSettingDto =
+        read<AdminSettingResponseDto>(
+            request(HttpMethod.Patch, "/api/v1/settings/$category/$key", AdminSettingPatch(value)),
+        ).setting
+
+    // --- Administración: copias (sprint 20, llevadas a la app en el 21) ------
+    /** The engine's state, the history and the maintenance flag. */
+    suspend fun adminBackupOverview(): AdminBackupOverviewDto =
+        read(request(HttpMethod.Get, "/api/v1/backups"))
+
+    /** Claims a manual run and dispatches the workflow; a `409` means one is running. */
+    suspend fun adminRunBackup(): String =
+        read<AdminBackupRunResponseDto>(request(HttpMethod.Post, "/api/v1/backups/run")).runId
+
+    /** Read-only restic check: no history row. */
+    suspend fun adminVerifyBackupCredentials() {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/backups/verify"))
+    }
+
+    /** Claims a restore drill against a snapshot (or `latest`) and dispatches it. */
+    suspend fun adminRunBackupDrill(snapshot: String = "latest"): String =
+        read<AdminBackupRunResponseDto>(
+            request(HttpMethod.Post, "/api/v1/backups/drill", AdminBackupDrillBody(snapshot)),
+        ).runId
+
+    /**
+     * Prepares a restore into a separate, non-productive target. The app never
+     * restores production: the server rejects a target that resolves to it.
+     */
+    suspend fun adminPrepareRestore(snapshot: String, targetUrl: String): String =
+        read<AdminBackupRunResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/backups/restore",
+                AdminBackupRestoreBody(snapshot, targetUrl),
+            ),
+        ).runId
+
+    // --- Administración: inicio y peticiones (sprint 21) ---------------------
+    /** Approves a quota request for the requested amount or a smaller one. */
+    suspend fun adminApproveInvitationRequest(id: String, amount: Int): AdminInvitationRequestDto =
+        read<AdminInvitationRequestResult>(
+            request(HttpMethod.Post, "/api/v1/invitation-requests/$id/approve", mapOf("amount" to amount)),
+        ).request
+
+    suspend fun adminRejectInvitationRequest(id: String, reason: String): AdminInvitationRequestDto =
+        read<AdminInvitationRequestResult>(
+            request(HttpMethod.Post, "/api/v1/invitation-requests/$id/reject", mapOf("reason" to reason)),
+        ).request
+
     /**
      * Runs a request; a 401 refreshes the session and retries once. A public
      * request (`authenticated = false`) never carries the session token and never
@@ -715,14 +939,29 @@ class ApiClient(
                 android.util.Log.w("027api", "HTTP $status ${redactPath(response.call.request.url.encodedPath)}")
             }
         }
-        val envelope = runCatching { response.body<ErrorEnvelope>() }.getOrNull()
-        return if (envelope != null) {
-            val detail = envelope.error.details
-                ?.get("code")
-                ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-            ApiException(envelope.error.code, status, envelope.error.message, detail)
-        } else {
-            ApiException("http_$status", status, "HTTP $status")
+        // One read: the body is a stream. Two error shapes exist in the API —
+        // the Core envelope (`{"error":{"code":…}}`, ADR 0007) and a bare code
+        // some endpoints answer (`{"error":"not_available"}`, the backups
+        // credential check). The bare one used to arrive as `http_403`, hiding
+        // the real cause from the screen.
+        val text = runCatching { response.bodyAsText() }.getOrNull()
+        val error = text
+            ?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
+            ?.let { it as? kotlinx.serialization.json.JsonObject }
+            ?.get("error")
+        return when (error) {
+            is kotlinx.serialization.json.JsonObject -> {
+                val code = error["code"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                val message = error["message"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                val detail = (error["details"] as? kotlinx.serialization.json.JsonObject)
+                    ?.get("code")
+                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                if (code != null) ApiException(code, status, message ?: code, detail)
+                else ApiException("http_$status", status, "HTTP $status")
+            }
+            is kotlinx.serialization.json.JsonPrimitive ->
+                ApiException(error.content, status, error.content)
+            else -> ApiException("http_$status", status, "HTTP $status")
         }
     }
 

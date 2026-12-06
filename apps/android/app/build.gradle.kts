@@ -28,8 +28,8 @@ android {
         targetSdk = 37
         // major*10000 + minor*100 + patch; the Core derives the same number from
         // the release tag, so the updater compares plain integers.
-        versionCode = 2301
-        versionName = "0.23.1"
+        versionCode = 2400
+        versionName = "0.24.0"
         resValue("string", "app_name", "027Apps")
 
         // The shell opens against one instance without asking for a URL; a
@@ -88,6 +88,13 @@ android {
             resValue("string", "app_name", "027Apps Dev")
         }
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric needs the merged resources to resolve the theme.
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -121,4 +128,47 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // Renders the Administración screens on the JVM (Robolectric drives
+    // LaunchedEffect, Roborazzi writes the PNGs). See
+    // docs/mockups/sprint-21-administracion/captures/README.md.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+/**
+ * Screen captures are opt-in: they boot Robolectric and write files, so a plain
+ * `testDebugUnitTest` (CI, the pre-commit checklist) must not pay for them.
+ *
+ *   ./gradlew :app:captureAdminScreens
+ */
+val adminCaptureDir = rootProject.layout.projectDirectory.dir(
+    "../../docs/mockups/sprint-21-administracion/captures",
+)
+
+tasks.register("captureAdminScreens") {
+    group = "verification"
+    description = "Renders the Administración screens to PNG (light and dark)."
+    dependsOn("testDebugUnitTest")
+}
+
+tasks.withType<Test>().configureEach {
+    val capturing = path == ":app:testDebugUnitTest" &&
+        (
+            // Named `captureScreens`, not like the task: Gradle exposes task names
+            // as project properties, so `hasProperty("captureAdminScreens")` is
+            // always true and the plain test run would capture too.
+            providers.gradleProperty("captureScreens").isPresent ||
+                gradle.startParameter.taskNames.any { it.endsWith("captureAdminScreens") }
+            )
+    if (capturing) {
+        systemProperty("captureAdminScreens", "true")
+        systemProperty("captureAdminScreens.outDir", adminCaptureDir.asFile.absolutePath)
+        systemProperty("roborazzi.test.record", "true")
+        outputs.upToDateWhen { false }
+    } else {
+        filter { excludeTestsMatching("com.rferic.zero27apps.ui.admin.capture.*") }
+    }
 }

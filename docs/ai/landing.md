@@ -59,30 +59,30 @@ Cada módulo declara uno:
 - **`in-development`** — hay código, pero no está listo para la familia.
 - **`planned`** — diseñado, sin implementar. Se muestra como *Coming soon*.
 
-**Regla:** nada `planned` se presenta como disponible. Las pantallas de la web son maquetas
-declaradas como simuladas; la app publicada no se presenta como «en desarrollo».
+**Regla:** nada `planned` se presenta como disponible. Las tres páginas muestran capturas reales
+(declaradas como tales en su README); la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-12-05)
+## Catálogo actual (2026-12-06)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
-| Categorías | Sí (previsto) | Grupos y permisos | app `planned`, panel `available` |
-| Miembros | Invitaciones (niveles, cuota, QR y enlace); roles y bajas previstos | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `in-development` (invitaciones), panel `available` |
-| Módulos | Sí (previsto) | Activar y conceder | app `planned`, panel `available` |
+| Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; llega en el APK 0.24.0), panel `available` |
+| Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; llega en el APK 0.24.0), panel `available` |
+| Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; llega en el APK 0.24.0), panel `available` |
 | API v1 | — | Claves con permisos | `available` |
 | MCP | — | Agentes con OAuth | `available` |
 | App Android | Sí | — | `available` (APK firmado en GitHub Releases; push verificado el 2026-11-15) |
 | Copias y recuperación | — | Dump diario y simulacro | `available` |
 | 9 idiomas | Sí | Sí | `available`; revisión nativa de las traducciones pendiente |
 
-**Todas las pantallas de la web son simuladas** (HTML+CSS con datos de ejemplo), en las tres
-páginas: la app, el panel y `/self-host`. El propietario lo decidió el 2026-11-16: mezclar una
-captura real con maquetas se nota y una captura clara rompe el tema oscuro. La sección Android lo
-declara en el hero («the screens are simulated with sample data»). No hay capturas reales hasta
-que la app esté probada de verdad, y entonces se cambian **todas a la vez**, también las del panel
-y `/self-host`.
+**Las tres páginas usan capturas reales** de la app y del panel: quince pantallas, cada una en claro
+y oscuro, servidas desde `apps/admin/public/showcase/` (ver su `README.md`). Las de la app se
+tomaron del emulador con la app ejecutándose contra un servidor local; las del panel, con Playwright
+sobre el panel local. La regla no cambia: se cambian **todas a la vez**, también las de `/self-host`,
+y ninguna maqueta HTML se mezcla con una captura. La sección Android ya no declara pantallas
+simuladas.
 
 Las notificaciones push ya no son una promesa: viajan como notificación del sistema, sin importe
 mientras el ojo está cerrado, y al tocarlas abren el grupo. La sección Android lo dice así; antes
@@ -90,8 +90,8 @@ avisaba de que eran «planned».
 
 NotNow es **`available`** desde el 2026-12-04: el propietario lo aceptó sobre el APK de staging y
 viajó a producción en la v0.23.0–v0.23.1. Su fila de la app lleva cuatro características (libre o
-cogida, solicitudes, planificación/fecha límite/repetición y power por temporadas) y una maqueta
-HTML de la lista con post-its; su tarjeta de `/self-host` dice «Lists of shared tasks with planning,
+cogida, solicitudes, planificación/fecha límite/repetición y power por temporadas) y capturas reales
+de la lista con post-its; su tarjeta de `/self-host` dice «Lists of shared tasks with planning,
 deadlines, requests and power seasons». La píldora «In development» se retiró de las dos páginas en
 el mismo cambio que esta tabla.
 
@@ -104,12 +104,15 @@ en vez de romperse.
 
 La app muestra **dos módulos y el núcleo**: el índice de la sección es «01–05 / WHAT'S INSIDE» y una
 nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra de
-pestañas de la maqueta lista «Overview, OweNo, NotNow, Categories, Members, Modules».
+pestañas del hero lista «Overview, OweNo, NotNow, Categories, Members, Modules».
 
-La app ya puede **invitar**: pantalla de invitación con barra de cuota, QR rotativo y enlace, y
-solicitud de más plazas al administrador. Es solo la parte de **invitaciones** del módulo Miembros:
-los roles y las bajas siguen siendo cosa del panel, así que la fila de Miembros no pasa a
-`available` en la app.
+La app **administra la instancia** desde la sección Administración (Ajustes → Administración),
+visible solo para `admin` y `super_admin`: personas y roles, invitaciones, módulos, accesos y
+categorías, claves API, copias, ajustes de la instancia y peticiones de invitación. La seguridad no
+se apoya en ocultar pantallas: el servidor resuelve el rol y los scopes y devuelve `403` a un `user`.
+La sección llegó a producción con el sprint 21 (PR #264) y **viaja en el APK 0.24.0, todavía sin
+publicar**; hasta ese release la app que se descarga (0.23.1) no la trae. La landing describe la
+capacidad ya implementada y verificada en emulador, no un APK que aún no existe.
 
 ## Cuándo actualizar
 
@@ -118,7 +121,7 @@ actualización la tarea no está `finalizada` (ver `docs/ai/module-system.md`, �
 pública»).
 
 - **Un módulo pasa a `available`**: cambia su estado en las dos páginas y en esta tabla,
-  actualiza su ficha —logo incluido— y sus maquetas, y actualiza el README. Las capturas reales
+  actualiza su ficha —logo incluido— y sus capturas, y actualiza el README. Las capturas reales
   solo entran cuando se cambien todas a la vez (ver «Capturas»).
 - **Se crea un módulo**: rellena su ficha (abajo) y decide si va a la app, al panel o a ambos.
 - **Release del APK**: el botón «Descargar para Android» apunta a `/download/android`, una ruta
@@ -152,10 +155,11 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 ## Capturas
 
 - Datos de demo, nunca de la familia: sin nombres, correos, importes ni tokens reales.
-- Hoy **no hay imágenes**: las pantallas son maquetas HTML+CSS dentro de la propia página, en tema
-  oscuro y con los mismos tokens que el resto de la web.
-- Si algún día se usan capturas: todas de golpe (app, panel y `/self-host`), en tema oscuro,
-  formato WebP, dimensiones fijas y `alt` traducido. Nunca una captura real junto a maquetas.
+- Las tres páginas usan **capturas reales**: quince pantallas en claro y oscuro, servidas desde
+  `apps/admin/public/showcase/` y documentadas en su `README.md`. La fuente son las capturas de
+  `docs/mockups/` (emulador para la app, Playwright para el panel).
+- Se cambian **todas de golpe** (app, panel y `/self-host`), cuantizadas a 256 colores, con
+  dimensiones fijas y `alt` traducido. Nunca una captura real junto a una maqueta.
 
 ## Lo que no va en la landing
 
@@ -167,6 +171,5 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 ## Pendiente
 
 - Revisión nativa de las traducciones (hoy generadas y revisadas en bloque).
-- Capturas reales del panel con datos de demo.
 - Mover las fichas a un `landing-content.ts` (o al manifest de cada módulo) y añadir un check
   que falle si falta la ficha o una traducción.

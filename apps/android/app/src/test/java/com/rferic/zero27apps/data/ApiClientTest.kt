@@ -8,6 +8,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -65,6 +66,19 @@ class ApiClientTest {
         val list = client(modules).myModules()
         assertEquals(1, list.total)
         assertEquals("owe-no", list.modules.single().key)
+    }
+
+    @Test
+    fun `the admin module list parses the branding the logo needs`() = runTest {
+        val engine = ok(
+            """{"modules":[{"key":"owe-no","name":"OweNo","version":"1.9.0","state":"active",
+               "branding":{"color":"emerald","icon":"assets/icon.svg"}}],"total":1,"limit":50,"offset":0}""",
+        )
+
+        val module = client(engine).adminModules().modules.single()
+
+        assertEquals("emerald", module.branding.color)
+        assertEquals("assets/icon.svg", module.branding.icon)
     }
 
     // A resume can leave the SDK without a session while the encrypted blob is
@@ -165,6 +179,44 @@ class ApiClientTest {
         assertTrue(error is ApiException)
         assertEquals("invitation_expired", (error as ApiException).code)
         assertEquals(409, error.status)
+    }
+
+    // The settings screen composes the pair with InstanceSettings.path; this
+    // pins the wire path the server rebuilds (PATCH /settings/{category}/{key}).
+    @Test
+    fun `writing a setting hits the category and key path`() = runTest {
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenPath = request.url.encodedPath
+            respond(
+                content = """{"setting":{"key":"instance.name","category":"instance"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        client(engine).adminWriteSetting("instance", "name", JsonPrimitive("027Apps"))
+
+        assertEquals("/api/v1/settings/instance/name", seenPath)
+    }
+
+    // Some endpoints answer a bare code instead of the Core envelope: the
+    // backups credential check sends `{"error":"not_available"}` with a 403, and
+    // reading it as `http_403` made the app call it "no access".
+    @Test
+    fun `maps a bare error code to the exception`() = runTest {
+        val engine = MockEngine {
+            respond(
+                content = """{"error":"not_available"}""",
+                status = HttpStatusCode.Forbidden,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val error = runCatching { client(engine).me() }.exceptionOrNull()
+
+        assertTrue(error is ApiException)
+        assertEquals("not_available", (error as ApiException).code)
+        assertEquals(403, error.status)
     }
 
     @Test
