@@ -86,6 +86,15 @@ data class AdminModuleDto(
     @SerialName("is_public") val isPublic: Boolean = false,
     @SerialName("mcp_exposed") val mcpExposed: String = "none",
     @SerialName("installed_at") val installedAt: String = "",
+    @SerialName("admin_screens") val adminScreens: List<AdminModuleScreenDto> = emptyList(),
+)
+
+/** One administration screen the module offers; the app only lists it for now. */
+@Serializable
+data class AdminModuleScreenDto(
+    val key: String,
+    val title: String,
+    @SerialName("api_route") val apiRoute: String? = null,
 )
 
 @Serializable
@@ -99,12 +108,9 @@ data class AdminModuleListDto(
 @Serializable
 data class AdminModuleResponse(val module: AdminModuleDto)
 
+/** The detail response: `module` carries the view plus its settings and screens. */
 @Serializable
-data class AdminModuleDetailDto(
-    val module: AdminModuleDto,
-    @SerialName("settings_public") val settingsPublic: List<AdminModuleSettingDto> = emptyList(),
-    @SerialName("app_actions") val appActions: List<kotlinx.serialization.json.JsonElement> = emptyList(),
-)
+data class AdminModuleDetailDto(val module: AdminModuleDto)
 
 /** A setting as the server lists it. The value's runtime type is the only type. */
 @Serializable

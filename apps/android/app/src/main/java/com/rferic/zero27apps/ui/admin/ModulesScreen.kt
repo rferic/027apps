@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.AdminModuleDto
 import com.rferic.zero27apps.data.AdminModuleJobRunDto
+import com.rferic.zero27apps.data.AdminModuleScreenDto
 import com.rferic.zero27apps.data.AdminModuleSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
@@ -199,7 +200,9 @@ private fun ModuleDetail(
     var failure by remember { mutableStateOf<String?>(null) }
     var settings by remember { mutableStateOf<List<AdminModuleSettingDto>>(emptyList()) }
     var runs by remember { mutableStateOf<List<AdminModuleJobRunDto>>(emptyList()) }
+    var screens by remember { mutableStateOf<List<AdminModuleScreenDto>>(emptyList()) }
     var editing by remember { mutableStateOf<AdminModuleSettingDto?>(null) }
+    var screenNotice by remember { mutableStateOf<AdminModuleScreenDto?>(null) }
 
     suspend fun run(action: suspend () -> Unit) {
         busy = true
@@ -209,6 +212,8 @@ private fun ModuleDetail(
     }
 
     LaunchedEffect(module.key, module.state) {
+        runCatching { api.adminModule(module.key) }
+            .onSuccess { detail -> screens = detail.module.adminScreens }
         runCatching { api.adminModuleSettings(module.key) }.onSuccess { settings = it }
         runCatching { api.adminModuleJobs(module.key) }.onSuccess { runs = it }
     }
@@ -231,6 +236,15 @@ private fun ModuleDetail(
                     enabled = !busy,
                     onClick = { scope.launch { run { onChanged(api.adminDeactivateModule(module.key)) } } },
                 ) { Text(strings.adminDeactivateModule, color = palette.destructive) }
+            }
+        }
+
+        if (screens.isNotEmpty()) {
+            Text(strings.adminModuleScreens, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (screen in screens) {
+                    ModuleScreenRow(screen = screen, onClick = { screenNotice = screen })
+                }
             }
         }
 
@@ -270,6 +284,23 @@ private fun ModuleDetail(
         }
     }
 
+    val notice = screenNotice
+    if (notice != null) {
+        AppAlertDialog(
+            onDismissRequest = { screenNotice = null },
+            title = { Text(notice.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(strings.adminModuleScreenPending, fontSize = 12.sp)
+                    notice.apiRoute?.let {
+                        Text("API · $it", fontSize = 11.sp, color = palette.mutedForeground)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { screenNotice = null }) { Text(strings.close) } },
+        )
+    }
+
     val setting = editing
     if (setting != null) {
         EditSettingDialog(
@@ -287,6 +318,25 @@ private fun ModuleDetail(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun ModuleScreenRow(screen: AdminModuleScreenDto, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(palette.surface, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(screen.title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            screen.apiRoute?.let { Text(it, fontSize = 10.sp, color = palette.mutedForeground) }
+        }
     }
 }
 

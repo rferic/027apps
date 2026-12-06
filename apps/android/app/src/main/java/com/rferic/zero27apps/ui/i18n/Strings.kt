@@ -296,6 +296,8 @@ class Strings(private val values: Map<String, String>) {
     val adminRunJob: String get() = values.getValue("adminRunJob")
     val adminJobs: String get() = values.getValue("adminJobs")
     val adminModuleSettings: String get() = values.getValue("adminModuleSettings")
+    val adminModuleScreens: String get() = values.getValue("adminModuleScreens")
+    val adminModuleScreenPending: String get() = values.getValue("adminModuleScreenPending")
     val adminJobOk: String get() = values.getValue("adminJobOk")
     val adminJobError: String get() = values.getValue("adminJobError")
     val adminJobSkipped: String get() = values.getValue("adminJobSkipped")
@@ -1192,6 +1194,8 @@ object AppStrings {
         "adminRunJob" to "Run",
         "adminJobs" to "Tasks",
         "adminModuleSettings" to "Module settings",
+        "adminModuleScreens" to "Admin screens",
+        "adminModuleScreenPending" to "The module's own screen arrives with the module.",
         "adminJobOk" to "OK",
         "adminJobError" to "Error",
         "adminJobSkipped" to "Skipped",
@@ -1789,6 +1793,8 @@ object AppStrings {
         "adminRunJob" to "Ejecutar",
         "adminJobs" to "Tareas",
         "adminModuleSettings" to "Ajustes del módulo",
+        "adminModuleScreens" to "Pantallas de administración",
+        "adminModuleScreenPending" to "La pantalla del módulo llega con el propio módulo.",
         "adminJobOk" to "Correcto",
         "adminJobError" to "Error",
         "adminJobSkipped" to "Omitida",
@@ -2386,6 +2392,8 @@ object AppStrings {
         "adminRunJob" to "Executa",
         "adminJobs" to "Tasques",
         "adminModuleSettings" to "Ajustos del mòdul",
+        "adminModuleScreens" to "Pantalles d'administració",
+        "adminModuleScreenPending" to "La pantalla del mòdul arriba amb el mateix mòdul.",
         "adminJobOk" to "Correcte",
         "adminJobError" to "Error",
         "adminJobSkipped" to "Omesa",
@@ -2983,6 +2991,8 @@ object AppStrings {
         "adminRunJob" to "Executar",
         "adminJobs" to "Tarefas",
         "adminModuleSettings" to "Axustes do módulo",
+        "adminModuleScreens" to "Pantallas de administración",
+        "adminModuleScreenPending" to "A pantalla do módulo chega co propio módulo.",
         "adminJobOk" to "Correcto",
         "adminJobError" to "Erro",
         "adminJobSkipped" to "Omitida",
@@ -3580,6 +3590,8 @@ object AppStrings {
         "adminRunJob" to "Exekutatu",
         "adminJobs" to "Zereginak",
         "adminModuleSettings" to "Moduluaren ezarpenak",
+        "adminModuleScreens" to "Administrazio-pantailak",
+        "adminModuleScreenPending" to "Moduluaren pantaila moduluarekin batera iristen da.",
         "adminJobOk" to "Zuzena",
         "adminJobError" to "Errorea",
         "adminJobSkipped" to "Saltatua",
@@ -4177,6 +4189,8 @@ object AppStrings {
         "adminRunJob" to "Exécuter",
         "adminJobs" to "Tâches",
         "adminModuleSettings" to "Paramètres du module",
+        "adminModuleScreens" to "Écrans d'administration",
+        "adminModuleScreenPending" to "L'écran du module arrive avec le module lui-même.",
         "adminJobOk" to "Correct",
         "adminJobError" to "Erreur",
         "adminJobSkipped" to "Ignorée",
@@ -4774,6 +4788,8 @@ object AppStrings {
         "adminRunJob" to "Ausführen",
         "adminJobs" to "Aufgaben",
         "adminModuleSettings" to "Moduleinstellungen",
+        "adminModuleScreens" to "Verwaltungsbildschirme",
+        "adminModuleScreenPending" to "Der Bildschirm des Moduls kommt mit dem Modul selbst.",
         "adminJobOk" to "OK",
         "adminJobError" to "Fehler",
         "adminJobSkipped" to "Übersprungen",
@@ -5371,6 +5387,8 @@ object AppStrings {
         "adminRunJob" to "Esegui",
         "adminJobs" to "Attività",
         "adminModuleSettings" to "Impostazioni del modulo",
+        "adminModuleScreens" to "Schermate di amministrazione",
+        "adminModuleScreenPending" to "La schermata del modulo arriva con il modulo stesso.",
         "adminJobOk" to "Corretto",
         "adminJobError" to "Errore",
         "adminJobSkipped" to "Saltata",
@@ -5968,6 +5986,8 @@ object AppStrings {
         "adminRunJob" to "Executar",
         "adminJobs" to "Tarefas",
         "adminModuleSettings" to "Definições do módulo",
+        "adminModuleScreens" to "Ecras de administração",
+        "adminModuleScreenPending" to "O ecrã do módulo chega com o próprio módulo.",
         "adminJobOk" to "Correto",
         "adminJobError" to "Erro",
         "adminJobSkipped" to "Ignorada",

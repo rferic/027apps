@@ -6,10 +6,12 @@ import { enqueueEvent } from "../realtime/service";
 import type { Caller, JsonValue } from "../api/types";
 import type { QueryClient } from "../api/rate-limit-storage";
 import {
+  adminScreenSchema,
   assertSafeModuleSql,
   manifestDigest,
   sha256,
   validateManifest,
+  type ModuleAdminScreen,
   type ModuleManifest,
 } from "./manifest";
 
@@ -109,7 +111,11 @@ export type ModuleSettingView = {
   updated_at: string;
 };
 
-export type ModuleDetail = ModuleView & { settings_public: ModuleSettingView[] };
+export type ModuleDetail = ModuleView & {
+  settings_public: ModuleSettingView[];
+  /** The administration screens the package declares, so the app can list them. */
+  admin_screens: ModuleAdminScreen[];
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODULE_KEY = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -290,8 +296,24 @@ async function readBranding(
   }
 }
 
-async function getModuleRow(db: QueryClient, key: string): Promise<Record<string, unknown>> {
-  const { rows } = await db.query(`select ${MODULE_COLUMNS} from public.module_registry where key = $1`, [
+/**
+ * The screens a module offers to the app live in its package manifest, like its
+ * branding. A missing or unreadable package degrades to no screens instead of
+ * failing the whole detail.
+ */
+async function readAdminScreens(deps: ModulesDeps, key: string): Promise<ModuleAdminScreen[]> {
+  if (!deps.readFile || !deps.moduleRoot) return [];
+  try {
+    const raw = await deps.readFile(`${deps.moduleRoot(key)}/manifest.json`);
+    const parsed = JSON.parse(raw) as { admin_screens?: unknown };
+    const screens = adminScreenSchema.array().safeParse(parsed.admin_screens ?? []);
+    return screens.success ? screens.data : [];
+  } catch {
+    return [];
+  }
+}
+
+async function getModuleRow(db: QueryClient, key: string): Promise<Record<string, unknown>> {  const { rows } = await db.query(`select ${MODULE_COLUMNS} from public.module_registry where key = $1`, [
     key,
   ]);
   if (!rows[0]) throw new DomainError("not_found");
@@ -871,6 +893,7 @@ export async function getModule(
   return {
     ...toModuleView(row, await readBranding(deps, key), locale),
     settings_public: rows.map(toSettingView),
+    admin_screens: await readAdminScreens(deps, key),
   };
 }
 

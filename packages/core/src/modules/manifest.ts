@@ -181,7 +181,7 @@ const adminPageSchema = z
  * module's own `locales/<locale>.json`; `api_route` is the endpoint behind the
  * screen, relative to this instance (never an absolute URL).
  */
-const adminScreenSchema = z
+export const adminScreenSchema = z
   .object({
     key: z.string().regex(SNAKE),
     title: z.string().trim().min(1),
@@ -423,6 +423,9 @@ export const manifestSchema = z
   });
 
 export type ModuleManifest = z.infer<typeof manifestSchema>;
+
+/** One administration screen a module offers to the app (manifest 1.1.0). */
+export type ModuleAdminScreen = z.infer<typeof adminScreenSchema>;
 
 export function sha256(value: string): string {
   return `sha256:${createHash("sha256").update(value).digest("hex")}`;

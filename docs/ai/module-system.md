@@ -288,7 +288,8 @@ Ejemplo completo:
   en `admin_pages`; `api_route` es opcional y, si existe, es una ruta **relativa a esta
   instancia** que empieza por `/api/v1/` (nunca una URL absoluta ni `..`), el endpoint que la
   pantalla consume. No sustituye a `admin_pages`: una página es la vista del panel, una pantalla
-  es la entrada de la app. Exponerla en `GET /api/v1/modules/{key}` corresponde a la tarea 06.
+  es la entrada de la app. `GET /api/v1/modules/{key}` las publica en `admin_screens` (y
+  `[]` cuando el módulo no declara ninguna), para que la app no tenga que leer el paquete.
 - Documentación por capacidad: `docs.readme` obligatorio; `docs.api` obligatorio si declara
   `scopes`; `docs.mcp` si declara `mcp_tools`; `docs.settings` si declara `settings`;
   `docs.events` si declara `events`/`channels`. El CI del Core exigirá el fichero y que cada

@@ -337,6 +337,65 @@ describe("public names per language", () => {
   });
 });
 
+describe("admin screens in the module detail", () => {
+  const ROW = {
+    key: "split-expenses",
+    name: "Split expenses",
+    version: "1.1.0",
+    state: "active",
+    is_public: true,
+    mcp_exposed: "read",
+    manifest_digest: "sha256:abc",
+    installed_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+
+  function detailDeps(manifest: unknown, withFiles = true): ModulesDeps {
+    return {
+      db: {
+        async query(sql: string) {
+          if (sql.includes("from public.module_registry")) return { rows: [ROW] };
+          return { rows: [] };
+        },
+      },
+      ...(withFiles
+        ? {
+            moduleRoot: () => "/modules/split-expenses",
+            readFile: async () => JSON.stringify(manifest),
+          }
+        : {}),
+    };
+  }
+
+  it("returns the screens the manifest declares", async () => {
+    const module = await getModule(
+      detailDeps({
+        admin_screens: [
+          { key: "overview", title: "Expenses overview", api_route: "/api/v1/split-expenses/groups" },
+        ],
+      }),
+      admin,
+      "split-expenses",
+    );
+
+    expect(module.admin_screens).toEqual([
+      { key: "overview", title: "Expenses overview", api_route: "/api/v1/split-expenses/groups" },
+    ]);
+  });
+
+  it("returns an empty list when the manifest declares none", async () => {
+    const module = await getModule(detailDeps({ admin_screens: [] }), admin, "split-expenses");
+
+    expect(module.admin_screens).toEqual([]);
+  });
+
+  it("returns an empty list when there is no package to read", async () => {
+    const module = await getModule(detailDeps({}, false), admin, "split-expenses");
+
+    expect(module.admin_screens).toEqual([]);
+  });
+});
+
 const UNINSTALL_MANIFEST = {
   key: "inventory",
   name: "Inventory",
