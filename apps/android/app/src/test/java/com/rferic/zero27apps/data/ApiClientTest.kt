@@ -8,6 +8,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -178,6 +179,25 @@ class ApiClientTest {
         assertTrue(error is ApiException)
         assertEquals("invitation_expired", (error as ApiException).code)
         assertEquals(409, error.status)
+    }
+
+    // The settings screen composes the pair with InstanceSettings.path; this
+    // pins the wire path the server rebuilds (PATCH /settings/{category}/{key}).
+    @Test
+    fun `writing a setting hits the category and key path`() = runTest {
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenPath = request.url.encodedPath
+            respond(
+                content = """{"setting":{"key":"instance.name","category":"instance"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        client(engine).adminWriteSetting("instance", "name", JsonPrimitive("027Apps"))
+
+        assertEquals("/api/v1/settings/instance/name", seenPath)
     }
 
     // Some endpoints answer a bare code instead of the Core envelope: the
