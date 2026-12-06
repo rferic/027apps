@@ -727,6 +727,20 @@ class ApiClient(
         expectSuccess(request(HttpMethod.Delete, "/api/v1/user-categories/$id"))
     }
 
+    /** The detail carries the members; the list does not. */
+    suspend fun adminCategory(id: String): AdminCategoryDto =
+        read<com.rferic.zero27apps.data.AdminCategoryResponseDto>(
+            request(HttpMethod.Get, "/api/v1/user-categories/$id"),
+        ).category
+
+    suspend fun adminAddCategoryMember(categoryId: String, userId: String) {
+        expectSuccess(request(HttpMethod.Post, "/api/v1/user-categories/$categoryId/members/$userId"))
+    }
+
+    suspend fun adminRemoveCategoryMember(categoryId: String, userId: String) {
+        expectSuccess(request(HttpMethod.Delete, "/api/v1/user-categories/$categoryId/members/$userId"))
+    }
+
     suspend fun adminCategoryModule(categoryId: String, key: String, granted: Boolean) {
         val method = if (granted) HttpMethod.Post else HttpMethod.Delete
         expectSuccess(request(method, "/api/v1/user-categories/$categoryId/modules/$key"))

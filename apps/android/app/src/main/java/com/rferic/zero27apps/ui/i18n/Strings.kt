@@ -305,6 +305,8 @@ class Strings(private val values: Map<String, String>) {
     val adminCategoryNew: String get() = values.getValue("adminCategoryNew")
     val adminCategoryName: String get() = values.getValue("adminCategoryName")
     val adminCategorySlug: String get() = values.getValue("adminCategorySlug")
+    val adminCategoryMembers: String get() = values.getValue("adminCategoryMembers")
+    val adminCategoryMemberEmpty: String get() = values.getValue("adminCategoryMemberEmpty")
     val adminCategoryEmpty: String get() = values.getValue("adminCategoryEmpty")
     val adminModulesAccess: String get() = values.getValue("adminModulesAccess")
     val adminGrant: String get() = values.getValue("adminGrant")
@@ -1204,6 +1206,8 @@ object AppStrings {
         "adminCategoryNew" to "New category",
         "adminCategoryName" to "Category name",
         "adminCategorySlug" to "Slug",
+        "adminCategoryMembers" to "Members",
+        "adminCategoryMemberEmpty" to "No members yet.",
         "adminCategoryEmpty" to "No categories yet",
         "adminModulesAccess" to "Modules with access",
         "adminGrant" to "Grant",
@@ -1803,6 +1807,8 @@ object AppStrings {
         "adminCategoryNew" to "Nueva categoría",
         "adminCategoryName" to "Nombre de la categoría",
         "adminCategorySlug" to "Identificador",
+        "adminCategoryMembers" to "Miembros",
+        "adminCategoryMemberEmpty" to "Aún no hay miembros.",
         "adminCategoryEmpty" to "Aún no hay categorías",
         "adminModulesAccess" to "Módulos con acceso",
         "adminGrant" to "Conceder",
@@ -2402,6 +2408,8 @@ object AppStrings {
         "adminCategoryNew" to "Nova categoria",
         "adminCategoryName" to "Nom de la categoria",
         "adminCategorySlug" to "Identificador",
+        "adminCategoryMembers" to "Membres",
+        "adminCategoryMemberEmpty" to "Encara no hi ha membres.",
         "adminCategoryEmpty" to "Encara no hi ha categories",
         "adminModulesAccess" to "Mòduls amb accés",
         "adminGrant" to "Concedeix",
@@ -3001,6 +3009,8 @@ object AppStrings {
         "adminCategoryNew" to "Nova categoría",
         "adminCategoryName" to "Nome da categoría",
         "adminCategorySlug" to "Identificador",
+        "adminCategoryMembers" to "Membros",
+        "adminCategoryMemberEmpty" to "Aínda non hai membros.",
         "adminCategoryEmpty" to "Aínda non hai categorías",
         "adminModulesAccess" to "Módulos con acceso",
         "adminGrant" to "Conceder",
@@ -3600,6 +3610,8 @@ object AppStrings {
         "adminCategoryNew" to "Kategoria berria",
         "adminCategoryName" to "Kategoriaren izena",
         "adminCategorySlug" to "Identifikatzailea",
+        "adminCategoryMembers" to "Kideak",
+        "adminCategoryMemberEmpty" to "Oraindik ez dago kiderik.",
         "adminCategoryEmpty" to "Oraindik ez dago kategoriarik",
         "adminModulesAccess" to "Sarbidea duten moduluak",
         "adminGrant" to "Eman",
@@ -4199,6 +4211,8 @@ object AppStrings {
         "adminCategoryNew" to "Nouvelle catégorie",
         "adminCategoryName" to "Nom de la catégorie",
         "adminCategorySlug" to "Identifiant",
+        "adminCategoryMembers" to "Membres",
+        "adminCategoryMemberEmpty" to "Pas encore de membres.",
         "adminCategoryEmpty" to "Aucune catégorie pour l'instant",
         "adminModulesAccess" to "Modules accessibles",
         "adminGrant" to "Accorder",
@@ -4798,6 +4812,8 @@ object AppStrings {
         "adminCategoryNew" to "Neue Kategorie",
         "adminCategoryName" to "Kategoriename",
         "adminCategorySlug" to "Kennung",
+        "adminCategoryMembers" to "Mitglieder",
+        "adminCategoryMemberEmpty" to "Noch keine Mitglieder.",
         "adminCategoryEmpty" to "Noch keine Kategorien",
         "adminModulesAccess" to "Module mit Zugriff",
         "adminGrant" to "Gewähren",
@@ -5397,6 +5413,8 @@ object AppStrings {
         "adminCategoryNew" to "Nuova categoria",
         "adminCategoryName" to "Nome della categoria",
         "adminCategorySlug" to "Identificatore",
+        "adminCategoryMembers" to "Membri",
+        "adminCategoryMemberEmpty" to "Ancora nessun membro.",
         "adminCategoryEmpty" to "Nessuna categoria",
         "adminModulesAccess" to "Moduli con accesso",
         "adminGrant" to "Concedi",
@@ -5996,6 +6014,8 @@ object AppStrings {
         "adminCategoryNew" to "Nova categoria",
         "adminCategoryName" to "Nome da categoria",
         "adminCategorySlug" to "Identificador",
+        "adminCategoryMembers" to "Membros",
+        "adminCategoryMemberEmpty" to "Ainda não há membros.",
         "adminCategoryEmpty" to "Ainda não há categorias",
         "adminModulesAccess" to "Módulos com acesso",
         "adminGrant" to "Conceder",

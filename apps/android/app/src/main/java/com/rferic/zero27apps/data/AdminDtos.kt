@@ -173,8 +173,20 @@ data class AdminCategoryDto(
     val slug: String = "",
     @SerialName("member_count") val memberCount: Int = 0,
     val modules: List<AdminModuleRefDto> = emptyList(),
+    val members: List<AdminCategoryMemberDto> = emptyList(),
     @SerialName("created_at") val createdAt: String = "",
 )
+
+/** One person inside a category; the detail endpoint is the one that sends them. */
+@Serializable
+data class AdminCategoryMemberDto(
+    val id: String,
+    @SerialName("display_name") val displayName: String,
+    val role: String = "user",
+)
+
+@Serializable
+data class AdminCategoryResponseDto(val category: AdminCategoryDto)
 
 @Serializable
 data class AdminCategoryListDto(

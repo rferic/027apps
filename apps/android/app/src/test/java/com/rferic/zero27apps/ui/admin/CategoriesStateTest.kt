@@ -1,7 +1,9 @@
 package com.rferic.zero27apps.ui.admin
 
+import com.rferic.zero27apps.data.AdminCategoryMemberDto
 import com.rferic.zero27apps.data.AdminModuleDto
 import com.rferic.zero27apps.data.AdminModuleRefDto
+import com.rferic.zero27apps.data.AdminUserDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,6 +44,24 @@ class CategoriesStateTest {
         )
         val grants = listOf(AdminModuleRefDto("ops", "Ops"))
         assertEquals(listOf("todo"), Categories.grantable(modules, grants).map { it.key })
+    }
+
+    @Test
+    fun `a search waits for two characters`() {
+        assertFalse(Categories.canSearch(""))
+        assertFalse(Categories.canSearch(" a "))
+        assertTrue(Categories.canSearch("an"))
+        assertTrue(Categories.canSearch("  Ana "))
+    }
+
+    @Test
+    fun `people already in the category are not offered again`() {
+        val members = listOf(AdminCategoryMemberDto(id = "u1", displayName = "Ana"))
+        val people = listOf(
+            AdminUserDto(id = "u1", displayName = "Ana"),
+            AdminUserDto(id = "u2", displayName = "Luis"),
+        )
+        assertEquals(listOf("u2"), Categories.addable(people, members).map { it.id })
     }
 
     private fun module(key: String, state: String) = AdminModuleDto(key = key, name = key, state = state)

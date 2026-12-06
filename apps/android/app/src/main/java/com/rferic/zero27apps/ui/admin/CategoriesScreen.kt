@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -216,8 +218,9 @@ private fun CategoryRow(
 }
 
 /**
- * A category's modules: a switch per active module. Members of the category are
- * still pending; the panel covers them and this screen says so by omission.
+ * A category's members and modules. The list endpoint carries counts only, so
+ * the detail is re-read on open and after every membership change: what the
+ * screen shows is what the server has.
  */
 @Composable
 private fun CategoryDetail(
@@ -230,14 +233,103 @@ private fun CategoryDetail(
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var members by remember(category.id) { mutableStateOf(category.members) }
+    var search by rememberSaveable(category.id) { mutableStateOf("") }
+    var people by remember { mutableStateOf<List<com.rferic.zero27apps.data.AdminUserDto>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+
+    suspend fun reload() {
+        runCatching { api.adminCategory(category.id) }
+            .onSuccess {
+                members = it.members
+                onChanged(it)
+            }
+            .onFailure { failure = adminMessage(it, strings) }
+    }
+
+    LaunchedEffect(category.id) { reload() }
+
+    LaunchedEffect(search) {
+        if (!Categories.canSearch(search)) {
+            people = emptyList()
+            return@LaunchedEffect
+        }
+        searching = true
+        // Typing must not fire a request per keystroke.
+        kotlinx.coroutines.delay(300)
+        runCatching { api.adminUsers(com.rferic.zero27apps.data.AdminUsersQuery(q = search.trim())) }
+            .onSuccess { people = Categories.addable(it.users, members) }
+            .onFailure { failure = adminMessage(it, strings) }
+        searching = false
+    }
 
     val granted = category.modules.map { it.key }.toSet()
     val active = modules.filter { Modules.isActive(it.state) }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (failure != null) Text(failure!!, color = palette.destructive, fontSize = 12.sp)
+
+        Text(strings.adminCategoryMembers, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        if (members.isEmpty()) {
+            Text(strings.adminCategoryMemberEmpty, fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            for (member in members) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(member.displayName, fontSize = 13.sp)
+                        Text(adminRoleLabel(member.role, strings), fontSize = 10.sp, color = palette.mutedForeground)
+                    }
+                    TextButton(
+                        enabled = !busy,
+                        onClick = {
+                            busy = true
+                            scope.launch {
+                                runCatching { api.adminRemoveCategoryMember(category.id, member.id) }
+                                    .onFailure { failure = adminMessage(it, strings) }
+                                busy = false
+                                search = ""
+                                reload()
+                            }
+                        },
+                    ) { Text(strings.todoRemove, color = palette.destructive) }
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            singleLine = true,
+            placeholder = { Text(strings.adminSearchPeople) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val candidates = Categories.addable(people, members)
+        if (Categories.canSearch(search) && !searching) {
+            if (candidates.isEmpty()) {
+                Text(strings.adminPeopleEmpty, fontSize = 11.sp, color = palette.mutedForeground)
+            } else {
+                for (person in candidates) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(person.displayName, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        AdminChip(strings.add, selected = false) {
+                            scope.launch {
+                                busy = true
+                                runCatching { api.adminAddCategoryMember(category.id, person.id) }
+                                    .onFailure { failure = adminMessage(it, strings) }
+                                busy = false
+                                search = ""
+                                reload()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         for (module in active) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -249,7 +341,9 @@ private fun CategoryDetail(
                         busy = true
                         scope.launch {
                             runCatching { api.adminCategoryModule(category.id, module.key, on) }
+                                .onFailure { failure = adminMessage(it, strings) }
                             busy = false
+                            reload()
                         }
                     },
                 )

@@ -46,4 +46,16 @@ object Categories {
         grants: List<com.rferic.zero27apps.data.AdminModuleRefDto>,
     ): List<com.rferic.zero27apps.data.AdminModuleDto> =
         modules.filter { Modules.isActive(it.state) && !isGranted(grants, it.key) }
+
+    /** A search is worth sending with two characters; one letter matches half the instance. */
+    fun canSearch(query: String): Boolean = query.trim().length >= 2
+
+    /** Search results without the people already in the category, matched by id. */
+    fun addable(
+        people: List<com.rferic.zero27apps.data.AdminUserDto>,
+        members: List<com.rferic.zero27apps.data.AdminCategoryMemberDto>,
+    ): List<com.rferic.zero27apps.data.AdminUserDto> {
+        val current = members.map { it.id }.toSet()
+        return people.filter { it.id !in current }
+    }
 }
