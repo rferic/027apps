@@ -1,5 +1,5 @@
 import { z, type ZodType } from "zod";
-import { apiKeyScopesResponseSchema, createApiKeySchema, updateApiKeySchema } from "../api-keys/api";
+import { createApiKeySchema, updateApiKeySchema } from "../api-keys/api";
 import { patchCurrenciesBodySchema, patchCurrencyBodySchema } from "../currencies/api";
 import {
   notificationPreferencesSchema as notificationPreferencesBodySchema,
@@ -969,14 +969,6 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     response: apiKeyCreatedSchema,
     auth: "session",
     status: 201,
-  },
-  {
-    method: "get",
-    path: "/api-keys/scopes",
-    summary: "The scope allowlist the Core enforces for service and delegated keys.",
-    scopes: ["api_keys:read"],
-    response: apiKeyScopesResponseSchema,
-    auth: "session",
   },
   {
     method: "get",

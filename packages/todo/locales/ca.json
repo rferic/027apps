@@ -34,9 +34,5 @@
   "List": "Llista",
   "Lists": "Llistes",
   "No lists yet.": "Encara no hi ha llistes.",
-  "Only the tasks of the selected list.": "Només les tasques de la llista triada.",
-  "Default power": "Power per defecte",
-  "Value a new task gets when the group uses power.": "Valor que rep una tasca nova quan el grup fa servir power.",
-  "Request validity (hours)": "Validesa de les peticions (hores)",
-  "How long a request to take a task stays open.": "Quant de temps continua oberta una petició per agafar una tasca."
+  "Only the tasks of the selected list.": "Només les tasques de la llista triada."
 }

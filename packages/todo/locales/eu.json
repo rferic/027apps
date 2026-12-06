@@ -34,9 +34,5 @@
   "List": "Zerrenda",
   "Lists": "Zerrendak",
   "No lists yet.": "Oraindik ez dago zerrendarik.",
-  "Only the tasks of the selected list.": "Aukeratutako zerrendako zereginak soilik.",
-  "Default power": "Power lehenetsia",
-  "Value a new task gets when the group uses power.": "Taldeak power erabiltzen duenean zeregin berri batek jasotzen duen balioa.",
-  "Request validity (hours)": "Eskaeren baliozkotasuna (orduak)",
-  "How long a request to take a task stays open.": "Zenbat denbora mantentzen den irekita zeregin bat hartzeko eskaera."
+  "Only the tasks of the selected list.": "Aukeratutako zerrendako zereginak soilik."
 }

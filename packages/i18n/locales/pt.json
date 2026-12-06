@@ -1197,7 +1197,6 @@
   "Planned": "Planeada",
   "Planned {date}": "Planeada {date}",
   "Until {date}": "Até {date}",
-  "Members, invitations, categories, modules, API keys and settings, plus each module's own administration. The panel lives in the browser, and the Android app carries the same administration in its own section.": "Membros, convites, categorias, módulos, chaves de API e definições, além da administração própria de cada módulo. O painel vive no navegador e a app Android leva essa mesma administração numa secção própria.",
   "Backups enabled": "Cópias de segurança ativadas",
   "Blocks writes with 503 while a restore or a destructive migration runs.": "Bloqueia as escritas com 503 enquanto dura um restauro ou uma migração destrutiva.",
   "Drill staleness (days)": "Idade do ensaio (dias)",
@@ -1258,9 +1257,5 @@
   "Copied": "Copiado",
   "Copy failed": "Não foi possível copiar",
   "Runbook": "Runbook",
-  "Backup actions are only available in production.": "As ações de cópia só estão disponíveis em produção.",
-  "The group, day by day": "O grupo, dia a dia",
-  "The list, with everything happening": "A lista, com tudo o que acontece",
-  "Real captures of the app, with sample data.": "Capturas reais da app, com dados de exemplo.",
-  "App screens": "Ecrãs da app"
+  "Backup actions are only available in production.": "As ações de cópia só estão disponíveis em produção."
 }

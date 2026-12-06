@@ -34,9 +34,5 @@
   "List": "Lista",
   "Lists": "Liste",
   "No lists yet.": "Non ci sono ancora liste.",
-  "Only the tasks of the selected list.": "Solo le attività della lista selezionata.",
-  "Default power": "Power predefinito",
-  "Value a new task gets when the group uses power.": "Valore che riceve una nuova attività quando il gruppo usa il power.",
-  "Request validity (hours)": "Validità delle richieste (ore)",
-  "How long a request to take a task stays open.": "Per quanto tempo resta aperta una richiesta per prendere un'attività."
+  "Only the tasks of the selected list.": "Solo le attività della lista selezionata."
 }

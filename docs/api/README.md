@@ -2,7 +2,7 @@
 
 Public guide for integrating with a 027Apps instance. This document is the **human entry point**; the normative contract is the generated **OpenAPI** document.
 
-> **Status (2026-12-05): partial — 156 operations documented.** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
+> **Status (2026-11-08): partial — 58 operations documented.** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
 
 ## Contents
 
@@ -223,7 +223,7 @@ The CI **fails** if a declared capability is not documented, and checks that eve
 
 ### Core endpoints (at a glance)
 
-The table reflects the **156 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet.
+The table reflects the **153 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet.
 
 | Area | Endpoints | Notes |
 |---|---|---|
@@ -248,30 +248,6 @@ The table reflects the **156 operations currently documented** (the authoritativ
 | Audit | `GET /admin-actions`, `GET /audit` | **previsto** |
 
 Full request/response shapes: the generated OpenAPI (§11) or the normative spec while it is not published.
-
-### Server Actions audit (sprint 21)
-
-The panel serves 15 `"use server"` files. Each one is a door: if it is the **only** way to reach a panel capability, the app can never use it. This audit maps every file to its `/api/v1` equivalent. All of them delegate to a use-case function already (`@027apps/core`, the module's `domain/*`, or an in-process `/api/v1` call); none reimplements a rule.
-
-| Server Action file | Capability | API equivalent | Verdict |
-|---|---|---|---|
-| `app/(auth)/actions.ts` | Sign in / sign out | — (Supabase Auth SDK) | Not an administration capability; the app signs in with the same SDK. |
-| `app/auth/confirm/actions.ts` | Consume the recovery token | — (Supabase `verifyOtp`) | Same: authentication is the Supabase contract. |
-| `app/forgot-password/actions.ts` | Request a recovery email | — (Supabase recovery, IP-budgeted) | Same. |
-| `app/reset-password/actions.ts` | Set a new password, revoke other sessions | — (Supabase Auth SDK) | Same. |
-| `app/setup/actions.ts` | Setup wizard: confirm SMTP, reopen step, restart | `POST /setup/test-email` | The server action is `test-email`; the cookies are wizard state, web-only, and grant nothing. |
-| `app/invite/[token]/actions.ts` | Redeem an invitation and sign the invitee in | `POST /invitations/{id}/redeem` (public) | Covered: redemption is the use case; signing in is the Supabase SDK. |
-| `app/(panel)/panel/keys/new/actions.ts` | Modules granted to a key's owner | `GET /users/{id}/modules` (`users:read`) | Covered. |
-| `app/(panel)/panel/keys/[id]/edit/actions.ts` | Edit name, scopes and expiry of a key | `PATCH /api-keys/{id}` | Covered: the action calls the endpoint in process. |
-| `app/(panel)/panel/modules/install/actions.ts` | Install a trusted package | `POST /modules/{key}/install` | Covered. |
-| `app/(panel)/panel/modules/[key]/settings/demo-actions.ts` | Seed / clear the demo dataset | `POST /demo`, `DELETE /demo` | Covered. |
-| `app/(panel)/panel/modules/order.ts` | Reorder the catalogue | `PATCH /modules/order` | Covered. |
-| `lib/module-settings-actions.ts` | Write one module setting | `PATCH /modules/{key}/settings` | Covered. |
-| `lib/todo-actions.ts` | Delete a pending task as an administrator | **gap** — `DELETE /todo/tasks/{id}` enforces the member rule, not `panelDeleteTask` | Missing admin endpoint. |
-| `lib/owe-no-actions.ts` | Administer OweNo groups: create, archive, delete, add/remove member, settle, edit/delete movement | Partial: `POST /owe-no/groups` and the member-side movement routes exist; the admin variants have none | **Gap**: `adminCreateGroup`, `adminSetArchived`, `adminDeleteGroup`, `adminAddMember`, `adminRemoveMember`, `adminUpdateMovement` and `adminDeleteMovement` have no endpoint. |
-| `lib/owe-no-import-actions.ts` | Splitwise preview, identities and commit | `POST/GET /owe-no/groups/{id}/imports*` | Covered. |
-
-**Open gaps.** Two module-admin surfaces have no endpoint: the todo admin delete and the OweNo admin group management. Both already live in the use-case layer (`packages/todo/src/domain/panel.ts`, `packages/owe-no/src/admin.ts`), so nothing has to be extracted. Exposing them is a **module contract** change — new module routes plus the module's `docs/api.md` and, where a scope is added, its manifest — which belongs to the D1 decision and the module tasks (06/07), not to the Core task that produced this audit.
 
 ### Currency batch
 
@@ -422,7 +398,7 @@ One shared budget per key (30 req/min by default, writes 10 req/min), audited pe
 
 - The **OpenAPI document is generated** from the same schemas that validate requests and responses — it cannot drift from the implementation (delta 2026-10-27 in the API spec). Generation uses zod 4's native `z.toJSONSchema()`; the registry in `packages/core/src/openapi/registry.ts` maps each route handler to its shared schemas and scopes.
 - Each instance **serves it** at `GET /api/v1/openapi.json` (no auth needed to read the schema; the API itself still requires credentials).
-- A copy is committed to the repository at `docs/api/openapi.json` for review (**156 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
+- A copy is committed to the repository at `docs/api/openapi.json` for review (**58 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
 - Every operation publishes the credentials it actually accepts: `session` routes list `sessionAuth` and `apiKeyAuth`; `/setup/test-email` and `/maintenance/status` are `sessionAuth` only; `/maintenance/run` is `apiKeyAuth` only.
 - A browsable rendering is available in the admin panel at `/docs/api` (Scalar, bundled locally so the CSP needs no CDN; the client/agent/MCP toolbars are disabled).
 
