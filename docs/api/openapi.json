@@ -18545,7 +18545,7 @@
         ],
         "summary": "Last runs of the module's scheduled jobs.",
         "x-027-scopes": [
-          "modules:read"
+          "modules:manage"
         ]
       }
     },
