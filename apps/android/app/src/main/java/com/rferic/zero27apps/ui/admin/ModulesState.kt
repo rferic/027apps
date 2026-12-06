@@ -1,0 +1,86 @@
+package com.rferic.zero27apps.ui.admin
+
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+
+/**
+ * The modules block's pure logic. The server owns installation; the app only
+ * decides what it may offer and how a setting's current value is edited.
+ *
+ * A module setting declares no type over the API — the value is plain JSON. The
+ * app therefore edits the type it receives: text, number or switch. Arrays and
+ * objects are shown, never edited: that is desktop work.
+ */
+object Modules {
+    /** The three states a module reports. */
+    fun stateKey(state: String): String = when (state) {
+        "active" -> "adminStateActive"
+        "disabled" -> "adminStateDisabled"
+        else -> "adminStateInstalled"
+    }
+
+    fun isActive(state: String): Boolean = state == "active"
+
+    /** Activation is offered for anything not active; deactivation only while active. */
+    fun canActivate(state: String): Boolean = state != "active"
+
+    fun canDeactivate(state: String): Boolean = state == "active"
+
+    fun canInstall(state: String?): Boolean = state == null
+
+    /**
+     * The logo URL a module resolves to: its icon endpoint only when the
+     * branding declares an icon. Without one the URL is null, so [ModuleLogo]
+     * paints the module's initial instead of an empty square.
+     */
+    fun logoUrl(branding: com.rferic.zero27apps.data.ModuleBrandingDto, iconUrl: String): String? =
+        if (branding.icon.isNullOrBlank()) null else iconUrl
+
+    /** How a setting's current value is edited, from that value alone. */
+    fun settingKind(value: JsonElement?): SettingKind = when {
+        value == null || value is JsonNull -> SettingKind.TEXT
+        value is JsonPrimitive && value.isString -> SettingKind.TEXT
+        value is JsonPrimitive && value.booleanOrNull != null -> SettingKind.BOOLEAN
+        value is JsonPrimitive -> SettingKind.NUMBER
+        else -> SettingKind.READ_ONLY
+    }
+
+    enum class SettingKind { TEXT, NUMBER, BOOLEAN, READ_ONLY }
+
+    /** A boolean value as the reader's yes/no; null when it is not a boolean. */
+    fun booleanText(value: JsonElement?, yes: String, no: String): String? =
+        (value as? JsonPrimitive)?.booleanOrNull?.let { if (it) yes else no }
+
+    /** What the row shows: a secret is never rendered, configured or not. */
+    fun settingText(setting: com.rferic.zero27apps.data.AdminModuleSettingDto): String {
+        if (setting.isSecret) return "••••••"
+        val value = setting.value
+        if (value == null || value is JsonNull) return "—"
+        return when (settingKind(value)) {
+            SettingKind.READ_ONLY -> "…"
+            else -> (value as JsonPrimitive).content
+        }
+    }
+
+    /** Typed value for a write, so a number does not become a string. */
+    fun settingValue(kind: SettingKind, text: String, boolean: Boolean): JsonElement = when (kind) {
+        SettingKind.BOOLEAN -> JsonPrimitive(boolean)
+        // A number that is not a number keeps its text and the server answers
+        // validation_failed; turning it into 0 would hide the mistake.
+        SettingKind.NUMBER -> text.trim().toDoubleOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(text)
+        else -> JsonPrimitive(text)
+    }
+
+    /** Runs newest first; the endpoint may already sort, this keeps it explicit. */
+    fun runsNewestFirst(runs: List<com.rferic.zero27apps.data.AdminModuleJobRunDto>) =
+        runs // the server returns the page in its own order; the UI keeps it
+
+    /** The label of a job run, never the raw key alone. */
+    fun jobStatusKey(status: String): String = when (status) {
+        "error" -> "adminJobError"
+        "skipped" -> "adminJobSkipped"
+        else -> "adminJobOk"
+    }
+}
