@@ -252,6 +252,39 @@ function toSettingView(row: Record<string, unknown>): ModuleSettingView {
   };
 }
 
+/**
+ * The manifest writes setting labels and help in English. The module's locale
+ * files are mirrored into `public.translations`, so the detail answers in the
+ * reader's language; a text without a translation keeps its English original.
+ */
+async function localizeSettings(
+  deps: ModulesDeps,
+  rows: Record<string, unknown>[],
+  locale: ModuleLocale,
+): Promise<ModuleSettingView[]> {
+  const views = rows.map(toSettingView);
+  if (locale === "en" || views.length === 0) return views;
+  const texts = [
+    ...new Set(views.flatMap((view) => [view.label, ...(view.help === null ? [] : [view.help])])),
+  ];
+  if (texts.length === 0) return views;
+  const { rows: translations } = await deps.db.query(
+    `select text_en, translated_text
+       from public.translations
+      where locale = $1 and text_en = any($2::text[])`,
+    [locale, texts],
+  );
+  if (translations.length === 0) return views;
+  const translated = new Map(
+    translations.map((row) => [String(row.text_en), String(row.translated_text)]),
+  );
+  return views.map((view) => ({
+    ...view,
+    label: translated.get(view.label) ?? view.label,
+    help: view.help === null ? null : (translated.get(view.help) ?? view.help),
+  }));
+}
+
 const MODULE_COLUMNS =
   "key, name, public_names, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo, sort_order";
 
@@ -892,7 +925,7 @@ export async function getModule(
   );
   return {
     ...toModuleView(row, await readBranding(deps, key), locale),
-    settings_public: rows.map(toSettingView),
+    settings_public: await localizeSettings(deps, rows, locale),
     admin_screens: await readAdminScreens(deps, key),
   };
 }
@@ -1347,6 +1380,7 @@ export async function getModuleSettings(
   deps: ModulesDeps,
   caller: Caller,
   key: string,
+  locale: ModuleLocale = "en",
 ): Promise<ModuleSettingView[]> {
   if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
   await getModuleRow(deps.db, key);
@@ -1358,7 +1392,7 @@ export async function getModuleSettings(
       order by sort_order asc, key asc`,
     [categoryFor(key)],
   );
-  return rows.map(toSettingView);
+  return localizeSettings(deps, rows, locale);
 }
 
 type SettingRules = {
@@ -1421,6 +1455,7 @@ export async function updateModuleSetting(
   key: string,
   input: { key: string; value: unknown },
   setting: SettingRules,
+  locale: ModuleLocale = "en",
 ): Promise<ModuleSettingView> {
   validateSettingValue(setting, input.value);
   if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
@@ -1456,7 +1491,7 @@ export async function updateModuleSetting(
     [value, encrypted, actor.by, actor.byKey, category, fullKey],
   );
   if (!rows[0]) throw new DomainError("not_found");
-  return toSettingView(rows[0]);
+  return (await localizeSettings(deps, [rows[0]], locale))[0]!;
 }
 
 export async function listModuleGrants(

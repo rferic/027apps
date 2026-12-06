@@ -414,7 +414,12 @@ export function moduleSettingsRoute(deps: ModulesRouteDeps) {
       readOptions(deps, ["modules:read", "settings:read"]),
       deps.door,
       async (ctx) => ({
-        settings: await getModuleSettings(deps.modules, ctx.caller, moduleKey(rawKey)),
+        settings: await getModuleSettings(
+          deps.modules,
+          ctx.caller,
+          moduleKey(rawKey),
+          await requestLocale(deps, ctx),
+        ),
       }),
     );
 }
@@ -442,6 +447,7 @@ export function updateModuleSettingRoute(deps: ModulesRouteDeps) {
             key,
             body,
             setting,
+            await requestLocale(deps, ctx),
           ),
         };
       },
