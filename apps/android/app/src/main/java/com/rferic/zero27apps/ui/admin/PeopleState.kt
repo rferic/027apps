@@ -1,5 +1,8 @@
 package com.rferic.zero27apps.ui.admin
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+
 /**
  * The people list's pure logic: the query the API receives, which role changes
  * the UI may offer, and what a destructive confirmation must match.
@@ -11,6 +14,24 @@ package com.rferic.zero27apps.ui.admin
  */
 object People {
     const val PAGE = 20
+
+    /**
+     * The filter survives a process death, so `rememberSaveable` needs a saver:
+     * a data class is not Bundle-storable as is, and a `rememberSaveable`
+     * without one throws as soon as the screen composes.
+     */
+    val QuerySaver: Saver<Query, Any> = listSaver(
+        save = { listOf(it.q, it.role ?: "", it.state, it.limit, it.offset) },
+        restore = { saved ->
+            Query(
+                q = saved[0] as String,
+                role = (saved[1] as String).ifEmpty { null },
+                state = saved[2] as String,
+                limit = saved[3] as Int,
+                offset = saved[4] as Int,
+            )
+        },
+    )
 
     /** What the list asks for. `state` is the server's enum, not a boolean. */
     data class Query(

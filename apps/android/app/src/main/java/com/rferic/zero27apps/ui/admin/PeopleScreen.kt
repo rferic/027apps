@@ -67,7 +67,7 @@ fun PeopleScreen(
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
 
-    var query by rememberSaveable { mutableStateOf(People.Query()) }
+    var query by rememberSaveable(stateSaver = People.QuerySaver) { mutableStateOf(People.Query()) }
     var users by remember { mutableStateOf<List<AdminUserDto>>(emptyList()) }
     var total by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(true) }

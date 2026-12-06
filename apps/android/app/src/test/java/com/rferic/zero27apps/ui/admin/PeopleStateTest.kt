@@ -1,5 +1,7 @@
 package com.rferic.zero27apps.ui.admin
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -114,6 +116,24 @@ class PeopleStateTest {
         assertEquals("AM", People.initials("Ana María López"))
         assertEquals("A", People.initials("Ana"))
         assertEquals("", People.initials("   "))
+    }
+
+    @Test
+    fun `the filter survives a process death through its saver`() {
+        val query = People.Query(q = "ana", role = "admin", state = "deactivated", offset = 20)
+
+        assertEquals(query, People.QuerySaver.roundTrip(query))
+        // A filter with no role round-trips as "all", not as the empty role.
+        assertNull(People.QuerySaver.roundTrip(People.Query())?.role)
+    }
+
+    /** What `rememberSaveable` does: write to the Bundle and read it back. */
+    private fun <T> Saver<T, Any>.roundTrip(value: T): T? {
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any): Boolean = true
+        }
+        val saved = with(this) { scope.save(value) } ?: return null
+        return restore(saved)
     }
 
     private fun row(deactivatedAt: String?) = AdminUserRow(

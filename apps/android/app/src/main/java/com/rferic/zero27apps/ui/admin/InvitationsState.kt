@@ -1,11 +1,23 @@
 package com.rferic.zero27apps.ui.admin
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+
 /**
  * The invitation list's pure logic. The status is the server's; these helpers
  * only decide what the list offers, never what is true.
  */
 object Invitations {
     const val PAGE = 20
+
+    /**
+     * The status filter survives a process death; `rememberSaveable` needs this
+     * saver because a data class cannot be written into a Bundle as is.
+     */
+    val QuerySaver: Saver<Query, Any> = listSaver(
+        save = { listOf(it.status, it.limit, it.offset) },
+        restore = { saved -> Query(saved[0] as String, saved[1] as Int, saved[2] as Int) },
+    )
 
     /** The four states the endpoint filters by, plus "all". */
     val STATUSES = listOf("pending", "used", "expired", "revoked", "all")

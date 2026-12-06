@@ -1,5 +1,7 @@
 package com.rferic.zero27apps.ui.admin
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -77,6 +79,22 @@ class InvitationsStateTest {
     fun `the next page exists only while there is something left`() {
         assertEquals(20, Invitations.Query(limit = 20, offset = 0).nextPage(total = 25)?.offset)
         assertNull(Invitations.Query(limit = 20, offset = 20).nextPage(total = 25))
+    }
+
+    @Test
+    fun `the status filter survives a process death through its saver`() {
+        val query = Invitations.Query(status = "expired", offset = 20)
+
+        assertEquals(query, Invitations.QuerySaver.roundTrip(query))
+    }
+
+    /** What `rememberSaveable` does: write to the Bundle and read it back. */
+    private fun <T> Saver<T, Any>.roundTrip(value: T): T? {
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any): Boolean = true
+        }
+        val saved = with(this) { scope.save(value) } ?: return null
+        return restore(saved)
     }
 
     @Test

@@ -64,7 +64,7 @@ fun InvitationsScreen(
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
 
-    var query by rememberSaveable { mutableStateOf(Invitations.Query()) }
+    var query by rememberSaveable(stateSaver = Invitations.QuerySaver) { mutableStateOf(Invitations.Query()) }
     var items by remember { mutableStateOf<List<AdminInvitationDto>>(emptyList()) }
     var total by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(true) }
