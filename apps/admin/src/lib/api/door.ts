@@ -12,6 +12,7 @@ import { createSessionCache } from "@/lib/api/session-cache";
 import { resolveApiKey } from "@027apps/core/api-keys/service.js";
 import { moduleScopesForCaller } from "@027apps/core/modules/service.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
+import { readMaintenanceMode } from "@/lib/maintenance";
 import type { SettingsDeps } from "@027apps/core/settings/service.js";
 import type { CurrenciesDeps } from "@027apps/core/currencies/service.js";
 import * as Sentry from "@sentry/nextjs";
@@ -125,6 +126,15 @@ async function createInfra() {
         return { rows: result.rows as Record<string, unknown>[] };
       },
     }),
+    // Read once per unsafe request: a write is refused with 503 `maintenance`
+    // after auth, before the handler. GET keeps serving, so the panel can turn it off.
+    maintenanceMode: () =>
+      readMaintenanceMode({
+        async query(sql, params = []) {
+          const result = await pool.query(sql, params);
+          return { rows: result.rows as Record<string, unknown>[] };
+        },
+      }),
     logger,
     // Every successful write publishes the outbox immediately: realtime and push
     // do not wait for a scheduler, and no event sits pending until the next tick.

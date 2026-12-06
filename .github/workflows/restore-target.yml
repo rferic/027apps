@@ -1,0 +1,164 @@
+name: Restore to target
+
+# Restores a snapshot into a database the owner creates (never production),
+# counts the rows per table and reports them so the panel can show the diff.
+# The target URL is encrypted at rest in `backup_runs`, is fetched once here and
+# is masked in the logs; the workflow never prints it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: Snapshot ID to restore ("latest" for the newest one)
+        required: false
+        default: latest
+      run_id:
+        description: Restore row claimed by the panel
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: restore-target
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_DEFAULT_REGION: ${{ vars.BACKUP_S3_REGION || 'auto' }}
+      APP_URL: ${{ vars.APP_URL_PRODUCTION }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
+    steps:
+      - name: Refuse non-main refs
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_NAME" != "main" ]; then
+            echo "::error::Backups only run from the main branch (got $REF_NAME)."
+            exit 1
+          fi
+
+      - name: Check configuration
+        id: config
+        env:
+          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          APP_URL: ${{ vars.APP_URL_PRODUCTION }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
+        run: |
+          if [ -n "$RESTIC_REPOSITORY" ] && [ -n "$RESTIC_PASSWORD" ] \
+            && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] \
+            && [ -n "$APP_URL" ] && [ -n "$CRON_SECRET" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Restore secrets or APP_URL_PRODUCTION are not configured; skipping."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install restic
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          version=0.19.1
+          sha256=f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c
+          curl -fsSLo restic.bz2 \
+            "https://github.com/restic/restic/releases/download/v${version}/restic_${version}_linux_amd64.bz2"
+          echo "${sha256}  restic.bz2" | sha256sum -c -
+          bunzip2 restic.bz2
+          sudo install -m 0755 restic /usr/local/bin/restic
+          restic version
+
+      - name: Install PostgreSQL client
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSLo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the target once
+        id: target
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          body="$RUNNER_TEMP/target.json"
+          code=$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
+            --max-time 30 -H "Authorization: Bearer $CRON_SECRET" \
+            "${APP_URL%/}/api/v1/maintenance/backups/$RUN_ID/target")
+          if [ "$code" != "200" ]; then
+            echo "::error::target endpoint answered $code"
+            exit 1
+          fi
+          target=$(jq -r '.target_url' "$body")
+          echo "::add-mask::$target"
+          echo "TARGET_URL=$target" >> "$GITHUB_ENV"
+
+      - name: Restore the snapshot
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          SNAPSHOT: ${{ inputs.snapshot || 'latest' }}
+        run: |
+          bash scripts/backup/restore.sh \
+            --target "$TARGET_URL" \
+            --snapshot "$SNAPSHOT" \
+            --schema public,auth \
+            --yes
+
+      - name: Count the restored rows
+        id: counts
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          counts=$(psql "$TARGET_URL" -Atc \
+            "select coalesce(json_object_agg(relname, n), '{}'::json) from (select relname, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', relname), false, true, '')))[1]::text::bigint as n from pg_stat_user_tables where schemaname = 'public') s")
+          echo "counts=$counts" >> "$GITHUB_OUTPUT"
+
+      - name: Report the restore
+        if: always() && inputs.run_id != ''
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          JOB_STATUS: ${{ job.status }}
+          COUNTS: ${{ steps.counts.outputs.counts }}
+        run: |
+          status=success
+          error=""
+          if [ "$JOB_STATUS" != "success" ]; then
+            status=failed
+            error="the restore failed"
+          fi
+          counts_json="${COUNTS:-}"
+          if [ -z "$counts_json" ]; then counts_json='{}'; fi
+          payload=$(jq -n \
+            --arg status "$status" \
+            --arg error "$error" \
+            --argjson counts "$counts_json" \
+            '{status: $status, target_counts: $counts}
+             + (if $error == "" then {} else {error: $error} end)')
+          code=$(curl --silent --show-error --output "$RUNNER_TEMP/report.json" --write-out '%{http_code}' \
+            --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            -H "content-type: application/json" \
+            --data "$payload" \
+            "${APP_URL%/}/api/v1/maintenance/backups/$RUN_ID")
+          cat "$RUNNER_TEMP/report.json" 2>/dev/null || true
+          echo
+          if [ "$code" != "204" ]; then
+            echo "::error::restore report answered $code"
+            exit 1
+          fi

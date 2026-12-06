@@ -174,7 +174,7 @@ describe('GET /api/v1/settings', () => {
 });
 
 describe('GET /api/v1/settings-categories', () => {
-  it('returns the 6 categories in sort order with their settings', async () => {
+  it('returns the 7 categories in sort order with their settings', async () => {
     await withClient(async (c) => {
       await c.query('BEGIN');
       try {
@@ -190,6 +190,7 @@ describe('GET /api/v1/settings-categories', () => {
           'notifications',
           'rate_limit',
           'invitations',
+          'backups',
         ]);
         const totalSettings = body.categories.reduce((sum, cat) => sum + cat.settings.length, 0);
         expect(totalSettings).toBe(SETTINGS_CATALOG.length);
