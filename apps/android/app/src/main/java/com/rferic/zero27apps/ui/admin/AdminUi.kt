@@ -143,10 +143,19 @@ internal fun adminInvitationStatusLabel(status: String, strings: Strings): Strin
     }
 
 /**
- * What the screen shows for a failed call. A `403` is the server's answer and is
- * said as such; anything else keeps its code, never a raw stack message.
+ * What the screen shows for a failed call.
+ *
+ * `403 insufficient_scope` is the only 403 that means "no access": the API also
+ * answers `403 not_available` when a feature has no provider configured (the
+ * backups credential check), and telling the administrator they lack permission
+ * hid the real cause. Domain codes are mapped; anything else keeps its code,
+ * never a raw stack message.
  */
 internal fun adminMessage(error: Throwable, strings: Strings): String = when (error) {
-    is ApiException -> if (error.status == 403) strings.adminNoAccess else error.code
+    is ApiException -> when {
+        error.status == 403 && error.code == "insufficient_scope" -> strings.adminNoAccess
+        error.code == "not_available" -> strings.adminNotAvailable
+        else -> error.code
+    }
     else -> error.message ?: strings.adminNoAccess
 }

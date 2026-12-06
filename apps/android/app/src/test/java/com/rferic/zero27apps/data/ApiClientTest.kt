@@ -180,6 +180,25 @@ class ApiClientTest {
         assertEquals(409, error.status)
     }
 
+    // Some endpoints answer a bare code instead of the Core envelope: the
+    // backups credential check sends `{"error":"not_available"}` with a 403, and
+    // reading it as `http_403` made the app call it "no access".
+    @Test
+    fun `maps a bare error code to the exception`() = runTest {
+        val engine = MockEngine {
+            respond(
+                content = """{"error":"not_available"}""",
+                status = HttpStatusCode.Forbidden,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val error = runCatching { client(engine).me() }.exceptionOrNull()
+
+        assertTrue(error is ApiException)
+        assertEquals("not_available", (error as ApiException).code)
+        assertEquals(403, error.status)
+    }
+
     @Test
     fun `redeems an invitation on the public endpoint`() = runTest {
         var seenPath = ""
