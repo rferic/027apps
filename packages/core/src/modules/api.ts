@@ -311,7 +311,7 @@ export function moduleIconRoute(deps: ModulesRouteDeps) {
 /** GET /api/v1/modules/{key}/jobs — last runs of the module's scheduled jobs. */
 export function moduleJobRunsRoute(deps: ModulesRouteDeps) {
   return (req: Request, rawKey: string): Promise<Response> =>
-    withDoor(req, readOptions(deps, ["modules:read"]), deps.door, async () => ({
+    withDoor(req, readOptions(deps, ["modules:manage"]), deps.door, async () => ({
       runs: await listModuleJobRuns(deps.modules, moduleKey(rawKey)),
     }));
 }
