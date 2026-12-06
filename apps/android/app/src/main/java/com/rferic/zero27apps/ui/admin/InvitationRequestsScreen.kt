@@ -68,7 +68,7 @@ fun InvitationRequestsScreen(
 
     LaunchedEffect(Unit) { reload() }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    AdminFrame(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -3,13 +3,21 @@ package com.rferic.zero27apps.ui.admin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,6 +29,32 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
  * The few pieces every Administration screen shares, so a chip, a role label or
  * a `403` never looks different from one block to the next.
  */
+
+/** Semantics tag of the frame's content, the hook the inset regression test reads. */
+internal const val AdminFrameTag = "admin-frame"
+
+/**
+ * The frame of every Administration screen. The section mounts outside the shell
+ * (it replaces it while open), so it gets Material3's [Scaffold] —the same one
+ * the shell uses— instead of a hand-computed padding: its own header then sits
+ * below the status bar and its actions stay tappable on edge-to-edge devices.
+ */
+@Composable
+internal fun AdminFrame(
+    modifier: Modifier = Modifier,
+    contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(containerColor = Color.Transparent, contentWindowInsets = contentWindowInsets) { padding ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(padding)
+                .testTag(AdminFrameTag),
+            content = content,
+        )
+    }
+}
 
 /** A filter chip: selected is a different surface and weight, not only colour. */
 @Composable
