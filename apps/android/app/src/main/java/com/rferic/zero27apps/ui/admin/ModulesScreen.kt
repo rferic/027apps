@@ -342,30 +342,17 @@ private fun ModuleScreenRow(screen: AdminModuleScreenDto, onClick: () -> Unit) {
 
 @Composable
 private fun SettingRow(setting: AdminModuleSettingDto, onClick: () -> Unit) {
-    val palette = LocalPalette.current
     val strings = LocalStrings.current
     val kind = Modules.settingKind(setting.value)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(enabled = kind != Modules.SettingKind.READ_ONLY && !setting.isSecret, onClick = onClick)
-            .background(palette.surface, RoundedCornerShape(14.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(setting.label.ifBlank { setting.key }, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            setting.help?.let { Text(it, fontSize = 10.sp, color = palette.mutedForeground) }
-        }
-        Text(
-            if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
-            else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
-                ?: Modules.settingText(setting),
-            fontSize = 11.sp,
-            color = palette.mutedForeground,
-        )
-    }
+    AdminSettingRow(
+        label = setting.label.ifBlank { setting.key },
+        help = setting.help,
+        value = if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
+        else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
+            ?: Modules.settingText(setting),
+        enabled = kind != Modules.SettingKind.READ_ONLY && !setting.isSecret,
+        onClick = onClick,
+    )
 }
 
 @Composable

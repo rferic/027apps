@@ -157,29 +157,15 @@ private fun SectionDetail(
         failure?.let { Text(it, color = palette.destructive, fontSize = 12.sp) }
         for (setting in category.settings.sortedBy { it.sortOrder }) {
             val kind = InstanceSettings.kind(setting.value)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = kind != Modules.SettingKind.READ_ONLY && !setting.isSecret) { editing = setting }
-                    .background(palette.surface, RoundedCornerShape(14.dp))
-                    .border(1.dp, palette.border, RoundedCornerShape(14.dp))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(setting.label.ifBlank { setting.key }, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    if (setting.help.isNotBlank()) {
-                        Text(setting.help, fontSize = 10.sp, color = palette.mutedForeground)
-                    }
-                }
-                Text(
-                    if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
-                    else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
-                        ?: InstanceSettings.display(setting),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-            }
+            AdminSettingRow(
+                label = setting.label.ifBlank { setting.key },
+                help = setting.help.ifBlank { null },
+                value = if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
+                else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
+                    ?: InstanceSettings.display(setting),
+                enabled = kind != Modules.SettingKind.READ_ONLY && !setting.isSecret,
+                onClick = { editing = setting },
+            )
         }
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -53,6 +54,54 @@ internal fun AdminFrame(
                 .testTag(AdminFrameTag),
             content = content,
         )
+    }
+}
+
+/**
+ * One setting: label and value on the first line, help underneath at full width.
+ * The value used to sit beside a multi-line help, so a long description wrapped
+ * around it and the two met; neither the instance nor the module settings can
+ * regress to that shape.
+ */
+@Composable
+internal fun AdminSettingRow(
+    label: String,
+    help: String?,
+    value: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .background(palette.surface, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                value,
+                modifier = Modifier.padding(start = 12.dp),
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+        }
+        if (!help.isNullOrBlank()) {
+            Text(
+                help,
+                modifier = Modifier.padding(top = 2.dp),
+                fontSize = 10.sp,
+                color = palette.mutedForeground,
+            )
+        }
     }
 }
 
