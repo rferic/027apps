@@ -2,7 +2,7 @@
 id: sprint-20-task-05
 titulo: Simulacro programado y desde el panel
 area: ci + web
-estado: test
+estado: finalizada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -27,4 +27,4 @@ badge `Stale` al superar `backups.drill_stale_days`; un simulacro `failed` no cu
 admin 1473 (tests de edad 91/89/exacta/never), core 734, db-tests 31, tsc/lint/i18n en verde.
 **Pendiente**: `APP_URL_PRODUCTION` + `CRON_SECRET_PRODUCTION` y desplegar para ver una fila real.
 
-**Cierre:** pendiente de despliegue, revisión y auditoría.
+**Cierre (2026-12-06):** aceptada por el propietario en staging, promovida a producción y con la auditoría de seguridad aplicada.

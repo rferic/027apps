@@ -2,7 +2,7 @@
 id: sprint-20-task-04
 titulo: Panel de estado, historial y acciones
 area: web
-estado: test
+estado: finalizada
 plan: docs/superpowers/plans/2026-12-04-backups-config.md
 spec: docs/superpowers/specs/2026-12-04-backups-config.md
 fuente: docs/tasks/sprint-20-backups/README.md
@@ -30,4 +30,4 @@ manuales. Evidencia: admin 1471, core 734, db-tests 31, tsc/lint/i18n en verde. 
 `GITHUB_DISPATCH_TOKEN` (gate del propietario) y desplegar para probar el disparo real; sin token la
 UI muestra el aviso tipado, que es lo verificable en local.
 
-**Cierre:** pendiente del PAT, despliegue, revisión y auditoría.
+**Cierre (2026-12-06):** aceptada por el propietario en staging, promovida a producción y con la auditoría de seguridad aplicada.
