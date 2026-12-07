@@ -72,3 +72,12 @@ cuando está instalada; hoy el manifest de la app registra hosts concretos (`inv
   iOS con entrada) e `install-guide.test.tsx` (Compartir → Añadir a pantalla de inicio).
 
 **Commit:** `3d5995b4` (`feat(web): route the landing by platform`).
+
+**Verificación del coordinador (2026-12-07):** 18 tests de entrada por plataforma ejecutados a mano en
+verde. Commits `3d5995b4`, `0901f081` y `01ede674`.
+
+**Hueco encontrado y cómo se cierra:** el manifiesto release de la app solo registra los hosts
+`invite`, `migrate` y `join` del esquema `zero27apps`, así que un `zero27apps://` sin host **no abre
+la app**. La entrada de Android quedaría muerta para quien ya tiene la app instalada. Se cierra en la
+[tarea 16](task-16.md), que registra un host de apertura en la app y hace que la web use exactamente
+esa URL; hasta entonces, el enlace de Android es una promesa sin cumplir.
