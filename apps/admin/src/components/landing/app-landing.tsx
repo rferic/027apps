@@ -7,17 +7,36 @@ import { LanguageMenu } from "@/components/landing/language-menu";
 import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
+import { IosAppEntry } from "@/components/landing/ios-entry";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
 
+interface AppLandingProps {
+  locale: Locale;
+  version?: string | null;
+  /**
+   * Desktop keeps the landing exactly as it was. iOS gets the fixed entry to
+   * the installable app: Safari has no automatic prompt, and a member must find
+   * the app without hunting for it.
+   */
+  platform?: "ios" | "desktop";
+}
+
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
-export function AppLanding({ locale, version }: { locale: Locale; version?: string | null }) {
+export function AppLanding({ locale, version, platform = "desktop" }: AppLandingProps) {
   const t = translator(locale);
   return (
-    <div className="lp dark v2 app-landing">
+    <div className={`lp dark v2 app-landing${platform === "ios" ? " has-ios-entry" : ""}`}>
       <LocaleSync locale={locale} />
+      {platform === "ios" ? (
+        <IosAppEntry
+          title={t("027Apps on your iPhone")}
+          body={t("Opens the web app. Add it to your home screen to use it like an app.")}
+          action={t("Open the app")}
+        />
+      ) : null}
       <CookieNotice
         title={t("Cookies")}
         message={t("We only use necessary cookies for the session and preference cookies for language and theme. No analytics or advertising.")}

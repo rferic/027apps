@@ -1825,3 +1825,49 @@
   object-fit: cover;
   object-position: top center;
 }
+
+/* ---- iOS entry (task 03) ---- */
+
+/* The landing keeps scrolling; the bar stays reachable above the safe area. */
+.lp.has-ios-entry {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+.lp .ios-entry {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.lp .ios-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.lp .ios-entry-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lp .ios-entry-text span {
+  color: var(--muted);
+}
+
+.lp .ios-entry-action {
+  flex: none;
+  min-height: 44px;
+}

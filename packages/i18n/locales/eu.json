@@ -1447,5 +1447,16 @@
   "This list does not play the power game.": "Zerrenda honek ez du power jokorik.",
   "This request is no longer open.": "Eskaera hau ez dago jada irekita.",
   "We couldn't close the season.": "Ezin izan da denboraldia itxi.",
-  "Won by {name}": "{name}(e)k irabazi zuen"
+  "Won by {name}": "{name}(e)k irabazi zuen",
+  "Open the app": "Ireki aplikazioa",
+  "027Apps on your iPhone": "027Apps zure iPhonean",
+  "Opens the web app. Add it to your home screen to use it like an app.": "Web aplikazioa irekitzen du. Gehitu hasierako pantailan app bat bezala erabiltzeko.",
+  "Share": "Partekatu",
+  "In Safari's bottom bar.": "Safari-ren beheko barran.",
+  "Add to Home Screen": "Gehitu hasierako pantailan",
+  "Swipe the sheet until you find it.": "Irristatu orria aurkitu arte.",
+  "Open 027Apps from its icon": "Ireki 027Apps bere ikonotik",
+  "It opens without Safari's bars.": "Safari-ren barrak gabe irekitzen da.",
+  "027Apps for Android": "027Apps Android-erako",
+  "If nothing opens, download the APK below.": "Ezer irekitzen ez bada, deskargatu APK-a behean."
 }

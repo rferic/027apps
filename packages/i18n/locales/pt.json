@@ -1447,5 +1447,16 @@
   "This list does not play the power game.": "Esta lista não joga ao power.",
   "This request is no longer open.": "Este pedido já não está aberto.",
   "We couldn't close the season.": "Não foi possível fechar a temporada.",
-  "Won by {name}": "Ganhou {name}"
+  "Won by {name}": "Ganhou {name}",
+  "Open the app": "Abrir a app",
+  "027Apps on your iPhone": "027Apps no teu iPhone",
+  "Opens the web app. Add it to your home screen to use it like an app.": "Abre a app web. Adiciona-a ao ecrã principal para a usares como uma app.",
+  "Share": "Partilhar",
+  "In Safari's bottom bar.": "Na barra inferior do Safari.",
+  "Add to Home Screen": "Adicionar ao ecrã principal",
+  "Swipe the sheet until you find it.": "Desliza a folha até o encontrares.",
+  "Open 027Apps from its icon": "Abre a 027Apps a partir do ícone",
+  "It opens without Safari's bars.": "Abre sem as barras do Safari.",
+  "027Apps for Android": "027Apps para Android",
+  "If nothing opens, download the APK below.": "Se nada abrir, transfere o APK abaixo."
 }
