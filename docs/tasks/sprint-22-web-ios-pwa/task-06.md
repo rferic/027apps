@@ -2,7 +2,7 @@
 id: sprint-22-task-06
 titulo: OweNo — grupos y detalle
 area: web
-estado: test 2026-12-07 · implementado; pendiente iPhone real y auditoría de seguridad
+estado: test 2026-12-07 · corregido el reparto exacto y verificado por el coordinador; pendiente iPhone real y auditoría de seguridad
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -70,3 +70,12 @@ corrección: «Split equally», en los nueve idiomas.
 
 **Pendiente:** comprobación en un iPhone real a 390 px (claro y oscuro, hoja de gasto, teclado y
 `100dvh`) y auditoría de seguridad del DoD.
+
+**Verificación del coordinador (2026-12-07):** 46 tests de OweNo (`lib/app`, componentes y ambas
+rutas) ejecutados a mano en verde, `pnpm i18n:check` con 1298 cadenas en 9 idiomas. El reparto exacto
+se conserva al editar y un reparto que no suma se rechaza en la acción, no solo en la UI.
+
+**Nota de proceso:** los commits `a58ae547` y `9b4df527` mezclaron este código con documentación
+porque el coordinador hizo `git add -A` mientras el worker escribía. El historial se reescribió sin
+cambiar un byte del árbol: `0c0a36f2` (código) y `d343cd55` (docs). La lección: en un worktree con
+un worker dentro, nunca se añade todo.
