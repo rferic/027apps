@@ -1,0 +1,115 @@
+import Link from "next/link";
+import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
+
+interface WidgetCopy {
+  title: string;
+  label: string | null;
+  detail: string | null;
+}
+
+function localizedDetail(widget: AppWidget, tr: Translator): string | null {
+  const detail = widget.data?.detail;
+  if (!detail) return null;
+  return detail === "With a date" ? tr("With a date") : detail;
+}
+
+/**
+ * The module's own copy wins over the manifest's English text, as in the
+ * Android app: the server resolves a number and a key, not a sentence.
+ */
+function oweNoCopy(title: string, value: string, tr: Translator): WidgetCopy {
+  return { title, label: value === "1" ? tr("group") : tr("groups"), detail: null };
+}
+
+function todoCopy(
+  widget: AppWidget,
+  title: string,
+  value: string,
+  tr: Translator,
+): WidgetCopy {
+  return {
+    title,
+    label: value === "1" ? tr("task") : tr("tasks"),
+    detail: value === "0" ? tr("Nothing pending") : localizedDetail(widget, tr),
+  };
+}
+
+function widgetCopy(
+  widget: AppWidget,
+  appModule: AppModule | undefined,
+  tr: Translator,
+): WidgetCopy {
+  const value = widget.data?.value ?? "";
+  const title = appModule?.name ?? widget.title;
+  if (widget.moduleKey === "owe-no") return oweNoCopy(title, value, tr);
+  if (widget.moduleKey === "todo") return todoCopy(widget, title, value, tr);
+  return { title, label: widget.data?.label ?? null, detail: localizedDetail(widget, tr) };
+}
+
+function moduleTile(appModule: AppModule | undefined, key: string): string {
+  if (key.startsWith("owe")) return "€";
+  const name = appModule?.name.trim() || key;
+  return Array.from(name)[0]?.toUpperCase() ?? "•";
+}
+
+function Chevron() {
+  return (
+    <svg
+      className="app-widget-chevron"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+/** The server's dashboard widgets as cards, never as iOS home-screen widgets. */
+export function WidgetCards({
+  widgets,
+  modules,
+  tr,
+}: {
+  widgets: readonly AppWidget[];
+  modules: ReadonlyMap<string, AppModule>;
+  tr: Translator;
+}) {
+  if (widgets.length === 0) return null;
+
+  return (
+    <ul role="list" className="app-home-cards">
+      {widgets.map((widget) => {
+        const appModule = modules.get(widget.moduleKey);
+        const copy = widgetCopy(widget, appModule, tr);
+        return (
+          <li key={widget.key}>
+            <Link href={`/app/${widget.moduleKey}`} className="app-widget">
+              <span className="app-widget-head">
+                <span className="app-tile app-tile--xs" aria-hidden="true">
+                  {moduleTile(appModule, widget.moduleKey)}
+                </span>
+                <span className="app-widget-title">{copy.title}</span>
+                <span className="app-widget-badge">{tr("WIDGET")}</span>
+                <Chevron />
+              </span>
+              {widget.data ? (
+                <span className="app-widget-values">
+                  <span className="app-widget-value">{widget.data.value}</span>
+                  {copy.label ? <span className="app-widget-label">{copy.label}</span> : null}
+                </span>
+              ) : (
+                <span className="app-widget-value app-widget-value--missing">—</span>
+              )}
+              {copy.detail ? <span className="app-widget-detail">{copy.detail}</span> : null}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

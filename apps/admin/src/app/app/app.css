@@ -119,12 +119,23 @@
   gap: 12px;
 }
 
+.app-page-head-text {
+  min-width: 0;
+}
+
 .app-page-title {
   margin: 0;
   font-size: 24px;
   line-height: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.app-page-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
 }
 
 /* Inicio greeting: 13/20 + 20/24 name and a 44 avatar, like HomeScreen. */
@@ -178,6 +189,311 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+/* ===== Inicio: module cards ===== */
+
+.app-home {
+  padding-bottom: 96px;
+}
+
+.app-home-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-home-cards > li {
+  min-width: 0;
+}
+
+.app-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-widget-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 10px;
+  background: var(--success-subtle);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.app-tile--xs {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.app-widget-title {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-widget-badge {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+}
+
+.app-widget-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted-foreground);
+}
+
+.app-widget-values {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-widget-value {
+  font-size: 30px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-widget-value--missing {
+  font-size: 24px;
+  color: var(--muted-foreground);
+}
+
+.app-widget-label {
+  padding-bottom: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-widget-detail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  overflow-wrap: break-word;
+}
+
+.app-widget:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ===== Módulos: the panel's order, two columns ===== */
+
+.app-mod-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-mod-grid > li {
+  min-width: 0;
+}
+
+.app-mod-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 146px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-mod-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.app-mod-name {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.app-mod-version {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-mod-note {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.app-mod-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ===== FAB and its action sheet (AppRoot.kt) ===== */
+
+.app-fab {
+  position: fixed;
+  right: max(16px, calc((100vw - 430px) / 2 + 16px));
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--background);
+  box-shadow: 0 6px 16px var(--muted);
+}
+
+.app-fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+.app-fab:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+.app-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.app-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: var(--background);
+  opacity: 0.62;
+}
+
+.app-sheet-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 430px;
+  max-height: calc(100% - 16px);
+  margin-inline: auto;
+  padding: 4px 20px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 -8px 30px var(--muted);
+}
+
+.app-sheet-handle {
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 10px auto 8px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.app-action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-action-row + .app-action-row {
+  border-top: 1px solid var(--border);
+}
+
+.app-action-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--success-subtle);
+  color: var(--accent);
+}
+
+.app-action-tile svg {
+  width: 18px;
+  height: 18px;
+}
+
+.app-action-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.app-action-row:focus-visible,
+.app-sheet-scrim:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* ===== States ===== */

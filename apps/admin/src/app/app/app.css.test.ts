@@ -37,4 +37,35 @@ describe("app shell CSS", () => {
     expect(CSS.match(rule(".app-column"))?.[0]).toContain("overflow-x: hidden");
     expect(CSS).toContain("minmax(0, 1fr)");
   });
+
+  it("keeps the home card and the module grid from the mockup", () => {
+    expect(CSS.match(rule(".app-widget"))?.[0]).toContain("border-radius: 16px");
+    expect(CSS.match(rule(".app-widget-value"))?.[0]).toContain("font-size: 30px");
+
+    const grid = CSS.match(rule(".app-mod-grid"))?.[0] ?? "";
+    expect(grid).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(grid).toContain("gap: 12px");
+  });
+
+  it("keeps the module card and the FAB metrics from the mockup", () => {
+    const card = CSS.match(rule(".app-mod-card"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 18px");
+    expect(card).toContain("min-height: 146px");
+
+    const fab = CSS.match(rule(".app-fab"))?.[0] ?? "";
+    expect(fab).toContain("width: 56px");
+    expect(fab).toContain("height: 56px");
+    expect(fab).toContain("border-radius: 16px");
+  });
+
+  it("keeps the action sheet's 28 px top radius", () => {
+    const sheet = CSS.match(rule(".app-sheet-panel"))?.[0] ?? "";
+    expect(sheet).toContain("border-radius: 28px 28px 0 0");
+  });
+
+  it("sits the FAB and the sheet clear of the tab bar and the safe area", () => {
+    const fab = CSS.match(rule(".app-fab"))?.[0] ?? "";
+    expect(fab).toContain("bottom: calc(96px + env(safe-area-inset-bottom))");
+    expect(CSS.match(rule(".app-sheet-panel"))?.[0]).toContain("env(safe-area-inset-bottom)");
+  });
 });
