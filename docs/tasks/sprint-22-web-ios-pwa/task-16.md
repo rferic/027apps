@@ -70,3 +70,10 @@ app en su entrada normal, sin pantalla nueva. La web solo cambia la constante y 
 `/` (HTTPS para release y HTTP para el build debug, que usa el esquema `-dev`) y confirmar que la app
 se abre en su entrada normal; con la app desinstalada, confirmar que el botón de descarga sigue ahí.
 Hasta entonces la tarea no pasa a `finalizada`.
+
+**Verificación del coordinador (2026-12-07):** el host `open` está declarado en release y en debug
+(dos entradas por manifiesto, para `zero27apps` y `027apps`); la web construye
+`zero27apps://open` desde una constante; `versionName 0.24.1` / `versionCode 2401` con entrada de
+changelog. 4 tests de la entrada de Android ejecutados a mano. Commits `c2168dcb` y `33d64301`.
+Queda para un Android real: instalar release y debug, pulsar «Abrir la app» desde `/` y comprobar
+que la descarga sigue visible sin la app instalada.
