@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  chooseCreatedCategory,
   defaultParticipantIds,
   defaultPayerId,
   eligibleMembers,
+  filterCategories,
+  insertEmojiAtSelection,
   isEqualSplit,
   type OweFormMember,
 } from "./owe-no-form";
@@ -75,5 +78,66 @@ describe("isEqualSplit", () => {
       ]),
     ).toBe(false);
     expect(isEqualSplit(500, [])).toBe(false);
+  });
+});
+
+describe("filterCategories", () => {
+  const categories = [
+    { id: "c-1", name: "Casa" },
+    { id: "c-2", name: "Teléfono" },
+    { id: "c-3", name: "Transporte" },
+  ];
+
+  it("keeps every category for an empty query", () => {
+    expect(filterCategories(categories, "  ")).toEqual(categories);
+  });
+
+  it("matches without case or accents, like the app's search", () => {
+    expect(filterCategories(categories, "TELEFONO").map((row) => row.id)).toEqual(["c-2"]);
+    expect(filterCategories(categories, "casa").map((row) => row.id)).toEqual(["c-1"]);
+  });
+});
+
+describe("chooseCreatedCategory", () => {
+  it("appends the new category and leaves it selected", () => {
+    const current = [{ id: "c-1", name: "Casa" }];
+    const result = chooseCreatedCategory(current, { id: "c-2", name: "Regalos" });
+
+    expect(result.categories).toEqual([
+      { id: "c-1", name: "Casa" },
+      { id: "c-2", name: "Regalos" },
+    ]);
+    expect(result.categoryId).toBe("c-2");
+  });
+
+  it("does not duplicate an id the list already holds", () => {
+    const current = [{ id: "c-1", name: "Casa" }];
+    const result = chooseCreatedCategory(current, { id: "c-1", name: "Casa" });
+
+    expect(result.categories).toHaveLength(1);
+    expect(result.categoryId).toBe("c-1");
+  });
+});
+
+describe("insertEmojiAtSelection", () => {
+  it("inserts at the caret and leaves the caret after the emoji", () => {
+    expect(insertEmojiAtSelection("Casa", "🏠", 4, 4)).toEqual({
+      text: "Casa🏠",
+      caret: 6,
+    });
+  });
+
+  it("replaces a selection", () => {
+    expect(insertEmojiAtSelection("Casa vieja", "🏠", 0, 4)).toEqual({
+      text: "🏠 vieja",
+      caret: 2,
+    });
+  });
+
+  it("appends when there is no selection", () => {
+    expect(insertEmojiAtSelection("Casa", "🏠", null, null)).toEqual({
+      text: "Casa🏠",
+      caret: 6,
+    });
   });
 });

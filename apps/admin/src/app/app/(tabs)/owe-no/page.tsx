@@ -1,18 +1,16 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/app/states";
 import { FocusRefresh } from "@/components/app/owe-no/focus-refresh";
+import { GroupOrder, type GroupRow } from "@/components/app/owe-no/group-order";
 import { balanceTone, formatMemberCount, ownBalanceLabel } from "@/lib/app/format";
 import { loadOweGroups } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
+import { reorderGroupsAction } from "@/app/app/owe-no/actions";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
 
 /** Reads the session, the locale and OweNo's groups per request. */
 export const instant = false;
-
-function groupInitial(name: string): string {
-  return Array.from(name.trim())[0]?.toUpperCase() ?? "•";
-}
 
 function BackIcon() {
   return (
@@ -44,6 +42,13 @@ export default async function OweNoPage() {
   const user = await requireAppSession();
   const [locale, groups] = await Promise.all([requestLocale(), loadOweGroups(user.id)]);
   const tr = pwaTranslator(locale);
+  const rows: GroupRow[] = groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    sub: `${formatMemberCount(group.members, tr)} · ${group.currency}`,
+    balance: ownBalanceLabel(group.balanceMinor, group.currency, locale, tr),
+    tone: balanceTone(group.balanceMinor),
+  }));
 
   return (
     <div className="app-page app-owe">
@@ -63,29 +68,15 @@ export default async function OweNoPage() {
       {groups.length === 0 ? (
         <EmptyState message={tr("No groups yet. The first one is created from the app.")} />
       ) : (
-        <ul role="list" className="app-group-list">
-          {groups.map((group) => {
-            const tone = balanceTone(group.balanceMinor);
-            return (
-              <li key={group.id}>
-                <Link href={`/app/owe-no/${group.id}`} className="app-group-row">
-                  <span className="app-group-tile" aria-hidden="true">
-                    {groupInitial(group.name)}
-                  </span>
-                  <span className="app-group-info">
-                    <span className="app-group-name">{group.name}</span>
-                    <span className="app-group-sub">
-                      {formatMemberCount(group.members, tr)} · {group.currency}
-                    </span>
-                    <span className={`app-balance app-balance--${tone}`}>
-                      {ownBalanceLabel(group.balanceMinor, group.currency, locale, tr)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <GroupOrder
+          key={rows.map((row) => row.id).join(",")}
+          rows={rows}
+          labels={{
+            hint: tr("Hold and drag to reorder"),
+            failed: tr("Could not save the order. Try again."),
+          }}
+          onReorder={reorderGroupsAction}
+        />
       )}
     </div>
   );

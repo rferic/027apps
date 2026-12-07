@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BalanceList, type BalanceRow } from "@/components/app/owe-no/balance-list";
 import { FocusRefresh } from "@/components/app/owe-no/focus-refresh";
+import { OweGroupHeader, OweGroupTabs } from "@/components/app/owe-no/group-header";
 import {
   MovementSection,
   type MovementRow,
@@ -17,7 +18,7 @@ import {
   ownBalanceLabel,
   todayISO,
 } from "@/lib/app/format";
-import { loadOweGroupDetail, type OweGroupDetail } from "@/lib/app/owe-no";
+import { loadOweCategories, loadOweGroupDetail, type OweGroupDetail } from "@/lib/app/owe-no";
 import {
   defaultPayerId,
   eligibleMembers,
@@ -25,6 +26,7 @@ import {
   type OweFormMember,
 } from "@/lib/app/owe-no-form";
 import { requireAppSession } from "@/lib/app/session";
+import { createCategoryForExpenseAction } from "@/app/app/owe-no/actions";
 import type { Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -38,24 +40,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 interface GroupPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tab?: string | string[] }>;
-}
-
-function BackIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15 5 8 12l7 7" />
-    </svg>
-  );
 }
 
 function Chevron() {
@@ -112,6 +96,7 @@ function movementRows(
       participantIds: movement.shares.map((share) => share.memberId),
       split: equal ? ("equal" as const) : ("exact" as const),
       exactAmounts,
+      categoryId: movement.category_id,
     };
   });
 }
@@ -153,6 +138,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
 
   const detail = await loadOweGroupDetail(user.id, id);
   if (!detail) notFound();
+  const categories = await loadOweCategories(user.id, id);
 
   const tr = pwaTranslator(locale);
   const tab = query.tab === "balances" ? "balances" : "activity";
@@ -185,6 +171,22 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     edit: tr("Edit"),
     noMovements: tr("No movements yet."),
     close: tr("Close"),
+    category: tr("Category"),
+    noCategory: tr("No category"),
+    searchCategories: tr("Category search"),
+    newCategory: tr("New category"),
+    createCategory: tr("Create category"),
+    categoryExists: tr("That category already exists."),
+    categoryFailed: tr("Could not create the category. Try again."),
+    emoji: {
+      insert: tr("Insert emoji"),
+      home: tr("Home & cleaning"),
+      kitchen: tr("Kitchen & shopping"),
+      family: tr("Family & pets"),
+      papers: tr("Papers & money"),
+      health: tr("Health & sport"),
+      travel: tr("Travel & fun"),
+    },
   };
 
   const tone = balanceTone(detail.group.balanceMinor);
@@ -193,17 +195,14 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     <div className="app-page app-owe">
       <FocusRefresh />
 
-      <header className="app-page-head app-owe-head">
-        <Link className="app-icon-button" href="/app/owe-no" aria-label={tr("Back")}>
-          <BackIcon />
-        </Link>
-        <div className="app-page-head-text">
-          <h1 className="app-page-title">{detail.group.name}</h1>
-          <p className="app-page-sub">
-            {formatMemberCount(detail.group.members, tr)} · {detail.group.currency}
-          </p>
-        </div>
-      </header>
+      <OweGroupHeader
+        groupId={detail.group.id}
+        name={detail.group.name}
+        sub={`${formatMemberCount(detail.group.members, tr)} · ${detail.group.currency}`}
+        backHref="/app/owe-no"
+        backLabel={tr("Back")}
+        settingsLabel={tr("Group settings")}
+      />
 
       <Link
         className="app-balance-strip"
@@ -215,22 +214,16 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
         <Chevron />
       </Link>
 
-      <nav className="app-owe-tabs" aria-label={tr("Group sections")}>
-        <Link
-          className="app-owe-tab"
-          href={`/app/owe-no/${detail.group.id}?tab=activity`}
-          aria-current={tab === "activity" ? "page" : undefined}
-        >
-          {tr("Activity")}
-        </Link>
-        <Link
-          className="app-owe-tab"
-          href={`/app/owe-no/${detail.group.id}?tab=balances`}
-          aria-current={tab === "balances" ? "page" : undefined}
-        >
-          {tr("Balances")}
-        </Link>
-      </nav>
+      <OweGroupTabs
+        groupId={detail.group.id}
+        current={tab}
+        labels={{
+          sections: tr("Group sections"),
+          activity: tr("Activity"),
+          balances: tr("Balances"),
+          members: tr("Members"),
+        }}
+      />
 
       {tab === "balances" ? (
         <BalanceList rows={balanceRows(detail, viewer?.id ?? null, locale, tr)} />
@@ -244,9 +237,15 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
             id: member.id,
             displayName: member.displayName,
           }))}
+          categories={categories.map((category) => ({
+            id: category.id,
+            name: category.name,
+            archived: category.archived,
+          }))}
           movements={movementRows(detail, user.id, locale, tr)}
           defaultDate={todayISO()}
           labels={labels}
+          createCategory={createCategoryForExpenseAction}
         />
       )}
     </div>

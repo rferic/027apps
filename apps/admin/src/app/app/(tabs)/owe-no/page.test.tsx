@@ -10,6 +10,7 @@ vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/owe-no", () => ({ loadOweGroups: mocks.loadOweGroups }));
 vi.mock("@/components/app/owe-no/focus-refresh", () => ({ FocusRefresh: () => null }));
+vi.mock("@/app/app/owe-no/actions", () => ({ reorderGroupsAction: vi.fn() }));
 
 import OweNoPage from "./page";
 
@@ -86,6 +87,15 @@ describe("/app/owe-no", () => {
     expect(html).toContain("All settled");
     expect(html).toContain("app-balance--zero");
     expect(html).not.toContain("€0.00");
+  });
+
+  it("shows the emoji saved as part of the title", async () => {
+    mocks.loadOweGroups.mockResolvedValue([group({ name: "🏠 Casa" })]);
+
+    const html = await render();
+
+    expect(html).toContain("🏠 Casa");
+    expect(html).toContain('href="/app/owe-no/11111111-1111-4111-8111-111111111111"');
   });
 
   it("keeps Módulos highlighted: the module is opened from that tab", async () => {

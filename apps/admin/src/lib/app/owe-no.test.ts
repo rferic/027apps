@@ -8,6 +8,13 @@ const mocks = vi.hoisted(() => ({
   balances: vi.fn(),
   addMovement: vi.fn(),
   updateMovement: vi.fn(),
+  addMember: vi.fn(),
+  createCategory: vi.fn(),
+  importIdentities: vi.fn(),
+  listCategories: vi.fn(),
+  removeMember: vi.fn(),
+  renameGroup: vi.fn(),
+  reorderGroups: vi.fn(),
 }));
 
 vi.mock("@/lib/owe-no", () => ({ oweDeps: mocks.oweDeps }));
@@ -18,12 +25,30 @@ vi.mock("@027apps/owe-no/domain/service.js", () => ({
   balances: mocks.balances,
   addMovement: mocks.addMovement,
   updateMovement: mocks.updateMovement,
+  addMember: mocks.addMember,
+  createCategory: mocks.createCategory,
+  listCategories: mocks.listCategories,
+  removeMember: mocks.removeMember,
+  renameGroup: mocks.renameGroup,
+  reorderGroups: mocks.reorderGroups,
+}));
+vi.mock("@027apps/owe-no/domain/importer.js", () => ({
+  importIdentities: mocks.importIdentities,
 }));
 
 import {
+  addOweMember,
   addOweMovement,
+  createOweCategory,
+  loadOweCategories,
   loadOweGroupDetail,
+  loadOweGroupMembers,
+  loadOweGroupSettings,
   loadOweGroups,
+  loadOweIdentities,
+  renameOweGroup,
+  reorderOweGroups,
+  revokeOweMember,
   updateOweMovement,
 } from "./owe-no";
 
@@ -144,5 +169,112 @@ describe("mutations", () => {
     await updateOweMovement("u-1", "g-1", "mv-1", input);
 
     expect(mocks.updateMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", "mv-1", input);
+  });
+});
+
+describe("members and settings data", () => {
+  it("composes the group, its members and its balances", async () => {
+    const member = {
+      id: "m-1",
+      display_name: "Ana",
+      state: "active" as const,
+      user_id: "u-1",
+      kind: "user" as const,
+      blocked: false,
+      email: null,
+    };
+    const current = new Map([["m-1", 0]]);
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.listMembers.mockResolvedValue([member]);
+    mocks.balances.mockResolvedValue(current);
+
+    await expect(loadOweGroupMembers("u-1", "g-1")).resolves.toEqual({
+      group: group(),
+      members: [member],
+      balances: current,
+    });
+    expect(mocks.listMovements).not.toHaveBeenCalled();
+    expect(mocks.listMembers).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+    expect(mocks.balances).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+
+  it("answers null for a group the caller cannot read", async () => {
+    mocks.listGroups.mockResolvedValue([group({ role: "invited" })]);
+
+    await expect(loadOweGroupMembers("u-1", "g-1")).resolves.toBeNull();
+    expect(mocks.listMembers).not.toHaveBeenCalled();
+  });
+
+  it("reads the categories with the same group", async () => {
+    const categories = [{ id: "c-1", name: "Casa", archived: false }];
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.listCategories.mockResolvedValue(categories);
+
+    await expect(loadOweGroupSettings("u-1", "g-1")).resolves.toEqual({
+      group: group(),
+      categories,
+    });
+  });
+
+  it("reads the categories on their own and the invitable accounts", async () => {
+    const categories = [{ id: "c-1", name: "Casa", archived: false }];
+    const identities = [{ id: "u-2", display_name: "Luis", email: "luis@example.com" }];
+    mocks.listCategories.mockResolvedValue(categories);
+    mocks.importIdentities.mockResolvedValue(identities);
+
+    await expect(loadOweCategories("u-1", "g-1")).resolves.toEqual(categories);
+    await expect(loadOweIdentities("u-1", "g-1")).resolves.toEqual(identities);
+    expect(mocks.listCategories).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+    expect(mocks.importIdentities).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+});
+
+describe("members and settings writes", () => {
+  it("saves the caller's order through the module's use case", async () => {
+    mocks.reorderGroups.mockResolvedValue([group()]);
+
+    await reorderOweGroups("u-1", ["g-2", "g-1"]);
+
+    expect(mocks.reorderGroups).toHaveBeenCalledWith(OWE, "u-1", ["g-2", "g-1"]);
+  });
+
+  it("renames the group without touching the emoji in its name", async () => {
+    mocks.renameGroup.mockResolvedValue(group({ name: "🏠 Casa" }));
+
+    const renamed = await renameOweGroup("u-1", "g-1", "🏠 Casa");
+
+    expect(mocks.renameGroup).toHaveBeenCalledWith(OWE, "u-1", "g-1", "🏠 Casa");
+    expect(renamed.name).toBe("🏠 Casa");
+  });
+
+  it("invites an account or adds a name without one", async () => {
+    mocks.addMember.mockResolvedValue({ id: "m-2" });
+
+    await addOweMember("u-1", "g-1", { displayName: "Luis", inviteeId: "u-2" });
+    await addOweMember("u-1", "g-1", { displayName: "Marta" });
+
+    expect(mocks.addMember).toHaveBeenNthCalledWith(1, OWE, "u-1", "g-1", {
+      displayName: "Luis",
+      inviteeId: "u-2",
+    });
+    expect(mocks.addMember).toHaveBeenNthCalledWith(2, OWE, "u-1", "g-1", {
+      displayName: "Marta",
+    });
+  });
+
+  it("revokes access in ghost mode, which keeps the expenses", async () => {
+    mocks.removeMember.mockResolvedValue(undefined);
+
+    await revokeOweMember("u-1", "g-1", "m-2");
+
+    expect(mocks.removeMember).toHaveBeenCalledWith(OWE, "u-1", "g-1", "m-2", "ghost");
+  });
+
+  it("creates a category through the use case and returns it", async () => {
+    const created = { id: "c-2", name: "Regalos", archived: false };
+    mocks.createCategory.mockResolvedValue(created);
+
+    await expect(createOweCategory("u-1", "g-1", "Regalos")).resolves.toEqual(created);
+    expect(mocks.createCategory).toHaveBeenCalledWith(OWE, "u-1", "g-1", "Regalos");
   });
 });

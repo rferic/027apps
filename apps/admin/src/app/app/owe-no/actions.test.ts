@@ -6,6 +6,11 @@ const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   addOweMovement: vi.fn(),
   updateOweMovement: vi.fn(),
+  addOweMember: vi.fn(),
+  revokeOweMember: vi.fn(),
+  renameOweGroup: vi.fn(),
+  reorderOweGroups: vi.fn(),
+  createOweCategory: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -13,9 +18,28 @@ vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession
 vi.mock("@/lib/app/owe-no", () => ({
   addOweMovement: mocks.addOweMovement,
   updateOweMovement: mocks.updateOweMovement,
+  addOweMember: mocks.addOweMember,
+  revokeOweMember: mocks.revokeOweMember,
+  renameOweGroup: mocks.renameOweGroup,
+  reorderOweGroups: mocks.reorderOweGroups,
+  createOweCategory: mocks.createOweCategory,
 }));
 
-import { saveExpenseAction, type ExpenseFormState } from "./actions";
+import { OweDomainError } from "@027apps/owe-no/domain/errors.js";
+
+import {
+  addMemberAction,
+  createCategoryAction,
+  createCategoryForExpenseAction,
+  renameGroupAction,
+  reorderGroupsAction,
+  revokeMemberAction,
+  saveExpenseAction,
+  type ExpenseFormState,
+  type GroupState,
+  type MemberState,
+  type CategoryFormState,
+} from "./actions";
 
 const USER = { id: "u-1" };
 const GROUP = "11111111-1111-4111-8111-111111111111";
@@ -54,6 +78,7 @@ describe("saveExpenseAction", () => {
       amount_minor: 3615,
       occurred_on: "2026-12-07",
       paid_by: MEMBER,
+      category_id: null,
       participants: [{ memberId: MEMBER }, { memberId: OTHER }],
     });
     expect(mocks.updateOweMovement).not.toHaveBeenCalled();
@@ -232,5 +257,175 @@ describe("saveExpenseAction", () => {
 
     await expect(saveExpenseAction(INITIAL, form())).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.addOweMovement).not.toHaveBeenCalled();
+  });
+
+  it("sends the chosen category with the expense", async () => {
+    await saveExpenseAction(INITIAL, form({ category: "55555555-5555-4555-8555-555555555555" }));
+
+    expect(mocks.addOweMovement).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      expect.objectContaining({ category_id: "55555555-5555-4555-8555-555555555555" }),
+    );
+  });
+});
+
+function memberForm(overrides: Record<string, string> = {}): FormData {
+  const data = new FormData();
+  data.set("group", GROUP);
+  data.set("name", "Luis");
+  for (const [key, value] of Object.entries(overrides)) data.set(key, value);
+  return data;
+}
+
+const MEMBER_STATE: MemberState = { status: "idle" };
+const GROUP_STATE: GroupState = { status: "idle" };
+const CATEGORY_STATE: CategoryFormState = { status: "idle" };
+
+describe("addMemberAction", () => {
+  it("invites an account and refreshes the members page", async () => {
+    const state = await addMemberAction(
+      MEMBER_STATE,
+      memberForm({ invitee: "66666666-6666-4666-8666-666666666666" }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.addOweMember).toHaveBeenCalledWith(USER.id, GROUP, {
+      displayName: "Luis",
+      inviteeId: "66666666-6666-4666-8666-666666666666",
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds a name without an account", async () => {
+    await addMemberAction(MEMBER_STATE, memberForm({ name: "Marta" }));
+
+    expect(mocks.addOweMember).toHaveBeenCalledWith(USER.id, GROUP, { displayName: "Marta" });
+  });
+
+  it("maps a blocked account to its own failure and does not refresh", async () => {
+    mocks.addOweMember.mockRejectedValue(
+      new OweDomainError("conflict", "blocked", { code: "member_blocked" }),
+    );
+
+    const state = await addMemberAction(MEMBER_STATE, memberForm());
+
+    expect(state).toEqual({ status: "error", failure: "blocked" });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("refuses an empty name before touching the domain", async () => {
+    const state = await addMemberAction(MEMBER_STATE, memberForm({ name: "   " }));
+
+    expect(state.status).toBe("error");
+    expect(mocks.addOweMember).not.toHaveBeenCalled();
+  });
+});
+
+describe("revokeMemberAction", () => {
+  it("revokes through the use case and refreshes the page", async () => {
+    const state = await revokeMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: "77777777-7777-4777-8777-777777777777" }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.revokeOweMember).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      "77777777-7777-4777-8777-777777777777",
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains a pending balance instead of revoking it", async () => {
+    mocks.revokeOweMember.mockRejectedValue(
+      new OweDomainError("conflict", "balance", { code: "member_has_balance" }),
+    );
+
+    const state = await revokeMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: "77777777-7777-4777-8777-777777777777" }),
+    );
+
+    expect(state).toEqual({ status: "error", failure: "balance" });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("renameGroupAction", () => {
+  it("saves the title with its emoji and refreshes the list", async () => {
+    const state = await renameGroupAction(GROUP_STATE, memberForm({ name: "🏠 Casa" }));
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.renameOweGroup).toHaveBeenCalledWith(USER.id, GROUP, "🏠 Casa");
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an empty title", async () => {
+    const state = await renameGroupAction(GROUP_STATE, memberForm({ name: "  " }));
+
+    expect(state.status).toBe("error");
+    expect(mocks.renameOweGroup).not.toHaveBeenCalled();
+  });
+});
+
+describe("reorderGroupsAction", () => {
+  const IDS = [
+    "88888888-8888-4888-8888-888888888888",
+    "99999999-9999-4999-8999-999999999999",
+  ];
+
+  it("persists the caller's order and refreshes the list", async () => {
+    const state = await reorderGroupsAction(IDS);
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.reorderOweGroups).toHaveBeenCalledWith(USER.id, IDS);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an invalid or repeated list before the domain", async () => {
+    expect((await reorderGroupsAction(["not-a-uuid"])).status).toBe("error");
+    expect((await reorderGroupsAction([IDS[0], IDS[0]])).status).toBe("error");
+    expect(mocks.reorderOweGroups).not.toHaveBeenCalled();
+  });
+});
+
+describe("createCategoryForExpenseAction", () => {
+  it("returns the created category so the sheet can select it", async () => {
+    const created = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Regalos", archived: false };
+    mocks.createOweCategory.mockResolvedValue(created);
+
+    const result = await createCategoryForExpenseAction(GROUP, "Regalos");
+
+    expect(result).toEqual({ status: "success", category: created });
+    expect(mocks.createOweCategory).toHaveBeenCalledWith(USER.id, GROUP, "Regalos");
+  });
+
+  it("reports an existing name without refreshing", async () => {
+    mocks.createOweCategory.mockRejectedValue(
+      new OweDomainError("conflict", "exists", { code: "category_exists" }),
+    );
+
+    const result = await createCategoryForExpenseAction(GROUP, "Casa");
+
+    expect(result).toEqual({ status: "error", failure: "exists" });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("createCategoryAction", () => {
+  it("creates the category from settings and refreshes the list", async () => {
+    mocks.createOweCategory.mockResolvedValue({
+      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      name: "Regalos",
+      archived: false,
+    });
+
+    const state = await createCategoryAction(CATEGORY_STATE, memberForm({ name: "Regalos" }));
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.createOweCategory).toHaveBeenCalledWith(USER.id, GROUP, "Regalos");
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 });

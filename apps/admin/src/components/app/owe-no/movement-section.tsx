@@ -6,6 +6,7 @@ import { saveExpenseAction, type ExpenseFormState } from "@/app/app/owe-no/actio
 import { EmptyState } from "@/components/app/states";
 import {
   ExpenseFields,
+  type ExpenseCategory,
   type ExpenseFormLabels,
   type ExpenseMember,
   type ExpenseSplit,
@@ -27,6 +28,7 @@ export interface MovementRow {
   participantIds: string[];
   split: ExpenseSplit;
   exactAmounts: Record<string, string>;
+  categoryId: string | null;
 }
 
 export interface MovementSectionLabels extends ExpenseFormLabels {
@@ -56,18 +58,28 @@ export function MovementSection({
   locale,
   currentMemberId,
   members,
+  categories,
   movements,
   defaultDate,
   labels,
+  createCategory,
 }: {
   groupId: string;
   currency: string;
   locale: Locale;
   currentMemberId: string | null;
   members: readonly ExpenseMember[];
+  categories: readonly ExpenseCategory[];
   movements: readonly MovementRow[];
   defaultDate: string;
   labels: MovementSectionLabels;
+  createCategory: (
+    groupId: string,
+    name: string,
+  ) => Promise<
+    | { status: "success"; category: ExpenseCategory }
+    | { status: "error"; failure: "failed" | "exists" }
+  >;
 }) {
   const [editing, setEditing] = useState<MovementRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -97,6 +109,7 @@ export function MovementSection({
         participantIds: editing.participantIds,
         split: editing.split,
         exactAmounts: editing.exactAmounts,
+        categoryId: editing.categoryId,
       }
     : {
         description: "",
@@ -106,6 +119,7 @@ export function MovementSection({
         participantIds: members.map((member) => member.id),
         split: "equal" as const,
         exactAmounts: {},
+        categoryId: null,
       };
 
   return (
@@ -161,8 +175,10 @@ export function MovementSection({
           locale={locale}
           currentMemberId={currentMemberId}
           members={members}
+          categories={categories}
           initial={initial}
           labels={labels}
+          createCategory={createCategory}
           onClose={close}
         />
       ) : null}
@@ -177,8 +193,10 @@ function ExpenseSheet({
   locale,
   currentMemberId,
   members,
+  categories,
   initial,
   labels,
+  createCategory,
   onClose,
 }: {
   groupId: string;
@@ -187,6 +205,7 @@ function ExpenseSheet({
   locale: Locale;
   currentMemberId: string | null;
   members: readonly ExpenseMember[];
+  categories: readonly ExpenseCategory[];
   initial: {
     description: string;
     amount: string;
@@ -195,8 +214,16 @@ function ExpenseSheet({
     participantIds: readonly string[];
     split: ExpenseSplit;
     exactAmounts: Readonly<Record<string, string>>;
+    categoryId: string | null;
   };
   labels: MovementSectionLabels;
+  createCategory: (
+    groupId: string,
+    name: string,
+  ) => Promise<
+    | { status: "success"; category: ExpenseCategory }
+    | { status: "error"; failure: "failed" | "exists" }
+  >;
   onClose: () => void;
 }) {
   const [state, formAction, pending] = useActionState(saveExpenseAction, INITIAL_STATE);
@@ -227,6 +254,7 @@ function ExpenseSheet({
           currency={currency}
           locale={locale}
           members={members}
+          categories={categories}
           initial={{
             description: initial.description,
             amount: initial.amount,
@@ -235,8 +263,10 @@ function ExpenseSheet({
             participantIds: initial.participantIds,
             split: initial.split,
             exactAmounts: initial.exactAmounts,
+            categoryId: initial.categoryId,
           }}
           labels={labels}
+          createCategory={createCategory}
           pending={pending}
           error={state.status === "error"}
           onCancel={onClose}

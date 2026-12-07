@@ -646,7 +646,7 @@
 
 .app-owe-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -2054,4 +2054,393 @@
 .app-icon-button--power {
   font-size: 20px;
   line-height: 1;
+}
+
+/* ===== OweNo: members, title, categories and reordering ===== */
+
+.app-icon-button--trailing {
+  margin-left: auto;
+  margin-right: -8px;
+}
+
+/* A field with its emoji trigger: same height as the input, never scrolls. */
+.app-title-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-title-row .app-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-form-note {
+  margin: 0 auto 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--success);
+}
+
+.app-btn--danger {
+  border: 0;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+/* The emoji palette: 44 px chips in six columns, like the app's picker. */
+.app-emoji {
+  position: relative;
+  flex: none;
+}
+
+.app-emoji-trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.app-emoji-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app-emoji-pop {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 5;
+  width: min(320px, calc(100vw - 64px));
+  max-height: 224px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px var(--muted);
+}
+
+.app-emoji-group + .app-emoji-group {
+  margin-top: 6px;
+}
+
+.app-emoji-group-label {
+  margin: 0 0 2px;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.app-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  gap: 4px;
+}
+
+.app-emoji-chip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--background);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.app-emoji-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app-new-category {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.app-new-category .app-input {
+  flex: 1 1 150px;
+}
+
+/* Members: one 16 px card, 52 px rows, 32 px avatar and the email under it. */
+.app-members-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.app-member-list {
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  list-style: none;
+}
+
+.app-member-item + .app-member-item {
+  border-top: 1px solid var(--border);
+}
+
+.app-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 14px;
+  color: inherit;
+  text-align: left;
+}
+
+button.app-member-row {
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+button.app-member-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.app-identity-row {
+  display: block;
+  min-width: 0;
+}
+
+.app-identity-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.app-member-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-member-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-member-name {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.app-member-sub {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-member-balance {
+  flex: none;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.app-member-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.app-member-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+.app-member-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+/* Settings: the sheet's 16 px card and 52 px rows. */
+.app-settings-heading {
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.app-settings-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.app-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.app-settings-row + .app-settings-row {
+  border-top: 1px solid var(--border);
+}
+
+.app-settings-name {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.app-settings-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  text-align: right;
+}
+
+.app-title-form {
+  padding: 12px 0;
+}
+
+.app-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.app-settings-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.app-category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-category-list-item {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-category-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.app-category-form .app-field {
+  flex: 1 1 160px;
+}
+
+/* Reordering: hold the card, it lifts and follows the finger. No arrows. */
+.app-reorder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-reorder-list {
+  position: relative;
+}
+
+.app-reorder-item {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.app-reorder-item--lifted {
+  z-index: 3;
+  touch-action: none;
+}
+
+.app-reorder-item--lifted .app-group-row {
+  transform: scale(1.03);
+  box-shadow: 0 16px 30px var(--muted);
+  border-color: var(--accent);
+}
+
+.app-reorder-item .app-group-row {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.app-reorder-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
 }

@@ -2,8 +2,24 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { OweDomainError } from "@027apps/owe-no/domain/errors.js";
+import type { CategoryView } from "@027apps/owe-no/domain/service.js";
+import {
+  addMemberSchema,
+  categoryNameSchema,
+  renameGroupSchema,
+  reorderGroupsSchema,
+} from "@027apps/owe-no/domain/requests.js";
 import { parseAmountToMinor, parseShareToMinor } from "@/lib/app/format";
-import { addOweMovement, updateOweMovement } from "@/lib/app/owe-no";
+import {
+  addOweMember,
+  addOweMovement,
+  createOweCategory,
+  renameOweGroup,
+  reorderOweGroups,
+  revokeOweMember,
+  updateOweMovement,
+} from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 
 /**
@@ -27,6 +43,7 @@ const expenseSchema = z.object({
   occurred_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   paid_by: z.uuid(),
   split: z.enum(["equal", "exact"]),
+  category: z.union([z.uuid(), z.literal("")]).optional(),
   participants: z.array(z.uuid()).min(1).max(200),
 });
 
@@ -89,6 +106,7 @@ function parseExpense(formData: FormData): ParsedExpense | null {
     occurred_on: formData.get("occurred_on"),
     paid_by: formData.get("paid_by"),
     split: formData.get("split") ?? "equal",
+    category: String(formData.get("category") ?? ""),
     participants: formData.getAll("participants").map(String),
   });
   if (!parsed.success) return null;
@@ -124,6 +142,7 @@ export async function saveExpenseAction(
     amount_minor: amountMinor,
     occurred_on: parsed.data.occurred_on,
     paid_by: parsed.data.paid_by,
+    category_id: parsed.data.category ? parsed.data.category : null,
     participants: shares,
   };
 
@@ -139,4 +158,180 @@ export async function saveExpenseAction(
 
   refresh();
   return { status: "success", key: parsed.key };
+}
+
+/* ===== Members, title and order ===== */
+
+export type MemberFailure = "failed" | "balance" | "blocked" | "last";
+
+export interface MemberState {
+  status: "idle" | "success" | "error";
+  failure?: MemberFailure;
+}
+
+export interface GroupState {
+  status: "idle" | "success" | "error";
+}
+
+export type CategoryFailure = "failed" | "exists";
+
+export interface CategoryFormState {
+  status: "idle" | "success" | "error";
+  failure?: CategoryFailure;
+}
+
+export type CreatedCategory =
+  | { status: "success"; category: CategoryView }
+  | { status: "error"; failure: CategoryFailure };
+
+function text(formData: FormData, name: string): string | null {
+  const value = formData.get(name);
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/** The domain's membership failure as the copy the sheets know how to show. */
+function memberFailure(error: unknown): MemberFailure {
+  if (error instanceof OweDomainError) {
+    const code = error.details?.code;
+    if (code === "member_has_balance") return "balance";
+    if (code === "member_blocked") return "blocked";
+    if (code === "last_member") return "last";
+  }
+  return "failed";
+}
+
+/** Fields of the invite/add sheet, or `null` when any of them is invalid. */
+function parseNewMember(
+  formData: FormData,
+): { group: string; name: string; inviteeId?: string } | null {
+  const group = z.uuid().safeParse(formData.get("group"));
+  const name = addMemberSchema.shape.display_name.safeParse(text(formData, "name") ?? "");
+  if (!group.success || !name.success) return null;
+  const raw = text(formData, "invitee");
+  if (raw === null) return { group: group.data, name: name.data };
+  const invitee = z.uuid().safeParse(raw);
+  if (!invitee.success) return null;
+  return { group: group.data, name: name.data, inviteeId: invitee.data };
+}
+
+/** The creator invites an account or adds a name without one. */
+export async function addMemberAction(
+  _previous: MemberState,
+  formData: FormData,
+): Promise<MemberState> {
+  const user = await requireAppSession();
+  const parsed = parseNewMember(formData);
+  if (!parsed) return { status: "error", failure: "failed" };
+  try {
+    await addOweMember(user.id, parsed.group, {
+      displayName: parsed.name,
+      ...(parsed.inviteeId === undefined ? {} : { inviteeId: parsed.inviteeId }),
+    });
+  } catch (error) {
+    return { status: "error", failure: memberFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/**
+ * Revokes a member's access. It never deletes their expenses: with a pending
+ * balance the account becomes a fictitious row (D29), and the domain refuses
+ * the `ghost` mode when there is no account to detach.
+ */
+export async function revokeMemberAction(
+  _previous: MemberState,
+  formData: FormData,
+): Promise<MemberState> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(formData.get("group"));
+  const member = z.uuid().safeParse(formData.get("member"));
+  if (!group.success || !member.success) return { status: "error", failure: "failed" };
+  try {
+    await revokeOweMember(user.id, group.data, member.data);
+  } catch (error) {
+    return { status: "error", failure: memberFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/** The creator renames the group; the emoji is part of the name, as in the app. */
+export async function renameGroupAction(
+  _previous: GroupState,
+  formData: FormData,
+): Promise<GroupState> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(formData.get("group"));
+  const name = renameGroupSchema.safeParse({ name: text(formData, "name") ?? "" });
+  if (!group.success || !name.success) return { status: "error" };
+  try {
+    await renameOweGroup(user.id, group.data, name.data.name);
+  } catch {
+    return { status: "error" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/**
+ * Saves the caller's own order. The domain refuses a list that omits a group
+ * the caller still sees, so a stale screen cannot silently drop one.
+ */
+export async function reorderGroupsAction(groupIds: string[]): Promise<GroupState> {
+  const user = await requireAppSession();
+  const parsed = reorderGroupsSchema.safeParse({ group_ids: groupIds });
+  if (!parsed.success) return { status: "error" };
+  try {
+    await reorderOweGroups(user.id, parsed.data.group_ids);
+  } catch {
+    return { status: "error" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+function categoryFailure(error: unknown): CategoryFailure {
+  if (error instanceof OweDomainError && error.details?.code === "category_exists") {
+    return "exists";
+  }
+  return "failed";
+}
+
+/**
+ * Creates a category from the expense sheet and returns it, so the client can
+ * select it without a second request. The settings form uses the same use case.
+ */
+export async function createCategoryForExpenseAction(
+  groupId: string,
+  name: string,
+): Promise<CreatedCategory> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(groupId);
+  const parsed = categoryNameSchema.safeParse({ name });
+  if (!group.success || !parsed.success) return { status: "error", failure: "failed" };
+  try {
+    const category = await createOweCategory(user.id, group.data, parsed.data.name);
+    return { status: "success", category };
+  } catch (error) {
+    return { status: "error", failure: categoryFailure(error) };
+  }
+}
+
+/** The settings form creates a category and re-renders the list in place. */
+export async function createCategoryAction(
+  _previous: CategoryFormState,
+  formData: FormData,
+): Promise<CategoryFormState> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(formData.get("group"));
+  const parsed = categoryNameSchema.safeParse({ name: text(formData, "name") ?? "" });
+  if (!group.success || !parsed.success) return { status: "error", failure: "failed" };
+  try {
+    await createOweCategory(user.id, group.data, parsed.data.name);
+  } catch (error) {
+    return { status: "error", failure: categoryFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
 }

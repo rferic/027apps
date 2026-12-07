@@ -2,6 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ExpenseFields, type ExpenseFormLabels } from "./expense-fields";
 
+const EMOJI = {
+  insert: "Insert emoji",
+  home: "Home & cleaning",
+  kitchen: "Kitchen & shopping",
+  family: "Family & pets",
+  papers: "Papers & money",
+  health: "Health & sport",
+  travel: "Travel & fun",
+};
+
 const LABELS: ExpenseFormLabels = {
   addExpense: "Add expense",
   editExpense: "Edit expense",
@@ -16,7 +26,20 @@ const LABELS: ExpenseFormLabels = {
   save: "Save expense",
   cancel: "Cancel",
   failed: "Save failed",
+  category: "Category",
+  noCategory: "No category",
+  searchCategories: "Category search",
+  newCategory: "New category",
+  createCategory: "Create category",
+  categoryExists: "That category already exists.",
+  categoryFailed: "Could not create the category. Try again.",
+  emoji: EMOJI,
 };
+
+const CATEGORIES = [
+  { id: "cat-home", name: "Home" },
+  { id: "cat-food", name: "Food" },
+];
 
 const MEMBERS = [
   { id: "m-ana", displayName: "Ana" },
@@ -31,6 +54,8 @@ function render(overrides: Partial<Parameters<typeof ExpenseFields>[0]> = {}): s
       currency="EUR"
       locale="en"
       members={MEMBERS}
+      categories={CATEGORIES}
+      createCategory={async () => ({ status: "error", failure: "failed" })}
       initial={{
         description: "",
         amount: "",
@@ -39,6 +64,7 @@ function render(overrides: Partial<Parameters<typeof ExpenseFields>[0]> = {}): s
         participantIds: ["m-ana", "m-luis"],
         split: "equal",
         exactAmounts: {},
+        categoryId: null,
       }}
       labels={LABELS}
       pending={false}
@@ -82,6 +108,7 @@ describe("ExpenseFields", () => {
         participantIds: ["m-luis"],
         split: "equal",
         exactAmounts: {},
+        categoryId: null,
       },
     });
 
@@ -103,6 +130,7 @@ describe("ExpenseFields", () => {
         participantIds: ["m-ana", "m-luis"],
         split: "equal",
         exactAmounts: {},
+        categoryId: null,
       },
     });
 
@@ -124,6 +152,7 @@ describe("ExpenseFields", () => {
         participantIds: ["m-ana", "m-luis"],
         split: "exact",
         exactAmounts: { "m-ana": "30,00", "m-luis": "18,15" },
+        categoryId: null,
       },
     });
 
@@ -148,5 +177,42 @@ describe("ExpenseFields", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain("Save failed");
     expect(html).toMatch(/type="submit"[^>]*disabled/);
+  });
+
+  it("offers the category, its search and the new-category control", () => {
+    const html = render();
+
+    expect(html).toContain('name="category"');
+    expect(html).toContain("No category");
+    expect(html).toContain("Home");
+    expect(html).toContain("Food");
+    expect(html).toContain('aria-label="Category search"');
+    expect(html).toContain("New category");
+  });
+
+  it("opens with the movement's category already selected", () => {
+    const html = render({
+      movementId: "mv-1",
+      initial: {
+        description: "Supermercado",
+        amount: "36,15",
+        occurredOn: "2026-12-07",
+        paidById: "m-luis",
+        participantIds: ["m-ana", "m-luis"],
+        split: "equal",
+        exactAmounts: {},
+        categoryId: "cat-food",
+      },
+    });
+
+    expect(html).toMatch(/name="category"[^>]*value="cat-food"/);
+    expect(html).toMatch(/<option value="cat-food"[^>]*selected/);
+  });
+
+  it("offers the emoji palette on the description", () => {
+    const html = render();
+
+    expect(html).toContain('aria-label="Insert emoji"');
+    expect(html).toContain("🙂");
   });
 });

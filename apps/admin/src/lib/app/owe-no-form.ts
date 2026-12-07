@@ -14,6 +14,66 @@ export interface StoredShare {
   amount_minor: number;
 }
 
+/** One category the expense form offers. */
+export interface OweCategoryOption {
+  id: string;
+  name: string;
+}
+
+/**
+ * Case- and accent-insensitive text for the category and account searches:
+ * `telefono` finds `Teléfono`, like the Android app's `foldCategorySearch`.
+ */
+export function foldSearchText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
+}
+
+/** Categories whose name contains the query; a blank query keeps them all. */
+export function filterCategories(
+  categories: readonly OweCategoryOption[],
+  query: string,
+): OweCategoryOption[] {
+  const wanted = foldSearchText(query.trim());
+  if (wanted === "") return [...categories];
+  return categories.filter((category) => foldSearchText(category.name).includes(wanted));
+}
+
+/**
+ * A category created from the expense sheet is appended to the list and
+ * returned as the chosen id, so the new value is already selected when the
+ * sheet re-renders instead of being a write the owner cannot see.
+ */
+export function chooseCreatedCategory(
+  categories: readonly OweCategoryOption[],
+  created: OweCategoryOption,
+): { categories: OweCategoryOption[]; categoryId: string } {
+  const exists = categories.some((category) => category.id === created.id);
+  return {
+    categories: exists ? [...categories] : [...categories, created],
+    categoryId: created.id,
+  };
+}
+
+/**
+ * Inserts an emoji where the caret is (or replaces the selection) without
+ * moving the rest of the text. Shared by the group title and the expense
+ * description, like the app's `insertAtSelection`.
+ */
+export function insertEmojiAtSelection(
+  text: string,
+  emoji: string,
+  selectionStart: number | null,
+  selectionEnd: number | null,
+): { text: string; caret: number } {
+  const start = Math.min(Math.max(selectionStart ?? text.length, 0), text.length);
+  const end = Math.min(Math.max(selectionEnd ?? start, start), text.length);
+  const next = text.slice(0, start) + emoji + text.slice(end);
+  return { text: next, caret: start + emoji.length };
+}
+
 /**
  * Who can be charged or pay in a movement. The domain accepts active and
  * invited members (an invitation behaves like a fictitious participant until it

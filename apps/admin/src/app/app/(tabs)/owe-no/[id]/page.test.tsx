@@ -4,14 +4,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadOweGroupDetail: vi.fn(),
+  loadOweCategories: vi.fn(),
   locale: { current: "en" as "en" | "es" },
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => mocks.locale.current }));
-vi.mock("@/lib/app/owe-no", () => ({ loadOweGroupDetail: mocks.loadOweGroupDetail }));
+vi.mock("@/lib/app/owe-no", () => ({
+  loadOweGroupDetail: mocks.loadOweGroupDetail,
+  loadOweCategories: mocks.loadOweCategories,
+}));
 vi.mock("@/components/app/owe-no/focus-refresh", () => ({ FocusRefresh: () => null }));
-vi.mock("@/app/app/owe-no/actions", () => ({ saveExpenseAction: vi.fn() }));
+vi.mock("@/app/app/owe-no/actions", () => ({
+  saveExpenseAction: vi.fn(),
+  createCategoryForExpenseAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -111,6 +118,8 @@ beforeEach(() => {
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.loadOweGroupDetail.mockReset();
   mocks.loadOweGroupDetail.mockResolvedValue(detail());
+  mocks.loadOweCategories.mockReset();
+  mocks.loadOweCategories.mockResolvedValue([]);
   mocks.locale.current = "en";
 });
 

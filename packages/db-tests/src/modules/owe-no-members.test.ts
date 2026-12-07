@@ -16,6 +16,7 @@ import {
   createGroup,
   groupBalances,
   leaveGroup,
+  listGroups,
   listMembers,
   removeMember,
   unblockMember,
@@ -585,6 +586,12 @@ describe("owe-no removal with a pending balance (D29)", () => {
         [member.id],
       );
       expect(rows[0]).toMatchObject({ user_id: null, state: "active" });
+      // Revoking access never deletes the history: the account stops seeing
+      // the group, while the movement it took part in stays in the group.
+      const visible = await listGroups(deps(c), luis);
+      expect(visible.find((row) => row.id === group.id)).toBeUndefined();
+      const history = await listMovements(deps(c), owner.id, group.id);
+      expect(history).toHaveLength(1);
     });
   });
 });
