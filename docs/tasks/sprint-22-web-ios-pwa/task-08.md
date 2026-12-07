@@ -2,7 +2,7 @@
 id: sprint-22-task-08
 titulo: OweNo — import CSV
 area: web
-estado: test 2026-12-07 · implementado y verificado en local; prueba de datos y revisión en iPhone pendientes
+estado: test 2026-12-07 · verificado por el coordinador (55 tests); límite de 3 MB de server actions a revisar en la auditoría; pendiente iPhone real
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -122,3 +122,12 @@ tamaño, y el commit es transaccional, pero falta la revisión formal). La prueb
 Postgres local (importar el mismo fichero por API y por la acción web y comparar movimientos) queda
 para la auditoría de cierre: `packages/db-tests` necesita `SUPABASE_DB_URL` y el stack local no se
 levantó aquí.
+
+**Verificación del coordinador (2026-12-07):** 55 tests del import ejecutados a mano en verde. Commit
+`cdeaf511`. Reutiliza `previewImport`/`commitImport` sin duplicar lógica y sin `fetch` desde el
+navegador.
+
+**Cambio fuera de lo previsto:** `apps/admin/next.config.ts` sube `serverActions.bodySizeLimit` a
+3 MB, porque el import acepta CSV de 2 MB y el defecto de Next corta en 1 MB. Afecta a **todas** las
+server actions, no solo a esta: queda anotado para la auditoría de seguridad, que debe decidir si 3 MB
+es el mínimo razonable o si el import merece una ruta propia.
