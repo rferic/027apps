@@ -7,24 +7,12 @@ aquí.
 
 | # | Título | Área | Anotado | Origen |
 |---|---|---|---|---|
-| 1 | Importadores de OweNo con origen (Splitwise o Tricount) | core + app + panel | 2026-12-07 | Petición del propietario |
+| — | *sin entradas pendientes a 2026-12-07* | — | — | — |
 
-## 1 · Importadores de OweNo con origen
-
-**Qué se quiere.** Elegir el origen del import en el asistente de OweNo: hoy solo Splitwise, mañana
-también Tricount.
-
-**Estado de la investigación (2026-12-07).** Tricount **ya no exporta** de forma autoservicio: su FAQ
-oficial lista «Export tricount in CSV and PDF» entre las funciones retiradas y remite a
-`support@bunq.com`. Es decir, el flujo de Splitwise (descargar CSV y subirlo) no se puede replicar, y
-**no conocemos el formato** del fichero que manda el soporte. Detalle, opciones y recomendación en
-[`2026-12-07-owe-no-import-sources.md`](../superpowers/specs/2026-12-07-owe-no-import-sources.md).
-
-**Por qué no se empieza ya.** La tarea 03 tiene una puerta real: una muestra del export oficial.
-Pedirla a soporte es acción del propietario y puede tardar días, así que conviene pedirla antes de
-abrir el sprint, no dentro.
-
-**Qué toca.** Core (contrato de origen y registro de parsers), app y panel (selector y
-instrucciones), documentación. Cinco tareas propuestas en la spec. Será el **sprint 23** cuando el
-propietario lo confirme.
-
+> **Descartado el 2026-12-07:** *Importadores de OweNo con origen (Splitwise o Tricount)*. El
+> propietario lo aparca. La investigación queda aquí para no repetirla: la FAQ oficial de Tricount
+> (2026-11-24) lista «Export tricount in CSV and PDF» entre las funciones **retiradas** y remite a
+> `support@bunq.com`; no hay exportación autoservicio, el formato del fichero que manda el soporte es
+> desconocido, y la alternativa real sería leer el enlace público del tricount por una API no
+> documentada. OweNo sigue importando solo Splitwise y la tarea 08 del sprint 22 no abstrae el
+> origen: un formato, sin capa especulativa.
