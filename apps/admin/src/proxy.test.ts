@@ -8,17 +8,24 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 vi.mock("@/lib/instance-gate", () => ({ entryGate: vi.fn() }));
-vi.mock("@/lib/instance-state", () => ({ readInstanceState: vi.fn() }));
+vi.mock("@/lib/instance-state", () => ({
+  readInstanceState: vi.fn(),
+  proxyDatabase: vi.fn(() => ({ query: vi.fn() })),
+}));
+vi.mock("@/lib/app/live-limit", () => ({ checkLiveIp: vi.fn() }));
 
 import { proxy } from "./proxy";
 import { entryGate } from "@/lib/instance-gate";
 import { readInstanceState } from "@/lib/instance-state";
+import { checkLiveIp } from "@/lib/app/live-limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
   createServerClientMock.mockReset();
   vi.mocked(entryGate).mockReset();
   vi.mocked(readInstanceState).mockReset();
+  vi.mocked(checkLiveIp).mockReset();
+  vi.mocked(checkLiveIp).mockResolvedValue({ allowed: true, retryAfterSeconds: 60 });
 });
 
 describe("proxy public help", () => {
@@ -205,6 +212,84 @@ describe("proxy API session", () => {
     const response = await proxy(new NextRequest("http://localhost/api/v1/instance"));
 
     expect(response.headers.get("x-middleware-request-authorization")).toBeNull();
+  });
+});
+
+describe("proxy app session", () => {
+  it("redirects an anonymous visitor to /login at the edge", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getUser: async () => ({ data: { user: null } }),
+        getSession: async () => ({ data: { session: null } }),
+      },
+    });
+
+    const response = await proxy(new NextRequest("http://localhost/app/modules"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/login");
+  });
+
+  it("verifies the session for /app instead of trusting the cookie", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const getUser = vi.fn(async () => ({ data: { user: { id: "u1" } } }));
+    const getSession = vi.fn(async () => ({ data: { session: null } }));
+    createServerClientMock.mockReturnValue({ auth: { getUser, getSession } });
+
+    const response = await proxy(new NextRequest("http://localhost/app"));
+
+    expect(response.status).toBe(200);
+    expect(getUser).toHaveBeenCalledTimes(1);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the offline shell public so it can be precached without a session", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(new NextRequest("http://localhost/app/offline"));
+
+    expect(response.status).toBe(200);
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("lets a route handler below /app answer for itself instead of redirecting", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const getUser = vi.fn(async () => ({ data: { user: null } }));
+    const getSession = vi.fn(async () => ({ data: { session: null } }));
+    createServerClientMock.mockReturnValue({ auth: { getUser, getSession } });
+
+    const response = await proxy(new NextRequest("http://localhost/app/api/stream"));
+
+    // The live channel's own route decides: 401 without a session, never a 307.
+    expect(response.status).toBe(200);
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(getUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy live channel limit", () => {
+  it("answers 429 from the edge before starting the stream function", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    vi.mocked(checkLiveIp).mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+
+    const response = await proxy(
+      new NextRequest(
+        "http://localhost/app/api/stream?screen=owe-no&id=11111111-1111-4111-8111-111111111111",
+        { headers: { "x-real-ip": "203.0.113.7" } },
+      ),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("30");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(checkLiveIp).toHaveBeenCalledWith(expect.anything(), "203.0.113.7");
+    expect(createServerClientMock).not.toHaveBeenCalled();
   });
 });
 

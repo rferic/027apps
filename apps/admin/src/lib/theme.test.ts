@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { applyTheme, cookieValue, themeBootstrapScript, themeCookie, themeFromCookie } from "./theme";
+import {
+  applyTheme,
+  cookieValue,
+  profileThemeScript,
+  themeBootstrapScript,
+  themeCookie,
+  themeFromCookie,
+} from "./theme";
 
 describe("themeFromCookie", () => {
   it("keeps the three supported values", () => {
@@ -61,6 +68,23 @@ describe("themeBootstrapScript", () => {
   it("sets the document language from the cookie otherwise", () => {
     expect(script).toContain("027_locale");
     expect(script).toContain("r.lang=l[1]");
+  });
+});
+
+describe("profileThemeScript", () => {
+  it("applies an explicit profile theme before paint", () => {
+    expect(profileThemeScript("dark")).toContain('classList.toggle("dark",true)');
+    expect(profileThemeScript("dark")).toContain('colorScheme="dark"');
+    expect(profileThemeScript("light")).toContain('classList.toggle("light",true)');
+    expect(profileThemeScript("light")).toContain('colorScheme="light"');
+  });
+
+  it("lets prefers-color-scheme decide for the system theme", () => {
+    const script = profileThemeScript("system");
+
+    expect(script).toContain('classList.remove("dark","light")');
+    expect(script).toContain('colorScheme=""');
+    expect(script).not.toContain("toggle");
   });
 });
 

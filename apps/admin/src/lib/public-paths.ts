@@ -17,6 +17,11 @@ const PUBLIC_PAGES = new Set([
   "/welcome",
   "/forgot-password",
   "/auth/confirm",
+  // The PWA shell's static entry points: the browser fetches them without a
+  // session, and an install must not fail because Supabase is unreachable.
+  "/app/manifest.webmanifest",
+  "/app/sw.js",
+  "/app/offline",
 ]);
 
 const INVITE_PATH = /^\/invite\/([^/]+)$/;

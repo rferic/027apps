@@ -51,7 +51,13 @@ pnpm qa:push                 # push: evento encolado y despachado (local o stagi
   miembros, guarda un nivel, **aprueba una solicitud de plazas** con su importe (el miembro sin
   plazas la crea en el setup y se comprueba la concesión en su ficha) y comprueba que **el contador
   de solicitudes del panel aparece sin recargar** cuando llega una nueva (el badge encuestado). Crea sus cuentas
-  `qa-e2e-*@test.local`, las borra al terminar y restaura los niveles que ajusta.
+  `qa-e2e-*@test.local`, las borra al terminar y restaura los niveles que ajusta. El comando
+  levanta su propio servidor de desarrollo en el puerto **3103** con `NEXT_DIST_DIR=.next-e2e`: no
+  reutiliza lo que haya en 3003 (puede ser otro checkout del monorepo y se probaría otra rama) ni
+  comparte `.next` con un `pnpm build` previo (los chunks de producción dejan al cliente sin
+  hidratar y los formularios se envían de forma nativa en bucle). En CI se exporta `E2E_BASE_URL` y
+  ese servidor se omite; para apuntar a uno ya levantado,
+  `E2E_BASE_URL=http://127.0.0.1:<puerto> pnpm qa:web`.
 - **`pnpm qa:push`** levanta el pipeline de notificaciones hasta el outbox: crea la solicitud y la
   aprobación, comprueba que los eventos `invitation.requested` (a administradores) y
   `invitation.request_resolved` (al miembro) existen, que salen **solo por push**, que el

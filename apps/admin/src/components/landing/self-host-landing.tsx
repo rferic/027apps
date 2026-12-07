@@ -96,7 +96,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
               <GitHubIcon />{" "}{t("View on GitHub")}{" "}</a>
           </div>
           <p className="sub">
-            {t("For the family there is an app ·")}{" "}
+            {t("For the family there is the Android app, and on iPhone the installable web app ·")}{" "}
             <Link href={landingHref(locale, "app")} style={s("color: #1cc29f")}>{t("see the app →")}{" "}</Link>
           </p>
         </div>
@@ -119,7 +119,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
             <h2 className="display">{t("What you get")}{" "}<br />
               <span className="dim">{t("from one instance.")}</span>
             </h2>
-            <span className="index">{t("01–10 / INCLUDED")}</span>
+            <span className="index">{t("01–11 / INCLUDED")}</span>
           </div>
           <div className="grid-3">
             <article className="module">
@@ -199,6 +199,15 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
               </div>
               <h3>{t("Android app")}</h3>
               <p>{t("The same instance for the family, on the phone. Signed APK published.")}</p>
+            </article>
+            <article className="module">
+              <div className="ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="6" y="2.5" width="12" height="19" rx="3" /><path d="M12 6v8M9 11l3 3 3-3" />
+                </svg>
+              </div>
+              <h3>{t("iPhone web app")}</h3>
+              <p>{t("The same instance as an installable app from Safari, without an App Store.")}</p>
             </article>
             <article className="module">
               <div className="ico">
@@ -437,7 +446,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
             </details>
             <details>
               <summary>{t("And the family app?")}</summary>
-              <p>{t("It is the other side: download it from GitHub Releases and it talks to your instance through API v1. The panel remains the desktop part.")}{" "}</p>
+              <p>{t("It is the other side. On Android, download the signed APK from GitHub Releases; it talks to your instance through API v1. On iPhone, the same instance opens in Safari and installs to the home screen like an app, with your session cookie and no App Store. The panel remains the desktop part.")}{" "}</p>
             </details>
           </div>
         </div>

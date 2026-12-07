@@ -21,14 +21,16 @@ runbook with recovery scenarios and secret inventory is [`docs/infrastructure.md
 |---|---|---|
 | **Supabase** (cloud) | Postgres, Auth, Storage, Realtime | Free: 500 MB, no backups, pauses when idle |
 | **Supabase** (local) | Development database and Auth for TDD | Docker, no cost |
-| **Vercel** | Admin panel (`apps/admin`) and `/api/v1` | Hobby |
+| **Vercel** | Admin panel (`apps/admin`), the family web app at `/app` and `/api/v1` | Hobby |
+| **iPhone / Safari** | No extra service: the same deployment at `/app`, installed to the home screen | Free |
 | **GitHub** | Code, CI, releases | Free (public repo: Actions minutes free) |
 | **Resend** (or Brevo) | Transactional email for invitations and password resets | Free: ~100/day |
 | **Firebase** (optional) | Push notifications via FCM | Free |
 | **Cloudflare R2 / Backblaze B2** | Encrypted database backups | R2: 10 GB free |
 
-Architecture in one line: **Next.js admin on Vercel → Supabase (Postgres/Auth/Storage)**, Android
-app talking to the same API, optional FCM for push, optional Resend for email.
+Architecture in one line: **Next.js admin and the family web app on Vercel → Supabase
+(Postgres/Auth/Storage)**, Android app talking to the same API, iPhone installing the web app from
+Safari, optional FCM for push, optional Resend for email.
 
 ## Prerequisites
 
@@ -121,6 +123,11 @@ scope. No value appears in git (`git status` must be clean of `.env*`).
    team login while the production domain stays public. Do not use *All Deployments*.
 7. Optionally assign a custom domain. Reserve the app domain for production and use a dedicated
    subdomain for email (Phase 4); never use the same subdomain for both.
+
+The same deployment serves the family web app at `/app`. An iPhone installs it from Safari
+(Share → Add to Home Screen); there is no App Store build and no second deployment, domain or
+CORS setup: it reuses the session cookie and the same server. The Android APK talks to the same
+instance through `/api/v1`.
 
 **Verify:** open a PR and wait for the Vercel check. The preview URL responds `/api/health` with
 `200 ok` when you are logged in to the team. A push to `staging` deploys staging the same way.
@@ -242,6 +249,7 @@ backup and verify health, invitations and password resets.
 - [ ] Local stack: `/api/health` → `200 ok`
 - [ ] Supabase cloud: schema pushed, Auth responds `401` without a key
 - [ ] Vercel: PR preview green and protected; `staging` deploys; production branch is `main`
+- [ ] iPhone (when you have one): `/app` installs from Safari and keeps the session in standalone
 - [ ] Email: domain verified; invitation and reset received
 - [ ] GitHub: `staging`, `main` and `v*` protected; `release` environment with reviewer; `guard-secrets` green
 - [ ] Keystore backed up and secrets uploaded (if publishing APKs)

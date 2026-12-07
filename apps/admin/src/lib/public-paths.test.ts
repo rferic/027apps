@@ -21,6 +21,9 @@ describe("isPublicPath", () => {
     "/join/027_join_abc123/",
     "/forgot-password",
     "/auth/confirm",
+    "/app/manifest.webmanifest",
+    "/app/sw.js",
+    "/app/offline",
   ])("allows %s", (pathname) => {
     expect(isPublicPath(pathname)).toBe(true);
   });

@@ -1,0 +1,147 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The shell's layout contract. A browser test (task 13) will measure 390 px;
+ * until then these deterministic checks keep the mockup's metrics from drifting
+ * and guarantee the viewport and safe-area rules are present.
+ */
+const CSS = readFileSync(fileURLToPath(new URL("./app.css", import.meta.url)), "utf8");
+
+const rule = (selector: string): RegExp =>
+  new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[\\s\\S]*?\\}`);
+
+describe("app shell CSS", () => {
+  it("fills the dynamic viewport and pads every safe area", () => {
+    expect(CSS).toContain("100dvh");
+    expect(CSS).toContain("env(safe-area-inset-top)");
+    expect(CSS).toContain("env(safe-area-inset-right)");
+    expect(CSS).toContain("env(safe-area-inset-bottom)");
+    expect(CSS).toContain("env(safe-area-inset-left)");
+  });
+
+  it("keeps the Material 3 NavigationBar metrics from the mockup", () => {
+    expect(CSS.match(rule(".app-tab"))?.[0]).toContain("min-height: 80px");
+    const indicator = CSS.match(rule(".app-tab-indicator"))?.[0] ?? "";
+    expect(indicator).toContain("width: 64px");
+    expect(indicator).toContain("height: 32px");
+    expect(indicator).toContain("border-radius: 16px");
+    expect(CSS.match(rule(".app-tab-label"))?.[0]).toContain("font-size: 11px");
+    expect(CSS).toContain('.app-tab[aria-current="page"]');
+    expect(CSS).toMatch(/\.app-tab\[aria-current="page"\]\s*\{\s*color:\s*var\(--accent\)/);
+  });
+
+  it("does not let the app scroll sideways", () => {
+    expect(CSS.match(rule(".app-frame"))?.[0]).toContain("overflow: hidden");
+    expect(CSS.match(rule(".app-column"))?.[0]).toContain("overflow-x: hidden");
+    expect(CSS).toContain("minmax(0, 1fr)");
+  });
+
+  it("keeps the home card and the module grid from the mockup", () => {
+    expect(CSS.match(rule(".app-widget"))?.[0]).toContain("border-radius: 16px");
+    expect(CSS.match(rule(".app-widget-value"))?.[0]).toContain("font-size: 30px");
+
+    const grid = CSS.match(rule(".app-mod-grid"))?.[0] ?? "";
+    expect(grid).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(grid).toContain("gap: 12px");
+  });
+
+  it("keeps the module card and the FAB metrics from the mockup", () => {
+    const card = CSS.match(rule(".app-mod-card"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 18px");
+    expect(card).toContain("min-height: 146px");
+
+    const fab = CSS.match(rule(".app-fab"))?.[0] ?? "";
+    expect(fab).toContain("width: 56px");
+    expect(fab).toContain("height: 56px");
+    expect(fab).toContain("border-radius: 16px");
+  });
+
+  it("keeps every primary target at 44 px or more", () => {
+    expect(CSS.match(rule(".app-tab"))?.[0]).toContain("min-height: 80px");
+    expect(CSS.match(rule(".app-icon-button"))?.[0]).toContain("width: 44px");
+    expect(CSS.match(rule(".app-icon-button"))?.[0]).toContain("height: 44px");
+    expect(CSS.match(rule(".app-btn"))?.[0]).toContain("min-height: 44px");
+    expect(CSS.match(rule(".app-input"))?.[0]).toContain("min-height: 44px");
+    expect(CSS.match(rule(".app-settings-select"))?.[0]).toContain("min-height: 44px");
+    expect(CSS.match(rule(".app-todo-task-state"))?.[0]).toContain("min-height: 44px");
+  });
+
+  it("shows a visible focus ring instead of removing it", () => {
+    const focusRules = CSS.match(/:focus-visible/g) ?? [];
+    expect(focusRules.length).toBeGreaterThanOrEqual(20);
+    expect(CSS).not.toMatch(/outline:\s*none/);
+    expect(CSS).toMatch(/\.app-tab:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+    expect(CSS).toMatch(/\.app-btn:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+  });
+
+  it("keeps the action sheet's 28 px top radius", () => {
+    const sheet = CSS.match(rule(".app-sheet-panel"))?.[0] ?? "";
+    expect(sheet).toContain("border-radius: 28px 28px 0 0");
+  });
+
+  it("sits the FAB and the sheet clear of the tab bar and the safe area", () => {
+    const fab = CSS.match(rule(".app-fab"))?.[0] ?? "";
+    expect(fab).toContain("bottom: calc(96px + env(safe-area-inset-bottom))");
+    expect(CSS.match(rule(".app-sheet-panel"))?.[0]).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("keeps NotNow's list ring, task card and detail rows from the mockup", () => {
+    const ring = CSS.match(rule(".app-todo-ring"))?.[0] ?? "";
+    expect(ring).toContain("width: 34px");
+    expect(ring).toContain("height: 34px");
+
+    const card = CSS.match(rule(".app-todo-task"))?.[0] ?? "";
+    expect(card).toContain("min-height: 76px");
+    expect(card).toContain("border-radius: 16px");
+    expect(CSS.match(rule(".app-todo-state-form"))?.[0]).toContain("width: 48px");
+
+    // The optional row values wrap inside 390 px instead of scrolling the page.
+    expect(CSS.match(rule(".app-todo-task-body"))?.[0]).toContain("min-width: 0");
+    expect(CSS.match(rule(".app-todo-kv dd"))?.[0]).toContain("min-width: 0");
+  });
+
+  it("keeps NotNow's request card and its 44 px answers", () => {
+    const card = CSS.match(rule(".app-request"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 14px");
+    expect(card).toContain("padding: 12px");
+    expect(CSS.match(rule(".app-request-title"))?.[0]).toContain("font-size: 13.5px");
+    expect(CSS.match(rule(".app-request-meta"))?.[0]).toContain("font-size: 11.5px");
+    expect(CSS.match(rule(".app-request-action"))?.[0]).toContain("min-height: 44px");
+
+    const pill = CSS.match(rule(".app-todo-pill"))?.[0] ?? "";
+    expect(pill).toContain("min-height: 44px");
+    expect(pill).toContain("border-radius: 14px");
+  });
+
+  it("keeps the power podium from the mockup", () => {
+    expect(CSS.match(rule(".app-power-title"))?.[0]).toContain("font-size: 26px");
+    expect(CSS.match(rule(".app-power-avatar"))?.[0]).toContain("width: 38px");
+    expect(CSS.match(rule(".app-power-points"))?.[0]).toContain("font-size: 17px");
+    expect(CSS.match(rule(".app-power-bar--1"))?.[0]).toContain("128px");
+    expect(CSS.match(rule(".app-power-bar--2"))?.[0]).toContain("100px");
+    expect(CSS.match(rule(".app-power-bar--3"))?.[0]).toContain("80px");
+  });
+
+  it("keeps the power ranking rows from the mockup", () => {
+    const rank = CSS.match(rule(".app-power-rank"))?.[0] ?? "";
+    expect(rank).toContain("padding: 10px 12px");
+    expect(CSS.match(rule(".app-power-rank-name"))?.[0]).toContain("font-size: 13px");
+    expect(CSS.match(rule(".app-power-rank-sub"))?.[0]).toContain("font-size: 10px");
+    expect(CSS.match(rule(".app-power-rank-points"))?.[0]).toContain("font-size: 16px");
+  });
+
+  it("keeps Ajustes' title, cards and 44 px selects from the mockup", () => {
+    expect(CSS.match(rule(".app-settings-page-title"))?.[0]).toContain("font-size: 26px");
+
+    const card = CSS.match(rule(".app-settings-card"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 16px");
+
+    const select = CSS.match(rule(".app-settings-select"))?.[0] ?? "";
+    expect(select).toContain("min-height: 44px");
+    expect(select).toContain("border-radius: 12px");
+    // The control never pushes the 390 px frame sideways.
+    expect(select).toContain("max-width: 160px");
+  });
+});

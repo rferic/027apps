@@ -21,7 +21,7 @@ describe("robots", () => {
     const rule = Array.isArray(result.rules) ? result.rules[0] : result.rules;
     expect(rule?.allow).toBe("/");
     expect(rule?.disallow).toEqual(
-      expect.arrayContaining(["/panel", "/api/", "/setup", "/invite/"]),
+      expect.arrayContaining(["/panel", "/app", "/api/", "/setup", "/invite/"]),
     );
     expect(result.sitemap).toBe("https://027apps.ericrf.com/sitemap.xml");
   });
