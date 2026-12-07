@@ -10,8 +10,12 @@ interface WidgetCopy {
 function localizedDetail(widget: AppWidget, tr: Translator): string | null {
   const detail = widget.data?.detail;
   if (!detail) return null;
-  return detail === "With a date" ? tr("With a date") : detail;
+  // The server returns an English key, never a sentence (`packages/todo/sql/003-widgets.sql`):
+  // translate the ones the app knows and leave any other value untouched.
+  return DETAIL_KEYS.has(detail) ? tr(detail) : detail;
 }
+
+const DETAIL_KEYS: ReadonlySet<string> = new Set(["With a date", "Nothing pending"]);
 
 /**
  * The module's own copy wins over the manifest's English text, as in the
