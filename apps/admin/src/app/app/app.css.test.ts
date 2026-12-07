@@ -113,4 +113,17 @@ describe("app shell CSS", () => {
     expect(CSS.match(rule(".app-power-rank-sub"))?.[0]).toContain("font-size: 10px");
     expect(CSS.match(rule(".app-power-rank-points"))?.[0]).toContain("font-size: 16px");
   });
+
+  it("keeps Ajustes' title, cards and 44 px selects from the mockup", () => {
+    expect(CSS.match(rule(".app-settings-page-title"))?.[0]).toContain("font-size: 26px");
+
+    const card = CSS.match(rule(".app-settings-card"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 16px");
+
+    const select = CSS.match(rule(".app-settings-select"))?.[0] ?? "";
+    expect(select).toContain("min-height: 44px");
+    expect(select).toContain("border-radius: 12px");
+    // The control never pushes the 390 px frame sideways.
+    expect(select).toContain("max-width: 160px");
+  });
 });

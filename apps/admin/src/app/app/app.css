@@ -2420,6 +2420,264 @@ button.app-member-row:focus-visible {
   color: var(--muted-foreground);
 }
 
+/* ===== Ajustes: the client's own screen (SettingsScreen.kt) ===== */
+
+.app-settings-page-title {
+  font-size: 26px;
+  line-height: 26px;
+}
+
+.app-settings-head .app-page-title {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.app-settings-page .app-settings-name {
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.app-settings-muted {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-settings-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.app-settings-profile-text {
+  min-width: 0;
+}
+
+.app-settings-profile-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.app-settings-instance {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--accent);
+}
+
+.app-settings-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-settings-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-settings-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted-foreground);
+}
+
+/* 44 px select, 12 radius, like the mockup's controls. */
+.app-settings-select {
+  flex: none;
+  max-width: 160px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+}
+
+.app-settings-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app-settings-card .app-settings-error {
+  padding-bottom: 8px;
+}
+
+.app-settings-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--destructive);
+}
+
+.app-settings-signout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--destructive);
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.app-settings-signout:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-settings-signout svg {
+  flex: none;
+}
+
+.app-settings-device-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app-settings-group-title {
+  margin: 0;
+  padding-top: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.app-settings-notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-settings-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+}
+
+.app-settings-notice-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-settings-state {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+}
+
+.app-settings-state--on {
+  background: var(--success-subtle);
+  color: var(--success);
+}
+
+.app-settings-device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-settings-device {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.app-settings-device:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.app-settings-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-changelog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-changelog-version {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.app-changelog-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-changelog-notes li {
+  overflow-wrap: anywhere;
+}
+
 .app-import {
   display: flex;
   flex-direction: column;
