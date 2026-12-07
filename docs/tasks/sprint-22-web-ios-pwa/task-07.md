@@ -87,3 +87,11 @@ pt, gl, eu). `pnpm i18n:check` queda en 1388 cadenas y 9 idiomas.
 con el dedo, altura de la hoja de invitación con el teclado, paleta de emojis y foco; revisión de
 accesibilidad del reordenado táctil (la tarea 13 cubre la auditoría completa) y auditoría de
 seguridad del DoD.
+
+**Verificación del coordinador (2026-12-07):** 69 tests de OweNo (rutas, componentes y acciones)
+ejecutados a mano en verde; sin `fetch` a `/api/v1` desde el navegador. Commit `a950b2b4`.
+
+La prueba de datos del «modo fantasma» (revocar corta el acceso y conserva los gastos) la ejecutó el
+worker contra su Postgres local; no la pude reproducir aquí porque `packages/db-tests` necesita
+`SUPABASE_DB_URL` y el stack local no está levantado. Queda como verificada por el worker, pendiente
+de repetir en la auditoría del cierre.
