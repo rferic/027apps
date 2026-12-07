@@ -45,6 +45,18 @@ export function parseAmountToMinor(raw: FormDataEntryValue | null | undefined): 
 }
 
 /**
+ * A share as entered in exact mode: like `parseAmountToMinor`, but zero is a
+ * valid share and an empty value is not (the caller decides what empty means).
+ */
+export function parseShareToMinor(raw: FormDataEntryValue | null | undefined): number | null {
+  if (typeof raw !== "string") return null;
+  const normalized = raw.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const value = Math.round(Number(normalized) * 100);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+/**
  * A calendar date as `Dec 7, 2026` (English) or `7 dic 2026` (Spanish). It is
  * built and formatted in UTC on purpose: a `date` is a day, not an instant.
  */

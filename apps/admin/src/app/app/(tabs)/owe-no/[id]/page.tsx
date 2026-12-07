@@ -18,7 +18,12 @@ import {
   todayISO,
 } from "@/lib/app/format";
 import { loadOweGroupDetail, type OweGroupDetail } from "@/lib/app/owe-no";
-import { defaultPayerId, eligibleMembers, type OweFormMember } from "@/lib/app/owe-no-form";
+import {
+  defaultPayerId,
+  eligibleMembers,
+  isEqualSplit,
+  type OweFormMember,
+} from "@/lib/app/owe-no-form";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -78,21 +83,37 @@ function movementRows(
   tr: Translator,
 ): MovementRow[] {
   const nameById = new Map(detail.members.map((member) => [member.id, member.display_name] as const));
-  return detail.movements.map((movement) => ({
-    id: movement.id,
-    kind: movement.kind,
-    description: movement.description,
-    amountLabel: formatMoney(movement.amount_minor, movement.currency, locale),
-    dateLabel: formatCalendarDate(movement.occurred_on, locale),
-    payerLabel: tr("Paid by {name}", { name: nameById.get(movement.paid_by) ?? "" }),
-    editable:
-      movement.kind === "expense" &&
-      (movement.created_by === userId || detail.group.created_by === userId),
-    amountInput: amountInputValue(movement.amount_minor, locale),
-    occurredOn: movement.occurred_on,
-    paidById: movement.paid_by,
-    participantIds: movement.shares.map((share) => share.memberId),
-  }));
+  return detail.movements.map((movement) => {
+    // An exact split (an import, typically) must be prefilled and preserved;
+    // only a split that already matches the server's equal rule opens in equal
+    // mode, because sending no amounts would reproduce it byte for byte.
+    const equal = isEqualSplit(movement.amount_minor, movement.shares);
+    const exactAmounts = equal
+      ? {}
+      : Object.fromEntries(
+          movement.shares.map((share) => [
+            share.memberId,
+            amountInputValue(share.amount_minor, locale),
+          ]),
+        );
+    return {
+      id: movement.id,
+      kind: movement.kind,
+      description: movement.description,
+      amountLabel: formatMoney(movement.amount_minor, movement.currency, locale),
+      dateLabel: formatCalendarDate(movement.occurred_on, locale),
+      payerLabel: tr("Paid by {name}", { name: nameById.get(movement.paid_by) ?? "" }),
+      editable:
+        movement.kind === "expense" &&
+        (movement.created_by === userId || detail.group.created_by === userId),
+      amountInput: amountInputValue(movement.amount_minor, locale),
+      occurredOn: movement.occurred_on,
+      paidById: movement.paid_by,
+      participantIds: movement.shares.map((share) => share.memberId),
+      split: equal ? ("equal" as const) : ("exact" as const),
+      exactAmounts,
+    };
+  });
 }
 
 function balanceRows(
@@ -155,6 +176,9 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     date: tr("Date"),
     paidBy: tr("Paid by"),
     members: tr("Members"),
+    split: tr("Equal or exact split"),
+    splitEqually: tr("Split equally"),
+    exactAmounts: tr("Exact amounts"),
     save: tr("Save expense"),
     cancel: tr("Cancel"),
     failed: tr("Save failed"),
@@ -214,6 +238,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
         <MovementSection
           groupId={detail.group.id}
           currency={detail.group.currency}
+          locale={locale}
           currentMemberId={currentMemberId}
           members={formMembers.map((member) => ({
             id: member.id,

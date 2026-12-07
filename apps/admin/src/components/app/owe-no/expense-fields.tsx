@@ -1,3 +1,9 @@
+"use client";
+
+import { useState } from "react";
+import type { Locale } from "@027apps/i18n/types.js";
+import { formatMoney, parseAmountToMinor, parseShareToMinor } from "@/lib/app/format";
+
 /** One member as the expense form offers them. */
 export interface ExpenseMember {
   id: string;
@@ -13,10 +19,15 @@ export interface ExpenseFormLabels {
   date: string;
   paidBy: string;
   members: string;
+  split: string;
+  splitEqually: string;
+  exactAmounts: string;
   save: string;
   cancel: string;
   failed: string;
 }
+
+export type ExpenseSplit = "equal" | "exact";
 
 export interface ExpenseInitialValues {
   description: string;
@@ -24,18 +35,149 @@ export interface ExpenseInitialValues {
   occurredOn: string;
   paidById: string | null;
   participantIds: readonly string[];
+  split: ExpenseSplit;
+  /** Prefilled exact shares, keyed by member id, when `split` is exact. */
+  exactAmounts: Readonly<Record<string, string>>;
+}
+
+/** An empty exact field is a zero share; anything else must parse. */
+function shareValue(raw: string | undefined): number | null {
+  if (raw === undefined || raw.trim() === "") return 0;
+  return parseShareToMinor(raw);
+}
+
+function sumExact(
+  selected: readonly string[],
+  exact: Readonly<Record<string, string>>,
+): { total: number; valid: boolean } {
+  const values = selected.map((memberId) => shareValue(exact[memberId]));
+  return {
+    valid: values.every((value) => value !== null),
+    total: values.reduce<number>((sum, value) => sum + (value ?? 0), 0),
+  };
+}
+
+function toggleSelected(list: readonly string[], memberId: string): string[] {
+  return list.includes(memberId)
+    ? list.filter((candidate) => candidate !== memberId)
+    : [...list, memberId];
+}
+
+function submitEnabled(
+  pending: boolean,
+  selectedCount: number,
+  split: ExpenseSplit,
+  exactReady: boolean,
+): boolean {
+  return !pending && selectedCount > 0 && (split === "equal" || exactReady);
+}
+
+function SplitPicker({
+  split,
+  labels,
+  onChange,
+}: {
+  split: ExpenseSplit;
+  labels: ExpenseFormLabels;
+  onChange: (next: ExpenseSplit) => void;
+}) {
+  return (
+    <fieldset className="app-field app-fieldset">
+      <legend className="app-field-label">{labels.split}</legend>
+      <div className="app-split-options">
+        <label className="app-check">
+          <input
+            type="radio"
+            name="split"
+            value="equal"
+            checked={split === "equal"}
+            onChange={() => onChange("equal")}
+          />
+          <span>{labels.splitEqually}</span>
+        </label>
+        <label className="app-check">
+          <input
+            type="radio"
+            name="split"
+            value="exact"
+            checked={split === "exact"}
+            onChange={() => onChange("exact")}
+          />
+          <span>{labels.exactAmounts}</span>
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+function ExactShares({
+  members,
+  selected,
+  exact,
+  currency,
+  locale,
+  total,
+  exactTotal,
+  ready,
+  onChange,
+}: {
+  members: readonly ExpenseMember[];
+  selected: readonly string[];
+  exact: Readonly<Record<string, string>>;
+  currency: string;
+  locale: Locale;
+  total: number;
+  exactTotal: number;
+  ready: boolean;
+  onChange: (memberId: string, value: string) => void;
+}) {
+  const chosen = members.filter((member) => selected.includes(member.id));
+  return (
+    <>
+      <div className="app-exact-list">
+        {chosen.map((member) => (
+          <label key={member.id} className="app-field app-exact-row">
+            <span className="app-field-label">{member.displayName}</span>
+            <span className="app-input-wrap">
+              <input
+                name={`exact_${member.id}`}
+                className="app-input"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={exact[member.id] ?? ""}
+                onChange={(event) => onChange(member.id, event.target.value)}
+              />
+              <span className="app-input-suffix" aria-hidden="true">
+                {currency}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p
+        role="status"
+        aria-live="polite"
+        className={`app-form-sum${ready ? "" : " app-form-sum--bad"}`}
+      >
+        {formatMoney(exactTotal, currency, locale)} / {formatMoney(total, currency, locale)}
+      </p>
+    </>
+  );
 }
 
 /**
  * The expense form's fields. It is presentational on purpose: the client
- * wrapper owns the sheet, the action state and the close behavior, and the
- * static tests can render every field and its default payer without a browser.
+ * wrapper owns the sheet, the action state and the close behavior. The form
+ * keeps an exact distribution when editing one: switching to equal is a
+ * deliberate act, never a side effect of opening the sheet.
  */
 export function ExpenseFields({
   action,
   groupId,
   movementId,
   currency,
+  locale,
   members,
   initial,
   labels,
@@ -47,6 +189,7 @@ export function ExpenseFields({
   groupId: string;
   movementId?: string;
   currency: string;
+  locale: Locale;
   members: readonly ExpenseMember[];
   initial: ExpenseInitialValues;
   labels: ExpenseFormLabels;
@@ -54,6 +197,20 @@ export function ExpenseFields({
   error: boolean;
   onCancel: () => void;
 }) {
+  const [amount, setAmount] = useState(initial.amount);
+  const [split, setSplit] = useState<ExpenseSplit>(initial.split);
+  const [selected, setSelected] = useState<string[]>([...initial.participantIds]);
+  const [exact, setExact] = useState<Record<string, string>>({ ...initial.exactAmounts });
+
+  const total = parseAmountToMinor(amount) ?? 0;
+  const exactSum = sumExact(selected, exact);
+  const exactReady = exactSum.valid && total > 0 && exactSum.total === total;
+  const canSubmit = submitEnabled(pending, selected.length, split, exactReady);
+
+  const toggleMember = (memberId: string) => {
+    setSelected((current) => toggleSelected(current, memberId));
+  };
+
   return (
     <form action={action} className="app-expense-form">
       <h2 className="app-form-title">
@@ -87,7 +244,8 @@ export function ExpenseFields({
               inputMode="decimal"
               required
               autoComplete="off"
-              defaultValue={initial.amount}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
             />
             <span className="app-input-suffix" aria-hidden="true">
               {currency}
@@ -127,13 +285,32 @@ export function ExpenseFields({
                 type="checkbox"
                 name="participants"
                 value={member.id}
-                defaultChecked={initial.participantIds.includes(member.id)}
+                checked={selected.includes(member.id)}
+                onChange={() => toggleMember(member.id)}
               />
               <span>{member.displayName}</span>
             </label>
           ))}
         </div>
       </fieldset>
+
+      <SplitPicker split={split} labels={labels} onChange={setSplit} />
+
+      {split === "exact" ? (
+        <ExactShares
+          members={members}
+          selected={selected}
+          exact={exact}
+          currency={currency}
+          locale={locale}
+          total={total}
+          exactTotal={exactSum.total}
+          ready={exactReady}
+          onChange={(memberId, value) =>
+            setExact((current) => ({ ...current, [memberId]: value }))
+          }
+        />
+      ) : null}
 
       {error ? (
         <p role="alert" className="app-form-error">
@@ -145,7 +322,7 @@ export function ExpenseFields({
         <button type="button" className="app-btn app-btn--ghost" onClick={onCancel}>
           {labels.cancel}
         </button>
-        <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+        <button type="submit" className="app-btn app-btn--primary" disabled={!canSubmit}>
           {labels.save}
         </button>
       </div>

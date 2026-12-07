@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultParticipantIds, defaultPayerId, eligibleMembers, type OweFormMember } from "./owe-no-form";
+import {
+  defaultParticipantIds,
+  defaultPayerId,
+  eligibleMembers,
+  isEqualSplit,
+  type OweFormMember,
+} from "./owe-no-form";
 
 const MEMBERS: OweFormMember[] = [
   { id: "m-ana", displayName: "Ana", userId: "u-ana", state: "active" },
@@ -34,5 +40,40 @@ describe("defaultParticipantIds", () => {
       { id: "m-invited", displayName: "Nora", userId: "u-nora", state: "invited" },
     ];
     expect(eligibleMembers(invited).map((member) => member.id)).toContain("m-invited");
+  });
+});
+
+describe("isEqualSplit", () => {
+  it("recognizes the server's equal split, including the remainder", () => {
+    // splitEqual sorts by id and gives the extra cent to the first one.
+    expect(
+      isEqualSplit(4815, [
+        { memberId: "m-ana", amount_minor: 2408 },
+        { memberId: "m-luis", amount_minor: 2407 },
+      ]),
+    ).toBe(true);
+  });
+
+  it("recognizes a single participant who takes the whole amount", () => {
+    expect(isEqualSplit(500, [{ memberId: "m-ana", amount_minor: 500 }])).toBe(true);
+  });
+
+  it("rejects an imported exact distribution that equal mode would change", () => {
+    expect(
+      isEqualSplit(4815, [
+        { memberId: "m-ana", amount_minor: 3000 },
+        { memberId: "m-luis", amount_minor: 1815 },
+      ]),
+    ).toBe(false);
+  });
+
+  it("rejects duplicate or empty shares", () => {
+    expect(
+      isEqualSplit(500, [
+        { memberId: "m-ana", amount_minor: 250 },
+        { memberId: "m-ana", amount_minor: 250 },
+      ]),
+    ).toBe(false);
+    expect(isEqualSplit(500, [])).toBe(false);
   });
 });

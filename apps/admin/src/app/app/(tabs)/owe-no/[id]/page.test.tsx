@@ -142,6 +142,33 @@ describe("/app/owe-no/[id]", () => {
     expect(await render()).not.toContain(">Edit</button>");
   });
 
+  it("does not offer editing a settlement, so a payment is never split", async () => {
+    mocks.loadOweGroupDetail.mockResolvedValue(
+      detail({
+        group: { ...GROUP, created_by: "u-other" },
+        movements: [
+          {
+            id: "mv-settlement",
+            kind: "settlement" as const,
+            description: "Settlement",
+            amount_minor: 4815,
+            currency: "EUR",
+            paid_by: "m-ana",
+            occurred_on: "2026-12-07",
+            category_id: null,
+            created_by: "u-1",
+            shares: [{ memberId: "m-luis", amount_minor: 4815 }],
+          },
+        ],
+      }),
+    );
+
+    const html = await render();
+
+    expect(html).toContain("Settlement");
+    expect(html).not.toContain(">Edit</button>");
+  });
+
   it("renders one balance per member with the settled state for zero", async () => {
     mocks.loadOweGroupDetail.mockResolvedValue(
       detail({

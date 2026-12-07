@@ -10,6 +10,9 @@ const LABELS: ExpenseFormLabels = {
   date: "Date",
   paidBy: "Paid by",
   members: "Members",
+  split: "Equal or exact split",
+  splitEqually: "Split equally",
+  exactAmounts: "Exact amounts",
   save: "Save expense",
   cancel: "Cancel",
   failed: "Save failed",
@@ -26,6 +29,7 @@ function render(overrides: Partial<Parameters<typeof ExpenseFields>[0]> = {}): s
       action={() => undefined}
       groupId="g-1"
       currency="EUR"
+      locale="en"
       members={MEMBERS}
       initial={{
         description: "",
@@ -33,6 +37,8 @@ function render(overrides: Partial<Parameters<typeof ExpenseFields>[0]> = {}): s
         occurredOn: "2026-12-07",
         paidById: "m-ana",
         participantIds: ["m-ana", "m-luis"],
+        split: "equal",
+        exactAmounts: {},
       }}
       labels={LABELS}
       pending={false}
@@ -58,8 +64,12 @@ describe("ExpenseFields", () => {
     expect(html).toContain("EUR");
     expect(html).toMatch(/<option value="m-ana"[^>]*selected/);
     expect(html).toContain("Add expense");
+    expect(html).toContain("Equal or exact split");
+    expect(html).toContain("Split equally");
+    expect(html).toContain("Exact amounts");
     expect(html).toContain("Save expense");
     expect(html).toContain("Cancel");
+    expect(html).not.toContain('name="exact_');
   });
 
   it("checks every default participant and no other", () => {
@@ -70,6 +80,8 @@ describe("ExpenseFields", () => {
         occurredOn: "2026-12-07",
         paidById: "m-ana",
         participantIds: ["m-luis"],
+        split: "equal",
+        exactAmounts: {},
       },
     });
 
@@ -89,6 +101,8 @@ describe("ExpenseFields", () => {
         occurredOn: "2026-12-07",
         paidById: "m-luis",
         participantIds: ["m-ana", "m-luis"],
+        split: "equal",
+        exactAmounts: {},
       },
     });
 
@@ -97,6 +111,35 @@ describe("ExpenseFields", () => {
     expect(html).toContain('value="mv-1"');
     expect(html).toContain('value="Supermercado"');
     expect(html).toContain('value="36,15"');
+  });
+
+  it("opens an imported exact split with its real amounts and the exact mode", () => {
+    const html = render({
+      movementId: "mv-1",
+      initial: {
+        description: "Supermercado",
+        amount: "48,15",
+        occurredOn: "2026-12-07",
+        paidById: "m-luis",
+        participantIds: ["m-ana", "m-luis"],
+        split: "exact",
+        exactAmounts: { "m-ana": "30,00", "m-luis": "18,15" },
+      },
+    });
+
+    const exactRadio =
+      html.match(/<input[^>]*name="split"[^>]*value="exact"[^>]*>/)?.[0] ?? "";
+    const equalRadio =
+      html.match(/<input[^>]*name="split"[^>]*value="equal"[^>]*>/)?.[0] ?? "";
+    expect(exactRadio).toContain("checked");
+    expect(equalRadio).not.toContain("checked");
+    expect(html).toContain('name="exact_m-ana"');
+    expect(html).toContain('value="30,00"');
+    expect(html).toContain('name="exact_m-luis"');
+    expect(html).toContain('value="18,15"');
+    // The running sum equals the total, so the save is available.
+    expect(html).toContain("€48.15 / €48.15");
+    expect(html).not.toMatch(/type="submit"[^>]*disabled/);
   });
 
   it("announces a failed save and disables the submit while pending", () => {

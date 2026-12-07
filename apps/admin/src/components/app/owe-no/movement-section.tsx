@@ -1,9 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import type { Locale } from "@027apps/i18n/types.js";
 import { saveExpenseAction, type ExpenseFormState } from "@/app/app/owe-no/actions";
 import { EmptyState } from "@/components/app/states";
-import { ExpenseFields, type ExpenseFormLabels, type ExpenseMember } from "./expense-fields";
+import {
+  ExpenseFields,
+  type ExpenseFormLabels,
+  type ExpenseMember,
+  type ExpenseSplit,
+} from "./expense-fields";
 
 /** One movement already formatted by the server: the client only paints it. */
 export interface MovementRow {
@@ -19,6 +25,8 @@ export interface MovementRow {
   occurredOn: string;
   paidById: string;
   participantIds: string[];
+  split: ExpenseSplit;
+  exactAmounts: Record<string, string>;
 }
 
 export interface MovementSectionLabels extends ExpenseFormLabels {
@@ -45,6 +53,7 @@ function MovementTile({ kind }: { kind: MovementRow["kind"] }) {
 export function MovementSection({
   groupId,
   currency,
+  locale,
   currentMemberId,
   members,
   movements,
@@ -53,6 +62,7 @@ export function MovementSection({
 }: {
   groupId: string;
   currency: string;
+  locale: Locale;
   currentMemberId: string | null;
   members: readonly ExpenseMember[];
   movements: readonly MovementRow[];
@@ -85,6 +95,8 @@ export function MovementSection({
         occurredOn: editing.occurredOn,
         paidById: editing.paidById,
         participantIds: editing.participantIds,
+        split: editing.split,
+        exactAmounts: editing.exactAmounts,
       }
     : {
         description: "",
@@ -92,6 +104,8 @@ export function MovementSection({
         occurredOn: defaultDate,
         paidById: currentMemberId,
         participantIds: members.map((member) => member.id),
+        split: "equal" as const,
+        exactAmounts: {},
       };
 
   return (
@@ -144,6 +158,7 @@ export function MovementSection({
           groupId={groupId}
           movementId={editing?.id}
           currency={currency}
+          locale={locale}
           currentMemberId={currentMemberId}
           members={members}
           initial={initial}
@@ -159,6 +174,7 @@ function ExpenseSheet({
   groupId,
   movementId,
   currency,
+  locale,
   currentMemberId,
   members,
   initial,
@@ -168,6 +184,7 @@ function ExpenseSheet({
   groupId: string;
   movementId?: string;
   currency: string;
+  locale: Locale;
   currentMemberId: string | null;
   members: readonly ExpenseMember[];
   initial: {
@@ -176,6 +193,8 @@ function ExpenseSheet({
     occurredOn: string;
     paidById: string | null;
     participantIds: readonly string[];
+    split: ExpenseSplit;
+    exactAmounts: Readonly<Record<string, string>>;
   };
   labels: MovementSectionLabels;
   onClose: () => void;
@@ -206,6 +225,7 @@ function ExpenseSheet({
           groupId={groupId}
           movementId={movementId}
           currency={currency}
+          locale={locale}
           members={members}
           initial={{
             description: initial.description,
@@ -213,6 +233,8 @@ function ExpenseSheet({
             occurredOn: initial.occurredOn,
             paidById: initial.paidById ?? currentMemberId,
             participantIds: initial.participantIds,
+            split: initial.split,
+            exactAmounts: initial.exactAmounts,
           }}
           labels={labels}
           pending={pending}

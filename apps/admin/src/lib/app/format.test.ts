@@ -9,6 +9,7 @@ import {
   memberBalanceLabel,
   ownBalanceLabel,
   parseAmountToMinor,
+  parseShareToMinor,
   todayISO,
 } from "./format";
 
@@ -41,6 +42,22 @@ describe("parseAmountToMinor", () => {
     expect(parseAmountToMinor("abc")).toBeNull();
     expect(parseAmountToMinor("12,345")).toBeNull();
     expect(parseAmountToMinor(null)).toBeNull();
+  });
+});
+
+describe("parseShareToMinor", () => {
+  it("accepts zero, whole amounts and both decimal separators", () => {
+    expect(parseShareToMinor("0")).toBe(0);
+    expect(parseShareToMinor("0,00")).toBe(0);
+    expect(parseShareToMinor("18,15")).toBe(1815);
+    expect(parseShareToMinor("18.15")).toBe(1815);
+  });
+
+  it("rejects negative, malformed and over-precise shares", () => {
+    expect(parseShareToMinor("-1")).toBeNull();
+    expect(parseShareToMinor("abc")).toBeNull();
+    expect(parseShareToMinor("1,234")).toBeNull();
+    expect(parseShareToMinor(null)).toBeNull();
   });
 });
 
