@@ -119,6 +119,24 @@ VAPID, handler `push` en el SW y suscripción por dispositivo. No bloquea la par
 funciona con la PWA instalada y el permiso concedido después. Se entrega con verificación en iPhone
 real o no se afirma.
 
+## Fase 6 — Vivo con SSE (tarea 14)
+
+El propietario pidió actualización en vivo (2026-12-07). Se hace con un canal SSE propio,
+autenticado por la misma cookie y resuelto en servidor, nunca con el cliente de Supabase en el
+navegador. Dos límites medidos en Vercel Hobby mandan en el diseño: la función vive como máximo
+**300 s** por invocación, así que el `EventSource` reconecta por su cuenta cada cinco minutos, y la
+memoria provisionada (2 GB) cuenta mientras la conexión está abierta aunque esperar E/S no cuente
+como CPU. Por eso el canal solo se abre con la pantalla visible y se cierra al pasar a segundo plano
+o al salir. La 14 va después de 06 y 09, que son las pantallas que lo consumen.
+
+## Fase 7 — Consumo del proveedor (tarea 15)
+
+Después del vivo, y solo después: el propietario quiere ver el gasto real del servidor y decidir con
+datos si mantiene `app.live_updates` encendido. Va en `/panel/settings`, solo para `super_admin`, con
+proveedor y credenciales configurables desde el panel. Antes de escribir gráficas hay una llamada de
+verificación con un token real: si el plan no devuelve uso útil, la tarea se replantea. Detalle y
+decisiones en [`task-15.md`](../../tasks/sprint-22-web-ios-pwa/task-15.md).
+
 ## Verificación
 
 ```bash

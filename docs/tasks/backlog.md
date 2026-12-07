@@ -7,20 +7,9 @@ aquí.
 
 | # | Título | Área | Anotado | Origen |
 |---|---|---|---|---|
-| — | *sin entradas pendientes a 2026-11-23* | — | — | — |
+| — | *sin entradas pendientes a 2026-12-07* | — | — | — |
 
-> **Cerrado a 2026-11-23.** Las seis entradas anteriores se resolvieron: cinco pasaron al
-> [sprint 17](sprint-17-panel-y-notificaciones/README.md) —que se reescribió ese día tras una
-> re-auditoría contra el código— y la sexta ya estaba hecha.
->
-> - *Ajuste para activar/desactivar push*, *Editar una liquidación*, *El importador crea miembros
->   antes de confirmar* e *Idempotencia del commit del importador* son las tareas 02, 03, 01 y 04.
-> - *El importador del panel no parece un sitio donde se sube un fichero* ya estaba resuelto en
->   `1ace6743` y se retira.
-> - *Verificar la revocación de push con dos dispositivos reales* pasa a criterio de cierre de la
->   tarea 02.
-
-> Cerrado y retirado antes: RLS del módulo alineada con el dominio (migración `1.8.0`), monedas
-> separadas en widget y panel, token FCM que caduca tras una rotación, la espera fija de la tarjeta
-> de Inicio, cobertura de los 9 idiomas por reflexión, la versión del APK bajo el botón de descarga
-> y el importador del panel con control de subida propio (`1ace6743`).
+> **Retirada el 2026-12-07:** *Consumo del proveedor en el panel* pasa al sprint 22 como
+> [tarea 15](sprint-22-web-ios-pwa/task-15.md), preparada y pendiente de implementar después del vivo
+> con SSE. Su investigación queda en la propia tarea: la API existe (`/v1/billing/charges` en formato
+> FOCUS y la de observabilidad), falta confirmar con un token real qué devuelve el plan Hobby.

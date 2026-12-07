@@ -17,12 +17,11 @@ fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
 movimientos, balance por miembro y saldo; alta y edición de gasto con pagador por defecto correcto;
 realtime por grupo.
 
-**Decisión (2026-12-07): sin websocket en el navegador en esta entrega.** El realtime de Supabase
-exige el token de sesión en JavaScript, y el cliente web se construyó justo al revés: la sesión es
-una cookie HttpOnly y el servidor resuelve todo. Las dos salidas honestas son un canal SSE propio o
-abrir un cliente de Supabase en el navegador; ninguna es gratis. Mientras se decide, la pantalla
-revalida al volver el foco y después de cada mutación, así que el dato nunca está rancio por más de
-un toque. Queda anotado para el propietario, no escondido.
+**Decisión (2026-12-07): sin websocket en el navegador, pero con SSE en la tarea 14.** El realtime
+de Supabase exige el token de sesión en JavaScript, y el cliente web se construyó justo al revés: la
+sesión es una cookie HttpOnly y el servidor resuelve todo. El propietario aprobó un canal SSE propio
+para el vivo. Mientras la 14 llega, esta pantalla revalida al volver el foco y después de cada
+mutación, así que el dato nunca está rancio por más de un toque.
 
 **TDD:** lista sin movimientos muestra «sin deudas» y no cero; el pagador por defecto es quien
 registra; un gasto nuevo aparece sin recargar; el canal se cierra al salir del grupo.
@@ -50,10 +49,24 @@ Tests nuevos: vacío sin listas; balance cero como «All settled» y nunca como 
 pagador por defecto; formato de moneda y fecha por idioma; sin sesión no se llega; 404 de id inválido
 o grupo no legible; el alta llama al caso de uso y a `refresh()` (aparición sin recarga); y
 `visibilitychange` revalida solo al volver a visible. Verificado: `pnpm lint` (0 errores, avisos
-previos), `pnpm tsc`, `pnpm --filter admin test` (227 ficheros, 1664 tests), `pnpm --filter admin
-build` (con `/app/owe-no` y `/app/owe-no/[id]` en la tabla de rutas) y `pnpm i18n:check` (1297
-cadenas, 9 idiomas; 8 claves nuevas traducidas).
+previos), `pnpm tsc`, `pnpm --filter admin test` (227 ficheros, 1677 tests), `pnpm --filter admin
+build` (con `/app/owe-no` y `/app/owe-no/[id]` en la tabla de rutas) y `pnpm i18n:check` (1298
+cadenas, 9 idiomas).
+
+**Corrección (2026-12-07): reparto exacto al editar.** La primera entrega repartía a partes iguales
+al guardar cualquier gasto, así que abrir y guardar un gasto importado de Splitwise cambiaba quién
+debía qué sin que nadie lo pidiera. Ahora `isEqualSplit` compara el reparto guardado con el que
+produce `splitEqual` (la misma regla del servidor): si coincide, el formulario abre en modo igual y
+no manda importes; si no, abre en modo exacto con los importes reales precargados y los conserva si
+el usuario no toca el reparto. El formulario permite cambiar a igual o editar los importes exactos, y
+la acción rechaza un reparto exacto que no suma el total. Un pago (settlement) sigue sin ofrecer
+edición y nunca se reparte.
+
+Tests de la corrección: `isEqualSplit` reconoce el reparto igual del servidor (residuo incluido) y
+rechaza un reparto importado; editar un gasto importado sin tocar importes envía las mismas
+participaciones y `computeBalances` da el mismo balance antes y después; un reparto exacto cambiado
+se respeta; un reparto que no suma se rechaza; un pago no muestra «Editar». Cadenas nuevas de esta
+corrección: «Split equally», en los nueve idiomas.
 
 **Pendiente:** comprobación en un iPhone real a 390 px (claro y oscuro, hoja de gasto, teclado y
-`100dvh`) y auditoría de seguridad del DoD. La edición de un gasto con reparto exacto importado lo
-recalcula a partes iguales, que es el único reparto que ofrece esta entrega.
+`100dvh`) y auditoría de seguridad del DoD.
