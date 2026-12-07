@@ -2,7 +2,7 @@
 id: sprint-22-task-16
 titulo: Deep link de apertura en Android
 area: app + web
-estado: pendiente
+estado: test
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -35,3 +35,38 @@ tsc`, `pnpm --filter admin test` y `pnpm i18n:check`.
 
 **Hecho cuando:** en un Android real con la app instalada, pulsar «Abrir la app» desde `/` la abre;
 sin la app instalada, se ofrece la descarga y no un enlace muerto.
+
+**Superficies (paridad de clientes):**
+
+- App Android: cambia — release declara `zero27apps://open` y `027apps://open`; debug declara
+  `zero27apps-dev://open` y `027apps-dev://open`. `versionName` 0.24.1, `versionCode` 2401 y entrada
+  nueva en `Changelog.kt` en los nueve idiomas.
+- Web (`/`): cambia — `ANDROID_APP_DEEP_LINK` pasa a `zero27apps://open`; el `DownloadButton` sigue
+  visible y el texto de salida no cambia.
+- Panel (`/panel`): no cambia; no usa el deep link de la landing.
+- PWA (`/app`): no cambia; la app instalada es el destino de `/`, no la PWA.
+- i18n: sin cadenas nuevas; la changelog de la app va en los nueve idiomas.
+
+**Implementación:** un host de apertura en el mismo intent-filter de esquema propio de cada
+manifiesto; al abrirlo, `InvitationLink.parse` lo rechaza (no es `invite`) y `MainActivity` deja la
+app en su entrada normal, sin pantalla nueva. La web solo cambia la constante y su test.
+
+**Verificación (2026-12-07):**
+
+- `./gradlew :app:testDebugUnitTest` (con `ANDROID_HOME`) → BUILD SUCCESSFUL; `DeepLinkManifestTest`
+  2/2, `ChangelogTest` 3/3 e `InvitationLinkTest` en verde.
+- `./gradlew :app:assembleDebug` → BUILD SUCCESSFUL.
+- `pnpm lint` → 0 errores (22 avisos previos).
+- `pnpm tsc` → 0.
+- `pnpm --filter admin test` → 260 ficheros, 1901 tests.
+- `pnpm i18n:check` → OK (1460 cadenas, 9 idiomas).
+- Tests nuevos: `DeepLinkManifestTest` (release y debug declaran el host `open` con su esquema),
+  `InvitationLinkTest` (la apertura no se lee como invitación), `android-entry.test.tsx` (URL exacta,
+  descarga visible y ausencia de `/app`).
+
+**Commit:** `c2168dcb` (`feat(android): register the open deep link host`).
+
+**Pendiente para un Android real:** instalar el APK release y el debug, pulsar «Abrir la app» desde
+`/` (HTTPS para release y HTTP para el build debug, que usa el esquema `-dev`) y confirmar que la app
+se abre en su entrada normal; con la app desinstalada, confirmar que el botón de descarga sigue ahí.
+Hasta entonces la tarea no pasa a `finalizada`.
