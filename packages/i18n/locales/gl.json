@@ -455,6 +455,8 @@
   "Group sections": "Seccións do grupo",
   "Groups": "Grupos",
   "Lists": "Listas",
+  "Live updates": "Actualizacións en vivo",
+  "Refresh open web screens when someone else changes a group or list. An open screen keeps one server function busy while it is visible.": "Actualiza as pantallas web abertas cando outra persoa cambia un grupo ou unha lista. Unha pantalla aberta mantén ocupada unha función do servidor mentres está visible.",
   "Groups of members and module access.": "Grupos de membros e acceso a módulos.",
   "Groups with their own members": "Grupos cos seus propios membros",
   "Groups, their members and the permissions of each one.": "Grupos, os seus membros e os permisos de cada un.",

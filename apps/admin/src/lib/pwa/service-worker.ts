@@ -14,7 +14,7 @@ export const SHELL_CACHE_PREFIX = "027apps-app-shell-";
  * worker script changes, the browser installs the new one and the previous
  * cache is deleted on activation.
  */
-export const SHELL_CACHE_VERSION = "v1";
+export const SHELL_CACHE_VERSION = "v2";
 
 /**
  * The shell that must be available without network: the app document, the
@@ -31,7 +31,12 @@ export const SHELL_PRECACHE_PATHS: readonly string[] = [
 
 /** Paths that are never cached, whatever the request looks like. */
 export const SHELL_EXCLUDED_EXACT: readonly string[] = ["/", "/api", "/panel", "/invite"];
-export const SHELL_EXCLUDED_PREFIXES: readonly string[] = ["/api/", "/panel/", "/invite/"];
+const EXCLUDED_PREFIXES = ["/api/", "/panel/", "/invite/"];
+/**
+ * Route handlers below `/app` stream and authenticate per request; a cached
+ * copy would serve a stale answer and an SSE body must never be buffered.
+ */
+export const SHELL_EXCLUDED_PREFIXES: readonly string[] = [...EXCLUDED_PREFIXES, "/app/api/"];
 
 /** Static asset directories that belong to the shell, not to a page. */
 export const SHELL_STATIC_PREFIXES: readonly string[] = ["/_next/static/", "/icons/", "/brand/"];

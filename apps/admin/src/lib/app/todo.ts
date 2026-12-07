@@ -74,6 +74,22 @@ export async function loadTodoLists(user: PanelUser): Promise<GroupSummary[]> {
   return listGroups(await todoDeps(), todoCaller(user));
 }
 
+/**
+ * Whether the caller belongs to the list, without reading its tasks. The live
+ * channel uses it once per connection; `null` from the use case is a 404, the
+ * same answer the screen gives.
+ */
+export async function canReadTodoList(user: PanelUser, groupId: string): Promise<boolean> {
+  const deps = await todoDeps();
+  try {
+    await getGroup(deps, todoCaller(user), groupId);
+    return true;
+  } catch (error) {
+    if (error instanceof TodoDomainError && error.code === "not_found") return false;
+    throw error;
+  }
+}
+
 /** The tasks assigned to the caller across every list, done included. */
 export async function loadMyTasks(user: PanelUser): Promise<MyTaskView[]> {
   return listMyTasks(await todoDeps(), todoCaller(user));

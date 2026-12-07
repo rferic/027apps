@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BalanceList, type BalanceRow } from "@/components/app/owe-no/balance-list";
-import { FocusRefresh } from "@/components/app/owe-no/focus-refresh";
+import { LiveRefresh } from "@/components/app/live-refresh";
 import { OweGroupHeader, OweGroupTabs } from "@/components/app/owe-no/group-header";
 import {
   MovementSection,
@@ -19,6 +19,7 @@ import {
   todayISO,
 } from "@/lib/app/format";
 import { loadOweCategories, loadOweGroupDetail, type OweGroupDetail } from "@/lib/app/owe-no";
+import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import {
   defaultPayerId,
   eligibleMembers,
@@ -128,7 +129,8 @@ function balanceRows(
 /**
  * One OweNo group: the balance strip, the activity (movements plus the expense
  * sheet) and the per-member balances. It is server-rendered; the browser only
- * fetches fresh data on focus and after a mutation, never over a websocket.
+ * revalidates on focus and when the live channel signals a change, and never
+ * over a websocket or with a Supabase client.
  */
 export default async function OweNoGroupPage({ params, searchParams }: GroupPageProps) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
@@ -138,7 +140,10 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
 
   const detail = await loadOweGroupDetail(user.id, id);
   if (!detail) notFound();
-  const categories = await loadOweCategories(user.id, id);
+  const [categories, liveEnabled] = await Promise.all([
+    loadOweCategories(user.id, id),
+    loadLiveUpdatesEnabled(),
+  ]);
 
   const tr = pwaTranslator(locale);
   const tab = query.tab === "balances" ? "balances" : "activity";
@@ -193,7 +198,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
 
   return (
     <div className="app-page app-owe">
-      <FocusRefresh />
+      <LiveRefresh enabled={liveEnabled} screen="owe-no" id={detail.group.id} />
 
       <OweGroupHeader
         groupId={detail.group.id}

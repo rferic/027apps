@@ -248,6 +248,21 @@ describe("proxy app session", () => {
     expect(response.status).toBe(200);
     expect(createServerClientMock).not.toHaveBeenCalled();
   });
+
+  it("lets a route handler below /app answer for itself instead of redirecting", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const getUser = vi.fn(async () => ({ data: { user: null } }));
+    const getSession = vi.fn(async () => ({ data: { session: null } }));
+    createServerClientMock.mockReturnValue({ auth: { getUser, getSession } });
+
+    const response = await proxy(new NextRequest("http://localhost/app/api/stream"));
+
+    // The live channel's own route decides: 401 without a session, never a 307.
+    expect(response.status).toBe(200);
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(getUser).not.toHaveBeenCalled();
+  });
 });
 
 describe("proxy cross-origin mutations", () => {

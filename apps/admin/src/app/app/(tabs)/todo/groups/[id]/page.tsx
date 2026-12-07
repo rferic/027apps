@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/app/todo/icons";
-import { FocusRefresh } from "@/components/app/todo/focus-refresh";
+import { LiveRefresh } from "@/components/app/live-refresh";
 import { RequestTaskButton } from "@/components/app/todo/requests/request-task-button";
 import { EmptyState } from "@/components/app/states";
 import { assigneeLabel, dueLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
+import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import { loadTodoGroupDetail } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
@@ -50,6 +51,7 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
 
   const detail = await loadTodoGroupDetail(user, id);
   if (!detail) notFound();
+  const liveEnabled = await loadLiveUpdatesEnabled();
 
   const tr = pwaTranslator(locale);
   const { group, tasks } = detail;
@@ -65,7 +67,7 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
 
   return (
     <div className="app-page app-todo">
-      <FocusRefresh />
+      <LiveRefresh enabled={liveEnabled} screen="todo" id={group.id} />
       <header className="app-page-head app-todo-head">
         <Link className="app-icon-button" href="/app/todo" aria-label={tr("Back")}>
           <BackIcon />

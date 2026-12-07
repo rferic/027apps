@@ -9,7 +9,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/todo", () => ({ loadTodoGroupDetail: mocks.loadTodoGroupDetail }));
-vi.mock("@/components/app/todo/focus-refresh", () => ({ FocusRefresh: () => null }));
+const live = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@/components/app/live-refresh", () => ({
+  LiveRefresh: (props: { enabled: boolean; screen: string; id: string }) =>
+    `LIVE|${props.screen}|${props.id}|${props.enabled}`,
+}));
+vi.mock("@/lib/app/live-updates", () => ({
+  loadLiveUpdatesEnabled: async () => live.enabled,
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -97,6 +104,17 @@ describe("/app/todo/groups/[id]", () => {
     expect(html).toContain("ASK|22222222-2222-4222-8222-222222222222|Ask for it");
     expect(html).not.toContain("ASK|free|");
     expect(html).toContain(`href="/app/todo/groups/${GROUP}/power"`);
+  });
+
+  it("opens the live channel for this list only when the instance switch is on", async () => {
+    live.enabled = true;
+    const on = await render();
+    expect(on).toContain(`LIVE|todo|${GROUP}|true`);
+
+    live.enabled = false;
+    const off = await render();
+    expect(off).toContain(`LIVE|todo|${GROUP}|false`);
+    live.enabled = true;
   });
 
   it("does not offer to ask for the caller's own task", async () => {

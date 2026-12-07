@@ -8,8 +8,12 @@ describe('catalog shape', () => {
     expect(SETTINGS_CATEGORIES.map((category) => category.categoryKey)).toContain('backups');
   });
 
-  it('registers the 29 canonical keys', () => {
-    expect(SETTINGS_CATALOG).toHaveLength(29);
+  it('registers the 30 canonical keys', () => {
+    expect(SETTINGS_CATALOG).toHaveLength(30);
+  });
+
+  it('keeps live updates off by default: every instance decides whether it pays for it', () => {
+    expect(CATALOG_DEFAULTS['app.live_updates']).toBe(false);
   });
 
   it('defaults the member link to 48 hours', () => {

@@ -427,6 +427,14 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     schema: intInRange(1, 720),
   },
   {
+    key: 'app.live_updates', category: 'instance', type: 'boolean',
+    label: 'Live updates',
+    help: 'Refresh open web screens when someone else changes a group or list. An open screen keeps one server function busy while it is visible.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 50,
+    superAdminOnly: false, readOnly: false,
+    schema: z.boolean(),
+  },
+  {
     key: 'backups.enabled', category: 'backups', type: 'boolean',
     label: 'Backups enabled', help: 'Run the scheduled logical backup.',
     isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 10,
@@ -520,6 +528,7 @@ export const CATALOG_DEFAULTS: Record<string, unknown> = {
   ],
   'invitations.member_ttl_hours': 48,
   'instance.maintenance_mode': false,
+  'app.live_updates': false,
   'backups.enabled': true,
   'backups.every': 'hourly',
   'backups.hourly_mode': 'interval',

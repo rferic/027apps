@@ -17,8 +17,12 @@ const GATED_PATHS = new Set(["/setup", "/login", "/panel"]);
  * here must carry a session. Gating here gives an anonymous visitor a real 307
  * to `/login`; a `redirect()` inside the layout would stream the shell first
  * and answer 200, the same reason the panel is gated in this file.
+ *
+ * `/app/api/*` is not a page: its own route handlers answer (the live channel
+ * answers 401, not a 307), so the edge does not redirect them.
  */
 function isAppPage(pathname: string): boolean {
+  if (pathname.startsWith("/app/api/")) return false;
   return pathname === "/app" || pathname.startsWith("/app/");
 }
 

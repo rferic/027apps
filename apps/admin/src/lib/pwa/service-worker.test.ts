@@ -10,7 +10,7 @@ import {
 describe("shell cache", () => {
   it("is versioned", () => {
     expect(shellCacheName()).toBe(`${SHELL_CACHE_PREFIX}${SHELL_CACHE_VERSION}`);
-    expect(shellCacheName("v2")).not.toBe(shellCacheName());
+    expect(shellCacheName("v9")).not.toBe(shellCacheName());
   });
 
   it("precaches only the shell and its offline fallback", () => {
@@ -49,6 +49,8 @@ describe("isShellCacheable", () => {
     "/invite/027_inv_abc",
     "/application",
     "/app-panel",
+    "/app/api/stream",
+    "/app/api/stream?screen=owe-no",
     "/self-host",
     "/login",
   ])("never caches %s", (pathname) => {

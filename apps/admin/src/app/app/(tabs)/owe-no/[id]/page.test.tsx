@@ -14,7 +14,14 @@ vi.mock("@/lib/app/owe-no", () => ({
   loadOweGroupDetail: mocks.loadOweGroupDetail,
   loadOweCategories: mocks.loadOweCategories,
 }));
-vi.mock("@/components/app/owe-no/focus-refresh", () => ({ FocusRefresh: () => null }));
+const live = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@/components/app/live-refresh", () => ({
+  LiveRefresh: (props: { enabled: boolean; screen: string; id: string }) =>
+    `LIVE|${props.screen}|${props.id}|${props.enabled}`,
+}));
+vi.mock("@/lib/app/live-updates", () => ({
+  loadLiveUpdatesEnabled: async () => live.enabled,
+}));
 vi.mock("@/app/app/owe-no/actions", () => ({
   saveExpenseAction: vi.fn(),
   createCategoryForExpenseAction: vi.fn(),
@@ -137,6 +144,18 @@ describe("/app/owe-no/[id]", () => {
     expect(html).toContain("€48.15");
     expect(html).toContain("Add expense");
     expect(html).toMatch(/<a class="app-owe-tab" aria-current="page" href="[^"]*tab=activity"/);
+  });
+
+  it("opens the live channel for this group only when the instance switch is on", async () => {
+    live.enabled = true;
+    const on = await render();
+    expect(on).toContain(`LIVE|owe-no|${GROUP_ID}|true`);
+
+    live.enabled = false;
+    const off = await render();
+    // The screen still renders; the client only keeps the focus refresh.
+    expect(off).toContain(`LIVE|owe-no|${GROUP_ID}|false`);
+    live.enabled = true;
   });
 
   it("shows the edit control only to the author or the group creator", async () => {
