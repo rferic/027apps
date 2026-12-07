@@ -19,6 +19,8 @@ describe("/app/offline page", () => {
     expect(html).toContain(
       "The shell is saved. Balances, tasks and movements come back when you reconnect.",
     );
+    expect(html).not.toContain("<li");
+    expect(html).not.toContain("€");
   });
 
   it("offers a retry that works without JavaScript", async () => {

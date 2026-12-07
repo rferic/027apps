@@ -53,6 +53,22 @@ export function applyTheme(root: ThemeRoot, theme: Theme): void {
 }
 
 /**
+ * Inline script that applies a signed-in profile's theme before the first
+ * paint. The root script already applied the cookie; this one lets the profile
+ * win on `/app` without a flash. `system` removes both classes and lets
+ * `prefers-color-scheme` in design-tokens.css decide.
+ */
+export function profileThemeScript(theme: Theme): string {
+  const apply =
+    theme === "system"
+      ? 'r.classList.remove("dark","light");r.style.colorScheme="";'
+      : `r.classList.toggle("dark",${theme === "dark"});r.classList.toggle("light",${
+          theme === "light"
+        });r.style.colorScheme=${JSON.stringify(theme)};`;
+  return `(function(){try{var r=document.documentElement;${apply}}catch(e){}})();`;
+}
+
+/**
  * Inline script that applies the stored theme before the first paint.
  *
  * `DocumentTheme` used a `useEffect`, which runs after hydration: a browser

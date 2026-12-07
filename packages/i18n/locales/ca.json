@@ -1270,5 +1270,9 @@
   "In Safari, open the Share menu and choose Add to Home Screen.": "A Safari, obre el menú Comparteix i tria Afegeix a la pantalla d’inici.",
   "No connection": "Sense connexió",
   "The shell is saved. Balances, tasks and movements come back when you reconnect.": "L’esquelet està desat. Els saldos, les tasques i els moviments tornen quan recuperes la connexió.",
-  "A new version is available.": "Hi ha una versió nova disponible."
+  "A new version is available.": "Hi ha una versió nova disponible.",
+  "Hi,": "Hola,",
+  "Something went wrong.": "Alguna cosa ha anat malament.",
+  "Try again in a moment.": "Torna-ho a provar d'aquí a un moment.",
+  "Your settings will appear here.": "Els teus ajustos apareixeran aquí."
 }

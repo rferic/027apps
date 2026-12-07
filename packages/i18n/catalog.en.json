@@ -454,6 +454,7 @@
   "Guide",
   "Health & sport",
   "Health check reported an unknown issue: {reason}",
+  "Hi,",
   "History, filters and monthly summary",
   "Holder",
   "Home",
@@ -950,6 +951,7 @@
   "Snapshots to keep",
   "Some category or module options are unavailable right now.",
   "Something went wrong on the server.",
+  "Something went wrong.",
   "Soon",
   "Source",
   "Spending by category",
@@ -1109,6 +1111,7 @@
   "Travel & fun",
   "Trigger",
   "Try again",
+  "Try again in a moment.",
   "Turn modules on and off",
   "Turn modules on and off and grant them per member.",
   "Turn on maintenance mode first.",
@@ -1269,6 +1272,7 @@
   "Your role change conflicts with the instance rules.",
   "Your session has ended. Sign in again.",
   "Your session has expired. Sign in again.",
+  "Your settings will appear here.",
   "Your space",
   "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime."
 ]

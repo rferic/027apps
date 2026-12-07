@@ -208,6 +208,48 @@ describe("proxy API session", () => {
   });
 });
 
+describe("proxy app session", () => {
+  it("redirects an anonymous visitor to /login at the edge", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getUser: async () => ({ data: { user: null } }),
+        getSession: async () => ({ data: { session: null } }),
+      },
+    });
+
+    const response = await proxy(new NextRequest("http://localhost/app/modules"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/login");
+  });
+
+  it("verifies the session for /app instead of trusting the cookie", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const getUser = vi.fn(async () => ({ data: { user: { id: "u1" } } }));
+    const getSession = vi.fn(async () => ({ data: { session: null } }));
+    createServerClientMock.mockReturnValue({ auth: { getUser, getSession } });
+
+    const response = await proxy(new NextRequest("http://localhost/app"));
+
+    expect(response.status).toBe(200);
+    expect(getUser).toHaveBeenCalledTimes(1);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the offline shell public so it can be precached without a session", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(new NextRequest("http://localhost/app/offline"));
+
+    expect(response.status).toBe(200);
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("proxy cross-origin mutations", () => {
   it("rejects a cookie-authenticated API mutation from another origin before touching the session", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");

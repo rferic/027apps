@@ -12,6 +12,17 @@ import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 const GATED_PATHS = new Set(["/setup", "/login", "/panel"]);
 
 /**
+ * The signed-in web client. `/app/manifest.webmanifest`, `/app/sw.js` and
+ * `/app/offline` are public and returned earlier, so every path that reaches
+ * here must carry a session. Gating here gives an anonymous visitor a real 307
+ * to `/login`; a `redirect()` inside the layout would stream the shell first
+ * and answer 200, the same reason the panel is gated in this file.
+ */
+function isAppPage(pathname: string): boolean {
+  return pathname === "/app" || pathname.startsWith("/app/");
+}
+
+/**
  * Session refresh at the edge (Next.js 16 proxy file — `middleware.ts` is
  * deprecated). Runs before every page render and every `/api/v1` call: verifies
  * the Supabase session and refreshes the access token (JWT expiry = 900 s).
@@ -72,10 +83,24 @@ export async function proxy(request: NextRequest) {
   applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
   for (const { name, value, options } of refreshedCookies) response.cookies.set(name, value, options);
 
-  // Entry gate: setup wizard, login and the panel are only reachable in the
-  // order the instance state allows. A page-level `redirect()` would flush the
-  // shell first and answer 200 in production, so routing happens here.
+  return routeAfterSession(request, response, hasSession);
+}
+
+/**
+ * Post-refresh routing for a page request: the web client first, then the
+ * instance-state entry gate. Kept out of `proxy` so its branch count stays low.
+ */
+async function routeAfterSession(
+  request: NextRequest,
+  response: NextResponse,
+  hasSession: boolean,
+): Promise<NextResponse> {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
+  // The web client needs a session too, but not the instance state: `/login`
+  // already routes to the setup wizard when the instance is not installed.
+  if (isAppPage(request.nextUrl.pathname)) {
+    return hasSession ? response : redirectWithSession(request, response, "/login");
+  }
   // Only the three entry pages need the instance state: avoid a DB round trip
   // on every other GET (API routes, pages behind the panel).
   if (!GATED_PATHS.has(request.nextUrl.pathname)) return response;
@@ -122,7 +147,7 @@ type SessionRefresh = { outcome: SessionRefreshOutcome; hasSession: boolean };
  * One verification per request:
  * - `/api/v1`: the door verifies the JWT; the proxy only forwards (and
  *   refreshes) the cookie session.
- * - gated entry pages: the entry gate needs the session, so verify it here.
+ * - gated entry pages and `/app`: the gate needs the session, so verify it here.
  * - any other page: the panel layout verifies it; the proxy only refreshes the
  *   cookie when the token is about to expire.
  */
@@ -137,7 +162,7 @@ async function refreshSession(
       await forwardSessionToken(supabase, headers);
       return { outcome: "ok", hasSession: false };
     }
-    if (GATED_PATHS.has(pathname)) {
+    if (GATED_PATHS.has(pathname) || isAppPage(pathname)) {
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
       return { outcome: "ok", hasSession: data.user !== null };

@@ -1,21 +1,279 @@
 /*
- * The `/app` shell. It fills the visual viewport (`100dvh`) and pads itself by
- * the safe-area insets, so the gradient reaches under the status bar and the
- * home indicator while content stays clear of both. Colors are semantic
- * tokens; the tint is derived from `--accent`, like the Compose app gradient.
+ * The `/app` shell. It fills the visual viewport (`100dvh`) and pads the top
+ * and sides by the safe-area insets, so the gradient reaches under the status
+ * bar. The bottom safe area belongs to the tab bar (surface), like a native
+ * NavigationBar; the offline screen pads itself.
+ *
+ * Colors are semantic tokens: the tint is derived from `--accent`, like the
+ * Compose app gradient. Everything is column-based with `min-width: 0`, so a
+ * 390 px viewport never scrolls horizontally.
  */
 .app-frame {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--accent) 24%, var(--background)) 0%,
     var(--background) 45%
   );
+}
+
+.app-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 430px;
+  min-height: 0;
+  margin-inline: auto;
+  overflow-x: hidden;
+}
+
+/* ===== Tabs surface ===== */
+
+.app-tabs-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Material 3 NavigationBar: 80 dp, pill 64 × 32, label 11 sp, accent selected. */
+.app-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.app-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 80px;
+  padding: 10px 0 12px;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-tab-indicator {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 32px;
+  border-radius: 16px;
+}
+
+.app-tab[aria-current="page"] {
+  color: var(--accent);
+}
+
+.app-tab[aria-current="page"] .app-tab-indicator {
+  background: var(--muted);
+}
+
+.app-tab-label {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+}
+
+.app-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+
+/* ===== Pages ===== */
+
+.app-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  padding-bottom: 24px;
+}
+
+.app-page-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.app-page-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Inicio greeting: 13/20 + 20/24 name and a 44 avatar, like HomeScreen. */
+.app-hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 18px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.app-hello-text {
+  min-width: 0;
+}
+
+.app-greeting {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+}
+
+.app-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-label {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* ===== States ===== */
+
+.app-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.app-state-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.app-state-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.app-state--loading {
+  flex-direction: row;
+  align-items: center;
+  padding: 20px;
+}
+
+.app-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-retry:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.app-offline-notice {
+  flex: none;
+  padding: 10px 20px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.app-offline-notice-title {
+  display: block;
+}
+
+.app-offline-notice-text {
+  display: block;
+  font-weight: 400;
+}
+
+/* Offline fallback: FailureScreen's language, centered in the cached shell. */
+.app-offline-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.app-offline-page .app-state {
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.app-offline-page .app-state-text {
+  max-width: 280px;
+}
+
+.app-brand {
+  margin: 0;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
