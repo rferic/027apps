@@ -52,6 +52,14 @@ describe("next.config headers", () => {
   });
 });
 
+describe("next.config server actions", () => {
+  it("keeps server actions at 1 MB: the CSV upload has its own route", () => {
+    // Raising the cap lifted it for every action. The Splitwise CSV (up to
+    // 2 MB) travels through `/app/api/owe-no/[id]/import` instead.
+    expect(config.experimental?.serverActions?.bodySizeLimit).toBe("1mb");
+  });
+});
+
 /**
  * The installer reads module files with `readFile`, so the tracer cannot see
  * them: a missing pattern is a runtime 500 nobody catches until an install

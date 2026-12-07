@@ -17,6 +17,7 @@ const SETTING_LABELS: Record<string, Translator> = {
   "instance.public_url": (messages) => t("Public URL", messages),
   "demo.enabled": (messages) => t("Demo data", messages),
   "instance.maintenance_mode": (messages) => t("Maintenance mode", messages),
+  "app.live_updates": (messages) => t("Live updates", messages),
   "localization.default_locale": (messages) => t("Default locale", messages),
   "localization.timezone": (messages) => t("Timezone", messages),
   "localization.default_currency": (messages) => t("Default currency", messages),
@@ -56,6 +57,11 @@ const SETTING_HELPS: Record<string, Translator> = {
     ),
   "instance.maintenance_mode": (messages) =>
     t("Blocks writes with 503 while a restore or a destructive migration runs.", messages),
+  "app.live_updates": (messages) =>
+    t(
+      "Refresh open web screens when someone else changes a group or list. An open screen keeps one server function busy while it is visible.",
+      messages,
+    ),
   "localization.default_locale": (messages) =>
     t("Locale for users without a preference.", messages),
   "localization.timezone": (messages) =>

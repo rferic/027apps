@@ -22,6 +22,11 @@ const MODULE_PACKAGE_FILES = [
 ];
 
 const nextConfig: NextConfig = {
+  // E2E runs its own dev server with a separate build directory. Sharing
+  // `.next` with a production build leaves dev chunks that do not match the
+  // server render, the client never hydrates and forms submit natively in a
+  // reload loop. `pnpm build && playwright test` must work in the same tree.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   outputFileTracingRoot: path.join(__dirname, "../.."),
   outputFileTracingIncludes: { "/*": MODULE_PACKAGE_FILES },
   // The trace root is the monorepo, so workspace folders follow it into the
@@ -37,6 +42,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Server actions stay at the 1 MB default: raising it lifted the cap for
+  // every action, not just one. The Splitwise CSV upload (up to 2 MB) has its
+  // own route handler under `/app/api/owe-no/[id]/import`, which enforces the
+  // 2 MB file cap and the same origin check as the rest of `/app`.
+  experimental: {
+    serverActions: { bodySizeLimit: "1mb" },
+  },
   // Dev-only: allow tunneled origins (remote validation from a phone), the
   // loopback IP and the local network. Next blocks dev assets and the HMR
   // socket from unknown cross-origin hosts, which stops the client from

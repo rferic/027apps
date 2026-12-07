@@ -1,8 +1,11 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { createPostgresRateLimitStorage } from "@027apps/core/api/rate-limit-storage.js";
+import { DomainError, toEnvelope } from "@027apps/core/errors.js";
 import { enforcedCsp, strictReportOnlyCsp } from "@/lib/content-security-policy";
+import { checkLiveIp } from "@/lib/app/live-limit";
 import { entryGate } from "@/lib/instance-gate";
-import { readInstanceState } from "@/lib/instance-state";
+import { proxyDatabase, readInstanceState } from "@/lib/instance-state";
 import { isPublicPath } from "@/lib/public-paths";
 import { isSameOriginMutation } from "@/lib/same-origin";
 import { classifyRefreshError, type SessionRefreshOutcome } from "@/lib/session-refresh";
@@ -10,6 +13,21 @@ import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 
 /** Paths whose access depends on the instance state (the gate's inputs). */
 const GATED_PATHS = new Set(["/setup", "/login", "/panel"]);
+
+/**
+ * The signed-in web client. `/app/manifest.webmanifest`, `/app/sw.js` and
+ * `/app/offline` are public and returned earlier, so every path that reaches
+ * here must carry a session. Gating here gives an anonymous visitor a real 307
+ * to `/login`; a `redirect()` inside the layout would stream the shell first
+ * and answer 200, the same reason the panel is gated in this file.
+ *
+ * `/app/api/*` is not a page: its own route handlers answer (the live channel
+ * answers 401, not a 307), so the edge does not redirect them.
+ */
+function isAppPage(pathname: string): boolean {
+  if (pathname.startsWith("/app/api/")) return false;
+  return pathname === "/app" || pathname.startsWith("/app/");
+}
 
 /**
  * Session refresh at the edge (Next.js 16 proxy file — `middleware.ts` is
@@ -44,6 +62,16 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // The live channel is the most expensive request: shed a burst from one
+  // source before it starts a 290 s function. The route still applies the
+  // per-member and per-group caps, so this edge check is only the coarse layer.
+  if (request.method === "GET" && request.nextUrl.pathname === "/app/api/stream") {
+    const retryAfter = await liveChannelIpBlock(request);
+    if (retryAfter !== null) {
+      return rateLimitedResponse(retryAfter, contentSecurityPolicy, reportOnlyPolicy);
+    }
+  }
+
   // The door accepts either a Bearer token or the session cookie. Browsers
   // attach cookies to cross-site requests, so a cookie-authenticated mutation
   // must prove its origin before the session is refreshed or the token
@@ -72,10 +100,24 @@ export async function proxy(request: NextRequest) {
   applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
   for (const { name, value, options } of refreshedCookies) response.cookies.set(name, value, options);
 
-  // Entry gate: setup wizard, login and the panel are only reachable in the
-  // order the instance state allows. A page-level `redirect()` would flush the
-  // shell first and answer 200 in production, so routing happens here.
+  return routeAfterSession(request, response, hasSession);
+}
+
+/**
+ * Post-refresh routing for a page request: the web client first, then the
+ * instance-state entry gate. Kept out of `proxy` so its branch count stays low.
+ */
+async function routeAfterSession(
+  request: NextRequest,
+  response: NextResponse,
+  hasSession: boolean,
+): Promise<NextResponse> {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
+  // The web client needs a session too, but not the instance state: `/login`
+  // already routes to the setup wizard when the instance is not installed.
+  if (isAppPage(request.nextUrl.pathname)) {
+    return hasSession ? response : redirectWithSession(request, response, "/login");
+  }
   // Only the three entry pages need the instance state: avoid a DB round trip
   // on every other GET (API routes, pages behind the panel).
   if (!GATED_PATHS.has(request.nextUrl.pathname)) return response;
@@ -122,7 +164,7 @@ type SessionRefresh = { outcome: SessionRefreshOutcome; hasSession: boolean };
  * One verification per request:
  * - `/api/v1`: the door verifies the JWT; the proxy only forwards (and
  *   refreshes) the cookie session.
- * - gated entry pages: the entry gate needs the session, so verify it here.
+ * - gated entry pages and `/app`: the gate needs the session, so verify it here.
  * - any other page: the panel layout verifies it; the proxy only refreshes the
  *   cookie when the token is about to expire.
  */
@@ -137,7 +179,7 @@ async function refreshSession(
       await forwardSessionToken(supabase, headers);
       return { outcome: "ok", hasSession: false };
     }
-    if (GATED_PATHS.has(pathname)) {
+    if (GATED_PATHS.has(pathname) || isAppPage(pathname)) {
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
       return { outcome: "ok", hasSession: data.user !== null };
@@ -159,6 +201,47 @@ async function forwardSessionToken(
   if (error) throw error;
   const token = data.session?.access_token;
   if (token) headers.set("authorization", `Bearer ${token}`);
+}
+
+/** Client address for the live-channel IP cap; same precedence as the door. */
+function liveChannelIp(request: NextRequest): string {
+  const headers = ["x-real-ip", "x-vercel-forwarded-for", "x-forwarded-for"];
+  for (const header of headers) {
+    const value = request.headers.get(header)?.split(",")[0]?.trim();
+    if (value) return value;
+  }
+  return "unknown";
+}
+
+/**
+ * Coarse per-IP cap for `/app/api/stream`: `null` when the request may proceed,
+ * otherwise the seconds to wait. A database failure never turns the channel
+ * off: the route's per-user limit still applies.
+ */
+async function liveChannelIpBlock(request: NextRequest): Promise<number | null> {
+  try {
+    const result = await checkLiveIp(
+      createPostgresRateLimitStorage(proxyDatabase()),
+      liveChannelIp(request),
+    );
+    return result.allowed ? null : result.retryAfterSeconds;
+  } catch {
+    return null;
+  }
+}
+
+function rateLimitedResponse(
+  retryAfterSeconds: number,
+  contentSecurityPolicy: string,
+  reportOnlyPolicy: string,
+): NextResponse {
+  const envelope = toEnvelope(new DomainError("rate_limited"), crypto.randomUUID());
+  const response = NextResponse.json(envelope, {
+    status: 429,
+    headers: { "retry-after": String(retryAfterSeconds) },
+  });
+  applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
+  return response;
 }
 
 /**

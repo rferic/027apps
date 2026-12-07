@@ -1,0 +1,190 @@
+import { redirect } from "next/navigation";
+import { dashboardRoute, myModulesRoute } from "@027apps/core/modules/api.js";
+import type { ModulesRouteDeps } from "@027apps/core/modules/api.js";
+import { modulesRouteDeps } from "@/lib/modules-route-deps";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { AppAction, AppModule, AppModuleState, AppWidget, AppWidgetValue } from "./types";
+
+const INTERNAL_ORIGIN = "http://app.internal";
+const MODULES_PATH = "/api/v1/me/modules?limit=100";
+const DASHBOARD_PATH = "/api/v1/me/dashboard?surface=app";
+
+const MODULE_STATES = new Set<AppModuleState>(["installed", "active", "disabled"]);
+const WIDGET_TYPES = new Set<AppWidget["type"]>(["summary", "metric", "list"]);
+
+export interface AppHome {
+  modules: AppModule[];
+  widgets: AppWidget[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function readState(value: unknown): AppModuleState | undefined {
+  return typeof value === "string" && MODULE_STATES.has(value as AppModuleState)
+    ? (value as AppModuleState)
+    : undefined;
+}
+
+function readAction(value: unknown, moduleKey: string): AppAction | null {
+  if (!isRecord(value)) return null;
+  const key = readString(value.key);
+  const label = readString(value.label);
+  const icon = readString(value.icon);
+  const screen = readString(value.screen);
+  if (!key || !label || !icon || !screen) return null;
+  return { key, label, icon, screen, moduleKey };
+}
+
+function readActions(value: unknown, moduleKey: string): AppAction[] {
+  if (!Array.isArray(value)) return [];
+  const actions: AppAction[] = [];
+  for (const entry of value) {
+    const action = readAction(entry, moduleKey);
+    if (action) actions.push(action);
+  }
+  return actions;
+}
+
+function readModule(value: unknown): AppModule | null {
+  if (!isRecord(value)) return null;
+  const key = readString(value.key);
+  const name = readString(value.name);
+  const version = readString(value.version);
+  const state = readState(value.state);
+  if (!key || !name || !version || !state) return null;
+  return { key, name, version, state, actions: readActions(value.app_actions, key) };
+}
+
+function parseModules(body: unknown): AppModule[] | null {
+  if (!isRecord(body) || !Array.isArray(body.modules)) return null;
+  const modules: AppModule[] = [];
+  for (const entry of body.modules) {
+    const appModule = readModule(entry);
+    if (!appModule) return null;
+    modules.push(appModule);
+  }
+  return modules;
+}
+
+function readWidgetValue(value: unknown): AppWidgetValue | null {
+  if (!isRecord(value)) return null;
+  const raw = value.value;
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  const text = String(raw).trim();
+  if (!text) return null;
+  return {
+    value: text,
+    label: readString(value.label) ?? null,
+    detail: readString(value.detail) ?? null,
+  };
+}
+
+function readWidgetType(value: unknown): AppWidget["type"] {
+  return typeof value === "string" && WIDGET_TYPES.has(value as AppWidget["type"])
+    ? (value as AppWidget["type"])
+    : "summary";
+}
+
+function readWidget(value: unknown): AppWidget | null {
+  if (!isRecord(value)) return null;
+  const key = readString(value.key);
+  const title = readString(value.title);
+  const moduleKey = readString(value.module_key);
+  if (!key || !title || !moduleKey) return null;
+  return {
+    key,
+    title,
+    moduleKey,
+    type: readWidgetType(value.type),
+    icon: readString(value.icon) ?? "box",
+    order: typeof value.order === "number" ? value.order : 0,
+    data: readWidgetValue(value.data),
+  };
+}
+
+function parseWidgets(body: unknown): AppWidget[] | null {
+  if (!isRecord(body) || !Array.isArray(body.widgets)) return null;
+  // A broken widget is dropped, never the page: the module resolver already
+  // omits what it cannot answer, and one malformed row must not hide the rest.
+  return body.widgets.flatMap((entry) => readWidget(entry) ?? []);
+}
+
+async function sessionToken(): Promise<string> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) redirect("/login");
+  return token;
+}
+
+/**
+ * In-process call to a Core route with the session as Bearer and a fixed
+ * internal origin (never the client `host`). A transport error, a refusal or a
+ * body that is not JSON reaches the app's error state instead of painting a
+ * false empty home.
+ */
+async function callRoute(
+  handler: (req: Request) => Promise<Response>,
+  path: string,
+  token: string,
+): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await handler(
+      new Request(`${INTERNAL_ORIGIN}${path}`, {
+        headers: { authorization: `Bearer ${token}` },
+      }),
+    );
+  } catch {
+    throw new Error("app_data_unavailable");
+  }
+  if (!response.ok) throw new Error("app_data_unavailable");
+  try {
+    return JSON.parse(await response.text());
+  } catch {
+    throw new Error("app_data_unavailable");
+  }
+}
+
+async function readModules(
+  deps: ModulesRouteDeps,
+  token: string,
+): Promise<AppModule[]> {
+  const body = await callRoute(myModulesRoute(deps), MODULES_PATH, token);
+  const modules = parseModules(body);
+  if (!modules) throw new Error("app_data_unavailable");
+  return modules;
+}
+
+async function readWidgets(
+  deps: ModulesRouteDeps,
+  token: string,
+): Promise<AppWidget[]> {
+  const body = await callRoute(dashboardRoute(deps), DASHBOARD_PATH, token);
+  const widgets = parseWidgets(body);
+  if (!widgets) throw new Error("app_data_unavailable");
+  return widgets;
+}
+
+/** `GET /me/modules` for the signed-in profile, in the panel's order. */
+export async function loadAppModules(): Promise<AppModule[]> {
+  const token = await sessionToken();
+  return readModules(await modulesRouteDeps(), token);
+}
+
+/** `GET /me/modules` plus the app dashboard widgets, with one session read. */
+export async function loadAppHome(): Promise<AppHome> {
+  const token = await sessionToken();
+  const deps = await modulesRouteDeps();
+  const [modules, widgets] = await Promise.all([
+    readModules(deps, token),
+    readWidgets(deps, token),
+  ]);
+  return { modules, widgets };
+}

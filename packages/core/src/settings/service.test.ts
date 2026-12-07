@@ -144,6 +144,21 @@ describe('recordJwtExpiry', () => {
 });
 
 describe('writeSettings', () => {
+  it('keeps the live updates switch to a super_admin', async () => {
+    const { deps, transactionCount, updateCalls } = makeDeps();
+
+    await expect(
+      writeSettings(
+        deps,
+        { kind: 'session', userId: 'u2', role: 'admin' },
+        [{ key: 'app.live_updates', value: true }],
+      ),
+    ).rejects.toMatchObject({ code: 'insufficient_scope' });
+
+    expect(transactionCount()).toBe(0);
+    expect(updateCalls()).toHaveLength(0);
+  });
+
   it('rejects duplicate keys before touching the transaction', async () => {
     const { deps, transactionCount, updateCalls } = makeDeps();
 

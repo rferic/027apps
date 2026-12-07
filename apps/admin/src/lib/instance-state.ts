@@ -28,15 +28,26 @@ function getPool(): Pool {
   return pool;
 }
 
+/**
+ * The proxy's own tiny pool, exposed for the other edge checks that need a
+ * query (the live-channel IP limit). Keeping one pool keeps middleware from
+ * opening a second set of connections per request.
+ */
+export function proxyDatabase(): {
+  query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
+} {
+  return {
+    async query(sql: string, params: unknown[] = []) {
+      const result = await getPool().query(sql, params);
+      return { rows: result.rows as Record<string, unknown>[] };
+    },
+  };
+}
+
 /** Minimal `SettingsDeps` for the shared instance predicates. */
 function settingsDeps(): SettingsDeps {
   return {
-    db: {
-      async query(sql: string, params: unknown[] = []) {
-        const result = await getPool().query(sql, params);
-        return { rows: result.rows as Record<string, unknown>[] };
-      },
-    },
+    db: proxyDatabase(),
     encryption: null,
     currencies: { isEnabled: async () => false },
   };

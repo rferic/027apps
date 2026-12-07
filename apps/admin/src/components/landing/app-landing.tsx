@@ -7,17 +7,36 @@ import { LanguageMenu } from "@/components/landing/language-menu";
 import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
+import { IosAppEntry } from "@/components/landing/ios-entry";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
 
+interface AppLandingProps {
+  locale: Locale;
+  version?: string | null;
+  /**
+   * Desktop keeps the landing exactly as it was. iOS gets the fixed entry to
+   * the installable app: Safari has no automatic prompt, and a member must find
+   * the app without hunting for it.
+   */
+  platform?: "ios" | "desktop";
+}
+
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
-export function AppLanding({ locale, version }: { locale: Locale; version?: string | null }) {
+export function AppLanding({ locale, version, platform = "desktop" }: AppLandingProps) {
   const t = translator(locale);
   return (
-    <div className="lp dark v2 app-landing">
+    <div className={`lp dark v2 app-landing${platform === "ios" ? " has-ios-entry" : ""}`}>
       <LocaleSync locale={locale} />
+      {platform === "ios" ? (
+        <IosAppEntry
+          title={t("027Apps on your iPhone")}
+          body={t("Opens the web app. Add it to your home screen to use it like an app.")}
+          action={t("Open the app")}
+        />
+      ) : null}
       <CookieNotice
         title={t("Cookies")}
         message={t("We only use necessary cookies for the session and preference cookies for language and theme. No analytics or advertising.")}
@@ -52,6 +71,7 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
             <a href="#modulos">{t("Modules")}</a>
             <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link>
             <a href="#android">{t("Android")}</a>
+            <a href="#iphone">{t("iPhone")}</a>
           </div>
           <div className="actions">
             <LanguageMenu locale={locale} label={t("Language")} />
@@ -371,6 +391,33 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
         </div>
       </section>
 
+      <section className="section" id="iphone">
+        <div className="wrap android-close">
+          <div>
+            <p className="eyebrow">
+              <strong>09</strong>{" / "}IPHONE
+            </p>
+            <h2 className="display" style={s("margin-top: 16px")}>{t("The same app,")}{" "}<br />
+              <span className="dim">{t("on your iPhone.")}</span>
+            </h2>
+            <p className="lead" style={s("font-size: 16px")}>{t("Opens the web app. Add it to your home screen to use it like an app.")}</p>
+            <div className="hero-actions">
+              <Link className="btn primary" href="/app" prefetch={false}>
+                {t("Open the web app")}
+              </Link>
+            </div>
+            <p className="sub">{t("In Safari, open the Share menu and choose Add to Home Screen.")}</p>
+          </div>
+          <CaptureFigure
+            shot={{
+              light: "/showcase/home-light.png",
+              dark: "/showcase/home-dark.png",
+              alt: `027Apps · ${t("Home")}`,
+            }}
+          />
+        </div>
+      </section>
+
       <section className="section" id="faq">
         <div className="wrap">
           <div className="section-head">
@@ -394,7 +441,7 @@ export function AppLanding({ locale, version }: { locale: Locale; version?: stri
             </details>
             <details>
               <summary>{t("How do I install the app?")}</summary>
-              <p>{t("Download the signed APK from this page and open it on an Android phone. No account is needed to download; to use it you need an invitation from your instance.")}{" "}</p>
+              <p>{t("On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.")}{" "}</p>
             </details>
             <details>
               <summary>{t("In which languages?")}</summary>

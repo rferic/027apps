@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getDictionary } from "@027apps/i18n/dictionary.js";
 import { t } from "@027apps/i18n/t.js";
 import { DocumentLang } from "@/components/document-lang";
+import { PwaSessionCacheGuard } from "@/components/pwa/session-cache-guard";
 import { loadPanelSettings } from "@/lib/panel-settings";
 import { requestLocale } from "@/lib/request-locale";
 import { LoginForm } from "./login-form";
@@ -30,6 +31,8 @@ export default async function LoginPage() {
       >
         <LoginForm messages={messages} instanceName={instanceName} />
       </Suspense>
+      {/* Signed out here: drop any cache from the previous session. */}
+      <PwaSessionCacheGuard userId={null} />
       <DocumentLang locale={locale} />
     </div>
   );

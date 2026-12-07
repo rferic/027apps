@@ -265,6 +265,7 @@ describe("settingsVisibility", () => {
       "instance.maintenance_mode",
       "security.jwt_expiry",
       "security.cors_allowlist",
+      "app.live_updates",
     ]);
     expect(visibility.readOnlyKeys).toEqual(["security.jwt_expiry"]);
   });

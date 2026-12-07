@@ -56,6 +56,14 @@ class InvitationLinkTest {
     }
 
     @Test
+    fun `the open entry is not an invitation`() {
+        // MainActivity hands the deep link to the invite parser last; a null
+        // here is what leaves `zero27apps://open` on the app's normal entry.
+        assertNull(InvitationLink.parse("zero27apps://open"))
+        assertNull(InvitationLink.parse("zero27apps-dev://open"))
+    }
+
+    @Test
     fun `rejects plain http and a wrong host`() {
         assertNull(InvitationLink.parse("http://027apps.ericrf.com/invite/$token"))
         assertNull(InvitationLink.parse("027apps://other/$token"))
