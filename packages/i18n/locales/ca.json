@@ -1262,5 +1262,13 @@
   "The group, day by day": "El grup, dia a dia",
   "The list, with everything happening": "La llista, amb tot el que passa",
   "Real captures of the app, with sample data.": "Captures reals de l'app, amb dades d'exemple.",
-  "App screens": "Pantalles de l'app"
+  "App screens": "Pantalles de l'app",
+  "Your space": "El teu espai",
+  "Nothing here yet": "Encara no hi ha res aquí",
+  "Your modules will appear here once they are active.": "Els teus mòduls apareixeran aquí quan estiguin actius.",
+  "Install it on your iPhone": "Instal·la-la al teu iPhone",
+  "In Safari, open the Share menu and choose Add to Home Screen.": "A Safari, obre el menú Comparteix i tria Afegeix a la pantalla d’inici.",
+  "No connection": "Sense connexió",
+  "The shell is saved. Balances, tasks and movements come back when you reconnect.": "L’esquelet està desat. Els saldos, les tasques i els moviments tornen quan recuperes la connexió.",
+  "A new version is available.": "Hi ha una versió nova disponible."
 }

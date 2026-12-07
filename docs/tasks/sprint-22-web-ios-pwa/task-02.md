@@ -2,7 +2,7 @@
 id: sprint-22-task-02
 titulo: Cascarón PWA confinado a /app
 area: web
-estado: pendiente
+estado: test 2026-12-07 · implementación y checks en verde; pendiente revisión y auditoría
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md

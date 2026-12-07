@@ -1262,5 +1262,13 @@
   "The group, day by day": "Taldea, egunez egun",
   "The list, with everything happening": "Zerrenda, gertatzen den guztiarekin",
   "Real captures of the app, with sample data.": "Apparen benetako kapturak, adibide-datuekin.",
-  "App screens": "Apparen pantailak"
+  "App screens": "Apparen pantailak",
+  "Your space": "Zure espazioa",
+  "Nothing here yet": "Hemen oraindik ez dago ezer",
+  "Your modules will appear here once they are active.": "Zure moduluak hemen agertuko dira aktibo daudenean.",
+  "Install it on your iPhone": "Instalatu zure iPhonean",
+  "In Safari, open the Share menu and choose Add to Home Screen.": "Safarin, ireki Partekatu menua eta aukeratu Gehitu hasierako pantailan.",
+  "No connection": "Konexiorik ez",
+  "The shell is saved. Balances, tasks and movements come back when you reconnect.": "Oskola gordeta dago. Saldoak, zereginak eta mugimenduak konexioa berreskuratzean itzuliko dira.",
+  "A new version is available.": "Bertsio berri bat dago erabilgarri."
 }

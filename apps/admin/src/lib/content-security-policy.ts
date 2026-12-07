@@ -32,6 +32,9 @@ export function enforcedCsp(isDev: boolean): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    // The /app shell registers /app/sw.js; the landing and the panel register
+    // nothing, so this grants no capability they lacked.
+    "worker-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -56,6 +59,7 @@ export function strictReportOnlyCsp(nonce: string, isDev: boolean): string {
   return `
     default-src 'self';
     script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""};
+    worker-src 'self';
     style-src 'self' 'nonce-${nonce}';
     img-src 'self' blob: data:;
     font-src 'self';
@@ -64,6 +68,7 @@ export function strictReportOnlyCsp(nonce: string, isDev: boolean): string {
     base-uri 'self';
     form-action 'self';
     frame-ancestors 'none';
+    manifest-src 'self';
     upgrade-insecure-requests;
 `
     .replace(/\s{2,}/g, " ")

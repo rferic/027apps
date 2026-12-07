@@ -1262,5 +1262,13 @@
   "The group, day by day": "O grupo, dia a dia",
   "The list, with everything happening": "A lista, com tudo o que acontece",
   "Real captures of the app, with sample data.": "Capturas reais da app, com dados de exemplo.",
-  "App screens": "Ecrãs da app"
+  "App screens": "Ecrãs da app",
+  "Your space": "O seu espaço",
+  "Nothing here yet": "Ainda não há nada aqui",
+  "Your modules will appear here once they are active.": "Os seus módulos aparecerão aqui quando estiverem ativos.",
+  "Install it on your iPhone": "Instale-a no seu iPhone",
+  "In Safari, open the Share menu and choose Add to Home Screen.": "No Safari, abra o menu Partilhar e escolha Adicionar ao ecrã principal.",
+  "No connection": "Sem ligação",
+  "The shell is saved. Balances, tasks and movements come back when you reconnect.": "A estrutura está guardada. Os saldos, as tarefas e os movimentos voltam quando restabelecer a ligação.",
+  "A new version is available.": "Está disponível uma nova versão."
 }
