@@ -11,6 +11,47 @@ interface PwaRegisterProps {
 }
 
 /**
+ * The Material 3 tab bar is 80 px tall plus the bottom safe area (see
+ * `app/app.css`). The update notice floats exactly above that edge, so it can
+ * never swallow the three tab buttons.
+ */
+export const TAB_BAR_HEIGHT = "80px";
+export const UPDATE_NOTICE_BOTTOM = `calc(${TAB_BAR_HEIGHT} + env(safe-area-inset-bottom))`;
+
+export interface UpdateNoticeProps {
+  message: string;
+  action: string;
+  onApply: () => void;
+}
+
+/**
+ * The waiting-worker notice. It is `fixed` because the registrar lives in the
+ * `/app` root layout (PWA confinement) and `/app/offline` has no tab bar; its
+ * bottom edge is the tab bar's top edge, never `0`.
+ */
+export function UpdateNotice({ message, action, onApply }: UpdateNoticeProps) {
+  return (
+    <div
+      role="status"
+      data-pwa-update-notice
+      style={{ bottom: UPDATE_NOTICE_BOTTOM }}
+      className="fixed inset-x-0 z-50 flex items-center gap-3 border-t border-border bg-surface px-4 py-3"
+    >
+      <span className="min-w-0 flex-1 text-[12px] leading-4 font-semibold text-foreground">
+        {message}
+      </span>
+      <button
+        type="button"
+        onClick={onApply}
+        className="inline-flex min-h-11 shrink-0 items-center rounded-control px-3 text-[12px] font-bold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {action}
+      </button>
+    </div>
+  );
+}
+
+/**
  * Registers the shell worker only on `/app` routes, and shows the update
  * notice when a new worker is installed and waiting.
  *
@@ -70,21 +111,5 @@ export function PwaRegister({ updateMessage, updateAction }: PwaRegisterProps) {
     waiting.postMessage({ type: "SKIP_WAITING" });
   };
 
-  return (
-    <div
-      role="status"
-      className="fixed inset-x-0 bottom-0 z-50 flex items-center gap-3 border-t border-border bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-    >
-      <span className="min-w-0 flex-1 text-[12px] leading-4 font-semibold text-foreground">
-        {updateMessage}
-      </span>
-      <button
-        type="button"
-        onClick={applyUpdate}
-        className="inline-flex min-h-11 shrink-0 items-center rounded-control px-3 text-[12px] font-bold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        {updateAction}
-      </button>
-    </div>
-  );
+  return <UpdateNotice message={updateMessage} action={updateAction} onApply={applyUpdate} />;
 }
