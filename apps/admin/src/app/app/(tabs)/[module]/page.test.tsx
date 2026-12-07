@@ -20,7 +20,7 @@ describe("/app/<module>", () => {
 
   it("also 404s a known module until its own screen is delivered", async () => {
     await expect(
-      ModuleScreenPage({ params: Promise.resolve({ module: "owe-no" }) }),
+      ModuleScreenPage({ params: Promise.resolve({ module: "todo" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

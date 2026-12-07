@@ -45,6 +45,12 @@ describe("activeTab", () => {
     expect(activeTab("/app/settings/profile")).toBe("settings");
   });
 
+  it("keeps Módulos highlighted on a module screen", () => {
+    expect(activeTab("/app/owe-no")).toBe("modules");
+    expect(activeTab("/app/owe-no/123")).toBe("modules");
+    expect(activeTab("/app/todo")).toBe("modules");
+  });
+
   it("tolerates a trailing slash and marks nothing outside the tabs", () => {
     expect(activeTab("/app/modules/")).toBe("modules");
     expect(activeTab("/app/offline")).toBeNull();

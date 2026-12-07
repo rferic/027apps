@@ -1,5 +1,8 @@
 /** `t()` bound to the request language, as the app pages use it. */
-export type Translator = (text: string) => string;
+export type Translator = (
+  text: string,
+  params?: Record<string, string | number>,
+) => string;
 
 /** Lifecycle state the panel owns; the app only opens `active` modules. */
 export type AppModuleState = "installed" | "active" | "disabled";

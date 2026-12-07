@@ -39,6 +39,9 @@ export function activeTab(pathname: string | null | undefined): AppTab | null {
   if (path === "/app") return "home";
   if (path === "/app/modules" || path.startsWith("/app/modules/")) return "modules";
   if (path === "/app/settings" || path.startsWith("/app/settings/")) return "settings";
+  // A module screen (`/app/owe-no`, `/app/todo`, …) is reached from Módulos and
+  // keeps that tab highlighted. `/app/offline` lives outside the tabs.
+  if (path.startsWith("/app/") && !path.startsWith("/app/offline")) return "modules";
   return null;
 }
 
