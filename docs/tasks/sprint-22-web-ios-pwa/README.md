@@ -33,7 +33,7 @@ comprobación de mismo origen.
 
 ## Puertas
 
-- [ ] Mockup navegable aprobado, en marcos de 390 px y revisable desde el móvil.
+- [x] Mockup navegable aprobado (2026-12-07), en marcos de 390 px y revisado desde el móvil.
 - [x] Spec aprobada (2026-12-06).
 - [x] Plan aprobado (2026-12-06).
 - [ ] Verificación en un iPhone real: instalación, sesión, OweNo, NotNow y actualización del SW.
@@ -66,4 +66,9 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 ## Estado
 
 - Spec y plan aprobados el 2026-12-06; los 13 `task-NN.md` escritos.
-- Siguiente: tarea 01 (mockup). Sin ese aprobado no se escribe código de producto.
+- Mockup (01) aprobado el 2026-12-07: `docs/mockups/sprint-22-web-ios-pwa/`, commits `e0504367`,
+  `b398a7c5` y `f4e8b94c`.
+- Siguiente: 02 (cascarón PWA) y 03 (enrutado por plataforma), en paralelo.
+- Decisión de caché: se mantiene el cascarón cacheado con aviso de actualización (no una PWA sin
+  service worker), porque el arranque en frío de Safari en iPhone se nota y el push de la tarea 12
+  lo necesita.

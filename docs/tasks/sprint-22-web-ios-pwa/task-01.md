@@ -2,7 +2,7 @@
 id: sprint-22-task-01
 titulo: Mockup iOS y aprobación
 area: docs
-estado: pendiente
+estado: finalizada 2026-12-07 · mockup aprobado por el propietario
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -24,3 +24,10 @@ tarea) · Ajustes · guía de instalación en Safari · sin red · vacío. Con `
 coincide con la tabla de tareas.
 
 **Puerta:** sin aprobación no se escribe código de producto.
+
+**Cierre (2026-12-07):** aprobado por el propietario. Tres pasadas: `e0504367` (primera entrega),
+`b398a7c5` (lenguaje visual de Compose: radios 16/14/12/10, alturas de línea 20/18/16/14/26, barra
+M3 con indicador) y `f4e8b94c` (FAB de Inicio con su hoja de acciones). 15 superficies de revisión
+en 390×844, claro y oscuro, revisadas desde el móvil por red local. Pendiente conocido y anotado en
+el README del mockup: el acento sobre el lavado del gradiente baja a ~3,6:1 en claro, y eso viene de
+la app.
