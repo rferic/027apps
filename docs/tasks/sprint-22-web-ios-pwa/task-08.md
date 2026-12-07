@@ -17,6 +17,12 @@ fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
 explícita y clave de idempotencia para que reintentar no duplique gastos. Los miembros se crean
 después de confirmar, nunca antes.
 
+**Requisito de forma (2026-12-07):** el parser va detrás del **contrato de origen** que describe
+[`2026-12-07-owe-no-import-sources.md`](../../superpowers/specs/2026-12-07-owe-no-import-sources.md),
+aunque hoy solo exista Splitwise. El sprint 23 añade Tricount como segundo origen y no debe tener
+que reescribir esto: el asistente ya pregunta el origen (con un único valor disponible, si hace
+falta) y el import recibe su parser por clave.
+
 **TDD:** confirmar dos veces no duplica; una fila inválida se señala sin romper el fichero entero;
 cancelar no escribe nada; un CSV vacío se rechaza con mensaje.
 
