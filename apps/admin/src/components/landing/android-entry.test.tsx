@@ -7,10 +7,12 @@ function render(version: string | null = "0.16.9"): string {
 }
 
 describe("Android entry", () => {
-  it("opens the app with the zero27apps deep link", () => {
+  it("opens the app with the exact URL the app manifest declares", () => {
     const html = render();
 
-    expect(ANDROID_APP_DEEP_LINK).toBe("zero27apps://");
+    // The app registers hosts, not a bare scheme: `zero27apps://open` is the
+    // contract with AndroidManifest.xml, and `zero27apps://` opens nothing.
+    expect(ANDROID_APP_DEEP_LINK).toBe("zero27apps://open");
     expect(html).toContain(`href="${ANDROID_APP_DEEP_LINK}"`);
     expect(html).toContain("Open the app");
   });
@@ -30,7 +32,11 @@ describe("Android entry", () => {
     expect(html).not.toContain('href="https://');
   });
 
-  it("says what to do when the app is not installed", () => {
-    expect(render()).toContain("If nothing opens, download the APK below.");
+  it("keeps the download visible when the intent opens nothing", () => {
+    const html = render();
+
+    expect(html).toContain(`href="${ANDROID_APP_DEEP_LINK}"`);
+    expect(html).toContain('href="/download/android"');
+    expect(html).toContain("If nothing opens, download the APK below.");
   });
 });

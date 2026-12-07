@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.1",
+            date = "2026-12-07",
+            notes = mapOf(
+                "en" to listOf(
+                    "“Open the app” on the website now opens the installed app: the link carries the host Android resolves, not a bare scheme.",
+                ),
+                "es" to listOf(
+                    "«Abrir la app» desde la web ya abre la app instalada: el enlace lleva el host que el sistema resuelve, no un esquema suelto.",
+                ),
+                "ca" to listOf(
+                    "«Obre l'app» des de la web ja obre l'app instal·lada: l'enllaç porta l'amfitrió que el sistema resol, no un esquema solt.",
+                ),
+                "gl" to listOf(
+                    "«Abrir a app» desde a web xa abre a app instalada: a ligazón leva o host que o sistema resolve, non un esquema solto.",
+                ),
+                "eu" to listOf(
+                    "«Ireki appa» webetik jada irekitzen du instalatutako appa: estekak sistemak ebazten duen ostalaria darama, eskema soil bat ez.",
+                ),
+                "pt" to listOf(
+                    "«Abrir a app» a partir do site já abre a app instalada: a ligação leva o host que o sistema resolve, não um esquema solto.",
+                ),
+                "fr" to listOf(
+                    "« Ouvrir l'app » depuis le site ouvre désormais l'application installée : le lien porte l'hôte que le système résout, pas un schéma nu.",
+                ),
+                "it" to listOf(
+                    "«Apri l'app» dal sito ora apre l'app installata: il link porta l'host che il sistema risolve, non uno schema nudo.",
+                ),
+                "de" to listOf(
+                    "„App öffnen“ auf der Website öffnet jetzt die installierte App: Der Link trägt den Host, den das System auflöst, nicht nur ein Schema.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.0",
             date = "2026-12-06",
             notes = mapOf(

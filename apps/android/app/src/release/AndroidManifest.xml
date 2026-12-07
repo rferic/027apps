@@ -25,6 +25,10 @@
                 <data android:scheme="027apps" android:host="migrate" />
                 <data android:scheme="zero27apps" android:host="join" />
                 <data android:scheme="027apps" android:host="join" />
+                <!-- Opening entry from the landing: it starts the app on its
+                     normal screen. Hostless `zero27apps://` matches nothing. -->
+                <data android:scheme="zero27apps" android:host="open" />
+                <data android:scheme="027apps" android:host="open" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />

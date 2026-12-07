@@ -5,11 +5,12 @@ import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
 
 /**
- * The app scheme. Android is the only installable client today, so the deep
- * link opens that app; the APK beside it is the path when it is not installed
- * yet.
+ * The app's open link. It carries a host (`open`): the manifest registers
+ * hosts, not a bare scheme, so `zero27apps://` alone resolves to no
+ * intent-filter and never opens the installed app. The APK beside it is the
+ * path when it is not installed yet.
  */
-export const ANDROID_APP_DEEP_LINK = "zero27apps://";
+export const ANDROID_APP_DEEP_LINK = "zero27apps://open";
 
 /**
  * Android's entry. `/` never offers the web client here: the visitor gets the
