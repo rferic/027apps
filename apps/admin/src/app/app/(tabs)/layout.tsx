@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AppProviders } from "@/components/app/providers";
 import { AppTabs } from "@/components/app/tabs";
 import { IosInstallGuide } from "@/components/app/install-guide";
+import { PwaSessionCacheGuard } from "@/components/pwa/session-cache-guard";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -24,6 +25,7 @@ export default async function TabsLayout({ children }: { children: ReactNode }) 
     <>
       {/* The profile theme wins over the cookie before the first paint. */}
       <script dangerouslySetInnerHTML={{ __html: profileThemeScript(user.theme) }} />
+      <PwaSessionCacheGuard userId={user.id} />
       <AppProviders
         theme={user.theme}
         locale={locale}

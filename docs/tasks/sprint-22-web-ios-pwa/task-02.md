@@ -46,3 +46,29 @@ verde según el worker.
 **Pendiente:** instalar desde `/app` en un iPhone real (Compartir → Añadir a pantalla de inicio),
 modo standalone, página offline y aviso de actualización con un SW nuevo. Es puerta de cierre
 (tarea 13), no de esta tarea.
+
+## Correcciones de la auditoría de seguridad (2026-12-07)
+
+**H1 (alta).** El worker precacheaba `/app` y guardaba en `networkFirst` la respuesta de cada
+navegación, así que en modo avión servía Inicio, Ajustes, OweNo y NotNow con datos sin sesión.
+Ahora la navegación es solo red y, si falla, el worker devuelve únicamente `/app/offline`; no se
+guarda ningún documento ni payload. La precarga se limita a la página offline y los iconos.
+`v3` borra en `activate` la caché `v2` que contenía el documento. En el cierre de sesión y al
+cambiar de usuario, `PwaSessionCacheGuard` vacía toda `caches` (`purgePwaCaches`), montado en
+`/app` (con el id del miembro) y en `/login` (sin sesión).
+
+**H2 (media).** `cacheFirst` solo intercepta `SHELL_STATIC_PREFIXES` (`/_next/static/`, `/icons/`,
+`/brand/`). Las peticiones RSC (`?_rsc` o cabecera `RSC`) se dejan pasar sin cachear y una
+respuesta redirigida (`redirected`) no se guarda, incluido el 200 tras el 307 de `/login`.
+
+**H9 (baja).** `start_url` pasa a `/app/` (constante `APP_MANIFEST_START_URL`), dentro de
+`scope: "/app/"`; `/app` queda como ruta canónica de la app y el arranque redirige a ella.
+Tests del manifiesto y E2E ajustados.
+
+**Evidencia.** `service-worker.test.ts` ejecuta el worker generado sobre cachés simuladas:
+la precarga no incluye `/app`, una navegación online no se guarda, sin red `/app` devuelve
+`/app/offline`, RSC y redirecciones no se cachean, y `PURGE_CACHES` vacía toda `caches`.
+`cache-purge.test.ts` fija que al cerrar sesión o cambiar de usuario la caché queda vacía.
+Comandos: `pnpm lint`, `pnpm tsc`, `pnpm --filter admin test`, `pnpm --filter admin build`,
+`pnpm i18n:check` (ver task-13).
+

@@ -57,7 +57,7 @@ test("/app installs with a manifest scoped to /app/", async ({ page }) => {
     icons?: unknown[];
   };
   expect(manifest.scope).toBe("/app/");
-  expect(manifest.start_url).toBe("/app");
+  expect(manifest.start_url).toBe("/app/");
   expect(manifest.id).toBe("/app/");
   expect(manifest.icons?.length ?? 0).toBeGreaterThanOrEqual(2);
 

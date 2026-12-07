@@ -92,3 +92,11 @@ Salida: `18 passed (41.9s)`. También funciona sin `cd`, desde la raíz, con
 **Pendiente.** Auditoría de seguridad (la hace otro revisor) y la verificación manual en un iPhone
 real: instalar desde `/app`, cerrar y abrir en standalone, iniciar sesión, OweNo, NotNow y el aviso
 de actualización del service worker.
+
+## Auditoría de seguridad: hallazgos de la PWA resueltos (2026-12-07)
+
+La mitad PWA de la auditoría (H1, H2 y H9) se corrigió y verificó; el detalle está en
+`task-02.md`. La caché ya no guarda documentos ni payloads: la navegación va a red y cae solo en
+`/app/offline`, `cacheFirst` se limita a estáticos con hash y se purga toda `caches` al cerrar
+sesión o cambiar de usuario. Sigue pendiente la revisión de seguridad de la cookie, el CSRF y la
+CSP y la verificación manual en un iPhone real.

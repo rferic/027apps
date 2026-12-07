@@ -4,8 +4,8 @@ import { APP_NAME } from "@/lib/brand";
 import {
   APP_ICON_192,
   APP_ICON_512,
+  APP_MANIFEST_START_URL,
   APP_SCOPE,
-  APP_START_URL,
 } from "./constants";
 
 /** Served as `application/manifest+json`, the type the spec defines. */
@@ -49,7 +49,7 @@ export function appManifest(locale: Locale): AppManifest {
     description: `${APP_NAME} — your family app`,
     lang: locale,
     scope: APP_SCOPE,
-    start_url: APP_START_URL,
+    start_url: APP_MANIFEST_START_URL,
     display: "standalone",
     theme_color: tokens.light.brand,
     background_color: tokens.light.background,

@@ -4,8 +4,8 @@ import { appManifest } from "./manifest";
 import {
   APP_ICON_192,
   APP_ICON_512,
+  APP_MANIFEST_START_URL,
   APP_SCOPE,
-  APP_START_URL,
 } from "./constants";
 
 describe("appManifest", () => {
@@ -14,8 +14,9 @@ describe("appManifest", () => {
   it("is confined to /app", () => {
     expect(manifest.scope).toBe(APP_SCOPE);
     expect(manifest.scope).toBe("/app/");
-    expect(manifest.start_url).toBe(APP_START_URL);
-    expect(manifest.start_url).toBe("/app");
+    expect(manifest.start_url).toBe(APP_MANIFEST_START_URL);
+    expect(manifest.start_url).toBe("/app/");
+    expect(manifest.start_url.startsWith(manifest.scope)).toBe(true);
     expect(manifest.id).toBe("/app/");
     expect(manifest.display).toBe("standalone");
   });
