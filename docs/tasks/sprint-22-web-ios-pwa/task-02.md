@@ -2,7 +2,7 @@
 id: sprint-22-task-02
 titulo: Cascarón PWA confinado a /app
 area: web
-estado: test 2026-12-07 · implementación y checks en verde; pendiente revisión y auditoría
+estado: test 2026-12-07 · verificado por el coordinador; falta instalar en un iPhone real (puerta de cierre)
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -29,3 +29,20 @@ ofrecer instalación.
 
 **Riesgo:** el SW es lo único que puede dejar a un usuario con una versión vieja; la caché va
 versionada y el aviso es explícito.
+
+**Estado (2026-12-07):** implementado en `bf50b5e6`. Manifest en `/app/manifest.webmanifest` con
+`scope: "/app/"`, `start_url: "/app"`, `id: "/app/"`, colores de `tokens.json` e idioma de la
+petición (`Vary: Cookie, Accept-Language`); SW en `/app/sw.js` con `Cache-Control: no-cache`,
+precache del cascarón, navegación network-first con `offline` de respaldo, estáticos cache-first y
+lista de exclusión explícita (`/`, `/api`, `/panel`, `/invite` y sus prefijos); activación solo por
+`SKIP_WAITING` tras confirmación; `PwaRegister` montado únicamente en `app/layout.tsx`; CSP con
+`worker-src 'self'` y `manifest-src 'self'`, sin aflojar nada más.
+
+Evidencia verificada por el coordinador: `pwa-confinement` + `manifest` + `service-worker` → 29
+tests en verde, y lectura del código real (manifest, SW, CSP y layout), no solo del reporte.
+`pnpm lint` 0 errores, `pnpm tsc`, `pnpm --filter admin test` 1545 tests, build e `i18n:check` en
+verde según el worker.
+
+**Pendiente:** instalar desde `/app` en un iPhone real (Compartir → Añadir a pantalla de inicio),
+modo standalone, página offline y aviso de actualización con un SW nuevo. Es puerta de cierre
+(tarea 13), no de esta tarea.
