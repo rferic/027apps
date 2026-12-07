@@ -17,7 +17,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
-import { importIdentities, type ImportIdentity } from "@027apps/owe-no/domain/importer.js";
+import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
 
 /**
@@ -65,6 +65,21 @@ export async function loadOweGroupDetail(
     balances(owe, userId, groupId),
   ]);
   return { group, members, movements, balances: current };
+}
+
+/**
+ * One group the caller actively belongs to, for screens that only need its
+ * row (the import checks who created it before offering the wizard).
+ */
+export async function loadOweGroup(
+  userId: string,
+  groupId: string,
+): Promise<GroupView | null> {
+  const { owe } = await oweDeps();
+  const groups = await listGroups(owe, userId);
+  return (
+    groups.find((candidate) => candidate.id === groupId && candidate.role === "active") ?? null
+  );
 }
 
 export interface OweGroupMembers {
@@ -129,6 +144,18 @@ export async function loadOweIdentities(
 ): Promise<ImportIdentity[]> {
   const { owe } = await oweDeps();
   return importIdentities(owe, userId, groupId);
+}
+
+/**
+ * Everything the import's mapping step can point a CSV name at: the group's
+ * members and the accounts outside it. Only the creator reads it.
+ */
+export async function loadOweImportMapping(
+  userId: string,
+  groupId: string,
+): Promise<ImportMappingOption[]> {
+  const { owe } = await oweDeps();
+  return importMappingOptions(owe, userId, groupId);
 }
 
 /** Saves the caller's own order for the groups they still belong to. */

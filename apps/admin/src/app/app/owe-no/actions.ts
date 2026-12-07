@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { OweDomainError } from "@027apps/owe-no/domain/errors.js";
+import { commitImport, previewImport } from "@027apps/owe-no/domain/importer.js";
 import type { CategoryView } from "@027apps/owe-no/domain/service.js";
 import {
   addMemberSchema,
@@ -12,6 +13,12 @@ import {
 } from "@027apps/owe-no/domain/requests.js";
 import { parseAmountToMinor, parseShareToMinor } from "@/lib/app/format";
 import {
+  importChoicesToPayload,
+  isBlankImportFile,
+  type ImportChoice,
+  type ImportPreview,
+} from "@/lib/app/owe-no-import";
+import {
   addOweMember,
   addOweMovement,
   createOweCategory,
@@ -20,6 +27,7 @@ import {
   revokeOweMember,
   updateOweMovement,
 } from "@/lib/app/owe-no";
+import { oweDeps } from "@/lib/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 
 /**
@@ -334,4 +342,100 @@ export async function createCategoryAction(
   }
   refresh();
   return { status: "success" };
+}
+
+/* ===== Splitwise CSV import ===== */
+
+/**
+ * Why the preview or the commit failed, as the screen knows how to explain it.
+ * The domain's own codes collapse into the few sentences the client shows.
+ */
+export type ImportFailure =
+  | "failed"
+  | "forbidden"
+  | "conflict"
+  | "validation_failed"
+  | "file_too_large"
+  | "too_many_rows"
+  | "empty_file";
+
+export type ImportPreviewResult =
+  | { ok: true; preview: ImportPreview }
+  | { ok: false; code: ImportFailure };
+
+export interface ImportCounters {
+  created: number;
+  skipped_duplicates: number;
+  errors: number;
+  categories: number;
+}
+
+export type ImportCommitResponse =
+  | { ok: true; result: ImportCounters }
+  | { ok: false; code: ImportFailure };
+
+function importFailure(error: unknown): ImportFailure {
+  if (error instanceof OweDomainError) {
+    if (error.code === "not_found" || error.code === "forbidden") return "forbidden";
+    if (error.code === "conflict") return "conflict";
+    const code = error.details?.code;
+    if (code === "file_too_large") return "file_too_large";
+    if (code === "too_many_rows") return "too_many_rows";
+    if (code === "invalid_rows") return "validation_failed";
+    return "validation_failed";
+  }
+  return "failed";
+}
+
+/**
+ * Dry run of the Splitwise file: counts, warnings and the names the group does
+ * not know. It calls the same use case as the API and the panel, so a file
+ * previews identically everywhere, and it writes nothing.
+ */
+export async function previewOweImportAction(
+  groupId: string,
+  csv: string,
+): Promise<ImportPreviewResult> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(groupId);
+  if (!group.success) return { ok: false, code: "failed" };
+  if (isBlankImportFile(csv)) return { ok: false, code: "empty_file" };
+  try {
+    const { owe } = await oweDeps();
+    return { ok: true, preview: await previewImport(owe, user.id, group.data, csv) };
+  } catch (error) {
+    return { ok: false, code: importFailure(error) };
+  }
+}
+
+/**
+ * Commits the file in one transaction. The mapping travels as choices: an
+ * existing member is reused, and every other name — a fictitious person or a
+ * real account — is created by the domain inside the same transaction, so
+ * cancelling or failing never leaves a member behind. The idempotency key is
+ * generated once per body by the client: a retry with the same key returns the
+ * stored result, so confirming twice does not duplicate anything.
+ */
+export async function commitOweImportAction(
+  groupId: string,
+  csv: string,
+  choices: Record<string, ImportChoice>,
+  idempotencyKey: string,
+): Promise<ImportCommitResponse> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(groupId);
+  const key = z.string().trim().min(1).max(200).safeParse(idempotencyKey);
+  if (!group.success || !key.success) return { ok: false, code: "failed" };
+  if (isBlankImportFile(csv)) return { ok: false, code: "empty_file" };
+  try {
+    const { owe } = await oweDeps();
+    const result = await commitImport(owe, user.id, group.data, csv, {
+      ...importChoicesToPayload(choices),
+      idempotencyKey: key.data,
+    });
+    refresh();
+    return { ok: true, result };
+  } catch (error) {
+    return { ok: false, code: importFailure(error) };
+  }
 }

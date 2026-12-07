@@ -2399,6 +2399,164 @@ button.app-member-row:focus-visible {
   flex: 1 1 160px;
 }
 
+/* Import: one picker, the dry run and the names the group does not know. */
+.app-settings-link {
+  display: block;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-settings-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-settings-link .app-settings-row svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.app-import {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-import-file {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-import-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.app-import-file:focus-within .app-btn {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-import-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.app-import-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.app-import-stat dt {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-import-stat dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-import-errors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--destructive);
+  border-radius: 12px;
+  list-style: none;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+
+.app-import-sample {
+  overflow-x: auto;
+}
+
+.app-import-sample table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.app-import-sample th {
+  padding: 4px 8px 4px 0;
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.app-import-sample td {
+  padding: 4px 8px 4px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.app-import-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.app-import-names-title {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.app-import-names {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-import-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-import-name-label {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
 /* Reordering: hold the card, it lifts and follows the finger. No arrows. */
 .app-reorder {
   display: flex;

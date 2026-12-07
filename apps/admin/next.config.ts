@@ -37,6 +37,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // The Splitwise import sends a CSV (up to 2 MB) through a server action. The
+  // 1 MB default would reject files the module itself accepts; 3 MB leaves room
+  // for the form envelope around the text.
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   // Dev-only: allow tunneled origins (remote validation from a phone), the
   // loopback IP and the local network. Next blocks dev assets and the HMR
   // socket from unknown cross-origin hosts, which stops the client from

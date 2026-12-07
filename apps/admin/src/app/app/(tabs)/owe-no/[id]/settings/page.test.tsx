@@ -88,6 +88,13 @@ describe("/app/owe-no/[id]/settings", () => {
     expect(html).toContain("4 members");
   });
 
+  it("offers the Splitwise import to the group's creator only", async () => {
+    const html = await render();
+
+    expect(html).toContain("Import from Splitwise");
+    expect(html).toContain(`href="/app/owe-no/${GROUP_ID}/import"`);
+  });
+
   it("keeps the title read-only for a member who is not the creator", async () => {
     mocks.loadOweGroupSettings.mockResolvedValue(
       loaded({ group: { ...GROUP, created_by: "u-2" } }),
@@ -98,6 +105,7 @@ describe("/app/owe-no/[id]/settings", () => {
     expect(html).toContain("🏠 Casa");
     expect(html).not.toContain('maxLength="80"');
     expect(html).not.toContain("Insert emoji");
+    expect(html).not.toContain("Import from Splitwise");
     // Categories stay visible to every active member.
     expect(html).toContain("Comida");
   });

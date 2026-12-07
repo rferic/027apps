@@ -52,6 +52,13 @@ describe("next.config headers", () => {
   });
 });
 
+describe("next.config server actions", () => {
+  it("accepts the 2 MB CSV the import module allows", () => {
+    // The default 1 MB would reject a file the module's own limit accepts.
+    expect(config.experimental?.serverActions?.bodySizeLimit).toBe("3mb");
+  });
+});
+
 /**
  * The installer reads module files with `readFile`, so the tracer cannot see
  * them: a missing pattern is a runtime 500 nobody catches until an install

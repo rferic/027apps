@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryManager } from "@/components/app/owe-no/category-manager";
 import { GroupTitleForm } from "@/components/app/owe-no/group-title";
@@ -13,6 +14,24 @@ import { requestLocale } from "@/lib/request-locale";
 export const instant = false;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function Chevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
 
 interface SettingsPageProps {
   params: Promise<{ id: string }>;
@@ -87,6 +106,16 @@ export default async function OweNoSettingsPage({ params }: SettingsPageProps) {
           </span>
         </div>
       </div>
+
+      {isCreator ? (
+        <Link className="app-settings-link" href={`/app/owe-no/${loaded.group.id}/import`}>
+          <span className="app-settings-row">
+            <span className="app-settings-name">{tr("Import from Splitwise")}</span>
+            <span className="app-settings-value">CSV</span>
+            <Chevron />
+          </span>
+        </Link>
+      ) : null}
 
       <CategoryManager
         groupId={loaded.group.id}

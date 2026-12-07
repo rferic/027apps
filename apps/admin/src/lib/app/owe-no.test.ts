@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   addMember: vi.fn(),
   createCategory: vi.fn(),
   importIdentities: vi.fn(),
+  importMappingOptions: vi.fn(),
   listCategories: vi.fn(),
   removeMember: vi.fn(),
   renameGroup: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("@027apps/owe-no/domain/service.js", () => ({
 }));
 vi.mock("@027apps/owe-no/domain/importer.js", () => ({
   importIdentities: mocks.importIdentities,
+  importMappingOptions: mocks.importMappingOptions,
 }));
 
 import {
@@ -44,8 +46,10 @@ import {
   loadOweGroupDetail,
   loadOweGroupMembers,
   loadOweGroupSettings,
+  loadOweGroup,
   loadOweGroups,
   loadOweIdentities,
+  loadOweImportMapping,
   renameOweGroup,
   reorderOweGroups,
   revokeOweMember,
@@ -226,6 +230,25 @@ describe("members and settings data", () => {
     await expect(loadOweIdentities("u-1", "g-1")).resolves.toEqual(identities);
     expect(mocks.listCategories).toHaveBeenCalledWith(OWE, "u-1", "g-1");
     expect(mocks.importIdentities).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+
+  it("reads one readable group and the import's mapping options", async () => {
+    const mapping = [
+      { id: "m-1", display_name: "Ana", kind: "member" as const, email: null },
+      { id: "u-2", display_name: "Luis", kind: "account" as const, email: null },
+    ];
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.importMappingOptions.mockResolvedValue(mapping);
+
+    await expect(loadOweGroup("u-1", "g-1")).resolves.toEqual(group());
+    await expect(loadOweImportMapping("u-1", "g-1")).resolves.toEqual(mapping);
+    expect(mocks.importMappingOptions).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+
+  it("never reads a group the caller only has an invitation to", async () => {
+    mocks.listGroups.mockResolvedValue([group({ role: "invited" })]);
+
+    await expect(loadOweGroup("u-1", "g-1")).resolves.toBeNull();
   });
 });
 
