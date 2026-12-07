@@ -40,3 +40,6 @@ apps/admin/test-results/
 
 # Logs de error del compilador de Kotlin (Gradle): artefacto local, nunca se comparte.
 apps/android/.kotlin/
+
+# Agent tooling registry, generated per checkout
+.atl/
