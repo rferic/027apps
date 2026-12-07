@@ -66,3 +66,8 @@ push web con su puerta propia (tarea 12).
 - 390 px: sin scroll horizontal por composición flexible (`min-width: 0`, host con
   `overflow-wrap`) y selects de 44 px con ancho máximo de 160; la medición en navegador real
   corresponde a la tarea 13.
+
+**Verificación del coordinador (2026-12-07):** 19 tests de Ajustes ejecutados a mano en verde. Commit
+`3397a411`. Idioma y tema se aplican sin recargar y persisten; la instancia es de solo lectura; la
+pantalla de notificaciones dice literalmente que el push web llegará con la app instalada, sin
+interruptores que no hagan nada. Paridad respetada: solo cambió la PWA.
