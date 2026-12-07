@@ -100,7 +100,7 @@ pantallas porque cada una escribe ficheros distintos bajo `src/app/app/`.
 | Bloque | Endpoints/casos que consume |
 |---|---|
 | Inicio y módulos | `/me`, `/me/dashboard`, `/me/modules` |
-| OweNo | `owe-no/groups`, `groups/[id]`, `expenses`, `balances`, realtime |
+| OweNo | `owe-no/groups`, `groups/[id]`, `expenses`, `balances` (sin websocket: se revalida al volver el foco y tras cada mutación) |
 | OweNo miembros y ajustes | `members`, `invitations`, `settings`, orden y título |
 | OweNo import | `import` con previsualización y confirmación idempotente |
 | NotNow | `todo/groups`, `todo/tasks`, `todo/my-tasks` |

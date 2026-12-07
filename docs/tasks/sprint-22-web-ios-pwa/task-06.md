@@ -15,7 +15,14 @@ fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
 
 **Alcance:** listas con balance propio y color (te deben / debes / sin deudas); detalle con
 movimientos, balance por miembro y saldo; alta y edición de gasto con pagador por defecto correcto;
-realtime por grupo, con la misma topología de canales que la app.
+realtime por grupo.
+
+**Decisión (2026-12-07): sin websocket en el navegador en esta entrega.** El realtime de Supabase
+exige el token de sesión en JavaScript, y el cliente web se construyó justo al revés: la sesión es
+una cookie HttpOnly y el servidor resuelve todo. Las dos salidas honestas son un canal SSE propio o
+abrir un cliente de Supabase en el navegador; ninguna es gratis. Mientras se decide, la pantalla
+revalida al volver el foco y después de cada mutación, así que el dato nunca está rancio por más de
+un toque. Queda anotado para el propietario, no escondido.
 
 **TDD:** lista sin movimientos muestra «sin deudas» y no cero; el pagador por defecto es quien
 registra; un gasto nuevo aparece sin recargar; el canal se cierra al salir del grupo.

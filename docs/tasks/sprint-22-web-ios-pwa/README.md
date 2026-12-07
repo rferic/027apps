@@ -47,7 +47,7 @@ comprobación de mismo origen.
 | 03 | Enrutado por plataforma | web | Android → app (deep link + APK), iOS → `/app` con guía de instalación, escritorio → landing | 01 |
 | 04 | Cimiento del cliente | web | layout de app, sesión con `@supabase/ssr`, i18n en 9 idiomas, tema, navegación de tres pestañas, estados vacío/carga/error/offline | 02 |
 | 05 | Inicio y módulos | web | perfil, módulos del servidor y rejilla desde `/me/modules` | 04 |
-| 06 | OweNo: grupos y detalle | web | listas, movimientos, balances y realtime | 04 |
+| 06 | OweNo: grupos y detalle | web | listas, movimientos y balances, con revalidación al volver el foco | 04 |
 | 07 | OweNo: miembros y ajustes | web | miembros, invitaciones, orden, título, emoji, categorías | 06 |
 | 08 | OweNo: import CSV | web | selector de fichero, previsualización y confirmación idempotente | 06 |
 | 09 | NotNow: listas y tareas | web | listas, mis tareas, tarea (crear, editar, reclamar, completar) | 04 |
