@@ -37,3 +37,13 @@ panel, 404 legible para una clave desconocida y FAB solo con acciones.
 
 **Pendiente:** comprobación en un iPhone real de la composición a 390 px en claro y oscuro, la hoja
 del FAB y los enlaces a OweNo/NotNow cuando sus pantallas existan. Puerta de cierre (tarea 13).
+
+**Hallazgo del simulador (2026-12-07):** con la app en español, la tarjeta de NotNow mostraba
+«Nothing pending» en inglés. El servidor manda una clave («Nothing pending», «With a date») y
+`widget-cards.tsx` solo traducía la segunda; con tareas pendientes sin fecha se veía la primera en
+inglés. Corregido en `fix(app): translate the todo widget detail key`, con test que fija las dos
+claves y que un detalle desconocido pasa intacto.
+
+**Queda anotado, no corregido:** el SQL del widget manda `Nothing pending` aunque haya tareas
+pendientes sin fecha (contradice el número que enseña al lado). Es servidor y afecta también a la
+app Android; va al backlog.
