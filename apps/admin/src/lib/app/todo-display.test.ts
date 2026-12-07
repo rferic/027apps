@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { pwaTranslator } from "@/lib/pwa/i18n";
-import { dueLabel, recurrenceLabel, repeatLabel } from "./todo-display";
+import {
+  dueLabel,
+  recurrenceLabel,
+  repeatLabel,
+  requestExpiryLabel,
+  seasonPeriodLabel,
+} from "./todo-display";
 
 function task(overrides: Record<string, unknown> = {}) {
   return {
@@ -61,5 +67,28 @@ describe("repeatLabel", () => {
 
   it("is null for a one-off task", () => {
     expect(recurrenceLabel("none", pwaTranslator("en"))).toBeNull();
+  });
+});
+
+describe("requestExpiryLabel", () => {
+  it("writes when a request stops asking, in the request language", () => {
+    const expiry = "2026-12-07T18:00:00.000000Z";
+
+    expect(requestExpiryLabel(expiry, "en", pwaTranslator("en"))).toBe(
+      "expires Dec 7, 2026 18:00",
+    );
+    expect(requestExpiryLabel(expiry, "es", pwaTranslator("es"))).toBe(
+      "caduca 7 dic 2026 18:00",
+    );
+  });
+});
+
+describe("seasonPeriodLabel", () => {
+  it("names the season period, endless included", () => {
+    const tr = pwaTranslator("en");
+    expect(seasonPeriodLabel("weekly", tr)).toBe("Weekly");
+    expect(seasonPeriodLabel("monthly", tr)).toBe("Monthly");
+    expect(seasonPeriodLabel("yearly", tr)).toBe("Yearly");
+    expect(seasonPeriodLabel("infinite", tr)).toBe("Endless");
   });
 });

@@ -8,7 +8,22 @@ import {
   type Caller,
   type GroupSummary,
 } from "@027apps/todo/domain/groups.js";
-import { reopenTask } from "@027apps/todo/domain/requests.js";
+import {
+  acceptRequest,
+  denyRequest,
+  listRequests,
+  reopenTask,
+  requestTask,
+  type RequestView,
+} from "@027apps/todo/domain/requests.js";
+import {
+  closeSeason,
+  getSeason,
+  listSeasons,
+  powerBoard,
+  type Board,
+  type SeasonArchive,
+} from "@027apps/todo/domain/power.js";
 import {
   claimTask,
   completeTask,
@@ -16,6 +31,7 @@ import {
   getTask,
   listMyTasks,
   listOccurrences,
+  listTasks,
   updateTask,
   type MyTaskView,
   type OccurrenceView,
@@ -33,16 +49,22 @@ export function todoCaller(user: PanelUser): Caller {
   return { userId: user.id, role: user.role };
 }
 
-/** The module's dependencies plus the instance default power, read per call. */
+/** The module's dependencies plus the instance settings, read per call. */
 async function todoDeps(): Promise<TodoDeps> {
   const { settingsDeps } = await getInfra();
+  // The same two settings the `/api/v1/todo` door reads for the module: the
+  // default power of a new task and how long a request stays open.
   const { rows } = await settingsDeps.db.query(
-    "select value from public.settings where key = 'todo.default_power'",
+    `select key, value from public.settings
+      where key in ('todo.request_ttl_hours', 'todo.default_power')`,
   );
-  const power = rows[0]?.value;
+  const value = (key: string) => rows.find((row) => row.key === key)?.value;
+  const ttl = value("todo.request_ttl_hours");
+  const power = value("todo.default_power");
   return {
     db: settingsDeps.db,
     withTransaction: runInTransaction,
+    ...(typeof ttl === "number" ? { requestTtlHours: ttl } : {}),
     ...(typeof power === "number" ? { defaultPower: power } : {}),
   };
 }
@@ -166,4 +188,133 @@ export async function completeTodoTask(user: PanelUser, taskId: string): Promise
 
 export async function reopenTodoTask(user: PanelUser, taskId: string): Promise<TaskView> {
   return reopenTask(await todoDeps(), todoCaller(user), taskId);
+}
+
+/**
+ * The requests inbox, in the direction the screen asks for: `incoming` names
+ * the ones aimed at the caller (open, answered or expired) and `outgoing` the
+ * ones they asked. A non-member only ever sees the requests of their own
+ * lists, because the use case joins the membership table.
+ */
+export async function loadTodoRequests(
+  user: PanelUser,
+  direction: "incoming" | "outgoing",
+): Promise<RequestView[]> {
+  return listRequests(await todoDeps(), todoCaller(user), direction);
+}
+
+/** Asks the holder for a task; the request expires on its own. */
+export async function requestTodoTask(user: PanelUser, taskId: string): Promise<RequestView> {
+  return requestTask(await todoDeps(), todoCaller(user), taskId);
+}
+
+/** Accepting reassigns the task inside the same transaction as the answer. */
+export async function acceptTodoRequest(user: PanelUser, requestId: string): Promise<RequestView> {
+  return acceptRequest(await todoDeps(), todoCaller(user), requestId);
+}
+
+/** Denying resolves the request and leaves the task with its holder. */
+export async function denyTodoRequest(user: PanelUser, requestId: string): Promise<RequestView> {
+  return denyRequest(await todoDeps(), todoCaller(user), requestId);
+}
+
+export interface TodoGroupDetail {
+  group: TodoGroup;
+  tasks: TaskView[];
+}
+
+/**
+ * One list with its tasks, for the screen a request is asked from. `null`
+ * covers an unknown id and a list the caller does not belong to: both answer
+ * the same 404, so a foreign list is indistinguishable from a missing one.
+ */
+export async function loadTodoGroupDetail(
+  user: PanelUser,
+  groupId: string,
+): Promise<TodoGroupDetail | null> {
+  const deps = await todoDeps();
+  const caller = todoCaller(user);
+  try {
+    const group = await getGroup(deps, caller, groupId);
+    const page = await listTasks(deps, caller, groupId, { state: "all", limit: 100 });
+    return { group, tasks: page.tasks };
+  } catch (error) {
+    if (error instanceof TodoDomainError && error.code === "not_found") return null;
+    throw error;
+  }
+}
+
+export interface TodoPowerView {
+  group: TodoGroup;
+  /** `null` while the list does not play the power game. */
+  board: Board | null;
+}
+
+/**
+ * The season in progress. A list with power off is not an error: it answers
+ * with `board: null` so the screen explains it instead of showing a 500.
+ */
+export async function loadTodoPower(
+  user: PanelUser,
+  groupId: string,
+): Promise<TodoPowerView | null> {
+  const deps = await todoDeps();
+  const caller = todoCaller(user);
+  let group: TodoGroup;
+  try {
+    group = await getGroup(deps, caller, groupId);
+  } catch (error) {
+    if (error instanceof TodoDomainError && error.code === "not_found") return null;
+    throw error;
+  }
+  if (!group.powerEnabled) return { group, board: null };
+  return { group, board: await powerBoard(deps, caller, groupId) };
+}
+
+export interface TodoSeasonsView {
+  group: TodoGroup;
+  seasons: Omit<SeasonArchive, "rows">[];
+}
+
+/** Every season of the list, newest first. */
+export async function loadTodoSeasons(
+  user: PanelUser,
+  groupId: string,
+): Promise<TodoSeasonsView | null> {
+  const deps = await todoDeps();
+  const caller = todoCaller(user);
+  try {
+    const group = await getGroup(deps, caller, groupId);
+    return { group, seasons: await listSeasons(deps, caller, groupId) };
+  } catch (error) {
+    if (error instanceof TodoDomainError && error.code === "not_found") return null;
+    throw error;
+  }
+}
+
+export interface TodoSeasonView {
+  group: TodoGroup;
+  season: SeasonArchive;
+}
+
+/** One archived season, with the ranking it was closed with. */
+export async function loadTodoSeason(
+  user: PanelUser,
+  groupId: string,
+  number: number,
+): Promise<TodoSeasonView | null> {
+  const deps = await todoDeps();
+  const caller = todoCaller(user);
+  try {
+    const group = await getGroup(deps, caller, groupId);
+    return { group, season: await getSeason(deps, caller, groupId, number) };
+  } catch (error) {
+    if (error instanceof TodoDomainError && error.code === "not_found") return null;
+    throw error;
+  }
+}
+
+/** Archives the season and starts the next one from zero, in one write. */
+export async function closeTodoSeason(user: PanelUser, groupId: string): Promise<Board> {
+  return closeSeason(await todoDeps(), todoCaller(user), groupId);
 }

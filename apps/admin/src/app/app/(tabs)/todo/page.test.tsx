@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadTodoLists: vi.fn(),
   loadMyTasks: vi.fn(),
+  loadTodoRequests: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -12,6 +13,7 @@ vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/todo", () => ({
   loadTodoLists: mocks.loadTodoLists,
   loadMyTasks: mocks.loadMyTasks,
+  loadTodoRequests: mocks.loadTodoRequests,
 }));
 vi.mock("@/components/app/todo/focus-refresh", () => ({ FocusRefresh: () => null }));
 vi.mock("@/app/app/todo/actions", () => ({
@@ -59,6 +61,7 @@ beforeEach(() => {
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.loadTodoLists.mockResolvedValue([]);
   mocks.loadMyTasks.mockResolvedValue([]);
+  mocks.loadTodoRequests.mockResolvedValue([]);
 });
 
 describe("/app/todo", () => {
@@ -92,6 +95,21 @@ describe("/app/todo", () => {
     expect(html).toContain("3 pending for you");
     expect(html).toContain('href="/app/todo/new"');
     expect(html).toContain("New list");
+    expect(html).toContain('href="/app/todo/groups/11111111-1111-4111-8111-111111111111"');
+    expect(html).toContain('href="/app/todo/requests"');
+  });
+
+  it("counts the open requests on the mail icon", async () => {
+    mocks.loadTodoRequests.mockResolvedValue([
+      { id: "r-1", state: "pending" },
+      { id: "r-2", state: "pending" },
+      { id: "r-3", state: "accepted" },
+    ]);
+
+    const html = renderToStaticMarkup(await TodoListsPage());
+
+    expect(html).toContain("app-icon-badge");
+    expect(html).toContain(">2<");
   });
 
   it("shows a list without tasks as empty instead of inventing rows", async () => {

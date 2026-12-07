@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { FocusRefresh } from "@/components/app/todo/focus-refresh";
-import { BackIcon, ChevronIcon } from "@/components/app/todo/icons";
+import { BackIcon, ChevronIcon, MailIcon } from "@/components/app/todo/icons";
 import { ListCreate } from "@/components/app/todo/list-create";
 import { EmptyState } from "@/components/app/states";
 import { formatMemberCount } from "@/lib/app/format";
-import { loadMyTasks, loadTodoLists } from "@/lib/app/todo";
+import { loadMyTasks, loadTodoLists, loadTodoRequests } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -33,13 +33,15 @@ function pendingText(count: number, tr: Translator): string {
 export default async function TodoListsPage() {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [locale, lists, mine] = await Promise.all([
+  const [locale, lists, mine, incoming] = await Promise.all([
     requestLocale(),
     loadTodoLists(user),
     loadMyTasks(user),
+    loadTodoRequests(user, "incoming"),
   ]);
   const tr = pwaTranslator(locale);
   const pendingMine = mine.filter((task) => task.state === "pending").length;
+  const pendingRequests = incoming.filter((request) => request.state === "pending").length;
 
   return (
     <div className="app-page app-todo">
@@ -51,9 +53,19 @@ export default async function TodoListsPage() {
         <span className="app-action-tile" aria-hidden="true">
           ✓
         </span>
-        <div className="app-page-head-text">
+        <div className="app-page-head-text app-page-head-text--grow">
           <h1 className="app-page-title">NotNow</h1>
         </div>
+        <Link
+          className="app-icon-button app-icon-button--trailing"
+          href="/app/todo/requests"
+          aria-label={tr("Requests")}
+        >
+          <MailIcon />
+          {pendingRequests > 0 ? (
+            <span className="app-icon-badge">{pendingRequests}</span>
+          ) : null}
+        </Link>
       </header>
 
       <Link href="/app/todo/my" className="app-todo-mytasks">
@@ -76,23 +88,30 @@ export default async function TodoListsPage() {
           {lists.map((list) => {
             const percent = donePercent(list.taskCount, list.doneCount);
             return (
-              <li key={list.id} className="app-todo-list-row">
-                <span className="app-todo-tile" aria-hidden="true">
-                  ☰
-                </span>
-                <span className="app-todo-info">
-                  <span className="app-todo-name">{list.name}</span>
-                  <span className="app-todo-sub">
-                    {formatMemberCount(list.memberCount, tr)} · {pendingText(list.pendingCount, tr)}
+              <li key={list.id}>
+                <Link className="app-todo-list-row" href={`/app/todo/groups/${list.id}`}>
+                  <span className="app-todo-tile" aria-hidden="true">
+                    ☰
                   </span>
-                </span>
-                <span
-                  className="app-todo-ring"
-                  style={{ "--p": `${percent}%` } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  <b>{percent}%</b>
-                </span>
+                  <span className="app-todo-info">
+                    <span className="app-todo-name">{list.name}</span>
+                    <span className="app-todo-sub">
+                      {formatMemberCount(list.memberCount, tr)} · {pendingText(list.pendingCount, tr)}
+                    </span>
+                  </span>
+                  {list.powerEnabled ? (
+                    <span className="app-todo-tag app-todo-tag--accent" aria-hidden="true">
+                      ⚡
+                    </span>
+                  ) : null}
+                  <span
+                    className="app-todo-ring"
+                    style={{ "--p": `${percent}%` } as CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <b>{percent}%</b>
+                  </span>
+                </Link>
               </li>
             );
           })}

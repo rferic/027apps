@@ -123,6 +123,11 @@
   min-width: 0;
 }
 
+/* Una cabecera con acción a la derecha deja crecer al bloque de texto. */
+.app-page-head-text--grow {
+  flex: 1;
+}
+
 .app-page-title {
   margin: 0;
   font-size: 24px;
@@ -1598,4 +1603,455 @@
   padding: 10px 12px;
   line-height: 18px;
   resize: vertical;
+}
+
+/* Una lista abre su panel: la fila entera es el enlace. */
+.app-todo-list-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-todo-list-row .app-todo-tag {
+  flex: none;
+}
+
+/* Icono con contador (solicitudes pendientes), como el correo de la app. */
+.app-icon-button {
+  position: relative;
+}
+
+.app-icon-button--trailing {
+  margin-left: 0;
+  margin-right: -8px;
+}
+
+.app-icon-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 10px;
+  line-height: 10px;
+  font-weight: 700;
+}
+
+/* ===== NotNow: peticiones ===== */
+
+/* Pills del inbox: 44 de alto, 13/18, activa en accent. */
+.app-todo-pills {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-todo-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.app-todo-pill[aria-current="page"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+.app-todo-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tarjeta de petición: 14, 12 y título 13.5. */
+.app-request {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-request-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.app-request-meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-request-actions form {
+  display: flex;
+}
+
+.app-request-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+/* El texto del primer botón alinea con el título sin encoger el objetivo táctil. */
+.app-request-actions form:first-child .app-request-action {
+  margin-left: -8px;
+}
+
+.app-request-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.app-todo-tag--accepted {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.app-todo-tag--pending,
+.app-todo-tag--expired {
+  color: var(--muted-foreground);
+}
+
+.app-todo-tag--denied {
+  color: var(--destructive);
+  font-weight: 600;
+}
+
+/* Acción de 66 de la tarjeta: icono 18 y texto 9, como el mockup. */
+.app-todo-taskaction-form {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 66px;
+}
+
+.app-todo-taskaction {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 66px;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.app-todo-taskaction--asked {
+  color: var(--muted-foreground);
+}
+
+.app-todo-taskaction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.app-todo-taskaction-form .app-form-error {
+  padding: 0 4px 8px;
+  font-size: 10px;
+  line-height: 13px;
+}
+
+/* ===== NotNow: power y temporadas ===== */
+
+/* Cabecera de resultados: 28 el rayo, 26/30 el título y 11 el subtítulo. */
+.app-power-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.app-power-bolt {
+  font-size: 28px;
+  line-height: 30px;
+}
+
+.app-power-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.app-power-sub {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-power-winner {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* Podio: barras de 128/100/80 y avatar de 38. */
+.app-power-podium {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.app-power-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.app-power-medal {
+  font-size: 22px;
+  line-height: 24px;
+}
+
+.app-power-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.app-power-col--first .app-power-avatar {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.app-power-name {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-power-points {
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 900;
+}
+
+.app-power-col--me .app-power-name,
+.app-power-col--me .app-power-points {
+  color: var(--accent);
+}
+
+.app-power-bar {
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 10px 10px 0 0;
+  background: var(--muted);
+}
+
+.app-power-col--first .app-power-bar {
+  background: var(--accent);
+}
+
+.app-power-bar--1 {
+  height: 128px;
+}
+
+.app-power-bar--2 {
+  height: 100px;
+}
+
+.app-power-bar--3 {
+  height: 80px;
+}
+
+.app-power-totals {
+  margin: 0;
+  padding-top: 10px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+/* From the fourth on: 12/10 en una fila compacta. */
+.app-power-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+}
+
+.app-power-rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.app-power-rank-position {
+  flex: none;
+  width: 22px;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.app-power-rank-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-power-rank-name {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-power-rank-sub {
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--muted-foreground);
+}
+
+.app-power-rank-points {
+  flex: none;
+  margin-left: auto;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.app-power-rank--me .app-power-rank-name,
+.app-power-rank--me .app-power-rank-points {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.app-season-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-season-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-season-row[aria-current="page"] {
+  border-color: var(--accent);
+}
+
+.app-season-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-season-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.app-season-meta {
+  flex: none;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-icon-button--power {
+  font-size: 20px;
+  line-height: 1;
 }

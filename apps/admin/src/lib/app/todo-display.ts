@@ -80,3 +80,25 @@ export function periodLabel(
     end: formatCalendarDate(period.end, locale),
   });
 }
+
+/**
+ * When a request stops asking, in the caller's language and with its local
+ * time: the server sends the UTC instant, so the day is taken from it as-is
+ * (the request is short-lived and the exact minute is what the row needs).
+ */
+export function requestExpiryLabel(expiresAt: string, locale: Locale, tr: Translator): string {
+  const day = formatCalendarDate(expiresAt.slice(0, 10), locale);
+  const time = expiresAt.slice(11, 16);
+  return tr("expires {date}", { date: `${day} ${time}` });
+}
+
+/** The season's period: weekly, monthly, yearly, or open-ended. */
+export function seasonPeriodLabel(
+  period: "infinite" | "weekly" | "monthly" | "yearly",
+  tr: Translator,
+): string {
+  if (period === "weekly") return tr("Weekly");
+  if (period === "monthly") return tr("Monthly");
+  if (period === "yearly") return tr("Yearly");
+  return tr("Endless");
+}

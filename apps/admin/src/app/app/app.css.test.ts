@@ -83,4 +83,34 @@ describe("app shell CSS", () => {
     expect(CSS.match(rule(".app-todo-task-body"))?.[0]).toContain("min-width: 0");
     expect(CSS.match(rule(".app-todo-kv dd"))?.[0]).toContain("min-width: 0");
   });
+
+  it("keeps NotNow's request card and its 44 px answers", () => {
+    const card = CSS.match(rule(".app-request"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 14px");
+    expect(card).toContain("padding: 12px");
+    expect(CSS.match(rule(".app-request-title"))?.[0]).toContain("font-size: 13.5px");
+    expect(CSS.match(rule(".app-request-meta"))?.[0]).toContain("font-size: 11.5px");
+    expect(CSS.match(rule(".app-request-action"))?.[0]).toContain("min-height: 44px");
+
+    const pill = CSS.match(rule(".app-todo-pill"))?.[0] ?? "";
+    expect(pill).toContain("min-height: 44px");
+    expect(pill).toContain("border-radius: 14px");
+  });
+
+  it("keeps the power podium from the mockup", () => {
+    expect(CSS.match(rule(".app-power-title"))?.[0]).toContain("font-size: 26px");
+    expect(CSS.match(rule(".app-power-avatar"))?.[0]).toContain("width: 38px");
+    expect(CSS.match(rule(".app-power-points"))?.[0]).toContain("font-size: 17px");
+    expect(CSS.match(rule(".app-power-bar--1"))?.[0]).toContain("128px");
+    expect(CSS.match(rule(".app-power-bar--2"))?.[0]).toContain("100px");
+    expect(CSS.match(rule(".app-power-bar--3"))?.[0]).toContain("80px");
+  });
+
+  it("keeps the power ranking rows from the mockup", () => {
+    const rank = CSS.match(rule(".app-power-rank"))?.[0] ?? "";
+    expect(rank).toContain("padding: 10px 12px");
+    expect(CSS.match(rule(".app-power-rank-name"))?.[0]).toContain("font-size: 13px");
+    expect(CSS.match(rule(".app-power-rank-sub"))?.[0]).toContain("font-size: 10px");
+    expect(CSS.match(rule(".app-power-rank-points"))?.[0]).toContain("font-size: 16px");
+  });
 });
