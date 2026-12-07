@@ -103,3 +103,29 @@ escritura de `/app`, CSV por ruta propia, reintento del canal, revalidación de 
 `app.live_updates` solo para `super_admin`) se corrigió en `task-14.md` y `task-08.md`. Sigue
 pendiente la revisión de seguridad de la cookie, el CSRF y la CSP y la verificación manual en un
 iPhone real.
+
+## Auditoría de seguridad (2026-12-07)
+
+Independiente, sobre `git diff origin/main...HEAD`. Resultado inicial: **1 alto, 4 medios, 4 bajos**,
+ningún crítico. Corregidos en `14d904c0` (H1, H2, H9) y `a7881633` (H3–H8); un segundo revisor
+confirmó los nueve **cerrados** con evidencia y la suite en verde (1 960 tests).
+
+| # | Severidad | Hallazgo | Cierre |
+|---|---|---|---|
+| H1 | alta | el service worker cacheaba HTML autenticado y la caché sobrevivía al logout | navegación solo a red, `/app/offline` único fallback, purga en logout y cambio de usuario |
+| H2 | media | RSC y redirecciones cacheadas | `cacheFirst` limitado a estáticos con hash; RSC y 3xx excluidos |
+| H3 | media | SSE sin tope por identidad | 3 por identidad, 30 por pantalla, 30 por IP, `429` con `retry-after` |
+| H4 | media | mutaciones de `/app` fuera del door (sin `write_per_min` ni mantenimiento) | guard compartido `appWriteBlock` en todas |
+| H5 | media | 3 MB para todas las server actions | vuelta a 1 MB; CSV en handler propio de 2 MB con mismo origen |
+| H6 | baja | `EventSource` cerrado sin reintento | backoff y caída a revalidación por foco |
+| H7 | baja | acceso al canal comprobado solo al conectar | revalidación cada 60 s con cierre |
+| H8 | baja | `app.live_updates` no era `superAdminOnly` | marcado, con test |
+| H9 | baja | `start_url` fuera del scope | `/app/` dentro de `/app/` |
+
+**Conforme sin hallazgos:** gate de `/app`, cookies y sesión, CSRF, validación del CSV, deep link,
+dependencias y CSP.
+
+**Observaciones fuera de la tabla, anotadas no corregidas:** la caché `v2` de una instalación previa
+sobrevive hasta la activación del worker nuevo o la primera purga; `/icons/` y `/brand/` se cachean
+sin hash (activos públicos); y el importador Splitwise del **panel** anunciaba 2 MB bajo un límite de
+1 MB, desajuste preexistente que pasa al backlog.
