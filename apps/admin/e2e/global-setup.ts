@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
+import { E2E_BASE_URL } from "./target";
 
 /**
  * Prepares the accounts and invitations every spec needs, against the local
@@ -107,7 +108,7 @@ async function mint(baseURL: string, token: string): Promise<string> {
 
 export default async function globalSetup(): Promise<() => Promise<void>> {
   loadEnv();
-  const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3003";
+  const baseURL = E2E_BASE_URL;
   const db = new Client({ connectionString: process.env.SUPABASE_DB_URL });
   await db.connect();
   let originalLevels = "";
@@ -116,6 +117,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   let seededPublicUrl = "null";
 
   const wipe = async (): Promise<void> => {
+    // A broken run can leave the invitation page rate-limited for two minutes,
+    // which makes the next run fail before it starts. The fixtures' IP is the
+    // loopback: clear that bucket with the accounts.
+    await db.query("delete from public.rate_limit_counters where key like 'invite-page:%'");
     await db.query(
       "delete from public.invitations where created_by in (select id from auth.users where email like 'qa-e2e-%@test.local')",
     );

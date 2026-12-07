@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fixtures, type Fixtures } from "./global-setup";
+import { E2E_BASE_URL } from "./target";
 
 /**
  * The installable web client on a phone, end to end: the PWA is confined to
@@ -13,7 +14,7 @@ const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const ANDROID =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
-const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3003";
+
 
 let view: Fixtures;
 test.beforeAll(() => {
@@ -66,7 +67,7 @@ test("/app installs with a manifest scoped to /app/", async ({ page }) => {
 });
 
 test("Android only sees the app: the deep link and the APK, never /app", async ({ browser }) => {
-  const context = await browser.newContext({ userAgent: ANDROID, baseURL: BASE_URL });
+  const context = await browser.newContext({ userAgent: ANDROID, baseURL: E2E_BASE_URL });
   const page = await context.newPage();
   await page.goto("/");
 
@@ -84,7 +85,7 @@ test("iOS with a session lands inside the app", async ({ browser, page }) => {
   const context = await browser.newContext({
     userAgent: IPHONE,
     storageState,
-    baseURL: BASE_URL,
+    baseURL: E2E_BASE_URL,
   });
   const iphone = await context.newPage();
   await iphone.goto("/");

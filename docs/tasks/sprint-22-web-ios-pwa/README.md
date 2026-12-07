@@ -79,7 +79,10 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 - Tarea 13 (2026-12-07): landing y docs honestos (iPhone instalable, Android sin web, push web y
   consumo del proveedor en `planned`), `apps/admin/e2e/web-client.spec.ts` con viewport de iPhone y
   accesibilidad de 44 px/foco visible. `pnpm --filter admin e2e` en verde (18/18) contra el stack
-  local. Queda la auditoría de seguridad (otro revisor) y la puerta de iPhone real: instalar `/app`,
-  sesión, OweNo, NotNow y aviso de actualización del service worker. El contraste conocido del acento
-  sobre el gradiente (~3,6:1 en claro) viene de la app Android y se anota en `app.css` y en el README
-  del mockup; no se corrige aquí.
+  local. Reproducible desde cero: `pnpm --filter admin build` y luego
+  `set -a; . apps/admin/.env.local; set +a; cd apps/admin && npx playwright test --reporter=line`
+  dan 18/18; el harness levanta su propio servidor en 3103 con `NEXT_DIST_DIR=.next-e2e` y no
+  reutiliza el 3003 de otro checkout. Queda la auditoría de seguridad (otro revisor) y la puerta de
+  iPhone real: instalar `/app`, sesión, OweNo, NotNow y aviso de actualización del service worker. El
+  contraste conocido del acento sobre el gradiente (~3,6:1 en claro) viene de la app Android y se
+  anota en `app.css` y en el README del mockup; no se corrige aquí.

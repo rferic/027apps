@@ -52,6 +52,43 @@ corrige en esta tarea.
 **Verificación.** `pnpm lint`, `pnpm tsc`, `pnpm --filter admin test` (1939), `pnpm --filter admin
 build`, `pnpm i18n:check` y `pnpm --filter admin e2e` (18/18) en verde contra el stack local.
 
+## Reproducibilidad de los E2E (2026-12-07, revisión del coordinador)
+
+El 18/18 no era reproducible con el comando crudo. Dos causas, ninguna de producto:
+
+1. **Servidor ajeno en 3003.** `playwright.config.ts` reutilizaba cualquier servidor en 3003
+   (`reuseExistingServer: true`). En este equipo 3003 lo ocupaba otro checkout del monorepo
+   (`/Users/ericrf/Sites/027apps`, `main` en `26f11a7b`, anterior al sprint 21): su `/` trae la
+   maqueta de panel hecha a mano (`window`/`topbar`/`kpis`) y no tiene `/app` (404). De ahí las 6
+   caídas de `web-client` (offline, manifest, rutas iOS/Android y login) y las 3 de `landing`
+   (a 320 px, cajas de 110/82/82 con scrollWidth 187/130/173; y seis pestañas contra cinco).
+   El desbordamiento nació en `73377664` (2026-11-11, primera landing con la maqueta de panel) y
+   **ya está corregido** en la rama por `597b7756` (2026-12-06, sprint 21: la captura real sustituye
+   a la maqueta), también en `origin/main` (`57955aa0`). No se toca aquí: no es regresión del 22.
+2. **`.next` de producción compartido con `next dev`.** Tras `pnpm --filter admin build`, el servidor
+   de desarrollo arrancaba sobre los chunks de producción: el cliente no hidrataba, el formulario de
+   invitación se enviaba de forma nativa en bucle y agotaba el límite de 60 páginas/2 min de
+   `invite-page`; el login hacía lo mismo. El test offline no tenía nada que ver y pasa solo cuando
+   apunta al servidor correcto.
+
+**Arreglo del harness.** `playwright.config.ts` levanta su propio servidor en el puerto 3103 con
+`NEXT_DIST_DIR=.next-e2e` (distinto de `.next`) y `reuseExistingServer: false`; `global-setup.ts`
+comparte la URL con `e2e/target.ts` y limpia `rate_limit_counters` de `invite-page:%` al empezar;
+`.next-e2e`, `test-results` y `playwright-report` quedan ignorados por git y eslint. En CI el
+`E2E_BASE_URL` exportado sigue desactivando el `webServer`, así que el flujo de CI no cambia.
+
+**Comando reproducible** (con el stack local en 54321/54322), desde la raíz:
+
+```bash
+pnpm --filter admin build
+set -a; . apps/admin/.env.local; set +a
+cd apps/admin && npx playwright test --reporter=line
+```
+
+Salida: `18 passed (41.9s)`. También funciona sin `cd`, desde la raíz, con
+`pnpm --filter admin e2e` (misma suite). Para apuntar a un servidor ya levantado:
+`E2E_BASE_URL=http://127.0.0.1:<puerto> pnpm --filter admin e2e`.
+
 **Pendiente.** Auditoría de seguridad (la hace otro revisor) y la verificación manual en un iPhone
 real: instalar desde `/app`, cerrar y abrir en standalone, iniciar sesión, OweNo, NotNow y el aviso
 de actualización del service worker.

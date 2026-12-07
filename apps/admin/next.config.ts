@@ -22,6 +22,11 @@ const MODULE_PACKAGE_FILES = [
 ];
 
 const nextConfig: NextConfig = {
+  // E2E runs its own dev server with a separate build directory. Sharing
+  // `.next` with a production build leaves dev chunks that do not match the
+  // server render, the client never hydrates and forms submit natively in a
+  // reload loop. `pnpm build && playwright test` must work in the same tree.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   outputFileTracingRoot: path.join(__dirname, "../.."),
   outputFileTracingIncludes: { "/*": MODULE_PACKAGE_FILES },
   // The trace root is the monorepo, so workspace folders follow it into the
