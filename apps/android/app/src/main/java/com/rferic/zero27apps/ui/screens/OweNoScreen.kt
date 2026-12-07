@@ -1512,7 +1512,7 @@ private fun MembersTab(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        member.displayName.trim().take(1).uppercase(),
+                        com.rferic.zero27apps.ui.components.avatarInitials(member.displayName),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.foreground,

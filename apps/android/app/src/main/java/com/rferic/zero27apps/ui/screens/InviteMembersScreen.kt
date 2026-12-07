@@ -856,7 +856,7 @@ private fun Avatar(name: String, palette: com.rferic.zero27apps.ui.theme.Palette
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            name.trim().take(1).uppercase().ifEmpty { "?" },
+            com.rferic.zero27apps.ui.components.avatarInitials(name),
             color = palette.accentForeground,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,

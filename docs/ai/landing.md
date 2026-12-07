@@ -69,9 +69,9 @@ Cada módulo declara uno:
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
-| Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; llega en el APK 0.24.0), panel `available` |
-| Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; llega en el APK 0.24.0), panel `available` |
-| Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; llega en el APK 0.24.0), panel `available` |
+| Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
+| Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
+| Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | API v1 | — | Claves con permisos | `available` |
 | MCP | — | Agentes con OAuth | `available` |
 | App Android | Sí | — | `available` (APK firmado en GitHub Releases; push verificado el 2026-11-15) |
@@ -93,7 +93,7 @@ web depende de instalar la PWA en iPhone y conceder permiso después (iOS 16.4+)
 proveedor es una sección del panel para `super_admin` que aún no existe. La landing no promete
 ninguno de los dos.
 
-**Las tres páginas usan capturas reales** de la app y del panel: quince pantallas, cada una en claro
+**Las tres páginas usan capturas reales** de la app y del panel: catorce pantallas, cada una en claro
 y oscuro, servidas desde `apps/admin/public/showcase/` (ver su `README.md`). Las de la app se
 tomaron del emulador con la app ejecutándose contra un servidor local; las del panel, con Playwright
 sobre el panel local. La regla no cambia: se cambian **todas a la vez**, también las de `/self-host`,
@@ -126,9 +126,9 @@ La app **administra la instancia** desde la sección Administración (Ajustes �
 visible solo para `admin` y `super_admin`: personas y roles, invitaciones, módulos, accesos y
 categorías, claves API, copias, ajustes de la instancia y peticiones de invitación. La seguridad no
 se apoya en ocultar pantallas: el servidor resuelve el rol y los scopes y devuelve `403` a un `user`.
-La sección llegó a producción con el sprint 21 (PR #264) y **viaja en el APK 0.24.0, todavía sin
-publicar**; hasta ese release la app que se descarga (0.23.1) no la trae. La landing describe la
-capacidad ya implementada y verificada en emulador, no un APK que aún no existe.
+La sección llegó a producción con el sprint 21 (PR #264, re-promovido en el #274) y **viaja en el
+APK 0.24.0, publicado el 2026-12-06** y servido en `/download/android` (mismo sha256 que el asset del
+release). La landing describe la capacidad ya implementada, verificada en emulador y descargable.
 
 ## Cuándo actualizar
 
@@ -170,8 +170,8 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 
 ## Capturas
 
-- Datos de demo, nunca de la familia: sin nombres, correos, importes ni tokens reales.
-- Las tres páginas usan **capturas reales**: quince pantallas en claro y oscuro, servidas desde
+- Datos de demo en inglés e impersonales, nunca de la familia: sin nombres, correos, importes ni tokens reales.
+- Las tres páginas usan **capturas reales**: catorce pantallas en claro y oscuro, servidas desde
   `apps/admin/public/showcase/` y documentadas en su `README.md`. La fuente son las capturas de
   `docs/mockups/` (emulador para la app, Playwright para el panel).
 - Se cambian **todas de golpe** (app, panel y `/self-host`), cuantizadas a 256 colores, con

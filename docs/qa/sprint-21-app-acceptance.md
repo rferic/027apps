@@ -66,3 +66,9 @@ bien en persistencia, claves de un solo uso, peticiones, ajustes y ocultación p
 defectos que bloqueaban la re-promoción están arreglados, con test y verificados en el emulador.
 Queda una sola puerta: **publicar el APK 0.24.0** (o corregir la afirmación de la landing) antes de
 volver a promover; con eso, el sprint puede volver a `main`.
+
+## Resuelto (2026-12-06)
+
+La puerta se cerró el mismo día: el APK 0.24.0 se publicó en el release `v0.24.0` y el sprint volvió
+a `main` con el PR #274 (merge `48aa4691`). `/download/android` sirve ese APK (sha256 `61f1aa56…`),
+así que la landing puede afirmar lo que ya se descarga.
