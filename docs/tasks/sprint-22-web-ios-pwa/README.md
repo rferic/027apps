@@ -57,6 +57,7 @@ comprobación de mismo origen.
 | 13 | Landing, docs y cierre | web + docs | la landing solo afirma lo entregado; en Android, sin opción a la web; e2e, accesibilidad y auditoría de seguridad | 05–11 |
 | 14 | Actualización en vivo con SSE | web + core | canal propio por pantalla visible, autenticado por cookie, con revalidación al recibir | 06, 09 |
 | 15 | Consumo del proveedor en el panel | web + core | sección de `super_admin`: proveedor y credenciales, consumo con caché y estados honestos | 14 |
+| 16 | Deep link de apertura en Android | app + web | host `open` en el manifiesto y la web usa exactamente esa URL, con la descarga como salida | 03 |
 
 Orden: 01 → 02 → **04 → 05** → 03 (el corte de iOS, después de que `/app` tenga sesión e Inicio) →
 06 y 09 → 07, 08, 10, 11 → 13 → **14 (vivo con SSE)** → **15 (consumo del proveedor)** → 12 (push).
