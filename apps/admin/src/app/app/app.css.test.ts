@@ -58,6 +58,24 @@ describe("app shell CSS", () => {
     expect(fab).toContain("border-radius: 16px");
   });
 
+  it("keeps every primary target at 44 px or more", () => {
+    expect(CSS.match(rule(".app-tab"))?.[0]).toContain("min-height: 80px");
+    expect(CSS.match(rule(".app-icon-button"))?.[0]).toContain("width: 44px");
+    expect(CSS.match(rule(".app-icon-button"))?.[0]).toContain("height: 44px");
+    expect(CSS.match(rule(".app-btn"))?.[0]).toContain("min-height: 44px");
+    expect(CSS.match(rule(".app-input"))?.[0]).toContain("min-height: 44px");
+    expect(CSS.match(rule(".app-settings-select"))?.[0]).toContain("min-height: 44px");
+    expect(CSS.match(rule(".app-todo-task-state"))?.[0]).toContain("min-height: 44px");
+  });
+
+  it("shows a visible focus ring instead of removing it", () => {
+    const focusRules = CSS.match(/:focus-visible/g) ?? [];
+    expect(focusRules.length).toBeGreaterThanOrEqual(20);
+    expect(CSS).not.toMatch(/outline:\s*none/);
+    expect(CSS).toMatch(/\.app-tab:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+    expect(CSS).toMatch(/\.app-btn:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+  });
+
   it("keeps the action sheet's 28 px top radius", () => {
     const sheet = CSS.match(rule(".app-sheet-panel"))?.[0] ?? "";
     expect(sheet).toContain("border-radius: 28px 28px 0 0");

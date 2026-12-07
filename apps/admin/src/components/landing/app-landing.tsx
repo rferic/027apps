@@ -71,6 +71,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <a href="#modulos">{t("Modules")}</a>
             <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link>
             <a href="#android">{t("Android")}</a>
+            <a href="#iphone">{t("iPhone")}</a>
           </div>
           <div className="actions">
             <LanguageMenu locale={locale} label={t("Language")} />
@@ -390,6 +391,33 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
         </div>
       </section>
 
+      <section className="section" id="iphone">
+        <div className="wrap android-close">
+          <div>
+            <p className="eyebrow">
+              <strong>09</strong>{" / "}IPHONE
+            </p>
+            <h2 className="display" style={s("margin-top: 16px")}>{t("The same app,")}{" "}<br />
+              <span className="dim">{t("on your iPhone.")}</span>
+            </h2>
+            <p className="lead" style={s("font-size: 16px")}>{t("Opens the web app. Add it to your home screen to use it like an app.")}</p>
+            <div className="hero-actions">
+              <Link className="btn primary" href="/app" prefetch={false}>
+                {t("Open the web app")}
+              </Link>
+            </div>
+            <p className="sub">{t("In Safari, open the Share menu and choose Add to Home Screen.")}</p>
+          </div>
+          <CaptureFigure
+            shot={{
+              light: "/showcase/home-light.png",
+              dark: "/showcase/home-dark.png",
+              alt: `027Apps · ${t("Home")}`,
+            }}
+          />
+        </div>
+      </section>
+
       <section className="section" id="faq">
         <div className="wrap">
           <div className="section-head">
@@ -413,7 +441,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             </details>
             <details>
               <summary>{t("How do I install the app?")}</summary>
-              <p>{t("Download the signed APK from this page and open it on an Android phone. No account is needed to download; to use it you need an invitation from your instance.")}{" "}</p>
+              <p>{t("On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.")}{" "}</p>
             </details>
             <details>
               <summary>{t("In which languages?")}</summary>

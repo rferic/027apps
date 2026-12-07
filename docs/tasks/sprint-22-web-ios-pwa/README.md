@@ -76,3 +76,10 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 - Decisión de caché: se mantiene el cascarón cacheado con aviso de actualización (no una PWA sin
   service worker), porque el arranque en frío de Safari en iPhone se nota y el push de la tarea 12
   lo necesita.
+- Tarea 13 (2026-12-07): landing y docs honestos (iPhone instalable, Android sin web, push web y
+  consumo del proveedor en `planned`), `apps/admin/e2e/web-client.spec.ts` con viewport de iPhone y
+  accesibilidad de 44 px/foco visible. `pnpm --filter admin e2e` en verde (18/18) contra el stack
+  local. Queda la auditoría de seguridad (otro revisor) y la puerta de iPhone real: instalar `/app`,
+  sesión, OweNo, NotNow y aviso de actualización del service worker. El contraste conocido del acento
+  sobre el gradiente (~3,6:1 en claro) viene de la app Android y se anota en `app.css` y en el README
+  del mockup; no se corrige aquí.

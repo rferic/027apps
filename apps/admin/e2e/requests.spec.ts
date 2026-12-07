@@ -30,10 +30,16 @@ test("the panel lists the request and approving it grants the seats", async ({ p
   await expect(amount).toHaveValue("");
   await amount.pressSequentially("2");
   await expect(amount).toHaveValue("2");
-  // The confirm button names the amount it is about to grant.
+  // The confirm button names the amount it is about to grant. Wait for the
+  // write itself: `getByText("Approved")` also matches the filter tab, and
+  // navigating before the POST settles aborts it, leaving the request pending.
+  const approved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().includes(`/api/v1/invitation-requests/${view.asker.requestId}/approve`),
+  );
   await page.getByRole("button", { name: "Approve 2 seat(s)" }).click();
-
-  await expect(page.getByText("Approved").first()).toBeVisible({ timeout: 20_000 });
+  expect((await approved).status()).toBe(200);
 
   // The member page shows the grant the approval created.
   await page.goto(`/panel/members/${view.asker.id}`);

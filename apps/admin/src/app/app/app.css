@@ -7,6 +7,12 @@
  * Colors are semantic tokens: the tint is derived from `--accent`, like the
  * Compose app gradient. Everything is column-based with `min-width: 0`, so a
  * 390 px viewport never scrolls horizontally.
+ *
+ * Known contrast limit inherited from the Android app: white text on the
+ * accent over the gradient wash falls to ~3.6:1 in light mode (the 24% mix).
+ * Text on cards and sheets still meets AA. Fixing the wash means lowering the
+ * gradient in Compose, not only in this web mirror, so it is recorded and not
+ * changed here: docs/mockups/sprint-22-web-ios-pwa/README.md («Contraste»).
  */
 .app-frame {
   display: flex;

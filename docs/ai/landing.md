@@ -15,6 +15,7 @@ datos ni el estado de la instancia.
 | `/` | La app para la familia (móvil). |
 | `/self-host` | El proyecto: panel de escritorio, API, MCP, tecnologías y montaje. |
 | `/cookies` | Política de cookies, en el idioma de la petición. |
+| `/app` | La app web instalable (PWA) de iPhone, fuera de la landing y fuera del sitemap. |
 
 El idioma **no va en la URL**: estas tres rutas se renderizan en el idioma de `027_locale`, o el
 del navegador (`Accept-Language`) si no hay cookie, o inglés.
@@ -23,7 +24,7 @@ del navegador (`Accept-Language`) si no hay cookie, o inglés.
 
 - Una sola URL por página: `canonical` propio y sin `hreflang` (el idioma va por cookie).
 - `src/app/sitemap.ts` lista `/`, `/self-host` y `/cookies`; `src/app/robots.ts` permite la
-  landing y bloquea `/panel`, `/api/`, `/setup` e `/invite/`.
+  landing y bloquea `/panel`, `/app`, `/api/`, `/setup` e `/invite/`.
 - Open Graph y Twitter Card usan `apps/admin/public/og/landing.png` (1200×630).
 - `NEXT_PUBLIC_SITE_URL` fija el origen canónico en una instancia autoalojada; sin ella se usa
   `https://027apps.ericrf.com`.
@@ -62,7 +63,7 @@ Cada módulo declara uno:
 **Regla:** nada `planned` se presenta como disponible. Las tres páginas muestran capturas reales
 (declaradas como tales en su README); la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-12-06)
+## Catálogo actual (2026-12-07)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
@@ -74,8 +75,23 @@ Cada módulo declara uno:
 | API v1 | — | Claves con permisos | `available` |
 | MCP | — | Agentes con OAuth | `available` |
 | App Android | Sí | — | `available` (APK firmado en GitHub Releases; push verificado el 2026-11-15) |
+| Web de iPhone (PWA) | Sí (web): `/app`, instalable desde Safari | — | app web `available` (sprint 22; verificación en iPhone real pendiente, puerta de cierre) |
+| Actualización en vivo (SSE) | Sí (web) | — | app web `available` (sprint 22, verificado en local; auditoría de seguridad pendiente) |
+| Push web | — | — | `planned` (tarea 12, puerta aparte; no se anuncia en la landing) |
+| Consumo del proveedor | — | Panel (solo `super_admin`) | `planned` (tarea 15; no se anuncia en la landing) |
 | Copias y recuperación | — | Dump diario y simulacro | `available` |
 | 9 idiomas | Sí | Sí | `available`; revisión nativa de las traducciones pendiente |
+
+**La app ya no es solo Android.** En iPhone, el cliente web de `/app` se instala desde Safari
+(Compartir → Añadir a pantalla de inicio) con la misma sesión y los mismos módulos; la landing lo
+presenta en su sección iPhone y `/self-host` lo incluye en la instancia. En **Android** `/` no
+ofrece la web: solo el deep link `zero27apps://open` y la descarga del APK. Un iPhone con sesión
+que entra en `/` acaba en `/app`; sin sesión ve la landing con la entrada fija a la app.
+
+**Push web y consumo del proveedor siguen `planned`** y no se presentan como disponibles. El push
+web depende de instalar la PWA en iPhone y conceder permiso después (iOS 16.4+), y el consumo del
+proveedor es una sección del panel para `super_admin` que aún no existe. La landing no promete
+ninguno de los dos.
 
 **Las tres páginas usan capturas reales** de la app y del panel: quince pantallas, cada una en claro
 y oscuro, servidas desde `apps/admin/public/showcase/` (ver su `README.md`). Las de la app se
@@ -170,6 +186,10 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 
 ## Pendiente
 
+- Verificación en un iPhone real: instalar desde `/app`, cerrar y abrir en modo standalone,
+  iniciar sesión, entrar en OweNo y NotNow y ver el aviso de actualización del service worker.
+  Es la puerta de cierre del sprint 22 y hasta entonces la tabla dice «verificación pendiente».
+- Push web (tarea 12) y consumo del proveedor (tarea 15): siguen `planned` y no se anuncian.
 - Revisión nativa de las traducciones (hoy generadas y revisadas en bloque).
 - Mover las fichas a un `landing-content.ts` (o al manifest de cada módulo) y añadir un check
   que falle si falta la ficha o una traducción.
