@@ -40,3 +40,12 @@ dependencia que usa `/api/v1/todo`.
 rutas nuevas compilan) y `pnpm i18n:check` (1 365 cadenas × 9 idiomas). Commit `2d6510d2`; el
 grueso de los ficheros viajó antes en `2348b294`, un commit de documentación de otra tarea que barrió
 el árbol de trabajo compartido. Pendiente: comprobación en un iPhone real y auditoría de seguridad.
+
+**Verificación del coordinador (2026-12-07):** 64 tests de NotNow (rutas, componentes y acciones)
+ejecutados a mano en verde. Las peticiones, el ranking de powers y el cierre de temporada están
+cableados a los casos de uso del módulo, no a HTTP desde el navegador.
+
+**Historial:** `2348b294` volvió a barrer el código del worker (segundo aviso del mismo tipo: `git add
+-A` en un worktree compartido). Se reescribió la cola sin cambiar un byte del árbol —verificado con
+`git diff`— quedando `4e96ae70` (código) y `112fbdaf` (docs). Desde ahora, en este worktree solo se
+añaden rutas explícitas.
