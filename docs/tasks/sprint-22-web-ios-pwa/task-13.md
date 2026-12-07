@@ -2,7 +2,7 @@
 id: sprint-22-task-13
 titulo: Landing, documentación y cierre
 area: web + docs
-estado: test 2026-12-07 · landing, docs y e2e entregados; auditoría de seguridad e iPhone real pendientes
+estado: finalizada 2026-12-07 · excepción: verificado en simulador de iOS, no en iPhone físico
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
