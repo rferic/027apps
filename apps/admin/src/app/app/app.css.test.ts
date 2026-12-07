@@ -68,4 +68,19 @@ describe("app shell CSS", () => {
     expect(fab).toContain("bottom: calc(96px + env(safe-area-inset-bottom))");
     expect(CSS.match(rule(".app-sheet-panel"))?.[0]).toContain("env(safe-area-inset-bottom)");
   });
+
+  it("keeps NotNow's list ring, task card and detail rows from the mockup", () => {
+    const ring = CSS.match(rule(".app-todo-ring"))?.[0] ?? "";
+    expect(ring).toContain("width: 34px");
+    expect(ring).toContain("height: 34px");
+
+    const card = CSS.match(rule(".app-todo-task"))?.[0] ?? "";
+    expect(card).toContain("min-height: 76px");
+    expect(card).toContain("border-radius: 16px");
+    expect(CSS.match(rule(".app-todo-state-form"))?.[0]).toContain("width: 48px");
+
+    // The optional row values wrap inside 390 px instead of scrolling the page.
+    expect(CSS.match(rule(".app-todo-task-body"))?.[0]).toContain("min-width: 0");
+    expect(CSS.match(rule(".app-todo-kv dd"))?.[0]).toContain("min-width: 0");
+  });
 });

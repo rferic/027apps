@@ -2,7 +2,7 @@
 id: sprint-22-task-09
 titulo: NotNow — listas y tareas
 area: web
-estado: pendiente
+estado: test
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
