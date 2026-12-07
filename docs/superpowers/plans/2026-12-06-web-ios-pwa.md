@@ -81,8 +81,10 @@ service worker en `/app/sw.js` con caché versionada del cascarón, aviso de act
 iOS lleva a `/app` con guía de instalación, escritorio se queda en la landing. Se reutiliza
 `invite-variant.ts`; no se añade librería.
 
-**Por qué en paralelo:** la 02 construye el contenedor y la 03 la puerta de entrada; no comparten
-ficheros.
+**Orden corregido (2026-12-07):** la 02 y la 03 no van en paralelo. La 03 es un corte visible para
+todo iOS: si `/` manda a `/app` antes de que el cliente tenga sesión e Inicio, la landing queda
+inservible para quien entra desde iPhone. La 03 se hace **después de la 04 y la 05**, cuando `/app`
+ya es un destino que no avergüenza. La 02 sí es independiente y va primero.
 
 ## Fase 2 — Cimiento (tarea 04)
 
