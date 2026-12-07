@@ -70,3 +70,5 @@ cuando está instalada; hoy el manifest de la app registra hosts concretos (`inv
   `page.test.tsx` (Android, iOS con y sin sesión, escritorio), `android-entry.test.tsx` (deep link,
   APK y ausencia de `/app`), `ios-entry.test.tsx`, `app-landing.test.tsx` (escritorio sin entrada,
   iOS con entrada) e `install-guide.test.tsx` (Compartir → Añadir a pantalla de inicio).
+
+**Commit:** `3d5995b4` (`feat(web): route the landing by platform`).
