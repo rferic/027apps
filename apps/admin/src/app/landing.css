@@ -1830,7 +1830,7 @@
 
 /* The landing keeps scrolling; the bar stays reachable above the safe area. */
 .lp.has-ios-entry {
-  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
 
 .lp .ios-entry {
