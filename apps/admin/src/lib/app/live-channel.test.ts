@@ -11,6 +11,7 @@ import {
 /** One fake `EventSource`, so tests decide when a change arrives. */
 class FakeSource implements LiveSourceHandle {
   onmessage: ((event: LiveEvent) => void) | null = null;
+  onerror: (() => void) | null = null;
   closed = false;
   constructor(readonly url: string) {}
 
@@ -20,6 +21,10 @@ class FakeSource implements LiveSourceHandle {
 
   emit(revision: string): void {
     this.onmessage?.({ lastEventId: revision, data: "changed" });
+  }
+
+  fail(): void {
+    this.onerror?.();
   }
 }
 
@@ -228,5 +233,103 @@ describe("startLiveChannel", () => {
 
     expect(fake.created).toHaveLength(1);
     stop();
+  });
+
+  it("retries a closed channel with exponential backoff", () => {
+    vi.useFakeTimers();
+    try {
+      const doc = fakeDocument();
+      const fake = channels();
+      const stop = startLiveChannel({
+        source: doc.source,
+        createSource: fake.createSource,
+        screen: "owe-no",
+        id: GROUP,
+        refresh: vi.fn(),
+        retryBaseMs: 1_000,
+      });
+
+      fake.created[0]!.fail();
+      expect(fake.created).toHaveLength(1);
+      vi.advanceTimersByTime(1_000);
+      expect(fake.created).toHaveLength(2);
+
+      fake.created[1]!.fail();
+      vi.advanceTimersByTime(1_999);
+      expect(fake.created).toHaveLength(2);
+      vi.advanceTimersByTime(1);
+      expect(fake.created).toHaveLength(3);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("falls back to focus revalidation after the retries are spent", () => {
+    vi.useFakeTimers();
+    try {
+      const doc = fakeDocument();
+      const fake = channels();
+      const refresh = vi.fn();
+      const stop = startLiveChannel({
+        source: doc.source,
+        createSource: fake.createSource,
+        screen: "todo",
+        id: GROUP,
+        refresh,
+        retryBaseMs: 1_000,
+        maxRetries: 2,
+      });
+
+      fake.created[0]!.fail();
+      vi.advanceTimersByTime(1_000);
+      // The retry reopens without a revision, so it revalidates once.
+      expect(refresh).toHaveBeenCalledTimes(1);
+      fake.created[1]!.fail();
+
+      // The channel is gone: one refresh now, then focus revalidation.
+      expect(refresh).toHaveBeenCalledTimes(2);
+      const created = fake.created.length;
+      vi.advanceTimersByTime(60_000);
+      expect(fake.created).toHaveLength(created);
+
+      doc.source.setState("hidden");
+      doc.emit();
+      doc.source.setState("visible");
+      doc.emit();
+      expect(refresh).toHaveBeenCalledTimes(3);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not fire a pending retry while the screen is hidden", () => {
+    vi.useFakeTimers();
+    try {
+      const doc = fakeDocument();
+      const fake = channels();
+      const stop = startLiveChannel({
+        source: doc.source,
+        createSource: fake.createSource,
+        screen: "owe-no",
+        id: GROUP,
+        refresh: vi.fn(),
+        retryBaseMs: 1_000,
+      });
+
+      fake.created[0]!.fail();
+      doc.source.setState("hidden");
+      doc.emit();
+      vi.advanceTimersByTime(60_000);
+      expect(fake.created).toHaveLength(1);
+
+      doc.source.setState("visible");
+      doc.emit();
+      expect(fake.created).toHaveLength(2);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

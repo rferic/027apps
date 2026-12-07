@@ -119,3 +119,70 @@ tarea 15 debe mostrar junto a la factura del proveedor.
 
 **Pendiente:** comprobación en un iPhone real (dos sesiones, una en web y otra en la app) y auditoría
 de seguridad del DoD.
+
+## Correcciones de la auditoría de seguridad (2026-12-07, segunda mitad)
+
+Los hallazgos H3–H8 del informe (item 42) se corrigieron sobre el trabajo ya entregado. H1, H2 y
+H9 quedaron en `14d904c0` y no se tocaron.
+
+**H3 (media): tope de conexiones del canal.** Un almacén nuevo no hacía falta: se reutiliza
+`rate_limit_counters` a través de `checkRateLimit`, el mismo contador que usa el door. La ventana es
+de **300 s**, algo más que la vida de una conexión (290 s), así que cada ventana cuenta las
+conexiones vivas y una reconexión dispone de una intento extra.
+
+- **Por identidad: 3.** La PWA es una sola ventana en iOS; 3 da margen a una tableta con pestañas y
+  queda muy por debajo del escenario «N pestañas = N funciones» del informe.
+- **Por par `(screen, id)`: 30.** Una instancia familiar comparte un grupo entre pocas personas, y
+  30 canales ya son 7,5 lecturas del marcador por segundo sobre la misma fila. Al pasarse, el
+  cliente conserva la revalidación por foco que ya existía.
+- **En el proxy: 30 por IP.** Capa gruesa antes de arrancar la función; no sustituye a las dos
+  anteriores. El proxy responde `429` con el sobre del door y `retry-after`. Una caída de la BD en
+  esa comprobación no apaga el canal: la ruta sigue aplicando sus topes.
+- La ruta responde `429` con `retry-after` al superar cualquiera de los dos. Tests:
+  `live-limit.test.ts`, `route.test.ts` y `proxy.test.ts`.
+
+**H4 (media): las mutaciones de `/app` pasan por el guard de escritura.** `appWriteBlock`
+(`src/lib/app/write-guard.ts`) compone las mismas dos piezas del door, sin reimplementarlas:
+`readMaintenanceMode` y `checkRateLimit`. Mantenimiento gana al presupuesto, y el presupuesto es
+`rate_limit.write_per_min` (por usuario, defecto del catálogo). Lo llaman todas las server actions
+de OweNo, NotNow, peticiones, poder y ajustes; `signOutAction` queda exento para que un miembro
+siempre pueda salir. Una escritura en mantenimiento devuelve el código `maintenance` (503 en el
+door) y no toca el dominio; los estados de error de cada formulario lo recogen.
+
+Límite de transporte: una server action no puede fijar el código HTTP de la respuesta (Next la
+resuelve como 200/500). Por eso el guard detiene la escritura con el mismo `DomainError` y el
+formulario muestra su error; la ruta HTTP propia de H5 sí devuelve `503`/`429` literales. Tests:
+`write-guard.test.ts` y la acción de completar tarea (mantenimiento y presupuesto gastado no llaman
+al caso de uso).
+
+**H5 (media): el CSV deja de subir por server action.** `serverActions.bodySizeLimit` vuelve a
+**1 MB** (afectaba a todas las acciones). La subida vive en
+`POST /app/api/owe-no/[id]/import`: tope de **2 MB** para el CSV (413 `payload_too_large`/código
+`file_too_large`), comprobación de mismo origen con `isSameOriginMutation` (403), sesión (401), el
+guard de escritura de H4 (503/429) y rate limit por minuto. La vista previa sigue sin escribir y el
+commit mantiene la clave de idempotencia y la validación de dominio (`previewImport`/`commitImport`,
+el mismo caso de uso que la API y el panel); el panel solo cambia el transporte. Tests:
+`route.test.ts` y `import-panel.test.tsx`.
+
+**H6 (baja): un canal cerrado ya no queda muerto.** `EventSource` solo avisa al canal cuando queda
+`CLOSED` (401/404/503/429); un fallo de red transitorio lo reintenta el propio navegador. El canal
+reintenta con retroceso exponencial (2 s, 4 s, 8 s… hasta 30 s); tras **3 intentos** cae a la
+revalidación por foco que la app tenía antes del vivo, y al ocultar la pantalla se cancela el
+reintento pendiente. Tests: `live-channel.test.ts` con temporizadores falsos.
+
+**H7 (baja): el acceso se revalida durante el stream.** El canal vuelve a comprobar
+`loadLiveScreenAccess` cada **60 s**; si el miembro perdió el acceso (o el recurso desapareció), el
+stream termina con `event: end` y la reconexión recibe el `404` de la ruta. Así el `id` deja de
+publicar épocas y recuentos a quien ya no puede ver el recurso. Un fallo de lectura de acceso no
+corta el canal: el siguiente tick lo reintenta. Tests: `live-stream.test.ts`.
+
+**H8 (baja): `app.live_updates` es `superAdminOnly`.** El interruptor factura a la instancia, así que
+solo un `super_admin` lo cambia. Se marca en `packages/core/src/settings/catalog.ts`; la semilla de
+`0046_app_live_updates.sql` no cambia porque `super_admin_only` es metadato del catálogo, no una
+columna de `public.settings`. Tests: `catalog.test.ts` (metadato) y `service.test.ts` (un `admin`
+recibe `insufficient_scope` y no escribe).
+
+**Evidencia.** `pnpm lint` (0 errores; avisos previos), `pnpm tsc`, `pnpm --filter admin test`
+(267 ficheros, 1 960 tests), `pnpm --filter admin build` (con `/app/api/owe-no/[id]/import` como
+ruta dinámica) y `pnpm i18n:check` (1 471 cadenas × 9 idiomas). Paridad declarada: PWA y
+panel/servidor; la app Android no cambia.

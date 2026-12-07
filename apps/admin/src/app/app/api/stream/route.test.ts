@@ -30,6 +30,19 @@ vi.mock("@/lib/app/live-stream", () => ({
   liveStreamResponse: (...args: unknown[]) => stream.liveStreamResponse(...args),
 }));
 
+vi.mock("@/lib/api/door", () => ({
+  getInfra: async () => ({ deps: { rateLimitStorage: {} } }),
+}));
+
+const limits = vi.hoisted(() => ({
+  checkLiveIdentity: vi.fn(),
+  checkLivePair: vi.fn(),
+}));
+vi.mock("@/lib/app/live-limit", () => ({
+  checkLiveIdentity: limits.checkLiveIdentity,
+  checkLivePair: limits.checkLivePair,
+}));
+
 import { GET } from "./route";
 
 const USER = {
@@ -60,6 +73,10 @@ beforeEach(() => {
   state.identity = signedIn;
   state.enabled = true;
   state.allowed = true;
+  for (const mock of Object.values(limits)) {
+    mock.mockReset();
+    mock.mockResolvedValue({ allowed: true, retryAfterSeconds: 60 });
+  }
   stream.liveStreamResponse.mockReset();
   stream.liveStreamResponse.mockReturnValue(
     new Response(": open\n\n", { headers: { "content-type": "text/event-stream" } }),
@@ -102,6 +119,26 @@ describe("GET /app/api/stream", () => {
     const response = await GET(channel());
 
     expect(response.status).toBe(404);
+    expect(stream.liveStreamResponse).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 when the member holds too many channels", async () => {
+    limits.checkLiveIdentity.mockResolvedValue({ allowed: false, retryAfterSeconds: 120 });
+
+    const response = await GET(channel());
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("120");
+    await expect(response.json()).resolves.toMatchObject({ error: { code: "rate_limited" } });
+    expect(stream.liveStreamResponse).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 when the group already has too many viewers", async () => {
+    limits.checkLivePair.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+
+    const response = await GET(channel());
+
+    expect(response.status).toBe(429);
     expect(stream.liveStreamResponse).not.toHaveBeenCalled();
   });
 

@@ -15,6 +15,7 @@ import {
   updateTodoTask,
 } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
+import { appWriteBlock } from "@/lib/app/write-guard";
 
 /**
  * Server actions for the app's NotNow screens. They are public POST endpoints,
@@ -23,7 +24,7 @@ import { requireAppSession } from "@/lib/app/session";
  * `/api/v1`: this is the same use-case layer the endpoint uses.
  */
 
-export type TaskFailure = "failed" | "conflict" | "season_closed";
+export type TaskFailure = "failed" | "conflict" | "season_closed" | "maintenance" | "rate_limited";
 
 export interface TaskState {
   status: "idle" | "success" | "error";
@@ -118,6 +119,8 @@ export async function saveTaskAction(
   formData: FormData,
 ): Promise<TaskState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const parsed = parseTask(formData);
   if (!parsed) return { status: "error", failure: "failed" };
   return parsed.taskId === null ? createFromForm(user, parsed) : updateFromForm(user, parsed);
@@ -178,6 +181,8 @@ export async function claimTaskAction(
   formData: FormData,
 ): Promise<TaskState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const taskId = z.uuid().safeParse(text(formData, "task"));
   if (!taskId.success) return { status: "error", failure: "failed" };
   try {
@@ -198,6 +203,8 @@ export async function completeTaskAction(
   formData: FormData,
 ): Promise<TaskState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const taskId = z.uuid().safeParse(text(formData, "task"));
   if (!taskId.success) return { status: "error", failure: "failed" };
   try {
@@ -215,6 +222,8 @@ export async function reopenTaskAction(
   formData: FormData,
 ): Promise<TaskState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const taskId = z.uuid().safeParse(text(formData, "task"));
   if (!taskId.success) return { status: "error", failure: "failed" };
   try {
@@ -232,6 +241,7 @@ export async function createListAction(
   formData: FormData,
 ): Promise<ListState> {
   const user = await requireAppSession();
+  if (await appWriteBlock(user.id)) return { status: "error" };
   const name = z.string().trim().min(1).max(60).safeParse(text(formData, "name"));
   if (!name.success) return { status: "error" };
   try {

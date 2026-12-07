@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   requireAppSession: vi.fn(),
+  appWriteBlock: vi.fn(),
   requestTodoTask: vi.fn(),
   acceptTodoRequest: vi.fn(),
   denyTodoRequest: vi.fn(),
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
+vi.mock("@/lib/app/write-guard", () => ({ appWriteBlock: mocks.appWriteBlock }));
 vi.mock("@/lib/app/todo", () => ({
   requestTodoTask: mocks.requestTodoTask,
   acceptTodoRequest: mocks.acceptTodoRequest,
@@ -45,6 +47,7 @@ function form(field: string, id: string): FormData {
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.requireAppSession.mockResolvedValue(USER);
+  mocks.appWriteBlock.mockResolvedValue(null);
 });
 
 describe("requestTaskAction", () => {

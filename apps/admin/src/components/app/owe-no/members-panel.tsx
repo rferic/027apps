@@ -41,7 +41,7 @@ export interface MembersLabels {
 
 export interface MemberState {
   status: "idle" | "success" | "error";
-  failure?: "failed" | "balance" | "blocked" | "last";
+  failure?: "failed" | "balance" | "blocked" | "last" | "maintenance" | "rate_limited";
 }
 
 type AddAction = (state: MemberState, formData: FormData) => Promise<MemberState>;

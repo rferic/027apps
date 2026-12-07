@@ -2,7 +2,7 @@
 id: sprint-22-task-08
 titulo: OweNo — import CSV
 area: web
-estado: test 2026-12-07 · verificado por el coordinador (55 tests); límite de 3 MB de server actions a revisar en la auditoría; pendiente iPhone real
+estado: test 2026-12-07 · verificado por el coordinador (55 tests); subida movida a una ruta propia por la auditoría (H5); pendiente iPhone real
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -44,9 +44,9 @@ el creador, igual que el desplegable de la app. Un miembro que escriba la URL a 
 mensaje «Solo el creador del grupo puede importar.» y no se le lee el directorio de mapeo.
 
 Flujo: `input type="file"` del navegador (`.csv`, hasta 2 MB, el mismo tope que el módulo). Al
-elegir el fichero se lee el texto y se llama a `previewOweImportAction`, que ejecuta
-`previewImport` del paquete: la misma función que usan la API y el panel, sin reimplementar el
-parser ni recalcular nada en el navegador. La previsualización muestra movimientos, pagos,
+elegir el fichero se lee el texto y se sube a `POST /app/api/owe-no/[id]/import` (previa
+auditoría H5), que ejecuta `previewImport` del paquete: la misma función que usan la API y el
+panel, sin reimplementar el parser ni recalcular nada en el navegador. La previsualización muestra movimientos, pagos,
 derivados, filas omitidas, ya importados, las filas con error (por línea, sin tirar el resto del
 fichero) y las diez primeras filas con fecha, pagador e importe. Después, cada nombre que el grupo
 no conoce se mapea a un miembro existente, a una cuenta (que entra invitada) o a una persona sin
@@ -66,15 +66,16 @@ Decisiones:
 
 - **Sin abstracción de origen**, por decisión del propietario (2026-12-07): solo Splitwise.
 - **Sin «empezar de cero»**: la app no lo ofrece en su pantalla de import y no entra en esta tarea.
-- **Límite de las server actions**: el import manda el CSV por acción de servidor y Next corta en
-  1 MB por defecto; el módulo acepta 2 MB, así que `next.config.ts` sube
-  `experimental.serverActions.bodySizeLimit` a `3mb` (margen para el sobre del formulario). Hay un
-  test que lo fija para que no vuelva al defecto en silencio y rompa ficheros que el dominio admite.
+- **Límite de las server actions**: el CSV no viaja por acción de servidor. Next corta en 1 MB y
+  subirlo afectaba a todas las acciones, así que la subida tiene su propia ruta
+  (`POST /app/api/owe-no/[id]/import`, tope de 2 MB, mismo origen y rate limit). El defecto de
+  `serverActions.bodySizeLimit` se queda en 1 MB y hay un test que lo fija.
 
 Datos y mutaciones: `lib/app/owe-no.ts` gana `loadOweGroup` (solo la fila del grupo, para decidir
-quién es el creador) y `loadOweImportMapping` (miembros y cuentas, solo para el creador). Las
-acciones de `app/app/owe-no/actions.ts` resuelven la cookie con `requireAppSession`, validan con
-zod, llaman a `previewImport`/`commitImport` y devuelven datos; el commit hace `refresh()`. Ninguna
+quién es el creador) y `loadOweImportMapping` (miembros y cuentas, solo para el creador). La ruta
+`app/app/api/owe-no/[id]/import/route.ts` resuelve la cookie con `loadPanelIdentity`, comprueba
+mismo origen y el guard de escritura (`appWriteBlock`), valida con zod, llama a
+`previewImport`/`commitImport` y devuelve los mismos resultados que la acción anterior. Ninguna
 petición sale a `/api/v1`. El parser, `rowHash`, la transacción y la idempotencia son los del
 paquete: no se tocó `packages/owe-no`.
 
@@ -124,10 +125,14 @@ para la auditoría de cierre: `packages/db-tests` necesita `SUPABASE_DB_URL` y e
 levantó aquí.
 
 **Verificación del coordinador (2026-12-07):** 55 tests del import ejecutados a mano en verde. Commit
-`cdeaf511`. Reutiliza `previewImport`/`commitImport` sin duplicar lógica y sin `fetch` desde el
-navegador.
+`cdeaf511`. Reutiliza `previewImport`/`commitImport` sin duplicar lógica. (Tras H5, el navegador
+sube el CSV a su propia ruta de `/app/api`; nunca a `/api/v1`.)
 
-**Cambio fuera de lo previsto:** `apps/admin/next.config.ts` sube `serverActions.bodySizeLimit` a
-3 MB, porque el import acepta CSV de 2 MB y el defecto de Next corta en 1 MB. Afecta a **todas** las
-server actions, no solo a esta: queda anotado para la auditoría de seguridad, que debe decidir si 3 MB
-es el mínimo razonable o si el import merece una ruta propia.
+## Corrección de la auditoría de seguridad (2026-12-07, H5)
+
+El límite global de 3 MB se retiró: volvía a 1 MB para **todas** las server actions y el CSV se
+sube por su propia ruta, `POST /app/api/owe-no/[id]/import`, con tope de 2 MB sobre el CSV,
+comprobación de mismo origen, sesión, el guard de escritura de `/app` (mantenimiento y
+`rate_limit.write_per_min`) y la misma validación de dominio (`previewImport`/`commitImport`). La
+vista previa sigue sin escribir y el commit conserva la clave de idempotencia. El detalle completo
+está en `task-14.md`; tests: `route.test.ts` y `import-panel.test.tsx`.

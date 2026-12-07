@@ -431,7 +431,8 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     label: 'Live updates',
     help: 'Refresh open web screens when someone else changes a group or list. An open screen keeps one server function busy while it is visible.',
     isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 50,
-    superAdminOnly: false, readOnly: false,
+    // The switch bills the instance: only a super_admin decides whether to pay it.
+    superAdminOnly: true, readOnly: false,
     schema: z.boolean(),
   },
   {

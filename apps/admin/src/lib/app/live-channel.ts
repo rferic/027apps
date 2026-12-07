@@ -48,8 +48,19 @@ export interface LiveEvent {
 /** What the channel needs from an `EventSource`. */
 export interface LiveSourceHandle {
   onmessage: ((event: LiveEvent) => void) | null;
+  /** The source closed for good (a non-200 answer); `EventSource` cannot retry. */
+  onerror: (() => void) | null;
   close(): void;
 }
+
+/**
+ * A closed channel is retried with exponential backoff, and after a few failed
+ * attempts the screen falls back to the focus revalidation the app had before
+ * the live channel. A 401/404/503 never leaves a dead handle behind.
+ */
+export const LIVE_RETRY_BASE_MS = 2_000;
+export const LIVE_RETRY_MAX_MS = 30_000;
+export const LIVE_MAX_RETRIES = 3;
 
 export interface LiveChannelOptions {
   source: LiveVisibilitySource;
@@ -57,6 +68,10 @@ export interface LiveChannelOptions {
   screen: LiveScreen;
   id: string;
   refresh: () => void;
+  /** Injectables for tests: the backoff schedule. */
+  retryBaseMs?: number;
+  retryMaxMs?: number;
+  maxRetries?: number;
 }
 
 /**
@@ -69,11 +84,17 @@ export function startLiveChannel({
   screen,
   id,
   refresh,
+  retryBaseMs = LIVE_RETRY_BASE_MS,
+  retryMaxMs = LIVE_RETRY_MAX_MS,
+  maxRetries = LIVE_MAX_RETRIES,
 }: LiveChannelOptions): () => void {
   let handle: LiveSourceHandle | null = null;
   let lastRevision: string | null = null;
   let openedBefore = false;
   let stopped = false;
+  let failures = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let fallback = false;
 
   // A missing `visibilityState` must not break the screen: unknown is visible.
   const isVisible = () => source.visibilityState !== "hidden";
@@ -81,18 +102,50 @@ export function startLiveChannel({
   const close = () => {
     if (!handle) return;
     handle.onmessage = null;
+    handle.onerror = null;
     handle.close();
     handle = null;
   };
 
+  const clearRetry = () => {
+    if (retryTimer === null) return;
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  };
+
+  const scheduleRetry = () => {
+    if (stopped || fallback || !isVisible() || retryTimer !== null) return;
+    if (failures >= maxRetries) {
+      // The channel is not coming back: keep the screen fresh on focus, the
+      // behavior the app had before the live channel existed.
+      fallback = true;
+      refresh();
+      return;
+    }
+    const delay = Math.min(retryBaseMs * 2 ** (failures - 1), retryMaxMs);
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      open();
+    }, delay);
+  };
+
+  const onError = () => {
+    close();
+    failures += 1;
+    scheduleRetry();
+  };
+
   const open = () => {
-    if (stopped || handle !== null || !isVisible()) return;
+    if (stopped || handle !== null || fallback || !isVisible()) return;
     // Without a revision there is nothing to compare against on the server, so
     // the screen revalidates once when it comes back and starts fresh.
     if (openedBefore && lastRevision === null) refresh();
     openedBefore = true;
     const next = createSource(liveStreamUrl(screen, id, lastRevision));
     next.onmessage = (event) => {
+      // A delivered change proves the channel works: the next failure starts
+      // its backoff from the bottom again.
+      failures = 0;
       const revision = event.lastEventId ?? "";
       // A reconnection may replay the last revision; refreshing once per
       // revision keeps a screen from rendering twice for the same change.
@@ -100,12 +153,18 @@ export function startLiveChannel({
       if (revision.length > 0) lastRevision = revision;
       refresh();
     };
+    next.onerror = onError;
     handle = next;
   };
 
   const onVisibilityChange = () => {
-    if (isVisible()) open();
-    else close();
+    if (!isVisible()) {
+      close();
+      clearRetry();
+      return;
+    }
+    if (fallback) refresh();
+    else open();
   };
 
   source.addEventListener("visibilitychange", onVisibilityChange);
@@ -114,6 +173,7 @@ export function startLiveChannel({
   return () => {
     stopped = true;
     source.removeEventListener("visibilitychange", onVisibilityChange);
+    clearRetry();
     close();
   };
 }

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
   requireAppSession: vi.fn(),
+  appWriteBlock: vi.fn(),
   createTodoTask: vi.fn(),
   updateTodoTask: vi.fn(),
   completeTodoTask: vi.fn(),
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => mocks.redirect(url) }));
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
+vi.mock("@/lib/app/write-guard", () => ({ appWriteBlock: mocks.appWriteBlock }));
 vi.mock("@/lib/app/todo", () => ({
   createTodoTask: mocks.createTodoTask,
   updateTodoTask: mocks.updateTodoTask,
@@ -71,10 +73,29 @@ beforeEach(() => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   });
   mocks.requireAppSession.mockResolvedValue(USER);
+  mocks.appWriteBlock.mockResolvedValue(null);
   mocks.createTodoTask.mockResolvedValue({ id: TASK });
 });
 
 describe("completeTaskAction", () => {
+  it("does not write while the instance is in maintenance", async () => {
+    mocks.appWriteBlock.mockResolvedValue("maintenance");
+
+    const state = await completeTaskAction(INITIAL_TASK, mutationForm());
+
+    expect(state).toEqual({ status: "error", failure: "maintenance" });
+    expect(mocks.completeTodoTask).not.toHaveBeenCalled();
+  });
+
+  it("does not write once the member has spent the write budget", async () => {
+    mocks.appWriteBlock.mockResolvedValue("rate_limited");
+
+    const state = await completeTaskAction(INITIAL_TASK, mutationForm());
+
+    expect(state).toEqual({ status: "error", failure: "rate_limited" });
+    expect(mocks.completeTodoTask).not.toHaveBeenCalled();
+  });
+
   it("completes through the use case and refreshes the route", async () => {
     const state = await completeTaskAction(INITIAL_TASK, mutationForm());
 

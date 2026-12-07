@@ -5,6 +5,7 @@ import { z } from "zod";
 import { TodoDomainError } from "@027apps/todo/domain/errors.js";
 import { acceptTodoRequest, denyTodoRequest, requestTodoTask } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
+import { appWriteBlock } from "@/lib/app/write-guard";
 
 /**
  * Server actions for NotNow's requests. They are public POST endpoints, so each
@@ -13,7 +14,14 @@ import { requireAppSession } from "@/lib/app/session";
  * same transaction that resolves the request, and denying never moves it.
  */
 
-export type RequestFailure = "failed" | "expired" | "not_assignee" | "unavailable" | "exists";
+export type RequestFailure =
+  | "failed"
+  | "expired"
+  | "not_assignee"
+  | "unavailable"
+  | "exists"
+  | "maintenance"
+  | "rate_limited";
 
 export interface RequestState {
   status: "idle" | "success" | "error";
@@ -44,6 +52,8 @@ export async function requestTaskAction(
   formData: FormData,
 ): Promise<RequestState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const taskId = z.uuid().safeParse(text(formData, "task"));
   if (!taskId.success) return { status: "error", failure: "failed" };
   try {
@@ -61,6 +71,8 @@ export async function acceptRequestAction(
   formData: FormData,
 ): Promise<RequestState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const requestId = z.uuid().safeParse(text(formData, "request"));
   if (!requestId.success) return { status: "error", failure: "failed" };
   try {
@@ -78,6 +90,8 @@ export async function denyRequestAction(
   formData: FormData,
 ): Promise<RequestState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const requestId = z.uuid().safeParse(text(formData, "request"));
   if (!requestId.success) return { status: "error", failure: "failed" };
   try {

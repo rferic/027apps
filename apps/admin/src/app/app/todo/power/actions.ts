@@ -5,6 +5,7 @@ import { z } from "zod";
 import { TodoDomainError } from "@027apps/todo/domain/errors.js";
 import { closeTodoSeason } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
+import { appWriteBlock } from "@/lib/app/write-guard";
 
 /**
  * Closing a season is the owner's call and one write: the open ranking is
@@ -13,7 +14,13 @@ import { requireAppSession } from "@/lib/app/session";
  * refused with `season_closed` instead of archiving the same season twice.
  */
 
-export type SeasonFailure = "failed" | "closed" | "owner" | "no_power";
+export type SeasonFailure =
+  | "failed"
+  | "closed"
+  | "owner"
+  | "no_power"
+  | "maintenance"
+  | "rate_limited";
 
 export interface SeasonState {
   status: "idle" | "success" | "error";
@@ -34,6 +41,8 @@ export async function closeSeasonAction(
   formData: FormData,
 ): Promise<SeasonState> {
   const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
   const value = formData.get("group");
   const groupId = z.uuid().safeParse(typeof value === "string" ? value.trim() : null);
   if (!groupId.success) return { status: "error", failure: "failed" };

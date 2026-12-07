@@ -53,9 +53,10 @@ describe("next.config headers", () => {
 });
 
 describe("next.config server actions", () => {
-  it("accepts the 2 MB CSV the import module allows", () => {
-    // The default 1 MB would reject a file the module's own limit accepts.
-    expect(config.experimental?.serverActions?.bodySizeLimit).toBe("3mb");
+  it("keeps server actions at 1 MB: the CSV upload has its own route", () => {
+    // Raising the cap lifted it for every action. The Splitwise CSV (up to
+    // 2 MB) travels through `/app/api/owe-no/[id]/import` instead.
+    expect(config.experimental?.serverActions?.bodySizeLimit).toBe("1mb");
   });
 });
 

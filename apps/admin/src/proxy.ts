@@ -1,8 +1,11 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { createPostgresRateLimitStorage } from "@027apps/core/api/rate-limit-storage.js";
+import { DomainError, toEnvelope } from "@027apps/core/errors.js";
 import { enforcedCsp, strictReportOnlyCsp } from "@/lib/content-security-policy";
+import { checkLiveIp } from "@/lib/app/live-limit";
 import { entryGate } from "@/lib/instance-gate";
-import { readInstanceState } from "@/lib/instance-state";
+import { proxyDatabase, readInstanceState } from "@/lib/instance-state";
 import { isPublicPath } from "@/lib/public-paths";
 import { isSameOriginMutation } from "@/lib/same-origin";
 import { classifyRefreshError, type SessionRefreshOutcome } from "@/lib/session-refresh";
@@ -57,6 +60,16 @@ export async function proxy(request: NextRequest) {
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
     return response;
+  }
+
+  // The live channel is the most expensive request: shed a burst from one
+  // source before it starts a 290 s function. The route still applies the
+  // per-member and per-group caps, so this edge check is only the coarse layer.
+  if (request.method === "GET" && request.nextUrl.pathname === "/app/api/stream") {
+    const retryAfter = await liveChannelIpBlock(request);
+    if (retryAfter !== null) {
+      return rateLimitedResponse(retryAfter, contentSecurityPolicy, reportOnlyPolicy);
+    }
   }
 
   // The door accepts either a Bearer token or the session cookie. Browsers
@@ -188,6 +201,47 @@ async function forwardSessionToken(
   if (error) throw error;
   const token = data.session?.access_token;
   if (token) headers.set("authorization", `Bearer ${token}`);
+}
+
+/** Client address for the live-channel IP cap; same precedence as the door. */
+function liveChannelIp(request: NextRequest): string {
+  const headers = ["x-real-ip", "x-vercel-forwarded-for", "x-forwarded-for"];
+  for (const header of headers) {
+    const value = request.headers.get(header)?.split(",")[0]?.trim();
+    if (value) return value;
+  }
+  return "unknown";
+}
+
+/**
+ * Coarse per-IP cap for `/app/api/stream`: `null` when the request may proceed,
+ * otherwise the seconds to wait. A database failure never turns the channel
+ * off: the route's per-user limit still applies.
+ */
+async function liveChannelIpBlock(request: NextRequest): Promise<number | null> {
+  try {
+    const result = await checkLiveIp(
+      createPostgresRateLimitStorage(proxyDatabase()),
+      liveChannelIp(request),
+    );
+    return result.allowed ? null : result.retryAfterSeconds;
+  } catch {
+    return null;
+  }
+}
+
+function rateLimitedResponse(
+  retryAfterSeconds: number,
+  contentSecurityPolicy: string,
+  reportOnlyPolicy: string,
+): NextResponse {
+  const envelope = toEnvelope(new DomainError("rate_limited"), crypto.randomUUID());
+  const response = NextResponse.json(envelope, {
+    status: 429,
+    headers: { "retry-after": String(retryAfterSeconds) },
+  });
+  applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
+  return response;
 }
 
 /**

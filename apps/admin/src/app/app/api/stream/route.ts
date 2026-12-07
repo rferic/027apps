@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { DomainError, toEnvelope } from "@027apps/core/errors.js";
+import { getInfra } from "@/lib/api/door";
 import { parseLiveScreen } from "@/lib/app/live-channel";
+import { checkLiveIdentity, checkLivePair } from "@/lib/app/live-limit";
 import {
   loadLiveMarker,
   loadLiveScreenAccess,
@@ -31,16 +33,19 @@ export const maxDuration = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function errorResponse(
-  code: "unauthorized" | "not_found" | "validation_failed",
+  code: "unauthorized" | "not_found" | "validation_failed" | "rate_limited",
   status: number,
+  retryAfterSeconds?: number,
 ): Response {
   // The same envelope the API door uses, without a door: this route streams
   // and cannot be wrapped by the request/response pipeline.
   const envelope = toEnvelope(new DomainError(code), crypto.randomUUID());
-  return new Response(JSON.stringify(envelope), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
+  const headers: Record<string, string> = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+  };
+  if (retryAfterSeconds !== undefined) headers["retry-after"] = String(retryAfterSeconds);
+  return new Response(JSON.stringify(envelope), { status, headers });
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
@@ -64,11 +69,26 @@ export async function GET(request: NextRequest): Promise<Response> {
     return errorResponse("not_found", 404);
   }
 
+  // Each accepted channel bills one long function: cap the tabs of one member
+  // and the viewers of one group before opening it (audit H3).
+  const { deps } = await getInfra();
+  const perIdentity = await checkLiveIdentity(deps.rateLimitStorage, identity.user.id);
+  if (!perIdentity.allowed) {
+    return errorResponse("rate_limited", 429, perIdentity.retryAfterSeconds);
+  }
+  const perPair = await checkLivePair(deps.rateLimitStorage, screen, id);
+  if (!perPair.allowed) {
+    return errorResponse("rate_limited", 429, perPair.retryAfterSeconds);
+  }
+
   // On a browser reconnection the header is authoritative; the query `since`
   // covers an explicit reopen (a screen that came back to the foreground).
   const since = request.headers.get("last-event-id") ?? request.nextUrl.searchParams.get("since");
   return liveStreamResponse({
     marker: () => loadLiveMarker(screen, id),
+    // Access is not a one-time ticket: a member removed from the group loses
+    // the channel on the next check instead of watching revisions forever.
+    access: () => loadLiveScreenAccess(identity.user, screen, id),
     since,
     signal: request.signal,
   });

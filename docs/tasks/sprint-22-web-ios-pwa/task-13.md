@@ -98,5 +98,8 @@ de actualización del service worker.
 La mitad PWA de la auditoría (H1, H2 y H9) se corrigió y verificó; el detalle está en
 `task-02.md`. La caché ya no guarda documentos ni payloads: la navegación va a red y cae solo en
 `/app/offline`, `cacheFirst` se limita a estáticos con hash y se purga toda `caches` al cerrar
-sesión o cambiar de usuario. Sigue pendiente la revisión de seguridad de la cookie, el CSRF y la
-CSP y la verificación manual en un iPhone real.
+sesión o cambiar de usuario. La segunda mitad del informe (H3 a H8: topes del SSE, guard de
+escritura de `/app`, CSV por ruta propia, reintento del canal, revalidación de acceso y
+`app.live_updates` solo para `super_admin`) se corrigió en `task-14.md` y `task-08.md`. Sigue
+pendiente la revisión de seguridad de la cookie, el CSRF y la CSP y la verificación manual en un
+iPhone real.

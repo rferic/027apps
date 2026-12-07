@@ -4,6 +4,7 @@ import { computeBalances } from "@027apps/owe-no/domain/balances.js";
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   requireAppSession: vi.fn(),
+  appWriteBlock: vi.fn(),
   addOweMovement: vi.fn(),
   updateOweMovement: vi.fn(),
   addOweMember: vi.fn(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
+vi.mock("@/lib/app/write-guard", () => ({ appWriteBlock: mocks.appWriteBlock }));
 vi.mock("@/lib/app/owe-no", () => ({
   addOweMovement: mocks.addOweMovement,
   updateOweMovement: mocks.updateOweMovement,
@@ -65,6 +67,7 @@ function form(overrides: Record<string, string> = {}): FormData {
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.requireAppSession.mockResolvedValue(USER);
+  mocks.appWriteBlock.mockResolvedValue(null);
 });
 
 describe("saveExpenseAction", () => {

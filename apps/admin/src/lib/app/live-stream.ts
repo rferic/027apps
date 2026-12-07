@@ -16,16 +16,24 @@
 export const LIVE_POLL_MS = 4_000;
 /** The stream closes slightly before Vercel's 300 s function ceiling. */
 export const LIVE_LIFETIME_MS = 290_000;
+/** How often the caller's access is revalidated while the stream stays open. */
+export const LIVE_ACCESS_MS = 60_000;
 
 export interface LiveStreamOptions {
   /** Opaque revision of the watched resource; changes on any relevant write. */
   marker: () => Promise<string>;
   /** Revision the client already has (query `since` or `Last-Event-ID`). */
   since?: string | null;
+  /**
+   * Revalidates the caller's access while the stream is open. Without it a
+   * member removed from the group keeps receiving revisions (audit H7).
+   */
+  access?: () => Promise<boolean>;
   /** Client disconnect: the poll loop stops and the stream closes. */
   signal?: AbortSignal;
   pollMs?: number;
   lifetimeMs?: number;
+  accessEveryMs?: number;
   /** Injectables for tests: wait and clock. */
   wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
@@ -105,7 +113,35 @@ interface PollRun {
   isStopped: () => boolean;
 }
 
-/** Polls until the client disconnects or the lifetime is spent. */
+/** A failed access read keeps the channel: the next tick retries. */
+async function stillAllowed(access: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await access();
+  } catch {
+    return true;
+  }
+}
+
+/** Access is re-checked on a slower cadence than the marker. */
+interface AccessClock {
+  last: number;
+}
+
+/** `true` when the caller lost access since the last check. */
+async function accessLost(
+  options: LiveStreamOptions,
+  clock: AccessClock,
+  now: () => number,
+): Promise<boolean> {
+  if (!options.access) return false;
+  const current = now();
+  const every = options.accessEveryMs ?? LIVE_ACCESS_MS;
+  if (current - clock.last < every) return false;
+  clock.last = current;
+  return !(await stillAllowed(options.access));
+}
+
+/** Polls until the client disconnects, loses access, or the lifetime is spent. */
 async function pollUntilEnd(run: PollRun): Promise<void> {
   const { options, cursor, send, startedAt, isStopped } = run;
   const pollMs = options.pollMs ?? LIVE_POLL_MS;
@@ -113,12 +149,14 @@ async function pollUntilEnd(run: PollRun): Promise<void> {
   const wait = options.wait ?? waitFor;
   const now = options.now ?? Date.now;
   const stopped = () => isStopped() || options.signal?.aborted === true;
+  const access: AccessClock = { last: startedAt };
 
   while (!stopped()) {
     const remaining = lifetimeMs - (now() - startedAt);
     if (remaining <= 0) break;
     await wait(Math.min(pollMs, remaining), options.signal);
     if (stopped()) break;
+    if (await accessLost(options, access, now)) break;
     announceIfChanged(cursor, await readMarker(options.marker), send);
   }
 }

@@ -7,6 +7,37 @@
 /** The same cap the API declares: 2 MB and 5.000 rows. */
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
+/**
+ * Failures the upload route can answer, as the screen knows how to explain
+ * them. `maintenance` and `rate_limited` come from the write guard the route
+ * applies, not from the domain.
+ */
+export type ImportFailure =
+  | "failed"
+  | "forbidden"
+  | "conflict"
+  | "validation_failed"
+  | "file_too_large"
+  | "too_many_rows"
+  | "empty_file"
+  | "maintenance"
+  | "rate_limited";
+
+export interface ImportCounters {
+  created: number;
+  skipped_duplicates: number;
+  errors: number;
+  categories: number;
+}
+
+export type ImportPreviewResult =
+  | { ok: true; preview: ImportPreview }
+  | { ok: false; code: ImportFailure };
+
+export type ImportCommitResponse =
+  | { ok: true; result: ImportCounters }
+  | { ok: false; code: ImportFailure };
+
 export interface ImportPreviewRow {
   line: number;
   occurred_on: string;

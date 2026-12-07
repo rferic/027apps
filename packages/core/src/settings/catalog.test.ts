@@ -16,6 +16,10 @@ describe('catalog shape', () => {
     expect(CATALOG_DEFAULTS['app.live_updates']).toBe(false);
   });
 
+  it('keeps the live updates switch for a super_admin: turning it on bills the instance', () => {
+    expect(getSettingMeta('app.live_updates')?.superAdminOnly).toBe(true);
+  });
+
   it('defaults the member link to 48 hours', () => {
     expect(CATALOG_DEFAULTS['invitations.member_ttl_hours']).toBe(48);
   });

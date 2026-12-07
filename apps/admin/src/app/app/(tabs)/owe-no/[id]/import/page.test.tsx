@@ -5,8 +5,6 @@ const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadOweGroup: vi.fn(),
   loadOweImportMapping: vi.fn(),
-  previewOweImportAction: vi.fn(),
-  commitOweImportAction: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -14,10 +12,6 @@ vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/owe-no", () => ({
   loadOweGroup: mocks.loadOweGroup,
   loadOweImportMapping: mocks.loadOweImportMapping,
-}));
-vi.mock("@/app/app/owe-no/actions", () => ({
-  previewOweImportAction: mocks.previewOweImportAction,
-  commitOweImportAction: mocks.commitOweImportAction,
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {

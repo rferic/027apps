@@ -15,15 +15,13 @@ import {
   rankedOptions,
   type ImportChoice,
   type ImportCommitKeyState,
+  type ImportCounters,
+  type ImportFailure,
   type ImportMappingOption,
   type ImportPreview,
+  type ImportCommitResponse,
+  type ImportPreviewResult,
 } from "@/lib/app/owe-no-import";
-import type {
-  ImportCommitResponse,
-  ImportCounters,
-  ImportFailure,
-  ImportPreviewResult,
-} from "@/app/app/owe-no/actions";
 
 /** Every sentence the import screen shows, already translated by the page. */
 export interface ImportLabels {
@@ -69,6 +67,8 @@ export interface ImportLabels {
   tooManyRows: string;
   emptyFile: string;
   failed: string;
+  maintenance: string;
+  rateLimited: string;
 }
 
 export interface ImportPanelProps {
@@ -77,8 +77,13 @@ export interface ImportPanelProps {
   labels: ImportLabels;
   /** Members and accounts the mapping step can choose, loaded on the server. */
   options: readonly ImportMappingOption[];
-  preview: (groupId: string, csv: string) => Promise<ImportPreviewResult>;
-  commit: (
+  /**
+   * Tests can inject the transport; the screen defaults to the upload route
+   * under `/app/api`, where a 2 MB CSV fits without lifting the server-action
+   * body limit.
+   */
+  preview?: (groupId: string, csv: string) => Promise<ImportPreviewResult>;
+  commit?: (
     groupId: string,
     csv: string,
     choices: Record<string, ImportChoice>,
@@ -86,31 +91,26 @@ export interface ImportPanelProps {
   ) => Promise<ImportCommitResponse>;
 }
 
-/** A failure the action sent, plus the two the browser alone can detect. */
+/** A failure the upload sent, plus the two the browser alone can detect. */
 type PickError = ImportFailure | "not_csv" | "read_failed";
+
+const FAILURE_LABEL: Readonly<Record<PickError, keyof ImportLabels>> = {
+  not_csv: "notCsv",
+  read_failed: "fileError",
+  forbidden: "forbidden",
+  conflict: "conflict",
+  validation_failed: "validationFailed",
+  file_too_large: "tooLarge",
+  too_many_rows: "tooManyRows",
+  empty_file: "emptyFile",
+  maintenance: "maintenance",
+  rate_limited: "rateLimited",
+  failed: "failed",
+};
 
 /** The failure code as the sentence the screen knows how to show. */
 export function importFailureText(code: PickError, labels: ImportLabels): string {
-  switch (code) {
-    case "not_csv":
-      return labels.notCsv;
-    case "read_failed":
-      return labels.fileError;
-    case "forbidden":
-      return labels.forbidden;
-    case "conflict":
-      return labels.conflict;
-    case "validation_failed":
-      return labels.validationFailed;
-    case "file_too_large":
-      return labels.tooLarge;
-    case "too_many_rows":
-      return labels.tooManyRows;
-    case "empty_file":
-      return labels.emptyFile;
-    default:
-      return labels.failed;
-  }
+  return labels[FAILURE_LABEL[code]];
 }
 
 function humanSize(bytes: number): string {
@@ -374,14 +374,56 @@ export function ImportFileStep({
  * members are created by the commit inside its own transaction, and the key it
  * sends is reused on a retry so confirming twice never duplicates a movement.
  */
+type UploadBody =
+  | { mode: "preview"; csv: string }
+  | { mode: "commit"; csv: string; choices: Record<string, ImportChoice>; idempotencyKey: string };
+
+/** The upload route's answer; a transport failure becomes the generic code. */
+async function uploadImport(
+  groupId: string,
+  body: UploadBody,
+): Promise<ImportPreviewResult | ImportCommitResponse> {
+  let response: Response;
+  try {
+    response = await fetch(`/app/api/owe-no/${groupId}/import`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      credentials: "same-origin",
+    });
+  } catch {
+    return { ok: false, code: "failed" };
+  }
+  const parsed: unknown = await response.json().catch(() => null);
+  if (parsed !== null && typeof parsed === "object" && "ok" in parsed) {
+    return parsed as ImportPreviewResult | ImportCommitResponse;
+  }
+  return {
+    ok: false,
+    code: response.status === 503 ? "maintenance" : response.status === 429 ? "rate_limited" : "failed",
+  };
+}
+
 export function ImportPanel({
   groupId,
   locale,
   labels,
   options,
   preview: runPreview,
-  commit,
+  commit: runCommit,
 }: ImportPanelProps) {
+  const requestPreview =
+    runPreview ??
+    ((id: string, csv: string) => uploadImport(id, { mode: "preview", csv }) as Promise<ImportPreviewResult>);
+  const requestCommit =
+    runCommit ??
+    ((
+      id: string,
+      csv: string,
+      choices: Record<string, ImportChoice>,
+      idempotencyKey: string,
+    ) =>
+      uploadImport(id, { mode: "commit", csv, choices, idempotencyKey }) as Promise<ImportCommitResponse>);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -395,7 +437,7 @@ export function ImportPanel({
   async function analyze(text: string) {
     setBusy(true);
     setError(null);
-    const response = await runPreview(groupId, text);
+    const response = await requestPreview(groupId, text);
     setBusy(false);
     if (!response.ok) {
       setError(response.code);
@@ -428,7 +470,7 @@ export function ImportPanel({
     key.current = importCommitKey(key.current, fingerprint, () => crypto.randomUUID());
     setBusy(true);
     setError(null);
-    const response = await commit(groupId, csv, choices, key.current.key);
+    const response = await requestCommit(groupId, csv, choices, key.current.key);
     setBusy(false);
     if (!response.ok) {
       // The key stays: a retry of the same body must reuse it.

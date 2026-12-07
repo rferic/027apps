@@ -18,13 +18,26 @@ import { refreshWhenVisible } from "@/lib/app/visibility-refresh";
 function openEventSource(url: string): LiveSourceHandle {
   const source = new EventSource(url);
   let handler: ((event: LiveEvent) => void) | null = null;
+  let error: (() => void) | null = null;
   source.onmessage = (event) => handler?.({ lastEventId: event.lastEventId, data: event.data });
+  // `EventSource` reconnects transient network failures by itself. A non-200
+  // answer (401/404/503/429) closes it for good; only then does the channel
+  // take over, retry with backoff and, if needed, fall back to focus refresh.
+  source.onerror = () => {
+    if (source.readyState === EventSource.CLOSED) error?.();
+  };
   return {
     get onmessage() {
       return handler;
     },
     set onmessage(next) {
       handler = next;
+    },
+    get onerror() {
+      return error;
+    },
+    set onerror(next) {
+      error = next;
     },
     close: () => source.close(),
   };

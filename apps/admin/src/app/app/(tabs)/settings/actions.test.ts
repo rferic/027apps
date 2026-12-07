@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   cookies: vi.fn(),
   requireAppSession: vi.fn(),
+  appWriteBlock: vi.fn(),
   currentSessionId: vi.fn(),
   saveProfileAppearance: vi.fn(),
   removeNotificationDevice: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
+vi.mock("@/lib/app/write-guard", () => ({ appWriteBlock: mocks.appWriteBlock }));
 vi.mock("@/lib/app/sessions", () => ({ currentSessionId: mocks.currentSessionId }));
 vi.mock("@/lib/app/settings", () => ({
   saveProfileAppearance: mocks.saveProfileAppearance,
@@ -57,6 +59,7 @@ beforeEach(() => {
   cookieStore.getAll.mockReturnValue([]);
   mocks.cookies.mockResolvedValue(cookieStore);
   mocks.requireAppSession.mockResolvedValue(USER);
+  mocks.appWriteBlock.mockResolvedValue(null);
 });
 
 describe("saveAppearanceAction", () => {

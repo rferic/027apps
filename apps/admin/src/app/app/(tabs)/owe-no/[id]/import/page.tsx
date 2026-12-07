@@ -2,10 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackIcon, OweGroupHeader } from "@/components/app/owe-no/group-header";
 import { ImportPanel, type ImportLabels } from "@/components/app/owe-no/import/import-panel";
-import {
-  commitOweImportAction,
-  previewOweImportAction,
-} from "@/app/app/owe-no/actions";
 import { loadOweGroup, loadOweImportMapping } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -81,6 +77,8 @@ export default async function OweNoImportPage({ params }: ImportPageProps) {
     tooManyRows: tr("The file has more than 5000 rows. Split it and import each part."),
     emptyFile: tr("The file is empty. Export the group again."),
     failed: tr("Something went wrong. Try again."),
+    maintenance: tr("Maintenance mode is on: writes are blocked until it is turned off."),
+    rateLimited: tr("Too many requests. Wait a moment and try again."),
   };
 
   return (
@@ -102,8 +100,6 @@ export default async function OweNoImportPage({ params }: ImportPageProps) {
           locale={locale}
           labels={labels}
           options={options}
-          preview={previewOweImportAction}
-          commit={commitOweImportAction}
         />
       ) : (
         <section className="app-settings-section">

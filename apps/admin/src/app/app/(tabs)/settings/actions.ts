@@ -6,6 +6,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { SUPPORTED_LOCALES, type Locale } from "@027apps/i18n/types.js";
 import { requireAppSession } from "@/lib/app/session";
+import { appWriteBlock } from "@/lib/app/write-guard";
 import { currentSessionId } from "@/lib/app/sessions";
 import {
   endOtherSessions,
@@ -48,6 +49,7 @@ export async function saveAppearanceAction(
   locale: string,
 ): Promise<SettingsActionResult> {
   const user = await requireAppSession();
+  if (await appWriteBlock(user.id)) return { ok: false };
   const parsed = appearanceSchema.safeParse({ theme, locale });
   if (!parsed.success) return { ok: false };
 
@@ -95,6 +97,7 @@ export async function signOutAction(): Promise<void> {
 /** Stops push on one registered device; its session stays signed in. */
 export async function removeDeviceAction(deviceId: string): Promise<SettingsActionResult> {
   const user = await requireAppSession();
+  if (await appWriteBlock(user.id)) return { ok: false };
   const parsed = UUID.safeParse(deviceId);
   if (!parsed.success) return { ok: false };
 
@@ -114,6 +117,7 @@ export async function removeDeviceAction(deviceId: string): Promise<SettingsActi
  */
 export async function revokeOtherSessionsAction(): Promise<SettingsActionResult> {
   const user = await requireAppSession();
+  if (await appWriteBlock(user.id)) return { ok: false };
   const keepSessionId = await currentSessionId();
   if (!keepSessionId) return { ok: false };
 

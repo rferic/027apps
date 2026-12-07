@@ -69,6 +69,46 @@ describe("liveStreamResponse", () => {
     expect(changes(text)).toHaveLength(0);
   });
 
+  it("closes when the caller loses access while the stream is open", async () => {
+    let allowed = true;
+    const access = vi.fn(async () => allowed);
+
+    const response = liveStreamResponse({
+      marker: vi.fn().mockResolvedValue("m1"),
+      access,
+      accessEveryMs: 0,
+      pollMs: 5,
+      lifetimeMs: 400,
+    });
+    setTimeout(() => {
+      allowed = false;
+    }, 12);
+    const text = await readAll(response);
+
+    expect(access).toHaveBeenCalled();
+    expect(text).toContain("event: end");
+  });
+
+  it("keeps the channel when an access read fails: the next tick retries", async () => {
+    const access = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("database unavailable"))
+      .mockResolvedValue(true);
+
+    const text = await readAll(
+      liveStreamResponse({
+        marker: vi.fn().mockResolvedValue("m1"),
+        access,
+        accessEveryMs: 0,
+        pollMs: 5,
+        lifetimeMs: 40,
+      }),
+    );
+
+    expect(access.mock.calls.length).toBeGreaterThan(1);
+    expect(text).toContain("event: end");
+  });
+
   it("closes without a terminal event when the client disconnects", async () => {
     const controller = new AbortController();
     const response = liveStreamResponse({

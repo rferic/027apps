@@ -42,11 +42,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // The Splitwise import sends a CSV (up to 2 MB) through a server action. The
-  // 1 MB default would reject files the module itself accepts; 3 MB leaves room
-  // for the form envelope around the text.
+  // Server actions stay at the 1 MB default: raising it lifted the cap for
+  // every action, not just one. The Splitwise CSV upload (up to 2 MB) has its
+  // own route handler under `/app/api/owe-no/[id]/import`, which enforces the
+  // 2 MB file cap and the same origin check as the rest of `/app`.
   experimental: {
-    serverActions: { bodySizeLimit: "3mb" },
+    serverActions: { bodySizeLimit: "1mb" },
   },
   // Dev-only: allow tunneled origins (remote validation from a phone), the
   // loopback IP and the local network. Next blocks dev assets and the HMR

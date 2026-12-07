@@ -53,6 +53,8 @@ const LABELS: ImportLabels = {
   tooManyRows: "The file has more than 5000 rows. Split it and import each part.",
   emptyFile: "The file is empty. Export the group again.",
   failed: "Something went wrong. Try again.",
+  maintenance: "Maintenance mode is on: writes are blocked until it is turned off.",
+  rateLimited: "Too many requests. Wait a moment and try again.",
 };
 
 const OPTIONS: ImportMappingOption[] = [
@@ -225,5 +227,7 @@ describe("importFailureText", () => {
     expect(importFailureText("file_too_large", LABELS)).toContain("2 MB");
     expect(importFailureText("too_many_rows", LABELS)).toContain("5000");
     expect(importFailureText("failed", LABELS)).toBe("Something went wrong. Try again.");
+    expect(importFailureText("maintenance", LABELS)).toContain("Maintenance mode is on");
+    expect(importFailureText("rate_limited", LABELS)).toContain("Too many requests");
   });
 });
