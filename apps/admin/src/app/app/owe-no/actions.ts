@@ -11,7 +11,6 @@ import {
   renameGroupSchema,
   reorderGroupsSchema,
 } from "@027apps/owe-no/domain/requests.js";
-import type { Transfer } from "@027apps/owe-no/domain/settlement.js";
 import { parseAmountToMinor, parseShareToMinor } from "@/lib/app/format";
 import type { MovementRow } from "@/lib/app/owe-no-movements";
 import {
@@ -456,6 +455,8 @@ const paymentSchema = z
     amount: z.string().min(1),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     description: z.string().trim().min(1).max(200),
+    /** The same key and body on a retry return the original payment. */
+    idempotency: z.string().trim().min(1).max(200).optional(),
   })
   .refine((value) => value.from !== value.to, { message: "the payer and receiver differ" });
 
@@ -477,6 +478,35 @@ function settlementInput(parsed: {
   };
 }
 
+type ParsedPayment = {
+  movement?: string;
+  data: z.infer<typeof paymentSchema>;
+  amountMinor: number;
+};
+
+/**
+ * The payment sheet's fields, or `null` when any is invalid. A create needs an
+ * idempotency key: without it a lost reply would record the payment twice.
+ */
+function parsePayment(formData: FormData): ParsedPayment | null {
+  const rawMovement = String(formData.get("movement") ?? "");
+  const parsed = paymentSchema.safeParse({
+    group: formData.get("group"),
+    movement: rawMovement === "" ? undefined : rawMovement,
+    from: formData.get("from"),
+    to: formData.get("to"),
+    amount: formData.get("amount"),
+    date: formData.get("date"),
+    description: text(formData, "description") ?? "",
+    idempotency: text(formData, "idempotency") ?? undefined,
+  });
+  if (!parsed.success) return null;
+  const amountMinor = parseAmountToMinor(parsed.data.amount);
+  if (amountMinor === null) return null;
+  if (!parsed.data.movement && !parsed.data.idempotency) return null;
+  return { movement: parsed.data.movement, data: parsed.data, amountMinor };
+}
+
 /**
  * Records or edits a manual payment: one payer, one receiver, one amount, never
  * split across people. The app's sheet has the same fields and the same rule
@@ -489,41 +519,35 @@ export async function savePaymentAction(
   const user = await requireAppSession();
   const blocked = await appWriteBlock(user.id);
   if (blocked) return { status: "error", failure: blocked };
-  const rawMovement = String(formData.get("movement") ?? "");
-  const parsed = paymentSchema.safeParse({
-    group: formData.get("group"),
-    movement: rawMovement === "" ? undefined : rawMovement,
-    from: formData.get("from"),
-    to: formData.get("to"),
-    amount: formData.get("amount"),
-    date: formData.get("date"),
-    description: text(formData, "description") ?? "",
-  });
-  if (!parsed.success) return { status: "error", failure: "failed" };
-  const amountMinor = parseAmountToMinor(parsed.data.amount);
-  if (amountMinor === null) return { status: "error", failure: "failed" };
+  const parsed = parsePayment(formData);
+  if (!parsed) return { status: "error", failure: "failed" };
   try {
-    if (parsed.data.movement) {
+    if (parsed.movement) {
       await updateOweMovement(
         user.id,
         parsed.data.group,
-        parsed.data.movement,
+        parsed.movement,
         settlementInput({
           from: parsed.data.from,
           to: parsed.data.to,
           description: parsed.data.description,
           date: parsed.data.date,
-          amountMinor,
+          amountMinor: parsed.amountMinor,
         }),
       );
     } else {
-      await addOweSettlement(user.id, parsed.data.group, {
-        from: parsed.data.from,
-        to: parsed.data.to,
-        amountMinor,
-        description: parsed.data.description,
-        occurredOn: parsed.data.date,
-      });
+      await addOweSettlement(
+        user.id,
+        parsed.data.group,
+        {
+          from: parsed.data.from,
+          to: parsed.data.to,
+          amountMinor: parsed.amountMinor,
+          description: parsed.data.description,
+          occurredOn: parsed.data.date,
+        },
+        parsed.data.idempotency,
+      );
     }
   } catch {
     return { status: "error", failure: "failed" };
@@ -545,6 +569,7 @@ const settleSchema = z
     amountMinor: z.number().int().positive(),
     description: z.string().trim().min(1).max(200),
     occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    idempotencyKey: z.string().trim().min(1).max(200),
   })
   .refine((value) => value.from !== value.to, { message: "the payer and receiver differ" });
 
@@ -556,6 +581,7 @@ export async function settleTransferAction(input: {
   amountMinor: number;
   description: string;
   occurredOn: string;
+  idempotencyKey: string;
 }): Promise<SettleState> {
   const user = await requireAppSession();
   const blocked = await appWriteBlock(user.id);
@@ -563,13 +589,18 @@ export async function settleTransferAction(input: {
   const parsed = settleSchema.safeParse(input);
   if (!parsed.success) return { status: "error", failure: "failed" };
   try {
-    await addOweSettlement(user.id, parsed.data.group, {
-      from: parsed.data.from,
-      to: parsed.data.to,
-      amountMinor: parsed.data.amountMinor,
-      description: parsed.data.description,
-      occurredOn: parsed.data.occurredOn,
-    });
+    await addOweSettlement(
+      user.id,
+      parsed.data.group,
+      {
+        from: parsed.data.from,
+        to: parsed.data.to,
+        amountMinor: parsed.data.amountMinor,
+        description: parsed.data.description,
+        occurredOn: parsed.data.occurredOn,
+      },
+      parsed.data.idempotencyKey,
+    );
   } catch {
     return { status: "error", failure: "failed" };
   }
@@ -579,26 +610,21 @@ export async function settleTransferAction(input: {
 
 const settleAllSchema = z.object({
   group: z.uuid(),
-  transfers: z
-    .array(
-      z.object({
-        from: z.uuid(),
-        to: z.uuid(),
-        amount_minor: z.number().int().positive(),
-      }),
-    )
-    .min(1)
-    .max(200),
   description: z.string().trim().min(1).max(200),
   occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  idempotencyKey: z.string().trim().min(1).max(200),
 });
 
-/** "Settle every balance": one settlement per transfer, as the app writes them. */
+/**
+ * "Settle every balance". The client sends no transfers: the server recomputes
+ * the plan from the balances inside one transaction and only the creator may
+ * ask for it. The idempotency key makes a retry safe.
+ */
 export async function settleAllAction(input: {
   group: string;
-  transfers: Transfer[];
   description: string;
   occurredOn: string;
+  idempotencyKey: string;
 }): Promise<SettleState> {
   const user = await requireAppSession();
   const blocked = await appWriteBlock(user.id);
@@ -606,10 +632,12 @@ export async function settleAllAction(input: {
   const parsed = settleAllSchema.safeParse(input);
   if (!parsed.success) return { status: "error", failure: "failed" };
   try {
-    await settleOweAll(user.id, parsed.data.group, parsed.data.transfers, {
-      description: parsed.data.description,
-      occurredOn: parsed.data.occurredOn,
-    });
+    await settleOweAll(
+      user.id,
+      parsed.data.group,
+      { description: parsed.data.description, occurredOn: parsed.data.occurredOn },
+      parsed.data.idempotencyKey,
+    );
   } catch {
     return { status: "error", failure: "failed" };
   }

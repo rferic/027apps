@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   acceptInvitation: vi.fn(),
   declineInvitation: vi.fn(),
   settlementPlan: vi.fn(),
+  settleAllBalances: vi.fn(),
   importIdentities: vi.fn(),
   importMappingOptions: vi.fn(),
   listCategories: vi.fn(),
@@ -25,6 +26,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/owe-no", () => ({ oweDeps: mocks.oweDeps }));
 vi.mock("@027apps/owe-no/domain/service.js", () => ({
+  OweDomainError: class OweDomainError extends Error {
+    constructor(_code: string, message: string) {
+      super(message);
+      this.name = "OweDomainError";
+    }
+  },
   listGroups: mocks.listGroups,
   listMembers: mocks.listMembers,
   listMovements: mocks.listMovements,
@@ -38,6 +45,7 @@ vi.mock("@027apps/owe-no/domain/service.js", () => ({
   acceptInvitation: mocks.acceptInvitation,
   declineInvitation: mocks.declineInvitation,
   settlementPlan: mocks.settlementPlan,
+  settleAllBalances: mocks.settleAllBalances,
   listCategories: mocks.listCategories,
   removeMember: mocks.removeMember,
   renameGroup: mocks.renameGroup,
@@ -391,53 +399,72 @@ describe("groups and invitations", () => {
 });
 
 describe("payments, settlement and deletion", () => {
-  it("records a manual payment as one settlement to one receiver", async () => {
+  it("records a manual payment as one settlement with its idempotency key", async () => {
     mocks.addMovement.mockResolvedValue({ id: "mv-pay" });
 
-    await addOweSettlement("u-1", "g-1", {
-      from: "m-ana",
-      to: "m-luis",
-      amountMinor: 2000,
-      description: "Settle up",
-      occurredOn: "2026-12-08",
-    });
+    await addOweSettlement(
+      "u-1",
+      "g-1",
+      {
+        from: "m-ana",
+        to: "m-luis",
+        amountMinor: 2000,
+        description: "Settle up",
+        occurredOn: "2026-12-08",
+      },
+      "pay-key",
+    );
 
-    expect(mocks.addMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", {
-      kind: "settlement",
-      description: "Settle up",
-      amount_minor: 2000,
-      occurred_on: "2026-12-08",
-      paid_by: "m-ana",
-      category_id: null,
-      participants: [{ memberId: "m-luis", amount_minor: 2000 }],
-    });
+    expect(mocks.addMovement).toHaveBeenCalledWith(
+      OWE,
+      "u-1",
+      "g-1",
+      {
+        kind: "settlement",
+        description: "Settle up",
+        amount_minor: 2000,
+        occurred_on: "2026-12-08",
+        paid_by: "m-ana",
+        category_id: null,
+        participants: [{ memberId: "m-luis", amount_minor: 2000 }],
+      },
+      "pay-key",
+    );
   });
 
-  it("writes one settlement per transfer when settling every balance", async () => {
-    mocks.addMovement.mockResolvedValue({ id: "mv-pay" });
+  it("delegates settle-all to the domain with the creator's key", async () => {
+    mocks.listGroups.mockResolvedValue([group({ created_by: "u-1" })]);
+    mocks.settleAllBalances.mockResolvedValue([]);
 
     await settleOweAll(
       "u-1",
       "g-1",
-      [
-        { from: "m-ana", to: "m-luis", amount_minor: 1200 },
-        { from: "m-ana", to: "m-marta", amount_minor: 300 },
-      ],
       { description: "Settle up", occurredOn: "2026-12-08" },
+      "settle-key",
     );
 
-    expect(mocks.addMovement).toHaveBeenCalledTimes(2);
-    expect(mocks.addMovement).toHaveBeenNthCalledWith(
-      2,
+    expect(mocks.settleAllBalances).toHaveBeenCalledWith(
       OWE,
       "u-1",
       "g-1",
-      expect.objectContaining({
-        kind: "settlement",
-        paid_by: "m-ana",
-        participants: [{ memberId: "m-marta", amount_minor: 300 }],
-      }),
+      { description: "Settle up", occurred_on: "2026-12-08" },
+      "settle-key",
     );
+    expect(mocks.addMovement).not.toHaveBeenCalled();
+  });
+
+  it("refuses settle-all to a member who is not the creator", async () => {
+    mocks.listGroups.mockResolvedValue([group({ created_by: "u-other" })]);
+
+    await expect(
+      settleOweAll(
+        "u-1",
+        "g-1",
+        { description: "Settle up", occurredOn: "2026-12-08" },
+        "settle-key",
+      ),
+    ).rejects.toThrow(/only the creator/);
+    expect(mocks.settleAllBalances).not.toHaveBeenCalled();
   });
 
   it("reads the settlement plan through the use case", async () => {

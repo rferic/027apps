@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   savePaymentAction,
   settleAllAction,
@@ -194,8 +194,22 @@ export function SettlementPanel({
 }) {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
+  // Generated when the confirmation opens and kept while it stays open: a retry
+  // after a failed reply is the same intent, so it carries the same key.
+  const [settleKey, setSettleKey] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  // One key per transfer and amount: clicking again after a failed reply is a
+  // retry of the same payment, not a new one.
+  const transferKeys = useRef(new Map<string, string>());
+  function keyFor(transfer: SettlementTransferView): string {
+    const id = `${transfer.from}-${transfer.to}-${transfer.amountMinor}`;
+    const existing = transferKeys.current.get(id);
+    if (existing) return existing;
+    const created = crypto.randomUUID();
+    transferKeys.current.set(id, created);
+    return created;
+  }
 
   async function settleOne(transfer: SettlementTransferView): Promise<void> {
     setFailed(false);
@@ -208,6 +222,7 @@ export function SettlementPanel({
         amountMinor: transfer.amountMinor,
         description: labels.description,
         occurredOn: today,
+        idempotencyKey: keyFor(transfer),
       });
       if (state.status === "error") setFailed(true);
     } finally {
@@ -221,19 +236,21 @@ export function SettlementPanel({
     try {
       const state = await settleAllAction({
         group: groupId,
-        transfers: transfers.map((transfer) => ({
-          from: transfer.from,
-          to: transfer.to,
-          amount_minor: transfer.amountMinor,
-        })),
         description: labels.description,
         occurredOn: today,
+        idempotencyKey: settleKey ?? crypto.randomUUID(),
       });
       if (state.status === "error") setFailed(true);
       else setConfirmAll(false);
     } finally {
       setBusy(null);
     }
+  }
+
+  function openSettleAll(): void {
+    setFailed(false);
+    setSettleKey(crypto.randomUUID());
+    setConfirmAll(true);
   }
 
   return (
@@ -250,7 +267,7 @@ export function SettlementPanel({
           <button
             type="button"
             className="app-btn app-btn--primary"
-            onClick={() => setConfirmAll(true)}
+            onClick={openSettleAll}
             disabled={busy !== null}
           >
             {labels.settleAll}

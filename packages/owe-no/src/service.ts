@@ -784,7 +784,9 @@ export async function listMovements(
        left join module_owe_no.owe_no_movement_shares s on s.movement_id = mv.id
       where mv.group_id = $1 and mv.deleted_at is null
       group by mv.id
-      order by mv.occurred_on desc, mv.created_at desc
+      -- id breaks ties: an import shares occurred_on and created_at, and
+      -- without a stable last key an OFFSET page can repeat or skip rows.
+      order by mv.occurred_on desc, mv.created_at desc, mv.id desc
       limit $2 offset $3`,
     [groupId, limit, offset],
   );
@@ -992,6 +994,56 @@ export async function settlementPlan(
 ): Promise<SettlementPlan> {
   await requireActiveMember(deps, userId, groupId);
   return settlementPlanForGroup(deps, groupId);
+}
+
+export interface SettleAllInput {
+  description: string;
+  occurred_on: string;
+}
+
+/**
+ * "Settle every balance": the creator writes one settlement per transfer of the
+ * plan. The plan is recomputed inside the transaction from the authoritative
+ * balances, so the caller cannot hand in a different set of payments. All the
+ * movements commit together or none does, and each carries an idempotency key
+ * so a retry after a lost reply cannot record a second payment.
+ */
+export async function settleAllBalances(
+  deps: OweDeps,
+  userId: string,
+  groupId: string,
+  input: SettleAllInput,
+  idempotencyKey?: string,
+): Promise<MovementView[]> {
+  await requireCreator(deps, userId, groupId);
+  await assertGroupOpen(deps, groupId);
+  const run = deps.withTransaction ?? (<T,>(fn: (db: OweDb) => Promise<T>) => fn(deps.db));
+  return run(async (db) => {
+    // No nested transaction: every write below shares this one.
+    const scoped: OweDeps = { db };
+    const plan = await settlementPlan(scoped, userId, groupId);
+    const created: MovementView[] = [];
+    for (const [index, transfer] of plan.transfers.entries()) {
+      created.push(
+        await createMovementForGroup(
+          scoped,
+          userId,
+          groupId,
+          {
+            kind: "settlement",
+            description: input.description,
+            amount_minor: transfer.amount_minor,
+            occurred_on: input.occurred_on,
+            paid_by: transfer.from,
+            category_id: null,
+            participants: [{ memberId: transfer.to, amount_minor: transfer.amount_minor }],
+          },
+          idempotencyKey ? `${idempotencyKey}:${index}` : undefined,
+        ),
+      );
+    }
+    return created;
+  });
 }
 
 async function settlementLimit(deps: OweDeps): Promise<number> {

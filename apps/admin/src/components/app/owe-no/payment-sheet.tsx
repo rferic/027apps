@@ -122,6 +122,9 @@ export function PaymentSheet({
   deleteControl?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  // One key per mounted sheet: a retry after a failed reply reuses it, so the
+  // domain returns the original payment instead of recording a second one.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const start = initialPeople(members, initial);
   const [from, setFrom] = useState<string | null>(start.from);
   const [to, setTo] = useState<string | null>(start.to);
@@ -163,6 +166,7 @@ export function PaymentSheet({
         <form action={formAction} className="app-expense-form">
           <input type="hidden" name="group" value={groupId} />
           {movementId ? <input type="hidden" name="movement" value={movementId} /> : null}
+          <input type="hidden" name="idempotency" value={idempotencyKey} />
           <input type="hidden" name="description" value={initial.description} />
           <input type="hidden" name="from" value={from ?? ""} />
           <input type="hidden" name="to" value={to ?? ""} />

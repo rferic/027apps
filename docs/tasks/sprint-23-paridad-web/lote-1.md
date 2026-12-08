@@ -69,9 +69,25 @@ capturas están en [`docs/qa/sprint-23-lote-1/`](../../qa/sprint-23-lote-1/):
 | `19-invitation-light` | Invitación con Aceptar/Rechazar. |
 | `20-invitation-accepted-light` | Tras aceptar, el grupo ya es un grupo normal. |
 
+## Revisión independiente (2026-12-08)
+
+Cinco hallazgos cerrados en un segundo commit, con su test:
+
+| # | Hallazgo | Cambio | Test |
+|---|---|---|---|
+| 1 | La paginación podía omitir filas | `listMovements` ordena por `occurred_on, created_at, id` (desempate estable). | `packages/db-tests/src/modules/owe-no-settle.test.ts` → «pages 500 rows with the same date and creation instant without repeating or skipping one»: 500 filas con el mismo `occurred_on` y `created_at`, páginas de 50, ninguna falta ni se repite. |
+| 2 | «Liquidar todo» podía duplicar pagos | `settleAllBalances` escribe todo en una transacción y cada liquidación lleva clave de idempotencia. | Mismo fichero → «writes nothing when a movement fails halfway, and a retry makes no duplicates»: un fallo en la segunda transferencia revierte la primera y el reintento no duplica. |
+| 3 | El plan lo calculaba el cliente | La acción ya no acepta transferencias; `settleAllBalances` recalcula el plan desde los balances dentro de la transacción. | Mismo test: las liquidaciones creadas coinciden con `settlementPlan` del servidor; y `actions.test.ts` → «asks the server to recompute and settle every balance». |
+| 4 | Acciones sin idempotencia | Hoja de pago, transferencia suelta y «liquidar todo» envían clave; `addOweSettlement` la pasa al dominio. | `actions.test.ts` → «records a settlement … with its key» y «sends the same key again on a retry»; `owe-no.test.ts` → «records a manual payment … with its idempotency key». |
+| 5 | «Liquidar todo» solo-creador en la UI | `settleOweAll` comprueba `created_by` en servidor y `settleAllBalances` exige `requireCreator`. | `owe-no.test.ts` → «refuses settle-all to a member who is not the creator»; `owe-no-settle.test.ts` → «is creator-only on the server». |
+
+Re-verificado tras el cambio: `pnpm lint`, `pnpm tsc`, `pnpm --filter admin test` (2006 tests),
+`pnpm --filter admin build`, `pnpm i18n:check`, `scripts/verify-local.sh`, los `db-tests` de OweNo
+(57 tests) y un recorrido real de «registrar pago» + «liquidar todo» en el navegador.
+
 ## Pendiente
 
 - Promoción a `staging` mediante el PR del sprint y prueba en móvil (puerta del README).
 - Los cuatro commits por tarea no se separaron porque `actions.ts`, `lib/app/owe-no.ts`, el catálogo
   i18n, el CSS y la página del listado son compartidos por las cuatro tareas; separarlos dejaría
-  commits intermedios que no compilan. Va un solo commit de lote, revisable de una vez.
+  commits intermedios que no compilan. Van dos commits: el lote y la revisión.

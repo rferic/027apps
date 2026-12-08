@@ -1,4 +1,5 @@
 import {
+  OweDomainError,
   acceptInvitation,
   addMember,
   addMovement,
@@ -14,6 +15,7 @@ import {
   removeMember,
   renameGroup,
   reorderGroups,
+  settleAllBalances,
   settlementPlan,
   updateMovement,
   type CategoryView,
@@ -22,7 +24,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
-import type { SettlementPlan, Transfer } from "@027apps/owe-no/domain/settlement.js";
+import type { SettlementPlan } from "@027apps/owe-no/domain/settlement.js";
 import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
 
@@ -320,34 +322,37 @@ export async function addOweSettlement(
   userId: string,
   groupId: string,
   input: OwePaymentInput,
+  idempotencyKey?: string,
 ): Promise<MovementView> {
   const { owe } = await oweDeps();
-  return addMovement(owe, userId, groupId, settlementMovement(input));
+  return addMovement(owe, userId, groupId, settlementMovement(input), idempotencyKey);
 }
 
 /**
- * "Settle every balance": one settlement per transfer of the plan. It writes
- * them in order; the app does the same, so the history reads as the plan.
+ * "Settle every balance": the server recomputes the plan from the balances and
+ * writes one settlement per transfer inside a single transaction, so the client
+ * cannot inject a different plan and a failure leaves no partial payments. The
+ * creator is the only caller, checked here even though the button is theirs.
  */
 export async function settleOweAll(
   userId: string,
   groupId: string,
-  transfers: readonly Transfer[],
   input: { description: string; occurredOn: string },
-): Promise<void> {
+  idempotencyKey: string,
+): Promise<MovementView[]> {
   const { owe } = await oweDeps();
-  for (const transfer of transfers) {
-    await addMovement(
-      owe,
-      userId,
-      groupId,
-      settlementMovement({
-        from: transfer.from,
-        to: transfer.to,
-        amountMinor: transfer.amount_minor,
-        description: input.description,
-        occurredOn: input.occurredOn,
-      }),
-    );
+  const groups = await listGroups(owe, userId);
+  const group = groups.find(
+    (candidate) => candidate.id === groupId && candidate.role === "active",
+  );
+  if (!group || group.created_by !== userId) {
+    throw new OweDomainError("forbidden", "only the creator settles every balance");
   }
+  return settleAllBalances(
+    owe,
+    userId,
+    groupId,
+    { description: input.description, occurred_on: input.occurredOn },
+    idempotencyKey,
+  );
 }

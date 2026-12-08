@@ -486,6 +486,7 @@ function paymentForm(overrides: Record<string, string> = {}): FormData {
   data.set("amount", "12,00");
   data.set("date", "2026-12-08");
   data.set("description", "Settle up");
+  data.set("idempotency", "pay-key");
   for (const [key, value] of Object.entries(overrides)) data.set(key, value);
   return data;
 }
@@ -545,15 +546,38 @@ describe("savePaymentAction", () => {
     const state = await savePaymentAction(PAYMENT_STATE, paymentForm());
 
     expect(state).toEqual({ status: "success" });
-    expect(mocks.addOweSettlement).toHaveBeenCalledWith(USER.id, GROUP, {
-      from: MEMBER,
-      to: OTHER,
-      amountMinor: 1200,
-      description: "Settle up",
-      occurredOn: "2026-12-08",
-    });
+    expect(mocks.addOweSettlement).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      {
+        from: MEMBER,
+        to: OTHER,
+        amountMinor: 1200,
+        description: "Settle up",
+        occurredOn: "2026-12-08",
+      },
+      "pay-key",
+    );
     expect(mocks.updateOweMovement).not.toHaveBeenCalled();
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the same key again on a retry, so the domain returns the original", async () => {
+    await savePaymentAction(PAYMENT_STATE, paymentForm());
+    await savePaymentAction(PAYMENT_STATE, paymentForm());
+
+    expect(mocks.addOweSettlement.mock.calls[0][3]).toBe("pay-key");
+    expect(mocks.addOweSettlement.mock.calls[1][3]).toBe("pay-key");
+  });
+
+  it("refuses a create with no idempotency key", async () => {
+    const data = paymentForm();
+    data.delete("idempotency");
+
+    const state = await savePaymentAction(PAYMENT_STATE, data);
+
+    expect(state.status).toBe("error");
+    expect(mocks.addOweSettlement).not.toHaveBeenCalled();
   });
 
   it("edits an existing payment without splitting it", async () => {
@@ -609,7 +633,7 @@ describe("savePaymentAction", () => {
 });
 
 describe("settlement actions", () => {
-  it("settles one transfer on the viewer's behalf", async () => {
+  it("settles one transfer on the viewer's behalf with its key", async () => {
     const state = await settleTransferAction({
       group: GROUP,
       from: MEMBER,
@@ -617,43 +641,50 @@ describe("settlement actions", () => {
       amountMinor: 500,
       description: "Settle up",
       occurredOn: "2026-12-08",
+      idempotencyKey: "transfer-key",
     });
 
     expect(state).toEqual({ status: "success" });
-    expect(mocks.addOweSettlement).toHaveBeenCalledWith(USER.id, GROUP, {
-      from: MEMBER,
-      to: OTHER,
-      amountMinor: 500,
-      description: "Settle up",
-      occurredOn: "2026-12-08",
-    });
-    expect(mocks.refresh).toHaveBeenCalledTimes(1);
-  });
-
-  it("settles every balance with one settlement per transfer", async () => {
-    const state = await settleAllAction({
-      group: GROUP,
-      transfers: [{ from: MEMBER, to: OTHER, amount_minor: 500 }],
-      description: "Settle up",
-      occurredOn: "2026-12-08",
-    });
-
-    expect(state).toEqual({ status: "success" });
-    expect(mocks.settleOweAll).toHaveBeenCalledWith(
+    expect(mocks.addOweSettlement).toHaveBeenCalledWith(
       USER.id,
       GROUP,
-      [{ from: MEMBER, to: OTHER, amount_minor: 500 }],
-      { description: "Settle up", occurredOn: "2026-12-08" },
+      {
+        from: MEMBER,
+        to: OTHER,
+        amountMinor: 500,
+        description: "Settle up",
+        occurredOn: "2026-12-08",
+      },
+      "transfer-key",
     );
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses an empty plan before touching the domain", async () => {
+  it("asks the server to recompute and settle every balance, with its key", async () => {
     const state = await settleAllAction({
       group: GROUP,
-      transfers: [],
       description: "Settle up",
       occurredOn: "2026-12-08",
+      idempotencyKey: "settle-key",
+    });
+
+    expect(state).toEqual({ status: "success" });
+    // No transfers in the call: the domain recomputes the plan from the balances.
+    expect(mocks.settleOweAll).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      { description: "Settle up", occurredOn: "2026-12-08" },
+      "settle-key",
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses settle-all with no idempotency key before touching the domain", async () => {
+    const state = await settleAllAction({
+      group: GROUP,
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+      idempotencyKey: "",
     });
 
     expect(state.status).toBe("error");
