@@ -14,8 +14,8 @@ import type { McpModule, McpTool, McpToolDefinition } from "./types";
  * assertions read the JSON-RPC body a client would see.
  */
 
-const SERVICE_KEY = "027_svc_fixture0123456789abcdef";
-const REVOKED_KEY = "027_svc_revoked0123456789abcdef";
+const SERVICE_KEY = "027_svc_fixture";
+const REVOKED_KEY = "027_svc_revoked";
 
 const apiKeys: ApiKeyTokenPort = {
   async resolve(token) {
