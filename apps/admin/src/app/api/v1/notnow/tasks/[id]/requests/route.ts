@@ -1,6 +1,5 @@
-import { requestTask } from "@027apps/todo/domain/requests.js";
-import { withIdempotency } from "@027apps/todo/domain/idempotency.js";
-import { handle, idempotencyKey, json } from "@/lib/todo";
+import { handle, idempotencyKey } from "@/lib/todo";
+import { requestTaskCase } from "@/lib/todo-cases";
 
 /** POST /api/v1/notnow/tasks/{id}/requests — ask the holder for it. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -13,14 +12,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       rateLimit: { identity: "user", limit: 20, windowSeconds: 3600, bucket: "todo-request" },
       moduleSettings: true,
     },
-    async ({ todo, caller }) => {
-      const request = await withIdempotency(
-        todo,
-        caller,
-        { key: idempotencyKey(req), endpoint: `POST /tasks/${id}/requests` },
-        (scoped) => requestTask(scoped, caller, id),
-      );
-      return json({ request });
-    },
+    ({ todo, caller }) =>
+      requestTaskCase({ todo, caller }, { task_id: id, idempotency_key: idempotencyKey(req) }),
   );
 }

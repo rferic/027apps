@@ -1,5 +1,5 @@
-import { leaveGroup } from "@027apps/todo/domain/groups.js";
 import { handle } from "@/lib/todo";
+import { leaveGroupCase } from "@/lib/todo-cases";
 
 /**
  * POST /api/v1/notnow/groups/{id}/leave — a member walks out; the owner cannot.
@@ -11,7 +11,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     req,
     { ids: { id }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 30 } },
     async ({ todo, caller }) => {
-      await leaveGroup(todo, caller, id);
+      await leaveGroupCase({ todo, caller }, { group_id: id });
       return { status: 204, body: null };
     },
   );

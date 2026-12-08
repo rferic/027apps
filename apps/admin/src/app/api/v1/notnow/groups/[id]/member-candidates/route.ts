@@ -1,5 +1,5 @@
-import { memberCandidates } from "@027apps/todo/domain/groups.js";
-import { handle, json } from "@/lib/todo";
+import { handle } from "@/lib/todo";
+import { memberCandidatesCase } from "@/lib/todo-cases";
 
 /**
  * GET /api/v1/notnow/groups/{id}/member-candidates?q=…
@@ -13,7 +13,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   return handle(
     req,
     { ids: { id }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 120 } },
-    async ({ todo, caller, ctx }) =>
-      json({ candidates: await memberCandidates(todo, caller, id, ctx.searchParams.get("q") ?? "") }),
+    ({ todo, caller, ctx }) =>
+      memberCandidatesCase(
+        { todo, caller },
+        { group_id: id, q: ctx.searchParams.get("q") ?? "" },
+      ),
   );
 }
