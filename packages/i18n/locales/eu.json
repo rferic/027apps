@@ -1504,5 +1504,11 @@
   "Searching…": "Bilatzen…",
   "Season": "Denboraldia",
   "The owner cannot leave the list.": "Jabeak ezin du zerrenda utzi.",
-  "Type at least two letters of a name.": "Idatzi izen baten gutxienez bi letra."
+  "Type at least two letters of a name.": "Idatzi izen baten gutxienez bi letra.",
+  "Are you sure?": "Ziur zaude?",
+  "Due: {date}": "Iraungitzea: {date}",
+  "This month: {amount}": "Hilabete honetan: {amount}",
+  "Owed to you": "Zor dizute",
+  "You owe": "Zor dituzu",
+  "Latest: {description}": "Azkena: {description}"
 }

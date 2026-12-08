@@ -1504,5 +1504,11 @@
   "Searching…": "S'està cercant…",
   "Season": "Temporada",
   "The owner cannot leave the list.": "El propietari no pot sortir de la llista.",
-  "Type at least two letters of a name.": "Escriu almenys dues lletres d'un nom."
+  "Type at least two letters of a name.": "Escriu almenys dues lletres d'un nom.",
+  "Are you sure?": "Segur?",
+  "Due: {date}": "Venç: {date}",
+  "This month: {amount}": "Aquest mes: {amount}",
+  "Owed to you": "Et deuen",
+  "You owe": "Deus",
+  "Latest: {description}": "Última: {description}"
 }

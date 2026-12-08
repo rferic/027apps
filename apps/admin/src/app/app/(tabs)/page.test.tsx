@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireAppSessionMock = vi.fn();
 const loadAppHomeMock = vi.fn();
+const loadOweHomeSummaryMock = vi.fn();
 
 vi.mock("@/lib/app/session", () => ({
   requireAppSession: () => requireAppSessionMock(),
@@ -14,6 +15,10 @@ vi.mock("@/lib/request-locale", () => ({
 
 vi.mock("@/lib/app/modules", () => ({
   loadAppHome: () => loadAppHomeMock(),
+}));
+
+vi.mock("@/lib/app/owe-no", () => ({
+  loadOweHomeSummary: () => loadOweHomeSummaryMock(),
 }));
 
 import AppHomePage from "./page";
@@ -57,6 +62,8 @@ beforeEach(() => {
   requireAppSessionMock.mockResolvedValue(USER);
   loadAppHomeMock.mockReset();
   loadAppHomeMock.mockResolvedValue({ modules: [], widgets: [] });
+  loadOweHomeSummaryMock.mockReset();
+  loadOweHomeSummaryMock.mockResolvedValue({ totals: [], groups: [], last: null });
 });
 
 describe("/app home", () => {
@@ -99,19 +106,69 @@ describe("/app home", () => {
         },
       ],
     });
+    loadOweHomeSummaryMock.mockResolvedValue({
+      totals: [
+        { currency: "EUR", netMinor: 2407, owedToYouMinor: 2407, youOweMinor: 0 },
+      ],
+      groups: [{ id: "g-1", name: "Casa", currency: "EUR", amountMinor: 2407 }],
+      last: { groupName: "Casa", description: "Supermercado", currency: "EUR", amountMinor: 4815 },
+    });
 
     const html = await render();
 
     expect(html).toContain('href="/app/owe-no"');
     expect(html).toContain('href="/app/todo"');
     expect(html).toContain("OweNo");
-    expect(html).toContain("4");
-    expect(html).toContain("groups");
+    // OweNo paints its own card: both balances, its groups and the latest one.
+    expect(html).toContain("Owed to you");
+    expect(html).toContain("€24.07");
+    expect(html).toContain("Casa");
+    expect(html).toContain("Latest: Supermercado");
+    expect(html).toContain("€48.15");
+    expect(html).toContain('href="/app/owe-no?new=expense"');
     expect(html).toContain("NotNow");
     expect(html).toContain("6");
     expect(html).toContain("tasks");
     expect(html).toContain("With a date");
     expect(html).not.toContain("Nothing here yet");
+  });
+
+  it("falls back to the module cards when no active module ships a widget", async () => {
+    loadAppHomeMock.mockResolvedValue({
+      modules: [
+        module({ key: "owe-no", name: "OweNo" }),
+        module({ key: "todo", name: "NotNow", version: "1.11.0" }),
+      ],
+      widgets: [],
+    });
+
+    const html = await render();
+
+    // As `HomeScreen.kt`: an empty cover is a grid of the modules to open.
+    expect(html).toContain("app-mod-grid");
+    expect(html).toContain('href="/app/owe-no"');
+    expect(html).toContain('href="/app/todo"');
+    expect(html).toContain("OweNo");
+    expect(html).toContain("NotNow");
+    expect(html).toContain("v1.11.0");
+    expect(html).not.toContain("app-home-cards");
+    expect(html).not.toContain("Nothing here yet");
+  });
+
+  it("keeps the FAB over the module cards", async () => {
+    loadAppHomeMock.mockResolvedValue({
+      modules: [
+        module({ actions: [action("add_expense", "Add expense")] }),
+        module({ key: "todo", name: "NotNow", version: "1.11.0" }),
+      ],
+      widgets: [],
+    });
+
+    const html = await render();
+
+    expect(html).toContain("app-mod-grid");
+    expect(html).toContain('class="app-fab"');
+    expect(html).toContain('aria-label="Add"');
   });
 
   it("does not render a widget of a module that is not active", async () => {

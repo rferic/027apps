@@ -58,6 +58,15 @@ describe("/app/settings", () => {
     expect(html).toContain("0.24.0 · web");
   });
 
+  it("asks before signing out, as the app does", async () => {
+    const html = renderToStaticMarkup(await AppSettingsPage());
+
+    // The row is a button now, not a form that ends the session on one tap.
+    expect(html).toContain('class="app-settings-signout"');
+    expect(html).toContain('type="button"');
+    expect(html).not.toContain('type="submit"');
+  });
+
   it("links to the three sections under the Ajustes tab", async () => {
     const html = renderToStaticMarkup(await AppSettingsPage());
 
