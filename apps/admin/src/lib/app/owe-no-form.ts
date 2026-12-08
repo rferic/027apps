@@ -75,32 +75,32 @@ export function insertEmojiAtSelection(
 }
 
 /**
- * Who can be charged or pay in a movement. The domain accepts active and
- * invited members (an invitation behaves like a fictitious participant until it
- * accepts), so the form offers exactly those.
+ * Who can be charged or pay in a movement. The app's expense dialog only offers
+ * active members (`OweNoScreen.kt`), so an invited account that has not accepted
+ * never lands in the default split, and neither does a member who left, was
+ * removed or is blocked. The domain still accepts an invited member when a
+ * caller sends one; the form simply does not propose it.
  */
-export function eligibleMembers(members: readonly OweFormMember[]): OweFormMember[] {
-  return members.filter(
-    (member) => member.state === "active" || member.state === "invited",
-  );
+export function expenseMembers(members: readonly OweFormMember[]): OweFormMember[] {
+  return members.filter((member) => member.state === "active");
 }
 
 /**
  * The payer the new-expense form starts with: the member who is registering it.
  * If the caller has no member row (should not happen in an active group), the
- * first eligible member is the only honest fallback.
+ * first active member is the only honest fallback.
  */
 export function defaultPayerId(
   members: readonly OweFormMember[],
   userId: string,
 ): string | null {
-  const eligible = eligibleMembers(members);
-  return eligible.find((member) => member.userId === userId)?.id ?? eligible[0]?.id ?? null;
+  const active = expenseMembers(members);
+  return active.find((member) => member.userId === userId)?.id ?? active[0]?.id ?? null;
 }
 
-/** A new expense starts split equally among every eligible member. */
+/** A new expense starts split equally among the active members, like the app. */
 export function defaultParticipantIds(members: readonly OweFormMember[]): string[] {
-  return eligibleMembers(members).map((member) => member.id);
+  return expenseMembers(members).map((member) => member.id);
 }
 
 /**

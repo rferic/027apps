@@ -42,6 +42,10 @@ La referencia es la app Android, no una spec nueva: cuando algo no esté claro, 
 
 Orden: 01 → 02 → 03 → 04 → 05, luego 06 → 07 → 08 → 09, luego 10 → 11, y 12 al final.
 
+Las dos altas de OweNo que la tabla no numeró —el reparto por defecto entre activos y las acciones
+de miembro (bloquear/desbloquear, vincular y salir)— se cerraron aparte, en
+[`owe-no-reparto-y-miembros.md`](owe-no-reparto-y-miembros.md).
+
 **Por qué en serie y no en paralelo:** casi todas las tareas añaden cadenas a
 `packages/i18n`, y dos workers sobre el mismo catálogo se pisan. Dentro de un lote, cuando dos tareas
 no compartan catálogo ni ficheros, se pueden solapar.
