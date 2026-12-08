@@ -224,9 +224,9 @@ describe("mutations", () => {
     };
     mocks.addMovement.mockResolvedValue({ id: "mv-1" });
 
-    await addOweMovement("u-1", "g-1", input);
+    await addOweMovement("u-1", "g-1", input, "expense-key");
 
-    expect(mocks.addMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", input);
+    expect(mocks.addMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", input, "expense-key");
   });
 
   it("edits a movement with the same dependencies", async () => {
@@ -432,14 +432,15 @@ describe("payments, settlement and deletion", () => {
     );
   });
 
-  it("delegates settle-all to the domain with the creator's key", async () => {
+  it("delegates settle-all to the domain with the creator's key and the confirmed plan", async () => {
     mocks.listGroups.mockResolvedValue([group({ created_by: "u-1" })]);
     mocks.settleAllBalances.mockResolvedValue([]);
+    const expected = [{ from: "m-ana", to: "m-luis", amount_minor: 1200 }];
 
     await settleOweAll(
       "u-1",
       "g-1",
-      { description: "Settle up", occurredOn: "2026-12-08" },
+      { description: "Settle up", occurredOn: "2026-12-08", expected },
       "settle-key",
     );
 
@@ -447,7 +448,7 @@ describe("payments, settlement and deletion", () => {
       OWE,
       "u-1",
       "g-1",
-      { description: "Settle up", occurred_on: "2026-12-08" },
+      { description: "Settle up", occurred_on: "2026-12-08", expected },
       "settle-key",
     );
     expect(mocks.addMovement).not.toHaveBeenCalled();
@@ -460,7 +461,11 @@ describe("payments, settlement and deletion", () => {
       settleOweAll(
         "u-1",
         "g-1",
-        { description: "Settle up", occurredOn: "2026-12-08" },
+        {
+          description: "Settle up",
+          occurredOn: "2026-12-08",
+          expected: [{ from: "m-ana", to: "m-luis", amount_minor: 1200 }],
+        },
         "settle-key",
       ),
     ).rejects.toThrow(/only the creator/);

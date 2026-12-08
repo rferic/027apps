@@ -24,7 +24,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
-import type { SettlementPlan } from "@027apps/owe-no/domain/settlement.js";
+import type { SettlementPlan, Transfer } from "@027apps/owe-no/domain/settlement.js";
 import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
 
@@ -240,9 +240,10 @@ export async function addOweMovement(
   userId: string,
   groupId: string,
   input: MovementInput,
+  idempotencyKey?: string,
 ): Promise<MovementView> {
   const { owe } = await oweDeps();
-  return addMovement(owe, userId, groupId, input);
+  return addMovement(owe, userId, groupId, input, idempotencyKey);
 }
 
 /** The author or the group creator edit an existing movement. */
@@ -337,7 +338,7 @@ export async function addOweSettlement(
 export async function settleOweAll(
   userId: string,
   groupId: string,
-  input: { description: string; occurredOn: string },
+  input: { description: string; occurredOn: string; expected: readonly Transfer[] },
   idempotencyKey: string,
 ): Promise<MovementView[]> {
   const { owe } = await oweDeps();
@@ -352,7 +353,11 @@ export async function settleOweAll(
     owe,
     userId,
     groupId,
-    { description: input.description, occurred_on: input.occurredOn },
+    {
+      description: input.description,
+      occurred_on: input.occurredOn,
+      expected: input.expected,
+    },
     idempotencyKey,
   );
 }

@@ -85,6 +85,26 @@ Re-verificado tras el cambio: `pnpm lint`, `pnpm tsc`, `pnpm --filter admin test
 `pnpm --filter admin build`, `pnpm i18n:check`, `scripts/verify-local.sh`, los `db-tests` de OweNo
 (57 tests) y un recorrido real de «registrar pago» + «liquidar todo» en el navegador.
 
+## Revisión final (2026-12-08)
+
+Tres medios y tres bajos cerrados en un tercer commit:
+
+| # | Hallazgo | Cambio | Test |
+|---|---|---|---|
+| 1 | «Liquidar todo» sin cerrojo por grupo | `settleAllBalances` toma `lockGroup` antes de leer los balances; dos confirmaciones se serializan. | `owe-no-settle.test.ts` → «two confirmations queue on the group lock and write the plan once»: dos transacciones reales esperan el lock y solo se escribe un plan. |
+| 2 | El plan confirmado podía no ser el escrito | La acción envía las transferencias pintadas y el dominio compara con el plan recalculado; si difiere lanza `plan_changed`, no graba y pide confirmar de nuevo. | `owe-no-settle.test.ts` → «refuses to write when the confirmed plan no longer matches the balances»; `actions.test.ts` → «asks for a new confirmation when the plan changed, and refreshes it». |
+| 3 | Filas viejas al cargar más | Las páginas extra viven en `movementListReducer`; cualquier escritura correcta las tira (`mutated`) y el refresco del servidor repinta la primera página. | `owe-no-movements.test.ts` → «drops the extra pages after a write, so stale rows cannot be edited or stay deleted». |
+| 4 | Sin idempotencia al crear gasto | La hoja de gasto envía una clave estable y `saveExpenseAction` la pasa a `addOweMovement`; sin clave, un alta se rechaza. | `actions.test.ts` → «sends the chosen category…» con clave, «refuses a create with no idempotency key»; `expense-fields.test.tsx` comprueba el `input[name=idempotency]`. |
+| 5 | El conflicto de idempotencia se aplanaba | `idempotency_key_reused` se traduce a `failure: "idempotency"` y la hoja muestra un mensaje propio. | `actions.test.ts` → «names a reused idempotency key instead of a plain save failure»; `expense-fields.test.tsx` → «names an idempotency conflict instead of a generic failure». |
+| 6 | Emoji sin nombre y dentro de un `label` | Cada chip lleva `aria-label`; la paleta es hermana del input, no descendiente del `label`. | `emoji-palette.test.tsx` → «gives every chip a name of its own»; `expense-fields.test.tsx` y `group-title.test.tsx` comprueban que la paleta queda fuera del `label`. |
+
+Re-verificado: `pnpm lint`, `pnpm tsc`, `pnpm --filter admin test` (2015 tests), build, `i18n:check`,
+`verify-local`, los `db-tests` de OweNo (59 tests) y un recorrido real en el navegador que cambia el
+plan a espaldas de la confirmación y comprueba que el servidor la rechaza.
+
+**Nota de intención (no cambiar):** borrar un movimiento importado deja su hash en
+`owe_no_import_rows`; una reimportación no lo resucita. Es el comportamiento querido, no un defecto.
+
 ## Pendiente
 
 - Promoción a `staging` mediante el PR del sprint y prueba en móvil (puerta del README).

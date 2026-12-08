@@ -30,6 +30,35 @@ export interface MovementRowsInput {
 }
 
 /**
+ * The extra pages the activity loaded on top of the server's first slice. After
+ * any write the server refresh only repaints that first slice, so the extra
+ * pages are dropped: keeping them would prefill an edit with old values or keep
+ * a deleted row on screen. `more` mirrors the server's "another page exists".
+ */
+export interface MovementListState {
+  extra: MovementRow[];
+  more: boolean;
+}
+
+export type MovementListAction =
+  | { type: "append"; rows: readonly MovementRow[]; hasMore: boolean }
+  | { type: "mutated"; hasMore: boolean };
+
+export function movementListReducer(
+  state: MovementListState,
+  action: MovementListAction,
+): MovementListState {
+  if (action.type === "mutated") return { extra: [], more: action.hasMore };
+  const seen = new Set(state.extra.map((row) => row.id));
+  const appended = action.rows.filter((row) => {
+    if (seen.has(row.id)) return false;
+    seen.add(row.id);
+    return true;
+  });
+  return { extra: [...state.extra, ...appended], more: action.hasMore };
+}
+
+/**
  * The server formats every movement once, so the client paints text only. An
  * exact split (an import, typically) must be prefilled and preserved; only a
  * split that already matches the server's equal rule opens in equal mode,

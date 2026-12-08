@@ -46,6 +46,37 @@ export interface EmojiLabels {
  * types any other emoji; this is the same catalog and grouping as the app, and
  * every chip is a 44 px target.
  */
+export function EmojiGrid({
+  labels,
+  onPick,
+}: {
+  labels: EmojiLabels;
+  onPick: (emoji: string) => void;
+}) {
+  return (
+    <div className="app-emoji-pop" role="group" aria-label={labels.insert}>
+      {EMOJI_GROUPS.map((group) => (
+        <div key={group.label} className="app-emoji-group">
+          <p className="app-emoji-group-label">{labels[group.label]}</p>
+          <div className="app-emoji-grid">
+            {group.emojis.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                className="app-emoji-chip"
+                aria-label={emoji}
+                onClick={() => onPick(emoji)}
+              >
+                <span aria-hidden="true">{emoji}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function EmojiPalette({
   labels,
   onPick,
@@ -66,27 +97,7 @@ export function EmojiPalette({
       >
         <span aria-hidden="true">🙂</span>
       </button>
-      {open ? (
-        <div className="app-emoji-pop" role="group" aria-label={labels.insert}>
-          {EMOJI_GROUPS.map((group) => (
-            <div key={group.label} className="app-emoji-group">
-              <p className="app-emoji-group-label">{labels[group.label]}</p>
-              <div className="app-emoji-grid">
-                {group.emojis.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    className="app-emoji-chip"
-                    onClick={() => onPick(emoji)}
-                  >
-                    <span aria-hidden="true">{emoji}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {open ? <EmojiGrid labels={labels} onPick={onPick} /> : null}
     </span>
   );
 }

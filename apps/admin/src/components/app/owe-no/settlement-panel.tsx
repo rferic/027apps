@@ -35,6 +35,8 @@ export interface SettlementLabels {
   /** Description stored on every settlement this panel writes. */
   description: string;
   failed: string;
+  /** The plan changed between painting it and confirming it. */
+  planChanged: string;
   payment: PaymentLabels;
 }
 
@@ -198,7 +200,7 @@ export function SettlementPanel({
   // after a failed reply is the same intent, so it carries the same key.
   const [settleKey, setSettleKey] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"failed" | "plan_changed" | null>(null);
   // One key per transfer and amount: clicking again after a failed reply is a
   // retry of the same payment, not a new one.
   const transferKeys = useRef(new Map<string, string>());
@@ -212,7 +214,7 @@ export function SettlementPanel({
   }
 
   async function settleOne(transfer: SettlementTransferView): Promise<void> {
-    setFailed(false);
+    setFailed(null);
     setBusy(transfer.from + transfer.to);
     try {
       const state = await settleTransferAction({
@@ -224,31 +226,42 @@ export function SettlementPanel({
         occurredOn: today,
         idempotencyKey: keyFor(transfer),
       });
-      if (state.status === "error") setFailed(true);
+      if (state.status === "error") setFailed("failed");
     } finally {
       setBusy(null);
     }
   }
 
   async function settleEverything(): Promise<void> {
-    setFailed(false);
+    setFailed(null);
     setBusy("all");
     try {
       const state = await settleAllAction({
         group: groupId,
+        // The plan the confirmation text describes: the server compares it with
+        // the one it recomputes and refuses to write a different one.
+        transfers: transfers.map((transfer) => ({
+          from: transfer.from,
+          to: transfer.to,
+          amount_minor: transfer.amountMinor,
+        })),
         description: labels.description,
         occurredOn: today,
         idempotencyKey: settleKey ?? crypto.randomUUID(),
       });
-      if (state.status === "error") setFailed(true);
-      else setConfirmAll(false);
+      if (state.status === "error") {
+        setFailed(state.failure === "plan_changed" ? "plan_changed" : "failed");
+        if (state.failure === "plan_changed") setConfirmAll(false);
+      } else {
+        setConfirmAll(false);
+      }
     } finally {
       setBusy(null);
     }
   }
 
   function openSettleAll(): void {
-    setFailed(false);
+    setFailed(null);
     setSettleKey(crypto.randomUUID());
     setConfirmAll(true);
   }
@@ -286,7 +299,7 @@ export function SettlementPanel({
 
       {failed ? (
         <p role="alert" className="app-form-error">
-          {labels.failed}
+          {failed === "plan_changed" ? labels.planChanged : labels.failed}
         </p>
       ) : null}
 

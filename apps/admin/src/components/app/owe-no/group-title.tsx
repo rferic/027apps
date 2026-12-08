@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { EmojiPalette, type EmojiLabels } from "./emoji-palette";
 import { insertEmojiAtSelection } from "@/lib/app/owe-no-form";
 
@@ -37,6 +37,7 @@ export function GroupTitleForm({
   const [state, formAction, pending] = useActionState(rename, INITIAL);
   const [name, setName] = useState(initialName);
   const input = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   function insert(emoji: string): void {
     const field = input.current;
@@ -54,11 +55,14 @@ export function GroupTitleForm({
   return (
     <form action={formAction} className="app-field app-title-form">
       <input type="hidden" name="group" value={groupId} />
-      <label className="app-field">
-        <span className="app-field-label">{labels.name}</span>
+      <div className="app-field">
+        <label className="app-field-label" htmlFor={inputId}>
+          {labels.name}
+        </label>
         <span className="app-title-row">
           <input
             ref={input}
+            id={inputId}
             name="name"
             className="app-input"
             type="text"
@@ -70,7 +74,7 @@ export function GroupTitleForm({
           />
           <EmojiPalette labels={labels.emoji} onPick={insert} />
         </span>
-      </label>
+      </div>
       <div className="app-form-actions">
         {state.status === "success" ? (
           <p role="status" className="app-form-note">

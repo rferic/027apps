@@ -3,7 +3,7 @@ import { enqueueEvent } from "@027apps/core/realtime/service.js";
 import { computeBalances, nonZeroBalances } from "./balances";
 import { splitEqual } from "./money";
 import { validateMovement } from "./movements";
-import { settle, type SettlementPlan } from "./settlement";
+import { settle, type SettlementPlan, type Transfer } from "./settlement";
 
 export interface OweDb {
   query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
@@ -999,14 +999,29 @@ export async function settlementPlan(
 export interface SettleAllInput {
   description: string;
   occurred_on: string;
+  /** The plan the user confirmed; the server refuses to write a different one. */
+  expected?: readonly Transfer[];
+}
+
+/** Two plans are the same when they move the same amounts between the same people. */
+function samePlan(left: readonly Transfer[], right: readonly Transfer[]): boolean {
+  if (left.length !== right.length) return false;
+  const key = (transfer: Transfer) =>
+    `${transfer.from}|${transfer.to}|${transfer.amount_minor}`;
+  const sortedLeft = left.map(key).sort();
+  const sortedRight = right.map(key).sort();
+  return sortedLeft.every((entry, index) => entry === sortedRight[index]);
 }
 
 /**
  * "Settle every balance": the creator writes one settlement per transfer of the
- * plan. The plan is recomputed inside the transaction from the authoritative
- * balances, so the caller cannot hand in a different set of payments. All the
- * movements commit together or none does, and each carries an idempotency key
- * so a retry after a lost reply cannot record a second payment.
+ * plan. It takes the group's advisory lock before reading the balances, so two
+ * confirmations cannot read the same plan and write it twice. The plan is
+ * recomputed inside the transaction and compared with the one the user saw; a
+ * concurrent expense that changes it aborts the write and asks for a new
+ * confirmation. All the movements commit together or none does, and each
+ * carries an idempotency key so a retry after a lost reply records no second
+ * payment.
  */
 export async function settleAllBalances(
   deps: OweDeps,
@@ -1019,9 +1034,17 @@ export async function settleAllBalances(
   await assertGroupOpen(deps, groupId);
   const run = deps.withTransaction ?? (<T,>(fn: (db: OweDb) => Promise<T>) => fn(deps.db));
   return run(async (db) => {
+    // Same serialization as leaving or removing a member: the balance read and
+    // the writes below must not interleave with another settle-all.
+    await lockGroup(db, groupId);
     // No nested transaction: every write below shares this one.
     const scoped: OweDeps = { db };
     const plan = await settlementPlan(scoped, userId, groupId);
+    if (input.expected && !samePlan(input.expected, plan.transfers)) {
+      throw new OweDomainError("conflict", "the settlement plan changed", {
+        code: "plan_changed",
+      });
+    }
     const created: MovementView[] = [];
     for (const [index, transfer] of plan.transfers.entries()) {
       created.push(
