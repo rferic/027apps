@@ -89,6 +89,7 @@ function form(overrides: Record<string, string> = {}): FormData {
   data.set("occurred_on", "2026-12-07");
   data.set("paid_by", MEMBER);
   data.set("split", "equal");
+  data.set("idempotency", "expense-key");
   data.append("participants", MEMBER);
   data.append("participants", OTHER);
   for (const [key, value] of Object.entries(overrides)) data.set(key, value);
@@ -108,15 +109,20 @@ describe("saveExpenseAction", () => {
     const state = await saveExpenseAction(INITIAL, form());
 
     expect(state).toEqual({ status: "success", key: "new" });
-    expect(mocks.addOweMovement).toHaveBeenCalledWith(USER.id, GROUP, {
-      kind: "expense",
-      description: "Supermercado",
-      amount_minor: 3615,
-      occurred_on: "2026-12-07",
-      paid_by: MEMBER,
-      category_id: null,
-      participants: [{ memberId: MEMBER }, { memberId: OTHER }],
-    });
+    expect(mocks.addOweMovement).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      {
+        kind: "expense",
+        description: "Supermercado",
+        amount_minor: 3615,
+        occurred_on: "2026-12-07",
+        paid_by: MEMBER,
+        category_id: null,
+        participants: [{ memberId: MEMBER }, { memberId: OTHER }],
+      },
+      "expense-key",
+    );
     expect(mocks.updateOweMovement).not.toHaveBeenCalled();
     // The re-render travels in the action's own response: no page reload.
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
@@ -276,6 +282,7 @@ describe("saveExpenseAction", () => {
       expect.objectContaining({
         participants: [{ memberId: MEMBER }, { memberId: OTHER }],
       }),
+      "expense-key",
     );
   });
 
@@ -284,8 +291,29 @@ describe("saveExpenseAction", () => {
 
     const state = await saveExpenseAction(INITIAL, form());
 
-    expect(state).toEqual({ status: "error", key: "new" });
+    expect(state).toEqual({ status: "error", key: "new", failure: "failed" });
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("names a reused idempotency key instead of a plain save failure", async () => {
+    mocks.addOweMovement.mockRejectedValue(
+      new OweDomainError("conflict", "reused", { code: "idempotency_key_reused" }),
+    );
+
+    const state = await saveExpenseAction(INITIAL, form());
+
+    expect(state).toEqual({ status: "error", key: "new", failure: "idempotency" });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("refuses a create with no idempotency key", async () => {
+    const data = form();
+    data.delete("idempotency");
+
+    const state = await saveExpenseAction(INITIAL, data);
+
+    expect(state.status).toBe("error");
+    expect(mocks.addOweMovement).not.toHaveBeenCalled();
   });
 
   it("requires a session: the action is a public endpoint", async () => {
@@ -302,6 +330,7 @@ describe("saveExpenseAction", () => {
       USER.id,
       GROUP,
       expect.objectContaining({ category_id: "55555555-5555-4555-8555-555555555555" }),
+      "expense-key",
     );
   });
 });
@@ -660,28 +689,49 @@ describe("settlement actions", () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("asks the server to recompute and settle every balance, with its key", async () => {
+  it("sends the confirmed plan and the key, and the domain recomputes it", async () => {
+    const transfers = [{ from: MEMBER, to: OTHER, amount_minor: 500 }];
+
     const state = await settleAllAction({
       group: GROUP,
+      transfers,
       description: "Settle up",
       occurredOn: "2026-12-08",
       idempotencyKey: "settle-key",
     });
 
     expect(state).toEqual({ status: "success" });
-    // No transfers in the call: the domain recomputes the plan from the balances.
     expect(mocks.settleOweAll).toHaveBeenCalledWith(
       USER.id,
       GROUP,
-      { description: "Settle up", occurredOn: "2026-12-08" },
+      { description: "Settle up", occurredOn: "2026-12-08", expected: transfers },
       "settle-key",
     );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a new confirmation when the plan changed, and refreshes it", async () => {
+    mocks.settleOweAll.mockRejectedValue(
+      new OweDomainError("conflict", "changed", { code: "plan_changed" }),
+    );
+
+    const state = await settleAllAction({
+      group: GROUP,
+      transfers: [{ from: MEMBER, to: OTHER, amount_minor: 500 }],
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+      idempotencyKey: "settle-key",
+    });
+
+    expect(state).toEqual({ status: "error", failure: "plan_changed" });
+    // The route re-renders so the next confirmation shows the real plan.
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("refuses settle-all with no idempotency key before touching the domain", async () => {
     const state = await settleAllAction({
       group: GROUP,
+      transfers: [{ from: MEMBER, to: OTHER, amount_minor: 500 }],
       description: "Settle up",
       occurredOn: "2026-12-08",
       idempotencyKey: "",

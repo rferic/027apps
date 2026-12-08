@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { EmojiPalette, type EmojiLabels } from "./emoji-palette";
 import { insertEmojiAtSelection } from "@/lib/app/owe-no-form";
 import type { CreateGroupState } from "@/app/app/owe-no/actions";
@@ -37,6 +37,7 @@ export function NewGroup({
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("EUR");
   const input = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   function close(): void {
     setOpen(false);
@@ -104,11 +105,14 @@ export function NewGroup({
             <span className="app-sheet-handle" aria-hidden="true" />
             <h2 className="app-form-title">{labels.title}</h2>
             <form action={submit} className="app-field app-expense-form">
-              <label className="app-field">
-                <span className="app-field-label">{labels.name}</span>
+              <div className="app-field">
+                <label className="app-field-label" htmlFor={inputId}>
+                  {labels.name}
+                </label>
                 <span className="app-title-row">
                   <input
                     ref={input}
+                    id={inputId}
                     name="name"
                     className="app-input"
                     type="text"
@@ -120,7 +124,7 @@ export function NewGroup({
                   />
                   <EmojiPalette labels={labels.emoji} onPick={insert} />
                 </span>
-              </label>
+              </div>
               <label className="app-field">
                 <span className="app-field-label">{labels.currency}</span>
                 <input

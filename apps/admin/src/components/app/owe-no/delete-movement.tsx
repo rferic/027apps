@@ -24,19 +24,24 @@ export function DeleteMovement({
   labels,
   action,
   onClose,
+  onDeleted,
 }: {
   groupId: string;
   movementId: string;
   labels: DeleteMovementLabels;
   action: (state: DeleteMovementState, formData: FormData) => Promise<DeleteMovementState>;
   onClose: () => void;
+  /** A successful delete: the caller drops any locally loaded, now-stale page. */
+  onDeleted?: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [state, formAction, pending] = useActionState(action, INITIAL);
 
   useEffect(() => {
-    if (state.status === "success") onClose();
-  }, [state, onClose]);
+    if (state.status !== "success") return;
+    onDeleted?.();
+    onClose();
+  }, [state, onDeleted, onClose]);
 
   if (!confirming) {
     return (
