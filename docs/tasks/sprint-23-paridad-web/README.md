@@ -31,7 +31,7 @@ La referencia es la app Android, no una spec nueva: cuando algo no esté claro, 
 | 02 | Invitaciones | 1 | Ver, aceptar y rechazar invitaciones; no filtrarlas fuera |
 | 03 | Pagos y liquidación | 1 | Registrar pago manual, ver plan y «liquidar todo» |
 | 04 | Movimientos | 1 | Borrar, editar un pago y paginar el historial |
-| 05 | Resumen del grupo | 1 | Total del mes, por categoría, pagado/consumido y 6 meses |
+| 05 | Resumen del grupo | 1 | [Total del mes, por categoría, pagado/consumido y 6 meses](task-05-resumen.md) |
 | 06 | Ajustes de lista (NotNow) | 2 | Miembros, renombrar, power, salir y borrar |
 | 07 | Powers | 2 | Activar power al crear la lista y puntuar 1–5 |
 | 08 | Crear tarea completa | 2 | Titular, power, mantener titular y rango del periodo |

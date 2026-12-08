@@ -148,6 +148,7 @@ export default async function OweNoMembersPage({ params }: MembersPageProps) {
           activity: tr("Activity"),
           balances: tr("Balances"),
           members: tr("Members"),
+          summary: tr("Summary"),
         }}
       />
 

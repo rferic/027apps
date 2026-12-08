@@ -169,6 +169,52 @@ describe("owe-no administration", () => {
     });
   });
 
+  it("sums every movement of the month and drops a category with no expenses", async () => {
+    await inRollback(async (c) => {
+      const { admin } = await install(c);
+      const group = await adminCreateGroup(oweDeps(c), admin, { name: "Casa", currency: "EUR" });
+      const { members } = await adminGroupDetail(oweDeps(c), admin, group.id);
+      const member = members[0]!;
+      const { rows: categoryRows } = await query(
+        c,
+        `insert into module_owe_no.owe_no_categories (group_id, name)
+         values ($1, 'Comida'), ($1, 'Ocio')
+         returning id, name`,
+        [group.id],
+      );
+      const foodId = String(categoryRows.find((row) => row.name === "Comida")!.id);
+      const { rows: dates } = await query(
+        c,
+        "select to_char(current_date, 'YYYY-MM-DD') as today",
+      );
+      const today = String(dates[0]!.today);
+      const movement = (description: string, amount: number) =>
+        adminCreateMovement(oweDeps(c), admin, group.id, {
+          kind: "expense",
+          description,
+          amount_minor: amount,
+          occurred_on: today,
+          paid_by: member.id,
+          category_id: foodId,
+          participants: [{ memberId: member.id }],
+        });
+
+      await movement("Mercado", 1000);
+      await movement("Cena", 500);
+
+      const detail = await adminGroupDetail(oweDeps(c), admin, group.id);
+      // The month total is the sum of every current-month movement, not the
+      // first page of the history.
+      expect(detail.month_total).toBe(1500);
+      expect(detail.category_totals).toEqual([{ name: "Comida", total: 1500 }]);
+      // A category with no expenses has no row in the month split.
+      expect(detail.category_totals.some((entry) => entry.name === "Ocio")).toBe(false);
+      expect(detail.people_totals).toEqual([
+        { name: member.display_name, paid: 1500, consumed: 1500 },
+      ]);
+    });
+  });
+
   it("adds fictitious members and links them to an account", async () => {    await inRollback(async (c) => {
       const { admin } = await install(c);
       const luis = await user(c, "Luis");

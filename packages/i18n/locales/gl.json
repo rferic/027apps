@@ -1510,5 +1510,7 @@
   "This month: {amount}": "Este mes: {amount}",
   "Owed to you": "Débenche",
   "You owe": "Debes",
-  "Latest: {description}": "Última: {description}"
+  "Latest: {description}": "Última: {description}",
+  "1 pending payment": "Queda 1 pagamento",
+  "{count} pending transfers": "Quedan {count} pagamentos"
 }
