@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "emerald"
   },
-  "version": "1.9.0",
+  "version": "1.10.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -119,7 +119,232 @@
     "expenses:read_write",
     "balances:read"
   ],
-  "mcp_tools": [],
+  "mcp_tools": [
+    {
+      "name": "owe_no_list_groups",
+      "kind": "read",
+      "description": "List the OweNo groups the caller belongs to, with the caller's balance.",
+      "scopes": [
+        "expenses:read"
+      ]
+    },
+    {
+      "name": "owe_no_create_group",
+      "kind": "write",
+      "description": "Create an OweNo group; the creator joins as an active member.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_get_group",
+      "kind": "read",
+      "description": "Get one group with its members.",
+      "scopes": [
+        "expenses:read"
+      ]
+    },
+    {
+      "name": "owe_no_rename_group",
+      "kind": "write",
+      "description": "Rename a group (creator only).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_reorder_groups",
+      "kind": "write",
+      "description": "Reorder the caller's own group list.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_list_members",
+      "kind": "read",
+      "description": "List the members of a group.",
+      "scopes": [
+        "expenses:read"
+      ]
+    },
+    {
+      "name": "owe_no_add_member",
+      "kind": "write",
+      "description": "Invite a registered user or add a fictitious member (creator only).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_remove_member",
+      "kind": "write",
+      "description": "Remove a member from a group (creator only; balance must be zero).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_accept_invitation",
+      "kind": "write",
+      "description": "Accept the caller's invitation and become an active member.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_decline_invitation",
+      "kind": "write",
+      "description": "Decline the caller's invitation to a group.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_block_member",
+      "kind": "write",
+      "description": "Block an account in the group (creator only; balance must be zero).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_unblock_member",
+      "kind": "write",
+      "description": "Lift a block so the account can be invited again.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_link_member",
+      "kind": "write",
+      "description": "Link a fictitious member to a registered account (creator only).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_leave_group",
+      "kind": "write",
+      "description": "Leave a group; the balance must be zero.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_list_categories",
+      "kind": "read",
+      "description": "List the categories of a group.",
+      "scopes": [
+        "expenses:read"
+      ]
+    },
+    {
+      "name": "owe_no_create_category",
+      "kind": "write",
+      "description": "Create a category in a group.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_update_category",
+      "kind": "write",
+      "description": "Rename or archive a category.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_list_movements",
+      "kind": "read",
+      "description": "List a group's expenses and settlements, newest first.",
+      "scopes": [
+        "expenses:read"
+      ]
+    },
+    {
+      "name": "owe_no_create_movement",
+      "kind": "write",
+      "description": "Record an expense with an equal or exact split, or a settlement.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_update_movement",
+      "kind": "write",
+      "description": "Edit a movement (its author or the group creator).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_delete_movement",
+      "kind": "write",
+      "description": "Soft-delete a movement (its author or the group creator).",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_get_balances",
+      "kind": "read",
+      "description": "Get what each member paid minus what they owe in a group.",
+      "scopes": [
+        "balances:read"
+      ]
+    },
+    {
+      "name": "owe_no_get_settlement",
+      "kind": "read",
+      "description": "Get who pays whom to settle a group, exact when the group is small enough.",
+      "scopes": [
+        "balances:read"
+      ]
+    },
+    {
+      "name": "owe_no_get_summary",
+      "kind": "read",
+      "description": "Get month and lifetime totals, people, categories and the six-month evolution.",
+      "scopes": [
+        "expenses:read"
+      ]
+    },
+    {
+      "name": "owe_no_preview_import",
+      "kind": "read",
+      "description": "Dry-run a Splitwise CSV and report counts, errors, unresolved names and duplicates.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_import_movements",
+      "kind": "write",
+      "description": "Commit a Splitwise CSV in one transaction; an optional idempotency key replays the stored result.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_list_imports",
+      "kind": "read",
+      "description": "List the import batches of a group.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    },
+    {
+      "name": "owe_no_list_import_mapping",
+      "kind": "read",
+      "description": "List the members and accounts an imported CSV name can be mapped to.",
+      "scopes": [
+        "expenses:read_write"
+      ]
+    }
+  ],
   "channels": [
     {
       "pattern": "owe-no-group-{id}",
@@ -205,6 +430,7 @@
   "docs": {
     "readme": "docs/readme.md",
     "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
     "settings": "docs/settings.md",
     "events": "docs/events.md"
   },
