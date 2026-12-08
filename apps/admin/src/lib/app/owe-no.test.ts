@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   settleAllBalances: vi.fn(),
   importIdentities: vi.fn(),
   importMappingOptions: vi.fn(),
+  groupSummary: vi.fn(),
   listCategories: vi.fn(),
   removeMember: vi.fn(),
   renameGroup: vi.fn(),
@@ -55,6 +56,7 @@ vi.mock("@027apps/owe-no/domain/importer.js", () => ({
   importIdentities: mocks.importIdentities,
   importMappingOptions: mocks.importMappingOptions,
 }));
+vi.mock("@027apps/owe-no/domain/summary.js", () => ({ groupSummary: mocks.groupSummary }));
 
 import {
   OWE_MOVEMENTS_PAGE,
@@ -73,8 +75,12 @@ import {
   loadOweGroup,
   loadOweGroups,
   loadOweIdentities,
+  loadOweHomeSummary,
   loadOweImportMapping,
+  loadOweMonthTotal,
+  loadOweSummary,
   loadOweSettlement,
+  oweHomeSummary,
   renameOweGroup,
   reorderOweGroups,
   revokeOweMember,
@@ -489,5 +495,141 @@ describe("payments, settlement and deletion", () => {
     await deleteOweMovement("u-1", "g-1", "mv-1");
 
     expect(mocks.deleteMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", "mv-1");
+  });
+});
+
+describe("oweHomeSummary", () => {
+  it("keeps each currency apart and splits what is owed from what is owed to you", () => {
+    const summary = oweHomeSummary(
+      [
+        group({ balanceMinor: 1200 }),
+        group({ id: "g-2", name: "Viaje", currency: "GBP", balanceMinor: -500 }),
+        group({ id: "g-3", name: "Taller", balanceMinor: -700 }),
+      ],
+      [],
+    );
+
+    expect(summary.totals).toEqual([
+      { currency: "EUR", netMinor: 500, owedToYouMinor: 1200, youOweMinor: 700 },
+      { currency: "GBP", netMinor: -500, owedToYouMinor: 0, youOweMinor: 500 },
+    ]);
+    expect(summary.groups.map((row) => [row.name, row.currency, row.amountMinor])).toEqual([
+      ["Casa", "EUR", 1200],
+      ["Viaje", "GBP", -500],
+      ["Taller", "EUR", -700],
+    ]);
+  });
+
+  it("takes the newest movement of every group as the activity line", () => {
+    const movement = (description: string, occurred_on: string, groupName: string) => ({
+      id: description,
+      kind: "expense" as const,
+      description,
+      amount_minor: 4815,
+      currency: "EUR",
+      paid_by: "m-1",
+      occurred_on,
+      category_id: null,
+      created_by: "u-1",
+      shares: [],
+      groupName,
+    });
+
+    const summary = oweHomeSummary(
+      [group()],
+      [
+        movement("Pan", "2026-12-05", "Casa"),
+        movement("Supermercado", "2026-12-07", "Casa"),
+        movement("Gasolina", "2026-12-06", "Viaje"),
+      ],
+    );
+
+    expect(summary.last).toEqual({
+      groupName: "Casa",
+      description: "Supermercado",
+      currency: "EUR",
+      amountMinor: 4815,
+    });
+  });
+
+  it("has no activity line and no totals when the caller has no group", () => {
+    expect(oweHomeSummary([], [])).toEqual({ totals: [], groups: [], last: null });
+  });
+});
+
+describe("loadOweHomeSummary", () => {
+  it("reads only active groups, one newest movement each", async () => {
+    mocks.listGroups.mockResolvedValue([
+      group(),
+      group({ id: "g-inv", role: "invited", balanceMinor: 0 }),
+    ]);
+    mocks.listMovements.mockResolvedValue([
+      {
+        id: "mv-1",
+        kind: "expense",
+        description: "Supermercado",
+        amount_minor: 4815,
+        currency: "EUR",
+        paid_by: "m-1",
+        occurred_on: "2026-12-07",
+        category_id: null,
+        created_by: "u-1",
+        shares: [],
+      },
+    ]);
+
+    const summary = await loadOweHomeSummary("u-1");
+
+    expect(mocks.listMovements).toHaveBeenCalledTimes(1);
+    expect(mocks.listMovements).toHaveBeenCalledWith(OWE, "u-1", "g-1", { limit: 1 });
+    expect(summary.groups).toHaveLength(1);
+    expect(summary.last?.description).toBe("Supermercado");
+  });
+});
+
+describe("loadOweMonthTotal", () => {
+  it("reads the month total from the same summary the panel paints", async () => {
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.groupSummary.mockResolvedValue({ month_total: 12345 });
+
+    await expect(loadOweMonthTotal("u-1", "g-1")).resolves.toBe(12345);
+    expect(mocks.groupSummary).toHaveBeenCalledWith(OWE, "g-1");
+  });
+
+  it("does not read a group the caller is not an active member of", async () => {
+    mocks.listGroups.mockResolvedValue([group({ role: "invited" })]);
+
+    await expect(loadOweMonthTotal("u-1", "g-1")).resolves.toBeNull();
+    expect(mocks.groupSummary).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadOweSummary", () => {
+  it("reads the server aggregate and the plan's pending transfers", async () => {
+    const serverSummary = { month_total: 12345, people_totals: [] };
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.groupSummary.mockResolvedValue(serverSummary);
+    mocks.settlementPlan.mockResolvedValue({
+      exact: true,
+      transfers: [
+        { from: "m-1", to: "m-2", amount_minor: 500 },
+        { from: "m-2", to: "m-3", amount_minor: 300 },
+      ],
+    });
+
+    await expect(loadOweSummary("u-1", "g-1")).resolves.toEqual({
+      summary: serverSummary,
+      settlementCount: 2,
+    });
+    expect(mocks.groupSummary).toHaveBeenCalledWith(OWE, "g-1");
+    expect(mocks.settlementPlan).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+
+  it("answers null without reading a group the caller cannot open", async () => {
+    mocks.listGroups.mockResolvedValue([group({ role: "invited" })]);
+
+    await expect(loadOweSummary("u-1", "g-1")).resolves.toBeNull();
+    expect(mocks.groupSummary).not.toHaveBeenCalled();
+    expect(mocks.settlementPlan).not.toHaveBeenCalled();
   });
 });

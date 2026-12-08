@@ -340,6 +340,93 @@
   outline-offset: 2px;
 }
 
+/* OweNo's own card: its two balances, its groups and the newest movement. */
+.app-owe-home-add {
+  flex: none;
+  margin-left: auto;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-owe-home-add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-owe-home-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-owe-home-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  min-width: 0;
+}
+
+.app-owe-home-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-owe-home-value {
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.app-owe-home-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-owe-home-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-owe-home-group-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-owe-home-last {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-owe-home-last-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ===== Módulos: the panel's order, two columns ===== */
 
 .app-mod-grid {
@@ -667,7 +754,7 @@
 
 .app-owe-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -706,6 +793,318 @@
   min-width: 0;
 }
 
+/* ===== OweNo summary: the app's fourth tab ===== */
+
+.app-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.app-summary-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 24px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 28%, transparent),
+    color-mix(in srgb, var(--accent) 6%, transparent)
+  );
+}
+
+.app-summary-label {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.app-summary-total {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 38px;
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-summary-delta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-summary-up {
+  font-weight: 600;
+  color: var(--destructive);
+}
+
+.app-summary-down {
+  font-weight: 600;
+  color: var(--success);
+}
+
+.app-summary-pending {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.app-summary-pending--settled {
+  color: var(--success);
+}
+
+.app-summary-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-summary-switch-button,
+.app-summary-period-button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+}
+
+.app-summary-switch-button[aria-pressed="true"],
+.app-summary-period-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+}
+
+.app-summary-switch-button:focus-visible,
+.app-summary-period-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.app-summary-period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-summary-period-button {
+  min-height: 36px;
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.app-summary-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.app-summary-card-total {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-summary-categories,
+.app-summary-people {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-summary-category,
+.app-summary-person {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-summary-category-head,
+.app-summary-person-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-summary-category-head {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-summary-person-head {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.app-summary-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-summary-category-value {
+  flex: none;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.app-summary-net {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-summary-net--positive {
+  color: var(--success);
+}
+
+.app-summary-net--negative {
+  color: var(--destructive);
+}
+
+.app-summary-net--zero {
+  color: var(--muted-foreground);
+}
+
+.app-summary-bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.app-summary-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.app-summary-bar-fill--muted {
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+
+.app-summary-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-summary-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.app-summary-dot--paid {
+  background: var(--accent);
+}
+
+.app-summary-dot--consumed {
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+
+.app-summary-person-values {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-summary-months {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-summary-month {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-summary-month-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 10px 10px 6px 6px;
+  background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+}
+
+.app-summary-month-fill {
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+  background: var(--accent);
+}
+
+.app-summary-month-label {
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--muted-foreground);
+}
+
 /* The one pill in OweNo: "Add expense", like the Compose button. */
 .app-owe-add {
   display: flex;
@@ -726,6 +1125,32 @@
 .app-owe-add:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
+}
+
+/* The activity header: the month's total and the movement search. */
+.app-owe-month {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-owe-search {
+  gap: 4px;
+}
+
+/* A sheet's subtitle and its link rows, shared by the pickers. */
+.app-sheet-sub {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-sheet-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
 }
 
 .app-movements {
@@ -2510,6 +2935,48 @@ button.app-member-row:focus-visible {
   color: var(--muted-foreground);
 }
 
+/* The member sheet: actions as full-width rows inside the app's sheet. */
+.app-member-action-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+button.app-action-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-sheet-list > li + li .app-action-row {
+  border-top: 1px solid var(--border);
+}
+
+.app-action-row--danger {
+  color: var(--destructive);
+}
+
+.app-member-leave {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--destructive);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-member-leave:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 /* Settings: the sheet's 16 px card and 52 px rows. */
 .app-settings-heading {
   margin: 0;
@@ -3140,33 +3607,6 @@ button.app-member-row:focus-visible {
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
-}
-
-.app-install-guide-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.app-install-guide-action {
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--accent-foreground);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
-}
-
-.app-install-guide-action:disabled {
-  opacity: 0.6;
-}
-
-.app-install-guide-action:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .app-install-guide-dismiss {

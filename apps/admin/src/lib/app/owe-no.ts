@@ -4,10 +4,13 @@ import {
   addMember,
   addMovement,
   balances,
+  blockMember,
   createCategory,
   createGroup,
   declineInvitation,
   deleteMovement,
+  leaveGroup,
+  linkMemberAsCreator,
   listCategories,
   listGroups,
   listMembers,
@@ -17,6 +20,7 @@ import {
   reorderGroups,
   settleAllBalances,
   settlementPlan,
+  unblockMember,
   updateMovement,
   type CategoryView,
   type GroupView,
@@ -24,6 +28,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
+import { groupSummary, type GroupSummary } from "@027apps/owe-no/domain/summary.js";
 import type { SettlementPlan, Transfer } from "@027apps/owe-no/domain/settlement.js";
 import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
@@ -225,6 +230,56 @@ export async function revokeOweMember(
   await removeMember(owe, userId, groupId, memberId, "ghost");
 }
 
+/**
+ * Blocks an account so it cannot be invited again (the creator only). The
+ * member leaves the group, so it also leaves every expense split; the row stays
+ * readable in the list marked as blocked, and `unblock` lifts it. The domain
+ * refuses a pending balance, as the app does.
+ */
+export async function blockOweMember(
+  userId: string,
+  groupId: string,
+  memberId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await blockMember(owe, userId, groupId, memberId);
+}
+
+/** Lifts a block; the account can be invited again, but is not a member yet. */
+export async function unblockOweMember(
+  userId: string,
+  groupId: string,
+  memberId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await unblockMember(owe, userId, groupId, memberId);
+}
+
+/**
+ * Links a name without an account to a real one, keeping the member id, so the
+ * balance and the history stay where they are (D31). The domain refuses an
+ * account that is already a member, so linking never duplicates anyone.
+ */
+export async function linkOweMember(
+  userId: string,
+  groupId: string,
+  memberId: string,
+  accountId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await linkMemberAsCreator(owe, userId, groupId, memberId, accountId);
+}
+
+/**
+ * The caller leaves the group. The domain requires a zero balance, refuses to
+ * leave the group without another active member and hands the creator's role to
+ * the next account. The member's expenses stay in the group's history.
+ */
+export async function leaveOweGroup(userId: string, groupId: string): Promise<void> {
+  const { owe } = await oweDeps();
+  await leaveGroup(owe, userId, groupId);
+}
+
 /** Creates a group category from the expense sheet or the settings screen. */
 export async function createOweCategory(
   userId: string,
@@ -360,4 +415,164 @@ export async function settleOweAll(
     },
     idempotencyKey,
   );
+}
+
+/** One currency's numbers on Inicio, never mixed with another currency. */
+export interface OweHomeCurrency {
+  currency: string;
+  netMinor: number;
+  owedToYouMinor: number;
+  youOweMinor: number;
+}
+
+/** One group's row on Inicio, with the caller's own balance in it. */
+export interface OweHomeGroup {
+  id: string;
+  name: string;
+  currency: string;
+  amountMinor: number;
+}
+
+/** The newest movement of every group, for the card's activity line. */
+export interface OweHomeLastActivity {
+  groupName: string;
+  description: string;
+  currency: string;
+  amountMinor: number;
+}
+
+export interface OweHomeSummary {
+  /** Up to two currencies, the largest balance first. */
+  totals: OweHomeCurrency[];
+  groups: OweHomeGroup[];
+  last: OweHomeLastActivity | null;
+}
+
+/** Groups whose newest movement is read for the activity line, as the app does. */
+export const OWE_HOME_GROUPS = 6;
+
+/**
+ * The card's numbers from the caller's active groups and one movement each.
+ * Pure, so the rule is tested without a database: euros and pounds are never
+ * added together, and the activity line is the newest `occurred_on` of all.
+ */
+export function oweHomeSummary(
+  groups: readonly GroupView[],
+  newest: readonly (MovementView & { groupName: string })[],
+): OweHomeSummary {
+  const buckets = new Map<string, { net: number; owed: number; owe: number }>();
+  for (const group of groups) {
+    const bucket = buckets.get(group.currency) ?? { net: 0, owed: 0, owe: 0 };
+    bucket.net += group.balanceMinor;
+    if (group.balanceMinor > 0) bucket.owed += group.balanceMinor;
+    else bucket.owe += -group.balanceMinor;
+    buckets.set(group.currency, bucket);
+  }
+
+  const totals = [...buckets]
+    .map(([currency, bucket]) => ({
+      currency,
+      netMinor: bucket.net,
+      owedToYouMinor: bucket.owed,
+      youOweMinor: bucket.owe,
+    }))
+    .sort((left, right) => Math.abs(right.netMinor) - Math.abs(left.netMinor))
+    .slice(0, 2);
+
+  let last: (OweHomeLastActivity & { occurredOn: string }) | null = null;
+  for (const movement of newest) {
+    if (last === null || movement.occurred_on > last.occurredOn) {
+      last = {
+        groupName: movement.groupName,
+        description: movement.description,
+        currency: movement.currency,
+        amountMinor: movement.amount_minor,
+        occurredOn: movement.occurred_on,
+      };
+    }
+  }
+
+  return {
+    totals,
+    groups: groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      currency: group.currency,
+      amountMinor: group.balanceMinor,
+    })),
+    last:
+      last === null
+        ? null
+        : {
+            groupName: last.groupName,
+            description: last.description,
+            currency: last.currency,
+            amountMinor: last.amountMinor,
+          },
+  };
+}
+
+/**
+ * Inicio's OweNo card: the caller's balances per currency, their groups and the
+ * newest movement, from the same use cases the group screens read. Only the
+ * first groups get a movement read, like the app's widget worker.
+ */
+export async function loadOweHomeSummary(userId: string): Promise<OweHomeSummary> {
+  const { owe } = await oweDeps();
+  const groups = (await listGroups(owe, userId))
+    .filter((group) => group.role === "active")
+    .slice(0, OWE_HOME_GROUPS);
+  const newest = await Promise.all(
+    groups.map(async (group) => {
+      const [movement] = await listMovements(owe, userId, group.id, { limit: 1 });
+      return movement ? { ...movement, groupName: group.name } : null;
+    }),
+  );
+  return oweHomeSummary(
+    groups,
+    newest.filter((movement): movement is MovementView & { groupName: string } => movement !== null),
+  );
+}
+
+/**
+ * The current month's expense total, from the same summary the panel paints, so
+ * the activity header never adds up a partial page. `null` when the caller is
+ * not an active member of the group.
+ */
+export async function loadOweMonthTotal(
+  userId: string,
+  groupId: string,
+): Promise<number | null> {
+  const { owe } = await oweDeps();
+  const groups = await listGroups(owe, userId);
+  if (!groups.some((group) => group.id === groupId && group.role === "active")) return null;
+  return (await groupSummary(owe, groupId)).month_total;
+}
+
+/** What the summary tab paints: the server's aggregates and the plan's size. */
+export interface OweGroupSummaryView {
+  /** The same `groupSummary` the app receives over `/api/v1`. */
+  summary: GroupSummary;
+  /** Pending transfers in the settlement plan, as the app's hero counts them. */
+  settlementCount: number;
+}
+
+/**
+ * The group's summary from the server's own aggregate, plus the settlement plan
+ * the hero counts. It never rebuilds a total from a page of movements, and it
+ * answers `null` for a group the caller is not an active member of, like the
+ * detail page.
+ */
+export async function loadOweSummary(
+  userId: string,
+  groupId: string,
+): Promise<OweGroupSummaryView | null> {
+  const { owe } = await oweDeps();
+  const groups = await listGroups(owe, userId);
+  if (!groups.some((group) => group.id === groupId && group.role === "active")) return null;
+  const [summary, plan] = await Promise.all([
+    groupSummary(owe, groupId),
+    settlementPlan(owe, userId, groupId),
+  ]);
+  return { summary, settlementCount: plan.transfers.length };
 }

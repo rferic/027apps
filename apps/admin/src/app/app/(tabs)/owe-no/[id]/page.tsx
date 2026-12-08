@@ -9,6 +9,10 @@ import {
 } from "@/components/app/owe-no/movement-section";
 import { SettlementPanel, type SettlementTransferView } from "@/components/app/owe-no/settlement-panel";
 import {
+  SummaryReportPanel,
+  type SummaryLabels,
+} from "@/components/app/owe-no/summary-report";
+import {
   balanceTone,
   formatMemberCount,
   formatMoney,
@@ -19,14 +23,18 @@ import {
 import {
   loadOweCategories,
   loadOweGroupDetail,
+  loadOweMonthTotal,
   loadOweSettlement,
+  loadOweSummary,
   type OweGroupDetail,
+  type OweGroupSummaryView,
 } from "@/lib/app/owe-no";
-import { movementRows } from "@/lib/app/owe-no-movements";
+import { summaryReport, type SummaryReport } from "@/lib/app/owe-summary";
+import { movementRows, type MovementRow } from "@/lib/app/owe-no-movements";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import {
   defaultPayerId,
-  eligibleMembers,
+  expenseMembers,
   type OweFormMember,
 } from "@/lib/app/owe-no-form";
 import { requireAppSession } from "@/lib/app/session";
@@ -46,7 +54,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface GroupPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; new?: string | string[] }>;
 }
 
 function Chevron() {
@@ -67,8 +75,37 @@ function Chevron() {
   );
 }
 
-function currentTab(query: { tab?: string | string[] }): "activity" | "balances" {
-  return query.tab === "balances" ? "balances" : "activity";
+type OweTab = "activity" | "balances" | "summary";
+
+function currentTab(query: { tab?: string | string[] }): OweTab {
+  if (query.tab === "balances") return "balances";
+  if (query.tab === "summary") return "summary";
+  return "activity";
+}
+
+/** The first value of a repeated query parameter, as Next sends it. */
+function firstValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** The activity header's month total, already worded; null when it says nothing. */
+function monthTotalLabel(
+  total: number | null,
+  movements: readonly MovementRow[],
+  money: { currency: string; locale: Locale },
+  tr: Translator,
+): string | null {
+  if (total === null || movements.length === 0) return null;
+  return tr("This month: {amount}", {
+    amount: formatMoney(total, money.currency, money.locale),
+  });
+}
+
+/** The hero's pending line, worded like the app: settled, one, or N transfers. */
+function pendingTransfersLabel(count: number, tr: Translator): string {
+  if (count === 0) return tr("All settled");
+  if (count === 1) return tr("1 pending payment");
+  return tr("{count} pending transfers", { count });
 }
 
 /** The plan as the client paints it: names and money already resolved. */
@@ -119,12 +156,169 @@ function balanceRows(
   });
 }
 
+/** Reads only what the open tab needs, so the other tabs pay no extra queries. */
+async function loadOweTabData(userId: string, groupId: string, tab: OweTab) {
+  const [categories, liveEnabled, settlement, monthTotal, summaryView] = await Promise.all([
+    loadOweCategories(userId, groupId),
+    loadLiveUpdatesEnabled(),
+    tab === "balances" || tab === "summary"
+      ? loadOweSettlement(userId, groupId)
+      : null,
+    // The activity header's month total, from the server's summary: a page of
+    // movements would leave a big group's month short.
+    tab === "activity" ? loadOweMonthTotal(userId, groupId) : null,
+    // The summary tab reads the server's aggregate, never a page of movements.
+    tab === "summary" ? loadOweSummary(userId, groupId) : null,
+  ]);
+  if (tab === "summary" && !summaryView) notFound();
+  return { categories, liveEnabled, settlement, monthTotal, summaryView };
+}
+
+interface GroupTabBodyProps {
+  tab: OweTab;
+  detail: OweGroupDetail;
+  viewerMemberId: string | null;
+  locale: Locale;
+  tr: Translator;
+  userId: string;
+  settlement: Awaited<ReturnType<typeof loadOweSettlement>> | null;
+  transfers: SettlementTransferView[];
+  paymentMembers: Array<{ id: string; displayName: string }>;
+  formMembers: OweFormMember[];
+  currentMemberId: string | null;
+  categories: Awaited<ReturnType<typeof loadOweCategories>>;
+  movements: MovementRow[];
+  movementsKey: string;
+  monthTotal: number | null;
+  openExpense: boolean;
+  labels: MovementSectionLabels;
+  summary: SummaryReport | null;
+  summaryView: OweGroupSummaryView | null;
+  summaryLabels: SummaryLabels;
+}
+
+/** The pane the open tab paints: balances, the summary or the activity. */
+function GroupTabBody({
+  tab,
+  detail,
+  viewerMemberId,
+  locale,
+  tr,
+  userId,
+  settlement,
+  transfers,
+  paymentMembers,
+  formMembers,
+  currentMemberId,
+  categories,
+  movements,
+  movementsKey,
+  monthTotal,
+  openExpense,
+  labels,
+  summary,
+  summaryView,
+  summaryLabels,
+}: GroupTabBodyProps) {
+  if (tab === "balances") {
+    return (
+      <>
+        <BalanceList rows={balanceRows(detail, viewerMemberId, locale, tr)} />
+        <SettlementPanel
+          groupId={detail.group.id}
+          transfers={transfers}
+          exact={planExact(settlement)}
+          currentMemberId={viewerMemberId}
+          isCreator={detail.group.created_by === userId}
+          members={paymentMembers}
+          currency={detail.group.currency}
+          today={todayISO()}
+          labels={{
+            title: tr("Settlement plan"),
+            simplified: tr("Simplified plan"),
+            allSettled: tr("All settled"),
+            registerPayment: tr("Register payment"),
+            settleAll: tr("Settle every balance"),
+            settleAllBody: tr("{count} payments will be recorded for a total of {amount}.", {
+              count: transfers.length,
+              amount: formatMoney(
+                transfers.reduce((total, transfer) => total + transfer.amountMinor, 0),
+                detail.group.currency,
+                locale,
+              ),
+            }),
+            settle: tr("Settle up"),
+            description: tr("Settle up"),
+            failed: tr("Something went wrong. Try again."),
+            planChanged: tr("The settlement plan changed. Review it and confirm again."),
+            payment: {
+              title: tr("Register payment"),
+              whoPays: tr("Who pays whom"),
+              whoReceives: tr("Who receives"),
+              amount: tr("Amount"),
+              date: tr("Date"),
+              save: tr("Save"),
+              cancel: tr("Cancel"),
+              failed: tr("Save failed"),
+              idempotencyConflict: tr(
+                "That save conflicts with an earlier attempt. Close the form and try again.",
+              ),
+            },
+          }}
+        />
+      </>
+    );
+  }
+
+  if (tab === "summary" && summary && summaryView) {
+    return (
+      <SummaryReportPanel
+        report={summary}
+        pendingLabel={pendingTransfersLabel(summaryView.settlementCount, tr)}
+        pendingSettled={summaryView.settlementCount === 0}
+        labels={summaryLabels}
+      />
+    );
+  }
+
+  return (
+    <MovementSection
+      key={movementsKey}
+      groupId={detail.group.id}
+      currency={detail.group.currency}
+      locale={locale}
+      currentMemberId={currentMemberId}
+      members={formMembers.map((member) => ({
+        id: member.id,
+        displayName: member.displayName,
+      }))}
+      paymentMembers={paymentMembers}
+      categories={categories.map((category) => ({
+        id: category.id,
+        name: category.name,
+        archived: category.archived,
+      }))}
+      movements={movements}
+      hasMore={detail.movementsHasMore}
+      monthTotal={monthTotalLabel(
+        monthTotal,
+        movements,
+        { currency: detail.group.currency, locale },
+        tr,
+      )}
+      openOnLoad={openExpense}
+      defaultDate={todayISO()}
+      labels={labels}
+      createCategory={createCategoryForExpenseAction}
+      loadMore={loadMoreMovementsAction}
+    />
+  );
+}
+
 /**
- * One OweNo group: the balance strip, and either the activity (movements plus
- * the expense and payment sheets) or the balances with the settlement plan. It
- * is server-rendered; the browser only revalidates on focus and when the live
- * channel signals a change, and never over a websocket or with a Supabase
- * client.
+ * One OweNo group: the balance strip and the four tabs. It is server-rendered;
+ * the browser only revalidates on focus and when the live channel signals a
+ * change, and never over a websocket or with a Supabase client.
  */
 export default async function OweNoGroupPage({ params, searchParams }: GroupPageProps) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
@@ -137,16 +331,15 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
 
   const tr = pwaTranslator(locale);
   const tab = currentTab(query);
-  const [categories, liveEnabled, settlement] = await Promise.all([
-    loadOweCategories(user.id, id),
-    loadLiveUpdatesEnabled(),
-    tab === "balances" ? loadOweSettlement(user.id, id) : Promise.resolve(null),
-  ]);
+  // "Add expense" from Inicio lands on the group with its form already open.
+  const openExpense = firstValue(query.new) === "expense";
+  const { categories, liveEnabled, settlement, monthTotal, summaryView } =
+    await loadOweTabData(user.id, id, tab);
 
   const viewer = detail.members.find((member) => member.user_id === user.id) ?? null;
   const viewerMemberId = viewer?.id ?? null;
 
-  const formMembers: OweFormMember[] = eligibleMembers(
+  const formMembers: OweFormMember[] = expenseMembers(
     detail.members.map((member) => ({
       id: member.id,
       displayName: member.display_name,
@@ -160,7 +353,29 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     .map((member) => ({ id: member.id, displayName: member.display_name }));
 
   const transfers = settlementTransfers(settlement, detail, locale);
-  const transfersTotal = transfers.reduce((total, transfer) => total + transfer.amountMinor, 0);
+
+  const summary = summaryView
+    ? summaryReport({
+        summary: summaryView.summary,
+        balances: detail.balances,
+        currency: detail.group.currency,
+        locale,
+        tr,
+      })
+    : null;
+  const summaryLabels: SummaryLabels = {
+    sections: tr("Summary"),
+    thisMonth: tr("This month"),
+    vsLastMonth: tr("vs last month"),
+    firstMonth: tr("First month"),
+    categories: tr("Categories"),
+    people: tr("People"),
+    evolution: tr("Evolution"),
+    allHistory: tr("All history"),
+    noMovements: tr("No movements yet."),
+    paid: tr("Paid"),
+    consumed: tr("Consumed"),
+  };
 
   const paymentLabels = {
     title: tr("Edit payment"),
@@ -193,6 +408,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     noMovements: tr("No movements yet."),
     close: tr("Close"),
     loadMore: tr("Load more"),
+    search: tr("Search"),
     category: tr("Category"),
     noCategory: tr("No category"),
     searchCategories: tr("Category search"),
@@ -256,78 +472,32 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
           activity: tr("Activity"),
           balances: tr("Balances"),
           members: tr("Members"),
+          summary: tr("Summary"),
         }}
       />
 
-      {tab === "balances" ? (
-        <>
-          <BalanceList rows={balanceRows(detail, viewerMemberId, locale, tr)} />
-          <SettlementPanel
-            groupId={detail.group.id}
-            transfers={transfers}
-            exact={planExact(settlement)}
-            currentMemberId={viewerMemberId}
-            isCreator={detail.group.created_by === user.id}
-            members={paymentMembers}
-            currency={detail.group.currency}
-            today={todayISO()}
-            labels={{
-              title: tr("Settlement plan"),
-              simplified: tr("Simplified plan"),
-              allSettled: tr("All settled"),
-              registerPayment: tr("Register payment"),
-              settleAll: tr("Settle every balance"),
-              settleAllBody: tr("{count} payments will be recorded for a total of {amount}.", {
-                count: transfers.length,
-                amount: formatMoney(transfersTotal, detail.group.currency, locale),
-              }),
-              settle: tr("Settle up"),
-              description: tr("Settle up"),
-              failed: tr("Something went wrong. Try again."),
-              planChanged: tr(
-                "The settlement plan changed. Review it and confirm again.",
-              ),
-              payment: {
-                title: tr("Register payment"),
-                whoPays: tr("Who pays whom"),
-                whoReceives: tr("Who receives"),
-                amount: tr("Amount"),
-                date: tr("Date"),
-                save: tr("Save"),
-                cancel: tr("Cancel"),
-                failed: tr("Save failed"),
-                idempotencyConflict: tr(
-                  "That save conflicts with an earlier attempt. Close the form and try again.",
-                ),
-              },
-            }}
-          />
-        </>
-      ) : (
-        <MovementSection
-          key={movementsKey}
-          groupId={detail.group.id}
-          currency={detail.group.currency}
-          locale={locale}
-          currentMemberId={currentMemberId}
-          members={formMembers.map((member) => ({
-            id: member.id,
-            displayName: member.displayName,
-          }))}
-          paymentMembers={paymentMembers}
-          categories={categories.map((category) => ({
-            id: category.id,
-            name: category.name,
-            archived: category.archived,
-          }))}
-          movements={movements}
-          hasMore={detail.movementsHasMore}
-          defaultDate={todayISO()}
-          labels={labels}
-          createCategory={createCategoryForExpenseAction}
-          loadMore={loadMoreMovementsAction}
-        />
-      )}
+      <GroupTabBody
+        tab={tab}
+        detail={detail}
+        viewerMemberId={viewerMemberId}
+        locale={locale}
+        tr={tr}
+        userId={user.id}
+        settlement={settlement}
+        transfers={transfers}
+        paymentMembers={paymentMembers}
+        formMembers={formMembers}
+        currentMemberId={currentMemberId}
+        categories={categories}
+        movements={movements}
+        movementsKey={movementsKey}
+        monthTotal={monthTotal}
+        openExpense={openExpense}
+        labels={labels}
+        summary={summary}
+        summaryView={summaryView}
+        summaryLabels={summaryLabels}
+      />
     </div>
   );
 }

@@ -29,6 +29,10 @@ function sourceFiles(dir: string): string[] {
 const FILES = sourceFiles(APP_ROOT);
 const LAYOUTS = FILES.filter((file) => file.endsWith("layout.tsx"));
 
+/** The whole `src` tree: the install decision belongs to the client, not one folder. */
+const SRC_ROOT = fileURLToPath(new URL("../", import.meta.url));
+const SRC_FILES = sourceFiles(SRC_ROOT);
+
 function filesMatching(predicate: (source: string) => boolean): string[] {
   return FILES.filter((file) => predicate(readFileSync(file, "utf8")))
     .map((file) => relative(APP_ROOT, file))
@@ -69,5 +73,17 @@ describe("PWA confinement", () => {
       expect(source).not.toContain("PwaRegister");
       expect(source).not.toContain("serviceWorker");
     }
+  });
+
+  it("offers no Chromium install path: the PWA is iOS and Safari has no prompt", () => {
+    // Prose may name the event to explain why it is absent; capturing it is
+    // what this forbids, so only the string literal and the entry markers count.
+    const offenders = SRC_FILES.filter((file) =>
+      /["']beforeinstallprompt["']|installPromptCaptureScript|installEntryMode|data-pwa-install-entry/.test(
+        readFileSync(file, "utf8"),
+      ),
+    ).map((file) => relative(SRC_ROOT, file));
+
+    expect(offenders).toEqual([]);
   });
 });

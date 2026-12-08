@@ -42,8 +42,8 @@ function group(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function render(): Promise<string> {
-  return renderToStaticMarkup(await OweNoPage());
+async function render(query: Record<string, string> = {}): Promise<string> {
+  return renderToStaticMarkup(await OweNoPage({ searchParams: Promise.resolve(query) }));
 }
 
 beforeEach(() => {
@@ -138,6 +138,38 @@ describe("/app/owe-no", () => {
 
     expect(html).toContain('aria-label="Back"');
     expect(html).toContain("app-owe-head");
+  });
+
+  it("asks for the group before an expense when Inicio's action opens it", async () => {
+    mocks.loadOweGroups.mockResolvedValue([
+      group(),
+      group({ id: "g-2", name: "Viaje a Cádiz" }),
+      group({ id: "g-inv", name: "Taller", role: "invited" }),
+    ]);
+
+    const html = await render({ new: "expense" });
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain("Add expense");
+    expect(html).toContain("Groups");
+    // Only a group the caller belongs to can take an expense, and picking one
+    // opens its activity with the form already up.
+    expect(html).toContain('href="/app/owe-no/11111111-1111-4111-8111-111111111111?new=expense"');
+    expect(html).toContain('href="/app/owe-no/g-2?new=expense"');
+    expect(html).not.toContain('href="/app/owe-no/g-inv?new=expense"');
+  });
+
+  it("says there is no group to put an expense in", async () => {
+    const html = await render({ new: "expense" });
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain("No groups yet.");
+  });
+
+  it("does not open the picker without the action", async () => {
+    mocks.loadOweGroups.mockResolvedValue([group()]);
+
+    expect(await render()).not.toContain('role="dialog"');
   });
 
   it("does not render a group when there is no session", async () => {

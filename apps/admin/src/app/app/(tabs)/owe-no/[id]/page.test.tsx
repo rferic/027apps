@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   loadOweGroupDetail: vi.fn(),
   loadOweCategories: vi.fn(),
   loadOweSettlement: vi.fn(),
+  loadOweMonthTotal: vi.fn(),
+  loadOweSummary: vi.fn(),
   locale: { current: "en" as "en" | "es" },
 }));
 
@@ -15,6 +17,8 @@ vi.mock("@/lib/app/owe-no", () => ({
   loadOweGroupDetail: mocks.loadOweGroupDetail,
   loadOweCategories: mocks.loadOweCategories,
   loadOweSettlement: mocks.loadOweSettlement,
+  loadOweMonthTotal: mocks.loadOweMonthTotal,
+  loadOweSummary: mocks.loadOweSummary,
 }));
 const live = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/components/app/live-refresh", () => ({
@@ -35,6 +39,8 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => "/app/owe-no",
 }));
 
 import OweNoGroupPage from "./page";
@@ -100,6 +106,34 @@ const MOVEMENTS = [
   },
 ];
 
+const SUMMARY = {
+  month_total: 10000,
+  previous_month_total: 8000,
+  expenses_total: 30000,
+  payments_total: 0,
+  category_totals: [
+    { name: "Comida", total: 6000 },
+    { name: "Transporte", total: 4000 },
+  ],
+  category_history: [
+    { name: "Comida", total: 20000 },
+    { name: "Transporte", total: 10000 },
+  ],
+  people_totals: [
+    { member_id: "m-ana", name: "Ana", paid: 10000, consumed: 4000 },
+    { member_id: "m-luis", name: "Luis", paid: 0, consumed: 6000 },
+  ],
+  months: [
+    { month: "2026-07", total: 5000, categories: [] },
+    { month: "2026-08", total: 0, categories: [] },
+    { month: "2026-09", total: 7000, categories: [{ name: "Comida", total: 7000 }] },
+    { month: "2026-10", total: 8000, categories: [] },
+    { month: "2026-11", total: 8000, categories: [] },
+    { month: "2026-12", total: 10000, categories: [{ name: "Comida", total: 6000 }] },
+  ],
+  first_movement_on: "2026-07-01",
+};
+
 function detail(overrides: Record<string, unknown> = {}) {
   return {
     group: GROUP,
@@ -135,6 +169,10 @@ beforeEach(() => {
   mocks.loadOweCategories.mockResolvedValue([]);
   mocks.loadOweSettlement.mockReset();
   mocks.loadOweSettlement.mockResolvedValue({ transfers: [], exact: true });
+  mocks.loadOweMonthTotal.mockReset();
+  mocks.loadOweMonthTotal.mockResolvedValue(null);
+  mocks.loadOweSummary.mockReset();
+  mocks.loadOweSummary.mockResolvedValue({ summary: SUMMARY, settlementCount: 0 });
   mocks.locale.current = "en";
 });
 
@@ -239,6 +277,127 @@ describe("/app/owe-no/[id]", () => {
     const html = await render();
 
     expect(html).toContain("Load more");
+  });
+
+  it("shows the month total the server's summary reports, not a partial page", async () => {
+    mocks.loadOweMonthTotal.mockResolvedValue(12345);
+
+    const html = await render();
+
+    expect(html).toContain("This month: €123.45");
+    expect(mocks.loadOweMonthTotal).toHaveBeenCalledWith("u-1", GROUP_ID);
+  });
+
+  it("has no month total while the group has no movement", async () => {
+    mocks.loadOweMonthTotal.mockResolvedValue(0);
+    mocks.loadOweGroupDetail.mockResolvedValue(detail({ movements: [] }));
+
+    const html = await render();
+
+    expect(html).not.toContain("This month:");
+    expect(html).not.toContain('type="search"');
+  });
+
+  it("paints the summary tab from the server aggregate, not from a page", async () => {
+    mocks.loadOweSummary.mockResolvedValue({ summary: SUMMARY, settlementCount: 2 });
+
+    const html = await render({ tab: "summary" });
+
+    expect(html).toContain("Summary");
+    expect(html).toContain("€100.00");
+    expect(html).toContain("↑ 25 %");
+    expect(html).toContain("vs last month");
+    expect(html).toContain("2 pending transfers");
+    expect(html).toContain("Comida");
+    expect(html).toContain("€60.00 · 60 %");
+    expect(html).toContain("Transporte");
+    expect(html).toContain(">People</button>");
+    expect(html).toContain(">Evolution</button>");
+    expect(html).toMatch(/<a class="app-owe-tab" aria-current="page" href="[^"]*tab=summary"/);
+    expect(mocks.loadOweSummary).toHaveBeenCalledWith("u-1", GROUP_ID);
+    expect(mocks.loadOweMonthTotal).not.toHaveBeenCalled();
+  });
+
+  it("word the pending line as settled, one payment or a count", async () => {
+    const settled = await render({ tab: "summary" });
+    expect(settled).toContain("All settled");
+
+    mocks.loadOweSummary.mockResolvedValue({ summary: SUMMARY, settlementCount: 1 });
+    expect(await render({ tab: "summary" })).toContain("1 pending payment");
+
+    mocks.loadOweSummary.mockResolvedValue({ summary: SUMMARY, settlementCount: 3 });
+    expect(await render({ tab: "summary" })).toContain("3 pending transfers");
+  });
+
+  it("shows no category row with a zero when it had no expenses", async () => {
+    mocks.loadOweSummary.mockResolvedValue({
+      summary: {
+        ...SUMMARY,
+        category_totals: [
+          { name: "Comida", total: 6000 },
+          { name: "Sin gastos", total: 0 },
+        ],
+      },
+      settlementCount: 0,
+    });
+
+    const html = await render({ tab: "summary" });
+
+    expect(html).toContain("Comida");
+    expect(html).not.toContain("Sin gastos");
+    expect(html).not.toContain("€0.00 · 0 %");
+  });
+
+  it("answers a readable 404 when the summary cannot be read", async () => {
+    mocks.loadOweSummary.mockResolvedValue(null);
+
+    await expect(render({ tab: "summary" })).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("opens the expense form when Inicio's action lands on the group", async () => {
+    const html = await render({ new: "expense" });
+
+    expect(html).toContain('aria-label="Add expense"');
+    expect(html).toContain("Save expense");
+  });
+
+  it("splits a new expense among the active members only, never an invitee", async () => {
+    mocks.loadOweGroupDetail.mockResolvedValue(
+      detail({
+        members: [
+          ...MEMBERS,
+          {
+            id: "m-nora",
+            display_name: "Nora",
+            state: "invited" as const,
+            user_id: "u-3",
+            kind: "user" as const,
+            blocked: false,
+            email: "nora@example.com",
+          },
+          {
+            id: "m-pablo",
+            display_name: "Pablo",
+            state: "removed" as const,
+            user_id: "u-4",
+            kind: "user" as const,
+            blocked: true,
+            email: "pablo@example.com",
+          },
+        ],
+      }),
+    );
+
+    const html = await render({ new: "expense" });
+
+    expect(html).toMatch(/name="participants"[^>]*value="m-ana"/);
+    expect(html).toMatch(/name="participants"[^>]*value="m-luis"/);
+    // An invitation that has not accepted and a blocked account stay out.
+    expect(html).not.toMatch(/name="participants"[^>]*value="m-nora"/);
+    expect(html).not.toMatch(/name="participants"[^>]*value="m-pablo"/);
+    expect(html).not.toContain('<option value="m-nora"');
+  });  it("leaves the form closed on a plain visit", async () => {
+    expect(await render()).not.toContain('aria-label="Add expense"');
   });
 
   it("renders one balance per member with the settled state for zero", async () => {
