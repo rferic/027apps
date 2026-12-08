@@ -1,6 +1,6 @@
 import { withDoor } from "@027apps/core/api/door.js";
-import { acceptInvitation } from "@027apps/owe-no/domain/service.js";
-import { domainError, json, oweDeps } from "@/lib/owe-no";
+import { oweDeps } from "@/lib/owe-no";
+import { acceptInvitationAction } from "@/lib/owe-no-operations";
 
 /** POST /api/v1/owe-no/groups/{id}/members/accept — the invitee joins. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,12 +16,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     },
     door,
     async (ctx) => {
-      try {
-        await acceptInvitation(owe, callerId(ctx.caller), id);
-        return { status: 204, body: null };
-      } catch (error) {
-        domainError(error);
-      }
+      await acceptInvitationAction({ owe, userId: callerId(ctx.caller) }, id);
+      return { status: 204, body: null };
     },
   );
 }

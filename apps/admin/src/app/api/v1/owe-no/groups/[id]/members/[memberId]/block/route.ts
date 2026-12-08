@@ -1,6 +1,6 @@
 import { withDoor } from "@027apps/core/api/door.js";
-import { blockMember, unblockMember } from "@027apps/owe-no/domain/service.js";
-import { domainError, oweDeps } from "@/lib/owe-no";
+import { oweDeps } from "@/lib/owe-no";
+import { blockMemberAction, unblockMemberAction } from "@/lib/owe-no-operations";
 
 /** POST/DELETE /api/v1/owe-no/groups/{id}/members/{memberId}/block (creator). */
 export async function POST(
@@ -19,14 +19,9 @@ export async function POST(
     },
     door,
     async (ctx) => {
-      try {
-        const mode =
-          new URL(req.url).searchParams.get("mode") === "ghost" ? "ghost" : "settle";
-        await blockMember(owe, callerId(ctx.caller), id, memberId, mode);
-        return { status: 204, body: null };
-      } catch (error) {
-        domainError(error);
-      }
+      const mode = new URL(req.url).searchParams.get("mode") === "ghost" ? "ghost" : "settle";
+      await blockMemberAction({ owe, userId: callerId(ctx.caller) }, id, memberId, mode);
+      return { status: 204, body: null };
     },
   );
 }
@@ -47,12 +42,8 @@ export async function DELETE(
     },
     door,
     async (ctx) => {
-      try {
-        await unblockMember(owe, callerId(ctx.caller), id, memberId);
-        return { status: 204, body: null };
-      } catch (error) {
-        domainError(error);
-      }
+      await unblockMemberAction({ owe, userId: callerId(ctx.caller) }, id, memberId);
+      return { status: 204, body: null };
     },
   );
 }

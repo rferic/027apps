@@ -1,7 +1,7 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { addMemberSchema } from "@027apps/owe-no/domain/requests.js";
-import { addMember, listMembers } from "@027apps/owe-no/domain/service.js";
-import { domainError, json, oweDeps } from "@/lib/owe-no";
+import { json, oweDeps } from "@/lib/owe-no";
+import { addMemberView, listMembersView } from "@/lib/owe-no-operations";
 
 /** GET /api/v1/owe-no/groups/{id}/members — members of a group. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     req,
     { scopes: ["expenses:read"], moduleKey: "owe-no", auth, rateLimit: { identity: "user", limit: 120 } },
     door,
-    async (ctx) => ({ members: json(await listMembers(owe, callerId(ctx.caller), id)) }),
+    async (ctx) => json(await listMembersView({ owe, userId: callerId(ctx.caller) }, id)),
   );
 }
 
@@ -30,16 +30,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     },
     door,
     async (ctx) => {
-      try {
-        const body = ctx.body as { display_name: string; invitee_id?: string };
-        const member = await addMember(owe, callerId(ctx.caller), id, {
-          displayName: body.display_name,
-          ...(body.invitee_id ? { inviteeId: body.invitee_id } : {}),
-        });
-        return { status: 201, body: json({ member }) };
-      } catch (error) {
-        domainError(error);
-      }
+      const body = ctx.body as { display_name: string; invitee_id?: string };
+      return {
+        status: 201,
+        body: json(await addMemberView({ owe, userId: callerId(ctx.caller) }, id, body)),
+      };
     },
   );
 }
