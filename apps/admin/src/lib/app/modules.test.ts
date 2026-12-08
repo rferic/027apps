@@ -6,6 +6,7 @@ const redirectMock = vi.fn((url: string) => {
 const getSessionMock = vi.fn();
 const modulesHandlerMock = vi.fn();
 const dashboardHandlerMock = vi.fn();
+const readModuleIconMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirectMock(url),
@@ -24,6 +25,10 @@ vi.mock("@/lib/modules-route-deps", () => ({
 vi.mock("@027apps/core/modules/api.js", () => ({
   myModulesRoute: () => modulesHandlerMock,
   dashboardRoute: () => dashboardHandlerMock,
+}));
+
+vi.mock("@027apps/core/modules/service.js", () => ({
+  readModuleIcon: readModuleIconMock,
 }));
 
 import { activeModules, uniqueActions } from "./selection";
@@ -52,6 +57,11 @@ beforeEach(() => {
   getSessionMock.mockResolvedValue({ data: { session: { access_token: "token-123" } } });
   modulesHandlerMock.mockReset();
   dashboardHandlerMock.mockReset();
+  readModuleIconMock.mockReset();
+  readModuleIconMock.mockImplementation(async (_deps: unknown, key: string) => ({
+    color: key === "todo" ? "indigo" : "emerald",
+    svg: `<svg data-module="${key}"/>`,
+  }));
 });
 
 describe("loadAppModules", () => {
@@ -76,6 +86,29 @@ describe("loadAppModules", () => {
     const request = modulesHandlerMock.mock.calls[0]?.[0] as Request;
     expect(request.url).toBe("http://app.internal/api/v1/me/modules?limit=100");
     expect(request.headers.get("authorization")).toBe("Bearer token-123");
+  });
+
+  it("attaches each module's own icon and colour, read server-side from its package", async () => {
+    modulesHandlerMock.mockResolvedValue(
+      json({ modules: [moduleRow(), moduleRow({ key: "todo", name: "NotNow" })], total: 2 }),
+    );
+
+    const modules = await loadAppModules();
+
+    expect(modules.map((module) => [module.key, module.color, module.iconSvg])).toEqual([
+      ["owe-no", "emerald", '<svg data-module="owe-no"/>'],
+      ["todo", "indigo", '<svg data-module="todo"/>'],
+    ]);
+  });
+
+  it("keeps the module when its package has no icon to read", async () => {
+    modulesHandlerMock.mockResolvedValue(json({ modules: [moduleRow()], total: 1 }));
+    readModuleIconMock.mockResolvedValue({ color: "emerald", svg: null });
+
+    const [module] = await loadAppModules();
+
+    expect(module?.iconSvg).toBeNull();
+    expect(module?.name).toBe("OweNo");
   });
 
   it("does not hide the app behind the loader: the page filters the lifecycle", async () => {

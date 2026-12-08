@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { dashboardRoute, myModulesRoute } from "@027apps/core/modules/api.js";
 import type { ModulesRouteDeps } from "@027apps/core/modules/api.js";
+import { readModuleIcon } from "@027apps/core/modules/service.js";
 import { modulesRouteDeps } from "@/lib/modules-route-deps";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AppAction, AppModule, AppModuleState, AppWidget, AppWidgetValue } from "./types";
@@ -16,6 +17,9 @@ export interface AppHome {
   modules: AppModule[];
   widgets: AppWidget[];
 }
+
+/** A module as the API sends it: branding and icon are resolved from the package. */
+type PreparedModule = Omit<AppModule, "color" | "iconSvg">;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -51,7 +55,7 @@ function readActions(value: unknown, moduleKey: string): AppAction[] {
   return actions;
 }
 
-function readModule(value: unknown): AppModule | null {
+function readModule(value: unknown): PreparedModule | null {
   if (!isRecord(value)) return null;
   const key = readString(value.key);
   const name = readString(value.name);
@@ -61,15 +65,32 @@ function readModule(value: unknown): AppModule | null {
   return { key, name, version, state, actions: readActions(value.app_actions, key) };
 }
 
-function parseModules(body: unknown): AppModule[] | null {
+function parseModules(body: unknown): PreparedModule[] | null {
   if (!isRecord(body) || !Array.isArray(body.modules)) return null;
-  const modules: AppModule[] = [];
+  const modules: PreparedModule[] = [];
   for (const entry of body.modules) {
     const appModule = readModule(entry);
     if (!appModule) return null;
     modules.push(appModule);
   }
   return modules;
+}
+
+/**
+ * Each module's own colour and icon, read from its package on the server: the
+ * browser never fetches `/api/v1` for a glyph. One read per module, in
+ * parallel, and a module without an icon keeps its initial.
+ */
+async function withBranding(
+  deps: ModulesRouteDeps,
+  modules: readonly PreparedModule[],
+): Promise<AppModule[]> {
+  return Promise.all(
+    modules.map(async (appModule) => {
+      const icon = await readModuleIcon(deps.modules, appModule.key);
+      return { ...appModule, color: icon.color, iconSvg: icon.svg };
+    }),
+  );
 }
 
 function readWidgetValue(value: unknown): AppWidgetValue | null {
@@ -159,7 +180,7 @@ async function readModules(
   const body = await callRoute(myModulesRoute(deps), MODULES_PATH, token);
   const modules = parseModules(body);
   if (!modules) throw new Error("app_data_unavailable");
-  return modules;
+  return withBranding(deps, modules);
 }
 
 async function readWidgets(

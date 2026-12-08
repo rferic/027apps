@@ -27,6 +27,11 @@ const USER = {
   theme: "system" as const,
 };
 
+const OWE_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>';
+const TODO_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v16H4z"/></svg>';
+
 function module(overrides: Record<string, unknown> = {}) {
   return {
     key: "owe-no",
@@ -34,6 +39,8 @@ function module(overrides: Record<string, unknown> = {}) {
     version: "1.4.0",
     state: "active" as const,
     actions: [],
+    color: "emerald",
+    iconSvg: OWE_ICON,
     ...overrides,
   };
 }
@@ -71,6 +78,31 @@ describe("/app/modules", () => {
 
     expect(html).not.toContain("Recetas");
     expect(html).not.toContain("app-mod-grid");
+  });
+
+  it("paints both modules with their own icon and colour", async () => {
+    loadAppModulesMock.mockResolvedValue([
+      module({ key: "todo", name: "NotNow", color: "indigo", iconSvg: TODO_ICON }),
+      module({ key: "owe-no", name: "OweNo", color: "emerald", iconSvg: OWE_ICON }),
+    ]);
+
+    const html = await render();
+
+    expect(html.match(/class="app-mod-glyph"/g)).toHaveLength(2);
+    expect(html).toContain(encodeURIComponent(OWE_ICON));
+    expect(html).toContain(encodeURIComponent(TODO_ICON));
+    expect(html).toContain("var(--module-indigo, currentColor)");
+  });
+
+  it("keeps the initial of a module that ships no icon", async () => {
+    loadAppModulesMock.mockResolvedValue([
+      module({ key: "todo", name: "NotNow", iconSvg: null }),
+    ]);
+
+    const html = await render();
+
+    expect(html).not.toContain("app-mod-glyph");
+    expect(html).toContain(">N<");
   });
 
   it("renders only the active modules in the order the panel fixed", async () => {

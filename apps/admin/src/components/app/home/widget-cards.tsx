@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
 
 interface WidgetCopy {
@@ -50,10 +51,10 @@ function widgetCopy(
   return { title, label: widget.data?.label ?? null, detail: localizedDetail(widget, tr) };
 }
 
+/** The tile's own text when a module ships no icon; a widget without a module keeps its key. */
 function moduleTile(appModule: AppModule | undefined, key: string): string {
-  if (key.startsWith("owe")) return "€";
-  const name = appModule?.name.trim() || key;
-  return Array.from(name)[0]?.toUpperCase() ?? "•";
+  if (appModule) return moduleFallback(appModule);
+  return key.startsWith("owe") ? "€" : (Array.from(key)[0]?.toUpperCase() ?? "•");
 }
 
 function Chevron() {
@@ -94,8 +95,16 @@ export function WidgetCards({
           <li key={widget.key}>
             <Link href={`/app/${widget.moduleKey}`} className="app-widget">
               <span className="app-widget-head">
-                <span className="app-tile app-tile--xs" aria-hidden="true">
-                  {moduleTile(appModule, widget.moduleKey)}
+                <span
+                  className="app-tile app-tile--xs"
+                  aria-hidden="true"
+                  style={moduleToneStyle(appModule?.color)}
+                >
+                  {appModule?.iconSvg ? (
+                    <ModuleGlyph svg={appModule.iconSvg} size={18} />
+                  ) : (
+                    moduleTile(appModule, widget.moduleKey)
+                  )}
                 </span>
                 <span className="app-widget-title">{copy.title}</span>
                 <span className="app-widget-badge">{tr("WIDGET")}</span>

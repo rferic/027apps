@@ -27,11 +27,46 @@ function todoWidget(detail: string, value = "6"): AppWidget {
   } as AppWidget;
 }
 
+function oweWidget(): AppWidget {
+  return {
+    key: "owe-no.summary",
+    moduleKey: "owe-no",
+    title: "Your groups",
+    data: { value: "4", label: "groups", detail: null },
+  } as AppWidget;
+}
+
+const OWE_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>';
+
+function oweModule(overrides: Partial<AppModule> = {}): AppModule {
+  return {
+    key: "owe-no",
+    name: "OweNo",
+    version: "1.4.0",
+    state: "active",
+    actions: [],
+    color: "emerald",
+    iconSvg: OWE_ICON,
+    ...overrides,
+  };
+}
+
 function render(detail: string, value = "6"): string {
   return renderToStaticMarkup(
     <WidgetCards
       widgets={[todoWidget(detail, value)]}
       modules={new Map<string, AppModule>()}
+      tr={tr}
+    />,
+  );
+}
+
+function renderOwe(appModule: AppModule | undefined): string {
+  return renderToStaticMarkup(
+    <WidgetCards
+      widgets={[oweWidget()]}
+      modules={new Map(appModule ? [[appModule.key, appModule]] : [])}
       tr={tr}
     />,
   );
@@ -50,5 +85,24 @@ describe("WidgetCards", () => {
 
   it("leaves a detail the app does not know untouched", () => {
     expect(render("Three are yours")).toContain("Three are yours");
+  });
+
+  it("paints the module's own icon on the card instead of its initial", () => {
+    const html = renderOwe(oweModule());
+
+    expect(html).toContain("data:image/svg+xml");
+    expect(html).toContain("app-mod-glyph");
+    expect(html).not.toContain(">€<");
+  });
+
+  it("falls back to the euro when the module ships no icon", () => {
+    const html = renderOwe(oweModule({ iconSvg: null }));
+
+    expect(html).not.toContain("data:image/svg+xml");
+    expect(html).toContain(">€<");
+  });
+
+  it("keeps the widget's own letter when its module is not in the catalogue", () => {
+    expect(renderOwe(undefined)).toContain(">€<");
   });
 });
