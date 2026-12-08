@@ -1,5 +1,6 @@
 import { moduleMcpAccessForCaller } from "@027apps/core/modules/service.js";
 import { validateManifest } from "@027apps/core/modules/manifest.js";
+import { createPostgresIdempotencyStore } from "@027apps/core/api/idempotency.js";
 import { mcpCaller } from "@027apps/core/mcp/auth.js";
 import { JSON_RPC, mcpHttpError } from "@027apps/core/mcp/errors.js";
 import { handleMcpRequest, mcpMethodNotAllowed } from "@027apps/core/mcp/server.js";
@@ -8,6 +9,7 @@ import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { getInfra } from "@/lib/api/door";
 import { loadModuleManifest } from "@/lib/modules";
+import { loadApiKeyPerMinute } from "@/lib/mcp/limits";
 import { MCP_MODULES, type McpModuleDefinition } from "./modules";
 
 /**
@@ -15,6 +17,11 @@ import { MCP_MODULES, type McpModuleDefinition } from "./modules";
  * the shared `resolveCaller`, resolve the modules this request may see, and
  * hand everything to the stateless core server. No MCP logic lives in a route
  * handler, so `/mcp` and `/mcp/<module>` cannot drift apart.
+ *
+ * The three write-side pieces are the door's own, not copies: `maintenanceMode`
+ * (503 `maintenance`), `afterWrite` (outbox publication) and `rateLimitStorage`
+ * come from the same `DoorDeps` instance `/api/v1` uses, and the idempotency
+ * store is the shared Core adapter over the same contract.
  */
 export async function handleMcpRoute(req: Request, slug?: string): Promise<Response> {
   const requestId = crypto.randomUUID();
@@ -71,6 +78,12 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       rateLimitStorage: deps.rateLimitStorage,
       moduleAccess: (caller: Caller, key: string) => moduleMcpAccessForCaller({ db }, caller, key),
       logger: deps.logger,
+      // The door's own reader and publisher: MCP never re-implements them.
+      maintenanceMode: deps.maintenanceMode,
+      afterWrite: deps.afterWrite,
+      // `rate_limit.api_key_per_min`, never a constant in the server.
+      rateLimitPerMinute: () => loadApiKeyPerMinute(db),
+      idempotency: createPostgresIdempotencyStore(db),
     },
   );
 }

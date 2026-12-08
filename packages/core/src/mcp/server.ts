@@ -31,15 +31,29 @@ import type { Caller, LogEntry } from "../api/types";
 import type { ModuleMcpAccess } from "../modules/service";
 import { checkRateLimit } from "../api/rate-limit";
 import type { RateLimitStorage } from "../api/rate-limit-storage";
-import { DomainError } from "../errors";
+import {
+  parseIdempotencyKey,
+  withIdempotency,
+  type IdempotencyStore,
+} from "../api/idempotency";
+import { DEFAULT_MESSAGES, DomainError, HTTP_STATUS } from "../errors";
 import { CORE_VERSION } from "../version";
-import { mcpGrantedScopes, qualifiedToolName, toolVisible, visibleTools } from "./catalog";
-import { JSON_RPC, mcpHttpError, toolError, withRequestId } from "./errors";
+import {
+  mcpGrantedScopes,
+  qualifiedToolName,
+  registryCoversTools,
+  toolVisible,
+  unimplementedTools,
+  visibleTools,
+} from "./catalog";
+import { JSON_RPC, mcpHttpError, mcpMaintenance, toolError, withRequestId } from "./errors";
 import type { McpCaller, McpModule, McpTool, McpToolDefinition } from "./types";
 
 /**
- * One budget per key and endpoint, shared by every tool: alternating tools
- * must never multiply the budget. 30/min mirrors `rate_limit.api_key_per_min`.
+ * Fallback budget per key and endpoint, shared by every tool: alternating tools
+ * must never multiply the budget. Production resolves the limit from
+ * `rate_limit.api_key_per_min` (whose catalog default is this value) through
+ * `McpHandlerDeps.rateLimitPerMinute`.
  */
 export const MCP_RATE_LIMIT_PER_MINUTE = 30;
 
@@ -55,6 +69,24 @@ export interface McpHandlerDeps {
   moduleAccess(caller: Caller, moduleKey: string): Promise<ModuleMcpAccess | null>;
   logger?(entry: LogEntry): void;
   now?(): Date;
+  /**
+   * `rate_limit.api_key_per_min`, read per request. MCP keeps its own bucket per
+   * key and endpoint (see `checkMcpRateLimit`); this only parameterizes it.
+   */
+  rateLimitPerMinute?(): Promise<number>;
+  /**
+   * The instance-wide write flag, the same reader the REST door uses. Every MCP
+   * request is a POST, so maintenance refuses the whole endpoint exactly as the
+   * door refuses every unsafe method.
+   */
+  maintenanceMode?(): Promise<boolean>;
+  /**
+   * The door's outbox publisher, fired after a successful `write` tool so a
+   * task created over MCP notifies exactly like one created over REST.
+   */
+  afterWrite?(): Promise<void> | void;
+  /** Shared store that makes a retried `write` tool call replay instead of repeat. */
+  idempotency?: IdempotencyStore;
 }
 
 /** One resolved request: who calls, which endpoint and which modules it may see. */
@@ -108,6 +140,15 @@ export async function handleMcpRequest(
   const limited = await checkMcpRateLimit(deps, caller, context.endpoint, requestId);
   if (limited) return limited;
 
+  // Maintenance mode, after auth and rate limiting like the door: every MCP
+  // request is a POST, so the door's rule refuses it outright. Reads are not
+  // exempt here even though REST keeps serving GET: an agent acting on stale
+  // state during maintenance is the same mistake as a write, and the door has
+  // no safe method to distinguish on this surface.
+  if (deps.maintenanceMode && (await deps.maintenanceMode())) {
+    return mcpMaintenance(requestId);
+  }
+
   // One body for unknown, inactive, not exposed and not granted: a single
   // module endpoint never confirms that a module exists.
   if (!context.aggregate && context.modules.length === 0) {
@@ -115,6 +156,36 @@ export async function handleMcpRequest(
       status: 404,
       code: JSON_RPC.methodNotFound,
       message: "Module not available",
+      requestId,
+    });
+  }
+
+  // A declared tool with no implementation is a broken deploy, never a tool
+  // that quietly disappears from `tools/list`: an agent that sees 20 of 29
+  // tools cannot tell the difference from an instance with 20 tools. A module
+  // the instance exposes as `none` is out of scope: it advertises nothing by
+  // design, so an incomplete registry there cannot mislead anyone.
+  const broken = context.modules.filter(
+    (module) => module.exposure !== "none" && !registryCoversTools(module.tools, module.registry),
+  );
+  if (broken.length > 0) {
+    const missing = broken
+      .map((module) => `${module.key}: ${unimplementedTools(module).join(", ")}`)
+      .join("; ");
+    deps.logger?.({
+      level: "error",
+      requestId,
+      // The names are public (the manifest is the contract); the log is where
+      // they belong, not the 500 body.
+      message: `mcp catalogue incomplete: ${missing}`,
+      route: `POST /${context.endpoint}`,
+      status: 500,
+      code: "internal",
+    });
+    return mcpHttpError({
+      status: 500,
+      code: JSON_RPC.internalError,
+      message: DEFAULT_MESSAGES.internal,
       requestId,
     });
   }
@@ -137,7 +208,13 @@ export async function handleMcpRequest(
       return unknownTool(request.params.name);
     }
     const started = Date.now();
-    const result = await callTool(routed, request.params.arguments, context, deps);
+    const result = await callTool(
+      routed,
+      request.params.arguments,
+      context,
+      deps,
+      idempotencyKeyOf(request.params, req),
+    );
     deps.logger?.({
       level: result.isError ? "warn" : "info",
       requestId,
@@ -185,6 +262,8 @@ function prepareTools(context: McpRequestContext): PreparedTool[] {
     if (module.exposure === "none") continue;
     for (const tool of visibleTools(module, context.caller)) {
       const entry = module.registry[tool.name];
+      // Unreachable: the catalogue guard above answers 500 first. Kept for the
+      // type narrowing, never as a way to hide a declared tool.
       if (!entry) continue;
       prepared.push({
         name: context.aggregate ? qualifiedToolName(module.slug, tool.name) : tool.name,
@@ -250,6 +329,7 @@ async function callTool(
   args: unknown,
   context: McpRequestContext,
   deps: McpHandlerDeps,
+  rawIdempotencyKey: string | null = null,
 ): Promise<CallToolResult> {
   const { module, tool, entry } = routed;
   const { caller, requestId } = context;
@@ -278,12 +358,43 @@ async function callTool(
     );
   }
 
-  try {
+  /**
+   * Runs the domain function and, on success, publishes the outbox exactly like
+   * the REST door does after a write. Inside `invoke` on purpose: a replayed
+   * idempotent call never runs it, so a replay never publishes a second time.
+   */
+  const invoke = async (): Promise<Record<string, unknown>> => {
     const result = await entry.run(parsed.data, { caller, requestId, moduleKey: module.key });
     const structured =
       result !== null && typeof result === "object" && !Array.isArray(result)
         ? (result as Record<string, unknown>)
         : { result };
+    // Fire and forget, like the door: the answer already exists and a slow
+    // publish must never block it.
+    if (tool.kind === "write") {
+      void Promise.resolve(deps.afterWrite?.()).catch(() => undefined);
+    }
+    return structured;
+  };
+
+  try {
+    const idempotencyKey = tool.kind === "write" ? parseIdempotencyKey(rawIdempotencyKey) : null;
+    const structured =
+      idempotencyKey && deps.idempotency
+        ? await withIdempotency(
+            deps.idempotency,
+            {
+              callerKind: caller.kind,
+              // A service key represents the instance; a delegated key its user.
+              callerId: caller.kind === "service" ? caller.keyId : caller.userId,
+              endpoint: `mcp/${module.slug}/${tool.name}`,
+              key: idempotencyKey,
+            },
+            parsed.data,
+            invoke,
+          )
+        : await invoke();
+
     return {
       content: [{ type: "text", text: JSON.stringify(structured) }],
       structuredContent: structured,
@@ -292,6 +403,18 @@ async function callTool(
     logFailure(deps, error, requestId, module, tool);
     return toolError(error, requestId);
   }
+}
+
+/**
+ * The retry key of one `tools/call`, or `null` when the client sent none. The
+ * header is canonical (every HTTP bridge forwards it); `params._meta` is the
+ * fallback for clients that cannot set one. Only `write` tools consume it, and
+ * validation happens inside the tool's own error channel.
+ */
+function idempotencyKeyOf(params: unknown, req: Request): string | null {
+  const meta = (params as { _meta?: Record<string, unknown> } | undefined)?._meta;
+  const fromMeta = typeof meta?.idempotency_key === "string" ? meta.idempotency_key : null;
+  return req.headers.get("idempotency-key") ?? fromMeta;
 }
 
 function logFailure(
@@ -319,10 +442,17 @@ async function checkMcpRateLimit(
   endpoint: string,
   requestId: string,
 ): Promise<Response | null> {
+  // The budget is the API-key budget (`rate_limit.api_key_per_min`), one bucket
+  // per key and endpoint. There is no REST "per-key" bucket to share: the door
+  // keys every route separately, so `name` a shared bucket would be a new
+  // contract. See docs/api/README.md §10.4.
+  const limit = deps.rateLimitPerMinute
+    ? await deps.rateLimitPerMinute()
+    : MCP_RATE_LIMIT_PER_MINUTE;
   const result = await checkRateLimit(
     deps.rateLimitStorage,
     `mcp:${endpoint}:${caller.keyId}`,
-    { limit: MCP_RATE_LIMIT_PER_MINUTE, windowSeconds: 60 },
+    { limit, windowSeconds: 60 },
     deps.now ? deps.now() : new Date(),
   );
   if (result.allowed) return null;

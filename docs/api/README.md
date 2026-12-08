@@ -170,15 +170,19 @@ Limits are applied **per identity** (user or key) on authenticated surfaces, and
 
 On excess: `429` with `Retry-After` (seconds) and `{ "error": { "code": "rate_limited", … } }`. Implement **exponential backoff**; do not retry in a tight loop.
 
-## 7. Idempotency (previsto)
+## 7. Idempotency
 
-> **Not implemented yet.** Current writes are **not** idempotent: repeating a create makes a second resource, and no endpoint reads `Idempotency-Key`. Treat network failures on writes as ambiguous. The target contract is below.
+> **Partially implemented.** The module routes that create something read `Idempotency-Key`
+> today: NotNow's create task, complete task and request task, and OweNo's create movement and
+> CSV import. The Core routes (invitations, API keys, admin writes) and the client-generated `id`
+> below are **not** implemented: repeating those writes makes a second resource, so treat a network
+> failure there as ambiguous. MCP writes follow the same contract (§10.5).
 
 Retries are safe for writes:
 
 - **Creates** accept a **client-generated `id` (UUID)**. The same `id` returns the same resource; the same `id` with different content returns `conflict`.
-- **Repeatable actions** (settle up, send) accept an **`Idempotency-Key`** header (or `idempotency_key` field in MCP). The same key with the **same payload** replays the stored result; a **different payload** returns `conflict`.
-- Keys are remembered for **24 hours** (configurable). If the same key arrives while the first request is still **in flight**, the API answers `conflict` with `Retry-After`. The replay returns the result of *that* operation, not the current state of the resource.
+- **Repeatable actions** (settle up, send) accept an **`Idempotency-Key`** header (or `idempotency_key` in the MCP call's `_meta`). The same key with the **same payload** replays the stored result; a **different payload** returns `conflict`.
+- Keys are remembered for **24 hours** (configurable) and are scoped to the **caller and the endpoint**, not to the route string. If the same key arrives while the first request is still **in flight**, the API answers `conflict` with `Retry-After`. The replay returns the result of *that* operation, not the current state of the resource.
 
 ```bash
 curl -sS -X POST "$INSTANCE_URL/api/v1/invitations" \
@@ -296,53 +300,88 @@ Module endpoints and tools live in the module's own documentation, not here (the
 
 ## 10. MCP
 
-> **Previsto.** This section describes the MCP server contract agreed for sprint 24 (batch 2). It is
-> **not implemented in `main` yet**; until that batch ships, `/mcp` does not answer. Client setup
-> lives in [`docs/mcp.md`](../mcp.md).
-
-The Core exposes the same surface to AI agents over the **Model Context Protocol** (MCP): JSON-RPC
-over HTTP, with its own authentication and its own module gate. Authorization is not relaxed: an
-API key is worth the same over MCP as over `/api/v1`.
+The instance exposes its modules to AI agents over the **Model Context Protocol** (MCP): JSON-RPC
+2.0 over HTTP, with its own authentication and its own module gate. Authorization is not relaxed: an
+API key is worth the same over MCP as over `/api/v1`. Client setup lives in
+[`docs/mcp.md`](../mcp.md).
 
 ### 10.1 Endpoints and credential
 
 | Endpoint | What it exposes |
 |---|---|
-| `/mcp` | Core tools: your profile, public instance metadata, and the modules you can connect to |
-| `/mcp/<module_key>` | Only the tools that module declares in its manifest (`mcp_tools`) |
+| `/mcp` | The tools of **every module** the key may use, named `<module_slug>__<tool>` so two modules never collide |
+| `/mcp/<module_slug>` | Only the tools that module declares in its manifest (`mcp_tools`), by short name |
 
-Both authenticate with an **API key** in `Authorization: Bearer 027_…` — the same one `/api/v1`
-uses, issued and revoked with `POST /api/v1/api-keys`. MCP never accepts the panel session cookie:
-an agent always presents a key. The key's scopes apply exactly as in REST, and a delegated key acts
-as its user.
+The path segment is the module's **public slug** (`notnow`, `owe-no`), not its technical key
+(`todo`). Both endpoints authenticate with an **API key** in `Authorization: Bearer 027_…` — the
+same one `/api/v1` uses, issued and revoked with `POST /api/v1/api-keys`. MCP never accepts the
+panel session cookie: an agent always presents a key.
+
+A `027_svc_` key is instance administration: it is **not** bounded by `is_public` or
+`user_modules` (it represents the instance, exactly as the door treats it on a module route), so it
+reaches every active module with every scope that module declares. A delegated key acts as its user
+and is narrowed by its own `<module>:read` / `<module>:read_write`. Either way the module's
+`mcp_exposed` ceiling still applies.
 
 ### 10.2 Protocol
 
-- `POST` only; the body is a JSON-RPC 2.0 message.
+- `POST` only; the body is a JSON-RPC 2.0 message. `GET`/`DELETE` answer `405` with `Allow: POST`.
 - `tools/list` returns the tools visible to that key on that endpoint: `name`, `description`,
-  `inputSchema` and the manifest's `kind`.
+  `inputSchema` and read/write `annotations`.
 - `tools/call` runs a tool with `params.name` and `params.arguments`, validated against the same
   schema as the equivalent REST route. A validation failure is a tool error, not a protocol error.
-- No sessions, resources, prompts or sampling: `tools` is the only primitive.
+- No sessions, resources, prompts or sampling: `tools` is the only primitive. The endpoint is
+  stateless, so a retry is a new request and only §10.5 makes it safe.
 
 ### 10.3 Module gate
 
-`/mcp/<module_key>` only publishes a module that is **active**, **exposed** (`mcp_exposed` other
+`/mcp/<module_slug>` only publishes a module that is **active**, **exposed** (`mcp_exposed` other
 than `none`) and **accessible to the key**. `mcp_exposed = read` hides and blocks the `write`
 tools; `read_write` publishes them. `mcp_exposed` is the **ceiling, not the list**: the tools that
 exist are the ones in the manifest's `mcp_tools`. Any reason the module is unavailable (unknown,
 disabled, not exposed, no access) answers the same `404`; the real reason stays in the server logs.
 
-### 10.4 Errors and limits
+The catalogue must be complete. A tool the manifest declares without an implementation in the
+module's registry is a **broken deploy**: the endpoint answers `500` instead of advertising a
+shorter tool list, because an agent cannot tell a missing tool from a tool the instance does not
+have.
+
+### 10.4 Errors, limits and maintenance
 
 - Missing, invalid, revoked or expired key: `401` + `WWW-Authenticate`.
-- The key lacks a tool's scope: `403`.
 - Module unavailable for any reason: uniform `404` (§10.3).
-- Too many requests: `429` + `Retry-After`.
+- **There is no `403`.** A tool whose scopes the key does not hold is never advertised, and calling
+  it anyway answers the standard unknown-tool error (`result.isError: true`), never a refusal that
+  confirms it exists.
+- `instance.maintenance_mode` on: `503` with the door's `maintenance` code. Every MCP request is a
+  `POST`, so the whole endpoint is refused while the instance is read-only, reads included — the
+  same rule that refuses every unsafe REST method.
+- Too many requests: `429` + `Retry-After`. The budget is **`rate_limit.api_key_per_min`** (default
+  30), applied per key and endpoint: alternating tools never multiply it. It is **not** shared with
+  `/api/v1`: the door keys every REST route separately, so there is no per-key REST bucket to share.
 - Tool errors travel in `result.isError: true` with the same code catalogue and `request_id` as §4;
   quote that `request_id` in support.
-- MCP shares the per-key budget of `/api/v1`: it is not a route for migrations or bulk jobs; use
-  REST.
+- A successful `write` tool publishes the outbox exactly like a REST write, so a task created over
+  MCP notifies and moves widgets immediately.
+
+### 10.5 Idempotency
+
+A `tools/call` that writes accepts an **`Idempotency-Key` header**; clients that cannot set headers
+may send `params._meta.idempotency_key` instead. The contract is §7's, with the same
+caller-and-endpoint scope:
+
+- The same key with the **same arguments** replays the first answer and runs nothing.
+- The same key with **different arguments**, or for another tool, answers `conflict`.
+- A retry that arrives while the first call is still running answers `conflict` (`in_flight`);
+  after a minute a claim left by a crashed process can be taken over.
+- Without a key the write runs again. It is optional, not required: only send it when you may retry.
+
+```bash
+curl -sS https://<instance>/mcp/notnow \
+  -H "Authorization: Bearer $APPS_API_KEY" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 5f0a1c2e-…" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"notnow_create_task","arguments":{…}}}'
+```
 
 ## 11. OpenAPI
 

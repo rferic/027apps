@@ -535,6 +535,14 @@ esté en `mcp_tools`. La conexión de clientes (Claude Desktop, Cursor, HTTP) se
 [`docs/mcp.md`](../mcp.md); el contrato de los endpoints, en
 [`docs/api/README.md` §10](../api/README.md#10-mcp).
 
+**El registry tiene que cubrir el manifest.** La implementación de cada tool vive en el registry del
+módulo (`apps/admin/src/lib/mcp/<módulo>.ts`), no en el manifest. Si una tool declarada no tiene
+entrada ahí, el servidor **no** publica una lista más corta: responde `500` y lo registra en el log,
+porque un agente no puede distinguir una tool que falta de una que la instancia no tiene. La
+comprobación es `registryCoversTools` / `unimplementedTools` en
+`packages/core/src/mcp/catalog.ts`, y el test del registry debe cubrir la igualdad completa en
+ambos sentidos (ninguna tool declarada sin implementación, ninguna implementación sin declarar).
+
 ## 8. Regla de actualización
 
 Cualquier cambio en el contrato del manifest, el ciclo de vida o el flujo de creación debe
