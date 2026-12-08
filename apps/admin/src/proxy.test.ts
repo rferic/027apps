@@ -272,6 +272,101 @@ describe("proxy app session", () => {
   });
 });
 
+const ANDROID_UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const IPHONE_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const DESKTOP_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+describe("proxy Android app entry", () => {
+  it("sends an Android page request on /app to the app entry, without a session round trip", async () => {
+    // No Supabase env: reaching the session client would throw, so a 307 also
+    // proves the edge answered before verifying anything.
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/app", { headers: { "user-agent": ANDROID_UA } }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(createServerClientMock).not.toHaveBeenCalled();
+    // Android is never offered the web client: the answer carries no /app link.
+    expect(await response.text()).not.toContain("/app");
+  });
+
+  it("redirects every page below /app, not only its root", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/app/owe-no/11111111-1111-4111-8111-111111111111", {
+        headers: { "user-agent": ANDROID_UA },
+      }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/");
+  });
+
+  it("keeps the PWA static entry points out of the redirect", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    for (const path of ["/app/sw.js", "/app/manifest.webmanifest", "/app/offline"]) {
+      const response = await proxy(
+        new NextRequest(`http://localhost${path}`, { headers: { "user-agent": ANDROID_UA } }),
+      );
+
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get("location"), path).toBeNull();
+    }
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("lets the live channel answer for itself, without a page user agent", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const getUser = vi.fn(async () => ({ data: { user: null } }));
+    const getSession = vi.fn(async () => ({ data: { session: null } }));
+    createServerClientMock.mockReturnValue({ auth: { getUser, getSession } });
+
+    const response = await proxy(
+      new NextRequest("http://localhost/app/api/stream", {
+        headers: { "user-agent": ANDROID_UA },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it("serves the client to iOS and to the desktop", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getUser: async () => ({ data: { user: { id: "u1" } } }),
+        getSession: async () => ({ data: { session: null } }),
+      },
+    });
+
+    for (const userAgent of [IPHONE_UA, DESKTOP_UA]) {
+      const response = await proxy(
+        new NextRequest("http://localhost/app", { headers: { "user-agent": userAgent } }),
+      );
+
+      expect(response.status, userAgent).toBe(200);
+      expect(response.headers.get("location"), userAgent).toBeNull();
+    }
+  });
+});
+
 describe("proxy live channel limit", () => {
   it("answers 429 from the edge before starting the stream function", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
