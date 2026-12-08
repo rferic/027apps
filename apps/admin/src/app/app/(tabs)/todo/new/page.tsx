@@ -1,9 +1,10 @@
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { BackIcon } from "@/components/app/todo/icons";
-import { TaskForm, type TaskFormLabels } from "@/components/app/todo/task-form";
+import { TaskForm } from "@/components/app/todo/task-form";
 import { EmptyState } from "@/components/app/states";
-import { loadTodoLists } from "@/lib/app/todo";
+import { loadTodoListsWithMembers } from "@/lib/app/todo";
+import { emptyTask, taskEmojiLabels, taskFormLabels } from "@/lib/app/todo-form-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -16,40 +17,19 @@ interface NewTaskPageProps {
   searchParams: Promise<{ group?: string | string[] }>;
 }
 
-function taskFormLabels(tr: (text: string) => string): TaskFormLabels {
-  return {
-    title: tr("Title"),
-    notes: tr("Notes"),
-    list: tr("List"),
-    recurrence: tr("Recurrence"),
-    oneOff: tr("One-off"),
-    daily: tr("Daily"),
-    weekly: tr("Weekly"),
-    monthly: tr("Monthly"),
-    yearly: tr("Yearly"),
-    repeatUntil: tr("Repeat until"),
-    planned: tr("Planned"),
-    due: tr("Due"),
-    time: tr("Time"),
-    save: tr("Save"),
-    cancel: tr("Cancel"),
-    failed: tr("Could not save the task. Try again."),
-    conflict: tr("Somebody changed the task first. Open it again."),
-    seasonClosed: tr("That season is closed: the completion cannot be undone."),
-  };
-}
-
 /**
  * The new-task form. A task is created inside a list, so the screen first asks
- * where; a periodic task carries its end date and a one-off one its planned and
- * due days. The deadline stored here is the one the Android app shows.
+ * where; the people of the chosen list are the holders it may start with, the
+ * list decides whether power may be set, and a periodic task can keep the same
+ * person at every period. The deadline stored here is the one the Android app
+ * shows.
  */
 export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
   const user = await requireAppSession();
   const [query, locale, lists, icon] = await Promise.all([
     searchParams,
     requestLocale(),
-    loadTodoLists(user),
+    loadTodoListsWithMembers(user),
     loadModuleIcon("todo"),
   ]);
   const tr = pwaTranslator(locale);
@@ -76,19 +56,20 @@ export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
 
       {selected ? (
         <TaskForm
-          groups={lists.map((list) => ({ id: list.id, name: list.name }))}
+          groups={lists.map((list) => ({
+            id: list.id,
+            name: list.name,
+            powerEnabled: list.powerEnabled,
+            members: list.members.map((member) => ({
+              id: member.userId,
+              displayName: member.displayName,
+            })),
+          }))}
           groupId={selected.id}
-          initial={{
-            title: "",
-            notes: "",
-            recurrence: "none",
-            repeatUntil: "",
-            plannedOn: "",
-            plannedTime: "",
-            dueOn: "",
-            dueTime: "",
-          }}
+          userId={user.id}
+          initial={emptyTask()}
           labels={taskFormLabels(tr)}
+          emoji={taskEmojiLabels(tr)}
           cancelHref="/app/todo"
         />
       ) : (
