@@ -332,7 +332,7 @@ const seasonsResponse = component(
 export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
-    path: "/todo/groups",
+    path: "/notnow/groups",
     summary: "My groups plus the personal one (created on first call).",
     scopes: ["groups:read"],
     response: groupsResponse,
@@ -340,7 +340,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/groups",
+    path: "/notnow/groups",
     summary: "Create a group; the caller joins as its owner.",
     scopes: ["groups:write"],
     request: createGroup,
@@ -349,7 +349,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/todo/groups/order",
+    path: "/notnow/groups/order",
     summary: "Reorder the caller's own group list (per member).",
     scopes: ["groups:write"],
     request: reorderGroups,
@@ -358,7 +358,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}",
+    path: "/notnow/groups/{id}",
     summary: "A group the caller belongs to, with its members.",
     scopes: ["groups:read"],
     response: groupDetailResponse,
@@ -366,7 +366,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/todo/groups/{id}",
+    path: "/notnow/groups/{id}",
     summary: "Rename, change the timezone or configure power (owner).",
     scopes: ["groups:write"],
     request: updateGroup,
@@ -375,7 +375,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "delete",
-    path: "/todo/groups/{id}",
+    path: "/notnow/groups/{id}",
     summary: "Delete a group and its tasks; never the personal one (owner).",
     scopes: ["groups:write"],
     response: deletedResponse,
@@ -383,7 +383,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}/members",
+    path: "/notnow/groups/{id}/members",
     summary: "Members of a group.",
     scopes: ["groups:read"],
     response: membersResponse,
@@ -391,7 +391,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/groups/{id}/members",
+    path: "/notnow/groups/{id}/members",
     summary: "Add a registered user to the group (owner).",
     scopes: ["groups:write"],
     request: addMember,
@@ -400,7 +400,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "delete",
-    path: "/todo/groups/{id}/members/{userId}",
+    path: "/notnow/groups/{id}/members/{userId}",
     summary: "Remove a member; their tasks become free (owner).",
     scopes: ["groups:write"],
     response: membersResponse,
@@ -408,7 +408,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/groups/{id}/leave",
+    path: "/notnow/groups/{id}/leave",
     summary: "Leave a group; their tasks become free and their requests expire (never the owner).",
     scopes: ["groups:write"],
     auth: "session",
@@ -416,7 +416,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}/member-candidates",
+    path: "/notnow/groups/{id}/member-candidates",
     summary: "Registered people the owner can still add, found by name (owner).",
     scopes: ["groups:write"],
     query: memberCandidatesQuery,
@@ -425,7 +425,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}/tasks",
+    path: "/notnow/groups/{id}/tasks",
     summary: "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
     scopes: ["tasks:read"],
     query: taskQuery,
@@ -434,7 +434,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/groups/{id}/tasks",
+    path: "/notnow/groups/{id}/tasks",
     summary: "Create a task; requires Idempotency-Key.",
     scopes: ["tasks:write"],
     request: createTask,
@@ -443,7 +443,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/tasks/{id}",
+    path: "/notnow/tasks/{id}",
     summary: "A task and the history of its periods.",
     scopes: ["tasks:read"],
     response: taskDetailResponse,
@@ -451,7 +451,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/todo/tasks/{id}",
+    path: "/notnow/tasks/{id}",
     summary: "Edit a free task (any member) or a held one (its holder).",
     scopes: ["tasks:write"],
     request: updateTask,
@@ -460,7 +460,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "delete",
-    path: "/todo/tasks/{id}",
+    path: "/notnow/tasks/{id}",
     summary: "Delete a pending task; a done one stays and counts.",
     scopes: ["tasks:write"],
     response: deletedResponse,
@@ -468,7 +468,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/tasks/{id}/claim",
+    path: "/notnow/tasks/{id}/claim",
     summary: "Take a free task.",
     scopes: ["tasks:write"],
     response: taskResponse,
@@ -476,7 +476,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/tasks/{id}/release",
+    path: "/notnow/tasks/{id}/release",
     summary: "Its holder makes the task free again.",
     scopes: ["tasks:write"],
     response: taskResponse,
@@ -484,7 +484,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/tasks/{id}/complete",
+    path: "/notnow/tasks/{id}/complete",
     summary: "Its holder completes it; requires Idempotency-Key.",
     scopes: ["tasks:write"],
     response: taskResponse,
@@ -492,7 +492,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/tasks/{id}/reopen",
+    path: "/notnow/tasks/{id}/reopen",
     summary: "Undo a completion while its season is still open.",
     scopes: ["tasks:write"],
     response: taskResponse,
@@ -500,7 +500,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/tasks/{id}/requests",
+    path: "/notnow/tasks/{id}/requests",
     summary: "Ask the holder for the task; requires Idempotency-Key.",
     scopes: ["tasks:write"],
     response: requestResponse,
@@ -508,7 +508,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/my-tasks",
+    path: "/notnow/my-tasks",
     summary: "The caller's tasks across their groups, ordered by planning, deadline and title.",
     scopes: ["tasks:read"],
     response: myTasksResponse,
@@ -516,7 +516,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/requests",
+    path: "/notnow/requests",
     summary: "The inbox: requests asked of me or asked by me.",
     scopes: ["tasks:read"],
     query: requestQuery,
@@ -525,7 +525,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/requests/{id}/accept",
+    path: "/notnow/requests/{id}/accept",
     summary: "The holder accepts and the task moves to the requester.",
     scopes: ["tasks:write"],
     response: requestResponse,
@@ -533,7 +533,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/requests/{id}/deny",
+    path: "/notnow/requests/{id}/deny",
     summary: "The holder denies; nothing changes.",
     scopes: ["tasks:write"],
     response: requestResponse,
@@ -541,7 +541,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}/power",
+    path: "/notnow/groups/{id}/power",
     summary: "The ranking of the season in progress.",
     scopes: ["power:read"],
     response: boardResponse,
@@ -549,7 +549,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/todo/groups/{id}/season/close",
+    path: "/notnow/groups/{id}/season/close",
     summary: "Close the season, archive the ranking and start from zero (owner).",
     scopes: ["groups:write"],
     response: boardResponse,
@@ -557,7 +557,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}/seasons",
+    path: "/notnow/groups/{id}/seasons",
     summary: "The season archive.",
     scopes: ["power:read"],
     response: seasonsResponse,
@@ -565,7 +565,7 @@ export const TODO_OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/todo/groups/{id}/seasons/{number}",
+    path: "/notnow/groups/{id}/seasons/{number}",
     summary: "One archived season with its ranking.",
     scopes: ["power:read"],
     response: seasonResponse,

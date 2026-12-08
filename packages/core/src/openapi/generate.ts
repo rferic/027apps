@@ -3,7 +3,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z, type ZodType } from "zod";
 import { CORE_VERSION } from "../version";
-import { OPERATIONS, type OperationAuth, type OperationResponse } from "./registry";
+import {
+  API_PATH_ALIASES,
+  OPERATIONS,
+  type ApiPathAlias,
+  type OperationAuth,
+  type OperationResponse,
+} from "./registry";
 import { componentName, componentOverride, namedComponents } from "./schemas";
 
 /**
@@ -187,6 +193,34 @@ function buildOperation(operation: (typeof OPERATIONS)[number]): JsonObject {
   return result;
 }
 
+/** The deprecated path an alias maps this canonical path to, if any. */
+function aliasPath(path: string, alias: ApiPathAlias): string | null {
+  if (path === alias.to) return alias.from;
+  if (path.startsWith(`${alias.to}/`)) return `${alias.from}${path.slice(alias.to.length)}`;
+  return null;
+}
+
+/**
+ * One deprecated alias operation. It reuses the canonical operation's schemas
+ * (no duplicated contract) and says where it goes: the alias is served by an
+ * internal rewrite, never an HTTP redirect, so the method, body, guards,
+ * scopes, rate limit and idempotency are the canonical ones.
+ */
+function buildAliasOperation(
+  operation: (typeof OPERATIONS)[number],
+  alias: ApiPathAlias,
+  path: string,
+): JsonObject {
+  const result = buildOperation({ ...operation, path });
+  result.deprecated = true;
+  result.description =
+    `Deprecated on ${alias.deprecatedOn}: ${alias.reason} ` +
+    `Served by an internal rewrite (no HTTP redirect) from ${path} to ${operation.path}, ` +
+    `so it answers exactly like the canonical route. Migrate to ${operation.path}.`;
+  result["x-027-alias-of"] = operation.path;
+  return result;
+}
+
 export function buildOpenApiDocument(): JsonObject {
   const components = buildComponents();
   const paths: Record<string, JsonObject> = {};
@@ -201,6 +235,14 @@ export function buildOpenApiDocument(): JsonObject {
     const path = paths[operation.path] ?? {};
     path[operation.method] = buildOperation(operation);
     paths[operation.path] = path;
+
+    for (const alias of API_PATH_ALIASES) {
+      const deprecatedPath = aliasPath(operation.path, alias);
+      if (!deprecatedPath) continue;
+      const entry = paths[deprecatedPath] ?? {};
+      entry[operation.method] = buildAliasOperation(operation, alias, deprecatedPath);
+      paths[deprecatedPath] = entry;
+    }
   }
 
   return sortKeys({
