@@ -78,6 +78,7 @@ import {
   loadOweHomeSummary,
   loadOweImportMapping,
   loadOweMonthTotal,
+  loadOweSummary,
   loadOweSettlement,
   oweHomeSummary,
   renameOweGroup,
@@ -600,5 +601,35 @@ describe("loadOweMonthTotal", () => {
 
     await expect(loadOweMonthTotal("u-1", "g-1")).resolves.toBeNull();
     expect(mocks.groupSummary).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadOweSummary", () => {
+  it("reads the server aggregate and the plan's pending transfers", async () => {
+    const serverSummary = { month_total: 12345, people_totals: [] };
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.groupSummary.mockResolvedValue(serverSummary);
+    mocks.settlementPlan.mockResolvedValue({
+      exact: true,
+      transfers: [
+        { from: "m-1", to: "m-2", amount_minor: 500 },
+        { from: "m-2", to: "m-3", amount_minor: 300 },
+      ],
+    });
+
+    await expect(loadOweSummary("u-1", "g-1")).resolves.toEqual({
+      summary: serverSummary,
+      settlementCount: 2,
+    });
+    expect(mocks.groupSummary).toHaveBeenCalledWith(OWE, "g-1");
+    expect(mocks.settlementPlan).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+
+  it("answers null without reading a group the caller cannot open", async () => {
+    mocks.listGroups.mockResolvedValue([group({ role: "invited" })]);
+
+    await expect(loadOweSummary("u-1", "g-1")).resolves.toBeNull();
+    expect(mocks.groupSummary).not.toHaveBeenCalled();
+    expect(mocks.settlementPlan).not.toHaveBeenCalled();
   });
 });

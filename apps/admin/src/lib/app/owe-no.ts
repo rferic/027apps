@@ -24,7 +24,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
-import { groupSummary } from "@027apps/owe-no/domain/summary.js";
+import { groupSummary, type GroupSummary } from "@027apps/owe-no/domain/summary.js";
 import type { SettlementPlan, Transfer } from "@027apps/owe-no/domain/settlement.js";
 import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
@@ -493,4 +493,32 @@ export async function loadOweMonthTotal(
   const groups = await listGroups(owe, userId);
   if (!groups.some((group) => group.id === groupId && group.role === "active")) return null;
   return (await groupSummary(owe, groupId)).month_total;
+}
+
+/** What the summary tab paints: the server's aggregates and the plan's size. */
+export interface OweGroupSummaryView {
+  /** The same `groupSummary` the app receives over `/api/v1`. */
+  summary: GroupSummary;
+  /** Pending transfers in the settlement plan, as the app's hero counts them. */
+  settlementCount: number;
+}
+
+/**
+ * The group's summary from the server's own aggregate, plus the settlement plan
+ * the hero counts. It never rebuilds a total from a page of movements, and it
+ * answers `null` for a group the caller is not an active member of, like the
+ * detail page.
+ */
+export async function loadOweSummary(
+  userId: string,
+  groupId: string,
+): Promise<OweGroupSummaryView | null> {
+  const { owe } = await oweDeps();
+  const groups = await listGroups(owe, userId);
+  if (!groups.some((group) => group.id === groupId && group.role === "active")) return null;
+  const [summary, plan] = await Promise.all([
+    groupSummary(owe, groupId),
+    settlementPlan(owe, userId, groupId),
+  ]);
+  return { summary, settlementCount: plan.transfers.length };
 }

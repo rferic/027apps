@@ -83,16 +83,17 @@ export interface OweGroupTabLabels {
   activity: string;
   balances: string;
   members: string;
+  summary: string;
 }
 
-/** Activity · Balances · Members, as the app's GroupTabs without the summary. */
+/** Activity · Balances · Members · Summary, as the app's GroupTabs. */
 export function OweGroupTabs({
   groupId,
   current,
   labels,
 }: {
   groupId: string;
-  current: "activity" | "balances" | "members";
+  current: "activity" | "balances" | "members" | "summary";
   labels: OweGroupTabLabels;
 }) {
   return (
@@ -117,6 +118,13 @@ export function OweGroupTabs({
         aria-current={current === "members" ? "page" : undefined}
       >
         {labels.members}
+      </Link>
+      <Link
+        className="app-owe-tab"
+        href={`/app/owe-no/${groupId}?tab=summary`}
+        aria-current={current === "summary" ? "page" : undefined}
+      >
+        {labels.summary}
       </Link>
     </nav>
   );
