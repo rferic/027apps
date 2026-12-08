@@ -20,8 +20,10 @@ export interface AppManifestIcon {
 
 /**
  * The installable manifest of the web app. It is confined to `/app` by
- * `scope` and `id`; `lang` follows the request so the install dialog uses the
- * language the visitor already chose.
+ * `scope` and `id`, and `start_url` is that same canonical URL: no redirect,
+ * so the installed app launches inside the scope the worker controls. `lang`
+ * follows the request so the install dialog uses the language the visitor
+ * already chose.
  *
  * Colors come from `apps/admin/tokens.json` (the mirror of the semantic
  * tokens): the identity green for `theme_color` and the page background for

@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { APP_SCOPE, APP_SERVICE_WORKER_PATH } from "@/lib/pwa/constants";
-import { shouldRegisterServiceWorker } from "@/lib/pwa/register";
+import {
+  isSupersededAppRegistration,
+  shouldRegisterServiceWorker,
+} from "@/lib/pwa/register";
 
 interface PwaRegisterProps {
   updateMessage: string;
@@ -76,8 +79,34 @@ export function PwaRegister({ updateMessage, updateAction }: PwaRegisterProps) {
       if (registration.waiting && container.controller) setWaiting(registration.waiting);
     };
 
-    container
-      .register(APP_SERVICE_WORKER_PATH, { scope: APP_SCOPE })
+    const register = async (): Promise<ServiceWorkerRegistration> => {
+      // Registrations made by early builds used the script's directory
+      // (`/app/`), which never covers the canonical `/app` page. A worker
+      // cannot change its scope, so the stale one is removed first; otherwise
+      // the longer scope keeps winning on `/app/...` pages.
+      const scope = new URL(APP_SCOPE, window.location.origin).href;
+      const registrations = await container.getRegistrations();
+      await Promise.all(
+        registrations
+          .filter((registration) =>
+            isSupersededAppRegistration({
+              scope: registration.scope,
+              scriptUrls: [
+                registration.active?.scriptURL,
+                registration.waiting?.scriptURL,
+                registration.installing?.scriptURL,
+              ],
+              origin: window.location.origin,
+              appScope: APP_SCOPE,
+              serviceWorkerPath: APP_SERVICE_WORKER_PATH,
+            }),
+          )
+          .map((registration) => registration.unregister()),
+      );
+      return container.register(APP_SERVICE_WORKER_PATH, { scope: scope });
+    };
+
+    void register()
       .then((registration) => {
         offer(registration);
         registration.addEventListener("updatefound", () => {

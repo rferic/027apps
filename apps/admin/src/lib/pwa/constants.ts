@@ -4,13 +4,20 @@
  * the service worker and the registrar cannot drift apart.
  */
 export const APP_START_URL = "/app";
-export const APP_SCOPE = "/app/";
 /**
- * The manifest `start_url` must fall inside `scope`; `/app` itself does not
- * (`/app` is a prefix, not a member, of `/app/`). The trailing-slash form is
- * inside it and Next redirects it to the canonical `/app` route on launch.
+ * The scope has no trailing slash, and that is deliberate: the app is served at
+ * `/app` (the canonical route) and Next redirects `/app/` to it with a 308. A
+ * `/app/` scope would leave the page the owner opens outside the worker's
+ * control, so the worker could not answer the installed app's start URL. With
+ * `/app` the canonical URL and the start URL below are both inside the scope.
  */
-export const APP_MANIFEST_START_URL = `${APP_START_URL}/`;
+export const APP_SCOPE = "/app";
+/**
+ * The manifest `start_url` is the page itself, with no redirect: the installed
+ * app opens at `/app`, inside `scope`, and the worker controls it from the
+ * first navigation.
+ */
+export const APP_MANIFEST_START_URL = APP_START_URL;
 export const APP_MANIFEST_PATH = "/app/manifest.webmanifest";
 export const APP_SERVICE_WORKER_PATH = "/app/sw.js";
 export const APP_OFFLINE_PATH = "/app/offline";

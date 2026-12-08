@@ -11,13 +11,14 @@ import {
 describe("appManifest", () => {
   const manifest = appManifest("es");
 
-  it("is confined to /app", () => {
+  it("is confined to /app without a redirecting start_url", () => {
     expect(manifest.scope).toBe(APP_SCOPE);
-    expect(manifest.scope).toBe("/app/");
+    expect(manifest.scope).toBe("/app");
     expect(manifest.start_url).toBe(APP_MANIFEST_START_URL);
-    expect(manifest.start_url).toBe("/app/");
+    // The canonical page itself, not `/app/`, which Next answers with a 308.
+    expect(manifest.start_url).toBe("/app");
     expect(manifest.start_url.startsWith(manifest.scope)).toBe(true);
-    expect(manifest.id).toBe("/app/");
+    expect(manifest.id).toBe("/app");
     expect(manifest.display).toBe("standalone");
   });
 

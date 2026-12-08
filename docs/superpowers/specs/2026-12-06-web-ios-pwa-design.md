@@ -31,13 +31,19 @@
 
 El confinamiento no es una convención: lo impone la plataforma.
 
-- El manifest se declara solo en las rutas de `/app`, con `scope: "/app/"`, `start_url: "/app"` e
-  `id: "/app/"`. Una instalación desde ahí no abre ni controla nada fuera de ese ámbito.
-- El service worker se sirve en `/app/sw.js`. El alcance de un SW es su directorio: controla
-  `/app/**` y nada más.
+- El manifest se declara solo en las rutas de `/app`, con `scope: "/app"`, `start_url: "/app"` e
+  `id: "/app"`. Sin barra final: Next responde `/app/` con un 308 a `/app`, así que un scope
+  `/app/` dejaría fuera de su ámbito la página que abre la app instalada. Una instalación desde
+  ahí no abre ni controla nada fuera de ese ámbito.
+- El service worker se sirve en `/app/sw.js` y se registra con `scope: "/app"` (la cabecera
+  `Service-Worker-Allowed: /app` lo permite): controla la página de arranque y todo su subárbol.
+  Un registro anterior con el scope por defecto (`/app/`) se retira antes de registrar este.
 - El registro del SW ocurre **solo** en el layout de `/app`. La landing y el panel no llevan
   `<link rel="manifest">`, no registran nada y no muestran prompt de instalación. Si un usuario
   instala desde `/`, no hay nada que instalar.
+- La entrada de instalación vive en el layout de la app: escucha `beforeinstallprompt` (capturado
+  en el primer HTML, antes de la hidratación) y muestra el botón; si el navegador no lo dispara,
+  explica el menú del navegador. iOS conserva su guía de Safari.
 
 Consecuencia buscada: landing y panel quedan exactamente como hoy, y el cliente web reutiliza la
 cookie, el refresh del proxy y la protección CSRF sin abrir CORS ni tocar el control de mismo

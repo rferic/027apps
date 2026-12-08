@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { AppShell } from "@/components/app/shell";
 import { PwaRegister } from "@/components/pwa/register-service-worker";
 import { pwaTranslator } from "@/lib/pwa/i18n";
+import { installPromptCaptureScript } from "@/lib/pwa/install";
 import { appMetadata, appViewport } from "@/lib/pwa/metadata";
 import { requestLocale } from "@/lib/request-locale";
 import { THEME_COOKIE, themeFromCookie } from "@/lib/theme";
@@ -32,6 +33,12 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
 
   return (
     <>
+      {/*
+        Capture `beforeinstallprompt` in the first HTML: Chrome can fire it
+        before the client entry hydrates, and a missed event means no install
+        button. The script defers the browser prompt for our own entry.
+      */}
+      <script dangerouslySetInnerHTML={{ __html: installPromptCaptureScript() }} />
       <AppShell theme={theme} locale={locale}>
         {children}
       </AppShell>
