@@ -79,13 +79,29 @@ function routeOperations() {
 
 function documentedOperations() {
   const document = JSON.parse(readFileSync(documentPath, "utf8"));
-  const operations = new Set();
+  const operations = new Map();
   for (const [route, pathItem] of Object.entries(document.paths ?? {})) {
-    for (const method of Object.keys(pathItem ?? {})) {
-      if (HTTP_METHODS.has(method)) operations.add(`${method.toUpperCase()} ${route}`);
+    for (const [method, operation] of Object.entries(pathItem ?? {})) {
+      if (HTTP_METHODS.has(method)) operations.set(`${method.toUpperCase()} ${route}`, operation ?? {});
     }
   }
   return operations;
+}
+
+/**
+ * A deprecated alias has no route handler of its own: `next.config.ts` rewrites
+ * it to the canonical path before the route tree is resolved. It is accepted
+ * only when it is marked deprecated and `x-027-alias-of` names a documented
+ * operation that does have a handler, so a stale or orphan alias fails here.
+ */
+function isHandlerlessAlias(key, documented, routes) {
+  const operation = documented.get(key);
+  if (!operation || operation.deprecated !== true) return false;
+  const target = operation["x-027-alias-of"];
+  if (typeof target !== "string") return false;
+  const method = key.slice(0, key.indexOf(" "));
+  const canonical = `${method} ${target}`;
+  return routes.has(canonical) && documented.has(canonical);
 }
 
 function sorted(set) {
@@ -103,11 +119,15 @@ if (check.status !== 0) {
 
 const { operations: routes, emptyRoutes } = routeOperations();
 const documented = documentedOperations();
+const aliases = sorted(new Set([...documented.keys()].filter((key) => !routes.has(key))));
 const missing = sorted(new Set([...routes].filter((key) => !documented.has(key))));
-const extra = sorted(new Set([...documented].filter((key) => !routes.has(key))));
+const extra = sorted(
+  new Set(aliases.filter((key) => !isHandlerlessAlias(key, documented, routes))),
+);
 
 process.stdout.write(
-  `openapi parity: ${routes.size} route operation(s), ${documented.size} documented operation(s)\n`,
+  `openapi parity: ${routes.size} route operation(s), ${documented.size} documented operation(s), ` +
+    `${aliases.length} deprecated alias(es)\n`,
 );
 
 if (emptyRoutes.length > 0) {
@@ -119,7 +139,9 @@ if (missing.length > 0) {
   for (const key of missing) process.stderr.write(`  ${key}\n`);
 }
 if (extra.length > 0) {
-  process.stderr.write("Declared in the OpenAPI registry with no route handler:\n");
+  process.stderr.write(
+    "Declared in the OpenAPI registry with no route handler and no valid deprecated alias:\n",
+  );
   for (const key of extra) process.stderr.write(`  ${key}\n`);
 }
 

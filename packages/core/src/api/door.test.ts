@@ -215,6 +215,23 @@ describe('withDoor — rate limiting', () => {
     expect(storage.calls[0]).toBe('user:GET /api/v1/resource:u1');
   });
 
+  it('keys the budget on the canonical route when a transparent alias reaches the handler', async () => {
+    const storage = makeStorage(1);
+    const res = await withDoor(
+      new Request('https://api.test/api/v1/todo/groups'),
+      makeOptions({
+        rateLimit: { identity: 'user', limit: 5, route: 'GET /api/v1/notnow/groups' },
+      }),
+      makeDeps({ rateLimitStorage: storage }),
+      async () => ({ ok: true }),
+    );
+
+    expect(res.status).toBe(200);
+    // The deprecated path spends the same budget as the public one, so a
+    // client cannot double it by alternating paths.
+    expect(storage.calls[0]).toBe('user:GET /api/v1/notnow/groups:u1');
+  });
+
   it('separates the budget of a route with its own bucket', async () => {
     const storage = makeStorage(1);
     const res = await withDoor(
