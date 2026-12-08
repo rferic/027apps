@@ -143,7 +143,7 @@ describe("ModuleDetailPage", () => {
     expect(html).not.toContain("Private");
   });
 
-  it("shows key, version, the full digest, dates and the MCP exposure", async () => {
+  it("shows key, version, the full digest and the dates", async () => {
     const html = renderToStaticMarkup(await render());
 
     expect(html).toContain("Key");
@@ -154,8 +154,51 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain(`title="${MODULE.manifest_digest}"`);
     expect(html).toContain("Installed");
     expect(html).toContain("Updated");
-    expect(html).toContain("MCP exposure");
-    expect(html).toContain("Read");
+  });
+
+  it("shows the MCP section with the tools the manifest declares", async () => {
+    loadModuleManifestMock.mockResolvedValue({
+      mcp_tools: [
+        { name: "inventory_list", kind: "read", description: "List", scopes: ["inventory:read"] },
+        {
+          name: "inventory_adjust",
+          kind: "write",
+          description: "Adjust",
+          scopes: ["inventory:write"],
+        },
+      ],
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain('id="module-mcp-title"');
+    expect(html).toContain("inventory_list");
+    expect(html).toContain("inventory:read");
+    expect(html).toContain("inventory_adjust");
+    expect(html).toContain("inventory:write");
+    // The stored exposure is the selected ceiling, not a read-only fact.
+    expect(html).toMatch(/<option[^>]*value="read"[^>]*selected=""/);
+  });
+
+  it("says a module declares no MCP tools instead of showing an empty table", async () => {
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain("This module declares no MCP tools.");
+  });
+
+  it("reserves read_write for a superadmin in the MCP selector", async () => {
+    const superAdmin = renderToStaticMarkup(await render());
+
+    expect(superAdmin).not.toMatch(/<option[^>]*value="read_write"[^>]*disabled=""/);
+
+    requirePanelMock.mockResolvedValue({
+      user: { id: "a1", email: "admin@example.com", displayName: "Admin", role: "admin" },
+    });
+
+    const admin = renderToStaticMarkup(await render());
+
+    expect(admin).toMatch(/<option[^>]*value="read_write"[^>]*disabled=""/);
+    expect(admin).toContain("Only a superadmin can expose read and write access.");
   });
 
   it("lists only the languages with a name and offers to add another", async () => {

@@ -71,6 +71,20 @@ export async function setModuleDelegable(
 }
 
 /**
+ * PATCH /api/v1/modules/{key} — the module's MCP exposure ceiling: the most a
+ * key may do with it over MCP, never the list of its tools. `read_write` is
+ * reserved for a superadmin session; the Core answers `insufficient_scope` for
+ * anyone else and the panel shows that answer instead of hiding the option.
+ */
+export async function setModuleMcpExposure(
+  key: string,
+  exposure: "none" | "read" | "read_write",
+  fetcher: typeof fetch = fetch,
+): Promise<MutationResult> {
+  return patch(`/api/v1/modules/${encodeURIComponent(key)}`, { mcp_exposed: exposure }, fetcher);
+}
+
+/**
  * PATCH /api/v1/modules/{key} — the public names this instance shows, one per
  * language. The map is partial: a language sent blank or `null` returns to the
  * package's own name and the others stay as they are. The manifest is never

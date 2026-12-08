@@ -492,6 +492,49 @@ Todo módulo debe documentar y cumplir:
 - **Seguridad MCP:** autorización por herramienta, auditoría, sin secretos en respuestas,
   límites de uso.
 
+### 7.1 Cómo declara un módulo sus tools MCP
+
+Un módulo que quiere ofrecer tools a clientes MCP las declara en el manifest, en `mcp_tools`, y
+documenta cada una en el fichero que apunta `docs.mcp` (obligatorio en cuanto `mcp_tools` no está
+vacío). El Core **no** deduce tools de los endpoints REST: publica exactamente lo que el manifest
+declara, así que una capacidad sin entrada en `mcp_tools` no existe para un agente.
+
+```json
+{
+  "mcp_tools": [
+    {
+      "name": "expenses_list",
+      "kind": "read",
+      "description": "List group expenses",
+      "scopes": ["expenses:read"]
+    }
+  ],
+  "docs": {
+    "mcp": "docs/mcp.md"
+  }
+}
+```
+
+- `name`: identificador estable de la tool (`snake_case`); es lo que el cliente envía en
+  `tools/call`.
+- `kind`: `read` o `write`. Una `read` solo lee; una `write` cambia estado y exige una clave con
+  `<módulo>:read_write`. Es lo que el Core usa para ocultar y bloquear las tools de escritura
+  cuando el módulo está expuesto como `read` (ver abajo).
+- `description`: inglés, es lo que lee el agente en `tools/list`. `scopes`: los scopes que la tool
+  exige, todos declarados en `scopes` del manifest.
+- `docs.mcp`: entrada, salida, errores y scopes de cada tool. Se publica con el módulo y es lo que
+  lee quien integra.
+
+**`mcp_exposed` es el techo, no la lista.** `mcp_exposed` (`none` | `read` | `read_write`) es el
+máximo que una clave puede hacer con el módulo sobre MCP: no enumera tools ni sustituye
+`mcp_tools`. Un módulo puede declarar tools y estar a `none`; entonces queda fuera de MCP aunque
+las tools existan. Con `read`, las tools `write` no se publican ni se ejecutan: `tools/list` no
+las lista y `tools/call` las rechaza. Con `read_write` se publican las que el manifest declare.
+Cambiar el techo no modifica el manifest, y un módulo no puede ofrecer por MCP una tool que no
+esté en `mcp_tools`. La conexión de clientes (Claude Desktop, Cursor, HTTP) se explica en
+[`docs/mcp.md`](../mcp.md); el contrato de los endpoints, en
+[`docs/api/README.md` §10](../api/README.md#10-mcp).
+
 ## 8. Regla de actualización
 
 Cualquier cambio en el contrato del manifest, el ciclo de vida o el flujo de creación debe

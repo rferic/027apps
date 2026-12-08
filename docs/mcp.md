@@ -1,0 +1,152 @@
+# Connecting an MCP client to 027Apps
+
+027Apps exposes its data to AI agents over the **Model Context Protocol (MCP)**: JSON-RPC over
+HTTP, authenticated with an API key. This guide connects a client — Claude Desktop, Cursor, or any
+HTTP client — to one instance. The normative endpoint contract is in
+[`docs/api/README.md`](api/README.md#10-mcp).
+
+> The MCP server ships with sprint 24. Until the instance you are using runs it, `/mcp` answers
+> `404`.
+
+## 1. What you need
+
+- The **URL of your instance**, for example `https://family.example.com`.
+- An **account with access** to the modules you want to use. MCP never widens what you can already
+  do in the panel.
+- An **API key** for that account.
+- The modules you want must be **active and exposed** (`mcp_exposed` = `read` or `read_write`).
+  The instance's superadmin sets that in the panel, on the module page, under **MCP**.
+
+## 2. Create the API key
+
+1. Sign in to the panel and open **API keys** (`/panel/keys`).
+2. Create a key and grant the module scopes your agent needs: `<module>:read` to consult, or
+   `<module>:read_write` to change data. A `read` tool only needs `<module>:read`.
+3. Copy the key the moment it is shown: **the instance never shows it again**.
+
+A module exposed as `read` hides its write tools even if the key carries `read_write`; the ceiling
+the superadmin sets wins. See
+[`docs/ai/module-system.md`](ai/module-system.md#71-cómo-declara-un-módulo-sus-tools-mcp).
+
+## 3. Endpoints
+
+| URL | What it exposes |
+|---|---|
+| `https://<instance>/mcp` | Core tools: your profile, public instance metadata and the modules you can connect to |
+| `https://<instance>/mcp/<module_key>` | Only the tools that module declares |
+
+For example, the NotNow module connects at `https://<instance>/mcp/notnow`.
+
+Every request carries the key as a Bearer credential:
+
+```http
+Authorization: Bearer 027_…
+Content-Type: application/json
+```
+
+Use `POST` only. The panel session cookie is never accepted.
+
+## 4. Claude Desktop
+
+Claude Desktop launches local (stdio) servers from `claude_desktop_config.json`. A remote MCP
+endpoint connects through the `mcp-remote` bridge, which forwards the Authorization header:
+
+```json
+{
+  "mcpServers": {
+    "027apps": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://family.example.com/mcp",
+        "--header",
+        "Authorization: Bearer ${APPS_API_KEY}"
+      ],
+      "env": {
+        "APPS_API_KEY": "027_…"
+      }
+    },
+    "notnow": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://family.example.com/mcp/notnow",
+        "--header",
+        "Authorization: Bearer ${APPS_API_KEY}"
+      ],
+      "env": {
+        "APPS_API_KEY": "027_…"
+      }
+    }
+  }
+}
+```
+
+Save the file, quit Claude Desktop completely and open it again. The servers appear in the tools
+menu. Newer builds also accept a remote URL under **Settings → Connectors → Add custom
+connector**, where the same URL and a header of your own work without the bridge.
+
+## 5. Cursor
+
+Cursor reads project (`.cursor/mcp.json`) or global MCP servers. Both entries point at the URL and
+send the header; `${env:APPS_API_KEY}` is expanded from the environment Cursor runs with:
+
+```json
+{
+  "mcpServers": {
+    "027apps": {
+      "url": "https://family.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:APPS_API_KEY}"
+      }
+    },
+    "notnow": {
+      "url": "https://family.example.com/mcp/notnow",
+      "headers": {
+        "Authorization": "Bearer ${env:APPS_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Export the key where Cursor starts (`export APPS_API_KEY=027_…`) rather than writing it into a file
+you might commit. If your Cursor version has no HTTP transport, use the `mcp-remote` configuration
+from §4.
+
+## 6. Generic HTTP client
+
+Any client that can POST JSON works. List the tools first:
+
+```bash
+curl -sS https://family.example.com/mcp/notnow \
+  -H "Authorization: Bearer $APPS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Then call one by the `name` it returned:
+
+```bash
+curl -sS https://family.example.com/mcp/notnow \
+  -H "Authorization: Bearer $APPS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"<tool_name>","arguments":{}}}'
+```
+
+The core endpoint works the same way against `/mcp`.
+
+## 7. When something is not there
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
+| `403` | The key lacks the tool's scope | Add `<module>:read` or `<module>:read_write` to the key |
+| `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, or you have no access | Ask the superadmin to activate and expose it, and check your access |
+| A write tool does not appear | The module is exposed as `read` | Ask the superadmin for `read_write` |
+| `429` with `Retry-After` | The key hit its rate limit | Wait and retry; MCP and REST share the budget |
+
+Tool execution errors arrive inside the result (`result.isError: true`) with the Core error
+catalogue and a `request_id`; quote that id in support tickets. Never paste the API key itself.
