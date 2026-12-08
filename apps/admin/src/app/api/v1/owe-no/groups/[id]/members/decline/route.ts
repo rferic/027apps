@@ -1,6 +1,6 @@
 import { withDoor } from "@027apps/core/api/door.js";
-import { declineInvitation } from "@027apps/owe-no/domain/service.js";
-import { domainError, oweDeps } from "@/lib/owe-no";
+import { oweDeps } from "@/lib/owe-no";
+import { declineInvitationAction } from "@/lib/owe-no-operations";
 
 /** POST /api/v1/owe-no/groups/{id}/members/decline — the invitee declines. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,12 +16,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     },
     door,
     async (ctx) => {
-      try {
-        await declineInvitation(owe, callerId(ctx.caller), id);
-        return { status: 204, body: null };
-      } catch (error) {
-        domainError(error);
-      }
+      await declineInvitationAction({ owe, userId: callerId(ctx.caller) }, id);
+      return { status: 204, body: null };
     },
   );
 }

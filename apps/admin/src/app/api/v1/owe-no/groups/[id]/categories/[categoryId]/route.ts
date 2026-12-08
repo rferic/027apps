@@ -1,7 +1,7 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { categoryUpdateSchema } from "@027apps/owe-no/domain/requests.js";
-import { archiveCategory, renameCategory } from "@027apps/owe-no/domain/service.js";
-import { domainError, json, oweDeps } from "@/lib/owe-no";
+import { json, oweDeps } from "@/lib/owe-no";
+import { updateCategoryView } from "@/lib/owe-no-operations";
 
 /** PATCH /api/v1/owe-no/groups/{id}/categories/{categoryId} — rename or archive. */
 export async function PATCH(
@@ -21,19 +21,10 @@ export async function PATCH(
     },
     door,
     async (ctx) => {
-      try {
-        const body = ctx.body as { name?: string; archived?: boolean };
-        const caller = callerId(ctx.caller);
-        let category = body.name !== undefined
-          ? await renameCategory(owe, caller, id, categoryId, body.name)
-          : undefined;
-        if (body.archived !== undefined) {
-          category = await archiveCategory(owe, caller, id, categoryId, body.archived);
-        }
-        return json({ category });
-      } catch (error) {
-        domainError(error);
-      }
+      const body = ctx.body as { name?: string; archived?: boolean };
+      return json(
+        await updateCategoryView({ owe, userId: callerId(ctx.caller) }, id, categoryId, body),
+      );
     },
   );
 }
