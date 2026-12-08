@@ -26,6 +26,7 @@ const LABELS: ExpenseFormLabels = {
   save: "Save expense",
   cancel: "Cancel",
   failed: "Save failed",
+  idempotencyConflict: "That save conflicts with an earlier attempt. Close the form and try again.",
   category: "Category",
   noCategory: "No category",
   searchCategories: "Category search",
@@ -68,7 +69,6 @@ function render(overrides: Partial<Parameters<typeof ExpenseFields>[0]> = {}): s
       }}
       labels={LABELS}
       pending={false}
-      error={false}
       onCancel={() => undefined}
       {...overrides}
     />,
@@ -172,11 +172,27 @@ describe("ExpenseFields", () => {
   });
 
   it("announces a failed save and disables the submit while pending", () => {
-    const html = render({ error: true, pending: true });
+    const html = render({ failure: "failed", pending: true });
 
     expect(html).toContain('role="alert"');
     expect(html).toContain("Save failed");
     expect(html).toMatch(/type="submit"[^>]*disabled/);
+  });
+
+  it("names an idempotency conflict instead of a generic failure", () => {
+    const html = render({ failure: "idempotency" });
+
+    expect(html).toContain("That save conflicts with an earlier attempt.");
+    expect(html).not.toContain("Save failed");
+  });
+
+  it("sends an idempotency key and keeps the emoji palette out of the label", () => {
+    const html = render();
+
+    expect(html).toMatch(/name="idempotency" value="[^"]+"/);
+    // The palette is a sibling of the input's label, never its descendant:
+    // buttons inside a label are invalid and muddy the input's name.
+    expect(html.indexOf('class="app-emoji"')).toBeGreaterThan(html.indexOf("</label>"));
   });
 
   it("offers the category, its search and the new-category control", () => {

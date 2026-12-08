@@ -46,6 +46,8 @@ export interface ExpenseFormState {
   status: "idle" | "success" | "error";
   /** Which sheet produced the result: "new" or the edited movement id. */
   key?: string;
+  /** Why it failed, when a plain "save failed" would hide the cause. */
+  failure?: "failed" | "idempotency";
 }
 
 const expenseSchema = z.object({
@@ -58,7 +60,16 @@ const expenseSchema = z.object({
   split: z.enum(["equal", "exact"]),
   category: z.union([z.uuid(), z.literal("")]).optional(),
   participants: z.array(z.uuid()).min(1).max(200),
+  /** A create is retryable: the same key and body return the original row. */
+  idempotency: z.string().trim().min(1).max(200).optional(),
 });
+
+/** A reused key with another body is a client bug, not a plain save failure. */
+function idempotencyFailure(error: unknown): "idempotency" | null {
+  return error instanceof OweDomainError && error.details?.code === "idempotency_key_reused"
+    ? "idempotency"
+    : null;
+}
 
 /** An empty exact field means this participant takes no part of the amount. */
 function exactShare(raw: FormDataEntryValue | null): number | null {
@@ -121,8 +132,11 @@ function parseExpense(formData: FormData): ParsedExpense | null {
     split: formData.get("split") ?? "equal",
     category: String(formData.get("category") ?? ""),
     participants: formData.getAll("participants").map(String),
+    idempotency: text(formData, "idempotency") ?? undefined,
   });
   if (!parsed.success) return null;
+  // An edit is idempotent by nature; a create without a key is not retryable.
+  if (!parsed.data.movement && !parsed.data.idempotency) return null;
   return { key, data: parsed.data };
 }
 
@@ -166,10 +180,14 @@ export async function saveExpenseAction(
     if (parsed.data.movement) {
       await updateOweMovement(user.id, parsed.data.group, parsed.data.movement, input);
     } else {
-      await addOweMovement(user.id, parsed.data.group, input);
+      await addOweMovement(user.id, parsed.data.group, input, parsed.data.idempotency);
     }
-  } catch {
-    return { status: "error", key: parsed.key };
+  } catch (error) {
+    return {
+      status: "error",
+      key: parsed.key,
+      failure: idempotencyFailure(error) ?? "failed",
+    };
   }
 
   refresh();
@@ -362,7 +380,7 @@ export async function createCategoryAction(
 
 /* ===== Groups and invitations ===== */
 
-export type AppFailure = "failed" | "maintenance" | "rate_limited";
+export type AppFailure = "failed" | "maintenance" | "rate_limited" | "idempotency";
 
 export interface CreateGroupState {
   status: "idle" | "success" | "error";
@@ -549,16 +567,18 @@ export async function savePaymentAction(
         parsed.data.idempotency,
       );
     }
-  } catch {
-    return { status: "error", failure: "failed" };
+  } catch (error) {
+    return { status: "error", failure: idempotencyFailure(error) ?? "failed" };
   }
   refresh();
   return { status: "success" };
 }
 
+export type SettleFailure = AppFailure | "plan_changed";
+
 export interface SettleState {
   status: "idle" | "success" | "error";
-  failure?: AppFailure;
+  failure?: SettleFailure;
 }
 
 const settleSchema = z
@@ -601,8 +621,8 @@ export async function settleTransferAction(input: {
       },
       parsed.data.idempotencyKey,
     );
-  } catch {
-    return { status: "error", failure: "failed" };
+  } catch (error) {
+    return { status: "error", failure: idempotencyFailure(error) ?? "failed" };
   }
   refresh();
   return { status: "success" };
@@ -610,18 +630,31 @@ export async function settleTransferAction(input: {
 
 const settleAllSchema = z.object({
   group: z.uuid(),
+  // The exact plan the user saw and confirmed; the server compares it with the
+  // one it recomputes and refuses to write a different one.
+  transfers: z
+    .array(
+      z.object({
+        from: z.uuid(),
+        to: z.uuid(),
+        amount_minor: z.number().int().positive(),
+      }),
+    )
+    .max(200),
   description: z.string().trim().min(1).max(200),
   occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   idempotencyKey: z.string().trim().min(1).max(200),
 });
 
 /**
- * "Settle every balance". The client sends no transfers: the server recomputes
- * the plan from the balances inside one transaction and only the creator may
- * ask for it. The idempotency key makes a retry safe.
+ * "Settle every balance". The action carries the plan the user confirmed; the
+ * server recomputes it from the balances inside one transaction and refuses to
+ * write if they differ. Only the creator may ask for it, and the idempotency
+ * key makes a retry safe.
  */
 export async function settleAllAction(input: {
   group: string;
+  transfers: Array<{ from: string; to: string; amount_minor: number }>;
   description: string;
   occurredOn: string;
   idempotencyKey: string;
@@ -635,11 +668,22 @@ export async function settleAllAction(input: {
     await settleOweAll(
       user.id,
       parsed.data.group,
-      { description: parsed.data.description, occurredOn: parsed.data.occurredOn },
+      {
+        description: parsed.data.description,
+        occurredOn: parsed.data.occurredOn,
+        expected: parsed.data.transfers,
+      },
       parsed.data.idempotencyKey,
     );
-  } catch {
-    return { status: "error", failure: "failed" };
+  } catch (error) {
+    const failure: SettleFailure =
+      error instanceof OweDomainError && error.details?.code === "plan_changed"
+        ? "plan_changed"
+        : (idempotencyFailure(error) ?? "failed");
+    // The plan moved under the user: re-render it so the next confirmation
+    // shows the real one instead of the stale text.
+    if (failure === "plan_changed") refresh();
+    return { status: "error", failure };
   }
   refresh();
   return { status: "success" };

@@ -18,6 +18,8 @@ export interface PaymentLabels {
   save: string;
   cancel: string;
   failed: string;
+  /** The same key arrived with a different body: the save must be redone. */
+  idempotencyConflict: string;
 }
 
 export interface PaymentInitial {
@@ -108,6 +110,7 @@ export function PaymentSheet({
   labels,
   action,
   onClose,
+  onSaved,
   deleteControl,
 }: {
   groupId: string;
@@ -118,6 +121,8 @@ export function PaymentSheet({
   labels: PaymentLabels;
   action: (state: PaymentState, formData: FormData) => Promise<PaymentState>;
   onClose: () => void;
+  /** A successful write: the caller drops any locally loaded, now-stale page. */
+  onSaved?: () => void;
   /** Delete confirmation, rendered outside the form so no form nests. */
   deleteControl?: ReactNode;
 }) {
@@ -132,8 +137,10 @@ export function PaymentSheet({
   const [date, setDate] = useState(initial.occurredOn);
 
   useEffect(() => {
-    if (state.status === "success") onClose();
-  }, [state, onClose]);
+    if (state.status !== "success") return;
+    onSaved?.();
+    onClose();
+  }, [state, onSaved, onClose]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -215,7 +222,7 @@ export function PaymentSheet({
 
           {state.status === "error" ? (
             <p role="alert" className="app-form-error">
-              {labels.failed}
+              {state.failure === "idempotency" ? labels.idempotencyConflict : labels.failed}
             </p>
           ) : null}
 

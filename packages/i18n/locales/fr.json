@@ -1479,5 +1479,7 @@
   "Settlement plan": "Plan de règlement",
   "Simplified plan": "Plan simplifié",
   "This movement leaves the history and the balances.": "Ce mouvement quitte l'historique et les soldes.",
-  "Who pays whom": "Qui paie qui"
+  "Who pays whom": "Qui paie qui",
+  "That save conflicts with an earlier attempt. Close the form and try again.": "Cet enregistrement entre en conflit avec une tentative précédente. Fermez le formulaire et réessayez.",
+  "The settlement plan changed. Review it and confirm again.": "Le plan de règlement a changé. Vérifiez-le et confirmez à nouveau."
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useReducer, useState, type ReactNode } from "react";
 import type { Locale } from "@027apps/i18n/types.js";
 import {
   deleteMovementAction,
@@ -10,7 +10,10 @@ import {
   type MovementPage,
 } from "@/app/app/owe-no/actions";
 import { EmptyState } from "@/components/app/states";
-import type { MovementRow } from "@/lib/app/owe-no-movements";
+import {
+  movementListReducer,
+  type MovementRow,
+} from "@/lib/app/owe-no-movements";
 import { DeleteMovement, type DeleteMovementLabels } from "./delete-movement";
 import {
   ExpenseFields,
@@ -125,6 +128,7 @@ function MovementSheet({
   labels,
   createCategory,
   onClose,
+  onMutated,
 }: {
   open: boolean;
   editing: MovementRow | null;
@@ -145,6 +149,7 @@ function MovementSheet({
     | { status: "error"; failure: "failed" | "exists" }
   >;
   onClose: () => void;
+  onMutated: () => void;
 }) {
   if (!open) return null;
   if (editing?.kind === "settlement") {
@@ -165,6 +170,7 @@ function MovementSheet({
         labels={labels.payment}
         action={savePaymentAction}
         onClose={onClose}
+        onSaved={onMutated}
         deleteControl={
           <DeleteMovement
             groupId={groupId}
@@ -172,6 +178,7 @@ function MovementSheet({
             labels={labels.deletion}
             action={deleteMovementAction}
             onClose={onClose}
+            onDeleted={onMutated}
           />
         }
       />
@@ -198,10 +205,12 @@ function MovementSheet({
             labels={labels.deletion}
             action={deleteMovementAction}
             onClose={onClose}
+            onDeleted={onMutated}
           />
         ) : undefined
       }
       onClose={onClose}
+      onSaved={onMutated}
     />
   );
 }
@@ -249,15 +258,15 @@ export function MovementSection({
 }) {
   const [editing, setEditing] = useState<MovementRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  // The page keys this component on the first slice, so a server refresh (a new
-  // expense, an edit, a delete) remounts it and the appended pages are dropped:
-  // no row is shown twice, and paging restarts from the first slice.
-  const [extra, setExtra] = useState<MovementRow[]>([]);
-  const [more, setMore] = useState(hasMore);
+  // The server's first slice is the source of truth; only the pages loaded on
+  // top are local. Any successful write drops them (the server refresh repaints
+  // the first slice), so an edit never prefills stale values and a deleted row
+  // cannot stay on screen.
+  const [list, dispatch] = useReducer(movementListReducer, { extra: [], more: hasMore });
   const [loadingMore, setLoadingMore] = useState(false);
 
   const baseIds = new Set(movements.map((movement) => movement.id));
-  const visible = [...movements, ...extra.filter((movement) => !baseIds.has(movement.id))];
+  const visible = [...movements, ...list.extra.filter((movement) => !baseIds.has(movement.id))];
 
   const close = () => {
     setSheetOpen(false);
@@ -285,17 +294,19 @@ export function MovementSection({
     setLoadingMore(true);
     try {
       const next = await loadMore(groupId, visible.length);
-      setExtra((previous) => {
-        const seen = new Set([
-          ...movements.map((movement) => movement.id),
-          ...previous.map((movement) => movement.id),
-        ]);
-        return [...previous, ...next.rows.filter((row) => !seen.has(row.id))];
+      dispatch({
+        type: "append",
+        rows: next.rows.filter((row) => !baseIds.has(row.id)),
+        hasMore: next.hasMore,
       });
-      setMore(next.hasMore);
     } finally {
       setLoadingMore(false);
     }
+  }
+
+  /** A write landed: the extra pages are stale, so drop them. */
+  function onMutated(): void {
+    dispatch({ type: "mutated", hasMore });
   }
 
   return (
@@ -306,7 +317,7 @@ export function MovementSection({
 
       <MovementList movements={visible} labels={labels} onEdit={open} />
 
-      {more ? (
+      {list.more ? (
         <button
           type="button"
           className="app-btn app-btn--ghost app-movements-more"
@@ -331,6 +342,7 @@ export function MovementSection({
         labels={labels}
         createCategory={createCategory}
         onClose={close}
+        onMutated={onMutated}
       />
     </section>
   );
@@ -349,6 +361,7 @@ function ExpenseSheet({
   createCategory,
   deleteControl,
   onClose,
+  onSaved,
 }: {
   groupId: string;
   movementId?: string;
@@ -377,12 +390,15 @@ function ExpenseSheet({
   >;
   deleteControl?: ReactNode;
   onClose: () => void;
+  onSaved: () => void;
 }) {
   const [state, formAction, pending] = useActionState(saveExpenseAction, INITIAL_STATE);
 
   useEffect(() => {
-    if (state.status === "success") onClose();
-  }, [state, onClose]);
+    if (state.status !== "success") return;
+    onSaved();
+    onClose();
+  }, [state, onSaved, onClose]);
 
   return (
     <div className="app-sheet-overlay">
@@ -420,7 +436,7 @@ function ExpenseSheet({
           labels={labels}
           createCategory={createCategory}
           pending={pending}
-          error={state.status === "error"}
+          failure={state.status === "error" ? (state.failure ?? "failed") : undefined}
           onCancel={onClose}
         />
         {deleteControl}

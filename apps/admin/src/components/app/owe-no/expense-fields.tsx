@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Locale } from "@027apps/i18n/types.js";
 import { formatMoney, parseAmountToMinor, parseShareToMinor } from "@/lib/app/format";
 import {
@@ -35,6 +35,8 @@ export interface ExpenseFormLabels {
   save: string;
   cancel: string;
   failed: string;
+  /** The same key was saved with another body; the form must be redone. */
+  idempotencyConflict: string;
   category: string;
   noCategory: string;
   searchCategories: string;
@@ -328,6 +330,9 @@ function DescriptionField({
 }) {
   const [description, setDescription] = useState(initial);
   const input = useRef<HTMLInputElement>(null);
+  // A label may not contain the emoji buttons, so the input is labelled
+  // explicitly and the palette is its sibling.
+  const inputId = useId();
 
   function insert(emoji: string): void {
     const field = input.current;
@@ -345,11 +350,14 @@ function DescriptionField({
   }
 
   return (
-    <label className="app-field">
-      <span className="app-field-label">{labels.description}</span>
+    <div className="app-field">
+      <label className="app-field-label" htmlFor={inputId}>
+        {labels.description}
+      </label>
       <span className="app-title-row">
         <input
           ref={input}
+          id={inputId}
           name="description"
           className="app-input"
           type="text"
@@ -361,7 +369,7 @@ function DescriptionField({
         />
         <EmojiPalette labels={labels.emoji} onPick={insert} />
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -383,7 +391,7 @@ export function ExpenseFields({
   labels,
   createCategory,
   pending,
-  error,
+  failure,
   onCancel,
 }: {
   action: (formData: FormData) => void;
@@ -397,9 +405,13 @@ export function ExpenseFields({
   labels: ExpenseFormLabels;
   createCategory: CreateCategory;
   pending: boolean;
-  error: boolean;
+  /** Why the last save failed, when a plain "save failed" would hide the cause. */
+  failure?: "failed" | "idempotency";
   onCancel: () => void;
 }) {
+  // One key per mounted form: a retry after a lost reply reuses it, so the
+  // domain returns the original expense instead of recording a second one.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState(initial.amount);
   const [split, setSplit] = useState<ExpenseSplit>(initial.split);
   const [selected, setSelected] = useState<string[]>([...initial.participantIds]);
@@ -422,6 +434,7 @@ export function ExpenseFields({
 
       <input type="hidden" name="group" value={groupId} />
       {movementId ? <input type="hidden" name="movement" value={movementId} /> : null}
+      <input type="hidden" name="idempotency" value={idempotencyKey} />
 
       <DescriptionField initial={initial.description} labels={labels} />
 
@@ -512,9 +525,9 @@ export function ExpenseFields({
         />
       ) : null}
 
-      {error ? (
+      {failure ? (
         <p role="alert" className="app-form-error">
-          {labels.failed}
+          {failure === "idempotency" ? labels.idempotencyConflict : labels.failed}
         </p>
       ) : null}
 

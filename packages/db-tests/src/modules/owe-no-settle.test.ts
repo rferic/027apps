@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ClientBase } from "pg";
-import { createTestUser, query, withClient } from "../pg.js";
+import { Client, type ClientBase } from "pg";
+import { createTestUser, dbUrl, query, withClient } from "../pg.js";
 import {
   activateModule,
   installModule,
@@ -20,6 +20,7 @@ import {
   listMovements,
   settleAllBalances,
   settlementPlan,
+  type OweDb,
   type OweDeps,
 } from "@027apps/owe-no/domain/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
@@ -255,5 +256,260 @@ describe("owe-no settle every balance", () => {
         ),
       ).toBe(2);
     });
+  });
+
+  it("refuses to write when the confirmed plan no longer matches the balances", async () => {
+    await inRollback(async (c) => {
+      const { owe, group, owner, ownerMember } = await seed(c);
+      const plan = await settlementPlan(owe, owner.id, group.id);
+      // The user confirmed a plan that is the reverse of the real one.
+      const stale = plan.transfers.map((transfer) => ({
+        from: transfer.to,
+        to: transfer.from,
+        amount_minor: transfer.amount_minor,
+      }));
+
+      await expect(
+        settleAllBalances(
+          owe,
+          owner.id,
+          group.id,
+          { description: "Liquidar", occurred_on: "2026-12-08", expected: stale },
+          "stale-plan",
+        ),
+      ).rejects.toThrow(/settlement plan changed/);
+
+      expect(
+        await count(
+          c,
+          "select count(*) from module_owe_no.owe_no_movements where group_id = $1 and kind = 'settlement'",
+          [group.id],
+        ),
+      ).toBe(0);
+      const untouched = await balances(owe, owner.id, group.id);
+      expect(untouched.get(ownerMember.id)).toBe(
+        plan.transfers.reduce((sum, transfer) => sum + transfer.amount_minor, 0),
+      );
+    });
+  });
+});
+
+/**
+ * Deps with a real connection per transaction, so two confirmations can
+ * overlap. Savepoints on one connection cannot hold an advisory lock in another
+ * session.
+ */
+async function liveDeps(): Promise<{ deps: OweDeps; close: () => Promise<void> }> {
+  const clients: Client[] = [];
+  const open = async (): Promise<Client> => {
+    const client = new Client({ connectionString: dbUrl() });
+    await client.connect();
+    clients.push(client);
+    return client;
+  };
+  const base = await open();
+  return {
+    deps: {
+      db: {
+        query: (sql: string, params: unknown[] = []) => query(base, sql, params),
+      },
+      withTransaction: async <T,>(fn: (tx: OweDb) => Promise<T>): Promise<T> => {
+        const client = await open();
+        await client.query("BEGIN");
+        try {
+          const tx: OweDb = {
+            query: (sql: string, params: unknown[] = []) => query(client, sql, params),
+          };
+          const result = await fn(tx);
+          await client.query("COMMIT");
+          return result;
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      },
+    },
+    close: async () => {
+      for (const client of clients) await client.end();
+    },
+  };
+}
+
+/** Dependency order: a movement's payer is not cascaded by its group. */
+async function deleteTestGroup(c: ClientBase, groupId: string): Promise<void> {
+  await c.query(
+    "delete from module_owe_no.owe_no_movement_shares where movement_id in (select id from module_owe_no.owe_no_movements where group_id = $1)",
+    [groupId],
+  );
+  await c.query("delete from module_owe_no.owe_no_movements where group_id = $1", [groupId]);
+  await c.query("delete from module_owe_no.owe_no_idempotency where group_id = $1", [groupId]);
+  await c.query("delete from module_owe_no.owe_no_categories where group_id = $1", [groupId]);
+  await c.query("delete from module_owe_no.owe_no_blocks where group_id = $1", [groupId]);
+  await c.query("delete from module_owe_no.owe_no_members where group_id = $1", [groupId]);
+  await c.query("delete from module_owe_no.owe_no_groups where id = $1", [groupId]);
+}
+
+describe("owe-no settle-all concurrency", () => {
+  it("two confirmations queue on the group lock and write the plan once", async () => {
+    const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
+    const live: Array<{ close: () => Promise<void> }> = [];
+    let blocker: Client | null = null;
+    let monitor: Client | null = null;
+    let adminId = "";
+    let ownerId = "";
+    let groupId = "";
+    let root: Caller | null = null;
+    let installedByTest = false;
+
+    try {
+      await withClient(async (c) => {
+        const admin = await createTestUser(c, {
+          email: email("race-root"),
+          role: "super_admin",
+          displayName: "Root",
+        });
+        adminId = admin.id;
+        ownerId = (
+          await createTestUser(c, { email: email("race-owner"), role: "user", displayName: "Ana" })
+        ).id;
+        root = { kind: "session", userId: admin.id, role: "super_admin" };
+      });
+
+      const { rows: registry } = await withClient((c) =>
+        query(c, "select 1 from public.module_registry where key = 'owe-no'"),
+      );
+      installedByTest = registry.length === 0;
+      if (installedByTest) {
+        await withClient(async (c) => {
+          await c.query("BEGIN");
+          try {
+            await installModule(modulesDeps(c), root!, manifest);
+            await activateModule(modulesDeps(c), root!, "owe-no");
+            await c.query("COMMIT");
+          } catch (error) {
+            await c.query("ROLLBACK");
+            throw error;
+          }
+        });
+      }
+
+      // Committed: both overlapping transactions must see it from their own
+      // connections. Luis pays; Ana owes half.
+      await withClient(async (c) => {
+        await c.query("BEGIN");
+        try {
+          const deps = oweDeps(c);
+          const group = await createGroup(deps, ownerId, { name: "Carrera", currency: "EUR" });
+          groupId = group.id;
+          await addMember(deps, ownerId, groupId, { displayName: "Luis" });
+          const members = await listMembers(deps, ownerId, groupId);
+          const owner = members.find((member) => member.user_id === ownerId)!;
+          const luis = members.find((member) => member.display_name === "Luis")!;
+          await addMovement(deps, ownerId, groupId, {
+            kind: "expense",
+            description: "Cena",
+            amount_minor: 1000,
+            occurred_on: "2026-12-08",
+            paid_by: luis.id,
+            participants: [{ memberId: owner.id }, { memberId: luis.id }],
+          });
+          await c.query("COMMIT");
+        } catch (error) {
+          await c.query("ROLLBACK");
+          throw error;
+        }
+      });
+
+      // Hold the group's lock so both confirmations queue behind it; without
+      // the lock they would both read the same debt and write it twice.
+      blocker = new Client({ connectionString: dbUrl() });
+      await blocker.connect();
+      await blocker.query("BEGIN");
+      await blocker.query("select pg_advisory_xact_lock(hashtext($1::text))", [groupId]);
+
+      const first = await liveDeps();
+      const second = await liveDeps();
+      live.push(first, second);
+      const attempts = Promise.allSettled([
+        settleAllBalances(
+          first.deps,
+          ownerId,
+          groupId,
+          { description: "Liquidar", occurred_on: "2026-12-08" },
+          "tab-a",
+        ),
+        settleAllBalances(
+          second.deps,
+          ownerId,
+          groupId,
+          { description: "Liquidar", occurred_on: "2026-12-08" },
+          "tab-b",
+        ),
+      ]);
+
+      monitor = new Client({ connectionString: dbUrl() });
+      await monitor.connect();
+      const deadline = Date.now() + 5_000;
+      let waiting = 0;
+      while (Date.now() < deadline) {
+        waiting = await count(
+          monitor,
+          `select count(*) from pg_stat_activity
+            where datname = current_database()
+              and wait_event_type = 'Lock'
+              and query ilike '%pg_advisory_xact_lock%'`,
+        );
+        if (waiting >= 2) break;
+        await new Promise((wake) => setTimeout(wake, 25));
+      }
+      expect(waiting).toBeGreaterThanOrEqual(2);
+
+      await blocker.query("ROLLBACK");
+      const results = await attempts;
+      expect(results.map((result) => result.status)).toEqual(["fulfilled", "fulfilled"]);
+
+      await withClient(async (c) => {
+        expect(
+          await count(
+            c,
+            "select count(*) from module_owe_no.owe_no_movements where group_id = $1 and kind = 'settlement'",
+            [groupId],
+          ),
+        ).toBe(1);
+      });
+    } finally {
+      for (const item of live) await item.close().catch(() => undefined);
+      if (blocker) {
+        await blocker.query("ROLLBACK").catch(() => undefined);
+        await blocker.end().catch(() => undefined);
+      }
+      if (monitor) await monitor.end().catch(() => undefined);
+      await withClient(async (c) => {
+        await c.query("BEGIN");
+        try {
+          if (groupId) {
+            await deleteTestGroup(c, groupId);
+            await c.query("delete from public.event_outbox where resource->>'group_id' = $1", [
+              groupId,
+            ]);
+          }
+          if (ownerId) {
+            await c.query("delete from public.profiles where id = any($1::uuid[])", [
+              [adminId, ownerId],
+            ]);
+            await c.query("delete from auth.users where id = any($1::uuid[])", [
+              [adminId, ownerId],
+            ]);
+          }
+          if (installedByTest && root) {
+            await uninstallModule(modulesDeps(c), root, "owe-no", manifest, true);
+          }
+          await c.query("COMMIT");
+        } catch (error) {
+          await c.query("ROLLBACK");
+          throw error;
+        }
+      }).catch(() => undefined);
+    }
   });
 });

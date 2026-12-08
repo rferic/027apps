@@ -171,6 +171,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     save: tr("Save"),
     cancel: tr("Cancel"),
     failed: tr("Save failed"),
+    idempotencyConflict: tr("That save conflicts with an earlier attempt. Close the form and try again."),
   };
 
   const labels: MovementSectionLabels = {
@@ -187,6 +188,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     save: tr("Save expense"),
     cancel: tr("Cancel"),
     failed: tr("Save failed"),
+    idempotencyConflict: tr("That save conflicts with an earlier attempt. Close the form and try again."),
     edit: tr("Edit"),
     noMovements: tr("No movements yet."),
     close: tr("Close"),
@@ -282,6 +284,9 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
               settle: tr("Settle up"),
               description: tr("Settle up"),
               failed: tr("Something went wrong. Try again."),
+              planChanged: tr(
+                "The settlement plan changed. Review it and confirm again.",
+              ),
               payment: {
                 title: tr("Register payment"),
                 whoPays: tr("Who pays whom"),
@@ -291,6 +296,9 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
                 save: tr("Save"),
                 cancel: tr("Cancel"),
                 failed: tr("Save failed"),
+                idempotencyConflict: tr(
+                  "That save conflicts with an earlier attempt. Close the form and try again.",
+                ),
               },
             }}
           />
