@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { resolve, sep } from "node:path"
 import { withDoor } from "../api/door";
 import { pageParams } from "../api/pagination";
 import { DEFAULT_READ_LIMIT, DEFAULT_WRITE_LIMIT } from "../api/rate-limits";
@@ -17,6 +16,7 @@ import {
   listModuleGrants,
   listModules,
   MODULE_LOCALES,
+  readModuleIcon,
   revokeUserModule,
   reorderModules,
   uninstallModule,
@@ -283,21 +283,9 @@ export function moduleIconRoute(deps: ModulesRouteDeps) {
       deps.door,
       async () => {
         const key = moduleKey(rawKey);
-        const manifest = (await deps.manifest(key)) as
-          | { branding?: { icon?: string } }
-          | null;
-        const icon = manifest?.branding?.icon;
-        if (!icon || !deps.modules.readFile || !deps.modules.moduleRoot) {
-          throw new DomainError("not_found");
-        }
-        const root = resolve(deps.modules.moduleRoot(key));
-        const full = resolve(root, icon);
-        // A manifest must not read outside its own package.
-        if (full !== root && !full.startsWith(root + sep)) {
-          throw new DomainError("validation_failed", "icon escapes its package");
-        }
-        const svg = await deps.modules.readFile(full);
-        return new Response(svg, {
+        const icon = await readModuleIcon(deps.modules, key);
+        if (!icon.svg) throw new DomainError("not_found");
+        return new Response(icon.svg, {
           status: 200,
           headers: {
             "content-type": "image/svg+xml",

@@ -1,8 +1,10 @@
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { BackIcon } from "@/components/app/todo/icons";
 import { TaskForm, type TaskFormLabels } from "@/components/app/todo/task-form";
 import { EmptyState } from "@/components/app/states";
 import { loadTodoLists } from "@/lib/app/todo";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -44,10 +46,11 @@ function taskFormLabels(tr: (text: string) => string): TaskFormLabels {
  */
 export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
   const user = await requireAppSession();
-  const [query, locale, lists] = await Promise.all([
+  const [query, locale, lists, icon] = await Promise.all([
     searchParams,
     requestLocale(),
     loadTodoLists(user),
+    loadModuleIcon("todo"),
   ]);
   const tr = pwaTranslator(locale);
   const requested = Array.isArray(query.group) ? query.group[0] : query.group;
@@ -59,8 +62,12 @@ export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
         <Link className="app-icon-button" href="/app/todo" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          ✓
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "todo", name: "NotNow" })
+          )}
         </span>
         <div className="app-page-head-text">
           <h1 className="app-page-title">{tr("New task")}</h1>

@@ -1,3 +1,4 @@
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/app/todo/icons";
@@ -7,6 +8,7 @@ import type { TaskFormLabels } from "@/components/app/todo/task-form";
 import { formatCalendarDate } from "@/lib/app/format";
 import { assigneeLabel, periodLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
 import { loadTodoTaskDetail } from "@/lib/app/todo";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -166,7 +168,11 @@ function taskInitial(task: TaskView) {
  */
 export default async function TaskPage({ params }: TaskPageProps) {
   const user = await requireAppSession();
-  const [{ id }, locale] = await Promise.all([params, requestLocale()]);
+  const [{ id }, locale, icon] = await Promise.all([
+    params,
+    requestLocale(),
+    loadModuleIcon("todo"),
+  ]);
   if (!UUID.test(id)) notFound();
 
   const detail = await loadTodoTaskDetail(user, id);
@@ -183,8 +189,12 @@ export default async function TaskPage({ params }: TaskPageProps) {
         <Link className="app-icon-button" href="/app/todo/my" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          ✓
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "todo", name: "NotNow" })
+          )}
         </span>
         <div className="app-page-head-text">
           <h1 className="app-page-title">{tr("Task")}</h1>

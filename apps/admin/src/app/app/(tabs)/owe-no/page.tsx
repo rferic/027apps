@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import { EmptyState } from "@/components/app/states";
 import { FocusRefresh } from "@/components/app/owe-no/focus-refresh";
 import { GroupOrder, type GroupRow } from "@/components/app/owe-no/group-order";
 import { balanceTone, formatMemberCount, ownBalanceLabel } from "@/lib/app/format";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { loadOweGroups } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 import { reorderGroupsAction } from "@/app/app/owe-no/actions";
@@ -40,7 +42,11 @@ function BackIcon() {
 export default async function OweNoPage() {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [locale, groups] = await Promise.all([requestLocale(), loadOweGroups(user.id)]);
+  const [locale, groups, icon] = await Promise.all([
+    requestLocale(),
+    loadOweGroups(user.id),
+    loadModuleIcon("owe-no"),
+  ]);
   const tr = pwaTranslator(locale);
   const rows: GroupRow[] = groups.map((group) => ({
     id: group.id,
@@ -57,8 +63,12 @@ export default async function OweNoPage() {
         <Link className="app-icon-button" href="/app/modules" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          €
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "owe-no", name: "OweNo" })
+          )}
         </span>
         <div className="app-page-head-text">
           <h1 className="app-page-title">OweNo</h1>
