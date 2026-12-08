@@ -120,7 +120,9 @@ verificación en un iPhone real.
   no ofrece instalar el cliente web.
 - **iOS:** `/` lleva a `/app` y, si no está instalada, explica cómo añadirla a la pantalla de
   inicio. Safari no tiene prompt automático de instalación.
-- **Escritorio:** la landing, sin cambios.
+- **Escritorio:** la landing, sin cambios y **sin entrada de instalación**: la PWA es de iOS. `/app`
+  se sirve a quien tiene sesión y no ofrece instalar nada; el `beforeinstallprompt` de Chromium se
+  retiró con su script de captura.
 
 Se reutiliza la detección de agente que ya usa `invite-variant.ts`; no se añade una librería.
 

@@ -75,30 +75,23 @@ test("/app installs with a manifest scoped to /app/", async ({ page }) => {
   expect(redirect.status()).toBe(308);
 });
 
-test("/app offers installation, from Chrome's prompt or the browser menu", async ({ page }) => {
+test("desktop is offered no install entry: only iOS installs the web client", async ({ page }) => {
   await signIn(page);
   await page.goto("/app");
 
-  // Headless Chrome never runs the engagement heuristic, so no prompt lands
-  // on its own: the entry explains the browser menu instead of disappearing.
-  const entry = page.locator("[data-pwa-install-entry]");
-  await expect(entry).toHaveAttribute("data-pwa-install-entry", "unavailable");
-  await expect(entry).toContainText("Open its menu");
+  // The Chromium entry is gone for good; Safari's guide is iOS-only and the
+  // server cannot see the agent, so a desktop session shows neither.
+  await expect(page.locator("[data-pwa-install-entry]")).toHaveCount(0);
+  await expect(page.locator(".app-install-guide")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => "__027appsInstallPrompt" in window),
+  ).toBe(false);
 
-  // The deferred prompt is captured in the first HTML (before hydration) and
-  // turns the entry into a real install button.
-  await page.evaluate(() => {
-    const event = new Event("beforeinstallprompt");
-    Object.defineProperty(event, "prompt", { value: async () => undefined });
-    Object.defineProperty(event, "userChoice", {
-      value: Promise.resolve({ outcome: "dismissed", platform: "web" }),
-    });
-    dispatchEvent(event);
-  });
-
-  await expect(entry).toHaveAttribute("data-pwa-install-entry", "action");
-  await entry.getByRole("button", { name: "Install app" }).click();
-  await expect(entry).toHaveCount(0);
+  // The manifest stays: an iPhone installs from Safari with it.
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    "href",
+    "/app/manifest.webmanifest",
+  );
 });
 
 test("Android only sees the app: the deep link and the APK, never /app", async ({ browser }) => {

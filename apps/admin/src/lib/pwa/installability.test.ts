@@ -14,10 +14,11 @@ import { shouldRegisterServiceWorker } from "./register";
 import { serviceWorkerSource } from "./service-worker";
 
 /**
- * Chrome's installability criteria for the web app manifest (name/short_name,
- * start_url, display, 192 and 512 icons), plus the invariant the browser does
- * not tell you when it breaks: the worker must control the manifest's
- * `start_url`, or the installed app runs outside the shell.
+ * The manifest requirements an install needs (name/short_name, start_url,
+ * display, 192 and 512 icons), plus the invariant the browser does not tell
+ * you when it breaks: the worker must control the manifest's `start_url`, or
+ * the installed app runs outside the shell. iOS reads this same manifest when
+ * Safari adds the app to the Home screen.
  */
 
 function isWithinScope(pathname: string, scope: string): boolean {
@@ -66,7 +67,7 @@ function navigationHandler(): (path: string) => boolean {
 describe("installable web app", () => {
   const manifest = appManifest("en");
 
-  it("meets Chrome's manifest requirements", () => {
+  it("meets the manifest requirements an install needs", () => {
     expect(manifest.name || manifest.short_name).toBeTruthy();
     expect(manifest.start_url).toBe(APP_MANIFEST_START_URL);
     expect(["standalone", "fullscreen", "minimal-ui"]).toContain(manifest.display);

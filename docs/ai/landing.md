@@ -87,8 +87,9 @@ Cada módulo declara uno:
 presenta en su sección iPhone y `/self-host` lo incluye en la instancia. En **Android** `/` no
 ofrece la web: solo el deep link `zero27apps://open` y la descarga del APK, y `/app` (con sus
 páginas) redirige allí desde el proxy, así que el cliente web no se sirve ni se ofrece instalar en
-Android. Un iPhone con sesión que entra en `/` acaba en `/app`; sin sesión ve la landing con la
-entrada fija a la app.
+Android. En **escritorio** está la landing y `/app` no ofrece instalar nada: la única guía de
+instalación es la de Safari en iOS. Un iPhone con sesión que entra en `/` acaba en `/app`; sin
+sesión ve la landing con la entrada fija a la app.
 
 **Push web y consumo del proveedor siguen `planned`** y no se presentan como disponibles. El push
 web depende de instalar la PWA en iPhone y conceder permiso después (iOS 16.4+), y el consumo del
