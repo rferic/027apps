@@ -187,6 +187,39 @@ export interface OpenApiOperation {
   errorDefault?: boolean;
 }
 
+/**
+ * Deprecated public path alias.
+ *
+ * A module's public API route is its public name (`/api/v1/notnow`), but a
+ * shipped client may still call the old key (`/api/v1/todo`). The alias has no
+ * route handler: `apps/admin/next.config.ts` rewrites it to the canonical path,
+ * never a redirect, so an unsafe method keeps its method and body. The
+ * generator publishes every canonical operation under each alias with
+ * `deprecated: true` and `x-027-alias-of`, and `scripts/check-openapi.mjs`
+ * accepts a handlerless alias only when it points to a handler-backed
+ * operation.
+ */
+export interface ApiPathAlias {
+  /** Canonical prefix, relative to `/api/v1`. */
+  to: string;
+  /** Deprecated prefix clients still call. */
+  from: string;
+  /** Day the alias became deprecated (ISO date). */
+  deprecatedOn: string;
+  /** Why it exists and when it can go. */
+  reason: string;
+}
+
+export const API_PATH_ALIASES: readonly ApiPathAlias[] = [
+  {
+    to: "/notnow",
+    from: "/todo",
+    deprecatedOn: "2026-12-08",
+    reason:
+      "NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep.",
+  },
+];
+
 const userPatch = component("UserPatch", userPatchSchema);
 // `userPatchSchema` refines "at least one field"; JSON Schema emits the object
 // shape but not the refinement, so publish the equivalent `minProperties`.
