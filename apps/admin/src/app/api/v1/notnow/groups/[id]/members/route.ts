@@ -1,12 +1,14 @@
-import { addMember, listMembers } from "@027apps/todo/domain/groups.js";
 import { addMemberSchema } from "@027apps/todo/domain/schemas.js";
-import { handle, json } from "@/lib/todo";
+import { handle } from "@/lib/todo";
+import { addMemberCase, listMembersCase } from "@/lib/todo-cases";
 
 /** GET /api/v1/notnow/groups/{id}/members */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return handle(req, { ids: { id }, scopes: ["groups:read"], rateLimit: { identity: "user", limit: 120 } }, async ({ todo, caller }) =>
-    json({ members: await listMembers(todo, caller, id) }),
+  return handle(
+    req,
+    { ids: { id }, scopes: ["groups:read"], rateLimit: { identity: "user", limit: 120 } },
+    ({ todo, caller }) => listMembersCase({ todo, caller }, { group_id: id }),
   );
 }
 
@@ -16,9 +18,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   return handle(
     req,
     { ids: { id }, scopes: ["groups:write"], rateLimit: { identity: "user", limit: 30 }, schema: addMemberSchema },
-    async ({ todo, caller, ctx }) => {
+    ({ todo, caller, ctx }) => {
       const { user_id } = ctx.body as { user_id: string };
-      return json({ members: await addMember(todo, caller, id, user_id) });
+      return addMemberCase({ todo, caller }, { group_id: id, user_id });
     },
   );
 }

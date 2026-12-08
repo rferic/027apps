@@ -1,6 +1,6 @@
-import { reorderGroups } from "@027apps/todo/domain/groups.js";
 import { reorderGroupsSchema } from "@027apps/todo/domain/schemas.js";
-import { handle, json } from "@/lib/todo";
+import { handle } from "@/lib/todo";
+import { reorderGroupsCase } from "@/lib/todo-cases";
 
 /**
  * PATCH /api/v1/notnow/groups/order — the caller's own list, not the group's.
@@ -14,9 +14,7 @@ export async function PATCH(req: Request) {
       rateLimit: { identity: "user", limit: 30, bucket: "todo-group-order" },
       schema: reorderGroupsSchema,
     },
-    async ({ todo, caller, ctx }) => {
-      const body = ctx.body as { group_ids: string[] };
-      return json({ groups: await reorderGroups(todo, caller, body.group_ids) });
-    },
+    ({ todo, caller, ctx }) =>
+      reorderGroupsCase({ todo, caller }, ctx.body as { group_ids: string[] }),
   );
 }
