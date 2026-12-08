@@ -32,10 +32,11 @@ the superadmin sets wins. See
 
 | URL | What it exposes |
 |---|---|
-| `https://<instance>/mcp` | Core tools: your profile, public instance metadata and the modules you can connect to |
-| `https://<instance>/mcp/<module_key>` | Only the tools that module declares |
+| `https://<instance>/mcp` | Every module the key can use, tool names prefixed `<module>__` |
+| `https://<instance>/mcp/<module_slug>` | Only the tools that module declares in its manifest |
 
-For example, the NotNow module connects at `https://<instance>/mcp/notnow`.
+For example, the NotNow module connects at `https://<instance>/mcp/notnow` (the segment is the
+module's public slug, not its technical key).
 
 Every request carries the key as a Bearer credential:
 
@@ -143,10 +144,15 @@ The core endpoint works the same way against `/mcp`.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
-| `403` | The key lacks the tool's scope | Add `<module>:read` or `<module>:read_write` to the key |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, or you have no access | Ask the superadmin to activate and expose it, and check your access |
-| A write tool does not appear | The module is exposed as `read` | Ask the superadmin for `read_write` |
-| `429` with `Retry-After` | The key hit its rate limit | Wait and retry; MCP and REST share the budget |
+| A tool does not appear | The module is exposed as `read` (writes hidden) or your key lacks its scope | Ask the superadmin for `read_write`, and grant the key the module's scopes |
+| `500` | A declared tool has no implementation: a broken deploy, logged on the instance | Not a client problem; report it with the `request_id` |
+| `503` | The instance is in maintenance mode; MCP is refused entirely | Try again once the owner turns maintenance off |
+| `429` with `Retry-After` | The key hit `rate_limit.api_key_per_min` on that endpoint | Wait and retry with backoff |
 
 Tool execution errors arrive inside the result (`result.isError: true`) with the Core error
 catalogue and a `request_id`; quote that id in support tickets. Never paste the API key itself.
+
+To make a write safe to retry, send an `Idempotency-Key` header (or
+`params._meta.idempotency_key`): the same key with the same arguments replays the first answer
+instead of writing twice.

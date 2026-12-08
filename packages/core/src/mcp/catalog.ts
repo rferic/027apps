@@ -19,11 +19,16 @@ export function isWriteScope(scope: string): boolean {
 /**
  * The scopes a caller effectively holds for one module.
  *
- * A service key's allowlist is Core administration and never carries module
- * scopes; the module grant itself bounds it (same reading as `authorizeRequest`
- * in the door). A delegated key is narrowed by its own `todo:read` /
- * `todo:read_write`, so a read key can never exercise a write tool even when
- * the module is exposed as `read_write`.
+ * A `027_svc_` key is instance administration: it is not grant-scoped the way a
+ * person is, so it holds every scope its module declares, and `is_public` and
+ * `user_modules` do not bound it. That is the door's reading too
+ * (`authorizeRequest`: only a `delegated` key is narrowed), so a service key has
+ * the same reach over MCP as over `/api/v1` — and it is still capped by the
+ * module's `mcp_exposed` ceiling and by the module being `active`.
+ *
+ * A delegated key is narrowed by its own `todo:read` / `todo:read_write`, so a
+ * read key can never exercise a write tool even when the module is exposed as
+ * `read_write`.
  */
 export function mcpGrantedScopes(
   caller: Caller,
@@ -71,4 +76,15 @@ export function qualifiedToolName(slug: string, toolName: string): string {
 /** True when a registry entry exists for every manifest tool (used by CI/tests). */
 export function registryCoversTools(tools: readonly McpToolDefinition[], registry: McpToolRegistry): boolean {
   return tools.every((tool) => registry[tool.name] !== undefined);
+}
+
+/**
+ * The declared tools this module cannot run, by name. A non-empty list is a
+ * broken deploy: the server refuses to serve the endpoint instead of publishing
+ * a catalogue that is missing tools nobody announced were missing.
+ */
+export function unimplementedTools(module: McpModule): string[] {
+  return module.tools
+    .filter((tool) => module.registry[tool.name] === undefined)
+    .map((tool) => tool.name);
 }

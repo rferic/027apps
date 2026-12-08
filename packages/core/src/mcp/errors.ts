@@ -10,7 +10,7 @@
  */
 
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { DomainError, toEnvelope } from "../errors";
+import { DEFAULT_MESSAGES, DomainError, HTTP_STATUS, toEnvelope } from "../errors";
 
 /** Standard JSON-RPC codes (no legacy -32000 range for authenticated traffic). */
 export const JSON_RPC = {
@@ -27,6 +27,8 @@ export interface McpHttpErrorOptions {
   message: string;
   requestId: string;
   headers?: Record<string, string>;
+  /** Extra machine-readable fields merged into `error.data`, never internals. */
+  data?: Record<string, unknown>;
 }
 
 /**
@@ -40,12 +42,13 @@ export function mcpHttpError({
   message,
   requestId,
   headers = {},
+  data,
 }: McpHttpErrorOptions): Response {
   return new Response(
     JSON.stringify({
       jsonrpc: "2.0",
       id: null,
-      error: { code, message, data: { request_id: requestId } },
+      error: { code, message, data: { ...data, request_id: requestId } },
     }),
     {
       status,
@@ -66,6 +69,21 @@ export function mcpUnauthorized(requestId: string): Response {
     message: "Authentication required",
     requestId,
     headers: { "www-authenticate": "Bearer" },
+  });
+}
+
+/**
+ * 503 while `instance.maintenance_mode` is on: the same status, `code` and
+ * message the REST door answers for an unsafe method. Every MCP request is a
+ * POST, so the whole endpoint is refused, reads included.
+ */
+export function mcpMaintenance(requestId: string): Response {
+  return mcpHttpError({
+    status: HTTP_STATUS.maintenance,
+    code: JSON_RPC.internalError,
+    message: DEFAULT_MESSAGES.maintenance,
+    requestId,
+    data: { code: "maintenance" },
   });
 }
 

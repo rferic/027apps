@@ -2,9 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getInfra: vi.fn(),
+  handleMcpRequest: vi.fn(),
 }));
 
 vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
+// Passthrough spy: the real pipeline answers, and the wiring it receives is
+// inspectable. A route that forgot a dep would still answer 200/404 here.
+vi.mock("@027apps/core/mcp/server.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@027apps/core/mcp/server.js")>();
+  mocks.handleMcpRequest.mockImplementation(actual.handleMcpRequest);
+  return { ...actual, handleMcpRequest: mocks.handleMcpRequest };
+});
 
 import { handleMcpRoute } from "./handler";
 
@@ -19,7 +27,12 @@ function infra(authResult: unknown) {
   return {
     pool: { query: vi.fn(async () => ({ rows: [] })) },
     auth: vi.fn(async () => authResult),
-    deps: { rateLimitStorage: { increment: vi.fn(async () => ({ count: 1 })) }, logger: vi.fn() },
+    deps: {
+      rateLimitStorage: { increment: vi.fn(async () => ({ count: 1 })) },
+      logger: vi.fn(),
+      maintenanceMode: vi.fn(async () => false),
+      afterWrite: vi.fn(async () => undefined),
+    },
   };
 }
 
@@ -37,6 +50,7 @@ function request(method: string, path: string): Request {
 
 beforeEach(() => {
   mocks.getInfra.mockReset();
+  mocks.handleMcpRequest.mockClear();
 });
 
 describe("admin MCP route", () => {
@@ -75,5 +89,36 @@ describe("admin MCP route", () => {
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
     expect(mocks.getInfra).not.toHaveBeenCalled();
+  });
+});
+
+describe("admin MCP write parity with the REST door", () => {
+  it("answers the door's 503 while the instance is in maintenance", async () => {
+    const wired = infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" });
+    wired.deps.maintenanceMode.mockResolvedValue(true);
+    mocks.getInfra.mockResolvedValue(wired);
+
+    const response = await handleMcpRoute(request("POST", "/mcp"));
+
+    expect(response.status).toBe(503);
+    const body = await response.json();
+    expect(body.error).toMatchObject({ message: "Service under maintenance", data: { code: "maintenance" } });
+    expect(wired.deps.rateLimitStorage.increment).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the server the door's maintenance, outbox, key budget and store", async () => {
+    const wired = infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" });
+    mocks.getInfra.mockResolvedValue(wired);
+
+    await handleMcpRoute(request("POST", "/mcp"));
+
+    const wiring = mocks.handleMcpRequest.mock.calls.at(-1)?.[2];
+    expect(wiring.maintenanceMode).toBe(wired.deps.maintenanceMode);
+    expect(wiring.afterWrite).toBe(wired.deps.afterWrite);
+    expect(wiring.rateLimitStorage).toBe(wired.deps.rateLimitStorage);
+    expect(wiring.rateLimitPerMinute).toBeTypeOf("function");
+    expect(wiring.idempotency).toBeTypeOf("object");
+    // No settings row: the catalog default (30) is the API-key budget.
+    await expect(wiring.rateLimitPerMinute()).resolves.toBe(30);
   });
 });
