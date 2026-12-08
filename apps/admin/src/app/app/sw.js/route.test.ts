@@ -11,7 +11,9 @@ describe("GET /app/sw.js", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/javascript; charset=utf-8");
-    expect(response.headers.get("service-worker-allowed")).toBe("/app/");
+    // No trailing slash: the worker must control the canonical `/app` page,
+    // not only the `/app/` subtree.
+    expect(response.headers.get("service-worker-allowed")).toBe("/app");
     expect(response.headers.get("cache-control")).toBe("no-cache");
   });
 

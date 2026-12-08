@@ -15,10 +15,10 @@ describe("GET /app/manifest.webmanifest", () => {
     expect(response.headers.get("vary")).toBe("Cookie, Accept-Language");
 
     const manifest = await response.json();
-    expect(manifest.scope).toBe("/app/");
-    expect(manifest.start_url).toBe("/app/");
+    expect(manifest.scope).toBe("/app");
+    expect(manifest.start_url).toBe("/app");
     expect(manifest.start_url.startsWith(manifest.scope)).toBe(true);
-    expect(manifest.id).toBe("/app/");
+    expect(manifest.id).toBe("/app");
     expect(manifest.display).toBe("standalone");
     expect(manifest.lang).toBe("en");
   });
