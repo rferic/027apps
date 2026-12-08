@@ -89,7 +89,9 @@ describe("/app/todo/my", () => {
     expect(html).toContain("Sacar la basura");
     expect(html).toContain("⚡ 3");
     expect(html).toContain("Dec 7, 2026 · 20:00");
-    expect(html).toContain("Yours");
+    // The app does not paint the holder of a task in «My tasks»: every row is
+    // the caller's, so «Yours» would repeat the same word on every card.
+    expect(html).not.toContain("Yours");
     expect(html).toContain("complete=true");
     expect(html).toContain("reopen=false");
   });

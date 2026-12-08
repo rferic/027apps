@@ -2,7 +2,7 @@
 id: sprint-22-task-08
 titulo: OweNo — import CSV
 area: web
-estado: finalizada 2026-12-07 · excepción: verificado en simulador de iOS, no en iPhone físico
+estado: test 2026-12-07 · verificado por el coordinador (55 tests); subida movida a una ruta propia por la auditoría (H5); pendiente iPhone real
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md

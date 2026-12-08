@@ -2,7 +2,7 @@
 id: sprint-22-task-07
 titulo: OweNo — miembros y ajustes
 area: web
-estado: finalizada 2026-12-07 · excepción: verificado en simulador de iOS, no en iPhone físico
+estado: test 2026-12-07 · verificado por el coordinador (69 tests); prueba de datos del worker pendiente de repetir
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
