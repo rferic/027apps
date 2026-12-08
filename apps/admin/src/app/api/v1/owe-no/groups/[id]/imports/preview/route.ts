@@ -1,7 +1,7 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { importPreviewSchema } from "@027apps/owe-no/domain/requests.js";
-import { previewImport } from "@027apps/owe-no/domain/importer.js";
-import { domainError, json, oweDeps } from "@/lib/owe-no";
+import { json, oweDeps } from "@/lib/owe-no";
+import { previewImportView } from "@/lib/owe-no-operations";
 
 /** POST /api/v1/owe-no/groups/{id}/imports/preview — dry run, writes nothing. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -18,12 +18,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     },
     door,
     async (ctx) => {
-      try {
-        const body = ctx.body as { csv: string };
-        return json(await previewImport(owe, callerId(ctx.caller), id, body.csv));
-      } catch (error) {
-        domainError(error);
-      }
+      const body = ctx.body as { csv: string };
+      return json(await previewImportView({ owe, userId: callerId(ctx.caller) }, id, body.csv));
     },
   );
 }

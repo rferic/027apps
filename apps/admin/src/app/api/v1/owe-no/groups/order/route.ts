@@ -1,7 +1,7 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { reorderGroupsSchema } from "@027apps/owe-no/domain/requests.js";
-import { reorderGroups } from "@027apps/owe-no/domain/service.js";
-import { domainError, json, oweDeps } from "@/lib/owe-no";
+import { json, oweDeps } from "@/lib/owe-no";
+import { reorderGroupsView } from "@/lib/owe-no-operations";
 
 /**
  * PATCH /api/v1/owe-no/groups/order — the caller's own list, not the group's.
@@ -20,12 +20,8 @@ export async function PATCH(req: Request) {
     },
     door,
     async (ctx) => {
-      try {
-        const body = ctx.body as { group_ids: string[] };
-        return { groups: json(await reorderGroups(owe, callerId(ctx.caller), body.group_ids)) };
-      } catch (error) {
-        domainError(error);
-      }
+      const body = ctx.body as { group_ids: string[] };
+      return json(await reorderGroupsView({ owe, userId: callerId(ctx.caller) }, body.group_ids));
     },
   );
 }
