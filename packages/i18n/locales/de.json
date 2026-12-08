@@ -1469,5 +1469,17 @@
   "Open 027Apps from its icon": "Öffne 027Apps über das Symbol",
   "It opens without Safari's bars.": "Sie öffnet sich ohne Safaris Leisten.",
   "027Apps for Android": "027Apps für Android",
-  "If nothing opens, download the APK below.": "Wenn sich nichts öffnet, lade die APK unten herunter."
+  "If nothing opens, download the APK below.": "Wenn sich nichts öffnet, lade die APK unten herunter.",
+  "{count} payments will be recorded for a total of {amount}.": "Es werden {count} Zahlungen über insgesamt {amount} erfasst.",
+  "Decline": "Ablehnen",
+  "Delete movement": "Bewegung löschen",
+  "Edit payment": "Zahlung bearbeiten",
+  "Load more": "Mehr laden",
+  "Settle every balance": "Alle Salden ausgleichen",
+  "Settlement plan": "Ausgleichsplan",
+  "Simplified plan": "Vereinfachter Plan",
+  "This movement leaves the history and the balances.": "Diese Bewegung verlässt den Verlauf und die Salden.",
+  "Who pays whom": "Wer zahlt wem",
+  "That save conflicts with an earlier attempt. Close the form and try again.": "Diese Speicherung steht im Konflikt mit einem früheren Versuch. Schließe das Formular und versuche es erneut.",
+  "The settlement plan changed. Review it and confirm again.": "Der Ausgleichsplan hat sich geändert. Prüfe ihn und bestätige erneut."
 }

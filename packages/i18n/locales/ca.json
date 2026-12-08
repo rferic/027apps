@@ -1469,5 +1469,17 @@
   "Open 027Apps from its icon": "Obre 027Apps des del seu icono",
   "It opens without Safari's bars.": "S’obre sense les barres de Safari.",
   "027Apps for Android": "027Apps per a Android",
-  "If nothing opens, download the APK below.": "Si no s’obre res, baixa l’APK a sota."
+  "If nothing opens, download the APK below.": "Si no s’obre res, baixa l’APK a sota.",
+  "{count} payments will be recorded for a total of {amount}.": "Es registraran {count} pagaments per un total de {amount}.",
+  "Decline": "Rebutjar",
+  "Delete movement": "Esborrar moviment",
+  "Edit payment": "Editar pagament",
+  "Load more": "Carregar-ne més",
+  "Settle every balance": "Liquidar tots els saldos",
+  "Settlement plan": "Pla de liquidació",
+  "Simplified plan": "Pla simplificat",
+  "This movement leaves the history and the balances.": "Aquest moviment surt de l'historial i dels saldos.",
+  "Who pays whom": "Qui paga a qui",
+  "That save conflicts with an earlier attempt. Close the form and try again.": "Aquest desament xoca amb un intent anterior. Tanca el formulari i torna-ho a provar.",
+  "The settlement plan changed. Review it and confirm again.": "El pla de liquidació ha canviat. Revisa'l i torna a confirmar."
 }
