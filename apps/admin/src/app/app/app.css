@@ -3039,6 +3039,33 @@ button.app-member-row:focus-visible {
   color: var(--muted-foreground);
 }
 
+.app-install-guide-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.app-install-guide-action {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-install-guide-action:disabled {
+  opacity: 0.6;
+}
+
+.app-install-guide-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .app-install-guide-dismiss {
   align-self: flex-end;
   min-height: 44px;

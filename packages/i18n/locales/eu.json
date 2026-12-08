@@ -1481,5 +1481,8 @@
   "This movement leaves the history and the balances.": "Mugimendu hau historiatik eta saldoetatik aterako da.",
   "Who pays whom": "Nork nori ordaintzen dio",
   "That save conflicts with an earlier attempt. Close the form and try again.": "Gordetze honek aurreko saiakera batekin talka egiten du. Itxi formularioa eta saiatu berriro.",
-  "The settlement plan changed. Review it and confirm again.": "Kitapen plana aldatu da. Berrikusi eta berretsi berriro."
+  "The settlement plan changed. Review it and confirm again.": "Kitapen plana aldatu da. Berrikusi eta berretsi berriro.",
+  "Add 027Apps to your Home screen and open it without the browser.": "Gehitu 027Apps hasierako pantailan eta ireki nabigatzailerik gabe.",
+  "Install app": "Instalatu aplikazioa",
+  "Your browser does not offer installing this app right now. Open its menu and choose Install app or Add to Home screen.": "Zure nabigatzaileak ez du aplikazio hau instalatzeko aukerarik ematen orain. Ireki bere menua eta aukeratu «Instalatu aplikazioa» edo «Gehitu hasierako pantailan»."
 }

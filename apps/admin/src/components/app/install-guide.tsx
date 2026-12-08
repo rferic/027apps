@@ -68,7 +68,7 @@ export function detectStandalone(): boolean {
  * `useSyncExternalStore` and shows the guide only on iOS outside the installed
  * app. Safari has no `beforeinstallprompt`, so the guide is the honest way in.
  */
-function subscribeToDisplayMode(): () => void {
+export function subscribeToDisplayMode(): () => void {
   // Neither the user agent nor the display mode changes during a session.
   return () => undefined;
 }

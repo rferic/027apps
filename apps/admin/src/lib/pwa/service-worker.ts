@@ -52,8 +52,9 @@ export function isStaticAssetCacheable(pathname: string): boolean {
 }
 
 /**
- * The worker served at `/app/sw.js`. Its scope is its own directory (`/app/`),
- * so it controls `/app/**` and nothing else.
+ * The worker served at `/app/sw.js`. Its scope is declared by the registrar as
+ * `/app` (the `Service-Worker-Allowed` header widens it from the script's
+ * directory), so it controls the app page and its subtree.
  *
  * Navigation is network-only: the document is rendered for the signed-in
  * member, so it is never stored, and a failed navigation falls back to the
@@ -142,7 +143,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 function isAppPath(pathname) {
-  return pathname === START_URL || pathname.startsWith(SCOPE);
+  return pathname === START_URL || pathname.startsWith(SCOPE + "/");
 }
 
 function isStaticAsset(pathname) {
