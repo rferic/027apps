@@ -2,7 +2,7 @@
 id: sprint-22-task-04
 titulo: Cimiento del cliente
 area: web
-estado: finalizada 2026-12-07 · excepción: verificado en simulador de iOS, no en iPhone físico
+estado: test 2026-12-07 · verificado por el coordinador; falta la comprobación en iPhone real (puerta de cierre)
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md

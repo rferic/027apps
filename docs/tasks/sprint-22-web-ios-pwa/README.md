@@ -2,7 +2,7 @@
 id: sprint-22-web-ios-pwa
 titulo: Web de iPhone como PWA, replicando la app
 area: web + docs
-estado: cerrada 2026-12-07 · 14 de 16 finalizadas · 12 (push web) y 15 (consumo del proveedor) pendientes · excepción: verificación en simulador, no en iPhone físico
+estado: en curso 2026-12-07 · 11 de 16 tareas en `test` · auditoría cerrada · faltan push, consumo del proveedor y la prueba en iPhone
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 ---
@@ -92,19 +92,19 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 | Tarea | Estado | Evidencia |
 |---|---|---|
 | 01 mockup | finalizada | aprobado por el propietario; `e0504367`, `b398a7c5`, `f4e8b94c` |
-| 02 cascarón PWA | finalizada | `bf50b5e6`; caché sin datos desde `14d904c0` |
-| 03 entrada por plataforma | finalizada | `3d5995b4`, `0901f081`, `01ede674` |
-| 04 cimiento | finalizada | `cca2c715`, `ee682237` |
-| 05 inicio y módulos | finalizada | `d327fad6` |
-| 06 owe-no listas y detalle | finalizada | `80ee92ef`, corrección de reparto exacto en `0c0a36f2` |
-| 07 owe-no miembros y ajustes | finalizada | `a950b2b4` |
-| 08 import CSV | finalizada | `cdeaf511`; handler propio desde `a7881633` |
-| 09 notnow listas y tareas | finalizada | `da2b4ca6` |
-| 10 peticiones y powers | finalizada | `4e96ae70`, `0b321c5c` |
-| 11 ajustes | finalizada | `3397a411` |
-| 13 cierre y e2e | finalizada | `c8002eee`; e2e 18/18 con servidor propio |
-| 14 vivo con SSE | finalizada | `1d730436`, `a7881633` |
-| 16 deep link Android | finalizada | `c2168dcb`, `33d64301` |
+| 02 cascarón PWA | `test` | `bf50b5e6`; caché sin datos desde `14d904c0` |
+| 03 entrada por plataforma | `test` | `3d5995b4`, `0901f081`, `01ede674` |
+| 04 cimiento | `test` | `cca2c715`, `ee682237` |
+| 05 inicio y módulos | `test` | `d327fad6` |
+| 06 owe-no listas y detalle | `test` | `80ee92ef`, corrección de reparto exacto en `0c0a36f2` |
+| 07 owe-no miembros y ajustes | `test` | `a950b2b4` |
+| 08 import CSV | `test` | `cdeaf511`; handler propio desde `a7881633` |
+| 09 notnow listas y tareas | `test` | `da2b4ca6` |
+| 10 peticiones y powers | `test` | `4e96ae70`, `0b321c5c` |
+| 11 ajustes | `test` | `3397a411` |
+| 13 cierre y e2e | `test` | `c8002eee`; e2e 18/18 con servidor propio |
+| 14 vivo con SSE | `test` | `1d730436`, `a7881633` |
+| 16 deep link Android | `test` | `c2168dcb`, `33d64301` |
 | 12 push web | pendiente | requiere iPhone real |
 | 15 consumo del proveedor | pendiente | requiere token de Vercel del propietario |
 
@@ -112,23 +112,3 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 revisor; ver [`task-13.md`](task-13.md). Lo que falta para dar el sprint por terminado es la prueba
 en un iPhone real (instalar, sesión, OweNo, NotNow, aviso de actualización), el push y el consumo del
 proveedor, que necesitan al propietario o el dispositivo.
-
-## Cierre (2026-12-07)
-
-Mergeado en `staging` con el PR #280 (merge `9097935e`, CI completa en verde) y promovido a producción
-en el PR de release `v0.24.1`.
-
-**Entregado y verificado:** cascarón PWA confinado a `/app`, sesión por cookie, Inicio y Módulos,
-OweNo completo (listas, detalle, miembros, ajustes, import CSV), NotNow completo (listas, tareas,
-peticiones, powers y temporadas), Ajustes, entrada por plataforma (Android a la app, iOS a la PWA) y
-vivo con SSE apagado por defecto. Auditoría de seguridad independiente: 9 hallazgos, 1 alto, todos
-corregidos y confirmados por un segundo revisor.
-
-**Excepción documentada:** la puerta de cierre pedía un iPhone físico. La verificación se hizo en el
-simulador de iOS 27.2 (instalación real, modo standalone, ocho pantallas en claro y oscuro), y no se
-afirma lo que el simulador no puede probar: safe areas y gestos reales, push, y el aviso de
-actualización del service worker.
-
-**Pendiente, fuera de este cierre:** tarea 12 (push web, necesita un iPhone real) y tarea 15
-(consumo del proveedor en el panel, necesita un token de Vercel de solo lectura). Ambas quedan
-anotadas y no bloquean lo entregado.

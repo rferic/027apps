@@ -1,0 +1,125 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { validateManifest, type ModuleManifest } from "./manifest";
+
+/**
+ * The MCP declaration of the two modules that expose tools today. The manifest
+ * is the contract the server reads, so it must validate, every declared tool
+ * must be documented in `docs.mcp`, every scope must already belong to the
+ * module, and no name may repeat. A declaration that skips one of those is a
+ * shipped tool the server cannot grant, document or audit correctly.
+ */
+const PACKAGES = fileURLToPath(new URL("../../../../packages", import.meta.url));
+
+const MODULES = [
+  { key: "todo", prefix: "notnow_" },
+  { key: "owe-no", prefix: "owe_no_" },
+] as const;
+
+function load(key: string): { manifest: ModuleManifest; doc: string } {
+  const dir = join(PACKAGES, key);
+  const manifest = validateManifest(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")));
+  if (!manifest.docs.mcp) throw new Error(`${key} declares MCP tools without docs.mcp`);
+  return { manifest, doc: readFileSync(join(dir, manifest.docs.mcp), "utf8") };
+}
+
+function undocumentedTools(manifest: ModuleManifest, doc: string): string[] {
+  return manifest.mcp_tools.filter((tool) => !doc.includes(tool.name)).map((tool) => tool.name);
+}
+
+function inventedScopes(manifest: ModuleManifest): string[] {
+  const declared = new Set(manifest.scopes);
+  return manifest.mcp_tools.flatMap((tool) =>
+    tool.scopes
+      .filter((scope) => !declared.has(scope))
+      .map((scope) => `${tool.name}:${scope}`),
+  );
+}
+
+function repeatedNames(manifest: ModuleManifest): string[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const tool of manifest.mcp_tools) {
+    if (seen.has(tool.name)) repeated.add(tool.name);
+    seen.add(tool.name);
+  }
+  return [...repeated];
+}
+
+describe.each(MODULES)("$key MCP tools", ({ key, prefix }) => {
+  let manifest: ModuleManifest;
+  let doc: string;
+
+  beforeAll(() => {
+    ({ manifest, doc } = load(key));
+  });
+
+  it("validates against the Core manifest contract", () => {
+    expect(manifest.key).toBe(key);
+    expect(manifest.mcp_tools.length).toBeGreaterThan(0);
+    expect(manifest.docs.mcp).toBe("docs/mcp.md");
+  });
+
+  it("documents every tool in its docs/mcp.md", () => {
+    expect(undocumentedTools(manifest, doc)).toEqual([]);
+  });
+
+  it("uses only scopes the module already declares", () => {
+    expect(inventedScopes(manifest)).toEqual([]);
+  });
+
+  it("keeps every tool name unique", () => {
+    expect(repeatedNames(manifest)).toEqual([]);
+  });
+
+  it("names tools <module>_<verb>_<object> in snake_case", () => {
+    for (const tool of manifest.mcp_tools) {
+      expect(tool.name, tool.name).toMatch(/^[a-z][a-z0-9_]*$/);
+      expect(tool.name.startsWith(prefix), tool.name).toBe(true);
+    }
+  });
+});
+
+describe("MCP tool declaration guards", () => {
+  it("flags a declared tool that its docs do not mention", () => {
+    const { manifest, doc } = load("todo");
+    const broken: ModuleManifest = {
+      ...manifest,
+      mcp_tools: [
+        ...manifest.mcp_tools,
+        {
+          name: "notnow_undocumented_probe",
+          kind: "read",
+          description: "Probe tool added without documentation.",
+          scopes: ["groups:read"],
+        },
+      ],
+    };
+    expect(undocumentedTools(broken, doc)).toEqual(["notnow_undocumented_probe"]);
+  });
+
+  it("rejects a tool whose scope the manifest does not declare", () => {
+    const { manifest } = load("owe-no");
+    const broken: ModuleManifest = {
+      ...manifest,
+      mcp_tools: [
+        {
+          name: "owe_no_list_groups",
+          kind: "read",
+          description: "Probe tool with an invented scope.",
+          scopes: ["expenses:read", "billing:write"],
+        },
+      ],
+    };
+    expect(() => validateManifest(broken)).toThrow();
+  });
+
+  it("rejects duplicate tool names", () => {
+    const { manifest } = load("todo");
+    const tool = manifest.mcp_tools[0];
+    const broken: ModuleManifest = { ...manifest, mcp_tools: [tool, tool] };
+    expect(() => validateManifest(broken)).toThrow();
+  });
+});
