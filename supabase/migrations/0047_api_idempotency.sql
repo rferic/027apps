@@ -28,10 +28,10 @@ create table public.api_idempotency (
 create index api_idempotency_caller_created_idx
   on public.api_idempotency (caller_kind, caller_id, created_at);
 
--- Server-internal table: RLS denies anon/authenticated, service_role bypasses.
--- SELECT is granted so a misconfigured client reads 0 rows instead of a
--- permission error.
+-- Server-internal table: RLS denies everything to anon and authenticated, and
+-- no privilege is granted to them either (the RLS privilege suite pins anon's
+-- read surface to the public catalogue). Only service_role touches it, through
+-- the Core dispatch; a client never queries it.
 alter table public.api_idempotency enable row level security;
 
-grant select on public.api_idempotency to anon, authenticated;
 grant all on public.api_idempotency to service_role;
