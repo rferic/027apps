@@ -43,3 +43,4 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 3. Al crear un sprint nuevo: número siguiente libre, entrada en esta tabla y rama `sprint/NN-<slug>`.
 4. Lo aceptado que no entra en un sprint se anota en [`backlog.md`](backlog.md); al planificarse se
    convierte en tarea del sprint y se borra del backlog.
+| 23 | `sprint-23-paridad-web` | 2026-12-08 | en curso · 12 tareas · cierra los 19 hallazgos altos de la auditoría de paridad |
