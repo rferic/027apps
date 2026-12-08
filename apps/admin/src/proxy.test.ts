@@ -43,6 +43,48 @@ describe("proxy public help", () => {
   });
 });
 
+describe("proxy MCP endpoints", () => {
+  it("never redirects /mcp to /login and never builds a Supabase client", async () => {
+    // No Supabase env: reaching the session client would throw, so a 200 here
+    // proves the edge answered before verifying any cookie.
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(new NextRequest("http://localhost/mcp", { method: "POST" }));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves a module MCP endpoint to its own Bearer key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/mcp/notnow", {
+        method: "POST",
+        headers: { authorization: "Bearer 027_svc_fixture" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps a lookalike path such as /mcpx on the page gate", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    await expect(proxy(new NextRequest("http://localhost/mcpx"))).rejects.toThrow(
+      "Supabase env vars are not configured",
+    );
+  });
+});
+
 describe("proxy public invitation", () => {
   it("renders an invitation page without a Supabase client", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");

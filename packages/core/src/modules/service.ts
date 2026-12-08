@@ -1415,26 +1415,30 @@ export async function uninstallModule(
   });
 }
 
+/** The MCP slice of one module's access: the instance ceiling and the scopes it offers. */
+export interface ModuleMcpAccess {
+  mcp_exposed: "none" | "read" | "read_write";
+  scopes: readonly string[];
+}
+
 /**
- * Scopes the caller holds for one module, or `null` when it has no access.
- *
- * The door uses this for module routes (option B): the route names its module
- * and the guard checks the grant against that module, so two modules that use
- * the same scope name never open each other's endpoints. Access mirrors
- * `listModules`: active module and (admin, public, or an active grant).
+ * One row of module access, or `null` when it is unknown, not active or not
+ * granted. Access mirrors `listModules`: an active module and (admin, public,
+ * or an active grant). Both the REST door and MCP read the same row, so a
+ * module can never be reachable over one transport and not the other.
  */
-export async function moduleScopesForCaller(
+async function readModuleAccess(
   deps: ModulesDeps,
   caller: Caller,
   key: string,
-): Promise<readonly string[] | null> {
+): Promise<{ mcp_exposed: "none" | "read" | "read_write"; scopes: readonly string[] } | null> {
   if (!MODULE_KEY.test(key)) return null;
   const userId =
     caller.kind === "session" || caller.kind === "delegated" ? caller.userId : null;
   if (caller.kind === "anon") return null;
   if (!isAdmin(caller) && !userId) return null;
   const { rows } = await deps.db.query(
-    `select m.scopes
+    `select m.mcp_exposed, m.scopes
        from public.module_registry m
       where m.key = $1
         and m.state = 'active'
@@ -1448,7 +1452,39 @@ export async function moduleScopesForCaller(
   );
   if (!rows[0]) return null;
   const scopes = rows[0].scopes;
-  return Array.isArray(scopes) ? scopes.map(String) : [];
+  return {
+    mcp_exposed: String(rows[0].mcp_exposed) as ModuleMcpAccess["mcp_exposed"],
+    scopes: Array.isArray(scopes) ? scopes.map(String) : [],
+  };
+}
+
+/**
+ * Scopes the caller holds for one module, or `null` when it has no access.
+ *
+ * The door uses this for module routes (option B): the route names its module
+ * and the guard checks the grant against that module, so two modules that use
+ * the same scope name never open each other's endpoints.
+ */
+export async function moduleScopesForCaller(
+  deps: ModulesDeps,
+  caller: Caller,
+  key: string,
+): Promise<readonly string[] | null> {
+  const access = await readModuleAccess(deps, caller, key);
+  return access ? access.scopes : null;
+}
+
+/**
+ * Module access with the instance's MCP ceiling, read fresh on every call. The
+ * MCP gate never trusts the list it returned earlier: a key can be revoked or
+ * a module hidden between two tool calls.
+ */
+export async function moduleMcpAccessForCaller(
+  deps: ModulesDeps,
+  caller: Caller,
+  key: string,
+): Promise<ModuleMcpAccess | null> {
+  return readModuleAccess(deps, caller, key);
 }
 
 export async function getModuleSettings(
