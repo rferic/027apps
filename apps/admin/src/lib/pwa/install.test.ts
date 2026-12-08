@@ -133,28 +133,70 @@ describe("supportsInstallPrompt", () => {
 describe("installEntryMode", () => {
   it("offers the button only while the deferred prompt exists", () => {
     expect(
-      installEntryMode({ standalone: false, isIos: false, chromium: true, promptAvailable: true }),
+      installEntryMode({
+        standalone: false,
+        isIos: false,
+        isAndroid: false,
+        chromium: true,
+        promptAvailable: true,
+      }),
     ).toBe("action");
   });
 
   it("falls back to the browser-menu copy without a prompt", () => {
     expect(
-      installEntryMode({ standalone: false, isIos: false, chromium: true, promptAvailable: false }),
+      installEntryMode({
+        standalone: false,
+        isIos: false,
+        isAndroid: false,
+        chromium: true,
+        promptAvailable: false,
+      }),
     ).toBe("unavailable");
   });
 
   it("stays hidden inside the installed app and on iOS", () => {
     expect(
-      installEntryMode({ standalone: true, isIos: false, chromium: true, promptAvailable: true }),
+      installEntryMode({
+        standalone: true,
+        isIos: false,
+        isAndroid: false,
+        chromium: true,
+        promptAvailable: true,
+      }),
     ).toBe("hidden");
     expect(
-      installEntryMode({ standalone: false, isIos: true, chromium: false, promptAvailable: false }),
+      installEntryMode({
+        standalone: false,
+        isIos: true,
+        isAndroid: false,
+        chromium: false,
+        promptAvailable: false,
+      }),
+    ).toBe("hidden");
+  });
+
+  it("stays hidden on Android, where the native app owns the platform", () => {
+    expect(
+      installEntryMode({
+        standalone: false,
+        isIos: false,
+        isAndroid: true,
+        chromium: true,
+        promptAvailable: true,
+      }),
     ).toBe("hidden");
   });
 
   it("stays hidden on a browser that cannot install the app", () => {
     expect(
-      installEntryMode({ standalone: false, isIos: false, chromium: false, promptAvailable: false }),
+      installEntryMode({
+        standalone: false,
+        isIos: false,
+        isAndroid: false,
+        chromium: false,
+        promptAvailable: false,
+      }),
     ).toBe("hidden");
   });
 });

@@ -1,14 +1,16 @@
 /**
  * The in-app install entry for the web client.
  *
- * Chrome (Android and desktop) fires `beforeinstallprompt` once the page meets
- * its installability criteria. The event must be captured as early as possible:
+ * Chrome (desktop) fires `beforeinstallprompt` once the page meets its
+ * installability criteria. The event must be captured as early as possible:
  * `installPromptCaptureScript()` runs in the first HTML the `/app` layout
  * streams, defers the browser's own prompt and leaves the event on `window`
  * for the React entry, which re-renders when a later event arrives.
  *
  * The entry never appears on iOS (Safari has no such event and the existing
- * Safari guide owns that surface) and never inside the installed app.
+ * Safari guide owns that surface), never on Android (the native app owns that
+ * platform, `/app` redirects there, and Chrome's prompt must not offer the web
+ * client) and never inside the installed app.
  */
 export interface BeforeInstallPromptEvent extends Event {
   readonly platforms?: readonly string[];
@@ -74,16 +76,21 @@ export function supportsInstallPrompt(userAgent: string | null): boolean {
 }
 
 /**
- * `hidden` inside the installed app and on iOS; `action` when the deferred
- * prompt exists; `unavailable` on a Chromium browser that has not (yet) fired
- * it, where the browser menu is still the honest way in.
+ * `hidden` inside the installed app, on iOS and on Android; `action` when the
+ * deferred prompt exists; `unavailable` on a Chromium browser that has not (yet)
+ * fired it, where the browser menu is still the honest way in.
+ *
+ * Android is hidden because the native app owns that platform: `/app` answers
+ * with a redirect to the app's entry, so the web client is never offered there
+ * and an install button would contradict it.
  */
 export function installEntryMode(input: {
   standalone: boolean;
   isIos: boolean;
+  isAndroid: boolean;
   chromium: boolean;
   promptAvailable: boolean;
 }): InstallEntryMode {
-  if (input.standalone || input.isIos || !input.chromium) return "hidden";
+  if (input.standalone || input.isIos || input.isAndroid || !input.chromium) return "hidden";
   return input.promptAvailable ? "action" : "unavailable";
 }

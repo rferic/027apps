@@ -112,7 +112,12 @@ verificación en un iPhone real.
 ## 8. Enrutado por plataforma
 
 - **Android:** `/` no ofrece la web. Ofrece la app: deep link al esquema `zero27apps` y la descarga
-  del APK, como hoy en `/download/android`.
+  del APK, como hoy en `/download/android`. **`/app` y cualquier página bajo `/app` tampoco se
+  sirven a Android**: el proxy redirige (307) a la entrada de `/` antes de verificar la sesión, así
+  que no hay parpadeo ni viaje a Supabase, y `/` nunca devuelve a Android a `/app`. Los puntos de
+  entrada estáticos que la PWA pide sin agente de página (`/app/api/*`, `/app/sw.js`,
+  `/app/manifest.webmanifest`, `/app/offline`) no se redirigen. La PWA es de iOS: Chrome en Android
+  no ofrece instalar el cliente web.
 - **iOS:** `/` lleva a `/app` y, si no está instalada, explica cómo añadirla a la pantalla de
   inicio. Safari no tiene prompt automático de instalación.
 - **Escritorio:** la landing, sin cambios.

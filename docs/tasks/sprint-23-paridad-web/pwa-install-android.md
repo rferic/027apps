@@ -1,22 +1,62 @@
-# Bug del propietario — la PWA no se ofrece instalar en Android
+# Corrección del propietario — en Android se va siempre a la app, nunca a la PWA
 
-**Fecha:** 2026-12-08 · **Rama:** `fix/pwa-install-android` · **PR:** contra `staging`
+**Fecha:** 2026-12-08 · **Rama:** `fix/android-forced-app-entry` · **PR:** contra `staging`
 
-**Reporte:** entrando en `https://027apps.ericrf.com/app` desde Chrome en Android, el navegador no
-ofrece instalar la PWA.
+**Regla del propietario:** en Android **no** se le ofrece la web ni se le instala la PWA; se le
+lleva a la app nativa. La dirección original de
+[`2026-12-06-web-ios-pwa-design.md`](../../superpowers/specs/2026-12-06-web-ios-pwa-design.md) §8 ya
+lo decía: en Android siempre se va a la app, sin opción visible a la web. La **PWA es de iOS**.
+
+## Qué estaba mal (#290)
+
+#290 se hizo con la lectura equivocada: trató como bug que Chrome en Android no ofreciera instalar
+la PWA. No era un bug. Añadió una entrada de instalación con `beforeinstallprompt` que en Android
+ofrece el cliente web, justo lo que la dirección prohíbe, y dejó `/app` accesible a pelo desde
+Android porque `/` solo enrutaba la portada.
+
+Lo que #290 sí arregló de verdad y **se queda**: el contrato del manifiesto y del service worker
+(`scope`, `start_url` e `id` en `/app`, `Service-Worker-Allowed: /app`, retirada del registro
+anterior con scope `/app/`). Sin eso, la app instalada en iPhone abría fuera del control del worker.
 
 ## Superficies
 
 | Superficie | Cambio |
 |---|---|
-| PWA (`/app`) | Manifest y service worker alineados en `/app` (sin barra final); entrada de instalación visible que usa `beforeinstallprompt`. |
+| PWA (`/app`) | Android no la recibe: el proxy redirige cualquier página bajo `/app` a la entrada de la app en `/`. La entrada de instalación se oculta en Android. El manifiesto y el worker siguen como en #290. |
+| Landing (`/`) | Sin cambios: Android ya recibía la entrada con el deep link y el APK, y sigue sin enlazar a `/app`. |
 | Panel (`/panel`) | No cambia. |
-| App Android | No cambia. |
-| Landing (`/`) | No cambia. |
-| i18n (9 idiomas) | 3 cadenas nuevas (`catalog.en.json` + `ca, de, es, eu, fr, gl, it, pt`). |
+| App Android | No cambia: consume el mismo esquema `zero27apps://open` y el mismo APK. |
+| Escritorio | Sin cambios: conserva la entrada de instalación de Chromium (decisión pendiente del propietario, ver abajo). |
+| i18n (9 idiomas) | Sin cadenas nuevas: se reutilizan las de la entrada, que ya existían. |
 | Contrato/OpenAPI | No cambia. |
 
-## Causa raíz, con la evidencia delante
+## Qué se hizo
+
+1. **Redirección en el proxy** (`apps/admin/src/proxy.ts`). Un `GET`/`HEAD` cuyo agente es Android y
+   cuya ruta es una página bajo `/app` recibe un **307** a `/` antes de verificar la sesión:
+   - **sin parpadeo**: no se transmite la cáscara del cliente; la decisión es del borde;
+   - **sin coste**: no hay viaje a Supabase para una página que no se va a servir;
+   - **sin bucles**: `/` en Android pinta `AndroidEntry`, que nunca redirige a `/app`;
+   - **sin romper lo que no es una página**: `/app/api/*` queda fuera por `isAppPage` (el canal SSE
+     contesta 401 por sí mismo), y `/app/manifest.webmanifest`, `/app/sw.js` y `/app/offline` son
+     públicos y ya se devuelven antes. El navegador y el worker los piden sin agente de página.
+2. **Entrada de instalación sin Android** (`apps/admin/src/lib/pwa/install.ts`,
+   `components/pwa/install-entry.tsx`). `installEntryMode` recibe `isAndroid` y se oculta con él.
+   La guía de Safari en iOS se queda, y `standalone` sigue ocultando todo en la app instalada.
+3. **Tests**: redirección de `/app` y de sus páginas hijas con agente Android (307 a `/`, sin crear
+   cliente de Supabase y sin enlace a `/app` en la respuesta); `/app/api/stream`, `/app/sw.js`,
+   `/app/manifest.webmanifest` y `/app/offline` sin redirección; iOS y escritorio con el cliente;
+   `installEntryMode` oculto en Android. El e2e navega `/app` con agente Android y comprueba que
+   termina en la entrada de la app y que el worker sigue contestando sin redirección.
+
+## Escritorio: pendiente de decisión
+
+La entrada `beforeinstallprompt` sigue sirviendo a Chromium de escritorio. Hoy es la única rama viva
+de esa entrada. El propietario pidió no quitarla por cuenta propia, así que se deja como está hasta
+que decida si el cliente web debe instalarse también en escritorio. Si la PWA es solo de iOS, la
+rama de escritorio y el script de captura pueden retirarse enteros sin tocar nada más.
+
+## Evidencia de la causa raíz (la de #290, sigue vigente para manifiesto y worker)
 
 Probado en local con el stack de Supabase, Chromium 159 emulando un Pixel 8 (`Pixel 8` de
 Playwright) y sesión real:
@@ -24,54 +64,21 @@ Playwright) y sesión real:
 | Comprobación | Antes |
 |---|---|
 | `GET /app/` | **308** `location: /app` (también en producción, `server: Vercel`) |
-| `GET /app` con sesión | 200; el propietario abre esta URL |
 | Manifest | `scope: "/app/"`, `start_url: "/app/"`, `id: "/app/"` |
 | Registro del worker | `scope: "http://…/app/"`, activo |
 | `navigator.serviceWorker.controller` en `/app` | **`null`** (página fuera del scope) |
 | `navigator.serviceWorker.controller` en `/app/settings` | `/app/sw.js` |
 
-El contrato del manifiesto estaba roto: el `start_url` anunciado (`/app/`) lo redirige el servidor
-a `/app`, y el worker se registraba solo para `/app/`, así que **la URL de arranque de la app
-instalada nunca quedaba bajo el control del worker**. La app instalada habría abierto Chrome
-fuera de su propio scope, sin carcasa ni respaldo offline.
-
-Además, la app no tenía ninguna entrada de instalación: dependía por completo de que Chrome
-mostrara su promoción automática. La documentación vigente de Chrome
-(web.dev/articles/install-criteria) ya no exige service worker para considerar la app instalable,
-así que el manifiesto por sí solo pasaba los criterios (name, `start_url`, 192/512, `display`), pero
-la promoción automática depende del heurístico de interacción (≥ 30 s y un toque) y se suprime
-tras un descarte. Sin un botón propio, cuando esa promoción no aparece el usuario no tiene ninguna
-forma visible de instalar.
-
-## Qué se hizo
-
-- `APP_SCOPE` y `APP_MANIFEST_START_URL` pasan a `/app` (sin barra): la ruta canónica que sirve
-  Next, dentro del scope y sin redirección. El scope segmentado sigue excluyendo `/application`.
-- `/app/sw.js` se sirve con `Service-Worker-Allowed: /app` y el registrador pide `scope: "/app"`.
-  El registro anterior con el scope por defecto (`/app/`) se retira antes, porque un worker no
-  puede cambiar de scope y el más largo seguiría ganando en `/app/...`.
-- Entrada de instalación en el layout de la app (`PwaInstallEntry`):
-  - un script inline en el primer HTML captura `beforeinstallprompt` antes de la hidratación,
-    hace `preventDefault()` y guarda el evento en `window`, avisando a React con un evento propio;
-  - con el evento capturado, muestra el botón «Instalar aplicación» y llama a `prompt()` al pulsar;
-  - sin evento (Chromium sin heurístico aún), muestra el mensaje honesto: abrir el menú del
-    navegador y elegir instalar/añadir a pantalla de inicio;
-  - se oculta dentro de la app instalada (`display-mode: standalone`), en iOS (la guía de Safari
-    sigue igual) y en navegadores que no pueden instalar (Safari, WebView de navegador incrustado);
-  - se descarta al instalar o al cerrar la app con «Entendido».
-
 ## Pruebas
 
-- `src/lib/pwa/installability.test.ts` — el manifiesto cumple los requisitos de Chrome; `start_url`
-  e `id` dentro del scope; manifiesto y worker públicos; `Service-Worker-Allowed` igual al scope
-  registrado; el worker generado maneja la navegación en `start_url` y en `/app/settings`, y no en
-  `/application` ni `/panel`.
-- `src/lib/pwa/install.test.ts` — el script inline difiere el evento y avisa; el modo de la entrada
-  (acción / mensaje / oculta) por estado; detección de Chromium y del WebView.
-- `src/components/pwa/install-entry.test.tsx` — el botón aparece con el evento, el mensaje cuando no
-  hay evento, y nada en iOS o instalada.
-- `e2e/web-client.spec.ts` — en un navegador real: el worker **controla** `/app` (antes `null`), el
-  `start_url` no redirige, y la entrada pasa de mensaje a botón al disparar el evento.
+- `src/proxy.test.ts` — `proxy Android app entry`: `/app` y `/app/owe-no/<id>` con agente Android dan
+  307 a `/` sin crear cliente de Supabase y el cuerpo no lleva `/app`; los puntos de entrada
+  estáticos y el canal SSE no se redirigen; iOS y escritorio siguen recibiendo el cliente.
+- `src/lib/pwa/install.test.ts` — `installEntryMode` oculto en Android además de en iOS y en
+  `standalone`; el resto de estados no cambia.
+- `src/components/landing/android-entry.test.tsx` — la entrada de la app no enlaza a `/app`.
+- `e2e/web-client.spec.ts` — con agente Android, `/app` acaba en la entrada de la app y `/app/sw.js`
+  contesta 200 sin redirección.
 
 ## Verificación
 
@@ -79,7 +86,23 @@ forma visible de instalar.
 |---|---|
 | `pnpm lint` | 0 errores (22 avisos, todos previos) |
 | `pnpm tsc` | 8 proyectos en verde |
-| `pnpm --filter admin test` | 275 ficheros, 2038 tests |
-| `pnpm --filter admin build` | compilado |
-| `pnpm i18n:check` | OK (1486 cadenas, 9 idiomas) |
+| `pnpm --filter admin test` | 2110 tests en verde |
+| `pnpm --filter admin build` | compilado (`✓ Compiled successfully`) |
+| `pnpm i18n:check` | OK (1512 cadenas, 9 idiomas) |
+| `scripts/verify-local.sh` | todo en verde contra el dev server de esta rama |
 | `pnpm exec playwright test e2e/web-client.spec.ts` | 8 tests en verde |
+
+Comprobación real con `curl` contra el dev server de esta rama (agente Chrome en Android):
+
+| Petición | Respuesta |
+|---|---|
+| `GET /app` | 307 `location: /` |
+| `GET /app/modules` | 307 `location: /` |
+| `GET /app/sw.js` | 200 |
+| `GET /app/manifest.webmanifest` | 200 |
+| `GET /app/offline` | 200 |
+| `GET /` | 200, deep link `zero27apps://open`, sin enlaces a `/app` |
+
+El e2e falló primero por un `.next-e2e` de otra rama (7 de diciembre): el servidor de pruebas
+servía un build viejo y abortaba navegaciones. Se borró esa caché local (gitignored) y la suite
+pasó entera; no era el cambio.
