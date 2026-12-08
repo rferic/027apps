@@ -7,8 +7,14 @@ import {
   type MemberRow,
   type MembersLabels,
 } from "@/components/app/owe-no/members-panel";
-import { addMemberAction, revokeMemberAction } from "@/app/app/owe-no/actions";
 import {
+  addMemberAction,
+  blockMemberAction,
+  leaveGroupAction,
+  linkMemberAction,
+  revokeMemberAction,
+  unblockMemberAction,
+} from "@/app/app/owe-no/actions";import {
   balanceTone,
   formatMemberCount,
   memberBalanceLabel,
@@ -38,6 +44,51 @@ function memberStatus(member: MemberView, tr: Translator): string {
   return tr("Active");
 }
 
+/** Linking needs a name without an account, on a row the creator manages. */
+function mayLink(manages: boolean, hasAccount: boolean, blocked: boolean): boolean {
+  if (!manages || hasAccount) return false;
+  return !blocked;
+}
+
+/** Blocking needs a registered account, active and with nothing pending. */
+function mayBlock(manages: boolean, hasAccount: boolean, active: boolean, amount: number): boolean {
+  if (!manages || !hasAccount || !active) return false;
+  return amount === 0;
+}
+
+/** Removing needs no block and either a zero balance or an account to detach. */
+function mayRevoke(
+  manages: boolean,
+  holder: { blocked: boolean; removable: boolean; amount: number; hasAccount: boolean },
+): boolean {
+  if (!manages || holder.blocked || !holder.removable) return false;
+  return holder.amount === 0 || holder.hasAccount;
+}
+
+/**
+ * The flags of one row: who may manage it and which actions the sheet offers.
+ * Split out of the rows mapper so each rule reads on its own.
+ */
+function memberFlags(member: MemberView, amount: number, isCreator: boolean, isViewer: boolean) {
+  const invited = member.state === "invited";
+  const active = member.state === "active";
+  const hasAccount = member.user_id !== null;
+  const manages = isCreator && !isViewer && (member.blocked || member.state !== "removed");
+  return {
+    invited,
+    hasAccount,
+    canManage: manages,
+    canLink: mayLink(manages, hasAccount, member.blocked),
+    canBlock: mayBlock(manages, hasAccount, active, amount),
+    canRevoke: mayRevoke(manages, {
+      blocked: member.blocked,
+      removable: invited || active,
+      amount,
+      hasAccount,
+    }),
+  };
+}
+
 function memberRows({
   members,
   balances,
@@ -56,10 +107,12 @@ function memberRows({
   tr: Translator;
 }): MemberRow[] {
   const viewerMemberId = members.find((member) => member.user_id === viewerUserId)?.id ?? null;
+  const isCreator = creatorId === viewerUserId;
   return members.map((member) => {
     const amount = balances.get(member.id) ?? 0;
     const isViewer = member.id === viewerMemberId;
     const status = memberStatus(member, tr);
+    const flags = memberFlags(member, amount, isCreator, isViewer);
     return {
       id: member.id,
       name: `${member.display_name}${isViewer ? ` · ${tr("You")}` : ""}`,
@@ -74,12 +127,10 @@ function memberRows({
         locale,
         tr,
       }),
+      balanceMinor: amount,
       tone: balanceTone(amount),
-      canRevoke:
-        creatorId === viewerUserId &&
-        !isViewer &&
-        !member.blocked &&
-        member.state !== "removed",
+      blocked: member.blocked,
+      ...flags,
     };
   });
 }
@@ -119,14 +170,34 @@ export default async function OweNoMembersPage({ params }: MembersPageProps) {
     name: tr("Name"),
     save: tr("Add"),
     cancel: tr("Cancel"),
+    close: tr("Close"),
+    manage: tr("Manage member"),
     revoke: tr("Revoke access"),
     revokeTitle: tr("Remove from group"),
+    cancelInvitation: tr("Cancel invitation"),
     keepExpenses: tr("They keep their expenses; only their access ends."),
+    keepBalance: tr(
+      "They keep their balance in the group as a person without an account.",
+    ),
     settleFirst: tr("Settle their balance first."),
+    block: tr("Block account"),
+    blockTitle: tr("Block account"),
+    blockNote: tr("They cannot be invited again, and you can unblock them later."),
+    unblock: tr("Unblock account"),
+    link: tr("Link to an account"),
+    linkTitle: tr("Link to an account"),
+    linkNote: tr("The balance and the history stay with that account."),
+    leave: tr("Leave group"),
+    leaveTitle: tr("Leave group"),
+    leaveNote: tr("Your expenses stay in the group. You can only leave with a zero balance."),
+    noOtherAccount: tr("Add another account before leaving."),
+    already: tr("That account is already a member."),
     failed: tr("Something went wrong. Try again."),
     blocked: tr("That account is blocked in this group."),
     last: tr("A group needs at least one active member."),
   };
+
+  const viewer = loaded.members.find((member) => member.user_id === user.id) ?? null;
 
   return (
     <div className="app-page app-owe">
@@ -155,6 +226,7 @@ export default async function OweNoMembersPage({ params }: MembersPageProps) {
       <MembersPanel
         groupId={loaded.group.id}
         isCreator={isCreator}
+        canLeave={viewer !== null}
         rows={memberRows({
           members: loaded.members,
           balances: loaded.balances,
@@ -168,6 +240,10 @@ export default async function OweNoMembersPage({ params }: MembersPageProps) {
         labels={labels}
         addMember={addMemberAction}
         revokeMember={revokeMemberAction}
+        blockMember={blockMemberAction}
+        unblockMember={unblockMemberAction}
+        linkMember={linkMemberAction}
+        leaveGroup={leaveGroupAction}
       />
     </div>
   );

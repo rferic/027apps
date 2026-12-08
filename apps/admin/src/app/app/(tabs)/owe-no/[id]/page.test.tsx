@@ -359,6 +359,43 @@ describe("/app/owe-no/[id]", () => {
 
     expect(html).toContain('aria-label="Add expense"');
     expect(html).toContain("Save expense");
+  });
+
+  it("splits a new expense among the active members only, never an invitee", async () => {
+    mocks.loadOweGroupDetail.mockResolvedValue(
+      detail({
+        members: [
+          ...MEMBERS,
+          {
+            id: "m-nora",
+            display_name: "Nora",
+            state: "invited" as const,
+            user_id: "u-3",
+            kind: "user" as const,
+            blocked: false,
+            email: "nora@example.com",
+          },
+          {
+            id: "m-pablo",
+            display_name: "Pablo",
+            state: "removed" as const,
+            user_id: "u-4",
+            kind: "user" as const,
+            blocked: true,
+            email: "pablo@example.com",
+          },
+        ],
+      }),
+    );
+
+    const html = await render({ new: "expense" });
+
+    expect(html).toMatch(/name="participants"[^>]*value="m-ana"/);
+    expect(html).toMatch(/name="participants"[^>]*value="m-luis"/);
+    // An invitation that has not accepted and a blocked account stay out.
+    expect(html).not.toMatch(/name="participants"[^>]*value="m-nora"/);
+    expect(html).not.toMatch(/name="participants"[^>]*value="m-pablo"/);
+    expect(html).not.toContain('<option value="m-nora"');
   });  it("leaves the form closed on a plain visit", async () => {
     expect(await render()).not.toContain('aria-label="Add expense"');
   });

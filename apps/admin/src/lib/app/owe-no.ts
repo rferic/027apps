@@ -4,10 +4,13 @@ import {
   addMember,
   addMovement,
   balances,
+  blockMember,
   createCategory,
   createGroup,
   declineInvitation,
   deleteMovement,
+  leaveGroup,
+  linkMemberAsCreator,
   listCategories,
   listGroups,
   listMembers,
@@ -17,6 +20,7 @@ import {
   reorderGroups,
   settleAllBalances,
   settlementPlan,
+  unblockMember,
   updateMovement,
   type CategoryView,
   type GroupView,
@@ -224,6 +228,56 @@ export async function revokeOweMember(
 ): Promise<void> {
   const { owe } = await oweDeps();
   await removeMember(owe, userId, groupId, memberId, "ghost");
+}
+
+/**
+ * Blocks an account so it cannot be invited again (the creator only). The
+ * member leaves the group, so it also leaves every expense split; the row stays
+ * readable in the list marked as blocked, and `unblock` lifts it. The domain
+ * refuses a pending balance, as the app does.
+ */
+export async function blockOweMember(
+  userId: string,
+  groupId: string,
+  memberId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await blockMember(owe, userId, groupId, memberId);
+}
+
+/** Lifts a block; the account can be invited again, but is not a member yet. */
+export async function unblockOweMember(
+  userId: string,
+  groupId: string,
+  memberId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await unblockMember(owe, userId, groupId, memberId);
+}
+
+/**
+ * Links a name without an account to a real one, keeping the member id, so the
+ * balance and the history stay where they are (D31). The domain refuses an
+ * account that is already a member, so linking never duplicates anyone.
+ */
+export async function linkOweMember(
+  userId: string,
+  groupId: string,
+  memberId: string,
+  accountId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await linkMemberAsCreator(owe, userId, groupId, memberId, accountId);
+}
+
+/**
+ * The caller leaves the group. The domain requires a zero balance, refuses to
+ * leave the group without another active member and hands the creator's role to
+ * the next account. The member's expenses stay in the group's history.
+ */
+export async function leaveOweGroup(userId: string, groupId: string): Promise<void> {
+  const { owe } = await oweDeps();
+  await leaveGroup(owe, userId, groupId);
 }
 
 /** Creates a group category from the expense sheet or the settings screen. */
