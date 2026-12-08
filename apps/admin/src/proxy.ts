@@ -120,25 +120,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // The PWA's own entry points (`/app/manifest.webmanifest`, `/app/sw.js`,
-  // `/app/offline`) are public and already returned, and `/app/api/*` is not a
-  // page: `isAppPage` leaves it out, so its route handler keeps answering.
-  if (isAndroidAppEntry(request)) {
-    const redirect = NextResponse.redirect(new URL("/", request.url));
-    applyContentSecurityPolicies(redirect, contentSecurityPolicy, reportOnlyPolicy);
-    return redirect;
-  }
-
-  // The live channel is the most expensive request: shed a burst from one
-  // source before it starts a 290 s function. The route still applies the
-  // per-member and per-group caps, so this edge check is only the coarse layer.
-  if (request.method === "GET" && request.nextUrl.pathname === "/app/api/stream") {
-    const retryAfter = await liveChannelIpBlock(request);
-    if (retryAfter !== null) {
-      return rateLimitedResponse(retryAfter, contentSecurityPolicy, reportOnlyPolicy);
-    }
-  }
-
   // The door accepts either a Bearer token or the session cookie. Browsers
   // attach cookies to cross-site requests, so a cookie-authenticated mutation
   // must prove its origin before the session is refreshed or the token
