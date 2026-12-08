@@ -46,6 +46,31 @@ function isAndroidAppEntry(request: NextRequest): boolean {
   return inviteVariant(request.headers.get("user-agent")) === "android";
 }
 
+/** `/mcp` and `/mcp/<module>`: JSON-RPC endpoints, never pages. */
+function isMcpPath(pathname: string): boolean {
+  return pathname === "/mcp" || pathname.startsWith("/mcp/");
+}
+
+/**
+ * Requests that must answer before the session is touched: public pages, and
+ * MCP. MCP is JSON-RPC over HTTP and authenticates with its own Bearer API
+ * key, never the session cookie: no session refresh, no redirect to `/login`
+ * or `/app` (an agent would only see a 307 it cannot follow), no instance-state
+ * gate. The MCP route handler answers its own 401/403.
+ */
+function aheadOfSession(
+  request: NextRequest,
+  requestHeaders: Headers,
+  contentSecurityPolicy: string,
+  reportOnlyPolicy: string,
+): NextResponse | null {
+  const pathname = request.nextUrl.pathname;
+  if (!isPublicPath(pathname) && !isMcpPath(pathname)) return null;
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
+  return response;
+}
+
 /**
  * Session refresh at the edge (Next.js 16 proxy file — `middleware.ts` is
  * deprecated). Runs before every page render and every `/api/v1` call: verifies
@@ -73,11 +98,8 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", contentSecurityPolicy);
 
-  if (isPublicPath(request.nextUrl.pathname)) {
-    const response = NextResponse.next({ request: { headers: requestHeaders } });
-    applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
-    return response;
-  }
+  const ahead = aheadOfSession(request, requestHeaders, contentSecurityPolicy, reportOnlyPolicy);
+  if (ahead) return ahead;
 
   // The PWA's own entry points (`/app/manifest.webmanifest`, `/app/sw.js`,
   // `/app/offline`) are public and already returned, and `/app/api/*` is not a

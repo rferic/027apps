@@ -1,0 +1,63 @@
+/**
+ * MCP domain types (sprint 24). The manifest is the source of truth for what a
+ * module exposes (`mcp_tools`); the registry maps each declared tool to the
+ * same use case and zod schema its REST route uses. Nothing here knows about
+ * HTTP: the transport and the SDK live in `server.ts`.
+ */
+
+import type { ZodType } from "zod";
+import type { Caller } from "../api/types";
+
+/** Instance-level ceiling: `none` hides the module, `read` hides every write tool. */
+export type McpExposure = "none" | "read" | "read_write";
+
+/** A tool either reads or mutates; the ceiling and the annotations follow it. */
+export type McpToolKind = "read" | "write";
+
+/** One entry of the module manifest's `mcp_tools`, already validated. */
+export interface McpToolDefinition {
+  readonly name: string;
+  readonly kind: McpToolKind;
+  readonly description: string;
+  readonly scopes: readonly string[];
+}
+
+/** What a tool handler receives: who called and which request to correlate. */
+export interface McpToolContext {
+  readonly caller: Caller;
+  readonly requestId: string;
+  readonly moduleKey: string;
+}
+
+/**
+ * A declared tool wired to its implementation. The name, kind and scopes are
+ * NOT repeated here: they come from the manifest, the single source of truth.
+ * `schema` is the use case's own zod (advertised in `tools/list` and enforced
+ * before `run`) and `run` is the domain function, never a second
+ * implementation of it.
+ */
+export interface McpTool {
+  readonly schema: ZodType;
+  run(args: unknown, context: McpToolContext): Promise<unknown>;
+}
+
+/** Tool name → implementation, one registry per module package. */
+export type McpToolRegistry = Readonly<Record<string, McpTool>>;
+
+/**
+ * One module as seen by a single MCP request: the manifest catalogue and its
+ * registry, plus the exposure and scopes read from `module_registry` when the
+ * request resolved its caller.
+ */
+export interface McpModule {
+  readonly key: string;
+  /** Public slug used in the URL and (in the aggregate endpoint) the tool prefix. */
+  readonly slug: string;
+  readonly exposure: McpExposure;
+  readonly scopes: readonly string[];
+  readonly tools: readonly McpToolDefinition[];
+  readonly registry: McpToolRegistry;
+}
+
+/** A caller that may speak MCP: an API key, never a browser session. */
+export type McpCaller = Extract<Caller, { kind: "service" | "delegated" }>;

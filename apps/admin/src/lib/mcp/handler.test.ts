@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getInfra: vi.fn(),
+}));
+
+vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
+
+import { handleMcpRoute } from "./handler";
+
+const initialize = {
+  jsonrpc: "2.0",
+  id: 1,
+  method: "initialize",
+  params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "vitest", version: "1" } },
+};
+
+function infra(authResult: unknown) {
+  return {
+    pool: { query: vi.fn(async () => ({ rows: [] })) },
+    auth: vi.fn(async () => authResult),
+    deps: { rateLimitStorage: { increment: vi.fn(async () => ({ count: 1 })) }, logger: vi.fn() },
+  };
+}
+
+function request(method: string, path: string): Request {
+  return new Request(`http://localhost${path}`, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      authorization: "Bearer 027_svc_fixture",
+    },
+    ...(method === "POST" ? { body: JSON.stringify(initialize) } : {}),
+  });
+}
+
+beforeEach(() => {
+  mocks.getInfra.mockReset();
+});
+
+describe("admin MCP route", () => {
+  it("answers an MCP 401, not a login redirect, when no key resolves", async () => {
+    mocks.getInfra.mockResolvedValue(infra({ kind: "anon" }));
+
+    const response = await handleMcpRoute(request("POST", "/mcp"));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toBe("Bearer");
+    expect(response.headers.get("location")).toBeNull();
+    const body = await response.json();
+    expect(body.jsonrpc).toBe("2.0");
+    expect(body.error.data.request_id).toEqual(expect.any(String));
+  });
+
+  it("answers the same 404 for a module that is not exposed or not granted", async () => {
+    mocks.getInfra.mockResolvedValue(
+      infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" }),
+    );
+
+    const hidden = await handleMcpRoute(request("POST", "/mcp/notnow"), "notnow");
+    const unknown = await handleMcpRoute(request("POST", "/mcp/nope"), "nope");
+
+    expect(hidden.status).toBe(404);
+    expect(unknown.status).toBe(404);
+    const hiddenBody = await hidden.json();
+    const unknownBody = await unknown.json();
+    // One shape for every cause; only the correlation id differs per request.
+    expect(hiddenBody.error).toMatchObject({ code: unknownBody.error.code, message: unknownBody.error.message });
+  });
+
+  it("rejects GET before touching infrastructure", async () => {
+    const response = await handleMcpRoute(request("GET", "/mcp"));
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("POST");
+    expect(mocks.getInfra).not.toHaveBeenCalled();
+  });
+});
