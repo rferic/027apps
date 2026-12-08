@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { AppProviders } from "@/components/app/providers";
 import { AppTabs } from "@/components/app/tabs";
 import { IosInstallGuide } from "@/components/app/install-guide";
-import { PwaInstallEntry } from "@/components/pwa/install-entry";
 import { PwaSessionCacheGuard } from "@/components/pwa/session-cache-guard";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -35,19 +34,6 @@ export default async function TabsLayout({ children }: { children: ReactNode }) 
       >
         <div className="app-tabs-layout">
           <main id="content" className="app-content">
-            <PwaInstallEntry
-              labels={{
-                title: tr("Install 027Apps"),
-                available: tr(
-                  "Add 027Apps to your Home screen and open it without the browser.",
-                ),
-                unavailable: tr(
-                  "Your browser does not offer installing this app right now. Open its menu and choose Install app or Add to Home screen.",
-                ),
-                install: tr("Install app"),
-                dismiss: tr("Got it"),
-              }}
-            />
             <IosInstallGuide
               labels={{
                 title: tr("Install 027Apps"),
