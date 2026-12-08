@@ -294,129 +294,55 @@ curl -sS -X PATCH "$INSTANCE_URL/api/v1/currencies" \
 
 Module endpoints and tools live in the module's own documentation, not here (the Core does not duplicate them).
 
-## 10. MCP (previsto)
+## 10. MCP
 
-> **Not implemented yet.** This section describes the target integration surface; the current Core exposes **no `/mcp` route** and the 56 documented operations are REST only. It stays here so clients and module authors can see the intended contract.
+> **Previsto.** This section describes the MCP server contract agreed for sprint 24 (batch 2). It is
+> **not implemented in `main` yet**; until that batch ships, `/mcp` does not answer. Client setup
+> lives in [`docs/mcp.md`](../mcp.md).
 
-The same data is exposed to **AI agents** over the **Model Context Protocol**. MCP is **JSON-RPC over HTTP**, so it has its own endpoints and error model.
+The Core exposes the same surface to AI agents over the **Model Context Protocol** (MCP): JSON-RPC
+over HTTP, with its own authentication and its own module gate. Authorization is not relaxed: an
+API key is worth the same over MCP as over `/api/v1`.
 
-### 10.1 Endpoints and credentials
+### 10.1 Endpoints and credential
 
-| Endpoint | Credential | What it exposes |
-|---|---|---|
-| `/mcp` | Delegated key `027_usr_…` | The **Core, as your user**: your profile, instance metadata, and your module list |
-| `/mcp/admin` | Instance key `027_svc_…` (with `role_cap`) | **Administration**: invitations, users, categories, module access, non-secret settings |
-| `/mcp/<module_key>` | Delegated key `027_usr_…` | **Only that module's tools** |
-
-- Each endpoint **rejects the other credential type** (`403`). An instance key never acts as a user; a delegated key never reaches administration.
-- `/mcp/<module_key>` requires the module to be **active**, **exposed** (`mcp_exposed` = `read` or `read_write`), and **accessible to you**.
-- If a module is not available for any reason (unknown, disabled, not exposed, no access), the answer is a **uniform `404`** — the reason is only in server logs.
-
-### 10.2 Transport and protocol
-
-- **Streamable HTTP**, protocol version **`2026-07-28`**, **stateless** (no sessions, no `initialize` handshake; metadata travels per request).
-- `server/discover` is available and declares the `tools` capability (no resources, no prompts, no sampling).
-- `Origin`/`Host` are validated; only `POST` is used.
-- SDK: `@modelcontextprotocol/server` (pinned version).
-
-### 10.3 Core tools (`/mcp`)
-
-| Tool | Scope | Returns |
-|---|---|---|
-| `profile_get` | `profile:read` | Your profile (`id`, `display_name`, `locale`, `timezone`, `role`) |
-| `profile_update` | `profile:write` | Updates `display_name`, `locale`, `timezone` (**never** `role`) |
-| `instance_get` | — | Non-sensitive instance metadata |
-| `my_modules_list` | — | The modules you can connect to (`active` + exposed + accessible) |
-
-### 10.4 Administration tools (`/mcp/admin`)
-
-| Tool | Scope | Min. `role_cap` | Effect |
-|---|---|---|---|
-| `invitations_create` | `invitations:write` | admin | Creates an invitation (**never** returns the redeem token/link) |
-| `invitations_list` | `invitations:read` | admin | List |
-| `invitations_revoke` | `invitations:write` | admin | Revoke |
-| `users_list` | `users:read` | admin | List (filters `q`, `module`, `category`) — **no email** in output |
-| `users_get` | `users:read` | admin | User detail — **no email** |
-| `users_update` | `users:write` | admin | Profile fields only |
-| `users_assign_role` | `roles:assign` | admin (to `super_admin`: `super_admin`) | `admin` ↔ `user` |
-| `users_deactivate` | `users:deactivate` | **super_admin** | Software deactivation (revokes sessions, modules, keys) |
-| `categories_list` | `user_categories:read` | admin | List categories |
-| `categories_create` | `user_categories:write` | admin | Create |
-| `categories_update` | `user_categories:write` | admin | Rename |
-| `categories_delete` | `user_categories:write` | admin | Delete (does **not** revoke materialized access) |
-| `categories_add_member` | `user_categories:write` | admin | Add a user |
-| `categories_remove_member` | `user_categories:write` | admin | Remove a user |
-| `categories_assign_module` | `user_categories:write` + `modules:grant` | admin | Grant a module to a category (materializes access) |
-| `categories_unassign_module` | `user_categories:write` + `modules:grant` | admin | Remove it from the template (**does not** revoke access) |
-| `modules_list` | `modules:read` | admin | Catalogue (incl. `mcp_exposed`) |
-| `modules_grant` | `modules:grant` | admin | Per-user access |
-| `modules_revoke` | `modules:grant` | admin | Revoke per-user access |
-| `settings_get` | `settings:read` | admin | Only settings marked readable for MCP |
-| `settings_update` | `settings:write` | admin | Only settings marked writable for MCP (`security.*`, `connectivity.*` and `auth.*` are never exposed) |
-| `admin_actions_list` | `admin_actions:read` | **super_admin** | Sensitive mutations log |
-
-**Role invariants (always enforced):** the `/setup` owner (**root**) cannot be demoted, deactivated or purged, and the instance always keeps **at least one active `super_admin`**. Nobody deletes their own account, and physical deletion (`DELETE /users/{id}/purge`) additionally requires the profile to be already deactivated. Violating any rule returns a domain error (`409` for state conflicts).
-
-**Not available over MCP, by design:** module install/uninstall (DDL needs a human reviewing the diff), API key management (secrets are shown once), any `is_secret` setting, and destructive deletion of money data.
-
-### 10.5 Module tools (`/mcp/<module_key>`)
-
-- Only the tools the module declares in its manifest, documented in its `docs/mcp.md`.
-- **Writes are allowed** if the module declares them: they go through the same use cases and validation as REST.
-- A module exposed as `read` hides its write tools entirely; `read_write` exposes them.
-
-### 10.6 Results
-
-- **Input** is validated against the same schema as REST; invalid input returns a tool error with `validation_failed` and field details.
-- **Output** carries `structuredContent` — **the same representation as the REST resource** — plus a `content` text block with the serialized JSON.
-- `outputSchema` is published for every tool, so clients can validate responses.
-
-### 10.7 Errors
-
-Two channels, as the protocol defines:
-
-**Protocol errors** (bad request, unknown tool, version/header mismatch, auth): HTTP status + JSON-RPC error.
-
-| Situation | Response |
+| Endpoint | What it exposes |
 |---|---|
-| Missing/invalid/revoked/expired key | `401` + `WWW-Authenticate` |
-| Wrong key type for the endpoint, or missing scope | `403` |
-| Module not available (any reason) | `404` (uniform) |
-| Rate limited | `429` + `Retry-After` |
-| Unsupported protocol version | `-32022` |
-| Header mismatch | `-32020` |
-| Malformed JSON | `-32700` |
-| Invalid request / unknown tool | `-32600` / `-32601` |
-| Unexpected server failure | `-32603` / HTTP 500 |
+| `/mcp` | Core tools: your profile, public instance metadata, and the modules you can connect to |
+| `/mcp/<module_key>` | Only the tools that module declares in its manifest (`mcp_tools`) |
 
-**Tool execution errors** (the tool exists and was authorized): `result.isError: true` with the domain error inside `structuredContent`:
+Both authenticate with an **API key** in `Authorization: Bearer 027_…` — the same one `/api/v1`
+uses, issued and revoked with `POST /api/v1/api-keys`. MCP never accepts the panel session cookie:
+an agent always presents a key. The key's scopes apply exactly as in REST, and a delegated key acts
+as its user.
 
-```json
-{
-  "isError": true,
-  "content": [{ "type": "text", "text": "{\"error\":{…}}" }],
-  "structuredContent": {
-    "error": {
-      "code": "validation_failed",
-      "message": "Validation failed",
-      "details": [{ "path": "amount_minor", "rule": "int" }],
-      "request_id": "6f1c2a8e-…"
-    }
-  }
-}
-```
+### 10.2 Protocol
 
-The `code` values are the same catalogue as REST (§4). **`request_id` is present in every channel** — quote it for support.
+- `POST` only; the body is a JSON-RPC 2.0 message.
+- `tools/list` returns the tools visible to that key on that endpoint: `name`, `description`,
+  `inputSchema` and the manifest's `kind`.
+- `tools/call` runs a tool with `params.name` and `params.arguments`, validated against the same
+  schema as the equivalent REST route. A validation failure is a tool error, not a protocol error.
+- No sessions, resources, prompts or sampling: `tools` is the only primitive.
 
-### 10.8 Idempotency and safety
+### 10.3 Module gate
 
-- `create` tools accept a client-generated `id` (UUID); repeatable tools accept `idempotency_key`. Same rules as §7.
-- Tools are annotated with `readOnlyHint`, `destructiveHint`, `idempotentHint`.
-- **Destructive tools require `confirm: true`**; without it the call fails with `validation_failed` (it is an input requirement, not an error code). Whether a human confirms is decided by your MCP client (it should ask). An agent can always send `confirm: true`, so the real control is the **scopes you grant** to the key.
+`/mcp/<module_key>` only publishes a module that is **active**, **exposed** (`mcp_exposed` other
+than `none`) and **accessible to the key**. `mcp_exposed = read` hides and blocks the `write`
+tools; `read_write` publishes them. `mcp_exposed` is the **ceiling, not the list**: the tools that
+exist are the ones in the manifest's `mcp_tools`. Any reason the module is unavailable (unknown,
+disabled, not exposed, no access) answers the same `404`; the real reason stays in the server logs.
 
-### 10.9 Limits
+### 10.4 Errors and limits
 
-One shared budget per key (30 req/min by default, writes 10 req/min), audited per tool. Do not use MCP for bulk migrations; use REST for that.
+- Missing, invalid, revoked or expired key: `401` + `WWW-Authenticate`.
+- The key lacks a tool's scope: `403`.
+- Module unavailable for any reason: uniform `404` (§10.3).
+- Too many requests: `429` + `Retry-After`.
+- Tool errors travel in `result.isError: true` with the same code catalogue and `request_id` as §4;
+  quote that `request_id` in support.
+- MCP shares the per-key budget of `/api/v1`: it is not a route for migrations or bulk jobs; use
+  REST.
 
 ## 11. OpenAPI
 
