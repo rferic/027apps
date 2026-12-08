@@ -52,7 +52,7 @@ import type { TodoDeps, TodoGroup } from "@027apps/todo/domain/types.js";
 
 /**
  * Server-side data for the app's NotNow screens. It calls the module's use
- * cases with the same dependency provider the `/api/v1/todo` routes use, so the
+ * cases with the same dependency provider the `/api/v1/notnow` routes use, so the
  * browser never fetches the API and never holds a token in JavaScript.
  */
 
@@ -63,7 +63,7 @@ export function todoCaller(user: PanelUser): Caller {
 /** The module's dependencies plus the instance settings, read per call. */
 async function todoDeps(): Promise<TodoDeps> {
   const { settingsDeps } = await getInfra();
-  // The same two settings the `/api/v1/todo` door reads for the module: the
+  // The same two settings the `/api/v1/notnow` door reads for the module: the
   // default power of a new task and how long a request stays open.
   const { rows } = await settingsDeps.db.query(
     `select key, value from public.settings

@@ -1,8 +1,17 @@
 # API — NotNow
 
-All routes live under `/api/v1/todo` and answer with the Core envelope. Every
-route is also published in the instance's OpenAPI document
-(`docs/api/openapi.json`, operations tagged `todo`).
+All routes live under `/api/v1/notnow` (the module's public name) and answer
+with the Core envelope. Every route is also published in the instance's OpenAPI
+document (`docs/api/openapi.json`).
+
+> **Deprecated: `/api/v1/todo` (since 2026-12-08).** NotNow's public API route
+> is `/api/v1/notnow`; the old module key `/todo` was kept as an alias because
+> the Android app in production still calls it. The alias is an internal rewrite
+> in `apps/admin/next.config.ts`, **not** an HTTP redirect: Ktor does not follow
+> redirects on unsafe methods by default, so a 308 would break every POST. Both
+> paths reach the same handler with the same guards, scopes, rate limit and
+> idempotency. New clients must use `/api/v1/notnow`; the alias can be removed
+> once no shipped app calls it.
 
 > The API calls them **groups**; the app calls them **lists**. Since 1.11.0 there is no automatic
 > personal group: every user starts with none and creates the ones they need.
