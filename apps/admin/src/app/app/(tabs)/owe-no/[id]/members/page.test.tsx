@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   loadOweIdentities: vi.fn(),
   addMemberAction: vi.fn(),
   revokeMemberAction: vi.fn(),
+  blockMemberAction: vi.fn(),
+  unblockMemberAction: vi.fn(),
+  linkMemberAction: vi.fn(),
+  leaveGroupAction: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -18,6 +22,10 @@ vi.mock("@/lib/app/owe-no", () => ({
 vi.mock("@/app/app/owe-no/actions", () => ({
   addMemberAction: mocks.addMemberAction,
   revokeMemberAction: mocks.revokeMemberAction,
+  blockMemberAction: mocks.blockMemberAction,
+  unblockMemberAction: mocks.unblockMemberAction,
+  linkMemberAction: mocks.linkMemberAction,
+  leaveGroupAction: mocks.leaveGroupAction,
 }));
 vi.mock("@/components/app/owe-no/focus-refresh", () => ({ FocusRefresh: () => null }));
 vi.mock("next/navigation", () => ({
@@ -148,13 +156,46 @@ describe("/app/owe-no/[id]/members", () => {
     expect(html).toContain("app-member-row");
   });
 
-  it("lets the creator invite and revoke", async () => {
+  it("lets the creator invite, manage and leave", async () => {
     const html = await render();
 
     expect(html).toContain("Add person");
-    expect(html).toContain("Revoke access: Luis");
-    expect(html).not.toContain("Revoke access: Ana · You");
+    expect(html).toContain("Manage member: Luis");
+    expect(html).not.toContain("Manage member: Ana · You");
+    expect(html).toContain("Leave group");
     expect(mocks.loadOweIdentities).toHaveBeenCalledWith(USER.id, GROUP_ID);
+  });
+
+  it("keeps a blocked member visible so the creator can lift the block", async () => {
+    mocks.loadOweGroupMembers.mockResolvedValue(
+      loaded({
+        members: [
+          ...MEMBERS,
+          {
+            id: "m-blocked",
+            display_name: "Pablo",
+            state: "removed" as const,
+            user_id: "u-4",
+            kind: "user" as const,
+            blocked: true,
+            email: "pablo@example.com",
+          },
+        ],
+        balances: new Map([
+          ["m-ana", 1200],
+          ["m-luis", -1200],
+          ["m-marta", 0],
+          ["m-blocked", 0],
+        ]),
+      }),
+    );
+
+    const html = await render();
+
+    expect(html).toContain("Pablo");
+    expect(html).toContain("Blocked");
+    // The row's sheet is the way back: the creator can unblock the account.
+    expect(html).toContain("Manage member: Pablo");
   });
 
   it("hides the creator actions from another member", async () => {
@@ -165,7 +206,9 @@ describe("/app/owe-no/[id]/members", () => {
     const html = await render();
 
     expect(html).not.toContain("Add person");
-    expect(html).not.toContain("Revoke access:");
+    expect(html).not.toContain("Manage member:");
+    // Leaving is every active member's own action, not the creator's.
+    expect(html).toContain("Leave group");
     expect(mocks.loadOweIdentities).not.toHaveBeenCalled();
   });
 

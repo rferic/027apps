@@ -18,15 +18,19 @@ import {
   addOweMember,
   addOweMovement,
   addOweSettlement,
+  blockOweMember,
   createOweCategory,
   createOweGroup,
   declineOweInvitation,
   deleteOweMovement,
+  leaveOweGroup,
+  linkOweMember,
   loadOweGroupDetail,
   renameOweGroup,
   reorderOweGroups,
   revokeOweMember,
   settleOweAll,
+  unblockOweMember,
   updateOweMovement,
 } from "@/lib/app/owe-no";
 import { movementRows } from "@/lib/app/owe-no-movements";
@@ -196,7 +200,15 @@ export async function saveExpenseAction(
 
 /* ===== Members, title and order ===== */
 
-export type MemberFailure = "failed" | "balance" | "blocked" | "last" | "maintenance" | "rate_limited";
+export type MemberFailure =
+  | "failed"
+  | "balance"
+  | "blocked"
+  | "last"
+  | "no_other_account"
+  | "already"
+  | "maintenance"
+  | "rate_limited";
 
 export interface MemberState {
   status: "idle" | "success" | "error";
@@ -230,8 +242,128 @@ function memberFailure(error: unknown): MemberFailure {
     if (code === "member_has_balance") return "balance";
     if (code === "member_blocked") return "blocked";
     if (code === "last_member") return "last";
+    if (code === "no_other_account") return "no_other_account";
   }
   return "failed";
+}
+
+/** Linking fails as "already" when that account is a member, or when it is blocked. */
+function linkFailure(error: unknown): MemberFailure {
+  const failure = memberFailure(error);
+  if (failure !== "failed") return failure;
+  // The domain answers `conflict` with a readable message for both cases: the
+  // name already has an owner and the account is already a member. Neither is
+  // retryable, so the sheet says so instead of a plain "try again".
+  return error instanceof OweDomainError && error.code === "conflict" ? "already" : "failed";
+}
+
+/**
+ * Blocks an account. It leaves the group and every split, keeps its expenses in
+ * the history and stays in the list marked as blocked so the creator can lift
+ * the block. The domain refuses a pending balance.
+ */
+export async function blockMemberAction(
+  _previous: MemberState,
+  formData: FormData,
+): Promise<MemberState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  const member = z.uuid().safeParse(formData.get("member"));
+  if (!group.success || !member.success) return { status: "error", failure: "failed" };
+  try {
+    await blockOweMember(user.id, group.data, member.data);
+  } catch (error) {
+    return { status: "error", failure: memberFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/** Lifts a block; the account can be invited again, but is not a member yet. */
+export async function unblockMemberAction(
+  _previous: MemberState,
+  formData: FormData,
+): Promise<MemberState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  const member = z.uuid().safeParse(formData.get("member"));
+  if (!group.success || !member.success) return { status: "error", failure: "failed" };
+  try {
+    await unblockOweMember(user.id, group.data, member.data);
+  } catch (error) {
+    return { status: "error", failure: memberFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/** The creator links a name without an account to a real one; history stays. */
+export async function linkMemberAction(
+  _previous: MemberState,
+  formData: FormData,
+): Promise<MemberState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  const member = z.uuid().safeParse(formData.get("member"));
+  const account = z.uuid().safeParse(formData.get("account"));
+  if (!group.success || !member.success || !account.success) {
+    return { status: "error", failure: "failed" };
+  }
+  try {
+    await linkOweMember(user.id, group.data, member.data, account.data);
+  } catch (error) {
+    return { status: "error", failure: linkFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/**
+ * The caller leaves the group. The domain keeps their expenses in the history,
+ * requires a zero balance and refuses to leave the group without another
+ * active member.
+ */
+export async function leaveGroupAction(
+  _previous: MemberState,
+  formData: FormData,
+): Promise<MemberState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  if (!group.success) return { status: "error", failure: "failed" };
+  try {
+    await leaveOweGroup(user.id, group.data);
+  } catch (error) {
+    return { status: "error", failure: memberFailure(error) };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/** The creator renames the group; the emoji is part of the name, as in the app. */
+export async function renameGroupAction(
+  _previous: GroupState,
+  formData: FormData,
+): Promise<GroupState> {
+  const user = await requireAppSession();
+  if (await appWriteBlock(user.id)) return { status: "error" };
+  const group = z.uuid().safeParse(formData.get("group"));
+  const name = renameGroupSchema.safeParse({ name: text(formData, "name") ?? "" });
+  if (!group.success || !name.success) return { status: "error" };
+  try {
+    await renameOweGroup(user.id, group.data, name.data.name);
+  } catch {
+    return { status: "error" };
+  }
+  refresh();
+  return { status: "success" };
 }
 
 /** Fields of the invite/add sheet, or `null` when any of them is invalid. */
@@ -289,25 +421,6 @@ export async function revokeMemberAction(
     await revokeOweMember(user.id, group.data, member.data);
   } catch (error) {
     return { status: "error", failure: memberFailure(error) };
-  }
-  refresh();
-  return { status: "success" };
-}
-
-/** The creator renames the group; the emoji is part of the name, as in the app. */
-export async function renameGroupAction(
-  _previous: GroupState,
-  formData: FormData,
-): Promise<GroupState> {
-  const user = await requireAppSession();
-  if (await appWriteBlock(user.id)) return { status: "error" };
-  const group = z.uuid().safeParse(formData.get("group"));
-  const name = renameGroupSchema.safeParse({ name: text(formData, "name") ?? "" });
-  if (!group.success || !name.success) return { status: "error" };
-  try {
-    await renameOweGroup(user.id, group.data, name.data.name);
-  } catch {
-    return { status: "error" };
   }
   refresh();
   return { status: "success" };

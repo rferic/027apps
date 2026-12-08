@@ -2935,6 +2935,48 @@ button.app-member-row:focus-visible {
   color: var(--muted-foreground);
 }
 
+/* The member sheet: actions as full-width rows inside the app's sheet. */
+.app-member-action-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+button.app-action-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-sheet-list > li + li .app-action-row {
+  border-top: 1px solid var(--border);
+}
+
+.app-action-row--danger {
+  color: var(--destructive);
+}
+
+.app-member-leave {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--destructive);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-member-leave:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 /* Settings: the sheet's 16 px card and 52 px rows. */
 .app-settings-heading {
   margin: 0;

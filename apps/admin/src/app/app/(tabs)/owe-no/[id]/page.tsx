@@ -34,7 +34,7 @@ import { movementRows, type MovementRow } from "@/lib/app/owe-no-movements";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import {
   defaultPayerId,
-  eligibleMembers,
+  expenseMembers,
   type OweFormMember,
 } from "@/lib/app/owe-no-form";
 import { requireAppSession } from "@/lib/app/session";
@@ -339,7 +339,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
   const viewer = detail.members.find((member) => member.user_id === user.id) ?? null;
   const viewerMemberId = viewer?.id ?? null;
 
-  const formMembers: OweFormMember[] = eligibleMembers(
+  const formMembers: OweFormMember[] = expenseMembers(
     detail.members.map((member) => ({
       id: member.id,
       displayName: member.display_name,

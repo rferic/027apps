@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
   deleteOweMovement: vi.fn(),
   loadOweGroupDetail: vi.fn(),
   revokeOweMember: vi.fn(),
+  blockOweMember: vi.fn(),
+  unblockOweMember: vi.fn(),
+  linkOweMember: vi.fn(),
+  leaveOweGroup: vi.fn(),
   renameOweGroup: vi.fn(),
   reorderOweGroups: vi.fn(),
   createOweCategory: vi.fn(),
@@ -41,6 +45,10 @@ vi.mock("@/lib/app/owe-no", () => ({
   deleteOweMovement: mocks.deleteOweMovement,
   loadOweGroupDetail: mocks.loadOweGroupDetail,
   revokeOweMember: mocks.revokeOweMember,
+  blockOweMember: mocks.blockOweMember,
+  unblockOweMember: mocks.unblockOweMember,
+  linkOweMember: mocks.linkOweMember,
+  leaveOweGroup: mocks.leaveOweGroup,
   renameOweGroup: mocks.renameOweGroup,
   reorderOweGroups: mocks.reorderOweGroups,
   createOweCategory: mocks.createOweCategory,
@@ -51,11 +59,14 @@ import { OweDomainError } from "@027apps/owe-no/domain/errors.js";
 import {
   acceptInvitationAction,
   addMemberAction,
+  blockMemberAction,
   createCategoryAction,
   createCategoryForExpenseAction,
   createGroupAction,
   declineInvitationAction,
   deleteMovementAction,
+  leaveGroupAction,
+  linkMemberAction,
   loadMoreMovementsAction,
   renameGroupAction,
   reorderGroupsAction,
@@ -64,6 +75,7 @@ import {
   savePaymentAction,
   settleAllAction,
   settleTransferAction,
+  unblockMemberAction,
   type CreateGroupState,
   type DeleteMovementState,
   type ExpenseFormState,
@@ -415,6 +427,148 @@ describe("revokeMemberAction", () => {
 
     expect(state).toEqual({ status: "error", failure: "balance" });
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("blockMemberAction", () => {
+  it("blocks through the use case and refreshes the list", async () => {
+    const state = await blockMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: "77777777-7777-4777-8777-777777777777" }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.blockOweMember).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      "77777777-7777-4777-8777-777777777777",
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains a pending balance instead of blocking", async () => {
+    mocks.blockOweMember.mockRejectedValue(
+      new OweDomainError("conflict", "balance", { code: "member_has_balance" }),
+    );
+
+    const state = await blockMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: "77777777-7777-4777-8777-777777777777" }),
+    );
+
+    expect(state).toEqual({ status: "error", failure: "balance" });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("refuses an invalid id before the domain", async () => {
+    const state = await blockMemberAction(MEMBER_STATE, memberForm({ member: "nope" }));
+
+    expect(state.status).toBe("error");
+    expect(mocks.blockOweMember).not.toHaveBeenCalled();
+  });
+});
+
+describe("unblockMemberAction", () => {
+  it("lifts the block and refreshes the list", async () => {
+    const state = await unblockMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: "77777777-7777-4777-8777-777777777777" }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.unblockOweMember).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      "77777777-7777-4777-8777-777777777777",
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("linkMemberAction", () => {
+  const MEMBER = "77777777-7777-4777-8777-777777777777";
+  const ACCOUNT = "66666666-6666-4666-8666-666666666666";
+
+  it("links the name to the chosen account through the use case", async () => {
+    const state = await linkMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: MEMBER, account: ACCOUNT }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.linkOweMember).toHaveBeenCalledWith(USER.id, GROUP, MEMBER, ACCOUNT);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an account that is already a member, so nobody is duplicated", async () => {
+    mocks.linkOweMember.mockRejectedValue(
+      new OweDomainError("conflict", "that user is already a member"),
+    );
+
+    const state = await linkMemberAction(
+      MEMBER_STATE,
+      memberForm({ member: MEMBER, account: ACCOUNT }),
+    );
+
+    expect(state).toEqual({ status: "error", failure: "already" });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("keeps the blocked copy when the owner is blocked", async () => {
+    mocks.linkOweMember.mockRejectedValue(
+      new OweDomainError("conflict", "blocked", { code: "member_blocked" }),
+    );
+
+    expect(
+      (await linkMemberAction(MEMBER_STATE, memberForm({ member: MEMBER, account: ACCOUNT }))).failure,
+    ).toBe("blocked");
+  });
+
+  it("requires the member and the account before the domain", async () => {
+    expect(
+      (await linkMemberAction(MEMBER_STATE, memberForm({ member: MEMBER, account: "nope" }))).status,
+    ).toBe("error");
+    expect(mocks.linkOweMember).not.toHaveBeenCalled();
+  });
+});
+
+describe("leaveGroupAction", () => {
+  it("leaves through the use case, which keeps the expenses in the history", async () => {
+    const state = await leaveGroupAction(MEMBER_STATE, memberForm());
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.leaveOweGroup).toHaveBeenCalledWith(USER.id, GROUP);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains the balance the app also refuses to leave with", async () => {
+    mocks.leaveOweGroup.mockRejectedValue(
+      new OweDomainError("conflict", "balance", { code: "member_has_balance" }),
+    );
+
+    expect((await leaveGroupAction(MEMBER_STATE, memberForm())).failure).toBe("balance");
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("names the last member and the missing replacement", async () => {
+    mocks.leaveOweGroup.mockRejectedValueOnce(
+      new OweDomainError("conflict", "last member", { code: "last_member" }),
+    );
+    expect((await leaveGroupAction(MEMBER_STATE, memberForm())).failure).toBe("last");
+
+    mocks.leaveOweGroup.mockRejectedValueOnce(
+      new OweDomainError("conflict", "no other account", { code: "no_other_account" }),
+    );
+    expect((await leaveGroupAction(MEMBER_STATE, memberForm())).failure).toBe(
+      "no_other_account",
+    );
+  });
+
+  it("stops at the write guard before reading the form", async () => {
+    mocks.appWriteBlock.mockResolvedValue("maintenance");
+
+    expect((await leaveGroupAction(MEMBER_STATE, memberForm())).failure).toBe("maintenance");
+    expect(mocks.leaveOweGroup).not.toHaveBeenCalled();
   });
 });
 
