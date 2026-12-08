@@ -27,6 +27,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 20 | `sprint-20-backups` | 2026-12-04 | cerrada 2026-12-06 · 6/7 · segunda copia pendiente (excepción) |
 | 21 | `sprint-21-administracion` | 2026-12-05 | cerrada 2026-12-06 · 12/13 · 11 parcial (`maintenance/status` sin tipar) · promovida a producción (PR #274) y APK 0.24.0 publicado (tag `v0.24.0`) |
 | 22 | `sprint-22-web-ios-pwa` | 2026-12-06 | en curso 2026-12-07 · 11 de 16 tareas en `test` · auditoría cerrada · pendiente verificación en iPhone real |
+| 23 | `sprint-23-paridad-web` | 2026-12-08 | en curso · 12 tareas · cierra los 19 hallazgos altos de la auditoría de paridad |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
@@ -43,4 +44,3 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 3. Al crear un sprint nuevo: número siguiente libre, entrada en esta tabla y rama `sprint/NN-<slug>`.
 4. Lo aceptado que no entra en un sprint se anota en [`backlog.md`](backlog.md); al planificarse se
    convierte en tarea del sprint y se borra del backlog.
-| 23 | `sprint-23-paridad-web` | 2026-12-08 | en curso · 12 tareas · cierra los 19 hallazgos altos de la auditoría de paridad |
