@@ -1469,5 +1469,15 @@
   "Open 027Apps from its icon": "Ireki 027Apps bere ikonotik",
   "It opens without Safari's bars.": "Safari-ren barrak gabe irekitzen da.",
   "027Apps for Android": "027Apps Android-erako",
-  "If nothing opens, download the APK below.": "Ezer irekitzen ez bada, deskargatu APK-a behean."
+  "If nothing opens, download the APK below.": "Ezer irekitzen ez bada, deskargatu APK-a behean.",
+  "{count} payments will be recorded for a total of {amount}.": "{count} ordainketa erregistratuko dira, guztira {amount}.",
+  "Decline": "Baztertu",
+  "Delete movement": "Mugimendua ezabatu",
+  "Edit payment": "Ordainketa editatu",
+  "Load more": "Gehiago kargatu",
+  "Settle every balance": "Saldo guztiak kitatu",
+  "Settlement plan": "Kitapen plana",
+  "Simplified plan": "Plan sinplifikatua",
+  "This movement leaves the history and the balances.": "Mugimendu hau historiatik eta saldoetatik aterako da.",
+  "Who pays whom": "Nork nori ordaintzen dio"
 }

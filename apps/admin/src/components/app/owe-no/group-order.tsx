@@ -56,10 +56,17 @@ export function GroupOrder({
   rows,
   labels,
   onReorder,
+  lockedIds = [],
 }: {
   rows: readonly GroupRow[];
   labels: GroupOrderLabels;
   onReorder: (groupIds: string[]) => Promise<{ status: "idle" | "success" | "error" }>;
+  /**
+   * Groups the caller also sees but does not drag here (pending invitations).
+   * The domain requires the saved order to name every group, so they ride along
+   * after the visible ones.
+   */
+  lockedIds?: readonly string[];
 }) {
   const [order, setOrder] = useState<string[]>(() => rows.map((row) => row.id));
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -130,7 +137,7 @@ export function GroupOrder({
       setDragY(0);
       if (moved.current) {
         setFailed(false);
-        void onReorder(ids).then((state) => {
+        void onReorder([...ids, ...lockedIds]).then((state) => {
           if (state.status === "error") setFailed(true);
         });
       }

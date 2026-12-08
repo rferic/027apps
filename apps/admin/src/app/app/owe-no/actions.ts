@@ -7,21 +7,33 @@ import type { CategoryView } from "@027apps/owe-no/domain/service.js";
 import {
   addMemberSchema,
   categoryNameSchema,
+  createGroupSchema,
   renameGroupSchema,
   reorderGroupsSchema,
 } from "@027apps/owe-no/domain/requests.js";
 import { parseAmountToMinor, parseShareToMinor } from "@/lib/app/format";
+import type { MovementRow } from "@/lib/app/owe-no-movements";
 import {
+  acceptOweInvitation,
   addOweMember,
   addOweMovement,
+  addOweSettlement,
   createOweCategory,
+  createOweGroup,
+  declineOweInvitation,
+  deleteOweMovement,
+  loadOweGroupDetail,
   renameOweGroup,
   reorderOweGroups,
   revokeOweMember,
+  settleOweAll,
   updateOweMovement,
 } from "@/lib/app/owe-no";
+import { movementRows } from "@/lib/app/owe-no-movements";
 import { requireAppSession } from "@/lib/app/session";
 import { appWriteBlock } from "@/lib/app/write-guard";
+import { pwaTranslator } from "@/lib/pwa/i18n";
+import { requestLocale } from "@/lib/request-locale";
 
 /**
  * Server actions for the app's OweNo screens. They are public POST endpoints,
@@ -346,5 +358,342 @@ export async function createCategoryAction(
   }
   refresh();
   return { status: "success" };
+}
+
+/* ===== Groups and invitations ===== */
+
+export type AppFailure = "failed" | "maintenance" | "rate_limited";
+
+export interface CreateGroupState {
+  status: "idle" | "success" | "error";
+  failure?: AppFailure;
+}
+
+/**
+ * Creates a group from `/app`, with the same fields and defaults as the app's
+ * dialog: a name (the emoji is part of it) and an ISO 4217 currency that starts
+ * at EUR. The request language seeds the default categories, like the app.
+ */
+export async function createGroupAction(
+  _previous: CreateGroupState,
+  formData: FormData,
+): Promise<CreateGroupState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const parsed = createGroupSchema.safeParse({
+    name: text(formData, "name") ?? "",
+    currency: String(formData.get("currency") ?? "").trim().toUpperCase(),
+    locale: await requestLocale(),
+  });
+  if (!parsed.success) return { status: "error", failure: "failed" };
+  try {
+    await createOweGroup(user.id, parsed.data);
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+export interface InvitationState {
+  status: "idle" | "success" | "error";
+  failure?: AppFailure;
+}
+
+/** The invited account joins; the list re-renders with the group now active. */
+export async function acceptInvitationAction(
+  _previous: InvitationState,
+  formData: FormData,
+): Promise<InvitationState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  if (!group.success) return { status: "error", failure: "failed" };
+  try {
+    await acceptOweInvitation(user.id, group.data);
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/** The invited account declines; the invitation leaves the list. */
+export async function declineInvitationAction(
+  _previous: InvitationState,
+  formData: FormData,
+): Promise<InvitationState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  if (!group.success) return { status: "error", failure: "failed" };
+  try {
+    await declineOweInvitation(user.id, group.data);
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/* ===== Payments, settlement and movement history ===== */
+
+export interface PaymentState {
+  status: "idle" | "success" | "error";
+  failure?: AppFailure;
+}
+
+const paymentSchema = z
+  .object({
+    group: z.uuid(),
+    movement: z.uuid().optional(),
+    from: z.uuid(),
+    to: z.uuid(),
+    amount: z.string().min(1),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    description: z.string().trim().min(1).max(200),
+    /** The same key and body on a retry return the original payment. */
+    idempotency: z.string().trim().min(1).max(200).optional(),
+  })
+  .refine((value) => value.from !== value.to, { message: "the payer and receiver differ" });
+
+function settlementInput(parsed: {
+  from: string;
+  to: string;
+  description: string;
+  date: string;
+  amountMinor: number;
+}) {
+  return {
+    kind: "settlement" as const,
+    description: parsed.description,
+    amount_minor: parsed.amountMinor,
+    occurred_on: parsed.date,
+    paid_by: parsed.from,
+    category_id: null,
+    participants: [{ memberId: parsed.to, amount_minor: parsed.amountMinor }],
+  };
+}
+
+type ParsedPayment = {
+  movement?: string;
+  data: z.infer<typeof paymentSchema>;
+  amountMinor: number;
+};
+
+/**
+ * The payment sheet's fields, or `null` when any is invalid. A create needs an
+ * idempotency key: without it a lost reply would record the payment twice.
+ */
+function parsePayment(formData: FormData): ParsedPayment | null {
+  const rawMovement = String(formData.get("movement") ?? "");
+  const parsed = paymentSchema.safeParse({
+    group: formData.get("group"),
+    movement: rawMovement === "" ? undefined : rawMovement,
+    from: formData.get("from"),
+    to: formData.get("to"),
+    amount: formData.get("amount"),
+    date: formData.get("date"),
+    description: text(formData, "description") ?? "",
+    idempotency: text(formData, "idempotency") ?? undefined,
+  });
+  if (!parsed.success) return null;
+  const amountMinor = parseAmountToMinor(parsed.data.amount);
+  if (amountMinor === null) return null;
+  if (!parsed.data.movement && !parsed.data.idempotency) return null;
+  return { movement: parsed.data.movement, data: parsed.data, amountMinor };
+}
+
+/**
+ * Records or edits a manual payment: one payer, one receiver, one amount, never
+ * split across people. The app's sheet has the same fields and the same rule
+ * that the two people differ; the domain re-checks both.
+ */
+export async function savePaymentAction(
+  _previous: PaymentState,
+  formData: FormData,
+): Promise<PaymentState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const parsed = parsePayment(formData);
+  if (!parsed) return { status: "error", failure: "failed" };
+  try {
+    if (parsed.movement) {
+      await updateOweMovement(
+        user.id,
+        parsed.data.group,
+        parsed.movement,
+        settlementInput({
+          from: parsed.data.from,
+          to: parsed.data.to,
+          description: parsed.data.description,
+          date: parsed.data.date,
+          amountMinor: parsed.amountMinor,
+        }),
+      );
+    } else {
+      await addOweSettlement(
+        user.id,
+        parsed.data.group,
+        {
+          from: parsed.data.from,
+          to: parsed.data.to,
+          amountMinor: parsed.amountMinor,
+          description: parsed.data.description,
+          occurredOn: parsed.data.date,
+        },
+        parsed.data.idempotency,
+      );
+    }
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+export interface SettleState {
+  status: "idle" | "success" | "error";
+  failure?: AppFailure;
+}
+
+const settleSchema = z
+  .object({
+    group: z.uuid(),
+    from: z.uuid(),
+    to: z.uuid(),
+    amountMinor: z.number().int().positive(),
+    description: z.string().trim().min(1).max(200),
+    occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    idempotencyKey: z.string().trim().min(1).max(200),
+  })
+  .refine((value) => value.from !== value.to, { message: "the payer and receiver differ" });
+
+/** One transfer of the plan: the viewer pays their share of it. */
+export async function settleTransferAction(input: {
+  group: string;
+  from: string;
+  to: string;
+  amountMinor: number;
+  description: string;
+  occurredOn: string;
+  idempotencyKey: string;
+}): Promise<SettleState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const parsed = settleSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", failure: "failed" };
+  try {
+    await addOweSettlement(
+      user.id,
+      parsed.data.group,
+      {
+        from: parsed.data.from,
+        to: parsed.data.to,
+        amountMinor: parsed.data.amountMinor,
+        description: parsed.data.description,
+        occurredOn: parsed.data.occurredOn,
+      },
+      parsed.data.idempotencyKey,
+    );
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+const settleAllSchema = z.object({
+  group: z.uuid(),
+  description: z.string().trim().min(1).max(200),
+  occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  idempotencyKey: z.string().trim().min(1).max(200),
+});
+
+/**
+ * "Settle every balance". The client sends no transfers: the server recomputes
+ * the plan from the balances inside one transaction and only the creator may
+ * ask for it. The idempotency key makes a retry safe.
+ */
+export async function settleAllAction(input: {
+  group: string;
+  description: string;
+  occurredOn: string;
+  idempotencyKey: string;
+}): Promise<SettleState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const parsed = settleAllSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", failure: "failed" };
+  try {
+    await settleOweAll(
+      user.id,
+      parsed.data.group,
+      { description: parsed.data.description, occurredOn: parsed.data.occurredOn },
+      parsed.data.idempotencyKey,
+    );
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+export interface DeleteMovementState {
+  status: "idle" | "success" | "error";
+  failure?: AppFailure;
+}
+
+/** Soft-deletes a movement: it leaves the history and its shares leave the balances. */
+export async function deleteMovementAction(
+  _previous: DeleteMovementState,
+  formData: FormData,
+): Promise<DeleteMovementState> {
+  const user = await requireAppSession();
+  const blocked = await appWriteBlock(user.id);
+  if (blocked) return { status: "error", failure: blocked };
+  const group = z.uuid().safeParse(formData.get("group"));
+  const movement = z.uuid().safeParse(formData.get("movement"));
+  if (!group.success || !movement.success) return { status: "error", failure: "failed" };
+  try {
+    await deleteOweMovement(user.id, group.data, movement.data);
+  } catch {
+    return { status: "error", failure: "failed" };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+export interface MovementPage {
+  rows: MovementRow[];
+  hasMore: boolean;
+}
+
+/**
+ * The next slice of the activity history. It answers already-formatted rows, so
+ * the client appends them without re-implementing money, dates or names; the
+ * caller drops any id it already shows, like the app's `loadMoreMovements`.
+ */
+export async function loadMoreMovementsAction(
+  groupId: string,
+  offset: number,
+): Promise<MovementPage> {
+  const user = await requireAppSession();
+  const group = z.uuid().safeParse(groupId);
+  const start = z.number().int().min(0).max(100_000).safeParse(offset);
+  if (!group.success || !start.success) return { rows: [], hasMore: false };
+  const detail = await loadOweGroupDetail(user.id, group.data, { offset: start.data });
+  if (!detail) return { rows: [], hasMore: false };
+  const locale = await requestLocale();
+  return {
+    rows: movementRows(detail, user.id, locale, pwaTranslator(locale)),
+    hasMore: detail.movementsHasMore,
+  };
 }
 

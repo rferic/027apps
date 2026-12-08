@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadOweGroupDetail: vi.fn(),
   loadOweCategories: vi.fn(),
+  loadOweSettlement: vi.fn(),
   locale: { current: "en" as "en" | "es" },
 }));
 
@@ -13,6 +14,7 @@ vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => mocks.locale
 vi.mock("@/lib/app/owe-no", () => ({
   loadOweGroupDetail: mocks.loadOweGroupDetail,
   loadOweCategories: mocks.loadOweCategories,
+  loadOweSettlement: mocks.loadOweSettlement,
 }));
 const live = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/components/app/live-refresh", () => ({
@@ -24,7 +26,10 @@ vi.mock("@/lib/app/live-updates", () => ({
 }));
 vi.mock("@/app/app/owe-no/actions", () => ({
   saveExpenseAction: vi.fn(),
+  savePaymentAction: vi.fn(),
+  deleteMovementAction: vi.fn(),
   createCategoryForExpenseAction: vi.fn(),
+  loadMoreMovementsAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -104,6 +109,7 @@ function detail(overrides: Record<string, unknown> = {}) {
       ["m-ana", 1200],
       ["m-luis", -1200],
     ]),
+    movementsHasMore: false,
     ...overrides,
   };
 }
@@ -127,6 +133,8 @@ beforeEach(() => {
   mocks.loadOweGroupDetail.mockResolvedValue(detail());
   mocks.loadOweCategories.mockReset();
   mocks.loadOweCategories.mockResolvedValue([]);
+  mocks.loadOweSettlement.mockReset();
+  mocks.loadOweSettlement.mockResolvedValue({ transfers: [], exact: true });
   mocks.locale.current = "en";
 });
 
@@ -170,7 +178,7 @@ describe("/app/owe-no/[id]", () => {
     expect(await render()).not.toContain(">Edit</button>");
   });
 
-  it("does not offer editing a settlement, so a payment is never split", async () => {
+  it("lets the author edit a payment, without splitting it", async () => {
     mocks.loadOweGroupDetail.mockResolvedValue(
       detail({
         group: { ...GROUP, created_by: "u-other" },
@@ -194,7 +202,43 @@ describe("/app/owe-no/[id]", () => {
     const html = await render();
 
     expect(html).toContain("Settlement");
-    expect(html).not.toContain(">Edit</button>");
+    expect(html).toContain(">Edit</button>");
+  });
+
+  it("shows the settlement plan with who pays whom", async () => {
+    mocks.loadOweSettlement.mockResolvedValue({
+      exact: true,
+      transfers: [{ from: "m-luis", to: "m-ana", amount_minor: 1200 }],
+    });
+
+    const html = await render({ tab: "balances" });
+
+    expect(html).toContain("Settlement plan");
+    expect(html).toContain("Luis → Ana");
+    expect(html).toContain("€12.00");
+    expect(html).toContain("Register payment");
+    expect(html).toContain("Settle every balance");
+    // The viewer is Ana, so only Luis's transfer is Luis's to settle.
+    expect(html).not.toContain(">Settle up</button>");
+  });
+
+  it("marks a simplified plan when the group is too large for the exact one", async () => {
+    mocks.loadOweSettlement.mockResolvedValue({
+      exact: false,
+      transfers: [{ from: "m-luis", to: "m-ana", amount_minor: 1200 }],
+    });
+
+    const html = await render({ tab: "balances" });
+
+    expect(html).toContain("Simplified plan");
+  });
+
+  it("offers Load more when another page of movements exists", async () => {
+    mocks.loadOweGroupDetail.mockResolvedValue(detail({ movementsHasMore: true }));
+
+    const html = await render();
+
+    expect(html).toContain("Load more");
   });
 
   it("renders one balance per member with the settled state for zero", async () => {

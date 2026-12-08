@@ -1,0 +1,56 @@
+---
+id: sprint-23-paridad-web
+titulo: Cerrar la paridad del cliente web con la app Android
+area: web + core
+estado: en curso 2026-12-08 · spec aprobada con el «los tres lotes» del propietario
+spec: docs/qa/parity-audit-2026-12-08.md
+plan: docs/qa/parity-audit-2026-12-08.md
+---
+
+# Sprint 23 — Paridad del cliente web
+
+El sprint 22 entregó las pantallas de `/app` y su arquitectura, pero no todas las acciones de la app.
+La auditoría del 2026-12-08 encontró **19 hallazgos altos**: cosas que en la app se pueden hacer y en la
+web no. El propietario aprobó atacarlos en tres lotes.
+
+La referencia es la app Android, no una spec nueva: cuando algo no esté claro, manda
+`apps/android/app/src/main/java/com/rferic/zero27apps/ui/screens/*.kt`.
+
+## Puertas
+
+- [x] Auditoría hecha y aceptada ([`parity-audit-2026-12-08.md`](../../qa/parity-audit-2026-12-08.md)).
+- [ ] Lote 1 en `staging` y probado en móvil.
+- [ ] Lote 2 en `staging` y probado en móvil.
+- [ ] Lote 3 en `staging` y probado en móvil.
+
+## Lotes y tareas
+
+| # | Tarea | Lote | Entregable |
+|---|---|---|---|
+| 01 | Crear grupo | 1 | Alta con emoji y divisa desde `/app` |
+| 02 | Invitaciones | 1 | Ver, aceptar y rechazar invitaciones; no filtrarlas fuera |
+| 03 | Pagos y liquidación | 1 | Registrar pago manual, ver plan y «liquidar todo» |
+| 04 | Movimientos | 1 | Borrar, editar un pago y paginar el historial |
+| 05 | Resumen del grupo | 1 | Total del mes, por categoría, pagado/consumido y 6 meses |
+| 06 | Ajustes de lista (NotNow) | 2 | Miembros, renombrar, power, salir y borrar |
+| 07 | Powers | 2 | Activar power al crear la lista y puntuar 1–5 |
+| 08 | Crear tarea completa | 2 | Titular, power, mantener titular y rango del periodo |
+| 09 | Ciclo de la tarea | 2 | Reclamar, soltar, borrar y «mostrar finalizadas» |
+| 10 | Inicio | 3 | Respaldo a la rejilla sin widgets; FAB al formulario; tarjeta de OweNo completa |
+| 11 | Medias | 3 | Buscar movimientos, total del mes, chips planned/due, vencimiento en rojo, confirmación al cerrar sesión |
+| 12 | Cierre | — | Capturas, pruebas en móvil, docs y promoción |
+
+Orden: 01 → 02 → 03 → 04 → 05, luego 06 → 07 → 08 → 09, luego 10 → 11, y 12 al final.
+
+**Por qué en serie y no en paralelo:** casi todas las tareas añaden cadenas a
+`packages/i18n`, y dos workers sobre el mismo catálogo se pisan. Dentro de un lote, cuando dos tareas
+no compartan catálogo ni ficheros, se pueden solapar.
+
+## Reglas
+
+- Paridad significa **mismas acciones y mismos datos**, no copiar el Compose. La web puede resolverlo
+  con su propio patrón (casos de uso en servidor y acciones de servidor).
+- Cada tarea declara las tres superficies (`docs/conventions/client-parity.md`).
+- Toda cadena nueva, en los nueve idiomas.
+- Nada de `fetch` a `/api/v1` desde el navegador.
+- Cada tarea se prueba en el navegador a 390 px, claro y oscuro, con capturas en el PR.
