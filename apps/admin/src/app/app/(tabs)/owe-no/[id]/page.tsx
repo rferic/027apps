@@ -5,29 +5,35 @@ import { LiveRefresh } from "@/components/app/live-refresh";
 import { OweGroupHeader, OweGroupTabs } from "@/components/app/owe-no/group-header";
 import {
   MovementSection,
-  type MovementRow,
   type MovementSectionLabels,
 } from "@/components/app/owe-no/movement-section";
+import { SettlementPanel, type SettlementTransferView } from "@/components/app/owe-no/settlement-panel";
 import {
-  amountInputValue,
   balanceTone,
-  formatCalendarDate,
   formatMemberCount,
   formatMoney,
   memberBalanceLabel,
   ownBalanceLabel,
   todayISO,
 } from "@/lib/app/format";
-import { loadOweCategories, loadOweGroupDetail, type OweGroupDetail } from "@/lib/app/owe-no";
+import {
+  loadOweCategories,
+  loadOweGroupDetail,
+  loadOweSettlement,
+  type OweGroupDetail,
+} from "@/lib/app/owe-no";
+import { movementRows } from "@/lib/app/owe-no-movements";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import {
   defaultPayerId,
   eligibleMembers,
-  isEqualSplit,
   type OweFormMember,
 } from "@/lib/app/owe-no-form";
 import { requireAppSession } from "@/lib/app/session";
-import { createCategoryForExpenseAction } from "@/app/app/owe-no/actions";
+import {
+  createCategoryForExpenseAction,
+  loadMoreMovementsAction,
+} from "@/app/app/owe-no/actions";
 import type { Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -61,45 +67,32 @@ function Chevron() {
   );
 }
 
-function movementRows(
+function currentTab(query: { tab?: string | string[] }): "activity" | "balances" {
+  return query.tab === "balances" ? "balances" : "activity";
+}
+
+/** The plan as the client paints it: names and money already resolved. */
+function settlementTransfers(
+  plan: Awaited<ReturnType<typeof loadOweSettlement>> | null,
   detail: OweGroupDetail,
-  userId: string,
   locale: Locale,
-  tr: Translator,
-): MovementRow[] {
-  const nameById = new Map(detail.members.map((member) => [member.id, member.display_name] as const));
-  return detail.movements.map((movement) => {
-    // An exact split (an import, typically) must be prefilled and preserved;
-    // only a split that already matches the server's equal rule opens in equal
-    // mode, because sending no amounts would reproduce it byte for byte.
-    const equal = isEqualSplit(movement.amount_minor, movement.shares);
-    const exactAmounts = equal
-      ? {}
-      : Object.fromEntries(
-          movement.shares.map((share) => [
-            share.memberId,
-            amountInputValue(share.amount_minor, locale),
-          ]),
-        );
-    return {
-      id: movement.id,
-      kind: movement.kind,
-      description: movement.description,
-      amountLabel: formatMoney(movement.amount_minor, movement.currency, locale),
-      dateLabel: formatCalendarDate(movement.occurred_on, locale),
-      payerLabel: tr("Paid by {name}", { name: nameById.get(movement.paid_by) ?? "" }),
-      editable:
-        movement.kind === "expense" &&
-        (movement.created_by === userId || detail.group.created_by === userId),
-      amountInput: amountInputValue(movement.amount_minor, locale),
-      occurredOn: movement.occurred_on,
-      paidById: movement.paid_by,
-      participantIds: movement.shares.map((share) => share.memberId),
-      split: equal ? ("equal" as const) : ("exact" as const),
-      exactAmounts,
-      categoryId: movement.category_id,
-    };
-  });
+): SettlementTransferView[] {
+  if (!plan) return [];
+  const nameById = new Map(
+    detail.members.map((member) => [member.id, member.display_name] as const),
+  );
+  return plan.transfers.map((transfer) => ({
+    from: transfer.from,
+    to: transfer.to,
+    fromName: nameById.get(transfer.from) ?? "",
+    toName: nameById.get(transfer.to) ?? "",
+    amountMinor: transfer.amount_minor,
+    amountLabel: formatMoney(transfer.amount_minor, detail.group.currency, locale),
+  }));
+}
+
+function planExact(plan: Awaited<ReturnType<typeof loadOweSettlement>> | null): boolean {
+  return plan?.exact ?? true;
 }
 
 function balanceRows(
@@ -127,10 +120,11 @@ function balanceRows(
 }
 
 /**
- * One OweNo group: the balance strip, the activity (movements plus the expense
- * sheet) and the per-member balances. It is server-rendered; the browser only
- * revalidates on focus and when the live channel signals a change, and never
- * over a websocket or with a Supabase client.
+ * One OweNo group: the balance strip, and either the activity (movements plus
+ * the expense and payment sheets) or the balances with the settlement plan. It
+ * is server-rendered; the browser only revalidates on focus and when the live
+ * channel signals a change, and never over a websocket or with a Supabase
+ * client.
  */
 export default async function OweNoGroupPage({ params, searchParams }: GroupPageProps) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
@@ -140,14 +134,17 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
 
   const detail = await loadOweGroupDetail(user.id, id);
   if (!detail) notFound();
-  const [categories, liveEnabled] = await Promise.all([
-    loadOweCategories(user.id, id),
-    loadLiveUpdatesEnabled(),
-  ]);
 
   const tr = pwaTranslator(locale);
-  const tab = query.tab === "balances" ? "balances" : "activity";
+  const tab = currentTab(query);
+  const [categories, liveEnabled, settlement] = await Promise.all([
+    loadOweCategories(user.id, id),
+    loadLiveUpdatesEnabled(),
+    tab === "balances" ? loadOweSettlement(user.id, id) : Promise.resolve(null),
+  ]);
+
   const viewer = detail.members.find((member) => member.user_id === user.id) ?? null;
+  const viewerMemberId = viewer?.id ?? null;
 
   const formMembers: OweFormMember[] = eligibleMembers(
     detail.members.map((member) => ({
@@ -158,6 +155,23 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     })),
   );
   const currentMemberId = defaultPayerId(formMembers, user.id);
+  const paymentMembers = detail.members
+    .filter((member) => member.state === "active")
+    .map((member) => ({ id: member.id, displayName: member.display_name }));
+
+  const transfers = settlementTransfers(settlement, detail, locale);
+  const transfersTotal = transfers.reduce((total, transfer) => total + transfer.amountMinor, 0);
+
+  const paymentLabels = {
+    title: tr("Edit payment"),
+    whoPays: tr("Who pays whom"),
+    whoReceives: tr("Who receives"),
+    amount: tr("Amount"),
+    date: tr("Date"),
+    save: tr("Save"),
+    cancel: tr("Cancel"),
+    failed: tr("Save failed"),
+  };
 
   const labels: MovementSectionLabels = {
     addExpense: tr("Add expense"),
@@ -176,6 +190,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     edit: tr("Edit"),
     noMovements: tr("No movements yet."),
     close: tr("Close"),
+    loadMore: tr("Load more"),
     category: tr("Category"),
     noCategory: tr("No category"),
     searchCategories: tr("Category search"),
@@ -183,6 +198,14 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     createCategory: tr("Create category"),
     categoryExists: tr("That category already exists."),
     categoryFailed: tr("Could not create the category. Try again."),
+    payment: paymentLabels,
+    deletion: {
+      delete: tr("Delete"),
+      title: tr("Delete movement"),
+      note: tr("This movement leaves the history and the balances."),
+      cancel: tr("Cancel"),
+      failed: tr("Something went wrong. Try again."),
+    },
     emoji: {
       insert: tr("Insert emoji"),
       home: tr("Home & cleaning"),
@@ -195,6 +218,10 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
   };
 
   const tone = balanceTone(detail.group.balanceMinor);
+  const movements = movementRows(detail, user.id, locale, tr);
+  // Remounts the activity when the server's first slice changes, so a refresh
+  // drops any appended page and never shows a row twice.
+  const movementsKey = `${movements.map((movement) => movement.id).join(",")}|${detail.movementsHasMore}`;
 
   return (
     <div className="app-page app-owe">
@@ -231,9 +258,46 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
       />
 
       {tab === "balances" ? (
-        <BalanceList rows={balanceRows(detail, viewer?.id ?? null, locale, tr)} />
+        <>
+          <BalanceList rows={balanceRows(detail, viewerMemberId, locale, tr)} />
+          <SettlementPanel
+            groupId={detail.group.id}
+            transfers={transfers}
+            exact={planExact(settlement)}
+            currentMemberId={viewerMemberId}
+            isCreator={detail.group.created_by === user.id}
+            members={paymentMembers}
+            currency={detail.group.currency}
+            today={todayISO()}
+            labels={{
+              title: tr("Settlement plan"),
+              simplified: tr("Simplified plan"),
+              allSettled: tr("All settled"),
+              registerPayment: tr("Register payment"),
+              settleAll: tr("Settle every balance"),
+              settleAllBody: tr("{count} payments will be recorded for a total of {amount}.", {
+                count: transfers.length,
+                amount: formatMoney(transfersTotal, detail.group.currency, locale),
+              }),
+              settle: tr("Settle up"),
+              description: tr("Settle up"),
+              failed: tr("Something went wrong. Try again."),
+              payment: {
+                title: tr("Register payment"),
+                whoPays: tr("Who pays whom"),
+                whoReceives: tr("Who receives"),
+                amount: tr("Amount"),
+                date: tr("Date"),
+                save: tr("Save"),
+                cancel: tr("Cancel"),
+                failed: tr("Save failed"),
+              },
+            }}
+          />
+        </>
       ) : (
         <MovementSection
+          key={movementsKey}
           groupId={detail.group.id}
           currency={detail.group.currency}
           locale={locale}
@@ -242,15 +306,18 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
             id: member.id,
             displayName: member.displayName,
           }))}
+          paymentMembers={paymentMembers}
           categories={categories.map((category) => ({
             id: category.id,
             name: category.name,
             archived: category.archived,
           }))}
-          movements={movementRows(detail, user.id, locale, tr)}
+          movements={movements}
+          hasMore={detail.movementsHasMore}
           defaultDate={todayISO()}
           labels={labels}
           createCategory={createCategoryForExpenseAction}
+          loadMore={loadMoreMovementsAction}
         />
       )}
     </div>

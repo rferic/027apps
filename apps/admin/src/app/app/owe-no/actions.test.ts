@@ -5,9 +5,18 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   requireAppSession: vi.fn(),
   appWriteBlock: vi.fn(),
+  requestLocale: vi.fn(),
+  translator: vi.fn(),
   addOweMovement: vi.fn(),
   updateOweMovement: vi.fn(),
   addOweMember: vi.fn(),
+  addOweSettlement: vi.fn(),
+  settleOweAll: vi.fn(),
+  createOweGroup: vi.fn(),
+  acceptOweInvitation: vi.fn(),
+  declineOweInvitation: vi.fn(),
+  deleteOweMovement: vi.fn(),
+  loadOweGroupDetail: vi.fn(),
   revokeOweMember: vi.fn(),
   renameOweGroup: vi.fn(),
   reorderOweGroups: vi.fn(),
@@ -17,10 +26,20 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/app/write-guard", () => ({ appWriteBlock: mocks.appWriteBlock }));
+vi.mock("@/lib/request-locale", () => ({ requestLocale: mocks.requestLocale }));
+vi.mock("@/lib/pwa/i18n", () => ({ pwaTranslator: mocks.translator }));
+vi.mock("@/lib/app/owe-no-movements", () => ({ movementRows: vi.fn(() => []) }));
 vi.mock("@/lib/app/owe-no", () => ({
   addOweMovement: mocks.addOweMovement,
   updateOweMovement: mocks.updateOweMovement,
   addOweMember: mocks.addOweMember,
+  addOweSettlement: mocks.addOweSettlement,
+  settleOweAll: mocks.settleOweAll,
+  createOweGroup: mocks.createOweGroup,
+  acceptOweInvitation: mocks.acceptOweInvitation,
+  declineOweInvitation: mocks.declineOweInvitation,
+  deleteOweMovement: mocks.deleteOweMovement,
+  loadOweGroupDetail: mocks.loadOweGroupDetail,
   revokeOweMember: mocks.revokeOweMember,
   renameOweGroup: mocks.renameOweGroup,
   reorderOweGroups: mocks.reorderOweGroups,
@@ -30,16 +49,28 @@ vi.mock("@/lib/app/owe-no", () => ({
 import { OweDomainError } from "@027apps/owe-no/domain/errors.js";
 
 import {
+  acceptInvitationAction,
   addMemberAction,
   createCategoryAction,
   createCategoryForExpenseAction,
+  createGroupAction,
+  declineInvitationAction,
+  deleteMovementAction,
+  loadMoreMovementsAction,
   renameGroupAction,
   reorderGroupsAction,
   revokeMemberAction,
   saveExpenseAction,
+  savePaymentAction,
+  settleAllAction,
+  settleTransferAction,
+  type CreateGroupState,
+  type DeleteMovementState,
   type ExpenseFormState,
   type GroupState,
+  type InvitationState,
   type MemberState,
+  type PaymentState,
   type CategoryFormState,
 } from "./actions";
 
@@ -68,6 +99,8 @@ beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.appWriteBlock.mockResolvedValue(null);
+  mocks.requestLocale.mockResolvedValue("es");
+  mocks.translator.mockReturnValue((text: string) => text);
 });
 
 describe("saveExpenseAction", () => {
@@ -430,5 +463,249 @@ describe("createCategoryAction", () => {
     expect(state).toEqual({ status: "success" });
     expect(mocks.createOweCategory).toHaveBeenCalledWith(USER.id, GROUP, "Regalos");
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+function groupForm(name: string, currency = "EUR"): FormData {
+  const data = new FormData();
+  data.set("name", name);
+  data.set("currency", currency);
+  return data;
+}
+
+const CREATE_STATE: CreateGroupState = { status: "idle" };
+const INVITATION_STATE: InvitationState = { status: "idle" };
+const PAYMENT_STATE: PaymentState = { status: "idle" };
+const DELETE_STATE: DeleteMovementState = { status: "idle" };
+
+function paymentForm(overrides: Record<string, string> = {}): FormData {
+  const data = new FormData();
+  data.set("group", GROUP);
+  data.set("from", MEMBER);
+  data.set("to", OTHER);
+  data.set("amount", "12,00");
+  data.set("date", "2026-12-08");
+  data.set("description", "Settle up");
+  for (const [key, value] of Object.entries(overrides)) data.set(key, value);
+  return data;
+}
+
+describe("createGroupAction", () => {
+  it("creates the group with the app's fields and the request language", async () => {
+    mocks.createOweGroup.mockResolvedValue({ id: GROUP });
+
+    const state = await createGroupAction(CREATE_STATE, groupForm("🏠 Casa", "eur"));
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.createOweGroup).toHaveBeenCalledWith(USER.id, {
+      name: "🏠 Casa",
+      currency: "EUR",
+      locale: "es",
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an empty name or a currency that is not ISO 4217", async () => {
+    expect((await createGroupAction(CREATE_STATE, groupForm("   "))).status).toBe("error");
+    expect((await createGroupAction(CREATE_STATE, groupForm("Casa", "EU"))).status).toBe("error");
+    expect(mocks.createOweGroup).not.toHaveBeenCalled();
+  });
+});
+
+describe("invitation actions", () => {
+  it("accepts the invitation and refreshes the list", async () => {
+    mocks.acceptOweInvitation.mockResolvedValue(undefined);
+
+    const state = await acceptInvitationAction(
+      INVITATION_STATE,
+      memberForm({ group: GROUP }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.acceptOweInvitation).toHaveBeenCalledWith(USER.id, GROUP);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("declines the invitation and refreshes the list", async () => {
+    mocks.declineOweInvitation.mockResolvedValue(undefined);
+
+    const state = await declineInvitationAction(
+      INVITATION_STATE,
+      memberForm({ group: GROUP }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.declineOweInvitation).toHaveBeenCalledWith(USER.id, GROUP);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("savePaymentAction", () => {
+  it("records a settlement paying one receiver in full and refreshes", async () => {
+    const state = await savePaymentAction(PAYMENT_STATE, paymentForm());
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.addOweSettlement).toHaveBeenCalledWith(USER.id, GROUP, {
+      from: MEMBER,
+      to: OTHER,
+      amountMinor: 1200,
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+    });
+    expect(mocks.updateOweMovement).not.toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("edits an existing payment without splitting it", async () => {
+    const state = await savePaymentAction(
+      PAYMENT_STATE,
+      paymentForm({ movement: MOVEMENT }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.updateOweMovement).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      MOVEMENT,
+      expect.objectContaining({
+        kind: "settlement",
+        paid_by: MEMBER,
+        participants: [{ memberId: OTHER, amount_minor: 1200 }],
+      }),
+    );
+    expect(mocks.addOweSettlement).not.toHaveBeenCalled();
+  });
+
+  it("refuses a payer who is also the receiver", async () => {
+    const state = await savePaymentAction(PAYMENT_STATE, paymentForm({ to: MEMBER }));
+
+    expect(state.status).toBe("error");
+    expect(mocks.addOweSettlement).not.toHaveBeenCalled();
+  });
+
+  it("moves the balances exactly like the app: the debt closes", () => {
+    const expense = {
+      paidBy: MEMBER,
+      amount_minor: 1000,
+      shares: [
+        { memberId: MEMBER, amount_minor: 500 },
+        { memberId: OTHER, amount_minor: 500 },
+      ],
+    };
+    const before = computeBalances([expense]);
+    expect(before.get(MEMBER)).toBe(500);
+    expect(before.get(OTHER)).toBe(-500);
+
+    // OTHER pays MEMBER the 500 they owe: one settlement, paid by OTHER to MEMBER.
+    const settlement = {
+      paidBy: OTHER,
+      amount_minor: 500,
+      shares: [{ memberId: MEMBER, amount_minor: 500 }],
+    };
+    const after = computeBalances([expense, settlement]);
+    expect(after.get(MEMBER)).toBe(0);
+    expect(after.get(OTHER)).toBe(0);
+  });
+});
+
+describe("settlement actions", () => {
+  it("settles one transfer on the viewer's behalf", async () => {
+    const state = await settleTransferAction({
+      group: GROUP,
+      from: MEMBER,
+      to: OTHER,
+      amountMinor: 500,
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+    });
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.addOweSettlement).toHaveBeenCalledWith(USER.id, GROUP, {
+      from: MEMBER,
+      to: OTHER,
+      amountMinor: 500,
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("settles every balance with one settlement per transfer", async () => {
+    const state = await settleAllAction({
+      group: GROUP,
+      transfers: [{ from: MEMBER, to: OTHER, amount_minor: 500 }],
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+    });
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.settleOweAll).toHaveBeenCalledWith(
+      USER.id,
+      GROUP,
+      [{ from: MEMBER, to: OTHER, amount_minor: 500 }],
+      { description: "Settle up", occurredOn: "2026-12-08" },
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an empty plan before touching the domain", async () => {
+    const state = await settleAllAction({
+      group: GROUP,
+      transfers: [],
+      description: "Settle up",
+      occurredOn: "2026-12-08",
+    });
+
+    expect(state.status).toBe("error");
+    expect(mocks.settleOweAll).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteMovementAction", () => {
+  it("soft-deletes the movement and refreshes the history", async () => {
+    mocks.deleteOweMovement.mockResolvedValue(undefined);
+
+    const state = await deleteMovementAction(
+      DELETE_STATE,
+      memberForm({ group: GROUP, movement: MOVEMENT }),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(mocks.deleteOweMovement).toHaveBeenCalledWith(USER.id, GROUP, MOVEMENT);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an invalid movement id before touching the domain", async () => {
+    const state = await deleteMovementAction(
+      DELETE_STATE,
+      memberForm({ group: GROUP, movement: "nope" }),
+    );
+
+    expect(state.status).toBe("error");
+    expect(mocks.deleteOweMovement).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadMoreMovementsAction", () => {
+  it("asks the next page at the requested offset and reports whether more exist", async () => {
+    mocks.loadOweGroupDetail.mockResolvedValue({
+      group: { id: GROUP },
+      members: [],
+      movements: [],
+      balances: new Map(),
+      movementsHasMore: true,
+    });
+
+    const page = await loadMoreMovementsAction(GROUP, 50);
+
+    expect(mocks.loadOweGroupDetail).toHaveBeenCalledWith(USER.id, GROUP, { offset: 50 });
+    expect(page).toEqual({ rows: [], hasMore: true });
+  });
+
+  it("answers an empty page for an invalid id without reading data", async () => {
+    const page = await loadMoreMovementsAction("nope", 0);
+
+    expect(page).toEqual({ rows: [], hasMore: false });
+    expect(mocks.loadOweGroupDetail).not.toHaveBeenCalled();
   });
 });

@@ -10,7 +10,12 @@ vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/owe-no", () => ({ loadOweGroups: mocks.loadOweGroups }));
 vi.mock("@/components/app/owe-no/focus-refresh", () => ({ FocusRefresh: () => null }));
-vi.mock("@/app/app/owe-no/actions", () => ({ reorderGroupsAction: vi.fn() }));
+vi.mock("@/app/app/owe-no/actions", () => ({
+  acceptInvitationAction: vi.fn(),
+  createGroupAction: vi.fn(),
+  declineInvitationAction: vi.fn(),
+  reorderGroupsAction: vi.fn(),
+}));
 
 import OweNoPage from "./page";
 
@@ -49,12 +54,40 @@ beforeEach(() => {
 });
 
 describe("/app/owe-no", () => {
-  it("shows the empty state instead of an empty list", async () => {
+  it("offers the create button instead of an empty list the app had to fill", async () => {
     const html = await render();
 
     expect(html).toContain("OweNo");
-    expect(html).toContain("No groups yet. The first one is created from the app.");
+    expect(html).toContain("No groups yet.");
+    expect(html).toContain("New group");
     expect(html).not.toContain("app-group-list");
+    expect(html).not.toContain("The first one is created from the app.");
+  });
+
+  it("lists an invitation with Accept and Decline, not as a group", async () => {
+    mocks.loadOweGroups.mockResolvedValue([
+      group({ id: "g-inv", name: "Viaje", role: "invited" }),
+    ]);
+
+    const html = await render();
+
+    expect(html).toContain("Invitations");
+    expect(html).toContain("Viaje");
+    expect(html).toContain(">Accept</button>");
+    expect(html).toContain(">Decline</button>");
+    // An invitation cannot be opened until it is accepted.
+    expect(html).not.toContain('href="/app/owe-no/g-inv"');
+    expect(html).not.toContain("app-group-list app-reorder-list");
+  });
+
+  it("keeps invitations out of the drag order but hands their ids to the domain", async () => {
+    mocks.loadOweGroups.mockResolvedValue([group(), group({ id: "g-inv", role: "invited" })]);
+
+    const html = await render();
+
+    expect(html).toContain("Casa");
+    expect(html).toContain("Invitations");
+    expect(html).toContain("app-group-list app-reorder-list");
   });
 
   it("renders a row per group with its member count, currency and own balance", async () => {

@@ -1,8 +1,12 @@
 import {
+  acceptInvitation,
   addMember,
   addMovement,
   balances,
   createCategory,
+  createGroup,
+  declineInvitation,
+  deleteMovement,
   listCategories,
   listGroups,
   listMembers,
@@ -10,6 +14,7 @@ import {
   removeMember,
   renameGroup,
   reorderGroups,
+  settlementPlan,
   updateMovement,
   type CategoryView,
   type GroupView,
@@ -17,6 +22,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
+import type { SettlementPlan, Transfer } from "@027apps/owe-no/domain/settlement.js";
 import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
 
@@ -27,44 +33,60 @@ import { oweDeps } from "@/lib/owe-no";
  * `/api/v1` fetch from the browser.
  */
 
+/** Movements per page: the app's `PAGE_SIZE`, so a big import is not dumped whole. */
+export const OWE_MOVEMENTS_PAGE = 50;
+
 export interface OweGroupDetail {
   group: GroupView;
   members: MemberView[];
   movements: MovementView[];
   /** Paid minus owed per member, in minor units; absent members are zero. */
   balances: Map<string, number>;
+  /** Another page of movements exists after this one (`offset + page`). */
+  movementsHasMore: boolean;
 }
 
 /**
- * The groups the caller actively belongs to. An invitation is task 07: until
- * that screen exists, showing it would open a detail the member cannot read.
+ * Every group the caller sees, invitations included. The list shows a pending
+ * invitation with its Accept/Decline buttons; the detail pages still require an
+ * active membership, so an invitation opens nothing until it is accepted.
  */
 export async function loadOweGroups(userId: string): Promise<GroupView[]> {
   const { owe } = await oweDeps();
-  const groups = await listGroups(owe, userId);
-  return groups.filter((group) => group.role === "active");
+  return listGroups(owe, userId);
 }
 
 /**
- * One group with its members, movements and balances. `null` covers both an
- * unknown id and a group the caller is not an active member of: the page
- * answers the same readable 404 for either.
+ * One group with its members, a page of movements and the balances. `offset`
+ * asks for an older page, so the activity history can page beyond the 200-row
+ * cap the service applies per call. `null` covers both an unknown id and a
+ * group the caller is not an active member of: the page answers the same
+ * readable 404 for either.
  */
 export async function loadOweGroupDetail(
   userId: string,
   groupId: string,
+  options: { offset?: number } = {},
 ): Promise<OweGroupDetail | null> {
   const { owe } = await oweDeps();
   const groups = await listGroups(owe, userId);
   const group = groups.find((candidate) => candidate.id === groupId && candidate.role === "active");
   if (!group) return null;
 
-  const [members, movements, current] = await Promise.all([
+  const offset = Math.max(0, options.offset ?? 0);
+  const [members, page, current] = await Promise.all([
     listMembers(owe, userId, groupId),
-    listMovements(owe, userId, groupId, { limit: 200 }),
+    // One row past the page tells the caller whether another page exists.
+    listMovements(owe, userId, groupId, { limit: OWE_MOVEMENTS_PAGE + 1, offset }),
     balances(owe, userId, groupId),
   ]);
-  return { group, members, movements, balances: current };
+  return {
+    group,
+    members,
+    movements: page.slice(0, OWE_MOVEMENTS_PAGE),
+    balances: current,
+    movementsHasMore: page.length > OWE_MOVEMENTS_PAGE,
+  };
 }
 
 /**
@@ -230,4 +252,102 @@ export async function updateOweMovement(
 ): Promise<void> {
   const { owe } = await oweDeps();
   await updateMovement(owe, userId, groupId, movementId, input);
+}
+
+/** The author or the group creator soft-delete a movement (history and balances). */
+export async function deleteOweMovement(
+  userId: string,
+  groupId: string,
+  movementId: string,
+): Promise<void> {
+  const { owe } = await oweDeps();
+  await deleteMovement(owe, userId, groupId, movementId);
+}
+
+/** Anyone with the module creates a group; the creator joins it as the first member. */
+export async function createOweGroup(
+  userId: string,
+  input: { name: string; currency: string; locale?: string },
+): Promise<GroupView> {
+  const { owe } = await oweDeps();
+  return createGroup(owe, userId, input);
+}
+
+/** The invited account accepts: from `invited` to `active`. */
+export async function acceptOweInvitation(userId: string, groupId: string): Promise<void> {
+  const { owe } = await oweDeps();
+  await acceptInvitation(owe, userId, groupId);
+}
+
+/** The invited account declines; the row stays as `left` for a later invite. */
+export async function declineOweInvitation(userId: string, groupId: string): Promise<void> {
+  const { owe } = await oweDeps();
+  await declineInvitation(owe, userId, groupId);
+}
+
+/** Who pays whom, in the fewest transfers the service can find. */
+export async function loadOweSettlement(
+  userId: string,
+  groupId: string,
+): Promise<SettlementPlan> {
+  const { owe } = await oweDeps();
+  return settlementPlan(owe, userId, groupId);
+}
+
+/** A settlement pays the whole amount to one receiver, never split across people. */
+export interface OwePaymentInput {
+  from: string;
+  to: string;
+  amountMinor: number;
+  description: string;
+  occurredOn: string;
+}
+
+function settlementMovement(input: OwePaymentInput): MovementInput {
+  return {
+    kind: "settlement",
+    description: input.description,
+    amount_minor: input.amountMinor,
+    occurred_on: input.occurredOn,
+    paid_by: input.from,
+    category_id: null,
+    participants: [{ memberId: input.to, amount_minor: input.amountMinor }],
+  };
+}
+
+/** A member records a manual payment from one member to another. */
+export async function addOweSettlement(
+  userId: string,
+  groupId: string,
+  input: OwePaymentInput,
+): Promise<MovementView> {
+  const { owe } = await oweDeps();
+  return addMovement(owe, userId, groupId, settlementMovement(input));
+}
+
+/**
+ * "Settle every balance": one settlement per transfer of the plan. It writes
+ * them in order; the app does the same, so the history reads as the plan.
+ */
+export async function settleOweAll(
+  userId: string,
+  groupId: string,
+  transfers: readonly Transfer[],
+  input: { description: string; occurredOn: string },
+): Promise<void> {
+  const { owe } = await oweDeps();
+  for (const transfer of transfers) {
+    await addMovement(
+      owe,
+      userId,
+      groupId,
+      settlementMovement({
+        from: transfer.from,
+        to: transfer.to,
+        amountMinor: transfer.amount_minor,
+        description: input.description,
+        occurredOn: input.occurredOn,
+      }),
+    );
+  }
 }

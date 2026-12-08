@@ -1469,5 +1469,15 @@
   "Open 027Apps from its icon": "Apri 027Apps dalla sua icona",
   "It opens without Safari's bars.": "Si apre senza le barre di Safari.",
   "027Apps for Android": "027Apps per Android",
-  "If nothing opens, download the APK below.": "Se non si apre nulla, scarica l’APK qui sotto."
+  "If nothing opens, download the APK below.": "Se non si apre nulla, scarica l’APK qui sotto.",
+  "{count} payments will be recorded for a total of {amount}.": "Verranno registrati {count} pagamenti per un totale di {amount}.",
+  "Decline": "Rifiuta",
+  "Delete movement": "Elimina movimento",
+  "Edit payment": "Modifica pagamento",
+  "Load more": "Carica altri",
+  "Settle every balance": "Salda tutti i saldi",
+  "Settlement plan": "Piano di saldo",
+  "Simplified plan": "Piano semplificato",
+  "This movement leaves the history and the balances.": "Questo movimento esce dalla cronologia e dai saldi.",
+  "Who pays whom": "Chi paga chi"
 }
