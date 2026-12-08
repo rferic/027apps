@@ -1,3 +1,4 @@
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/app/todo/icons";
@@ -7,6 +8,7 @@ import { EmptyState } from "@/components/app/states";
 import { assigneeLabel, dueLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import { loadTodoGroupDetail } from "@/lib/app/todo";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -46,7 +48,11 @@ function taskTags(task: TaskView, userId: string, locale: Locale, tr: Translator
 export default async function TodoGroupPage({ params }: GroupPageProps) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [{ id }, locale] = await Promise.all([params, requestLocale()]);
+  const [{ id }, locale, icon] = await Promise.all([
+    params,
+    requestLocale(),
+    loadModuleIcon("todo"),
+  ]);
   if (!UUID.test(id)) notFound();
 
   const detail = await loadTodoGroupDetail(user, id);
@@ -72,8 +78,12 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
         <Link className="app-icon-button" href="/app/todo" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          ✓
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "todo", name: "NotNow" })
+          )}
         </span>
         <div className="app-page-head-text app-page-head-text--grow">
           <h1 className="app-page-title">{group.name}</h1>

@@ -247,8 +247,23 @@
   flex: none;
   border-radius: 10px;
   background: var(--success-subtle);
-  color: var(--accent);
+  color: var(--tile-tone, var(--accent));
   font-weight: 700;
+}
+
+/* A module's packaged icon as a CSS mask: it takes the tile's colour, so one
+   SVG works in light and dark, and it never enters the DOM as markup. Fixed
+   box, so a long path can never stretch the card. */
+.app-mod-glyph {
+  display: block;
+  flex: none;
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
 }
 
 .app-tile--xs {
@@ -362,8 +377,8 @@
   width: 52px;
   height: 52px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--tile-tone, var(--accent)) 14%, transparent);
+  color: var(--tile-tone, var(--accent));
   font-size: 22px;
   font-weight: 700;
 }
@@ -487,7 +502,7 @@
   height: 36px;
   border-radius: 10px;
   background: var(--success-subtle);
-  color: var(--accent);
+  color: var(--tile-tone, var(--accent));
 }
 
 .app-action-tile svg {

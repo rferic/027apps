@@ -47,6 +47,22 @@ describe("app shell CSS", () => {
     expect(grid).toContain("gap: 12px");
   });
 
+  it("masks a module's icon so it follows the theme inside a fixed box", () => {
+    const glyph = CSS.match(rule(".app-mod-glyph"))?.[0] ?? "";
+    // Painted through the mask's alpha, so the SVG takes the tile's own colour:
+    // the same asset works in light and dark, and it can never stretch the card.
+    expect(glyph).toContain("background: currentColor");
+    expect(glyph).toContain("mask-size: contain");
+    expect(glyph).toContain("flex: none");
+
+    for (const selector of [".app-tile", ".app-mod-tile", ".app-action-tile"]) {
+      const tile = CSS.match(rule(selector))?.[0] ?? "";
+      expect(tile).toContain("var(--tile-tone, var(--accent))");
+      expect(tile).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    }
+    expect(CSS.match(rule(".app-mod-grid"))?.[0]).toContain("minmax(0, 1fr)");
+  });
+
   it("keeps the module card and the FAB metrics from the mockup", () => {
     const card = CSS.match(rule(".app-mod-card"))?.[0] ?? "";
     expect(card).toContain("border-radius: 18px");

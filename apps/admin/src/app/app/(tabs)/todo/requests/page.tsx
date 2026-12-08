@@ -1,3 +1,4 @@
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { BackIcon } from "@/components/app/todo/icons";
 import { FocusRefresh } from "@/components/app/todo/focus-refresh";
@@ -6,6 +7,7 @@ import { RequestCard, type RequestCardView } from "@/components/app/todo/request
 import { EmptyState } from "@/components/app/states";
 import { requestExpiryLabel } from "@/lib/app/todo-display";
 import { loadTodoRequests } from "@/lib/app/todo";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -54,11 +56,12 @@ function metaOf(
 export default async function TodoRequestsPage({ searchParams }: RequestsPageProps) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [query, locale, incoming, outgoing] = await Promise.all([
+  const [query, locale, incoming, outgoing, icon] = await Promise.all([
     searchParams,
     requestLocale(),
     loadTodoRequests(user, "incoming"),
     loadTodoRequests(user, "outgoing"),
+    loadModuleIcon("todo"),
   ]);
   const tr = pwaTranslator(locale);
   const tab = query.tab === "sent" ? "outgoing" : "incoming";
@@ -80,8 +83,12 @@ export default async function TodoRequestsPage({ searchParams }: RequestsPagePro
         <Link className="app-icon-button" href="/app/todo" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          ✓
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "todo", name: "NotNow" })
+          )}
         </span>
         <div className="app-page-head-text">
           <h1 className="app-page-title">{tr("Requests")}</h1>

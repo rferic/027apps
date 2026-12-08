@@ -4,6 +4,7 @@ import type { RateLimitStorage } from "../api/rate-limit-storage";
 import {
   modulesRoute,
   moduleGrantsRoute,
+  moduleIconRoute,
   moduleJobRunsRoute,
   moduleUpdateSchema,
   myModulesRoute,
@@ -123,6 +124,70 @@ async function list(route: ReturnType<typeof modulesRoute>, url: string) {
     },
   };
 }
+
+describe("module icon route", () => {
+  const SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>';
+  const ROOT = "/modules/owe-no";
+
+  function iconDeps(files: Record<string, string>): ModulesRouteDeps {
+    const door: DoorDeps = { rateLimitStorage: countingStorage(), logger: () => {} };
+    return {
+      door,
+      // Branding is public: the icon answers without a session.
+      auth: async () => ({ kind: "anon" }),
+      manifest: async () => null,
+      modules: {
+        db: {
+          async query() {
+            return { rows: [] };
+          },
+        },
+        moduleRoot: () => ROOT,
+        readFile: async (path: string) => {
+          const file = files[path];
+          if (file === undefined) throw new Error("missing file");
+          return file;
+        },
+      },
+    };
+  }
+
+  function manifest(branding: Record<string, unknown>): string {
+    return JSON.stringify({ key: "owe-no", branding });
+  }
+
+  it("serves the module's own SVG without a session", async () => {
+    const deps = iconDeps({
+      [`${ROOT}/manifest.json`]: manifest({ color: "emerald", icon: "assets/icon.svg" }),
+      [`${ROOT}/assets/icon.svg`]: SVG,
+    });
+
+    const res = await moduleIconRoute(deps)(new Request("http://local"), "owe-no");
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/svg+xml");
+    expect(await res.text()).toBe(SVG);
+  });
+
+  it("answers 404 when the module declares no icon", async () => {
+    const deps = iconDeps({ [`${ROOT}/manifest.json`]: manifest({ color: "emerald" }) });
+
+    const res = await moduleIconRoute(deps)(new Request("http://local"), "owe-no");
+
+    expect(res.status).toBe(404);
+  });
+
+  it("answers 404 instead of reading outside the package", async () => {
+    const deps = iconDeps({
+      [`${ROOT}/manifest.json`]: manifest({ icon: "../../secrets.svg" }),
+    });
+
+    const res = await moduleIconRoute(deps)(new Request("http://local"), "owe-no");
+
+    expect(res.status).toBe(404);
+  });
+});
 
 describe("module job runs route", () => {
   function jobsDeps(who: Caller): ModulesRouteDeps {
