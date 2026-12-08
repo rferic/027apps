@@ -138,6 +138,37 @@ describe("/app/todo/groups/[id]", () => {
     expect(html).toContain(">2<");
   });
 
+  it("paints the planned day and the deadline as two chips", async () => {
+    mocks.loadTodoGroupDetail.mockResolvedValue({
+      group: group(),
+      tasks: [task({ plannedOn: "2026-12-06", plannedTime: "09:30" })],
+    });
+
+    const html = await render();
+
+    expect(html).toContain("Planned for Dec 6, 2026 · 09:30");
+    expect(html).toContain("Due: Dec 8, 2026");
+  });
+
+  it("colours the deadline red once the list's day is over, in the list's zone", async () => {
+    mocks.loadTodoGroupDetail.mockResolvedValue({
+      group: group(),
+      tasks: [
+        task({ id: "past", title: "Vieja", dueOn: "2020-01-01", dueTime: "10:00" }),
+        task({ id: "future", title: "Futura", dueOn: "2999-01-01", dueTime: "10:00" }),
+        task({ id: "done", title: "Hecha", dueOn: "2019-05-05", state: "done", assigneeId: "u-1" }),
+      ],
+    });
+
+    const html = await render(GROUP, "1");
+
+    expect(html).toMatch(/app-todo-tag--bad[^>]*>Due: Jan 1, 2020/);
+    expect(html).not.toMatch(/app-todo-tag--bad[^>]*>Due: Jan 1, 2999/);
+    // A finished task is history: its old deadline is never painted as overdue.
+    expect(html).toMatch(/app-todo-tag[^>]*>Due: May 5, 2019/);
+    expect(html).not.toMatch(/app-todo-tag--bad[^>]*>Due: May 5, 2019/);
+  });
+
   it("asks for somebody else's task, offers a free one and deletes what the caller may", async () => {
     mocks.loadTodoGroupDetail.mockResolvedValue({
       group: group(),

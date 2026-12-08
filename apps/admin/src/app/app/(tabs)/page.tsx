@@ -1,8 +1,10 @@
 import { AppActionsFab, type AppActionItem } from "@/components/app/home/actions-fab";
 import { WidgetCards } from "@/components/app/home/widget-cards";
+import { ModuleGrid } from "@/components/app/modules/module-grid";
 import { EmptyState } from "@/components/app/states";
-import { activeModules, uniqueActions } from "@/lib/app/selection";
+import { actionHref, activeModules, uniqueActions } from "@/lib/app/selection";
 import { loadAppHome } from "@/lib/app/modules";
+import { loadOweHomeSummary, type OweHomeSummary } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 import type { AppAction, AppModule, Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -21,15 +23,17 @@ function actionLabel(action: AppAction, tr: Translator): string {
 function actionItems(modules: readonly AppModule[], tr: Translator): AppActionItem[] {
   return uniqueActions(modules).map((action) => ({
     key: action.key,
-    href: `/app/${action.moduleKey}`,
+    href: actionHref(action),
     label: actionLabel(action, tr),
   }));
 }
 
 /**
  * Inicio: the profile greeting, one card per dashboard widget of the active
- * modules, and the FAB whose sheet carries the module actions. The server
- * resolves the data; this page never fetches `/api/v1` from the browser.
+ * modules, and the FAB whose sheet carries the module actions. A module with
+ * no widget falls back to its own card, as `HomeScreen.kt` does, so the screen
+ * is never empty while there is something to open. The server resolves the
+ * data; this page never fetches `/api/v1` from the browser.
  */
 export default async function AppHomePage() {
   // Resolve the request first: `requireAppSession` waits for `connection()`, so
@@ -43,6 +47,11 @@ export default async function AppHomePage() {
   const moduleByKey = new Map(modules.map((appModule) => [appModule.key, appModule] as const));
   const widgets = home.widgets.filter((widget) => moduleByKey.has(widget.moduleKey));
   const actions = actionItems(modules, tr);
+  // OweNo's card reads balances and the newest movement, as the app's home
+  // does from its widget snapshot; only the module that is on gets read.
+  const oweHome: OweHomeSummary | null = moduleByKey.has("owe-no")
+    ? await loadOweHomeSummary(user.id)
+    : null;
 
   return (
     <div className="app-page app-home">
@@ -63,8 +72,16 @@ export default async function AppHomePage() {
           title={tr("Nothing here yet")}
           message={tr("Your modules will appear here once they are active.")}
         />
+      ) : widgets.length === 0 ? (
+        <ModuleGrid modules={modules} />
       ) : (
-        <WidgetCards widgets={widgets} modules={moduleByKey} tr={tr} />
+        <WidgetCards
+          widgets={widgets}
+          modules={moduleByKey}
+          tr={tr}
+          locale={locale}
+          oweHome={oweHome}
+        />
       )}
 
       <AppActionsFab actions={actions} labels={{ add: tr("Add"), close: tr("Close") }} />

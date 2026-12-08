@@ -18,3 +18,21 @@ export function uniqueActions(modules: readonly AppModule[]): AppAction[] {
   }
   return actions;
 }
+
+/**
+ * Where an action opens, by the screen the manifest names: the module's own
+ * form when the web has it, its root otherwise. `AppRoot.kt` maps the same two
+ * screens to the same forms; a screen the web does not know yet opens the
+ * module instead of failing.
+ */
+export function actionHref(action: AppAction): string {
+  switch (action.screen) {
+    case "new_task":
+      return "/app/todo/new";
+    case "owe_expense":
+    case "owe_movement":
+      return "/app/owe-no?new=expense";
+    default:
+      return `/app/${action.moduleKey}`;
+  }
+}

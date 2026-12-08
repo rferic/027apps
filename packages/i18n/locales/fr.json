@@ -1504,5 +1504,11 @@
   "Searching…": "Recherche…",
   "Season": "Saison",
   "The owner cannot leave the list.": "Le propriétaire ne peut pas quitter la liste.",
-  "Type at least two letters of a name.": "Tape au moins deux lettres d'un nom."
+  "Type at least two letters of a name.": "Tape au moins deux lettres d'un nom.",
+  "Are you sure?": "Êtes-vous sûr ?",
+  "Due: {date}": "Échéance : {date}",
+  "This month: {amount}": "Ce mois-ci : {amount}",
+  "Owed to you": "On te doit",
+  "You owe": "Tu dois",
+  "Latest: {description}": "Dernière : {description}"
 }

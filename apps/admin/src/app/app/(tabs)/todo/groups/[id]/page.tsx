@@ -12,7 +12,8 @@ import {
 import { RequestTaskButton } from "@/components/app/todo/requests/request-task-button";
 import { ShowDoneToggle } from "@/components/app/todo/show-done-toggle";
 import { EmptyState } from "@/components/app/states";
-import { assigneeLabel, dueLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
+import { assigneeLabel, dueTag, plannedTag, powerLabel, repeatLabel } from "@/lib/app/todo-display";
+import type { TodoTagView } from "@/lib/app/todo-display";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import { loadTodoGroupDetail, loadTodoRequests } from "@/lib/app/todo";
 import { loadModuleIcon } from "@/lib/app/icons";
@@ -33,15 +34,24 @@ interface GroupPageProps {
   searchParams: Promise<{ done?: string | string[] }>;
 }
 
-function taskTags(task: TaskView, userId: string, locale: Locale, tr: Translator) {
-  const tags: { text: string; accent?: boolean }[] = [];
+function taskTags(
+  task: TaskView,
+  context: { userId: string; locale: Locale; tr: Translator; timezone: string },
+): TodoTagView[] {
+  const { userId, locale, tr, timezone } = context;
+  const tags: TodoTagView[] = [];
   const power = powerLabel(task);
-  if (power !== null) tags.push({ text: power, accent: true });
+  if (power !== null) tags.push({ text: power, tone: "accent" });
   const repeat = repeatLabel(task, locale, tr);
   if (repeat !== null) tags.push({ text: repeat });
-  if (task.recurrence === "none") {
-    const due = dueLabel(task, locale, tr);
-    tags.push({ text: due ?? tr("No date") });
+  // Planned and deadline are two chips, as the app's card paints them; the
+  // deadline turns red once its list's day is over.
+  const planned = plannedTag(task, locale, tr);
+  if (planned !== null) tags.push(planned);
+  const due = dueTag(task, { timezone }, locale, tr);
+  if (due !== null) tags.push(due);
+  if (task.recurrence === "none" && planned === null && due === null) {
+    tags.push({ text: tr("No date") });
   }
   // A finished task is history: its old holder is no longer a question.
   if (task.state !== "done") tags.push({ text: assigneeLabel(task, userId, tr) });
@@ -159,7 +169,12 @@ export default async function TodoGroupPage({ params, searchParams }: GroupPageP
             const finished = task.state === "done";
             const canAsk = !finished && !free && !mine;
             const canDelete = finished ? mine : free || mine;
-            const tags = taskTags(task, user.id, locale, tr);
+            const tags = taskTags(task, {
+              userId: user.id,
+              locale,
+              tr,
+              timezone: group.timezone,
+            });
             return (
               <li key={task.id}>
                 <div className={`app-todo-task${finished ? " app-todo-task--done" : ""}`}>
@@ -176,7 +191,7 @@ export default async function TodoGroupPage({ params, searchParams }: GroupPageP
                       {tags.map((tag, index) => (
                         <span
                           key={`${tag.text}-${index}`}
-                          className={`app-todo-tag${tag.accent ? " app-todo-tag--accent" : ""}`}
+                          className={`app-todo-tag${tag.tone ? ` app-todo-tag--${tag.tone}` : ""}`}
                         >
                           {tag.text}
                         </span>

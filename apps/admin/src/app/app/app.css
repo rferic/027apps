@@ -340,6 +340,93 @@
   outline-offset: 2px;
 }
 
+/* OweNo's own card: its two balances, its groups and the newest movement. */
+.app-owe-home-add {
+  flex: none;
+  margin-left: auto;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-owe-home-add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-owe-home-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-owe-home-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  min-width: 0;
+}
+
+.app-owe-home-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-owe-home-value {
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.app-owe-home-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-owe-home-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-owe-home-group-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-owe-home-last {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-owe-home-last-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ===== Módulos: the panel's order, two columns ===== */
 
 .app-mod-grid {
@@ -726,6 +813,32 @@
 .app-owe-add:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
+}
+
+/* The activity header: the month's total and the movement search. */
+.app-owe-month {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-owe-search {
+  gap: 4px;
+}
+
+/* A sheet's subtitle and its link rows, shared by the pickers. */
+.app-sheet-sub {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-sheet-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
 }
 
 .app-movements {

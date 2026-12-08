@@ -24,6 +24,7 @@ import {
   type MovementInput,
   type MovementView,
 } from "@027apps/owe-no/domain/service.js";
+import { groupSummary } from "@027apps/owe-no/domain/summary.js";
 import type { SettlementPlan, Transfer } from "@027apps/owe-no/domain/settlement.js";
 import { importIdentities, importMappingOptions, type ImportIdentity, type ImportMappingOption } from "@027apps/owe-no/domain/importer.js";
 import { oweDeps } from "@/lib/owe-no";
@@ -360,4 +361,136 @@ export async function settleOweAll(
     },
     idempotencyKey,
   );
+}
+
+/** One currency's numbers on Inicio, never mixed with another currency. */
+export interface OweHomeCurrency {
+  currency: string;
+  netMinor: number;
+  owedToYouMinor: number;
+  youOweMinor: number;
+}
+
+/** One group's row on Inicio, with the caller's own balance in it. */
+export interface OweHomeGroup {
+  id: string;
+  name: string;
+  currency: string;
+  amountMinor: number;
+}
+
+/** The newest movement of every group, for the card's activity line. */
+export interface OweHomeLastActivity {
+  groupName: string;
+  description: string;
+  currency: string;
+  amountMinor: number;
+}
+
+export interface OweHomeSummary {
+  /** Up to two currencies, the largest balance first. */
+  totals: OweHomeCurrency[];
+  groups: OweHomeGroup[];
+  last: OweHomeLastActivity | null;
+}
+
+/** Groups whose newest movement is read for the activity line, as the app does. */
+export const OWE_HOME_GROUPS = 6;
+
+/**
+ * The card's numbers from the caller's active groups and one movement each.
+ * Pure, so the rule is tested without a database: euros and pounds are never
+ * added together, and the activity line is the newest `occurred_on` of all.
+ */
+export function oweHomeSummary(
+  groups: readonly GroupView[],
+  newest: readonly (MovementView & { groupName: string })[],
+): OweHomeSummary {
+  const buckets = new Map<string, { net: number; owed: number; owe: number }>();
+  for (const group of groups) {
+    const bucket = buckets.get(group.currency) ?? { net: 0, owed: 0, owe: 0 };
+    bucket.net += group.balanceMinor;
+    if (group.balanceMinor > 0) bucket.owed += group.balanceMinor;
+    else bucket.owe += -group.balanceMinor;
+    buckets.set(group.currency, bucket);
+  }
+
+  const totals = [...buckets]
+    .map(([currency, bucket]) => ({
+      currency,
+      netMinor: bucket.net,
+      owedToYouMinor: bucket.owed,
+      youOweMinor: bucket.owe,
+    }))
+    .sort((left, right) => Math.abs(right.netMinor) - Math.abs(left.netMinor))
+    .slice(0, 2);
+
+  let last: (OweHomeLastActivity & { occurredOn: string }) | null = null;
+  for (const movement of newest) {
+    if (last === null || movement.occurred_on > last.occurredOn) {
+      last = {
+        groupName: movement.groupName,
+        description: movement.description,
+        currency: movement.currency,
+        amountMinor: movement.amount_minor,
+        occurredOn: movement.occurred_on,
+      };
+    }
+  }
+
+  return {
+    totals,
+    groups: groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      currency: group.currency,
+      amountMinor: group.balanceMinor,
+    })),
+    last:
+      last === null
+        ? null
+        : {
+            groupName: last.groupName,
+            description: last.description,
+            currency: last.currency,
+            amountMinor: last.amountMinor,
+          },
+  };
+}
+
+/**
+ * Inicio's OweNo card: the caller's balances per currency, their groups and the
+ * newest movement, from the same use cases the group screens read. Only the
+ * first groups get a movement read, like the app's widget worker.
+ */
+export async function loadOweHomeSummary(userId: string): Promise<OweHomeSummary> {
+  const { owe } = await oweDeps();
+  const groups = (await listGroups(owe, userId))
+    .filter((group) => group.role === "active")
+    .slice(0, OWE_HOME_GROUPS);
+  const newest = await Promise.all(
+    groups.map(async (group) => {
+      const [movement] = await listMovements(owe, userId, group.id, { limit: 1 });
+      return movement ? { ...movement, groupName: group.name } : null;
+    }),
+  );
+  return oweHomeSummary(
+    groups,
+    newest.filter((movement): movement is MovementView & { groupName: string } => movement !== null),
+  );
+}
+
+/**
+ * The current month's expense total, from the same summary the panel paints, so
+ * the activity header never adds up a partial page. `null` when the caller is
+ * not an active member of the group.
+ */
+export async function loadOweMonthTotal(
+  userId: string,
+  groupId: string,
+): Promise<number | null> {
+  const { owe } = await oweDeps();
+  const groups = await listGroups(owe, userId);
+  if (!groups.some((group) => group.id === groupId && group.role === "active")) return null;
+  return (await groupSummary(owe, groupId)).month_total;
 }

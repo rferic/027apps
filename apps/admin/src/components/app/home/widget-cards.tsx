@@ -1,6 +1,9 @@
 import Link from "next/link";
+import type { Locale } from "@027apps/i18n/types.js";
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
+import type { OweHomeSummary } from "@/lib/app/owe-no";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
+import { OweNoCard } from "./owe-no-card";
 
 interface WidgetCopy {
   title: string;
@@ -79,10 +82,15 @@ export function WidgetCards({
   widgets,
   modules,
   tr,
+  locale,
+  oweHome,
 }: {
   widgets: readonly AppWidget[];
   modules: ReadonlyMap<string, AppModule>;
   tr: Translator;
+  locale: Locale;
+  /** OweNo's balances and last movement; absent when the module is off. */
+  oweHome: OweHomeSummary | null;
 }) {
   if (widgets.length === 0) return null;
 
@@ -90,6 +98,21 @@ export function WidgetCards({
     <ul role="list" className="app-home-cards">
       {widgets.map((widget) => {
         const appModule = modules.get(widget.moduleKey);
+        // OweNo paints its own card, as the app's home does: the widget's number
+        // of groups is not the two balances a family looks at.
+        if (widget.moduleKey === "owe-no" && oweHome !== null) {
+          return (
+            <li key={widget.key}>
+              <OweNoCard
+                summary={oweHome}
+                href="/app/owe-no"
+                addHref="/app/owe-no?new=expense"
+                locale={locale}
+                tr={tr}
+              />
+            </li>
+          );
+        }
         const copy = widgetCopy(widget, appModule, tr);
         return (
           <li key={widget.key}>

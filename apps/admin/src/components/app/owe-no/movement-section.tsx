@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useReducer, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import type { Locale } from "@027apps/i18n/types.js";
 import {
   deleteMovementAction,
@@ -31,6 +32,8 @@ export interface MovementSectionLabels extends ExpenseFormLabels {
   noMovements: string;
   close: string;
   loadMore: string;
+  /** Label of the movement search field. */
+  search: string;
   /** Title of the payment sheet while editing a settlement. */
   payment: PaymentLabels;
   deletion: DeleteMovementLabels;
@@ -231,6 +234,8 @@ export function MovementSection({
   categories,
   movements,
   hasMore,
+  monthTotal = null,
+  openOnLoad = false,
   defaultDate,
   labels,
   createCategory,
@@ -245,6 +250,10 @@ export function MovementSection({
   categories: readonly ExpenseCategory[];
   movements: readonly MovementRow[];
   hasMore: boolean;
+  /** "This month: …" already formatted by the server; null hides it. */
+  monthTotal?: string | null;
+  /** The «Add expense» action from Inicio: the form is open on arrival. */
+  openOnLoad?: boolean;
   defaultDate: string;
   labels: MovementSectionLabels;
   createCategory: (
@@ -256,8 +265,11 @@ export function MovementSection({
   >;
   loadMore: (groupId: string, offset: number) => Promise<MovementPage>;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [editing, setEditing] = useState<MovementRow | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(openOnLoad);
+  const [query, setQuery] = useState("");
   // The server's first slice is the source of truth; only the pages loaded on
   // top are local. Any successful write drops them (the server refresh repaints
   // the first slice), so an edit never prefills stale values and a deleted row
@@ -267,10 +279,19 @@ export function MovementSection({
 
   const baseIds = new Set(movements.map((movement) => movement.id));
   const visible = [...movements, ...list.extra.filter((movement) => !baseIds.has(movement.id))];
+  // The app filters the loaded rows by description, without asking the server.
+  const wanted = query.trim().toLowerCase();
+  const shown =
+    wanted === ""
+      ? visible
+      : visible.filter((movement) => movement.description.toLowerCase().includes(wanted));
 
   const close = () => {
     setSheetOpen(false);
     setEditing(null);
+    // The form was opened by the URL: closing it leaves the clean activity,
+    // instead of a refresh reopening what the caller just dismissed.
+    if (openOnLoad) router.replace(pathname, { scroll: false });
   };
 
   const open = (movement: MovementRow | null) => {
@@ -315,9 +336,25 @@ export function MovementSection({
         {labels.addExpense}
       </button>
 
-      <MovementList movements={visible} labels={labels} onEdit={open} />
+      {movements.length > 0 ? (
+        <>
+          {monthTotal ? <p className="app-owe-month">{monthTotal}</p> : null}
+          <label className="app-field app-owe-search">
+            <span className="app-field-label">{labels.search}</span>
+            <input
+              type="search"
+              className="app-input"
+              value={query}
+              autoComplete="off"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        </>
+      ) : null}
 
-      {list.more ? (
+      <MovementList movements={shown} labels={labels} onEdit={open} />
+
+      {list.more && wanted === "" ? (
         <button
           type="button"
           className="app-btn app-btn--ghost app-movements-more"

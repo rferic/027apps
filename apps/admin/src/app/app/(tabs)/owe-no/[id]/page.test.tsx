@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   loadOweGroupDetail: vi.fn(),
   loadOweCategories: vi.fn(),
   loadOweSettlement: vi.fn(),
+  loadOweMonthTotal: vi.fn(),
   locale: { current: "en" as "en" | "es" },
 }));
 
@@ -15,6 +16,7 @@ vi.mock("@/lib/app/owe-no", () => ({
   loadOweGroupDetail: mocks.loadOweGroupDetail,
   loadOweCategories: mocks.loadOweCategories,
   loadOweSettlement: mocks.loadOweSettlement,
+  loadOweMonthTotal: mocks.loadOweMonthTotal,
 }));
 const live = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/components/app/live-refresh", () => ({
@@ -35,6 +37,8 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => "/app/owe-no",
 }));
 
 import OweNoGroupPage from "./page";
@@ -135,6 +139,8 @@ beforeEach(() => {
   mocks.loadOweCategories.mockResolvedValue([]);
   mocks.loadOweSettlement.mockReset();
   mocks.loadOweSettlement.mockResolvedValue({ transfers: [], exact: true });
+  mocks.loadOweMonthTotal.mockReset();
+  mocks.loadOweMonthTotal.mockResolvedValue(null);
   mocks.locale.current = "en";
 });
 
@@ -239,6 +245,36 @@ describe("/app/owe-no/[id]", () => {
     const html = await render();
 
     expect(html).toContain("Load more");
+  });
+
+  it("shows the month total the server's summary reports, not a partial page", async () => {
+    mocks.loadOweMonthTotal.mockResolvedValue(12345);
+
+    const html = await render();
+
+    expect(html).toContain("This month: €123.45");
+    expect(mocks.loadOweMonthTotal).toHaveBeenCalledWith("u-1", GROUP_ID);
+  });
+
+  it("has no month total while the group has no movement", async () => {
+    mocks.loadOweMonthTotal.mockResolvedValue(0);
+    mocks.loadOweGroupDetail.mockResolvedValue(detail({ movements: [] }));
+
+    const html = await render();
+
+    expect(html).not.toContain("This month:");
+    expect(html).not.toContain('type="search"');
+  });
+
+  it("opens the expense form when Inicio's action lands on the group", async () => {
+    const html = await render({ new: "expense" });
+
+    expect(html).toContain('aria-label="Add expense"');
+    expect(html).toContain("Save expense");
+  });
+
+  it("leaves the form closed on a plain visit", async () => {
+    expect(await render()).not.toContain('aria-label="Add expense"');
   });
 
   it("renders one balance per member with the settled state for zero", async () => {

@@ -19,10 +19,11 @@ import {
 import {
   loadOweCategories,
   loadOweGroupDetail,
+  loadOweMonthTotal,
   loadOweSettlement,
   type OweGroupDetail,
 } from "@/lib/app/owe-no";
-import { movementRows } from "@/lib/app/owe-no-movements";
+import { movementRows, type MovementRow } from "@/lib/app/owe-no-movements";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
 import {
   defaultPayerId,
@@ -46,7 +47,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface GroupPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; new?: string | string[] }>;
 }
 
 function Chevron() {
@@ -69,6 +70,24 @@ function Chevron() {
 
 function currentTab(query: { tab?: string | string[] }): "activity" | "balances" {
   return query.tab === "balances" ? "balances" : "activity";
+}
+
+/** The first value of a repeated query parameter, as Next sends it. */
+function firstValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** The activity header's month total, already worded; null when it says nothing. */
+function monthTotalLabel(
+  total: number | null,
+  movements: readonly MovementRow[],
+  money: { currency: string; locale: Locale },
+  tr: Translator,
+): string | null {
+  if (total === null || movements.length === 0) return null;
+  return tr("This month: {amount}", {
+    amount: formatMoney(total, money.currency, money.locale),
+  });
 }
 
 /** The plan as the client paints it: names and money already resolved. */
@@ -137,10 +156,15 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
 
   const tr = pwaTranslator(locale);
   const tab = currentTab(query);
-  const [categories, liveEnabled, settlement] = await Promise.all([
+  // "Add expense" from Inicio lands on the group with its form already open.
+  const openExpense = firstValue(query.new) === "expense";
+  const [categories, liveEnabled, settlement, monthTotal] = await Promise.all([
     loadOweCategories(user.id, id),
     loadLiveUpdatesEnabled(),
     tab === "balances" ? loadOweSettlement(user.id, id) : Promise.resolve(null),
+    // The activity header's month total, from the server's summary: a page of
+    // movements would leave a big group's month short.
+    tab === "activity" ? loadOweMonthTotal(user.id, id) : Promise.resolve(null),
   ]);
 
   const viewer = detail.members.find((member) => member.user_id === user.id) ?? null;
@@ -193,6 +217,7 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
     noMovements: tr("No movements yet."),
     close: tr("Close"),
     loadMore: tr("Load more"),
+    search: tr("Search"),
     category: tr("Category"),
     noCategory: tr("No category"),
     searchCategories: tr("Category search"),
@@ -322,6 +347,13 @@ export default async function OweNoGroupPage({ params, searchParams }: GroupPage
           }))}
           movements={movements}
           hasMore={detail.movementsHasMore}
+          monthTotal={monthTotalLabel(
+            monthTotal,
+            movements,
+            { currency: detail.group.currency, locale },
+            tr,
+          )}
+          openOnLoad={openExpense}
           defaultDate={todayISO()}
           labels={labels}
           createCategory={createCategoryForExpenseAction}

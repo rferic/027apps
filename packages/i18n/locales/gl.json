@@ -1504,5 +1504,11 @@
   "Searching…": "Buscando…",
   "Season": "Tempada",
   "The owner cannot leave the list.": "O propietario non pode saír da lista.",
-  "Type at least two letters of a name.": "Escribe polo menos dúas letras dun nome."
+  "Type at least two letters of a name.": "Escribe polo menos dúas letras dun nome.",
+  "Are you sure?": "Seguro?",
+  "Due: {date}": "Vence: {date}",
+  "This month: {amount}": "Este mes: {amount}",
+  "Owed to you": "Débenche",
+  "You owe": "Debes",
+  "Latest: {description}": "Última: {description}"
 }

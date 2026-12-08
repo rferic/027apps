@@ -31,7 +31,7 @@ vi.mock("@027apps/core/modules/service.js", () => ({
   readModuleIcon: readModuleIconMock,
 }));
 
-import { activeModules, uniqueActions } from "./selection";
+import { actionHref, activeModules, uniqueActions } from "./selection";
 import { loadAppHome, loadAppModules } from "./modules";
 
 function json(body: unknown, status = 200): Response {
@@ -146,6 +146,27 @@ describe("loadAppModules", () => {
       "new_task",
     ]);
     expect(uniqueActions(modules)[0]?.moduleKey).toBe("owe-no");
+  });
+
+  it("opens each action's own form and falls back to the module root", () => {
+    const action = (key: string, screen: string, moduleKey = "todo") => ({
+      key,
+      label: key,
+      icon: "plus",
+      screen,
+      moduleKey,
+    });
+
+    expect(actionHref(action("new_task", "new_task"))).toBe("/app/todo/new");
+    expect(actionHref(action("add_expense", "owe_expense", "owe-no"))).toBe(
+      "/app/owe-no?new=expense",
+    );
+    // Movement and expense share the sheet, as in `AppRoot.kt`.
+    expect(actionHref(action("add_movement", "owe_movement", "owe-no"))).toBe(
+      "/app/owe-no?new=expense",
+    );
+    // A screen the web does not have yet opens the module, never a dead route.
+    expect(actionHref(action("add_note", "notes", "fixture"))).toBe("/app/fixture");
   });
 
   it("sends an anonymous caller to the existing login", async () => {

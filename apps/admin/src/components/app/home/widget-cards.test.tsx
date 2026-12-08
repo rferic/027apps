@@ -58,6 +58,8 @@ function render(detail: string, value = "6"): string {
       widgets={[todoWidget(detail, value)]}
       modules={new Map<string, AppModule>()}
       tr={tr}
+      locale="en"
+      oweHome={null}
     />,
   );
 }
@@ -68,6 +70,8 @@ function renderOwe(appModule: AppModule | undefined): string {
       widgets={[oweWidget()]}
       modules={new Map(appModule ? [[appModule.key, appModule]] : [])}
       tr={tr}
+      locale="en"
+      oweHome={null}
     />,
   );
 }
