@@ -110,6 +110,19 @@ test("Android only sees the app: the deep link and the APK, never /app", async (
   await expect(page.locator('a[href="zero27apps://open"]')).toBeVisible();
   expect(await page.locator('a[href*="/app"]').count()).toBe(0);
 
+  // `/app` is not served to Android either: the edge sends the navigation to
+  // this entry before anything renders.
+  await page.goto("/app");
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(page.getByRole("heading", { name: "027Apps for Android" })).toBeVisible();
+  expect(await page.locator('a[href*="/app"]').count()).toBe(0);
+
+  // The worker and the manifest are not pages: they keep answering.
+  expect((await page.request.get("/app/sw.js", { maxRedirects: 0 })).status()).toBe(200);
+  expect((await page.request.get("/app/manifest.webmanifest", { maxRedirects: 0 })).status()).toBe(
+    200,
+  );
+
   await context.close();
 });
 

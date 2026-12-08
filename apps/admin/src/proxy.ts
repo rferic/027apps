@@ -6,6 +6,7 @@ import { enforcedCsp, strictReportOnlyCsp } from "@/lib/content-security-policy"
 import { checkLiveIp } from "@/lib/app/live-limit";
 import { entryGate } from "@/lib/instance-gate";
 import { proxyDatabase, readInstanceState } from "@/lib/instance-state";
+import { inviteVariant } from "@/lib/invite-variant";
 import { isPublicPath } from "@/lib/public-paths";
 import { isSameOriginMutation } from "@/lib/same-origin";
 import { classifyRefreshError, type SessionRefreshOutcome } from "@/lib/session-refresh";
@@ -27,6 +28,22 @@ const GATED_PATHS = new Set(["/setup", "/login", "/panel"]);
 function isAppPage(pathname: string): boolean {
   if (pathname.startsWith("/app/api/")) return false;
   return pathname === "/app" || pathname.startsWith("/app/");
+}
+
+/**
+ * Android has the native app, so `/app` and every page below it belong to it:
+ * the visitor is sent to `/`, whose Android entry carries the deep link and the
+ * APK. `/` never sends Android back to `/app`, so the hop ends there.
+ *
+ * It runs before the session is verified and before anything renders: no shell
+ * is streamed, nothing flashes, and no Supabase round trip is paid for a page
+ * that will not be served. Only page requests are redirected: a non-GET is not
+ * a navigation, and a 307 would carry its method to `/`, which has no handler.
+ */
+function isAndroidAppEntry(request: NextRequest): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  if (!isAppPage(request.nextUrl.pathname)) return false;
+  return inviteVariant(request.headers.get("user-agent")) === "android";
 }
 
 /**
@@ -60,6 +77,15 @@ export async function proxy(request: NextRequest) {
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     applyContentSecurityPolicies(response, contentSecurityPolicy, reportOnlyPolicy);
     return response;
+  }
+
+  // The PWA's own entry points (`/app/manifest.webmanifest`, `/app/sw.js`,
+  // `/app/offline`) are public and already returned, and `/app/api/*` is not a
+  // page: `isAppPage` leaves it out, so its route handler keeps answering.
+  if (isAndroidAppEntry(request)) {
+    const redirect = NextResponse.redirect(new URL("/", request.url));
+    applyContentSecurityPolicies(redirect, contentSecurityPolicy, reportOnlyPolicy);
+    return redirect;
   }
 
   // The live channel is the most expensive request: shed a burst from one

@@ -94,8 +94,9 @@ function subscribeToHydration(): () => void {
  * Chrome's install surface for `/app`. Chrome only offers installation on its
  * own after an engagement heuristic, so the app carries a visible entry: it
  * shows the button while `beforeinstallprompt` is captured and the honest
- * browser-menu copy when it is not. iOS keeps its Safari guide, and the
- * installed app (`standalone`) shows neither.
+ * browser-menu copy when it is not. iOS keeps its Safari guide, Android never
+ * sees the web client at all, and the installed app (`standalone`) shows
+ * neither.
  */
 export function PwaInstallEntry({ labels }: { labels: InstallEntryLabels }) {
   const promptEvent = useSyncExternalStore(
@@ -115,12 +116,14 @@ export function PwaInstallEntry({ labels }: { labels: InstallEntryLabels }) {
   const [busy, setBusy] = useState(false);
 
   const userAgent = typeof navigator === "undefined" ? null : navigator.userAgent;
+  const variant = inviteVariant(userAgent);
   const mode =
     !hydrated || dismissed
       ? "hidden"
       : installEntryMode({
           standalone,
-          isIos: inviteVariant(userAgent) === "ios",
+          isIos: variant === "ios",
+          isAndroid: variant === "android",
           chromium: supportsInstallPrompt(userAgent),
           promptAvailable: promptEvent !== null,
         });
