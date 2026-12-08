@@ -1,13 +1,20 @@
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BackIcon } from "@/components/app/todo/icons";
+import { BackIcon, GearIcon, MailIcon } from "@/components/app/todo/icons";
 import { LiveRefresh } from "@/components/app/live-refresh";
+import {
+  GroupTaskClaim,
+  GroupTaskDelete,
+  GroupTaskState,
+  type GroupTaskControlLabels,
+} from "@/components/app/todo/group-task-controls";
 import { RequestTaskButton } from "@/components/app/todo/requests/request-task-button";
+import { ShowDoneToggle } from "@/components/app/todo/show-done-toggle";
 import { EmptyState } from "@/components/app/states";
 import { assigneeLabel, dueLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
 import { loadLiveUpdatesEnabled } from "@/lib/app/live-updates";
-import { loadTodoGroupDetail } from "@/lib/app/todo";
+import { loadTodoGroupDetail, loadTodoRequests } from "@/lib/app/todo";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
@@ -23,6 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface GroupPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ done?: string | string[] }>;
 }
 
 function taskTags(task: TaskView, userId: string, locale: Locale, tr: Translator) {
@@ -35,23 +43,26 @@ function taskTags(task: TaskView, userId: string, locale: Locale, tr: Translator
     const due = dueLabel(task, locale, tr);
     tags.push({ text: due ?? tr("No date") });
   }
-  tags.push({ text: assigneeLabel(task, userId, tr) });
+  // A finished task is history: its old holder is no longer a question.
+  if (task.state !== "done") tags.push({ text: assigneeLabel(task, userId, tr) });
   return tags;
 }
 
 /**
- * One NotNow list: its pending tasks and the only action this screen owns —
- * asking the holder for a task. Requesting needs to see what others hold, so
- * this is the door the inbox is fed from; editing, completing and undoing stay
- * on the task itself. The power results of the list hang from the header.
+ * One NotNow list: its tasks, the actions each card owns (take a free task,
+ * complete or undo its own, ask for somebody else's, delete with confirmation),
+ * the «Show done» switch, and the doors to the list's settings and the requests
+ * inbox. A done task the caller can no longer act on still shows its state.
  */
-export default async function TodoGroupPage({ params }: GroupPageProps) {
+export default async function TodoGroupPage({ params, searchParams }: GroupPageProps) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [{ id }, locale, icon] = await Promise.all([
+  const [{ id }, query, locale, icon, incoming] = await Promise.all([
     params,
+    searchParams,
     requestLocale(),
     loadModuleIcon("todo"),
+    loadTodoRequests(user, "incoming"),
   ]);
   if (!UUID.test(id)) notFound();
 
@@ -62,6 +73,10 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
   const tr = pwaTranslator(locale);
   const { group, tasks } = detail;
   const pending = tasks.filter((task) => task.state === "pending");
+  const done = tasks.filter((task) => task.state === "done");
+  const showDone = Array.isArray(query.done) ? query.done.includes("1") : query.done === "1";
+  const visible = showDone ? [...pending, ...done] : pending;
+  const pendingRequests = incoming.filter((request) => request.state === "pending").length;
 
   const askLabels = {
     ask: tr("Ask for it"),
@@ -69,6 +84,17 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
     failed: tr("We couldn't update the request."),
     exists: tr("Somebody already asked for it."),
     unavailable: tr("That task cannot be asked for now."),
+  };
+
+  const controlLabels: GroupTaskControlLabels = {
+    complete: tr("Complete"),
+    reopen: tr("Undo"),
+    claim: tr("Claim"),
+    delete: tr("Delete"),
+    deleteConfirm: tr("Delete this task?"),
+    cancel: tr("Cancel"),
+    failed: tr("Could not update the task. Try again."),
+    conflict: tr("Somebody changed the task first. Open it again."),
   };
 
   return (
@@ -89,6 +115,16 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
           <h1 className="app-page-title">{group.name}</h1>
           <p className="app-page-sub">{tr("{count} pending", { count: pending.length })}</p>
         </div>
+        <Link
+          className="app-icon-button app-icon-button--trailing"
+          href="/app/todo/requests"
+          aria-label={tr("Requests")}
+        >
+          <MailIcon />
+          {pendingRequests > 0 ? (
+            <span className="app-icon-badge">{pendingRequests}</span>
+          ) : null}
+        </Link>
         {group.powerEnabled ? (
           <Link
             className="app-icon-button app-icon-button--trailing app-icon-button--power"
@@ -98,22 +134,41 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
             ⚡
           </Link>
         ) : null}
+        <Link
+          className="app-icon-button app-icon-button--trailing"
+          href={`/app/todo/groups/${group.id}/settings`}
+          aria-label={tr("List settings")}
+        >
+          <GearIcon />
+        </Link>
       </header>
 
-      {pending.length === 0 ? (
+      <ShowDoneToggle
+        checked={showDone}
+        label={tr("Show done")}
+        basePath={`/app/todo/groups/${group.id}`}
+      />
+
+      {visible.length === 0 ? (
         <EmptyState message={tr("No pending tasks")} />
       ) : (
         <ul role="list" className="app-todo-tasklist">
-          {pending.map((task) => {
+          {visible.map((task) => {
             const mine = task.assigneeId === user.id;
-            const canAsk = task.assigneeId !== null && !mine;
+            const free = task.assigneeId === null;
+            const finished = task.state === "done";
+            const canAsk = !finished && !free && !mine;
+            const canDelete = finished ? mine : free || mine;
             const tags = taskTags(task, user.id, locale, tr);
             return (
               <li key={task.id}>
-                <div className="app-todo-task">
-                  <span className="app-todo-state-form" aria-hidden="true">
-                    <span className="app-todo-task-ring" />
-                  </span>
+                <div className={`app-todo-task${finished ? " app-todo-task--done" : ""}`}>
+                  <GroupTaskState
+                    taskId={task.id}
+                    done={finished}
+                    enabled={mine}
+                    labels={controlLabels}
+                  />
                   <Link className="app-todo-task-body" href={`/app/todo/${task.id}`}>
                     <span className="app-todo-task-group">{group.name}</span>
                     <span className="app-todo-task-title">{task.title}</span>
@@ -129,12 +184,24 @@ export default async function TodoGroupPage({ params }: GroupPageProps) {
                     </span>
                   </Link>
                   {canAsk ? <RequestTaskButton taskId={task.id} labels={askLabels} /> : null}
+                  {!finished && free ? (
+                    <GroupTaskClaim taskId={task.id} labels={controlLabels} />
+                  ) : null}
+                  {canDelete ? (
+                    <GroupTaskDelete taskId={task.id} groupId={group.id} labels={controlLabels} />
+                  ) : null}
                 </div>
               </li>
             );
           })}
         </ul>
       )}
+
+      <div className="app-todo-list-actions">
+        <Link className="app-btn app-btn--primary" href={`/app/todo/new?group=${group.id}`}>
+          {tr("New task")}
+        </Link>
+      </div>
     </div>
   );
 }
