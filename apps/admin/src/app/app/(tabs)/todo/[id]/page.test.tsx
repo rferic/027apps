@@ -19,12 +19,16 @@ vi.mock("@/components/app/todo/task-detail-actions", () => ({
     canClaim: boolean;
     canComplete: boolean;
     canReopen: boolean;
-    labels: { claim: string; complete: string; undo: string };
+    canRelease: boolean;
+    canDelete: boolean;
+    backHref: string;
+    labels: { claim: string; complete: string; undo: string; release: string };
   }) =>
-    `ACTIONS|claim=${props.canClaim}|complete=${props.canComplete}|reopen=${props.canReopen}|${props.labels.complete}`,
+    `ACTIONS|claim=${props.canClaim}|complete=${props.canComplete}|reopen=${props.canReopen}|release=${props.canRelease}|delete=${props.canDelete}|back=${props.backHref}|${props.labels.complete}`,
 }));
 vi.mock("@/components/app/todo/edit-task-button", () => ({
-  EditTaskButton: (props: { editLabel: string }) => `EDIT|${props.editLabel}`,
+  EditTaskButton: (props: { editLabel: string; powerEnabled: boolean; userId: string }) =>
+    `EDIT|${props.editLabel}|power=${props.powerEnabled}|user=${props.userId}`,
 }));
 vi.mock("@/app/app/todo/actions", () => ({
   claimTaskAction: vi.fn(),
@@ -127,10 +131,15 @@ describe("/app/todo/[id]", () => {
     expect(html).toContain("Unassigned");
     expect(html).toContain("Casa");
     expect(html).toContain("⚡ 3");
-    expect(html).toContain("Daily · Until Dec 31, 2026");
+    expect(html).toContain("Daily · Until Dec 31, 2026 · Dec 7, 2026 → Dec 7, 2026");
     expect(html).toContain("Bajar los dos cubos");
-    expect(html).toContain("ACTIONS|claim=true|complete=false|reopen=false|Complete");
-    expect(html).toContain("EDIT|Edit");
+    expect(html).toContain(
+      "ACTIONS|claim=true|complete=false|reopen=false|release=false|delete=true|back=/app/todo/groups/11111111-1111-4111-8111-111111111111|Complete",
+    );
+    expect(html).toContain("EDIT|Edit|power=true|user=u-1");
+    // The way out returns to the task's list, its origin, not to «My tasks».
+    expect(html).toContain('href="/app/todo/groups/11111111-1111-4111-8111-111111111111"');
+    expect(html).not.toContain('href="/app/todo/my"');
     expect(html).toContain("Nov 25, 2026 → Dec 1, 2026");
     expect(html).toContain("Done by Ana");
     expect(html).toContain("Not done");
@@ -147,9 +156,23 @@ describe("/app/todo/[id]", () => {
     const html = await render();
 
     expect(html).toContain("Done");
-    expect(html).toContain("ACTIONS|claim=false|complete=false|reopen=true|Complete");
+    expect(html).toContain(
+      "ACTIONS|claim=false|complete=false|reopen=true|release=false|delete=true|back=/app/todo/groups/11111111-1111-4111-8111-111111111111|Complete",
+    );
     expect(html).not.toContain("EDIT|");
     expect(html).not.toContain("History");
+  });
+
+  it("offers release and delete to the holder of a pending task", async () => {
+    mocks.loadTodoTaskDetail.mockResolvedValue(
+      detail({ task: task({ assigneeId: "u-1", assigneeName: "Ana" }) }),
+    );
+
+    const html = await render();
+
+    expect(html).toContain("release=true");
+    expect(html).toContain("delete=true");
+    expect(html).toContain("complete=true");
   });
 
   it("answers a readable 404 for an unknown task", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { EmojiLabels } from "@/components/app/owe-no/emoji-palette";
 import { TaskForm, type TaskFormInitial, type TaskFormLabels } from "./task-form";
 
 function PencilIcon() {
@@ -31,11 +32,17 @@ export function EditTaskButton({
   editLabel,
   initial,
   labels,
+  emoji,
+  powerEnabled,
+  userId,
 }: {
   taskId: string;
   editLabel: string;
   initial: TaskFormInitial;
   labels: TaskFormLabels;
+  emoji: EmojiLabels;
+  powerEnabled: boolean;
+  userId: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -74,6 +81,9 @@ export function EditTaskButton({
               taskId={taskId}
               initial={initial}
               labels={labels}
+              emoji={emoji}
+              powerEnabled={powerEnabled}
+              userId={userId}
               onCancel={() => setOpen(false)}
               onSuccess={() => setOpen(false)}
             />
