@@ -1,5 +1,5 @@
-import { getSeason } from "@027apps/todo/domain/power.js";
-import { handle, json } from "@/lib/todo";
+import { handle } from "@/lib/todo";
+import { getSeasonCase } from "@/lib/todo-cases";
 
 /** GET /api/v1/notnow/groups/{id}/seasons/{number} — one archived ranking. */
 export async function GET(
@@ -11,6 +11,6 @@ export async function GET(
   return handle(
     req,
     { ids: { id }, numbers: { number }, scopes: ["power:read"], rateLimit: { identity: "user", limit: 120 } },
-    async ({ todo, caller }) => json({ season: await getSeason(todo, caller, id, season) }),
+    ({ todo, caller }) => getSeasonCase({ todo, caller }, { group_id: id, number: season }),
   );
 }
