@@ -137,8 +137,8 @@ export async function loadTodoTaskDetail(
   return { task, group, occurrences };
 }
 
-/** The profile's timezone seeds a new list, never a value sent by the browser. */
-async function profileTimezone(userId: string): Promise<string> {
+/** The profile's timezone seeds a new list and colours «My tasks»' deadlines. */
+export async function loadProfileTimezone(userId: string): Promise<string> {
   const { settingsDeps } = await getInfra();
   const { rows } = await settingsDeps.db.query(
     "select timezone from public.profiles where id = $1",
@@ -162,7 +162,7 @@ export async function createTodoList(
 ): Promise<TodoGroup> {
   return createGroup(await todoDeps(), todoCaller(user), {
     name: input.name,
-    timezone: await profileTimezone(user.id),
+    timezone: await loadProfileTimezone(user.id),
     powerEnabled: input.powerEnabled,
     powerPeriod: input.powerPeriod,
   });

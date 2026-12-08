@@ -7,7 +7,8 @@ import { requestLocale } from "@/lib/request-locale";
 import { settingsSectionHref } from "./sections";
 import { AppearanceForm } from "./appearance-form";
 import { signOutAction } from "./actions";
-import { ChevronIcon, ExitIcon } from "@/components/app/settings/icons";
+import { SignOut } from "./sign-out";
+import { ChevronIcon } from "@/components/app/settings/icons";
 
 /** Reads the session, the locale cookie and the host: no static shell. */
 export const instant = false;
@@ -99,12 +100,14 @@ export default async function AppSettingsPage() {
         <p className="app-settings-muted">{`${WEB_VERSION} · web`}</p>
       </section>
 
-      <form action={signOutAction}>
-        <button type="submit" className="app-settings-signout">
-          <ExitIcon />
-          <span>{tr("Sign out")}</span>
-        </button>
-      </form>
+      <SignOut
+        action={signOutAction}
+        labels={{
+          signOut: tr("Sign out"),
+          question: tr("Are you sure?"),
+          cancel: tr("Cancel"),
+        }}
+      />
 
       <p className="app-settings-muted">
         {tr("Session by HttpOnly cookie. The proxy refreshes it and the server decides permissions.")}

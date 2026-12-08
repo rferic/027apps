@@ -1504,5 +1504,11 @@
   "Searching…": "Ricerca…",
   "Season": "Stagione",
   "The owner cannot leave the list.": "Il proprietario non può uscire dalla lista.",
-  "Type at least two letters of a name.": "Scrivi almeno due lettere di un nome."
+  "Type at least two letters of a name.": "Scrivi almeno due lettere di un nome.",
+  "Are you sure?": "Sei sicuro?",
+  "Due: {date}": "Scadenza: {date}",
+  "This month: {amount}": "Questo mese: {amount}",
+  "Owed to you": "Ti devono",
+  "You owe": "Devi",
+  "Latest: {description}": "Ultima: {description}"
 }

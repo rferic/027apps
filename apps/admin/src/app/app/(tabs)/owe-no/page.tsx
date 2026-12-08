@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import { EmptyState } from "@/components/app/states";
+import { ExpenseGroupPicker } from "@/components/app/owe-no/expense-group-picker";
 import { FocusRefresh } from "@/components/app/owe-no/focus-refresh";
 import { GroupOrder, type GroupRow } from "@/components/app/owe-no/group-order";
 import { Invitations } from "@/components/app/owe-no/invitations";
@@ -46,15 +47,22 @@ function BackIcon() {
  * color; a pending invitation offers Accept and Decline instead. The first
  * group is created here, with the same fields and defaults as the app.
  */
-export default async function OweNoPage() {
+export default async function OweNoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ new?: string | string[] }>;
+}) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [locale, groups, icon] = await Promise.all([
+  const [query, locale, groups, icon] = await Promise.all([
+    searchParams,
     requestLocale(),
     loadOweGroups(user.id),
     loadModuleIcon("owe-no"),
   ]);
   const tr = pwaTranslator(locale);
+  // "Add expense" from Inicio arrives here first: an expense needs a group.
+  const requested = Array.isArray(query.new) ? query.new[0] : query.new;
 
   const active = groups.filter((group) => group.role === "active");
   const invited = groups.filter((group) => group.role === "invited");
@@ -140,6 +148,18 @@ export default async function OweNoPage() {
           emoji,
         }}
       />
+
+      {requested === "expense" ? (
+        <ExpenseGroupPicker
+          groups={active.map((group) => ({ id: group.id, name: group.name }))}
+          labels={{
+            title: tr("Add expense"),
+            subtitle: tr("Groups"),
+            cancel: tr("Cancel"),
+            empty: tr("No groups yet."),
+          }}
+        />
+      ) : null}
     </div>
   );
 }
