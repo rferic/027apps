@@ -1510,5 +1510,7 @@
   "This month: {amount}": "Hilabete honetan: {amount}",
   "Owed to you": "Zor dizute",
   "You owe": "Zor dituzu",
-  "Latest: {description}": "Azkena: {description}"
+  "Latest: {description}": "Azkena: {description}",
+  "1 pending payment": "Ordainketa 1 geratzen da",
+  "{count} pending transfers": "{count} ordainketa geratzen dira"
 }

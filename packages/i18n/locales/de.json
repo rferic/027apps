@@ -1510,5 +1510,7 @@
   "This month: {amount}": "Dieser Monat: {amount}",
   "Owed to you": "Dir geschuldet",
   "You owe": "Du schuldest",
-  "Latest: {description}": "Zuletzt: {description}"
+  "Latest: {description}": "Zuletzt: {description}",
+  "1 pending payment": "Noch 1 Zahlung",
+  "{count} pending transfers": "Noch {count} Zahlungen"
 }
