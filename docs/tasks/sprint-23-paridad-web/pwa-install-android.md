@@ -1,6 +1,6 @@
 # Corrección del propietario — en Android se va siempre a la app, nunca a la PWA
 
-**Fecha:** 2026-12-08 · **Rama:** `fix/android-forced-app-entry` · **PR:** contra `staging`
+**Fecha:** 2026-12-08 · **Rama:** `fix/android-force-app-entry` · **PR:** [#294](https://github.com/rferic/027apps/pull/294) contra `staging`
 
 **Regla del propietario:** en Android **no** se le ofrece la web ni se le instala la PWA; se le
 lleva a la app nativa. La dirección original de
