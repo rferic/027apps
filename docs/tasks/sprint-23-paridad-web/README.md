@@ -54,3 +54,18 @@ no compartan catálogo ni ficheros, se pueden solapar.
 - Toda cadena nueva, en los nueve idiomas.
 - Nada de `fetch` a `/api/v1` desde el navegador.
 - Cada tarea se prueba en el navegador a 390 px, claro y oscuro, con capturas en el PR.
+
+## Bajos: no se dejan atrás
+
+Los seis bajos de la auditoría en NotNow entran en el lote 2 junto a sus altas y medias, no después:
+
+- El chip «Yours» que la app no enseña en Mis tareas.
+- Selector de emoji al crear tarea y al crear lista.
+- Volver al grupo de origen al salir de una tarea, en vez de a Mis tareas.
+- El contador de la pestaña de peticiones entrantes.
+
+Y los tres bajos que salieron de la revisión del lote 1 (idempotencia al crear gasto, mensaje
+honesto cuando se reutiliza una clave, y los emojis como botones con nombre fuera de un `label`) se
+cierran dentro del propio lote 1.
+
+Regla: un lote no se da por cerrado si deja bajos de su área sin decisión escrita.
