@@ -237,6 +237,21 @@ if [[ -d "$ROOT/packages/owe-no" ]] && [[ "$(sql "select count(*) from public.mo
   done
 fi
 
+# NotNow's public path and its deprecated alias must answer identically. The
+# alias is a rewrite in next.config.ts, not a redirect: the app's unsafe
+# methods would lose the body on a 30x.
+if [[ "$(sql "select state from public.module_registry where key = 'todo'")" == "active" ]]; then
+  notnow="$WORK/notnow.json"
+  alias="$WORK/todo.json"
+  code_notnow="$(curl -s -o "$notnow" -w '%{http_code}' -H "Authorization: Bearer $token" "$BASE_URL/api/v1/notnow/groups" || true)"
+  code_alias="$(curl -s -o "$alias" -w '%{http_code}' -H "Authorization: Bearer $token" "$BASE_URL/api/v1/todo/groups" || true)"
+  if [[ "$code_notnow" == "200" && "$code_alias" == "200" ]] && cmp -s "$notnow" "$alias"; then
+    pass "/api/v1/todo/groups matches /api/v1/notnow/groups (200, same body)"
+  else
+    fail "the /api/v1/todo alias answers $code_alias and /api/v1/notnow answers $code_notnow (or the bodies differ)"
+  fi
+fi
+
 say ""
 if [[ "$FAILURES" -gt 0 ]]; then
   say "FAILED: $FAILURES check(s) need a fix before handing this over."

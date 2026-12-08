@@ -112,11 +112,11 @@ function identityFor(caller: Caller, req: Request, kind: 'user' | 'key' | 'ip'):
 }
 
 /** Method + path for logs; ids/tokens are redacted (never the raw value). */
-export function routeOf(req: Request): string {
-  const pathname = new URL(req.url)
-    .pathname.replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '/:id')
+export function routeOf(req: Request, pathname = new URL(req.url).pathname): string {
+  const redacted = pathname
+    .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '/:id')
     .replace(/\/[A-Za-z0-9_-]{24,}/g, '/:token');
-  return `${req.method} ${pathname}`;
+  return `${req.method} ${redacted}`;
 }
 
 function errorResponse(
@@ -376,7 +376,7 @@ async function runDoor(
       // (and a write's low limit never 429s the reads around it).
       const key = options.rateLimit.bucket
         ? `${options.rateLimit.bucket}:${identity}`
-        : `${options.rateLimit.identity}:${routeOf(req)}:${identity}`;
+        : `${options.rateLimit.identity}:${options.rateLimit.route ?? routeOf(req)}:${identity}`;
       const result = await checkRateLimit(
         deps.rateLimitStorage,
         key,

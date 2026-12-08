@@ -142,6 +142,53 @@ describe("OpenAPI generation", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  /**
+   * `/api/v1/todo` is the deprecated alias the Android app still calls; it is
+   * served by a rewrite, not a redirect, so its documented contract has to be
+   * the canonical one, marked deprecated with the date and the reason.
+   */
+  it("publishes the deprecated /todo alias of NotNow's public /notnow route", () => {
+    const document = buildOpenApiDocument();
+    const paths = record(document.paths);
+    const alias = record(record(paths["/todo/groups"]).post);
+    const canonical = record(record(paths["/notnow/groups"]).post);
+
+    expect(alias.deprecated).toBe(true);
+    expect(alias["x-027-alias-of"]).toBe("/notnow/groups");
+    expect(alias.description).toContain("Deprecated on 2026-12-08");
+    expect(alias.description).toContain("internal rewrite");
+    expect(alias.security).toEqual(canonical.security);
+    expect(alias["x-027-scopes"]).toEqual(canonical["x-027-scopes"]);
+    expect(alias.requestBody).toEqual(canonical.requestBody);
+    expect(alias.responses).toEqual(canonical.responses);
+  });
+
+  it("gives every deprecated alias the canonical operation unchanged", () => {
+    const paths = record(buildOpenApiDocument().paths);
+    const aliases = Object.keys(paths).filter((path) => path === "/todo" || path.startsWith("/todo/"));
+    expect(aliases.length).toBeGreaterThan(0);
+
+    for (const path of aliases) {
+      const canonicalPath = `/notnow${path.slice("/todo".length)}`;
+      expect(paths[canonicalPath], `${path} needs ${canonicalPath}`).toBeDefined();
+      const aliasItem = record(paths[path]);
+      const canonicalItem = record(paths[canonicalPath]);
+      expect(Object.keys(aliasItem).sort()).toEqual(Object.keys(canonicalItem).sort());
+
+      for (const [method, operation] of Object.entries(aliasItem)) {
+        const alias = record(operation);
+        const canonical = record(canonicalItem[method]);
+        expect(alias.deprecated).toBe(true);
+        expect(alias["x-027-alias-of"]).toBe(canonicalPath);
+        expect(alias.security).toEqual(canonical.security);
+        expect(alias["x-027-scopes"]).toEqual(canonical["x-027-scopes"]);
+        expect(alias.parameters).toEqual(canonical.parameters);
+        expect(alias.requestBody).toEqual(canonical.requestBody);
+        expect(alias.responses).toEqual(canonical.responses);
+      }
+    }
+  });
+
   it("keeps docs/api/openapi.json up to date", () => {
     const committed = readFileSync(COMMITTED, "utf8");
     expect(committed).toBe(serializeOpenApiDocument());

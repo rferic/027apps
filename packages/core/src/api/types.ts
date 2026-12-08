@@ -46,7 +46,18 @@ export interface DoorOptions {
    * window; routes with a slower budget (e.g. an invitation request that must
    * fan out a push to every admin) declare a larger window explicitly.
    */
-  rateLimit?: { identity: 'user' | 'key' | 'ip'; limit: number; windowSeconds?: number; bucket?: string };
+  rateLimit?: {
+    identity: 'user' | 'key' | 'ip';
+    limit: number;
+    windowSeconds?: number;
+    bucket?: string;
+    /**
+     * The method + path the budget is keyed on when a transparent alias reaches
+     * the same handler; defaults to `routeOf(req)`. Logs keep the path the
+     * client actually called, so deprecated aliases stay visible.
+     */
+    route?: string;
+  };
   /** Omit to skip CORS handling entirely. */
   cors?: CorsOptions;
   /** Validates bodies of POST/PATCH/PUT with `.safeParse()` (strictness lives in the schema). */

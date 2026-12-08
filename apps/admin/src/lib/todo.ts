@@ -1,4 +1,4 @@
-import { withDoor } from "@027apps/core/api/door.js";
+import { routeOf, withDoor } from "@027apps/core/api/door.js";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { DomainError, type DomainErrorCode } from "@027apps/core/errors.js";
 import type { ZodType } from "zod";
@@ -91,6 +91,18 @@ function toCaller(caller: RequestContext["caller"]): Caller {
   throw new DomainError("insufficient_scope");
 }
 
+/**
+ * The rewrite in `next.config.ts` is transparent to the client, but the route
+ * handler still sees the URL it asked for. The door keys each route's rate
+ * limit on that path, so `/api/v1/todo/...` and `/api/v1/notnow/...` must share
+ * one budget: otherwise alternating the two doubles it. Logs keep the original
+ * path, so the deprecated alias stays visible until it is removed.
+ */
+export function canonicalRoute(req: Request): string {
+  const pathname = new URL(req.url).pathname.replace(/^\/api\/v1\/todo(?=\/|$)/, "/api/v1/notnow");
+  return routeOf(req, pathname);
+}
+
 /** One route: the door enforces module, scope and rate limit; the domain decides. */
 export function handle(
   req: Request,
@@ -102,7 +114,12 @@ export function handle(
     const { ids, numbers, ...doorOptions } = options;
     return withDoor(
       req,
-      { ...doorOptions, moduleKey: "todo", auth },
+      {
+        ...doorOptions,
+        moduleKey: "todo",
+        auth,
+        rateLimit: { ...options.rateLimit, route: canonicalRoute(req) },
+      },
       deps,
       async (ctx) => {
         assertParams({ ids, numbers });

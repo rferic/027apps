@@ -18880,6 +18880,1493 @@
         ]
       }
     },
+    "/notnow/groups": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoGroupsResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "My groups plus the personal one (created on first call).",
+        "x-027-scopes": [
+          "groups:read"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoCreateGroup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoGroupResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create a group; the caller joins as its owner.",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoDeletedResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Delete a group and its tasks; never the personal one (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoGroupDetailResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "A group the caller belongs to, with its members.",
+        "x-027-scopes": [
+          "groups:read"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoUpdateGroup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoGroupResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Rename, change the timezone or configure power (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/leave": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Leave a group; their tasks become free and their requests expire (never the owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/member-candidates": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMemberCandidatesResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Registered people the owner can still add, found by name (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/members": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMembersResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Members of a group.",
+        "x-027-scopes": [
+          "groups:read"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoAddMember"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMembersResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Add a registered user to the group (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/members/{userId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMembersResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Remove a member; their tasks become free (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/power": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoBoardResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The ranking of the season in progress.",
+        "x-027-scopes": [
+          "power:read"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/season/close": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoBoardResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Close the season, archive the ranking and start from zero (owner).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/seasons": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoSeasonsResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The season archive.",
+        "x-027-scopes": [
+          "power:read"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/seasons/{number}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoSeasonResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "One archived season with its ranking.",
+        "x-027-scopes": [
+          "power:read"
+        ]
+      }
+    },
+    "/notnow/groups/{id}/tasks": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "done",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assignee",
+            "required": false,
+            "schema": {
+              "const": "me",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1",
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1",
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTasksResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
+        "x-027-scopes": [
+          "tasks:read"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoCreateTask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create a task; requires Idempotency-Key.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/groups/order": {
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoReorderGroupsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoGroupsResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the caller's own group list (per member).",
+        "x-027-scopes": [
+          "groups:write"
+        ]
+      }
+    },
+    "/notnow/my-tasks": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoMyTasksResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The caller's tasks across their groups, ordered by planning, deadline and title.",
+        "x-027-scopes": [
+          "tasks:read"
+        ]
+      }
+    },
+    "/notnow/requests": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "incoming",
+              "enum": [
+                "incoming",
+                "outgoing"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoRequestsResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The inbox: requests asked of me or asked by me.",
+        "x-027-scopes": [
+          "tasks:read"
+        ]
+      }
+    },
+    "/notnow/requests/{id}/accept": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoRequestResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The holder accepts and the task moves to the requester.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/requests/{id}/deny": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoRequestResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The holder denies; nothing changes.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/tasks/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoDeletedResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Delete a pending task; a done one stays and counts.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskDetailResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "A task and the history of its periods.",
+        "x-027-scopes": [
+          "tasks:read"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoUpdateTask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Edit a free task (any member) or a held one (its holder).",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/tasks/{id}/claim": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Take a free task.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/tasks/{id}/complete": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Its holder completes it; requires Idempotency-Key.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/tasks/{id}/release": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Its holder makes the task free again.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/tasks/{id}/reopen": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoTaskResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Undo a completion while its season is still open.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
+    "/notnow/tasks/{id}/requests": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoRequestResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Ask the holder for the task; requires Idempotency-Key.",
+        "x-027-scopes": [
+          "tasks:write"
+        ]
+      }
+    },
     "/openapi.json": {
       "get": {
         "responses": {
@@ -20950,6 +22437,8 @@
     },
     "/todo/groups": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups to /notnow/groups, so it answers exactly like the canonical route. Migrate to /notnow/groups.",
         "responses": {
           "200": {
             "content": {
@@ -20981,11 +22470,14 @@
           }
         ],
         "summary": "My groups plus the personal one (created on first call).",
+        "x-027-alias-of": "/notnow/groups",
         "x-027-scopes": [
           "groups:read"
         ]
       },
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups to /notnow/groups, so it answers exactly like the canonical route. Migrate to /notnow/groups.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -21027,6 +22519,7 @@
           }
         ],
         "summary": "Create a group; the caller joins as its owner.",
+        "x-027-alias-of": "/notnow/groups",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21034,6 +22527,8 @@
     },
     "/todo/groups/{id}": {
       "delete": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id} to /notnow/groups/{id}, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}.",
         "parameters": [
           {
             "in": "path",
@@ -21075,11 +22570,14 @@
           }
         ],
         "summary": "Delete a group and its tasks; never the personal one (owner).",
+        "x-027-alias-of": "/notnow/groups/{id}",
         "x-027-scopes": [
           "groups:write"
         ]
       },
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id} to /notnow/groups/{id}, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}.",
         "parameters": [
           {
             "in": "path",
@@ -21121,11 +22619,14 @@
           }
         ],
         "summary": "A group the caller belongs to, with its members.",
+        "x-027-alias-of": "/notnow/groups/{id}",
         "x-027-scopes": [
           "groups:read"
         ]
       },
       "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id} to /notnow/groups/{id}, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}.",
         "parameters": [
           {
             "in": "path",
@@ -21177,6 +22678,7 @@
           }
         ],
         "summary": "Rename, change the timezone or configure power (owner).",
+        "x-027-alias-of": "/notnow/groups/{id}",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21184,6 +22686,8 @@
     },
     "/todo/groups/{id}/leave": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/leave to /notnow/groups/{id}/leave, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/leave.",
         "parameters": [
           {
             "in": "path",
@@ -21218,6 +22722,7 @@
           }
         ],
         "summary": "Leave a group; their tasks become free and their requests expire (never the owner).",
+        "x-027-alias-of": "/notnow/groups/{id}/leave",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21225,6 +22730,8 @@
     },
     "/todo/groups/{id}/member-candidates": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/member-candidates to /notnow/groups/{id}/member-candidates, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/member-candidates.",
         "parameters": [
           {
             "in": "path",
@@ -21276,6 +22783,7 @@
           }
         ],
         "summary": "Registered people the owner can still add, found by name (owner).",
+        "x-027-alias-of": "/notnow/groups/{id}/member-candidates",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21283,6 +22791,8 @@
     },
     "/todo/groups/{id}/members": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/members to /notnow/groups/{id}/members, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/members.",
         "parameters": [
           {
             "in": "path",
@@ -21324,11 +22834,14 @@
           }
         ],
         "summary": "Members of a group.",
+        "x-027-alias-of": "/notnow/groups/{id}/members",
         "x-027-scopes": [
           "groups:read"
         ]
       },
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/members to /notnow/groups/{id}/members, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/members.",
         "parameters": [
           {
             "in": "path",
@@ -21380,6 +22893,7 @@
           }
         ],
         "summary": "Add a registered user to the group (owner).",
+        "x-027-alias-of": "/notnow/groups/{id}/members",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21387,6 +22901,8 @@
     },
     "/todo/groups/{id}/members/{userId}": {
       "delete": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/members/{userId} to /notnow/groups/{id}/members/{userId}, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/members/{userId}.",
         "parameters": [
           {
             "in": "path",
@@ -21436,6 +22952,7 @@
           }
         ],
         "summary": "Remove a member; their tasks become free (owner).",
+        "x-027-alias-of": "/notnow/groups/{id}/members/{userId}",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21443,6 +22960,8 @@
     },
     "/todo/groups/{id}/power": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/power to /notnow/groups/{id}/power, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/power.",
         "parameters": [
           {
             "in": "path",
@@ -21484,6 +23003,7 @@
           }
         ],
         "summary": "The ranking of the season in progress.",
+        "x-027-alias-of": "/notnow/groups/{id}/power",
         "x-027-scopes": [
           "power:read"
         ]
@@ -21491,6 +23011,8 @@
     },
     "/todo/groups/{id}/season/close": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/season/close to /notnow/groups/{id}/season/close, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/season/close.",
         "parameters": [
           {
             "in": "path",
@@ -21532,6 +23054,7 @@
           }
         ],
         "summary": "Close the season, archive the ranking and start from zero (owner).",
+        "x-027-alias-of": "/notnow/groups/{id}/season/close",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21539,6 +23062,8 @@
     },
     "/todo/groups/{id}/seasons": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/seasons to /notnow/groups/{id}/seasons, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/seasons.",
         "parameters": [
           {
             "in": "path",
@@ -21580,6 +23105,7 @@
           }
         ],
         "summary": "The season archive.",
+        "x-027-alias-of": "/notnow/groups/{id}/seasons",
         "x-027-scopes": [
           "power:read"
         ]
@@ -21587,6 +23113,8 @@
     },
     "/todo/groups/{id}/seasons/{number}": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/seasons/{number} to /notnow/groups/{id}/seasons/{number}, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/seasons/{number}.",
         "parameters": [
           {
             "in": "path",
@@ -21636,6 +23164,7 @@
           }
         ],
         "summary": "One archived season with its ranking.",
+        "x-027-alias-of": "/notnow/groups/{id}/seasons/{number}",
         "x-027-scopes": [
           "power:read"
         ]
@@ -21643,6 +23172,8 @@
     },
     "/todo/groups/{id}/tasks": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/tasks to /notnow/groups/{id}/tasks, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/tasks.",
         "parameters": [
           {
             "in": "path",
@@ -21749,11 +23280,14 @@
           }
         ],
         "summary": "The group's tasks ordered by planning, then deadline, with filters and a cursor.",
+        "x-027-alias-of": "/notnow/groups/{id}/tasks",
         "x-027-scopes": [
           "tasks:read"
         ]
       },
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/{id}/tasks to /notnow/groups/{id}/tasks, so it answers exactly like the canonical route. Migrate to /notnow/groups/{id}/tasks.",
         "parameters": [
           {
             "in": "path",
@@ -21805,6 +23339,7 @@
           }
         ],
         "summary": "Create a task; requires Idempotency-Key.",
+        "x-027-alias-of": "/notnow/groups/{id}/tasks",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -21812,6 +23347,8 @@
     },
     "/todo/groups/order": {
       "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/groups/order to /notnow/groups/order, so it answers exactly like the canonical route. Migrate to /notnow/groups/order.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -21853,6 +23390,7 @@
           }
         ],
         "summary": "Reorder the caller's own group list (per member).",
+        "x-027-alias-of": "/notnow/groups/order",
         "x-027-scopes": [
           "groups:write"
         ]
@@ -21860,6 +23398,8 @@
     },
     "/todo/my-tasks": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/my-tasks to /notnow/my-tasks, so it answers exactly like the canonical route. Migrate to /notnow/my-tasks.",
         "responses": {
           "200": {
             "content": {
@@ -21891,6 +23431,7 @@
           }
         ],
         "summary": "The caller's tasks across their groups, ordered by planning, deadline and title.",
+        "x-027-alias-of": "/notnow/my-tasks",
         "x-027-scopes": [
           "tasks:read"
         ]
@@ -21898,6 +23439,8 @@
     },
     "/todo/requests": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/requests to /notnow/requests, so it answers exactly like the canonical route. Migrate to /notnow/requests.",
         "parameters": [
           {
             "in": "query",
@@ -21944,6 +23487,7 @@
           }
         ],
         "summary": "The inbox: requests asked of me or asked by me.",
+        "x-027-alias-of": "/notnow/requests",
         "x-027-scopes": [
           "tasks:read"
         ]
@@ -21951,6 +23495,8 @@
     },
     "/todo/requests/{id}/accept": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/requests/{id}/accept to /notnow/requests/{id}/accept, so it answers exactly like the canonical route. Migrate to /notnow/requests/{id}/accept.",
         "parameters": [
           {
             "in": "path",
@@ -21992,6 +23538,7 @@
           }
         ],
         "summary": "The holder accepts and the task moves to the requester.",
+        "x-027-alias-of": "/notnow/requests/{id}/accept",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -21999,6 +23546,8 @@
     },
     "/todo/requests/{id}/deny": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/requests/{id}/deny to /notnow/requests/{id}/deny, so it answers exactly like the canonical route. Migrate to /notnow/requests/{id}/deny.",
         "parameters": [
           {
             "in": "path",
@@ -22040,6 +23589,7 @@
           }
         ],
         "summary": "The holder denies; nothing changes.",
+        "x-027-alias-of": "/notnow/requests/{id}/deny",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -22047,6 +23597,8 @@
     },
     "/todo/tasks/{id}": {
       "delete": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id} to /notnow/tasks/{id}, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}.",
         "parameters": [
           {
             "in": "path",
@@ -22088,11 +23640,14 @@
           }
         ],
         "summary": "Delete a pending task; a done one stays and counts.",
+        "x-027-alias-of": "/notnow/tasks/{id}",
         "x-027-scopes": [
           "tasks:write"
         ]
       },
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id} to /notnow/tasks/{id}, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}.",
         "parameters": [
           {
             "in": "path",
@@ -22134,11 +23689,14 @@
           }
         ],
         "summary": "A task and the history of its periods.",
+        "x-027-alias-of": "/notnow/tasks/{id}",
         "x-027-scopes": [
           "tasks:read"
         ]
       },
       "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id} to /notnow/tasks/{id}, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}.",
         "parameters": [
           {
             "in": "path",
@@ -22190,6 +23748,7 @@
           }
         ],
         "summary": "Edit a free task (any member) or a held one (its holder).",
+        "x-027-alias-of": "/notnow/tasks/{id}",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -22197,6 +23756,8 @@
     },
     "/todo/tasks/{id}/claim": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id}/claim to /notnow/tasks/{id}/claim, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}/claim.",
         "parameters": [
           {
             "in": "path",
@@ -22238,6 +23799,7 @@
           }
         ],
         "summary": "Take a free task.",
+        "x-027-alias-of": "/notnow/tasks/{id}/claim",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -22245,6 +23807,8 @@
     },
     "/todo/tasks/{id}/complete": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id}/complete to /notnow/tasks/{id}/complete, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}/complete.",
         "parameters": [
           {
             "in": "path",
@@ -22286,6 +23850,7 @@
           }
         ],
         "summary": "Its holder completes it; requires Idempotency-Key.",
+        "x-027-alias-of": "/notnow/tasks/{id}/complete",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -22293,6 +23858,8 @@
     },
     "/todo/tasks/{id}/release": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id}/release to /notnow/tasks/{id}/release, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}/release.",
         "parameters": [
           {
             "in": "path",
@@ -22334,6 +23901,7 @@
           }
         ],
         "summary": "Its holder makes the task free again.",
+        "x-027-alias-of": "/notnow/tasks/{id}/release",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -22341,6 +23909,8 @@
     },
     "/todo/tasks/{id}/reopen": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id}/reopen to /notnow/tasks/{id}/reopen, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}/reopen.",
         "parameters": [
           {
             "in": "path",
@@ -22382,6 +23952,7 @@
           }
         ],
         "summary": "Undo a completion while its season is still open.",
+        "x-027-alias-of": "/notnow/tasks/{id}/reopen",
         "x-027-scopes": [
           "tasks:write"
         ]
@@ -22389,6 +23960,8 @@
     },
     "/todo/tasks/{id}/requests": {
       "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-08: NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /todo/tasks/{id}/requests to /notnow/tasks/{id}/requests, so it answers exactly like the canonical route. Migrate to /notnow/tasks/{id}/requests.",
         "parameters": [
           {
             "in": "path",
@@ -22430,6 +24003,7 @@
           }
         ],
         "summary": "Ask the holder for the task; requires Idempotency-Key.",
+        "x-027-alias-of": "/notnow/tasks/{id}/requests",
         "x-027-scopes": [
           "tasks:write"
         ]
