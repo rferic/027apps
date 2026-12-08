@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { Caller } from "../api/types";
 import type { RateLimitStorage } from "../api/rate-limit-storage";
+import type { IdempotencyClaim, IdempotencyScope, IdempotencyStore } from "../api/idempotency";
 import { resolveCaller, type ApiKeyTokenPort, type CallerResolverDeps } from "../auth/caller";
 import { DomainError } from "../errors";
 import { mcpCaller } from "./auth";
@@ -167,6 +168,10 @@ async function send(
     storage?: RateLimitStorage;
     headers?: Record<string, string>;
     caller?: Caller;
+    maintenanceMode?: () => Promise<boolean>;
+    afterWrite?: () => Promise<void> | void;
+    idempotency?: IdempotencyStore;
+    rateLimitPerMinute?: () => Promise<number>;
   } = {},
 ): Promise<Response> {
   const requestId = "req-fixture";
@@ -193,8 +198,43 @@ async function send(
         options.access ??
         (async () => ({ mcp_exposed: "read_write", scopes: ["groups:read", "groups:write", "power:read"] })),
       logger: () => undefined,
+      ...(options.maintenanceMode ? { maintenanceMode: options.maintenanceMode } : {}),
+      ...(options.afterWrite ? { afterWrite: options.afterWrite } : {}),
+      ...(options.idempotency ? { idempotency: options.idempotency } : {}),
+      ...(options.rateLimitPerMinute ? { rateLimitPerMinute: options.rateLimitPerMinute } : {}),
     },
   );
+}
+
+/** In-memory port: the atomic claim, replay and conflict rules without Postgres. */
+function memoryIdempotency(): IdempotencyStore {
+  const rows = new Map<string, { endpoint: string; fingerprint: string; response?: unknown; done: boolean }>();
+  return {
+    async claim(scope: IdempotencyScope, fingerprint: string): Promise<IdempotencyClaim> {
+      const id = `${scope.callerKind}:${scope.callerId}:${scope.key}`;
+      const row = rows.get(id);
+      if (!row) {
+        rows.set(id, { endpoint: scope.endpoint, fingerprint, done: false });
+        return { status: "claimed" };
+      }
+      if (row.endpoint !== scope.endpoint) return { status: "conflict", reason: "endpoint_mismatch" };
+      if (row.fingerprint !== fingerprint) return { status: "conflict", reason: "payload_mismatch" };
+      if (row.done) return { status: "replay", response: row.response };
+      return { status: "conflict", reason: "in_flight" };
+    },
+    async complete(scope: IdempotencyScope, fingerprint: string, response: unknown) {
+      const row = rows.get(`${scope.callerKind}:${scope.callerId}:${scope.key}`);
+      if (row && row.fingerprint === fingerprint) {
+        row.done = true;
+        row.response = response;
+      }
+    },
+    async release(scope: IdempotencyScope, fingerprint: string) {
+      const id = `${scope.callerKind}:${scope.callerId}:${scope.key}`;
+      const row = rows.get(id);
+      if (row && row.fingerprint === fingerprint && !row.done) rows.delete(id);
+    },
+  };
 }
 
 describe("MCP authentication", () => {
@@ -441,5 +481,200 @@ describe("MCP methods", () => {
 
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
+  });
+});
+
+describe("MCP maintenance mode", () => {
+  it("refuses a write tool with the door's 503 and never runs it", async () => {
+    const run = vi.fn(async () => ({ created: "x" }));
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, create: { ...createTool, run } } });
+
+    const called = await send(toolCall("create", { name: "x" }), {
+      modules: [module],
+      maintenanceMode: async () => true,
+    });
+
+    expect(called.status).toBe(503);
+    const body = json(await called.json());
+    expect(json(body.error)).toMatchObject({
+      message: "Service under maintenance",
+      data: { code: "maintenance", request_id: "req-fixture" },
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses a read tool too: every MCP request is a POST, like an unsafe REST method", async () => {
+    const called = await send(toolCall("echo", { message: "hi" }), {
+      maintenanceMode: async () => true,
+    });
+
+    expect(called.status).toBe(503);
+  });
+
+  it("keeps serving when the flag is off", async () => {
+    const called = await send(toolCall("echo", { message: "hi" }), {
+      maintenanceMode: async () => false,
+    });
+
+    expect(called.status).toBe(200);
+    expect(json(resultOf(json(await called.json())).structuredContent)).toEqual({ echoed: "hi" });
+  });
+});
+
+describe("MCP outbox publication", () => {
+  it("publishes after a successful write, exactly like the REST door", async () => {
+    const afterWrite = vi.fn(async () => undefined);
+
+    const called = await send(toolCall("create", { name: "Su viaje" }), { afterWrite });
+
+    expect(resultOf(json(await called.json())).isError).toBeUndefined();
+    expect(afterWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it("never publishes for a read", async () => {
+    const afterWrite = vi.fn(async () => undefined);
+
+    await send(toolCall("echo", { message: "hi" }), { afterWrite });
+
+    expect(afterWrite).not.toHaveBeenCalled();
+  });
+
+  it("never publishes when the write failed", async () => {
+    const afterWrite = vi.fn(async () => undefined);
+    const run = vi.fn(async () => {
+      throw new DomainError("conflict", "The season is closed");
+    });
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, create: { ...createTool, run } } });
+
+    const called = await send(toolCall("create", { name: "x" }), { modules: [module], afterWrite });
+
+    expect(errorOf(resultOf(json(await called.json())))).toMatchObject({ code: "conflict" });
+    expect(afterWrite).not.toHaveBeenCalled();
+  });
+});
+
+describe("MCP idempotency", () => {
+  it("replays the first answer and writes once for a repeated key", async () => {
+    const idempotency = memoryIdempotency();
+    const afterWrite = vi.fn(async () => undefined);
+    const run = vi.fn(async (args: unknown) => ({ created: (args as { name: string }).name }));
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, create: { ...createTool, run } } });
+    const headers = { "idempotency-key": "retry-key-0001" };
+
+    const first = json(await (await send(toolCall("create", { name: "Su viaje" }), { modules: [module], idempotency, headers, afterWrite })).json());
+    const second = json(await (await send(toolCall("create", { name: "Su viaje" }), { modules: [module], idempotency, headers, afterWrite })).json());
+
+    expect(json(resultOf(first).structuredContent)).toEqual({ created: "Su viaje" });
+    expect(json(resultOf(second).structuredContent)).toEqual({ created: "Su viaje" });
+    expect(run).toHaveBeenCalledTimes(1);
+    // A replay writes nothing, so it publishes nothing either.
+    expect(afterWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers conflict for the same key with another payload and still writes once", async () => {
+    const idempotency = memoryIdempotency();
+    const run = vi.fn(async (args: unknown) => ({ created: (args as { name: string }).name }));
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, create: { ...createTool, run } } });
+    const headers = { "idempotency-key": "retry-key-0002" };
+
+    await send(toolCall("create", { name: "Uno" }), { modules: [module], idempotency, headers });
+    const reused = json(await (await send(toolCall("create", { name: "Dos" }), { modules: [module], idempotency, headers })).json());
+
+    expect(errorOf(resultOf(reused))).toMatchObject({
+      code: "conflict",
+      details: { idempotency: "payload_mismatch" },
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts the key from params._meta when no header is present", async () => {
+    const idempotency = memoryIdempotency();
+    const run = vi.fn(async (args: unknown) => ({ created: (args as { name: string }).name }));
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, create: { ...createTool, run } } });
+    const call = {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "create", arguments: { name: "Uno" }, _meta: { idempotency_key: "meta-key-0003" } },
+    };
+
+    await send(call, { modules: [module], idempotency });
+    await send(call, { modules: [module], idempotency });
+
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs twice without a key: retries stay unsafe unless the client opts in", async () => {
+    const run = vi.fn(async (args: unknown) => ({ created: (args as { name: string }).name }));
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, create: { ...createTool, run } } });
+
+    await send(toolCall("create", { name: "Uno" }), { modules: [module], idempotency: memoryIdempotency() });
+    await send(toolCall("create", { name: "Uno" }), { modules: [module], idempotency: memoryIdempotency() });
+
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("never consults the store for a read", async () => {
+    const idempotency = memoryIdempotency();
+    const claim = vi.spyOn(idempotency, "claim");
+
+    await send(toolCall("echo", { message: "hi" }), {
+      idempotency,
+      headers: { "idempotency-key": "read-key-0004" },
+    });
+
+    expect(claim).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized key as a tool validation error", async () => {
+    const called = json(
+      await (
+        await send(toolCall("create", { name: "x" }), {
+          idempotency: memoryIdempotency(),
+          headers: { "idempotency-key": "k".repeat(201) },
+        })
+      ).json(),
+    );
+
+    expect(errorOf(resultOf(called))).toMatchObject({ code: "validation_failed" });
+  });
+});
+
+describe("MCP catalogue guard", () => {
+  it("fails loudly when a declared tool has no implementation", async () => {
+    const broken = fixtureModule({ registry: { echo: echoTool } });
+
+    const listed = await send(listTools, { modules: [broken] });
+
+    // Not a shorter tool list: a deploy that cannot run what the manifest
+    // declares is a 500, so no agent silently loses a tool.
+    expect(listed.status).toBe(500);
+    const body = json(await listed.json());
+    expect(json(body.error).code).toBe(-32603);
+  });
+
+  it("serves normally when the registry covers the manifest", async () => {
+    const listed = await send(listTools);
+
+    expect(listed.status).toBe(200);
+    expect(toolsOf(json(await listed.json()))).toEqual(["create", "echo", "forbidden", "power"]);
+  });
+});
+
+describe("MCP budget from settings", () => {
+  it("takes the per-minute limit from the instance, not the constant", async () => {
+    let count = 0;
+    const storage: RateLimitStorage = {
+      async increment() {
+        count += 1;
+        return { count };
+      },
+    };
+
+    await send(listTools, { storage, rateLimitPerMinute: async () => 2 });
+    await send(listTools, { storage, rateLimitPerMinute: async () => 2 });
+    const over = await send(listTools, { storage, rateLimitPerMinute: async () => 2 });
+
+    expect(over.status).toBe(429);
   });
 });
