@@ -1,10 +1,12 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import { FocusRefresh } from "@/components/app/todo/focus-refresh";
 import { BackIcon, ChevronIcon, MailIcon } from "@/components/app/todo/icons";
 import { ListCreate } from "@/components/app/todo/list-create";
 import { EmptyState } from "@/components/app/states";
 import { formatMemberCount } from "@/lib/app/format";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { loadMyTasks, loadTodoLists, loadTodoRequests } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
@@ -33,11 +35,12 @@ function pendingText(count: number, tr: Translator): string {
 export default async function TodoListsPage() {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [locale, lists, mine, incoming] = await Promise.all([
+  const [locale, lists, mine, incoming, icon] = await Promise.all([
     requestLocale(),
     loadTodoLists(user),
     loadMyTasks(user),
     loadTodoRequests(user, "incoming"),
+    loadModuleIcon("todo"),
   ]);
   const tr = pwaTranslator(locale);
   const pendingMine = mine.filter((task) => task.state === "pending").length;
@@ -50,8 +53,12 @@ export default async function TodoListsPage() {
         <Link className="app-icon-button" href="/app/modules" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          ✓
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "todo", name: "NotNow" })
+          )}
         </span>
         <div className="app-page-head-text app-page-head-text--grow">
           <h1 className="app-page-title">NotNow</h1>

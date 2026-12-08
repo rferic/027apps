@@ -340,13 +340,18 @@ function moduleColumns(alias: string): string {
 }
 
 const BRANDING_COLOR = /^[a-z]{3,20}$/;
+/** A packaged icon is an SVG inside the module: the only file worth inlining. */
+const BRANDING_ICON = /^[A-Za-z0-9._/-]+\.svg$/;
+
+/** What reading a module's package files needs, and nothing the database owns. */
+export type ModulePackageDeps = Pick<ModulesDeps, "readFile" | "moduleRoot">;
 
 /**
  * Branding lives in the package manifest, not in the registry: read it per
  * module so the app can paint each module with its own colour and icon.
  */
 async function readBranding(
-  deps: ModulesDeps,
+  deps: ModulePackageDeps,
   key: string,
 ): Promise<{ color: string; icon: string | null }> {
   if (!deps.readFile || !deps.moduleRoot) return { color: "emerald", icon: null };
@@ -362,6 +367,40 @@ async function readBranding(
     return { color, icon };
   } catch {
     return { color: "emerald", icon: null };
+  }
+}
+
+/**
+ * The module's own icon, as its manifest brands it: the colour slot the tiles
+ * paint with and the SVG read from inside the package. A module that declares
+ * no icon, a path that leaves the package or an unreadable file answers
+ * `svg: null`, so every caller falls back to the module's initial instead of
+ * failing. This is the one place that resolves a packaged icon: the public
+ * endpoint serves it and the panel and the app inline it.
+ */
+export async function readModuleIcon(
+  deps: ModulePackageDeps,
+  key: string,
+): Promise<{ color: string; svg: string | null }> {
+  const branding = await readBranding(deps, key);
+  const svg = await readIconFile(deps, key, branding.icon);
+  return { color: branding.color, svg };
+}
+
+async function readIconFile(
+  deps: ModulePackageDeps,
+  key: string,
+  icon: string | null,
+): Promise<string | null> {
+  if (!deps.readFile || !deps.moduleRoot || !icon || !BRANDING_ICON.test(icon)) return null;
+  try {
+    const root = resolve(deps.moduleRoot(key));
+    const full = resolve(root, icon);
+    // A manifest must not read outside its own package.
+    if (full !== root && !full.startsWith(root + sep)) return null;
+    return await deps.readFile(full);
+  } catch {
+    return null;
   }
 }
 

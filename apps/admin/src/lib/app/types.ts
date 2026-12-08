@@ -23,6 +23,14 @@ export interface AppModule {
   version: string;
   state: AppModuleState;
   actions: AppAction[];
+  /** Manifest `branding.color` slot, painted through `--module-<color>`. */
+  color: string;
+  /**
+   * The module's own monochrome SVG, already read server-side so a tile needs
+   * no second request. Null when the module ships no icon: the tile then keeps
+   * the module's initial.
+   */
+  iconSvg: string | null;
 }
 
 /** `data` of one dashboard widget: the module's own resolver output. */

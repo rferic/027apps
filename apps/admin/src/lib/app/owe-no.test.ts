@@ -8,8 +8,14 @@ const mocks = vi.hoisted(() => ({
   balances: vi.fn(),
   addMovement: vi.fn(),
   updateMovement: vi.fn(),
+  deleteMovement: vi.fn(),
   addMember: vi.fn(),
   createCategory: vi.fn(),
+  createGroup: vi.fn(),
+  acceptInvitation: vi.fn(),
+  declineInvitation: vi.fn(),
+  settlementPlan: vi.fn(),
+  settleAllBalances: vi.fn(),
   importIdentities: vi.fn(),
   importMappingOptions: vi.fn(),
   listCategories: vi.fn(),
@@ -20,14 +26,26 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/owe-no", () => ({ oweDeps: mocks.oweDeps }));
 vi.mock("@027apps/owe-no/domain/service.js", () => ({
+  OweDomainError: class OweDomainError extends Error {
+    constructor(_code: string, message: string) {
+      super(message);
+      this.name = "OweDomainError";
+    }
+  },
   listGroups: mocks.listGroups,
   listMembers: mocks.listMembers,
   listMovements: mocks.listMovements,
   balances: mocks.balances,
   addMovement: mocks.addMovement,
   updateMovement: mocks.updateMovement,
+  deleteMovement: mocks.deleteMovement,
   addMember: mocks.addMember,
   createCategory: mocks.createCategory,
+  createGroup: mocks.createGroup,
+  acceptInvitation: mocks.acceptInvitation,
+  declineInvitation: mocks.declineInvitation,
+  settlementPlan: mocks.settlementPlan,
+  settleAllBalances: mocks.settleAllBalances,
   listCategories: mocks.listCategories,
   removeMember: mocks.removeMember,
   renameGroup: mocks.renameGroup,
@@ -39,9 +57,15 @@ vi.mock("@027apps/owe-no/domain/importer.js", () => ({
 }));
 
 import {
+  OWE_MOVEMENTS_PAGE,
+  acceptOweInvitation,
   addOweMember,
   addOweMovement,
+  addOweSettlement,
   createOweCategory,
+  createOweGroup,
+  declineOweInvitation,
+  deleteOweMovement,
   loadOweCategories,
   loadOweGroupDetail,
   loadOweGroupMembers,
@@ -50,9 +74,11 @@ import {
   loadOweGroups,
   loadOweIdentities,
   loadOweImportMapping,
+  loadOweSettlement,
   renameOweGroup,
   reorderOweGroups,
   revokeOweMember,
+  settleOweAll,
   updateOweMovement,
 } from "./owe-no";
 
@@ -78,12 +104,13 @@ beforeEach(() => {
 });
 
 describe("loadOweGroups", () => {
-  it("reads the caller's groups and drops pending invitations", async () => {
+  it("reads the caller's groups with the invitations still to answer", async () => {
     mocks.listGroups.mockResolvedValue([group(), group({ id: "g-2", role: "invited" })]);
 
     const groups = await loadOweGroups("u-1");
 
-    expect(groups.map((candidate) => candidate.id)).toEqual(["g-1"]);
+    expect(groups.map((candidate) => candidate.id)).toEqual(["g-1", "g-2"]);
+    expect(groups[1].role).toBe("invited");
     expect(mocks.listGroups).toHaveBeenCalledWith(OWE, "u-1");
   });
 });
@@ -124,8 +151,50 @@ describe("loadOweGroupDetail", () => {
       members: [member],
       movements: [movement],
       balances: current,
+      movementsHasMore: false,
     });
-    expect(mocks.listMovements).toHaveBeenCalledWith(OWE, "u-1", "g-1", { limit: 200 });
+    expect(mocks.listMovements).toHaveBeenCalledWith(OWE, "u-1", "g-1", {
+      limit: OWE_MOVEMENTS_PAGE + 1,
+      offset: 0,
+    });
+  });
+
+  it("asks for an older page and reports whether another follows", async () => {
+    const member = {
+      id: "m-1",
+      display_name: "Ana",
+      state: "active" as const,
+      user_id: "u-1",
+      kind: "user" as const,
+      blocked: false,
+      email: null,
+    };
+    const rows = Array.from({ length: OWE_MOVEMENTS_PAGE + 1 }, (_, index) => ({
+      id: `mv-${index}`,
+      kind: "expense" as const,
+      description: "Pan",
+      amount_minor: 100,
+      currency: "EUR",
+      paid_by: "m-1",
+      occurred_on: "2026-12-07",
+      category_id: null,
+      created_by: "u-1",
+      shares: [{ memberId: "m-1", amount_minor: 100 }],
+    }));
+    mocks.listGroups.mockResolvedValue([group()]);
+    mocks.listMembers.mockResolvedValue([member]);
+    mocks.listMovements.mockResolvedValue(rows);
+    mocks.balances.mockResolvedValue(new Map());
+
+    const detail = await loadOweGroupDetail("u-1", "g-1", { offset: 50 });
+
+    expect(mocks.listMovements).toHaveBeenCalledWith(OWE, "u-1", "g-1", {
+      limit: OWE_MOVEMENTS_PAGE + 1,
+      offset: 50,
+    });
+    // The extra row only proves the next page exists; it is not shown.
+    expect(detail?.movements).toHaveLength(OWE_MOVEMENTS_PAGE);
+    expect(detail?.movementsHasMore).toBe(true);
   });
 
   it("answers null for an unknown group without reading anything else", async () => {
@@ -155,9 +224,9 @@ describe("mutations", () => {
     };
     mocks.addMovement.mockResolvedValue({ id: "mv-1" });
 
-    await addOweMovement("u-1", "g-1", input);
+    await addOweMovement("u-1", "g-1", input, "expense-key");
 
-    expect(mocks.addMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", input);
+    expect(mocks.addMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", input, "expense-key");
   });
 
   it("edits a movement with the same dependencies", async () => {
@@ -299,5 +368,126 @@ describe("members and settings writes", () => {
 
     await expect(createOweCategory("u-1", "g-1", "Regalos")).resolves.toEqual(created);
     expect(mocks.createCategory).toHaveBeenCalledWith(OWE, "u-1", "g-1", "Regalos");
+  });
+});
+
+describe("groups and invitations", () => {
+  it("creates a group from /app with the same input as the app", async () => {
+    const created = group({ name: "🏠 Casa", currency: "EUR" });
+    mocks.createGroup.mockResolvedValue(created);
+
+    await expect(
+      createOweGroup("u-1", { name: "🏠 Casa", currency: "EUR", locale: "es" }),
+    ).resolves.toEqual(created);
+    expect(mocks.createGroup).toHaveBeenCalledWith(OWE, "u-1", {
+      name: "🏠 Casa",
+      currency: "EUR",
+      locale: "es",
+    });
+  });
+
+  it("accepts and declines an invitation through the use cases", async () => {
+    mocks.acceptInvitation.mockResolvedValue(undefined);
+    mocks.declineInvitation.mockResolvedValue(undefined);
+
+    await acceptOweInvitation("u-1", "g-2");
+    await declineOweInvitation("u-1", "g-2");
+
+    expect(mocks.acceptInvitation).toHaveBeenCalledWith(OWE, "u-1", "g-2");
+    expect(mocks.declineInvitation).toHaveBeenCalledWith(OWE, "u-1", "g-2");
+  });
+});
+
+describe("payments, settlement and deletion", () => {
+  it("records a manual payment as one settlement with its idempotency key", async () => {
+    mocks.addMovement.mockResolvedValue({ id: "mv-pay" });
+
+    await addOweSettlement(
+      "u-1",
+      "g-1",
+      {
+        from: "m-ana",
+        to: "m-luis",
+        amountMinor: 2000,
+        description: "Settle up",
+        occurredOn: "2026-12-08",
+      },
+      "pay-key",
+    );
+
+    expect(mocks.addMovement).toHaveBeenCalledWith(
+      OWE,
+      "u-1",
+      "g-1",
+      {
+        kind: "settlement",
+        description: "Settle up",
+        amount_minor: 2000,
+        occurred_on: "2026-12-08",
+        paid_by: "m-ana",
+        category_id: null,
+        participants: [{ memberId: "m-luis", amount_minor: 2000 }],
+      },
+      "pay-key",
+    );
+  });
+
+  it("delegates settle-all to the domain with the creator's key and the confirmed plan", async () => {
+    mocks.listGroups.mockResolvedValue([group({ created_by: "u-1" })]);
+    mocks.settleAllBalances.mockResolvedValue([]);
+    const expected = [{ from: "m-ana", to: "m-luis", amount_minor: 1200 }];
+
+    await settleOweAll(
+      "u-1",
+      "g-1",
+      { description: "Settle up", occurredOn: "2026-12-08", expected },
+      "settle-key",
+    );
+
+    expect(mocks.settleAllBalances).toHaveBeenCalledWith(
+      OWE,
+      "u-1",
+      "g-1",
+      { description: "Settle up", occurred_on: "2026-12-08", expected },
+      "settle-key",
+    );
+    expect(mocks.addMovement).not.toHaveBeenCalled();
+  });
+
+  it("refuses settle-all to a member who is not the creator", async () => {
+    mocks.listGroups.mockResolvedValue([group({ created_by: "u-other" })]);
+
+    await expect(
+      settleOweAll(
+        "u-1",
+        "g-1",
+        {
+          description: "Settle up",
+          occurredOn: "2026-12-08",
+          expected: [{ from: "m-ana", to: "m-luis", amount_minor: 1200 }],
+        },
+        "settle-key",
+      ),
+    ).rejects.toThrow(/only the creator/);
+    expect(mocks.settleAllBalances).not.toHaveBeenCalled();
+  });
+
+  it("reads the settlement plan through the use case", async () => {
+    const plan = {
+      transfers: [{ from: "m-ana", to: "m-luis", amount_minor: 1200 }],
+      exact: true,
+    };
+    mocks.settlementPlan.mockResolvedValue(plan);
+
+    await expect(loadOweSettlement("u-1", "g-1")).resolves.toEqual(plan);
+    expect(mocks.settlementPlan).toHaveBeenCalledWith(OWE, "u-1", "g-1");
+  });
+
+  it("soft-deletes a movement through the use case", async () => {
+    mocks.deleteMovement.mockResolvedValue(undefined);
+
+    await deleteOweMovement("u-1", "g-1", "mv-1");
+
+    expect(mocks.deleteMovement).toHaveBeenCalledWith(OWE, "u-1", "g-1", "mv-1");
   });
 });

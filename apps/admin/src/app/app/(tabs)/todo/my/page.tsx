@@ -1,3 +1,4 @@
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import Link from "next/link";
 import { FocusRefresh } from "@/components/app/todo/focus-refresh";
 import { BackIcon } from "@/components/app/todo/icons";
@@ -11,6 +12,7 @@ import {
   repeatLabel,
 } from "@/lib/app/todo-display";
 import { loadMyTasks } from "@/lib/app/todo";
+import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import type { MyTaskView } from "@027apps/todo/domain/tasks.js";
 import type { Translator } from "@/lib/app/types";
@@ -63,10 +65,11 @@ function taskRow(task: MyTaskView, userId: string, locale: Locale, tr: Translato
  */
 export default async function MyTasksPage({ searchParams }: MyTasksPageProps) {
   const user = await requireAppSession();
-  const [query, locale, tasks] = await Promise.all([
+  const [query, locale, tasks, icon] = await Promise.all([
     searchParams,
     requestLocale(),
     loadMyTasks(user),
+    loadModuleIcon("todo"),
   ]);
   const tr = pwaTranslator(locale);
   const showDone = Array.isArray(query.done) ? query.done.includes("1") : query.done === "1";
@@ -86,8 +89,12 @@ export default async function MyTasksPage({ searchParams }: MyTasksPageProps) {
         <Link className="app-icon-button" href="/app/todo" aria-label={tr("Back")}>
           <BackIcon />
         </Link>
-        <span className="app-action-tile" aria-hidden="true">
-          ✓
+        <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
+          {icon.svg ? (
+            <ModuleGlyph svg={icon.svg} size={18} />
+          ) : (
+            moduleFallback({ key: "todo", name: "NotNow" })
+          )}
         </span>
         <div className="app-page-head-text">
           <h1 className="app-page-title">{tr("My tasks")}</h1>

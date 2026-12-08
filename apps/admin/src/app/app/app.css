@@ -247,8 +247,23 @@
   flex: none;
   border-radius: 10px;
   background: var(--success-subtle);
-  color: var(--accent);
+  color: var(--tile-tone, var(--accent));
   font-weight: 700;
+}
+
+/* A module's packaged icon as a CSS mask: it takes the tile's colour, so one
+   SVG works in light and dark, and it never enters the DOM as markup. Fixed
+   box, so a long path can never stretch the card. */
+.app-mod-glyph {
+  display: block;
+  flex: none;
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
 }
 
 .app-tile--xs {
@@ -362,8 +377,8 @@
   width: 52px;
   height: 52px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--tile-tone, var(--accent)) 14%, transparent);
+  color: var(--tile-tone, var(--accent));
   font-size: 22px;
   font-weight: 700;
 }
@@ -487,7 +502,7 @@
   height: 36px;
   border-radius: 10px;
   background: var(--success-subtle);
-  color: var(--accent);
+  color: var(--tile-tone, var(--accent));
 }
 
 .app-action-tile svg {
@@ -839,6 +854,88 @@
   line-height: 16px;
   font-weight: 600;
   text-align: right;
+}
+
+/* Pending invitations: the same card, with Accept / Decline instead of a balance. */
+.app-invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-invitation-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-invitation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Settlement plan and its actions. */
+.app-settlement {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-settlement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-settlement-list {
+  gap: 8px;
+}
+
+.app-settlement-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-settlement-names {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-settle-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-movements-more {
+  width: 100%;
+}
+
+.app-delete-movement {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 /* ===== Expense form (the sheet) ===== */
