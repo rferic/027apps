@@ -144,7 +144,7 @@ The core endpoint works the same way against `/mcp`.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
-| `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | The request never reached the app: the deployment does not serve `/mcp` (an older build) or the platform answered for a static asset. The app's own 405 is **JSON** and carries `Allow: POST` | Deploy the commit that ships the route and re-run §8. On a Vercel preview, also bypass Deployment Protection (`vercel curl`) |
+| `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§8), or use a real `curl` with the protection bypass |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, or you have no access | Ask the superadmin to activate and expose it, and check your access |
 | A tool does not appear | The module is exposed as `read` (writes hidden) or your key lacks its scope | Ask the superadmin for `read_write`, and grant the key the module's scopes |
 | `500` | A declared tool has no implementation: a broken deploy, logged on the instance | Not a client problem; report it with the `request_id` |
@@ -160,21 +160,41 @@ instead of writing twice.
 
 ## 8. Verify a deployment serves the endpoint
 
-Before pointing a client at an instance, prove `/mcp` is a function and not a stale build or a
-static path. A `POST` with no key must answer the app's **JSON** 401, never a plain-text 405:
+Before pointing a client at an instance, prove the deployment serves `/mcp` and that your probe
+reaches it. A `POST` with no key must answer the app's **JSON** 401, never a plain-text 405:
 
 ```bash
 curl -sS -i -X POST https://<instance>/mcp \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize"}'
+  --data-binary '{"jsonrpc":"2.0","id":1,"method":"initialize"}'
 ```
 
-- **Good**: `HTTP/2 401`, `content-type: application/json`, `www-authenticate: Bearer`, and a
-  JSON-RPC body with `error.data.request_id`. The route and its authentication answered.
-- **Wrong**: `HTTP/2 405` with `content-type: text/plain` and no `WWW-Authenticate`. That is the
-  platform, not 027Apps: the deployment did not route the request to the function. Check the
-  deployment's commit, and on a Vercel preview run the same call through
-  `vercel curl /mcp --deployment <url> -- -X POST …` to get past Deployment Protection.
+- **Good**: `HTTP/2 401`, `content-type: application/json`, `www-authenticate: Bearer`,
+  `x-matched-path: /mcp`, and a JSON-RPC body with `error.data.request_id`. The route and its
+  authentication answered.
+- **Wrong**: `HTTP/2 405` with `content-type: text/plain` and no `WWW-Authenticate`. That is not
+  the deployment: the Vercel CLI emits it when curl flags sit **before** the URL. Re-run with the
+  working form below; the app's own 405 is JSON with `Allow: POST`.
+
+On a protected Vercel preview, use `vercel curl` with the **URL first**. Curl flags written before
+the URL (`-X POST`, `-d`) are parsed by the CLI, and the edge answers a plain-text 405 instead of
+reaching `/mcp`. Let curl infer `POST` from `--data-binary @file`:
+
+```bash
+printf '%s' '{"jsonrpc":"2.0","id":1,"method":"initialize"}' > body.json
+vercel curl -s -i 'https://<deployment>/mcp' \
+  -H 'Content-Type: application/json' \
+  --data-binary @body.json
+```
+
+The equivalent real `curl` needs the automation bypass header:
+
+```bash
+curl -sS -i -X POST 'https://<deployment>/mcp' \
+  -H 'Content-Type: application/json' \
+  -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+  --data-binary @body.json
+```
 
 A `GET /mcp` is expected to answer the app's own `405` **in JSON** with `Allow: POST`: the
 stateless server opens no standalone SSE stream.
