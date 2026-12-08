@@ -4,6 +4,7 @@ import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/m
 import { FocusRefresh } from "@/components/app/todo/focus-refresh";
 import { BackIcon, ChevronIcon, MailIcon } from "@/components/app/todo/icons";
 import { ListCreate } from "@/components/app/todo/list-create";
+import { taskEmojiLabels } from "@/lib/app/todo-form-labels";
 import { EmptyState } from "@/components/app/states";
 import { formatMemberCount } from "@/lib/app/format";
 import { loadModuleIcon } from "@/lib/app/icons";
@@ -135,10 +136,17 @@ export default async function TodoListsPage() {
           labels={{
             newList: tr("New list"),
             name: tr("Name"),
+            power: tr("Power"),
+            season: tr("Season"),
+            endless: tr("Endless"),
+            weekly: tr("Weekly"),
+            monthly: tr("Monthly"),
+            yearly: tr("Yearly"),
             save: tr("Save"),
             cancel: tr("Cancel"),
             failed: tr("Could not create the list. Try again."),
           }}
+          emoji={taskEmojiLabels(tr)}
         />
       </div>
     </div>

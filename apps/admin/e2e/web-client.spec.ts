@@ -56,14 +56,49 @@ test("/app installs with a manifest scoped to /app/", async ({ page }) => {
     id?: string;
     icons?: unknown[];
   };
-  expect(manifest.scope).toBe("/app/");
-  expect(manifest.start_url).toBe("/app/");
-  expect(manifest.id).toBe("/app/");
+  expect(manifest.scope).toBe("/app");
+  expect(manifest.start_url).toBe("/app");
+  expect(manifest.id).toBe("/app");
   expect(manifest.icons?.length ?? 0).toBeGreaterThanOrEqual(2);
 
-  // The worker is served from /app, so its scope cannot escape the client.
+  // The worker is served from /app with the widened scope, and it actually
+  // controls the page the manifest starts at: `/app/` is a 308 Next answers.
   const worker = await page.request.get("/app/sw.js");
-  expect(worker.headers()["service-worker-allowed"]).toBe("/app/");
+  expect(worker.headers()["service-worker-allowed"]).toBe("/app");
+  await page.waitForFunction(
+    () => navigator.serviceWorker.controller?.scriptURL.endsWith("/app/sw.js") ?? false,
+  );
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null)).toMatch(
+    /\/app\/sw\.js$/,
+  );
+  const redirect = await page.request.get("/app/", { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+});
+
+test("/app offers installation, from Chrome's prompt or the browser menu", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/app");
+
+  // Headless Chrome never runs the engagement heuristic, so no prompt lands
+  // on its own: the entry explains the browser menu instead of disappearing.
+  const entry = page.locator("[data-pwa-install-entry]");
+  await expect(entry).toHaveAttribute("data-pwa-install-entry", "unavailable");
+  await expect(entry).toContainText("Open its menu");
+
+  // The deferred prompt is captured in the first HTML (before hydration) and
+  // turns the entry into a real install button.
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt");
+    Object.defineProperty(event, "prompt", { value: async () => undefined });
+    Object.defineProperty(event, "userChoice", {
+      value: Promise.resolve({ outcome: "dismissed", platform: "web" }),
+    });
+    dispatchEvent(event);
+  });
+
+  await expect(entry).toHaveAttribute("data-pwa-install-entry", "action");
+  await entry.getByRole("button", { name: "Install app" }).click();
+  await expect(entry).toHaveCount(0);
 });
 
 test("Android only sees the app: the deep link and the APK, never /app", async ({ browser }) => {

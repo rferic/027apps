@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/app/todo/icons";
 import { EditTaskButton } from "@/components/app/todo/edit-task-button";
 import { TaskDetailActions } from "@/components/app/todo/task-detail-actions";
-import type { TaskFormLabels } from "@/components/app/todo/task-form";
 import { formatCalendarDate } from "@/lib/app/format";
 import { assigneeLabel, periodLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
 import { loadTodoTaskDetail } from "@/lib/app/todo";
+import { taskEmojiLabels, taskFormLabels } from "@/lib/app/todo-form-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
@@ -30,29 +30,6 @@ function dateWithTime(day: string, time: string | null, locale: Locale): string 
   return time === null ? date : `${date} · ${time}`;
 }
 
-function taskFormLabels(tr: Translator): TaskFormLabels {
-  return {
-    title: tr("Title"),
-    notes: tr("Notes"),
-    list: tr("List"),
-    recurrence: tr("Recurrence"),
-    oneOff: tr("One-off"),
-    daily: tr("Daily"),
-    weekly: tr("Weekly"),
-    monthly: tr("Monthly"),
-    yearly: tr("Yearly"),
-    repeatUntil: tr("Repeat until"),
-    planned: tr("Planned"),
-    due: tr("Due"),
-    time: tr("Time"),
-    save: tr("Save"),
-    cancel: tr("Cancel"),
-    failed: tr("Could not save the task. Try again."),
-    conflict: tr("Somebody changed the task first. Open it again."),
-    seasonClosed: tr("That season is closed: the completion cannot be undone."),
-  };
-}
-
 /** What the caller may do with the task, decided once and out of the JSX. */
 function permissions(task: TaskView, userId: string) {
   const done = task.state === "done";
@@ -61,8 +38,10 @@ function permissions(task: TaskView, userId: string) {
     done,
     canClaim: !done && task.assigneeId === null,
     canComplete: !done && mine,
+    canRelease: !done && mine,
     canReopen: done && mine,
     canEdit: !done && (task.assigneeId === null || mine),
+    canDelete: done ? mine : task.assigneeId === null || mine,
   };
 }
 
@@ -73,6 +52,14 @@ function Fact({ term, value }: { term: string; value: string }) {
       <dd>{value}</dd>
     </div>
   );
+}
+
+/** `Daily · Until 31 dic 2026 · 7 dic 2026 → 7 dic 2026` for a periodic task. */
+function repeatsLabel(task: TaskView, locale: Locale, tr: Translator): string | null {
+  const repeat = repeatLabel(task, locale, tr);
+  if (repeat === null || task.periodStart === null || task.periodEnd === null) return repeat;
+  const period = periodLabel({ start: task.periodStart, end: task.periodEnd }, locale, tr);
+  return `${repeat} · ${period}`;
 }
 
 function TaskFacts({
@@ -87,16 +74,17 @@ function TaskFacts({
   tr: Translator;
 }) {
   const power = powerLabel(task);
-  const repeat = repeatLabel(task, locale, tr);
+  const repeats = repeatsLabel(task, locale, tr);
+  const oneOff = task.recurrence === "none";
   return (
     <dl className="app-todo-facts">
       <Fact term={tr("List")} value={groupName} />
       {power !== null ? <Fact term={tr("Power")} value={power} /> : null}
-      {repeat !== null ? <Fact term={tr("Repeats")} value={repeat} /> : null}
-      {task.recurrence === "none" && task.plannedOn !== null ? (
+      {repeats !== null ? <Fact term={tr("Repeats")} value={repeats} /> : null}
+      {oneOff && task.plannedOn !== null ? (
         <Fact term={tr("Planned")} value={dateWithTime(task.plannedOn, task.plannedTime, locale)} />
       ) : null}
-      {task.recurrence === "none" && task.dueOn !== null ? (
+      {oneOff && task.dueOn !== null ? (
         <Fact term={tr("Due")} value={dateWithTime(task.dueOn, task.dueTime, locale)} />
       ) : null}
     </dl>
@@ -152,6 +140,9 @@ function taskInitial(task: TaskView) {
   return {
     title: task.title,
     notes: task.notes ?? "",
+    power: task.power,
+    assigneeId: task.assigneeId,
+    keepAssignee: task.keepAssignee,
     recurrence: task.recurrence,
     repeatUntil: task.repeatUntil ?? "",
     plannedOn: task.plannedOn ?? "",
@@ -182,11 +173,12 @@ export default async function TaskPage({ params }: TaskPageProps) {
   const { task, group, occurrences } = detail;
   const access = permissions(task, user.id);
   const initial = taskInitial(task);
+  const backHref = `/app/todo/groups/${group.id}`;
 
   return (
     <div className="app-page app-todo">
       <header className="app-page-head app-todo-head">
-        <Link className="app-icon-button" href="/app/todo/my" aria-label={tr("Back")}>
+        <Link className="app-icon-button" href={backHref} aria-label={tr("Back")}>
           <BackIcon />
         </Link>
         <span className="app-action-tile" aria-hidden="true" style={moduleToneStyle(icon.color)}>
@@ -210,6 +202,9 @@ export default async function TaskPage({ params }: TaskPageProps) {
               editLabel={tr("Edit")}
               initial={initial}
               labels={taskFormLabels(tr)}
+              emoji={taskEmojiLabels(tr)}
+              powerEnabled={group.powerEnabled}
+              userId={user.id}
             />
           ) : null}
         </div>
@@ -233,13 +228,21 @@ export default async function TaskPage({ params }: TaskPageProps) {
 
         <TaskDetailActions
           taskId={task.id}
+          groupId={group.id}
+          backHref={backHref}
           canClaim={access.canClaim}
           canComplete={access.canComplete}
           canReopen={access.canReopen}
+          canRelease={access.canRelease}
+          canDelete={access.canDelete}
           labels={{
             claim: tr("Claim"),
             complete: tr("Complete"),
             undo: tr("Undo"),
+            release: tr("Release"),
+            delete: tr("Delete"),
+            deleteConfirm: tr("Delete this task?"),
+            cancel: tr("Cancel"),
             close: tr("Close"),
             failed: tr("Could not update the task. Try again."),
             conflict: tr("Somebody changed the task first. Open it again."),

@@ -2,11 +2,20 @@ import { getInfra, runInTransaction } from "@/lib/api/door";
 import type { PanelUser } from "@/lib/panel-guard";
 import { TodoDomainError } from "@027apps/todo/domain/errors.js";
 import {
+  addMember,
   createGroup,
+  deleteGroup,
   getGroup,
+  leaveGroup,
   listGroups,
+  listMembers,
+  memberCandidates,
+  removeMember,
+  updateGroup,
   type Caller,
   type GroupSummary,
+  type MemberCandidate,
+  type MemberView,
 } from "@027apps/todo/domain/groups.js";
 import {
   acceptRequest,
@@ -28,10 +37,12 @@ import {
   claimTask,
   completeTask,
   createTask,
+  deleteTask,
   getTask,
   listMyTasks,
   listOccurrences,
   listTasks,
+  releaseTask,
   updateTask,
   type MyTaskView,
   type OccurrenceView,
@@ -137,13 +148,128 @@ async function profileTimezone(userId: string): Promise<string> {
   return typeof timezone === "string" && timezone.length > 0 ? timezone : "Europe/Madrid";
 }
 
-/** Creates a list with the power game off: powers are not part of this screen. */
-export async function createTodoList(user: PanelUser, name: string): Promise<TodoGroup> {
+/**
+ * Creates a list. Powers are opt-in: without them the list stores no power on
+ * its tasks, and the period only matters while the game is on.
+ */
+export async function createTodoList(
+  user: PanelUser,
+  input: {
+    name: string;
+    powerEnabled: boolean;
+    powerPeriod: "infinite" | "weekly" | "monthly" | "yearly";
+  },
+): Promise<TodoGroup> {
   return createGroup(await todoDeps(), todoCaller(user), {
-    name,
+    name: input.name,
     timezone: await profileTimezone(user.id),
-    powerEnabled: false,
+    powerEnabled: input.powerEnabled,
+    powerPeriod: input.powerPeriod,
   });
+}
+
+/** One list with its people, for the create-task form's holder pills. */
+export interface TodoListWithMembers extends GroupSummary {
+  members: MemberView[];
+}
+
+/**
+ * Every list of the caller with its members. The new-task form offers a holder
+ * per chosen list, so the people of each list travel with it; a family has few
+ * lists and fewer members, and the screen is read once per visit.
+ */
+export async function loadTodoListsWithMembers(
+  user: PanelUser,
+): Promise<TodoListWithMembers[]> {
+  const deps = await todoDeps();
+  const caller = todoCaller(user);
+  const lists = await listGroups(deps, caller);
+  return Promise.all(
+    lists.map(async (list) => ({
+      ...list,
+      members: await listMembers(deps, caller, list.id),
+    })),
+  );
+}
+
+export interface TodoGroupSettingsView {
+  group: TodoGroup;
+  members: MemberView[];
+  isOwner: boolean;
+}
+
+/**
+ * One list's settings: the list, its members and whether the caller owns it.
+ * `null` is the same readable 404 as the group screen for a list the caller
+ * does not belong to.
+ */
+export async function loadTodoGroupSettings(
+  user: PanelUser,
+  groupId: string,
+): Promise<TodoGroupSettingsView | null> {
+  const deps = await todoDeps();
+  const caller = todoCaller(user);
+  let group: TodoGroup;
+  try {
+    group = await getGroup(deps, caller, groupId);
+  } catch (error) {
+    if (error instanceof TodoDomainError && error.code === "not_found") return null;
+    throw error;
+  }
+  return {
+    group,
+    members: await listMembers(deps, caller, groupId),
+    isOwner: group.ownerId === user.id,
+  };
+}
+
+/** Renames a list and sets its power game; the domain refuses a non-owner. */
+export async function updateTodoGroup(
+  user: PanelUser,
+  groupId: string,
+  patch: {
+    name: string;
+    powerEnabled: boolean;
+    powerPeriod: "infinite" | "weekly" | "monthly" | "yearly";
+  },
+): Promise<TodoGroup> {
+  return updateGroup(await todoDeps(), todoCaller(user), groupId, patch);
+}
+
+/** Drops the list with its tasks and seasons (cascade). */
+export async function deleteTodoGroup(user: PanelUser, groupId: string): Promise<void> {
+  await deleteGroup(await todoDeps(), todoCaller(user), groupId);
+}
+
+/** A member walks out on their own; the owner never can. */
+export async function leaveTodoGroup(user: PanelUser, groupId: string): Promise<void> {
+  await leaveGroup(await todoDeps(), todoCaller(user), groupId);
+}
+
+/** The owner adds somebody; their pending tasks stay theirs when removed. */
+export async function addTodoMember(
+  user: PanelUser,
+  groupId: string,
+  userId: string,
+): Promise<MemberView[]> {
+  return addMember(await todoDeps(), todoCaller(user), groupId, userId);
+}
+
+export async function removeTodoMember(
+  user: PanelUser,
+  groupId: string,
+  userId: string,
+): Promise<MemberView[]> {
+  return removeMember(await todoDeps(), todoCaller(user), groupId, userId);
+}
+
+/** People the owner can still add, found by a fragment of their name. */
+export async function searchTodoCandidates(
+  user: PanelUser,
+  groupId: string,
+  query: string,
+): Promise<MemberCandidate[]> {
+  return memberCandidates(await todoDeps(), todoCaller(user), groupId, query);
 }
 
 /** A new task lands free: claiming it is the next step, never an implicit assign. */
@@ -153,6 +279,9 @@ export async function createTodoTask(
   input: {
     title: string;
     notes?: string;
+    power?: number | null;
+    assigneeId?: string | null;
+    keepAssignee?: boolean;
     recurrence: "none" | "daily" | "weekly" | "monthly" | "yearly";
     repeatUntil: string | null;
     plannedOn: string | null;
@@ -164,6 +293,9 @@ export async function createTodoTask(
   return createTask(await todoDeps(), todoCaller(user), groupId, {
     title: input.title,
     notes: input.notes,
+    power: input.power,
+    assigneeId: input.assigneeId,
+    keepAssignee: input.keepAssignee,
     recurrence: input.recurrence,
     repeatUntil: input.repeatUntil,
     plannedOn: input.plannedOn,
@@ -179,6 +311,7 @@ export async function updateTodoTask(
   patch: {
     title: string;
     notes: string | null;
+    power: number | null;
     repeatUntil: string | null;
     plannedOn: string | null;
     plannedTime: string | null;
@@ -204,6 +337,16 @@ export async function completeTodoTask(user: PanelUser, taskId: string): Promise
 
 export async function reopenTodoTask(user: PanelUser, taskId: string): Promise<TaskView> {
   return reopenTask(await todoDeps(), todoCaller(user), taskId);
+}
+
+/** The holder gives a pending task back to the list; it becomes free again. */
+export async function releaseTodoTask(user: PanelUser, taskId: string): Promise<TaskView> {
+  return releaseTask(await todoDeps(), todoCaller(user), taskId);
+}
+
+/** Only the holder deletes a task in progress, or a done one they completed. */
+export async function deleteTodoTask(user: PanelUser, taskId: string): Promise<void> {
+  await deleteTask(await todoDeps(), todoCaller(user), taskId);
 }
 
 /**

@@ -4,11 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadTodoGroupDetail: vi.fn(),
+  loadTodoRequests: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
-vi.mock("@/lib/app/todo", () => ({ loadTodoGroupDetail: mocks.loadTodoGroupDetail }));
+vi.mock("@/lib/app/todo", () => ({
+  loadTodoGroupDetail: mocks.loadTodoGroupDetail,
+  loadTodoRequests: mocks.loadTodoRequests,
+}));
 const live = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/components/app/live-refresh", () => ({
   LiveRefresh: (props: { enabled: boolean; screen: string; id: string }) =>
@@ -26,6 +30,17 @@ vi.mock("@/components/app/todo/requests/request-task-button", () => ({
   RequestTaskButton: (props: { taskId: string; labels: { ask: string } }) =>
     `ASK|${props.taskId}|${props.labels.ask}`,
 }));
+vi.mock("@/components/app/todo/show-done-toggle", () => ({
+  ShowDoneToggle: (props: { checked: boolean; basePath: string }) =>
+    `SHOWDONE|${props.checked}|${props.basePath}`,
+}));
+vi.mock("@/components/app/todo/group-task-controls", () => ({
+  GroupTaskState: (props: { taskId: string; done: boolean; enabled: boolean }) =>
+    `STATE|${props.taskId}|done=${props.done}|enabled=${props.enabled}`,
+  GroupTaskClaim: (props: { taskId: string }) => `CLAIM|${props.taskId}`,
+  GroupTaskDelete: (props: { taskId: string; groupId: string }) =>
+    `DELETE|${props.taskId}|${props.groupId}`,
+}));
 
 import TodoGroupPage from "./page";
 
@@ -38,10 +53,11 @@ const USER = {
   theme: "system" as const,
 };
 const GROUP = "11111111-1111-4111-8111-111111111111";
+const TASK = "22222222-2222-4222-8222-222222222222";
 
 function task(overrides: Record<string, unknown> = {}) {
   return {
-    id: "22222222-2222-4222-8222-222222222222",
+    id: TASK,
     groupId: GROUP,
     title: "Reservar el parking",
     notes: null,
@@ -79,31 +95,96 @@ function group(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function render(id = GROUP): Promise<string> {
-  return renderToStaticMarkup(await TodoGroupPage({ params: Promise.resolve({ id }) }));
+async function render(id = GROUP, done?: string): Promise<string> {
+  return renderToStaticMarkup(
+    await TodoGroupPage({
+      params: Promise.resolve({ id }),
+      searchParams: Promise.resolve(done === undefined ? {} : { done }),
+    }),
+  );
 }
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.loadTodoGroupDetail.mockResolvedValue({ group: group(), tasks: [] });
+  mocks.loadTodoRequests.mockResolvedValue([]);
+  live.enabled = true;
 });
 
 describe("/app/todo/groups/[id]", () => {
-  it("offers asking the holder for a task of somebody else", async () => {
+  it("renders the list's doors: requests, power and settings", async () => {
+    const html = await render();
+
+    expect(html).toContain("Casa");
+    expect(html).toContain("0 pending");
+    expect(html).toContain('href="/app/todo/requests"');
+    expect(html).toContain(`href="/app/todo/groups/${GROUP}/power"`);
+    expect(html).toContain(`href="/app/todo/groups/${GROUP}/settings"`);
+    expect(html).toContain(`href="/app/todo/new?group=${GROUP}"`);
+    expect(html).toContain(`SHOWDONE|false|/app/todo/groups/${GROUP}`);
+  });
+
+  it("counts the open requests on the mail icon of the group", async () => {
+    mocks.loadTodoRequests.mockResolvedValue([
+      { id: "r-1", state: "pending" },
+      { id: "r-2", state: "pending" },
+      { id: "r-3", state: "accepted" },
+    ]);
+
+    const html = await render();
+
+    expect(html).toContain("app-icon-badge");
+    expect(html).toContain(">2<");
+  });
+
+  it("asks for somebody else's task, offers a free one and deletes what the caller may", async () => {
     mocks.loadTodoGroupDetail.mockResolvedValue({
       group: group(),
-      tasks: [task(), task({ id: "free", title: "Sacar la basura", assigneeId: null, assigneeName: "" })],
+      tasks: [
+        task(),
+        task({ id: "free", title: "Sacar la basura", assigneeId: null, assigneeName: "" }),
+        task({ id: "mine", title: "Poner la lavadora", assigneeId: "u-1", assigneeName: "Ana" }),
+      ],
     });
 
     const html = await render();
 
-    expect(html).toContain("Casa");
-    expect(html).toContain("2 pending");
-    expect(html).toContain("Reservar el parking");
-    expect(html).toContain("ASK|22222222-2222-4222-8222-222222222222|Ask for it");
+    expect(html).toContain("3 pending");
+    expect(html).toContain(`ASK|${TASK}|Ask for it`);
     expect(html).not.toContain("ASK|free|");
-    expect(html).toContain(`href="/app/todo/groups/${GROUP}/power"`);
+    expect(html).not.toContain("ASK|mine|");
+    expect(html).toContain("CLAIM|free");
+    expect(html).not.toContain("CLAIM|mine");
+    // Only the holder deletes a held task; a free task is nobody's to keep.
+    expect(html).not.toContain(`DELETE|${TASK}|`);
+    expect(html).toContain(`DELETE|free|${GROUP}`);
+    expect(html).toContain(`DELETE|mine|${GROUP}`);
+    expect(html).toContain(`STATE|${TASK}|done=false|enabled=false`);
+    expect(html).toContain("STATE|free|done=false|enabled=false");
+    expect(html).toContain("STATE|mine|done=false|enabled=true");
+    expect(html).toContain("Yours");
+  });
+
+  it("hides the done tasks until «Show done» is on", async () => {
+    mocks.loadTodoGroupDetail.mockResolvedValue({
+      group: group(),
+      tasks: [task({ id: "done", title: "Tarea hecha", state: "done", assigneeId: "u-1" })],
+    });
+
+    const hidden = await render();
+    expect(hidden).toContain("SHOWDONE|false|");
+    expect(hidden).not.toContain("Tarea hecha");
+
+    const shown = await render(GROUP, "1");
+    expect(shown).toContain("SHOWDONE|true|");
+    expect(shown).toContain("Tarea hecha");
+    expect(shown).toContain("STATE|done|done=true|enabled=true");
+    expect(shown).toContain(`DELETE|done|${GROUP}`);
+    expect(shown).not.toContain("CLAIM|done");
+    expect(shown).not.toContain("ASK|done|");
+    // The holder of a finished task is history, as in the app's card.
+    expect(shown).not.toContain("Yours</span>");
   });
 
   it("opens the live channel for this list only when the instance switch is on", async () => {
@@ -114,27 +195,17 @@ describe("/app/todo/groups/[id]", () => {
     live.enabled = false;
     const off = await render();
     expect(off).toContain(`LIVE|todo|${GROUP}|false`);
-    live.enabled = true;
-  });
-
-  it("does not offer to ask for the caller's own task", async () => {
-    mocks.loadTodoGroupDetail.mockResolvedValue({
-      group: group(),
-      tasks: [task({ assigneeId: "u-1", assigneeName: "Ana" })],
-    });
-
-    const html = await render();
-
-    expect(html).toContain("Yours");
-    expect(html).not.toContain("ASK|");
   });
 
   it("answers a readable 404 for a list the caller does not belong to", async () => {
     mocks.loadTodoGroupDetail.mockResolvedValue(null);
 
-    await expect(TodoGroupPage({ params: Promise.resolve({ id: GROUP }) })).rejects.toThrow(
-      "NEXT_NOT_FOUND",
-    );
+    await expect(
+      TodoGroupPage({
+        params: Promise.resolve({ id: GROUP }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("refuses a malformed id before reading anything", async () => {

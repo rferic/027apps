@@ -1904,6 +1904,109 @@
   line-height: 13px;
 }
 
+/* La papelera de una tarea: 44 de ancho, sin fondo, junto a la acción. */
+.app-todo-taskdelete {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.app-todo-taskdelete:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.app-todo-card-error {
+  padding: 0 2px 4px;
+  font-size: 9px;
+  line-height: 11px;
+  color: var(--destructive);
+}
+
+/* La confirmación de borrar o salir: un diálogo, no un segundo toque. */
+.app-todo-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.app-todo-confirm-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--foreground);
+}
+
+.app-todo-confirm-panel {
+  gap: 8px;
+}
+
+/* Ajustes de lista: miembros y búsqueda de personas. */
+.app-todo-membersearch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-todo-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-todo-memberlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-todo-member,
+.app-todo-member-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.app-todo-member-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-todo-member-remove {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-todo-danger {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 /* ===== NotNow: power y temporadas ===== */
 
 /* Cabecera de resultados: 28 el rayo, 26/30 el título y 11 el subtítulo. */
@@ -3037,6 +3140,33 @@ button.app-member-row:focus-visible {
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
+}
+
+.app-install-guide-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.app-install-guide-action {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-install-guide-action:disabled {
+  opacity: 0.6;
+}
+
+.app-install-guide-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .app-install-guide-dismiss {

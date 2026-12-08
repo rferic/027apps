@@ -5,12 +5,7 @@ import { BackIcon } from "@/components/app/todo/icons";
 import { ShowDoneToggle } from "@/components/app/todo/show-done-toggle";
 import { TaskCard, type TaskRow, type TaskTag } from "@/components/app/todo/task-card";
 import { EmptyState } from "@/components/app/states";
-import {
-  assigneeLabel,
-  dueLabel,
-  powerLabel,
-  repeatLabel,
-} from "@/lib/app/todo-display";
+import { dueLabel, powerLabel, repeatLabel } from "@/lib/app/todo-display";
 import { loadMyTasks } from "@/lib/app/todo";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
@@ -40,7 +35,6 @@ function taskTags(task: MyTaskView, userId: string, locale: Locale, tr: Translat
   if (task.state === "done") {
     tags.push({ text: tr("Done"), tone: "accent" });
   }
-  tags.push({ text: assigneeLabel(task, userId, tr) });
   return tags;
 }
 
@@ -101,7 +95,7 @@ export default async function MyTasksPage({ searchParams }: MyTasksPageProps) {
         </div>
       </header>
 
-      <ShowDoneToggle checked={showDone} label={tr("Show done")} />
+      <ShowDoneToggle checked={showDone} label={tr("Show done")} basePath="/app/todo/my" />
 
       {tasks.length === 0 ? (
         <EmptyState message={tr("No tasks assigned to you yet.")} />
