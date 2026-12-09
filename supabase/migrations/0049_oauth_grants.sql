@@ -33,4 +33,8 @@ comment on column public.oauth_grants.revoked_at is
 
 alter table public.oauth_grants enable row level security;
 
+-- Supabase's bootstrap grants ALL on new public tables to anon/authenticated
+-- through default privileges; 0018 pinned that matrix, and a table created after
+-- it inherits them again unless it says otherwise (same as 0047).
+revoke all on public.oauth_grants from anon, authenticated;
 grant all on public.oauth_grants to service_role;
