@@ -70,6 +70,11 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
   // Same body for unknown, inactive, not exposed and not granted: a module's
   // existence is never confirmed to a caller that cannot use it. The core
   // server owns the answer so every plane and every test share one shape.
+  // A slug no module owns has no catalogue at all, and the old URL of a renamed
+  // module (`/mcp/owe-no`) must not read as an empty catalogue either: both get
+  // the same uniform 404 as the admin plane without a role.
+  const absent = absentModuleRefusal(plane, modules, requestId);
+  if (absent) return absent;
 
   return handleMcpRequest(
     req,
@@ -77,7 +82,7 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       requestId,
       caller: resolved.caller,
       modules,
-      endpoint: slug === undefined ? "mcp" : `mcp/${slug}`,
+      endpoint: endpointOf(slug),
       plane,
     },
     {
@@ -92,6 +97,11 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       idempotency: createPostgresIdempotencyStore(db),
     },
   );
+}
+
+/** The route this request arrived on, spelled the way logs and tests name it. */
+function endpointOf(slug: string | undefined): string {
+  return slug === undefined ? "mcp" : `mcp/${slug}`;
 }
 
 /** `/mcp` is the platform plane; `/mcp/admin` is administration; the rest is one module. */
@@ -110,6 +120,27 @@ function definitionsFor(plane: McpPlane, slug: string | undefined): readonly Mcp
 /** The uniform 404 a caller without an administration role gets on `/mcp/admin`. */
 function adminRefusal(caller: McpCaller, plane: McpPlane, requestId: string): Response | null {
   if (plane !== "admin" || canAdministrate(caller)) return null;
+  return mcpHttpError({
+    status: 404,
+    code: JSON_RPC.methodNotFound,
+    message: "Not found",
+    requestId,
+  });
+}
+
+/**
+ * The same uniform 404 every "this address serves nothing" answer shares: the
+ * old URL of a renamed module (`/mcp/owe-no`), a name that never existed
+ * (`/mcp/nope`), and a module the caller cannot see all answer identically. A
+ * stale client link is told the address is wrong instead of being handed an
+ * empty catalogue and concluding the module has no tools.
+ */
+function absentModuleRefusal(
+  plane: McpPlane,
+  modules: readonly McpModule[],
+  requestId: string,
+): Response | null {
+  if (plane !== "module" || modules.length > 0) return null;
   return mcpHttpError({
     status: 404,
     code: JSON_RPC.methodNotFound,
