@@ -35,6 +35,25 @@ Para aplicar los cambios sin perder datos de la base de datos (los volúmenes se
 supabase stop && supabase start
 ```
 
+### Servidor OAuth local (MCP)
+
+El flujo OAuth del MCP se prueba en local con **Supabase Auth como servidor de autorización**.
+`supabase/config.toml` lo activa solo para el stack local:
+
+```toml
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+```
+
+Un `supabase start` sobre el stack ya arrancado **no** recarga la configuración del contenedor de
+Auth: hay que parar y arrancar. La pantalla de consentimiento vive en `/oauth/consent` del admin y
+el flujo completo sin interfaz se comprueba con `node scripts/oauth-smoke.mjs` (ver
+[`docs/mcp.md`](../mcp.md#104-verify-the-flow-locally)). En proyectos alojados el servidor OAuth se
+activa desde el dashboard (Authentication → OAuth Server), no desde este fichero: el
+`config.toml` del repo no cambia staging ni producción.
+
 ### Reset de la base local: siempre con copia
 
 `supabase db reset` borra **todas** las cuentas locales, invitaciones, módulos y datos de demo. Es

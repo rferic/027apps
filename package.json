@@ -21,6 +21,7 @@
     "qa:web": "pnpm --filter admin e2e",
     "qa:push": "bash scripts/qa-push.sh",
     "mcp:smoke": "node scripts/mcp-smoke.mjs",
+    "oauth:smoke": "node scripts/oauth-smoke.mjs",
     "mcp:catalogue": "pnpm --filter @027apps/core catalogue:generate",
     "mcp:catalogue:check": "pnpm --filter @027apps/core catalogue:check"
   },
