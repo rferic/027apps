@@ -142,9 +142,9 @@ describe("MCP contract of packaged modules", () => {
 
 describe("MCP tool declaration rules", () => {
   /**
-   * Probes start from the raw manifest, not from a validated one: parsing
-   * applies defaults (`examples: []`), and feeding those defaults back is not
-   * the same input a module author writes.
+   * Probes start from the raw manifest so a patch reflects what a module author
+   * writes, not the defaults parsing already applied. Revalidating the parsed
+   * output is covered by the idempotency test below.
    */
   function rawDeclaration(): { manifest: Record<string, unknown>; tool: Record<string, unknown> } {
     const [module] = withTools(packaged());
@@ -174,10 +174,33 @@ describe("MCP tool declaration rules", () => {
     expect(() =>
       validateManifest({ ...manifest, mcp_tools: [{ ...tool, exposure: "always" }] }),
     ).toThrow();
-    expect(() => validateManifest({ ...manifest, mcp_tools: [{ ...tool, examples: [] }] })).toThrow();
+    expect(
+      validateManifest({ ...manifest, mcp_tools: [{ ...tool, examples: [] }] }).mcp_tools[0]
+        .examples,
+      "an empty list means no examples declared and stays valid",
+    ).toEqual([]);
     expect(() =>
       validateManifest({ ...manifest, mcp_tools: [{ ...tool, examples: ["  "] }] }),
     ).toThrow();
+    expect(() =>
+      validateManifest({ ...manifest, mcp_tools: [{ ...tool, examples: [""] }] }),
+    ).toThrow();
+  });
+
+  it("validates again a manifest it already validated", () => {
+    for (const manifest of packaged()) {
+      const once = validateManifest(manifest);
+      expect(validateManifest(once), manifest.key).toEqual(once);
+    }
+
+    const { manifest, tool } = rawDeclaration();
+    const declared = validateManifest({
+      ...manifest,
+      mcp_tools: [{ ...tool, examples: ["Which recipes use chickpeas?"] }],
+    });
+    const again = validateManifest(declared);
+    expect(again.mcp_tools[0].examples).toEqual(["Which recipes use chickpeas?"]);
+    expect(again).toEqual(declared);
   });
 
   it("declares every packaged tool inside the accepted contract", () => {

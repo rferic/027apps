@@ -172,7 +172,8 @@ Ejemplo completo:
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.
 - Cada tool MCP declara `name`, `kind` (`read`|`write`), `description` en inglés y `scopes`;
   opcionalmente `audience` (`user`|`admin`, por defecto `user`), `exposure` (`default` u
-  `optional`, por defecto `default`) y `examples` (preguntas reales, no vacío si se declara).
+  `optional`, por defecto `default`) y `examples` (preguntas reales; una lista vacía equivale a no
+  declararlas y ninguna entrada puede quedar vacía).
   `mcp_exposed = read` oculta y bloquea las de `write`. Una tool `read` no puede exigir un scope
   de escritura: el schema lo rechaza salvo las excepciones auditadas y documentadas en
   `WRITE_SCOPED_READ_EXCEPTIONS`.
@@ -542,7 +543,7 @@ declara, así que una capacidad sin entrada en `mcp_tools` no existe para un age
   declara la tool pero la deja fuera del contexto del modelo, que la descubre con su esquema. Las
   curadas son una decisión de producto: un test fija el nombre y el número exactos de cada módulo.
 - `examples`: preguntas reales que la tool resuelve. Documentación para `tools/list` y corpus de
-  pruebas; si se declara, no puede estar vacía.
+  pruebas; la lista puede ir vacía o no declararse, pero ninguna entrada puede quedar vacía.
 - `description`: inglés, es lo que lee el agente en `tools/list`. `scopes`: los scopes que la tool
   exige, todos declarados en `scopes` del manifest.
 - `docs.mcp`: entrada, salida, errores y scopes de cada tool. Se publica con el módulo y es lo que
@@ -577,8 +578,8 @@ propietario, no un detalle de implementación.
    la lista curada que el modelo ve por defecto; `optional` se declara y se descubre con su
    esquema. Marcar todo `default` llena el contexto y es una decisión consciente.
 5. **`description` y `examples` en inglés.** `description` es lo que lee el agente en
-   `tools/list`; `examples` son preguntas reales que la tool resuelve y, si se declara la lista, no
-   puede estar vacía.
+   `tools/list`; `examples` son preguntas reales que la tool resuelve, sin entradas vacías (una
+   lista vacía equivale a no declararlas).
 6. **`docs/mcp.md` del paquete.** `docs.mcp` apunta a ese fichero y cada tool tiene **su** sección
    `### \`<nombre>\`` con `kind` · scope, argumentos, retorno y errores. Una mención en prosa no
    documenta: el test del contrato busca la sección.
