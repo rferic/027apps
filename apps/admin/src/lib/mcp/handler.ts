@@ -155,6 +155,7 @@ async function resolveModules(
       questions: manifest.mcp?.questions ?? [],
       exposure: access.mcp_exposed,
       scopes: access.scopes,
+      optionalToolsEnabled: access.mcp_tools_optional_enabled,
       tools: manifest.mcp_tools,
       registry: definition.registry,
     });

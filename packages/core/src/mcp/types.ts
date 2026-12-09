@@ -75,6 +75,12 @@ export interface McpModule {
   readonly questions: readonly string[];
   readonly exposure: McpExposure;
   readonly scopes: readonly string[];
+  /**
+   * Manifest names of the `optional` tools this instance switched on. An empty
+   * list keeps the module endpoint at its curated `default` catalogue; a name
+   * the manifest no longer declares is ignored.
+   */
+  readonly optionalToolsEnabled: readonly string[];
   readonly tools: readonly McpToolDefinition[];
   readonly registry: McpToolRegistry;
 }
