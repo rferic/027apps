@@ -48,9 +48,11 @@ allow_dynamic_registration = true
 ```
 
 Un `supabase start` sobre el stack ya arrancado **no** recarga la configuración del contenedor de
-Auth: hay que parar y arrancar. La pantalla de consentimiento vive en `/oauth/consent` del admin y
-el flujo completo sin interfaz se comprueba con `node scripts/oauth-smoke.mjs` (ver
-[`docs/mcp.md`](../mcp.md#104-verify-the-flow-locally)). En proyectos alojados el servidor OAuth se
+Auth: hay que parar y arrancar, y aplicar la migración que crea las concesiones
+(`supabase migration up --local`). La pantalla de consentimiento vive en `/oauth/consent` del admin,
+las concesiones del usuario en `/app/settings/connections`, y el flujo completo sin interfaz se
+comprueba con `node scripts/oauth-smoke.mjs` (ver
+[`docs/mcp.md`](../mcp.md#106-verify-the-flow-locally)). En proyectos alojados el servidor OAuth se
 activa desde el dashboard (Authentication → OAuth Server), no desde este fichero: el
 `config.toml` del repo no cambia staging ni producción.
 
