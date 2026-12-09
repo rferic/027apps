@@ -85,6 +85,23 @@ export async function setModuleMcpExposure(
 }
 
 /**
+ * PATCH /api/v1/modules/{key} — the optional MCP tools this instance switches
+ * on. The whole list is sent, so the save replaces the previous one; the
+ * manifest decides which names exist and which ones are optional.
+ */
+export async function setModuleMcpOptionalTools(
+  key: string,
+  tools: readonly string[],
+  fetcher: typeof fetch = fetch,
+): Promise<MutationResult> {
+  return patch(
+    `/api/v1/modules/${encodeURIComponent(key)}`,
+    { mcp_tools_optional_enabled: [...tools] },
+    fetcher,
+  );
+}
+
+/**
  * PATCH /api/v1/modules/{key} — the public names this instance shows, one per
  * language. The map is partial: a language sent blank or `null` returns to the
  * package's own name and the others stay as they are. The manifest is never

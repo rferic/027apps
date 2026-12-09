@@ -66,6 +66,9 @@ export function isModuleLocale(value: unknown): value is ModuleLocale {
   return typeof value === "string" && (MODULE_LOCALES as readonly string[]).includes(value);
 }
 
+/** The identifier an MCP tool declares in the manifest, reused by the panel API. */
+export const MCP_TOOL_NAME = /^[a-z][a-z0-9_]{0,62}$/;
+
 export type ModuleView = {
   key: string;
   /** The name resolved for the caller's language: `public_names[locale]` or the manifest's. */
@@ -80,6 +83,12 @@ export type ModuleView = {
   /** A private module is inherited by member invitees only when this is set. */
   delegable: boolean;
   mcp_exposed: "none" | "read" | "read_write";
+  /**
+   * Optional tools this instance switched on. The manifest decides which tools
+   * exist and their exposure; this only decides which optional ones are visible
+   * inside the ceiling.
+   */
+  mcp_tools_optional_enabled: string[];
   manifest_digest: string;
   installed_at: string;
   updated_at: string;
@@ -188,6 +197,13 @@ function isDemoHooks(value: unknown): value is ModuleDemo {
   return typeof record.seed_fn === "string" && typeof record.clear_fn === "string";
 }
 
+/** A jsonb string array as it was stored; anything else is an empty list. */
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string" && entry !== "")
+    : [];
+}
+
 /** The instance's renames, one per language; anything malformed is dropped. */
 function publicNames(row: Record<string, unknown>): Record<string, string> {
   const raw = row.public_names;
@@ -226,6 +242,7 @@ function toModuleView(
     is_public: row.is_public === true,
     delegable: row.delegable === true,
     mcp_exposed: String(row.mcp_exposed) as ModuleView["mcp_exposed"],
+    mcp_tools_optional_enabled: stringList(row.mcp_tools_optional_enabled),
     manifest_digest: String(row.manifest_digest ?? ""),
     installed_at: toIso(row.installed_at),
     updated_at: toIso(row.updated_at),
@@ -322,7 +339,7 @@ async function localizeSettings(
 }
 
 const MODULE_COLUMNS =
-  "key, name, public_names, version, state, is_public, delegable, mcp_exposed, manifest_digest, installed_at, updated_at, app_actions, demo, sort_order";
+  "key, name, public_names, version, state, is_public, delegable, mcp_exposed, mcp_tools_optional_enabled, manifest_digest, installed_at, updated_at, app_actions, demo, sort_order";
 
 /**
  * The catalogue order the owner sets from the panel. It is instance-wide and
@@ -1208,6 +1225,23 @@ async function syncModuleSettings(
 }
 
 /**
+ * The optional tools an instance switches on: unique, validated manifest names.
+ * The manifest decides what exists; this only keeps a stale or hand-written
+ * payload from storing something the catalogue can never match.
+ */
+function optionalToolNames(input: readonly string[]): string[] {
+  const names: string[] = [];
+  for (const name of input) {
+    const text = name.trim();
+    if (!MCP_TOOL_NAME.test(text)) {
+      throw new DomainError("validation_failed", "invalid MCP tool name");
+    }
+    if (!names.includes(text)) names.push(text);
+  }
+  return names;
+}
+
+/**
  * Splits the submitted map into the names to write and the languages to drop.
  * A blank or `null` value removes that language; the others are left untouched.
  */
@@ -1244,11 +1278,18 @@ export async function updateModule(
     delegable?: boolean;
     /** Public names per language; a blank or `null` value returns that language to the manifest's. */
     public_names?: Record<string, string | null>;
+    /** Optional tool names the instance switches on, in the manifest's own naming. */
+    mcp_tools_optional_enabled?: string[];
   },
   locale: ModuleLocale = "en",
 ): Promise<ModuleView> {
   if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
   if (input.mcp_exposed === "read_write" && !isSuperAdmin(caller)) {
+    throw new DomainError("insufficient_scope");
+  }
+  // Which optional tools are visible is the instance's exposure decision, so it
+  // carries the same role as raising the ceiling: a superadmin, never an admin.
+  if (input.mcp_tools_optional_enabled !== undefined && !isSuperAdmin(caller)) {
     throw new DomainError("insufficient_scope");
   }
   const sets: string[] = [];
@@ -1273,6 +1314,10 @@ export async function updateModule(
     sets.push(
       `public_names = (public_names - $${params.length - 1}::text[]) || $${params.length}::jsonb`,
     );
+  }
+  if (input.mcp_tools_optional_enabled !== undefined) {
+    params.push(JSON.stringify(optionalToolNames(input.mcp_tools_optional_enabled)));
+    sets.push(`mcp_tools_optional_enabled = $${params.length}::jsonb`);
   }
   if (sets.length === 0) return toModuleView(await getModuleRow(deps.db, key), undefined, locale);
   params.push(key);

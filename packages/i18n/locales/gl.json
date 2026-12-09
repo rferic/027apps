@@ -1529,5 +1529,15 @@
   "You owe": "Debes",
   "Latest: {description}": "Última: {description}",
   "1 pending payment": "Queda 1 pagamento",
-  "{count} pending transfers": "Quedan {count} pagamentos"
+  "{count} pending transfers": "Quedan {count} pagamentos",
+  "User tools": "Ferramentas de usuario",
+  "Administration tools": "Ferramentas de administración",
+  "This module declares no user tools.": "Este módulo non declara ferramentas de usuario.",
+  "This module declares no administration tools.": "Este módulo non declara ferramentas de administración.",
+  "Exposure": "Exposición",
+  "Optional": "Opcional",
+  "Always on": "Sempre activa",
+  "Hidden by the ceiling": "Oculta polo teito",
+  "Only a superadmin can change MCP exposure.": "Só un superadministrador pode cambiar a exposición MCP.",
+  "The ceiling is the most a key can do with this module over MCP, so it says what the instance allows. The switch on each optional tool says what is visible by default; the ceiling still hides write tools when it is read.": "O teito é o máximo que unha clave pode facer con este módulo por MCP, así que di o que permite a instancia. O interruptor de cada ferramenta opcional di o que se ve por defecto; o teito segue ocultando as ferramentas de escritura cando é de lectura."
 }
