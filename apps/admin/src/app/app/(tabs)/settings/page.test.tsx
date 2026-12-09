@@ -74,4 +74,12 @@ describe("/app/settings", () => {
     expect(html).toContain('href="/app/settings/changelog"');
     expect(html).toContain('href="/app/settings/devices"');
   });
+
+  it("offers the AI integration page under Support, with the same address as the site", async () => {
+    const html = renderToStaticMarkup(await AppSettingsPage());
+
+    expect(html).toContain("Soporte");
+    expect(html).toContain("Integrar con IA");
+    expect(html).toContain('href="/integrations/ai"');
+  });
 });
