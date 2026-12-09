@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { isWriteScope } from "../mcp/catalog";
 import { isValidCron } from "./cron";
 import { DomainError } from "../errors";
 
@@ -40,6 +41,35 @@ export const MODULE_COLORS = [
   "slate",
 ] as const;
 export const MODULE_LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"] as const;
+/** MCP audiences: `user` is served by the module endpoint, `admin` requires a role. */
+export const MCP_TOOL_AUDIENCES = ["user", "admin"] as const;
+/** `default` is curated; `optional` is declared but discovered on demand. */
+export const MCP_TOOL_EXPOSURES = ["default", "optional"] as const;
+export type McpToolAudience = (typeof MCP_TOOL_AUDIENCES)[number];
+export type McpToolExposure = (typeof MCP_TOOL_EXPOSURES)[number];
+
+/**
+ * Read tools allowed to require a write scope, keyed `<module_key>/<tool>`,
+ * with the reason each exception was audited. The invariant is the opposite:
+ * a `read` tool may only name read scopes, so a caller holding a read key can
+ * see every read it is allowed to run and hides none of them.
+ *
+ * The three entries are OweNo's import flow. Its only product surface is
+ * importing, behind `expenses:read_write`; the REST routes behind them demand
+ * the same scope; and they reveal nothing `expenses:read` does not already
+ * hand out (the caller's own CSV, the group's member names, movements the
+ * caller can list). Lowering the tool scope would open the REST route, so they
+ * stay `read` and are listed here. A new offender fails the coherence check in
+ * the manifest schema and the declaration test; adding one is a reviewed
+ * decision, never a quiet way to pass.
+ */
+export const WRITE_SCOPED_READ_EXCEPTIONS: Readonly<Record<string, string>> = {
+  "owe-no/owe_no_preview_import":
+    "import flow: only a writer can import; returns the caller's own CSV, parsed",
+  "owe-no/owe_no_list_imports": "import flow: history of the imports a writer made",
+  "owe-no/owe_no_list_import_mapping":
+    "import flow: the member mapping a writer uses to commit",
+};
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const SNAKE = /^[a-z][a-z0-9_]*$/;
@@ -147,6 +177,30 @@ const mcpToolSchema = z
     kind: z.enum(["read", "write"]),
     description: z.string().trim().min(1),
     scopes: z.array(z.string().regex(SCOPE)).min(1),
+    /**
+     * Who the tool is for (module-system §7.1). The admin plane is served apart
+     * and requires a role; a module tool is `user` until it says otherwise.
+     */
+    audience: z.enum(MCP_TOOL_AUDIENCES).default("user"),
+    /**
+     * `default` is part of the module's curated catalogue; `optional` stays
+     * declared but is discovered with its schema instead of filling the
+     * model's context.
+     */
+    exposure: z.enum(MCP_TOOL_EXPOSURES).default("default"),
+    /**
+     * Real questions the tool answers: documentation for `tools/list` and a
+     * corpus for tests. Absent means none; a declared list cannot be empty.
+     */
+    examples: z.array(z.string().trim().min(1)).min(1).default([]),
+  })
+  .strict();
+
+/** The module-level MCP block: what `list_modules` shows to pick a module. */
+const mcpModuleSchema = z
+  .object({
+    description: z.string().trim().min(1),
+    questions: z.array(z.string().trim().min(1)).min(1),
   })
   .strict();
 
@@ -268,6 +322,7 @@ export const manifestSchema = z
     settings: z.array(settingsCategorySchema).default([]),
     i18n: z.array(z.enum(MODULE_LOCALES)),
     scopes: z.array(z.string().regex(SCOPE)).default([]),
+    mcp: mcpModuleSchema.optional(),
     mcp_tools: z.array(mcpToolSchema).default([]),
     channels: z.array(channelSchema).default([]),
     events: z.array(eventSchema).default([]),
@@ -322,6 +377,21 @@ export const manifestSchema = z
             message: `tool scope ${scope} is not declared in scopes`,
           });
         }
+      }
+      // A read tool that demands a write scope hides a read from a read-only
+      // caller. The audited exceptions live in one exported list with their
+      // reason, so a new one is a reviewed decision instead of a quiet pass.
+      if (
+        tool.kind === "read" &&
+        tool.scopes.some((scope) => isWriteScope(scope)) &&
+        !WRITE_SCOPED_READ_EXCEPTIONS[`${manifest.key}/${tool.name}`]
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["mcp_tools", tool.name],
+          message:
+            "a read tool cannot require a write scope; lower its scope or document the exception in WRITE_SCOPED_READ_EXCEPTIONS",
+        });
       }
     }
     const toolNames = manifest.mcp_tools.map((tool) => tool.name);

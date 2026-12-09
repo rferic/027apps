@@ -1,6 +1,6 @@
 # Sistema de módulos — documentación canónica para IA
 
-**Manifest version:** 1.1.0
+**Manifest version:** 1.2.0
 **Estado:** Aprobado (sprint 12, 2026-10-31)
 **Contrato base:** `docs/superpowers/specs/2026-10-26-modulo-system.md` §3
 **Esquema:** `docs/ai/manifest.schema.json`
@@ -171,7 +171,11 @@ Ejemplo completo:
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.
 - Cada tool MCP declara `name`, `kind` (`read`|`write`), `description` en inglés y `scopes`;
-  `mcp_exposed = read` oculta y bloquea las de `write`.
+  opcionalmente `audience` (`user`|`admin`, por defecto `user`), `exposure` (`default` u
+  `optional`, por defecto `default`) y `examples` (preguntas reales, no vacío si se declara).
+  `mcp_exposed = read` oculta y bloquea las de `write`. Una tool `read` no puede exigir un scope
+  de escritura: el schema lo rechaza salvo las excepciones auditadas y documentadas en
+  `WRITE_SCOPED_READ_EXCEPTIONS`.
 - Cada setting declara `key`, `type` (`string`|`int`|`bool`|`currency`|`locale`|`url`|`json`),
   `label` en inglés, `is_public`, `is_secret`, `mcp_access`, `sort_order`; `help` es
   opcional. Un setting con `is_secret: true` **no declara `default`** ni puede ser público:
@@ -501,12 +505,19 @@ declara, así que una capacidad sin entrada en `mcp_tools` no existe para un age
 
 ```json
 {
+  "mcp": {
+    "description": "Shared expenses between friends and family.",
+    "questions": ["How much does someone owe me across every group?", "Who paid what?"]
+  },
   "mcp_tools": [
     {
       "name": "expenses_list",
       "kind": "read",
+      "audience": "user",
+      "exposure": "default",
       "description": "List group expenses",
-      "scopes": ["expenses:read"]
+      "scopes": ["expenses:read"],
+      "examples": ["What did we spend on the trip?"]
     }
   ],
   "docs": {
@@ -515,6 +526,8 @@ declara, así que una capacidad sin entrada en `mcp_tools` no existe para un age
 }
 ```
 
+- `mcp`: opcional; `description` (una línea, inglés) y `questions` (no vacías) son lo que la
+  herramienta de descubrimiento devuelve para que el modelo sepa a qué módulo preguntar.
 - `name`: identificador estable de la tool (`snake_case`); es lo que el cliente envía en
   `tools/call`.
 - `kind`: `read` o `write`. Una `read` solo lee datos que su propia lectura ya expone y no pide
@@ -523,10 +536,33 @@ declara, así que una capacidad sin entrada en `mcp_tools` no existe para un age
   clave con `<módulo>:read_write`. Es lo que el Core usa para ocultar y bloquear las tools de
   escritura cuando el módulo está expuesto como `read` (ver abajo), y por eso la anotación
   `readOnlyHint` de una tool así es `false`: se declara no inocua a propósito.
+- `audience`: `user` (por defecto) o `admin`. El plano de administración se sirve aparte y exige
+  rol; hoy ningún módulo declara tools `admin`.
+- `exposure`: `default` (por defecto) es la lista curada del endpoint del módulo; `optional`
+  declara la tool pero la deja fuera del contexto del modelo, que la descubre con su esquema. Las
+  curadas son una decisión de producto: un test fija el nombre y el número exactos de cada módulo.
+- `examples`: preguntas reales que la tool resuelve. Documentación para `tools/list` y corpus de
+  pruebas; si se declara, no puede estar vacía.
 - `description`: inglés, es lo que lee el agente en `tools/list`. `scopes`: los scopes que la tool
   exige, todos declarados en `scopes` del manifest.
 - `docs.mcp`: entrada, salida, errores y scopes de cada tool. Se publica con el módulo y es lo que
   lee quien integra.
+
+**Coherencia `kind`/`scopes`.** Una tool `read` no puede exigir un scope de escritura
+(`:write` o `:read_write`): un lector que solo tiene `<módulo>:read` la vería sin poder ejecutarla.
+El schema lo rechaza y solo acepta las excepciones auditadas, con su motivo, en
+`WRITE_SCOPED_READ_EXCEPTIONS` (`packages/core/src/modules/manifest.ts`). Hoy son las tres lecturas
+del flujo de importación de OweNo: su única superficie es importar (detrás de
+`expenses:read_write`), las rutas REST que las respaldan exigen el mismo scope y no revelan nada
+que `expenses:read` no entregue ya. Añadir una excepción es una decisión revisada, no una forma de
+que pase el test.
+
+**Snapshot del catálogo.** `docs/mcp/catalogue.snapshot.json` es una copia determinista de lo que
+los módulos empaquetados publican (módulo y, por tool, nombre, `kind`, `audience`, `exposure` y
+`scopes`, todo ordenado). Se genera desde los manifests y un test la compara: añadir, renombrar o
+quitar una tool falla hasta regenerarla en el mismo PR, así que el catálogo no cambia por
+accidente. Regenerar con `pnpm mcp:catalogue` (raíz) o
+`pnpm --filter @027apps/core catalogue:generate`.
 
 **`mcp_exposed` es el techo, no la lista.** `mcp_exposed` (`none` | `read` | `read_write`) es el
 máximo que una clave puede hacer con el módulo sobre MCP: no enumera tools ni sustituye
