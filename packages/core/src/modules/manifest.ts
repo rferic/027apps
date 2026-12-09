@@ -64,10 +64,10 @@ export type McpToolExposure = (typeof MCP_TOOL_EXPOSURES)[number];
  * decision, never a quiet way to pass.
  */
 export const WRITE_SCOPED_READ_EXCEPTIONS: Readonly<Record<string, string>> = {
-  "owe-no/owe_no_preview_import":
+  "owe-no/oweno_preview_import":
     "import flow: only a writer can import; returns the caller's own CSV, parsed",
-  "owe-no/owe_no_list_imports": "import flow: history of the imports a writer made",
-  "owe-no/owe_no_list_import_mapping":
+  "owe-no/oweno_list_imports": "import flow: history of the imports a writer made",
+  "owe-no/oweno_list_import_mapping":
     "import flow: the member mapping a writer uses to commit",
 };
 

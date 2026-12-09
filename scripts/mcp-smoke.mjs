@@ -257,12 +257,12 @@ function textOf(result) {
 
 const manifests = {
   notnow: JSON.parse(readFileSync(resolve(ROOT, "packages/todo/manifest.json"), "utf8")).mcp_tools,
-  "owe-no": JSON.parse(readFileSync(resolve(ROOT, "packages/owe-no/manifest.json"), "utf8")).mcp_tools,
+  oweno: JSON.parse(readFileSync(resolve(ROOT, "packages/owe-no/manifest.json"), "utf8")).mcp_tools,
 };
 /** Every tool the manifest declares: what `module_tools` discovers. */
 const declared = {
   notnow: manifests.notnow.map((tool) => tool.name).sort(),
-  "owe-no": manifests["owe-no"].map((tool) => tool.name).sort(),
+  oweno: manifests.oweno.map((tool) => tool.name).sort(),
 };
 /** What a module endpoint publishes: its curated `default`, user-audience set. */
 const curated = {
@@ -270,7 +270,7 @@ const curated = {
     .filter((tool) => tool.exposure === "default" && tool.audience === "user")
     .map((tool) => tool.name)
     .sort(),
-  "owe-no": manifests["owe-no"]
+  oweno: manifests.oweno
     .filter((tool) => tool.exposure === "default" && tool.audience === "user")
     .map((tool) => tool.name)
     .sort(),
@@ -280,12 +280,12 @@ const curatedRead = {
     .filter((tool) => tool.kind === "read" && tool.exposure === "default" && tool.audience === "user")
     .map((tool) => tool.name)
     .sort(),
-  "owe-no": manifests["owe-no"]
+  oweno: manifests.oweno
     .filter((tool) => tool.kind === "read" && tool.exposure === "default" && tool.audience === "user")
     .map((tool) => tool.name)
     .sort(),
 };
-const discoveryName = { notnow: "notnow_list_tools", "owe-no": "owe_no_list_tools" };
+const discoveryName = { notnow: "notnow_list_tools", oweno: "oweno_list_tools" };
 
 /** One `<slug>_list_tools` call over the module endpoint. */
 async function callModule(client, module, tool, args = {}, headers = {}) {
@@ -479,7 +479,7 @@ async function main() {
   // --- the instance ceiling: read ---------------------------------------
   await setExposure(token, "read");
 
-  for (const slug of ["notnow", "owe-no"]) {
+  for (const slug of ["notnow", "oweno"]) {
     const client = await connect(`${BASE_URL}/mcp/${slug}`, delegated.secret);
     const listed = await client.listTools();
     const observed = names(listed.tools);
@@ -498,8 +498,8 @@ async function main() {
   const readGate = [
     { slug: "notnow", tool: "notnow_create_task", args: { group_id: randomUUID(), title: "never", idempotency_key: randomUUID() } },
     {
-      slug: "owe-no",
-      tool: "owe_no_create_movement",
+      slug: "oweno",
+      tool: "oweno_create_movement",
       args: {
         group_id: randomUUID(),
         kind: "expense",
@@ -547,8 +547,8 @@ async function main() {
   // The endpoint counts the plan fixes: 14 curated + list_tools on NotNow,
   // 11 + list_tools on OweNo. The manifest is the source; the number is the
   // assertion that curation did not silently drift.
-  const endpointCount = { notnow: 15, "owe-no": 12 };
-  for (const slug of ["notnow", "owe-no"]) {
+  const endpointCount = { notnow: 15, oweno: 12 };
+  for (const slug of ["notnow", "oweno"]) {
     const client = await connect(`${BASE_URL}/mcp/${slug}`, delegated.secret);
     const listed = await client.listTools();
     const observed = names(listed.tools);
@@ -565,7 +565,7 @@ async function main() {
 
   // A `todo:read` key sees the curated reads only, even when the instance
   // allows writes: the scope gate is narrower than the ceiling, not equal to it.
-  for (const slug of ["notnow", "owe-no"]) {
+  for (const slug of ["notnow", "oweno"]) {
     const client = await connect(`${BASE_URL}/mcp/${slug}`, delegatedRead.secret);
     const listed = await client.listTools();
     const observed = names(listed.tools);
@@ -619,7 +619,7 @@ async function main() {
     "tools/call me",
     "caller identity and both modules with description/questions",
     `caller=${whoami.structuredContent?.caller?.type ?? "-"}, modules=${meSlugs.join(",")}, described=${meDescribed}`,
-    whoami.isError !== true && meSlugs.join(",") === "notnow,owe-no" && meDescribed,
+    whoami.isError !== true && meSlugs.join(",") === "notnow,oweno" && meDescribed,
   );
 
   const listModules = await platform.callTool({ name: "list_modules", arguments: {} });
@@ -642,7 +642,7 @@ async function main() {
   if (optionalProbeDeclared?.exposure !== "optional") {
     fail(`${optionalProbe} must stay an optional tool in the NotNow manifest; pick another probe`);
   }
-  for (const slug of ["notnow", "owe-no"]) {
+  for (const slug of ["notnow", "oweno"]) {
     const discovered = await platform.callTool({
       name: "module_tools",
       arguments: { module: slug },
@@ -789,27 +789,27 @@ async function main() {
   await close(notnow);
 
   // --- OweNo: read, write, idempotent replay, outbox --------------------
-  const oweNo = await connect(`${BASE_URL}/mcp/owe-no`, delegated.secret);
+  const oweNo = await connect(`${BASE_URL}/mcp/oweno`, delegated.secret);
 
-  const oweGroup = await callModule(platformForWrites, "owe-no", "owe_no_create_group", {
+  const oweGroup = await callModule(platformForWrites, "oweno", "oweno_create_group", {
     name: `mcp-smoke ${RUN}`,
     currency: "EUR",
   });
   created.oweNoGroup = oweGroup.structuredContent?.group?.id;
   record(
-    "owe-no",
-    "tools/call owe_no_create_group",
+    "oweno",
+    "tools/call oweno_create_group",
     "ok, group id",
     created.oweNoGroup ? `group ${created.oweNoGroup.slice(0, 8)}…` : textOf(oweGroup).slice(0, 60),
     oweGroup.isError !== true && typeof created.oweNoGroup === "string",
   );
 
-  const members = await oweNo.callTool({ name: "owe_no_list_members", arguments: { group_id: created.oweNoGroup } });
+  const members = await oweNo.callTool({ name: "oweno_list_members", arguments: { group_id: created.oweNoGroup } });
   const memberList = members.structuredContent?.members ?? [];
   const me = memberList[0]?.id;
   record(
-    "owe-no",
-    "tools/call owe_no_list_members",
+    "oweno",
+    "tools/call oweno_list_members",
     "ok, the creator is a member",
     `${memberList.length} member(s)`,
     members.isError !== true && typeof me === "string",
@@ -826,32 +826,32 @@ async function main() {
       paid_by: me,
       participants: [{ member_id: me }],
     };
-    const writeMovement = await connect(`${BASE_URL}/mcp/owe-no`, delegated.secret, {
+    const writeMovement = await connect(`${BASE_URL}/mcp/oweno`, delegated.secret, {
       "Idempotency-Key": movementKey,
     });
-    const movement = await writeMovement.callTool({ name: "owe_no_create_movement", arguments: movementArgs });
+    const movement = await writeMovement.callTool({ name: "oweno_create_movement", arguments: movementArgs });
     await close(writeMovement);
     const movementId = movement.structuredContent?.movement?.id;
     record(
-      "owe-no",
-      "tools/call owe_no_create_movement",
+      "oweno",
+      "tools/call oweno_create_movement",
       "ok, movement id",
       movementId ? `movement ${movementId.slice(0, 8)}…` : textOf(movement).slice(0, 60),
       movement.isError !== true && typeof movementId === "string",
     );
 
     if (movementId) {
-      const retried = await connect(`${BASE_URL}/mcp/owe-no`, delegated.secret, {
+      const retried = await connect(`${BASE_URL}/mcp/oweno`, delegated.secret, {
         "Idempotency-Key": movementKey,
       });
-      const replay = await retried.callTool({ name: "owe_no_create_movement", arguments: movementArgs });
+      const replay = await retried.callTool({ name: "oweno_create_movement", arguments: movementArgs });
       await close(retried);
       const movementRows = await query(
         "select count(*)::int as n from module_owe_no.owe_no_movements where group_id = $1 and deleted_at is null",
         [created.oweNoGroup],
       );
       record(
-        "owe-no",
+        "oweno",
         "same Idempotency-Key, same arguments",
         "replay the first answer, write once",
         `same id=${replay.structuredContent?.movement?.id === movementId}, rows=${movementRows[0].n}`,
@@ -863,7 +863,7 @@ async function main() {
         [movementId],
       );
       record(
-        "owe-no",
+        "oweno",
         "outbox after the write",
         "one owe_no.movement_created event",
         `${events[0].n} event(s)`,
@@ -871,11 +871,11 @@ async function main() {
       );
     }
 
-    const listGroups = await oweNo.callTool({ name: "owe_no_list_groups", arguments: {} });
+    const listGroups = await oweNo.callTool({ name: "oweno_list_groups", arguments: {} });
     const groupIds = (listGroups.structuredContent?.groups ?? []).map((entry) => entry.id);
     record(
-      "owe-no",
-      "tools/call owe_no_list_groups",
+      "oweno",
+      "tools/call oweno_list_groups",
       "ok, includes the group it wrote",
       `${groupIds.length} group(s)`,
       listGroups.isError !== true && groupIds.includes(created.oweNoGroup),

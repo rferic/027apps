@@ -19,7 +19,7 @@ export interface McpModuleDefinition {
  */
 export const MCP_MODULES: readonly McpModuleDefinition[] = [
   { key: "todo", slug: "notnow", registry: notnowToolRegistry },
-  { key: "owe-no", slug: "owe-no", registry: oweNoToolRegistry },
+  { key: "owe-no", slug: "oweno", registry: oweNoToolRegistry },
 ];
 
 export function mcpModuleBySlug(slug: string): McpModuleDefinition | undefined {

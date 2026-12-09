@@ -128,14 +128,16 @@ Ejemplo completo:
   Un cambio de marca actualiza `name` y las traducciones, nunca la `key`. Por eso NotNow vive en
   `key: "todo"` y su URL de panel es `/panel/todo`, decisión tomada el 2026-11-28: la URL puede
   ser técnica.
-- **La API pública usa el nombre público del módulo**: NotNow se sirve en `/api/v1/notnow`
-  (OweNo ya lo hacía en `/api/v1/owe-no`). `/api/v1/todo` quedó **deprecated** el 2026-12-08 como
-  alias: `apps/admin/next.config.ts` lo reescribe al path canónico, **nunca** con un 30x —un
-  redirect rompería los POST de la app Android, que no sigue redirecciones en métodos no
-  seguros—. Los aliases se declaran en `API_PATH_ALIASES`
+- **La API pública usa el slug público del módulo, no la `key`**: el slug es minúsculas y sin
+  separadores. NotNow se sirve en `/api/v1/notnow` (`key: "todo"`) y OweNo en `/api/v1/oweno`
+  (`key: "owe-no"`). `/api/v1/todo` quedó **deprecated** el 2026-12-08 y `/api/v1/owe-no` el
+  2026-12-09 como alias: `apps/admin/next.config.ts` los reescribe al path canónico, **nunca**
+  con un 30x —un redirect rompería los POST de la app Android, que no sigue redirecciones en
+  métodos no seguros—. Los aliases se declaran en `API_PATH_ALIASES`
   (`packages/core/src/openapi/registry.ts`), se publican en el OpenAPI como `deprecated` con
   `x-027-alias-of`, y `scripts/check-openapi.mjs` rechaza un alias que no apunte a una operación
-  con handler.
+  con handler. El slug público tampoco renombra la `key` técnica: `packages/owe-no`, el esquema
+  `module_owe_no`, los ajustes `owe_no.*` y `/panel/modules/owe-no` siguen en la `key`.
 - **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_names` es un
   mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
   resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`

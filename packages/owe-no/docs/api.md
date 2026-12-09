@@ -1,6 +1,6 @@
 # OweNo API
 
-The module endpoints live under `/api/v1/owe-no` and require the scopes this
+The module endpoints live under `/api/v1/oweno` and require the scopes this
 module declares. Every read is filtered by membership: an `invited` member sees
 the group without amounts, an `active` member reads and writes, and a member
 who left or was removed sees nothing.
