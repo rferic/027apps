@@ -226,7 +226,7 @@ and proves the whole path — key, gate, catalogue, read, write, idempotency and
 everything it created.
 
 ```bash
-# Local stack plus the dev server; 0047 is the migration this check needs.
+# Local stack plus the dev server; 0048 is the migration this check needs.
 supabase start
 supabase migration up --local
 pnpm --filter admin dev          # listens on http://localhost:3000
@@ -239,8 +239,12 @@ on a failure:
 
 | What it proves | How |
 |---|---|
-| The catalogue the server builds | `/mcp` lists the four platform tools; `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo), each with its schema; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` |
-| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work, `module_call` runs the optional ones, and the instance switch adds an enabled optional tool to `/mcp/<slug>` |
+| The catalogue the server builds | `/mcp` lists exactly the four platform tools (never the 57 module tools aggregated); `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo), each with its `inputSchema` and an `enabled` flag; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` (15 NotNow, 12 OweNo) |
+| Discovery and dispatch | `module_call` runs an optional tool the instance left off (a read) and answers `validation_failed` with the expected schema in `details.schema` for bad arguments |
+| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated reads and both a direct `tools/call` and `module_call` of a write answer `Tool … not found`; with `read_write` the curated writes appear |
+| The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
+| The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
+| The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role completes `initialize` (no administration tool published yet) |
 | A real read per module | `notnow_list_groups`, `owe_no_list_groups`, `owe_no_list_members` |
 | A real write per module | `notnow_create_task` inside a fresh group, `owe_no_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
@@ -248,10 +252,11 @@ on a failure:
 | A service key is catalogue-only | `/mcp` lists both modules; a user-scoped tool answers `insufficient_scope` |
 
 The script bootstraps what it needs through the app's own API: a disposable `qa-mcp-smoke@test.local`
-superadmin, its OweNo grant, a delegated key (`027_usr_`) and a service key — and deletes them, the
-groups, the rows and the outbox events at the end, restoring `mcp_exposed` to what it found. It also
-raises `rate_limit.api_key_per_min` for its own run (to 240) and restores it before exiting: one key
-owns one budget shared by every endpoint, and a full run makes about 30 calls in a minute.
+superadmin, its OweNo grant, two delegated keys (`027_usr_`: one `read`, one `read_write`) and a
+service key — and deletes them, the groups, the rows and the outbox events at the end, restoring
+`mcp_exposed` and `mcp_tools_optional_enabled` to what it found. It also raises
+`rate_limit.api_key_per_min` for its own run (to 240) and restores it before exiting: one key owns one
+budget shared by every endpoint, and a full run makes about 30 calls in a minute.
 
 The half that needs neither a server nor a database — the real manifests, the real registries, the
 catalogue and the gate — runs in CI as `apps/admin/src/lib/mcp/catalogue.test.ts`:
