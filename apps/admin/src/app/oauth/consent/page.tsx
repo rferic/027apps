@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { moduleMcpAccessForCaller } from "@027apps/core/modules/service.js";
-import type { Caller } from "@027apps/core/api/types.js";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { BrandLogo } from "@/components/brand-logo";
 import { DocumentLang } from "@/components/document-lang";
 import { Button } from "@/components/ui/button";
-import { getInfra } from "@/lib/api/door";
-import { mcpModuleInfos, type McpModuleInfo } from "@/lib/mcp/module-info";
 import {
   describeConsentScopes,
   isHttpUrl,
@@ -17,8 +13,9 @@ import {
   redirectHost,
   type DescribedScope,
 } from "@/lib/oauth-consent";
+import { loadGrantableModules, type GrantableModule } from "@/lib/oauth-grantable";
 import { loadPanelMessages } from "@/lib/panel-i18n";
-import { loadPanelIdentity, type PanelUser } from "@/lib/panel-guard";
+import { loadPanelIdentity } from "@/lib/panel-guard";
 import { panelLocale } from "@/lib/panel-locale";
 import { firstParam } from "@/lib/panel-pagination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -53,9 +50,6 @@ type ConsentRequest =
   | { kind: "loaded"; data: Record<string, unknown> }
   | { kind: "error" };
 
-/** One module the user can grant, with the ceiling this instance sets. */
-type GrantableModule = McpModuleInfo & { max: "read" | "read_write" };
-
 /** Where the browser returns after signing in: this same request, or the panel. */
 function loginPath(authorizationId: string | null): string {
   const back = authorizationId
@@ -76,22 +70,10 @@ function clientNameOf(client: unknown, messages: TranslationMap): string {
   return name ? name : t("Unknown application", messages);
 }
 
-/**
- * The modules this account can actually use, with the instance ceiling: an
- * inactive module, one hidden from MCP or one the user cannot reach is not
- * offered, so the screen never promises a permission the gate would refuse.
- */
-async function loadGrantableModules(user: PanelUser): Promise<GrantableModule[]> {
-  const { settingsDeps } = await getInfra();
-  const caller: Caller = { kind: "session", userId: user.id, role: user.role };
-  const infos = await mcpModuleInfos();
-  const modules: GrantableModule[] = [];
-  for (const info of infos) {
-    const access = await moduleMcpAccessForCaller({ db: settingsDeps.db }, caller, info.key);
-    if (!access || access.mcp_exposed === "none") continue;
-    modules.push({ ...info, max: access.mcp_exposed });
-  }
-  return modules;
+/** The client's registered id, the only identifier the authorization server owns. */
+function clientIdOf(client: unknown): string {
+  const id = (client as { id?: unknown } | null)?.id;
+  return typeof id === "string" ? id : "";
 }
 
 /** One read of the authorization request; never builds JSX, so its errors are its own. */
@@ -247,6 +229,7 @@ function Problem({
 
 function ConsentCard({
   authorizationId,
+  clientId,
   clientName,
   redirectUri,
   scope,
@@ -257,6 +240,7 @@ function ConsentCard({
   locale,
 }: {
   authorizationId: string;
+  clientId: string;
   clientName: string;
   redirectUri: string;
   scope: string;
@@ -279,8 +263,26 @@ function ConsentCard({
           </p>
         </div>
 
+        {/* Dynamic client registration lets the client pick its own name, so
+            the name alone cannot prove who it is: show its real identifiers and
+            say, without blocking, that this instance has not verified it. */}
+        <p
+          role="note"
+          className="rounded-card border border-border bg-background p-3 text-xs text-muted-foreground"
+        >
+          {t("027apps has not verified this client.", messages)}
+        </p>
+
         <div className="grid gap-1 text-xs text-muted-foreground">
           <p>{t("Signed in as {email}", messages, { email })}</p>
+          <p>
+            {t("Client ID", messages)}: <code className="break-all">{clientId}</code>
+          </p>
+          {redirectUri && (
+            <p>
+              {t("Redirect URI", messages)}: <code className="break-all">{redirectUri}</code>
+            </p>
+          )}
           {host && <p>{t("Redirects to {host}", messages, { host })}</p>}
         </div>
 
@@ -291,7 +293,12 @@ function ConsentCard({
           >
             {failure === "invalid_request"
               ? t("The authorization request is missing or invalid.", messages)
-              : t("We couldn't complete the authorization. Try again.", messages)}
+              : failure === "invalid_scope"
+                ? t(
+                    "The application asked for a permission that was not shown. Start again from the application.",
+                    messages,
+                  )
+                : t("We couldn't complete the authorization. Try again.", messages)}
           </p>
         )}
 
@@ -401,6 +408,7 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
   return (
     <ConsentCard
       authorizationId={authorizationId}
+      clientId={clientIdOf(request.data.client)}
       clientName={clientNameOf(request.data.client, messages)}
       redirectUri={String(request.data.redirect_uri ?? "")}
       scope={String(request.data.scope ?? "")}
