@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "key": "owe-no",
+      "name": "OweNo",
+      "tools": [
+        {
+          "name": "owe_no_accept_invitation",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_add_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_block_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_create_category",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_create_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_create_movement",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_decline_invitation",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_delete_movement",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_get_balances",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "balances:read"
+          ]
+        },
+        {
+          "name": "owe_no_get_group",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read"
+          ]
+        },
+        {
+          "name": "owe_no_get_settlement",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "balances:read"
+          ]
+        },
+        {
+          "name": "owe_no_get_summary",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read"
+          ]
+        },
+        {
+          "name": "owe_no_import_movements",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_leave_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_link_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_list_categories",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read"
+          ]
+        },
+        {
+          "name": "owe_no_list_groups",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read"
+          ]
+        },
+        {
+          "name": "owe_no_list_import_mapping",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_list_imports",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_list_members",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read"
+          ]
+        },
+        {
+          "name": "owe_no_list_movements",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read"
+          ]
+        },
+        {
+          "name": "owe_no_preview_import",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_remove_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_rename_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_reorder_groups",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_unblock_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_update_category",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        },
+        {
+          "name": "owe_no_update_movement",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "expenses:read_write"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "todo",
+      "name": "NotNow",
+      "tools": [
+        {
+          "name": "notnow_accept_request",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_add_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_claim_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_close_season",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_complete_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_create_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_create_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_delete_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_delete_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_deny_request",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_find_member_candidates",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_get_group",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:read"
+          ]
+        },
+        {
+          "name": "notnow_get_power_board",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "power:read"
+          ]
+        },
+        {
+          "name": "notnow_get_season",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "power:read"
+          ]
+        },
+        {
+          "name": "notnow_get_task",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:read"
+          ]
+        },
+        {
+          "name": "notnow_leave_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_list_groups",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "groups:read"
+          ]
+        },
+        {
+          "name": "notnow_list_members",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:read"
+          ]
+        },
+        {
+          "name": "notnow_list_my_tasks",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:read"
+          ]
+        },
+        {
+          "name": "notnow_list_requests",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:read"
+          ]
+        },
+        {
+          "name": "notnow_list_seasons",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "power:read"
+          ]
+        },
+        {
+          "name": "notnow_list_tasks",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:read"
+          ]
+        },
+        {
+          "name": "notnow_release_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_remove_member",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_reopen_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_reorder_groups",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_request_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        },
+        {
+          "name": "notnow_update_group",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "groups:write"
+          ]
+        },
+        {
+          "name": "notnow_update_task",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "tasks:write"
+          ]
+        }
+      ]
+    }
+  ]
+}

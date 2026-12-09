@@ -6,7 +6,9 @@
   "scripts": {
     "test": "vitest run",
     "tsc": "tsc --noEmit",
-    "openapi:generate": "tsx src/openapi/generate.ts"
+    "openapi:generate": "tsx src/openapi/generate.ts",
+    "catalogue:generate": "tsx src/modules/catalogue.ts",
+    "catalogue:check": "tsx src/modules/catalogue.ts --check"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
