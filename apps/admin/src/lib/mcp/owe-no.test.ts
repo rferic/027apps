@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { Caller } from "@027apps/core/api/types.js";
 import { validateManifest } from "@027apps/core/modules/manifest.js";
-import { GET, POST } from "@/app/api/v1/owe-no/groups/[id]/movements/route";
+import { GET, POST } from "@/app/api/v1/oweno/groups/[id]/movements/route";
 import { oweNoToolRegistry } from "./owe-no";
 
 /**
@@ -106,19 +106,19 @@ describe("OweNo MCP registry", () => {
       const schema = z.toJSONSchema(entry.schema, { io: "input", unrepresentable: "any" });
       expect(schema, name).toMatchObject({ type: "object", additionalProperties: false });
       expect(entry.schema.safeParse(undefined).success, name).toBe(
-        name === "owe_no_list_groups",
+        name === "oweno_list_groups",
       );
     }
   });
 
   it("reads a movement list with the same answer as GET /movements", async () => {
-    const response = await GET(new Request(`http://localhost/api/v1/owe-no/groups/${GROUP}/movements`), {
+    const response = await GET(new Request(`http://localhost/api/v1/oweno/groups/${GROUP}/movements`), {
       params: Promise.resolve({ id: GROUP }),
     });
     expect(response.status).toBe(200);
     const route = await response.json();
 
-    const viaTool = await oweNoToolRegistry.owe_no_list_movements.run(
+    const viaTool = await oweNoToolRegistry.oweno_list_movements.run(
       { group_id: GROUP, limit: 50 },
       context(caller),
     );
@@ -131,7 +131,7 @@ describe("OweNo MCP registry", () => {
   });
 
   it("creates a movement with the same answer as POST /movements", async () => {
-    const request = new Request(`http://localhost/api/v1/owe-no/groups/${GROUP}/movements`, {
+    const request = new Request(`http://localhost/api/v1/oweno/groups/${GROUP}/movements`, {
       method: "POST",
       headers: { "content-type": "application/json", "idempotency-key": "retry-1" },
       body: JSON.stringify(movementBody),
@@ -140,7 +140,7 @@ describe("OweNo MCP registry", () => {
     expect(response.status).toBe(201);
     const route = await response.json();
 
-    const viaTool = await oweNoToolRegistry.owe_no_create_movement.run(
+    const viaTool = await oweNoToolRegistry.oweno_create_movement.run(
       { group_id: GROUP, ...movementBody, idempotency_key: "retry-1" },
       context(caller),
     );

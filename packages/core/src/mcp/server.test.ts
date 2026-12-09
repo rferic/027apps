@@ -515,8 +515,8 @@ describe("MCP platform plane", () => {
     expect(instructions).toContain("me");
     expect(instructions).toContain("module_tools");
     expect(instructions).toContain("module_call");
-    expect(instructions).toContain("owe_no_list_groups");
-    expect(instructions).toContain("owe_no_list_members");
+    expect(instructions).toContain("oweno_list_groups");
+    expect(instructions).toContain("oweno_list_members");
   });
 
   it("answers `me` with the caller identity and the module metadata", async () => {

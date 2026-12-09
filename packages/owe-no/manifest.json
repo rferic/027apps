@@ -130,7 +130,7 @@
   },
   "mcp_tools": [
     {
-      "name": "owe_no_list_groups",
+      "name": "oweno_list_groups",
       "kind": "read",
       "audience": "user",
       "exposure": "default",
@@ -140,7 +140,7 @@
       ]
     },
     {
-      "name": "owe_no_create_group",
+      "name": "oweno_create_group",
       "kind": "write",
       "audience": "user",
       "exposure": "default",
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "name": "owe_no_get_group",
+      "name": "oweno_get_group",
       "kind": "read",
       "audience": "user",
       "exposure": "default",
@@ -160,7 +160,7 @@
       ]
     },
     {
-      "name": "owe_no_rename_group",
+      "name": "oweno_rename_group",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -170,7 +170,7 @@
       ]
     },
     {
-      "name": "owe_no_reorder_groups",
+      "name": "oweno_reorder_groups",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -180,7 +180,7 @@
       ]
     },
     {
-      "name": "owe_no_list_members",
+      "name": "oweno_list_members",
       "kind": "read",
       "audience": "user",
       "exposure": "default",
@@ -190,7 +190,7 @@
       ]
     },
     {
-      "name": "owe_no_add_member",
+      "name": "oweno_add_member",
       "kind": "write",
       "audience": "user",
       "exposure": "default",
@@ -200,7 +200,7 @@
       ]
     },
     {
-      "name": "owe_no_remove_member",
+      "name": "oweno_remove_member",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -210,7 +210,7 @@
       ]
     },
     {
-      "name": "owe_no_accept_invitation",
+      "name": "oweno_accept_invitation",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -220,7 +220,7 @@
       ]
     },
     {
-      "name": "owe_no_decline_invitation",
+      "name": "oweno_decline_invitation",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -230,7 +230,7 @@
       ]
     },
     {
-      "name": "owe_no_block_member",
+      "name": "oweno_block_member",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -240,7 +240,7 @@
       ]
     },
     {
-      "name": "owe_no_unblock_member",
+      "name": "oweno_unblock_member",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -250,7 +250,7 @@
       ]
     },
     {
-      "name": "owe_no_link_member",
+      "name": "oweno_link_member",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -260,7 +260,7 @@
       ]
     },
     {
-      "name": "owe_no_leave_group",
+      "name": "oweno_leave_group",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -270,7 +270,7 @@
       ]
     },
     {
-      "name": "owe_no_list_categories",
+      "name": "oweno_list_categories",
       "kind": "read",
       "audience": "user",
       "exposure": "optional",
@@ -280,7 +280,7 @@
       ]
     },
     {
-      "name": "owe_no_create_category",
+      "name": "oweno_create_category",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -290,7 +290,7 @@
       ]
     },
     {
-      "name": "owe_no_update_category",
+      "name": "oweno_update_category",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -300,7 +300,7 @@
       ]
     },
     {
-      "name": "owe_no_list_movements",
+      "name": "oweno_list_movements",
       "kind": "read",
       "audience": "user",
       "exposure": "default",
@@ -310,7 +310,7 @@
       ]
     },
     {
-      "name": "owe_no_create_movement",
+      "name": "oweno_create_movement",
       "kind": "write",
       "audience": "user",
       "exposure": "default",
@@ -320,7 +320,7 @@
       ]
     },
     {
-      "name": "owe_no_update_movement",
+      "name": "oweno_update_movement",
       "kind": "write",
       "audience": "user",
       "exposure": "default",
@@ -330,7 +330,7 @@
       ]
     },
     {
-      "name": "owe_no_delete_movement",
+      "name": "oweno_delete_movement",
       "kind": "write",
       "audience": "user",
       "exposure": "default",
@@ -340,7 +340,7 @@
       ]
     },
     {
-      "name": "owe_no_get_balances",
+      "name": "oweno_get_balances",
       "kind": "read",
       "audience": "user",
       "exposure": "default",
@@ -350,7 +350,7 @@
       ]
     },
     {
-      "name": "owe_no_get_settlement",
+      "name": "oweno_get_settlement",
       "kind": "read",
       "audience": "user",
       "exposure": "optional",
@@ -360,7 +360,7 @@
       ]
     },
     {
-      "name": "owe_no_get_summary",
+      "name": "oweno_get_summary",
       "kind": "read",
       "audience": "user",
       "exposure": "default",
@@ -370,7 +370,7 @@
       ]
     },
     {
-      "name": "owe_no_preview_import",
+      "name": "oweno_preview_import",
       "kind": "read",
       "audience": "user",
       "exposure": "optional",
@@ -380,7 +380,7 @@
       ]
     },
     {
-      "name": "owe_no_import_movements",
+      "name": "oweno_import_movements",
       "kind": "write",
       "audience": "user",
       "exposure": "optional",
@@ -390,7 +390,7 @@
       ]
     },
     {
-      "name": "owe_no_list_imports",
+      "name": "oweno_list_imports",
       "kind": "read",
       "audience": "user",
       "exposure": "optional",
@@ -400,7 +400,7 @@
       ]
     },
     {
-      "name": "owe_no_list_import_mapping",
+      "name": "oweno_list_import_mapping",
       "kind": "read",
       "audience": "user",
       "exposure": "optional",

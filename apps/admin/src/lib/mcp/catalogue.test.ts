@@ -48,9 +48,9 @@ interface DeclaredTool {
  * offender fails the coherence test below.
  */
 const WRITE_SCOPED_READS: Record<string, string> = {
-  owe_no_preview_import: "import flow: only a writer can import; returns the caller's own CSV, parsed",
-  owe_no_list_imports: "import flow: history of the imports a writer made",
-  owe_no_list_import_mapping: "import flow: the member mapping a writer uses to commit",
+  oweno_preview_import: "import flow: only a writer can import; returns the caller's own CSV, parsed",
+  oweno_list_imports: "import flow: history of the imports a writer made",
+  oweno_list_import_mapping: "import flow: the member mapping a writer uses to commit",
 };
 
 const isWriteScope = (scope: string) => scope.endsWith(":write") || scope.endsWith(":read_write");
@@ -209,9 +209,9 @@ describe("the catalogue the instance serves", () => {
 
   it("serves the curated OweNo catalogue plus its discovery tool", async () => {
     exposure = "read_write";
-    const names = await listTools("owe-no");
-    expect(names).toEqual([...curated(oweNoTools), "owe_no_list_tools"].sort());
-    expect(names).not.toContain("owe_no_preview_import");
+    const names = await listTools("oweno");
+    expect(names).toEqual([...curated(oweNoTools), "oweno_list_tools"].sort());
+    expect(names).not.toContain("oweno_preview_import");
   });
 
   it("answers the four platform tools on /mcp, whatever the catalogue", async () => {
@@ -224,7 +224,7 @@ describe("the catalogue the instance serves", () => {
     exposure = "read_write";
     for (const [slug, tools] of [
       ["notnow", notnowTools],
-      ["owe-no", oweNoTools],
+      ["oweno", oweNoTools],
     ] as const) {
       const result = await callPlatform("module_tools", { module: slug });
       expect(result.isError).toBeUndefined();
@@ -252,9 +252,9 @@ describe("the instance ceiling hides the write tools", () => {
     );
     expect(notnow).not.toContain("notnow_create_task");
 
-    const oweNo = await listTools("owe-no");
+    const oweNo = await listTools("oweno");
     expect(oweNo).toEqual(
-      [...oweNoTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "owe_no_list_tools"].sort(),
+      [...oweNoTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "oweno_list_tools"].sort(),
     );
     expect(oweNo).toHaveLength(7);
   });

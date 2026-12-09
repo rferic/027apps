@@ -2,7 +2,7 @@ import { handleMcpRoute } from "@/lib/mcp/handler";
 
 /**
  * `POST /mcp/{module}` — one module's tools by public name (`notnow`,
- * `owe-no`), like `/api/v1/{module}`. Short tool names, no prefix.
+ * `oweno`), like `/api/v1/{module}`. Short tool names, no prefix.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ module: string }> }) {
   const { module } = await ctx.params;
