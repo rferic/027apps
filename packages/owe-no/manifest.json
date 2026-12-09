@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "emerald"
   },
-  "version": "1.11.0",
+  "version": "1.12.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -143,7 +143,7 @@
       "name": "owe_no_create_group",
       "kind": "write",
       "audience": "user",
-      "exposure": "optional",
+      "exposure": "default",
       "description": "Create an OweNo group; the creator joins as an active member.",
       "scopes": [
         "expenses:read_write"
