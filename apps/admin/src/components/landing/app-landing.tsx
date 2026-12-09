@@ -478,6 +478,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
           <span>
             <a href="https://github.com/rferic/027apps">GitHub</a> ·{" "}
             <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link> ·{" "}
+            <Link href="/integrations/ai">{t("AI integration")}</Link> ·{" "}
             <Link href="/panel" prefetch={false}>{t("Open panel")}</Link> ·{" "}
             <Link href="/cookies">{t("Cookies")}</Link> · MIT
           </span>

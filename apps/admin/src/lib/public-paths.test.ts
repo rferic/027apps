@@ -10,6 +10,8 @@ describe("isPublicPath", () => {
     "/sitemap.xml",
     "/cookies",
     "/cookies/",
+    "/integrations/ai",
+    "/integrations/ai/",
     "/help",
     "/help/firebase",
     "/help/firebase/",

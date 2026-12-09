@@ -75,6 +75,7 @@ fun SettingsScreen(
     update: UpdateState,
     pushStatus: String? = null,
     onOpenNotifications: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     lastCheckAt: Long? = null,
     onCheckUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
@@ -298,6 +299,29 @@ fun SettingsScreen(
                 Text(strings.changelogNote, color = palette.mutedForeground, fontSize = 12.sp)
             }
             Text("›", fontSize = 18.sp, color = palette.mutedForeground)
+        }
+
+        // Support: the instance's public pages, opened in the browser. API keys
+        // and the assistant ceiling stay in the panel, for administrators.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.surface, RoundedCornerShape(16.dp))
+                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                .clickable { onOpenSupport() }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(strings.support, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(strings.supportSettingsNote, color = palette.mutedForeground, fontSize = 12.sp)
+            }
+            Icon(
+                Icons.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = palette.mutedForeground,
+            )
         }
 
         // Move the account to a new phone

@@ -180,7 +180,10 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
                 </svg>
               </div>
               <h3>API v1</h3>
-              <p>{t("Keys with scopes to integrate the app, scripts or third parties.")}</p>
+              <p>
+                {t("Keys with scopes to integrate the app, scripts or third parties.")}{" "}
+                <Link href="/integrations/ai" style={s("color: #1cc29f")}>{t("Connect an assistant →")}</Link>
+              </p>
             </article>
             <article className="module">
               <div className="ico">
@@ -479,7 +482,9 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
           <span>
             <a href="https://github.com/rferic/027apps">GitHub</a> ·{" "}
             <a href="https://github.com/rferic/027apps/blob/main/docs/self-hosting.md">{t("Guide")}{" "}</a>{" "}
-            · <Link href={landingHref(locale, "app")}>{t("App")}</Link> · <Link href="/panel" prefetch={false}>{t("Open panel")}</Link> ·{" "}
+            · <Link href={landingHref(locale, "app")}>{t("App")}</Link> ·{" "}
+            <Link href="/integrations/ai">{t("AI integration")}</Link> ·{" "}
+            <Link href="/panel" prefetch={false}>{t("Open panel")}</Link> ·{" "}
             <Link href="/cookies">{t("Cookies")}</Link> · MIT
           </span>
         </div>
