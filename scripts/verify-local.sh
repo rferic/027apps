@@ -231,10 +231,23 @@ for api in /api/v1/me /api/v1/modules; do
 done
 
 if [[ -d "$ROOT/packages/owe-no" ]] && [[ "$(sql "select count(*) from public.module_registry where key = 'owe-no'")" == "1" ]]; then
-  for api in /api/v1/owe-no/groups; do
+  for api in /api/v1/oweno/groups; do
     code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$BASE_URL$api" || true)"
     if [[ "$code" == "200" ]]; then pass "$api 200"; else fail "$api answers $code"; fi
   done
+
+  # OweNo's public path and its deprecated alias (the shipped Android app still
+  # calls it) must answer identically. A rewrite in next.config.ts, not a
+  # redirect: the app's unsafe methods would lose the body on a 30x.
+  oweno="$WORK/oweno.json"
+  owe_alias="$WORK/owe-no.json"
+  code_oweno="$(curl -s -o "$oweno" -w '%{http_code}' -H "Authorization: Bearer $token" "$BASE_URL/api/v1/oweno/groups" || true)"
+  code_owe_alias="$(curl -s -o "$owe_alias" -w '%{http_code}' -H "Authorization: Bearer $token" "$BASE_URL/api/v1/owe-no/groups" || true)"
+  if [[ "$code_oweno" == "200" && "$code_owe_alias" == "200" ]] && cmp -s "$oweno" "$owe_alias"; then
+    pass "/api/v1/owe-no/groups matches /api/v1/oweno/groups (200, same body)"
+  else
+    fail "the /api/v1/owe-no alias answers $code_owe_alias and /api/v1/oweno answers $code_oweno (or the bodies differ)"
+  fi
 fi
 
 # NotNow's public path and its deprecated alias must answer identically. The

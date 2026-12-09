@@ -136,7 +136,7 @@ const PLATFORM_INSTRUCTIONS = [
   "This server exposes a 027apps instance.",
   "Call `me` to identify yourself and list the modules your key can use, or `list_modules` for the catalogue alone.",
   "Call `module_tools` with a module slug to see the tools you may run there, each with its argument schema, then `module_call` to run one by name.",
-  "To record an expense in OweNo, take the `groupId` from `owe_no_list_groups`, resolve the participants with `owe_no_list_members`, and ask the user for anything still missing before you call a write tool.",
+  "To record an expense in OweNo, take the `groupId` from `oweno_list_groups`, resolve the participants with `oweno_list_members`, and ask the user for anything still missing before you call a write tool.",
 ].join(" ");
 
 /** `/mcp/admin` publishes no catalogue yet; the text says so instead of hiding it. */
@@ -731,7 +731,7 @@ async function checkMcpRateLimit(
 ): Promise<Response | null> {
   // The budget is the API-key budget (`rate_limit.api_key_per_min`), one bucket
   // per key. The endpoint is deliberately not part of the key: `/mcp`,
-  // `/mcp/notnow` and `/mcp/owe-no` are three doors to the same key, and keying
+  // `/mcp/notnow` and `/mcp/oweno` are three doors to the same key, and keying
   // by route tripled the budget the setting promises. `keyId` is unique across
   // service and delegated keys, so the kind is not needed either. There is no
   // REST per-key bucket to share: the door keys every route separately.

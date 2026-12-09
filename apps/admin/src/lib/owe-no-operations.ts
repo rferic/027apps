@@ -47,7 +47,7 @@ import { domainError, oweDeps } from "@/lib/owe-no";
 /**
  * OweNo's use cases, shared by the REST routes and the MCP registry (sprint 24).
  *
- * Each function is exactly what one handler at `apps/admin/src/app/api/v1/owe-no/**`
+ * Each function is exactly what one handler at `apps/admin/src/app/api/v1/oweno/**`
  * already did: the same domain call from `@027apps/owe-no`, the same response
  * body and the same error mapping. The route keeps the door (scopes, rate
  * limit, HTTP status) and the MCP registry keeps the manifest catalogue; the

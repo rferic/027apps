@@ -1,14 +1,14 @@
 # MCP tools — OweNo
 
 OweNo declares these tools in `manifest.json` (`mcp_tools`) and serves them from
-its own MCP endpoint, `/mcp/owe-no`. Each tool is a thin layer over the module's
-REST API (`/api/v1/owe-no`, see [api.md](api.md)): same guards, same scopes, same
+its own MCP endpoint, `/mcp/oweno`. Each tool is a thin layer over the module's
+REST API (`/api/v1/oweno`, see [api.md](api.md)): same guards, same scopes, same
 validation and the same representation. Arguments use the REST field names, and a
 domain failure answers the Core error envelope with a stable `code`
 (`not_found`, `forbidden`, `conflict`, `validation_failed`, …).
 
 The name declared here is the name on the wire; the audit log records it as
-`owe-no.<name>`. `kind` is `read` for a tool that only reads and `write` for one
+`oweno.<name>`. `kind` is `read` for a tool that only reads and `write` for one
 that creates, updates, deletes, links, blocks or settles. An instance exposed
 with `mcp_exposed = read` hides and refuses every `write` tool.
 
@@ -24,7 +24,7 @@ Shapes below match the published OpenAPI document: `OweGroup`, `OweMember`,
 
 ## Groups
 
-### `owe_no_list_groups`
+### `oweno_list_groups`
 
 List the groups the caller belongs to. Each group carries `balance_minor` (what
 it owes the caller when positive, or what the caller owes it when negative).
@@ -33,7 +33,7 @@ it owes the caller when positive, or what the caller owes it when negative).
 - Arguments: none.
 - Returns: `{ groups: OweGroup[] }` (`GET /groups`).
 
-### `owe_no_create_group`
+### `oweno_create_group`
 
 Create a group; the creator joins as an active member.
 
@@ -42,7 +42,7 @@ Create a group; the creator joins as an active member.
   (two-letter; seeds the default categories in that language).
 - Returns: `{ group: OweGroup }` (`POST /groups`).
 
-### `owe_no_get_group`
+### `oweno_get_group`
 
 Get one group with its members.
 
@@ -50,7 +50,7 @@ Get one group with its members.
 - Arguments: `group_id` (uuid).
 - Returns: `{ group: OweGroup, members: OweMember[] }` (`GET /groups/{id}`).
 
-### `owe_no_rename_group`
+### `oweno_rename_group`
 
 Rename a group (creator only).
 
@@ -58,7 +58,7 @@ Rename a group (creator only).
 - Arguments: `group_id` (uuid), `name` (1..80).
 - Returns: `{ group: OweGroup }` (`PATCH /groups/{id}`).
 
-### `owe_no_reorder_groups`
+### `oweno_reorder_groups`
 
 Reorder the caller's own group list. The position lives on the membership, so
 another member's list never moves.
@@ -70,7 +70,7 @@ another member's list never moves.
 
 ## Members
 
-### `owe_no_list_members`
+### `oweno_list_members`
 
 List the members of a group.
 
@@ -78,7 +78,7 @@ List the members of a group.
 - Arguments: `group_id` (uuid).
 - Returns: `{ members: OweMember[] }` (`GET /groups/{id}/members`).
 
-### `owe_no_add_member`
+### `oweno_add_member`
 
 Invite a registered user or add a fictitious member (creator only).
 
@@ -87,7 +87,7 @@ Invite a registered user or add a fictitious member (creator only).
   `invitee_id` (uuid) to invite a registered account.
 - Returns: `{ member: OweMember }` (`POST /groups/{id}/members`).
 
-### `owe_no_remove_member`
+### `oweno_remove_member`
 
 Remove a member from a group (creator only). The balance must be zero unless
 `mode` is `ghost`, which keeps the pending balance on a removed account.
@@ -97,7 +97,7 @@ Remove a member from a group (creator only). The balance must be zero unless
   (`settle`|`ghost`, defaults to `settle`).
 - Returns: no content (`DELETE /groups/{id}/members/{memberId}`).
 
-### `owe_no_accept_invitation`
+### `oweno_accept_invitation`
 
 Accept the caller's invitation and become an active member.
 
@@ -105,7 +105,7 @@ Accept the caller's invitation and become an active member.
 - Arguments: `group_id` (uuid).
 - Returns: no content (`POST /groups/{id}/members/accept`).
 
-### `owe_no_decline_invitation`
+### `oweno_decline_invitation`
 
 Decline the caller's invitation to a group.
 
@@ -113,7 +113,7 @@ Decline the caller's invitation to a group.
 - Arguments: `group_id` (uuid).
 - Returns: no content (`POST /groups/{id}/members/decline`).
 
-### `owe_no_block_member`
+### `oweno_block_member`
 
 Block an account in the group (creator only). The balance must be zero unless
 `mode` is `ghost`; a fictitious member cannot be blocked.
@@ -123,7 +123,7 @@ Block an account in the group (creator only). The balance must be zero unless
   (`settle`|`ghost`, defaults to `settle`).
 - Returns: no content (`POST /groups/{id}/members/{memberId}/block`).
 
-### `owe_no_unblock_member`
+### `oweno_unblock_member`
 
 Lift a block so the account can be invited again.
 
@@ -131,7 +131,7 @@ Lift a block so the account can be invited again.
 - Arguments: `group_id` (uuid), `member_id` (uuid).
 - Returns: no content (`DELETE /groups/{id}/members/{memberId}/block`).
 
-### `owe_no_link_member`
+### `oweno_link_member`
 
 Link a fictitious member to a registered account (creator only).
 
@@ -139,7 +139,7 @@ Link a fictitious member to a registered account (creator only).
 - Arguments: `group_id` (uuid), `member_id` (uuid), `user_id` (uuid).
 - Returns: no content (`POST /groups/{id}/members/{memberId}/link`).
 
-### `owe_no_leave_group`
+### `oweno_leave_group`
 
 Leave a group. The balance must be zero; the creator hands the group over.
 
@@ -149,7 +149,7 @@ Leave a group. The balance must be zero; the creator hands the group over.
 
 ## Categories
 
-### `owe_no_list_categories`
+### `oweno_list_categories`
 
 List the categories of a group, for the movement form.
 
@@ -157,7 +157,7 @@ List the categories of a group, for the movement form.
 - Arguments: `group_id` (uuid).
 - Returns: `{ categories: OweCategory[] }` (`GET /groups/{id}/categories`).
 
-### `owe_no_create_category`
+### `oweno_create_category`
 
 Create a category in a group (any active member).
 
@@ -165,7 +165,7 @@ Create a category in a group (any active member).
 - Arguments: `group_id` (uuid), `name` (1..40).
 - Returns: `{ category: OweCategory }` (`POST /groups/{id}/categories`).
 
-### `owe_no_update_category`
+### `oweno_update_category`
 
 Rename or archive a category. An archived one keeps its history.
 
@@ -177,7 +177,7 @@ Rename or archive a category. An archived one keeps its history.
 
 ## Movements
 
-### `owe_no_list_movements`
+### `oweno_list_movements`
 
 List a group's expenses and settlements, newest first, without deleted rows.
 
@@ -185,7 +185,7 @@ List a group's expenses and settlements, newest first, without deleted rows.
 - Arguments: `group_id` (uuid) and optionally `limit` and `offset`.
 - Returns: `{ movements: OweMovement[] }` (`GET /groups/{id}/movements`).
 
-### `owe_no_create_movement`
+### `oweno_create_movement`
 
 Record an expense with an equal or exact split, or a settlement (exactly one
 receiver who is not the payer).
@@ -197,17 +197,17 @@ receiver who is not the payer).
   optionally `category_id` (uuid) and `idempotency_key`.
 - Returns: `{ movement: OweMovement }` (`POST /groups/{id}/movements`).
 
-### `owe_no_update_movement`
+### `oweno_update_movement`
 
 Edit a movement (its author or the group creator).
 
 - Kind: `write` · Scope: `expenses:read_write`
 - Arguments: `group_id` (uuid), `movement_id` (uuid) and the same body as
-  `owe_no_create_movement`: `kind`, `description`, `amount_minor`,
+  `oweno_create_movement`: `kind`, `description`, `amount_minor`,
   `occurred_on`, `paid_by`, `participants`, optionally `category_id`.
 - Returns: no content (`PATCH /groups/{id}/movements/{movementId}`).
 
-### `owe_no_delete_movement`
+### `oweno_delete_movement`
 
 Soft-delete a movement (its author or the group creator). Money is never erased:
 the row is kept out of the lists.
@@ -218,7 +218,7 @@ the row is kept out of the lists.
 
 ## Balances and summary
 
-### `owe_no_get_balances`
+### `oweno_get_balances`
 
 Get what each member paid minus what they owe in a group.
 
@@ -227,7 +227,7 @@ Get what each member paid minus what they owe in a group.
 - Returns: `{ balances: [{ member_id, display_name, amount_minor }] }`
   (`GET /groups/{id}/balances`).
 
-### `owe_no_get_settlement`
+### `oweno_get_settlement`
 
 Get who pays whom to settle a group, exact when the group is small enough.
 
@@ -236,7 +236,7 @@ Get who pays whom to settle a group, exact when the group is small enough.
 - Returns: `{ exact: boolean, transfers: [{ from, to, amount_minor }] }`
   (`GET /groups/{id}/settlement`).
 
-### `owe_no_get_summary`
+### `oweno_get_summary`
 
 Get month and lifetime totals, per-person totals, categories and the six-month
 evolution.
@@ -247,7 +247,7 @@ evolution.
 
 ## Imports
 
-### `owe_no_preview_import`
+### `oweno_preview_import`
 
 Dry-run a Splitwise CSV: counts, errors, unresolved names and duplicates. It
 changes nothing.
@@ -259,7 +259,7 @@ changes nothing.
   currencies, unresolved, duplicates, sample }`
   (`POST /groups/{id}/imports/preview`).
 
-### `owe_no_import_movements`
+### `oweno_import_movements`
 
 Commit a Splitwise CSV in one transaction (creator only). Duplicates need
 `confirm_duplicates`.
@@ -272,7 +272,7 @@ Commit a Splitwise CSV in one transaction (creator only). Duplicates need
 - Returns: `{ created, skipped_duplicates, errors, categories }`
   (`POST /groups/{id}/imports`).
 
-### `owe_no_list_imports`
+### `oweno_list_imports`
 
 List the import batches of a group (creator only).
 
@@ -281,7 +281,7 @@ List the import batches of a group (creator only).
 - Returns: `{ imports: [{ id, group_id, group_name, imported_by, row_count,
   created_count, created_at }] }` (`GET /groups/{id}/imports`).
 
-### `owe_no_list_import_mapping`
+### `oweno_list_import_mapping`
 
 List the group's members and the active accounts outside it that an imported CSV
 name can be mapped to (creator only, capped at 200).

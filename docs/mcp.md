@@ -44,8 +44,9 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 | `https://<instance>/mcp/<module_slug>` | That module's curated tools, plus `<slug>_list_tools` |
 | `https://<instance>/mcp/admin` | Administration tools (service key with an admin role; none published yet) |
 
-For example, the NotNow module connects at `https://<instance>/mcp/notnow` (the segment is the
-module's public slug, not its technical key).
+For example, the NotNow module connects at `https://<instance>/mcp/notnow` and OweNo at
+`https://<instance>/mcp/oweno`: the segment is the module's public slug, not its technical key
+(`notnow`/`todo`, `oweno`/`owe-no`). OweNo's tools are named `oweno_*` for the same reason.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and
@@ -245,8 +246,8 @@ on a failure:
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
 | The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
 | The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role completes `initialize` (no administration tool published yet) |
-| A real read per module | `notnow_list_groups`, `owe_no_list_groups`, `owe_no_list_members` |
-| A real write per module | `notnow_create_task` inside a fresh group, `owe_no_create_movement` |
+| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` |
+| A real write per module | `notnow_create_task` inside a fresh group, `oweno_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
 | The outbox | One `todo.task_created` / `owe_no.movement_created` row after the write |
 | A service key is catalogue-only | `/mcp` lists both modules; a user-scoped tool answers `insufficient_scope` |

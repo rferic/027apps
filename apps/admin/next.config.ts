@@ -66,19 +66,24 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      // `/api/v1/notnow` is NotNow's public route (the module's public name).
-      // `/api/v1/todo` is the deprecated one: the Android app in production
-      // still calls it, so it is rewritten internally to the canonical handler.
+      // `/api/v1/notnow` and `/api/v1/oweno` are the modules' public routes
+      // (each module's public slug). `/api/v1/todo` and `/api/v1/owe-no` are the
+      // deprecated ones: the Android app in production still calls them, so they
+      // are rewritten internally to the canonical handler.
       //
       // A rewrite, never a redirect. A 308 on a POST breaks the app: Ktor does
       // not follow redirects for unsafe methods by default. The rewrite keeps
       // the URL the client sees, the method and the body untouched, so guards,
       // scopes, rate limit and idempotency are the canonical ones. Removing
-      // this entry is a breaking change for shipped clients.
+      // either entry is a breaking change for shipped clients.
       beforeFiles: [
         {
           source: "/api/v1/todo/:path*",
           destination: "/api/v1/notnow/:path*",
+        },
+        {
+          source: "/api/v1/owe-no/:path*",
+          destination: "/api/v1/oweno/:path*",
         },
       ],
     };

@@ -16,7 +16,7 @@ const PACKAGES = fileURLToPath(new URL("../../../../packages", import.meta.url))
 
 const MODULES = [
   { key: "todo", prefix: "notnow_" },
-  { key: "owe-no", prefix: "owe_no_" },
+  { key: "owe-no", prefix: "oweno_" },
 ] as const;
 
 /**
@@ -43,17 +43,17 @@ const CURATED: Record<string, readonly string[]> = {
     "notnow_add_member",
   ],
   "owe-no": [
-    "owe_no_list_groups",
-    "owe_no_create_group",
-    "owe_no_get_group",
-    "owe_no_list_members",
-    "owe_no_list_movements",
-    "owe_no_create_movement",
-    "owe_no_update_movement",
-    "owe_no_delete_movement",
-    "owe_no_get_balances",
-    "owe_no_get_summary",
-    "owe_no_add_member",
+    "oweno_list_groups",
+    "oweno_create_group",
+    "oweno_get_group",
+    "oweno_list_members",
+    "oweno_list_movements",
+    "oweno_create_movement",
+    "oweno_update_movement",
+    "oweno_delete_movement",
+    "oweno_get_balances",
+    "oweno_get_summary",
+    "oweno_add_member",
   ],
 };
 
@@ -192,7 +192,7 @@ describe("MCP tool declaration guards", () => {
       ...manifest,
       mcp_tools: [
         {
-          name: "owe_no_list_groups",
+          name: "oweno_list_groups",
           kind: "read",
           description: "Probe tool with an invented scope.",
           scopes: ["expenses:read", "billing:write"],
