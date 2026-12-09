@@ -31,6 +31,8 @@ interface DeclaredTool {
   kind: "read" | "write";
   description: string;
   scopes: string[];
+  audience: "user" | "admin";
+  exposure: "default" | "optional";
 }
 
 /**
@@ -53,13 +55,33 @@ const WRITE_SCOPED_READS: Record<string, string> = {
 
 const isWriteScope = (scope: string) => scope.endsWith(":write") || scope.endsWith(":read_write");
 
-function declaredTools(name: string): DeclaredTool[] {
-  const manifest = JSON.parse(readFileSync(manifestPath(name), "utf8")) as { mcp_tools: DeclaredTool[] };
-  return manifest.mcp_tools;
+function declaredManifest(name: string) {
+  return JSON.parse(readFileSync(manifestPath(name), "utf8")) as {
+    name: string;
+    branding: { description: string };
+    mcp?: { description: string; questions: string[] };
+    mcp_tools: DeclaredTool[];
+  };
 }
 
-const notnowTools = declaredTools("todo");
-const oweNoTools = declaredTools("owe-no");
+const notnowManifest = declaredManifest("todo");
+const oweNoManifest = declaredManifest("owe-no");
+const notnowTools = notnowManifest.mcp_tools;
+const oweNoTools = oweNoManifest.mcp_tools;
+
+/** The manifest fields `list_modules` publishes, with the branding fallback. */
+const meta: Record<string, { name: string; description: string; questions: string[] }> = {
+  todo: {
+    name: notnowManifest.name,
+    description: notnowManifest.mcp?.description ?? notnowManifest.branding.description,
+    questions: notnowManifest.mcp?.questions ?? [],
+  },
+  "owe-no": {
+    name: oweNoManifest.name,
+    description: oweNoManifest.mcp?.description ?? oweNoManifest.branding.description,
+    questions: oweNoManifest.mcp?.questions ?? [],
+  },
+};
 
 const delegated: Extract<Caller, { kind: "delegated" }> = {
   kind: "delegated",
@@ -76,6 +98,7 @@ function modules(): McpModule[] {
   return MCP_MODULES.map((definition) => ({
     key: definition.key,
     slug: definition.slug,
+    ...meta[definition.key]!,
     exposure,
     scopes:
       definition.key === "todo"
@@ -120,7 +143,7 @@ function context(slug?: string): McpRequestContext {
     caller: delegated,
     modules: selected,
     endpoint: slug === undefined ? "mcp" : `mcp/${slug}`,
-    aggregate: slug === undefined,
+    plane: slug === undefined ? "platform" : "module",
   };
 }
 
@@ -143,6 +166,19 @@ async function listTools(slug?: string): Promise<string[]> {
   return body.result.tools.map((tool) => tool.name).sort();
 }
 
+async function callPlatform(name: string, args: unknown) {
+  const response = await handleMcpRequest(
+    request({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } }),
+    context(),
+    deps(),
+  );
+  expect(response.status).toBe(200);
+  const body = (await response.json()) as {
+    result: { isError?: boolean; structuredContent?: Record<string, unknown> };
+  };
+  return body.result;
+}
+
 describe("the catalogue the instance serves", () => {
   it("declares exactly the tools the modules ship: 29 and 28", () => {
     expect(notnowTools).toHaveLength(29);
@@ -153,26 +189,50 @@ describe("the catalogue the instance serves", () => {
     }
   });
 
-  it("lists every NotNow tool when the module is exposed as read_write", async () => {
+  const curated = (tools: DeclaredTool[]) =>
+    tools.filter((tool) => tool.exposure === "default").map((tool) => tool.name);
+
+  it("serves the curated NotNow catalogue plus its discovery tool", async () => {
     exposure = "read_write";
     const names = await listTools("notnow");
-    expect(names).toEqual(notnowTools.map((tool) => tool.name).sort());
+    expect(names).toEqual([...curated(notnowTools), "notnow_list_tools"].sort());
+    // The long tail is discovered through `module_tools`, not advertised here.
+    expect(names).not.toContain("notnow_create_group");
   });
 
-  it("lists every OweNo tool when the module is exposed as read_write", async () => {
+  it("serves the curated OweNo catalogue plus its discovery tool", async () => {
     exposure = "read_write";
     const names = await listTools("owe-no");
-    expect(names).toEqual(oweNoTools.map((tool) => tool.name).sort());
+    expect(names).toEqual([...curated(oweNoTools), "owe_no_list_tools"].sort());
+    expect(names).not.toContain("owe_no_preview_import");
   });
 
-  it("namespaces the aggregate tools per module with the server's prefix", async () => {
+  it("answers the four platform tools on /mcp, whatever the catalogue", async () => {
     exposure = "read_write";
     const names = await listTools();
-    expect(names).toHaveLength(57);
-    expect(names.filter((name) => name.startsWith("notnow__"))).toHaveLength(29);
-    expect(names.filter((name) => name.startsWith("owe-no__"))).toHaveLength(28);
-    expect(names).toContain("notnow__notnow_list_groups");
-    expect(names).toContain("owe-no__owe_no_list_groups");
+    expect(names).toEqual(["list_modules", "me", "module_call", "module_tools"]);
+  });
+
+  it("discovers every declared tool with its argument schema through module_tools", async () => {
+    exposure = "read_write";
+    for (const [slug, tools] of [
+      ["notnow", notnowTools],
+      ["owe-no", oweNoTools],
+    ] as const) {
+      const result = await callPlatform("module_tools", { module: slug });
+      expect(result.isError).toBeUndefined();
+      const discovered = (result.structuredContent?.tools ?? []) as {
+        name: string;
+        inputSchema: { type?: string };
+      }[];
+      expect(discovered.map((tool) => tool.name).sort()).toEqual(tools.map((tool) => tool.name).sort());
+      for (const tool of discovered) {
+        expect({ tool: tool.name, type: tool.inputSchema.type }).toEqual({
+          tool: tool.name,
+          type: "object",
+        });
+      }
+    }
   });
 });
 
@@ -181,16 +241,15 @@ describe("the instance ceiling hides the write tools", () => {
     exposure = "read";
     const notnow = await listTools("notnow");
     expect(notnow).toEqual(
-      notnowTools.filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
+      [...notnowTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "notnow_list_tools"].sort(),
     );
-    expect(notnow).toHaveLength(notnowTools.filter((tool) => tool.kind === "read").length);
     expect(notnow).not.toContain("notnow_create_task");
 
     const oweNo = await listTools("owe-no");
     expect(oweNo).toEqual(
-      oweNoTools.filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
+      [...oweNoTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "owe_no_list_tools"].sort(),
     );
-    expect(oweNo).toHaveLength(11);
+    expect(oweNo).toHaveLength(7);
   });
 
   it("refuses a write call under read exactly like an unknown tool", async () => {
@@ -226,7 +285,7 @@ describe("a delegated key narrows the catalogue", () => {
     // Every NotNow read is visible: none of them asks for a write scope any
     // more (the member picker left that set, see the coherence test).
     expect(names.sort()).toEqual(
-      notnowTools.filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
+      [...notnowTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "notnow_list_tools"].sort(),
     );
     expect(names).not.toContain("notnow_create_task");
     expect(names).not.toContain("notnow_find_member_candidates");

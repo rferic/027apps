@@ -53,24 +53,40 @@ export function toolVisible(
 }
 
 /**
- * The tools this request may advertise. A manifest tool without a registry
- * entry is a packaging bug: hiding it keeps `tools/list` honest (an advertised
- * tool that cannot run is worse than one that is missing).
+ * The tools this request may advertise in a discovery list: the module gate
+ * plus `audience: user`. An `admin` tool needs a role and is never served by
+ * the platform endpoint or a module endpoint, whatever the manifest declares.
  */
 export function visibleTools(module: McpModule, caller: Caller): McpToolDefinition[] {
   const granted = mcpGrantedScopes(caller, module.key, module.scopes);
   return module.tools.filter(
-    (tool) => module.registry[tool.name] !== undefined && toolVisible(tool, module.exposure, granted),
+    (tool) =>
+      module.registry[tool.name] !== undefined &&
+      tool.audience === "user" &&
+      toolVisible(tool, module.exposure, granted),
   );
 }
 
 /**
- * Aggregate names are `<slug>__<tool>`. Two modules already share names like
- * `groups_list`, and MCP tool names allow `_` but not `.`; the double
- * underscore keeps the endpoint prefix readable and collision-free.
+ * The tools a module endpoint publishes in `tools/list`: its curated catalogue.
+ * `optional` tools stay out of it so a model's context is not filled with the
+ * long tail; they are discovered with `module_tools` and remain callable.
  */
-export function qualifiedToolName(slug: string, toolName: string): string {
-  return `${slug}__${toolName}`;
+export function curatedTools(module: McpModule, caller: Caller): McpToolDefinition[] {
+  return visibleTools(module, caller).filter((tool) => tool.exposure === "default");
+}
+
+/**
+ * A module slug with a dash becomes the MCP-safe underscore form (`owe-no` →
+ * `owe_no`), the same prefix a module already uses in its manifest tool names.
+ */
+export function toolPrefix(slug: string): string {
+  return slug.replace(/-/g, "_");
+}
+
+/** `<slug>_list_tools`: the discovery tool a module endpoint adds. */
+export function listToolsName(slug: string): string {
+  return `${toolPrefix(slug)}_list_tools`;
 }
 
 /** True when a registry entry exists for every manifest tool (used by CI/tests). */

@@ -92,6 +92,57 @@ describe("admin MCP route", () => {
   });
 });
 
+describe("admin MCP administration plane", () => {
+  const listTools = {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/list",
+    params: {},
+  };
+
+  function listToolsRequest(path: string): Request {
+    return new Request(`http://localhost${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        authorization: "Bearer 027_svc_fixture",
+      },
+      body: JSON.stringify(listTools),
+    });
+  }
+
+  it("serves /mcp/admin to an instance key with an admin role and publishes no tools yet", async () => {
+    mocks.getInfra.mockResolvedValue(
+      infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" }),
+    );
+
+    const response = await handleMcpRoute(listToolsRequest("/mcp/admin"), "admin");
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.result.tools).toEqual([]);
+  });
+
+  it("answers the uniform 404 to a delegated key, even one carrying an admin role", async () => {
+    mocks.getInfra.mockResolvedValue(
+      infra({
+        kind: "delegated",
+        keyId: "key-2",
+        scopes: ["modules:read"],
+        roleCap: "admin",
+        userId: "u-1",
+      }),
+    );
+
+    const response = await handleMcpRoute(listToolsRequest("/mcp/admin"), "admin");
+
+    expect(response.status).toBe(404);
+    const body = await response.json();
+    expect(body.error).toMatchObject({ code: -32601, message: "Not found" });
+  });
+});
+
 describe("admin MCP write parity with the REST door", () => {
   it("answers the door's 503 while the instance is in maintenance", async () => {
     const wired = infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" });

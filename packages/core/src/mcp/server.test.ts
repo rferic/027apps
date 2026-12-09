@@ -49,24 +49,48 @@ const echoDefinition: McpToolDefinition = {
   kind: "read",
   description: "Echo a message",
   scopes: ["groups:read"],
+  audience: "user",
+  exposure: "default",
 };
 const createDefinition: McpToolDefinition = {
   name: "create",
   kind: "write",
   description: "Create a group",
   scopes: ["groups:write"],
+  audience: "user",
+  exposure: "default",
 };
 const powerDefinition: McpToolDefinition = {
   name: "power",
   kind: "read",
   description: "Read the power settings",
   scopes: ["power:read"],
+  audience: "user",
+  exposure: "default",
 };
 const forbiddenDefinition: McpToolDefinition = {
   name: "forbidden",
   kind: "read",
   description: "A domain action the caller may not run",
   scopes: ["groups:read"],
+  audience: "user",
+  exposure: "default",
+};
+const optionalDefinition: McpToolDefinition = {
+  name: "discover",
+  kind: "read",
+  description: "A tool discovered on demand",
+  scopes: ["groups:read"],
+  audience: "user",
+  exposure: "optional",
+};
+const adminDefinition: McpToolDefinition = {
+  name: "admin_only",
+  kind: "read",
+  description: "An administration tool",
+  scopes: ["groups:read"],
+  audience: "admin",
+  exposure: "default",
 };
 
 const echoTool: McpTool = {
@@ -93,15 +117,44 @@ const forbiddenTool: McpTool = {
     throw new DomainError("insufficient_scope");
   },
 };
+const discoverTool: McpTool = {
+  schema: z.object({}),
+  async run() {
+    return { discovered: true };
+  },
+};
+const adminTool: McpTool = {
+  schema: z.object({}),
+  async run() {
+    return { admin: true };
+  },
+};
 
 function fixtureModule(overrides: Partial<McpModule> = {}): McpModule {
   return {
     key: "todo",
     slug: "notnow",
+    name: "NotNow",
+    description: "Shared task lists",
+    questions: ["Which tasks are still free?"],
     exposure: "read_write",
     scopes: ["groups:read", "groups:write", "power:read"],
-    tools: [echoDefinition, createDefinition, powerDefinition, forbiddenDefinition],
-    registry: { echo: echoTool, create: createTool, power: powerTool, forbidden: forbiddenTool },
+    tools: [
+      echoDefinition,
+      createDefinition,
+      powerDefinition,
+      forbiddenDefinition,
+      optionalDefinition,
+      adminDefinition,
+    ],
+    registry: {
+      echo: echoTool,
+      create: createTool,
+      power: powerTool,
+      forbidden: forbiddenTool,
+      discover: discoverTool,
+      admin_only: adminTool,
+    },
     ...overrides,
   };
 }
@@ -174,7 +227,7 @@ async function send(
   body: unknown,
   options: {
     modules?: McpModule[];
-    aggregate?: boolean;
+    plane?: "platform" | "module" | "admin";
     access?: (caller: Caller, key: string) => Promise<{
       mcp_exposed: "none" | "read" | "read_write";
       scopes: readonly string[];
@@ -203,8 +256,8 @@ async function send(
       requestId,
       caller: caller as Extract<Caller, { kind: "service" | "delegated" }>,
       modules: options.modules ?? [fixtureModule()],
-      endpoint: options.aggregate ? "mcp" : "mcp/notnow",
-      aggregate: options.aggregate ?? false,
+      endpoint: options.plane === "platform" ? "mcp" : options.plane === "admin" ? "mcp/admin" : "mcp/notnow",
+      plane: options.plane ?? "module",
     },
     {
       rateLimitStorage: options.storage ?? memoryStorage(),
@@ -287,16 +340,19 @@ describe("MCP authentication", () => {
 
     const listed = await send(listTools);
     expect(listed.status).toBe(200);
-    expect(toolsOf(json(await listed.json()))).toEqual(["create", "echo", "forbidden", "power"]);
+    expect(toolsOf(json(await listed.json()))).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
   });
 
-  it("still advertises tools and answers an empty list when no module declares any", async () => {
+  it("still advertises tools and offers discovery when no module declares any", async () => {
     const empty = fixtureModule({ tools: [], registry: {} });
     const init = json(await (await send(initialize, { modules: [empty] })).json());
     expect(json(resultOf(init).capabilities)).toHaveProperty("tools");
 
     const listed = json(await (await send(listTools, { modules: [empty] })).json());
-    expect(toolsOf(listed)).toEqual([]);
+    // The module endpoint always adds `<slug>_list_tools`, so a module without
+    // tools still answers an honest (empty) catalogue instead of a broken one.
+    expect(toolsOf(listed)).toEqual(["notnow_list_tools"]);
+    expect(json(listed.result)).toBeDefined();
   });
 });
 
@@ -304,7 +360,7 @@ describe("MCP module gate", () => {
   it("hides write tools when the instance exposes the module as read", async () => {
     const restricted = fixtureModule({ exposure: "read" });
     const listed = json(await (await send(listTools, { modules: [restricted] })).json());
-    expect(toolsOf(listed)).toEqual(["echo", "forbidden", "power"]);
+    expect(toolsOf(listed)).toEqual(["echo", "forbidden", "notnow_list_tools", "power"]);
 
     const called = json(await (await send(toolCall("create", { name: "x" }), { modules: [restricted] })).json());
     const result = resultOf(called);
@@ -328,7 +384,7 @@ describe("MCP module gate", () => {
     const access = async () => ({ mcp_exposed: exposure, scopes: ["groups:read", "groups:write", "power:read"] });
 
     const listed = json(await (await send(listTools, { access })).json());
-    expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "power"]);
+    expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
 
     exposure = "none";
     const called = json(await (await send(toolCall("echo", { message: "hi" }), { access })).json());
@@ -344,38 +400,205 @@ describe("MCP module gate", () => {
     const access = async () => ({ mcp_exposed: "read_write" as const, scopes });
 
     const listed = json(await (await send(listTools, { access })).json());
-    expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "power"]);
+    expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
 
     scopes = ["groups:read", "groups:write"];
     const called = json(await (await send(toolCall("power", {}), { access })).json());
     expect(JSON.stringify(resultOf(called).content)).toContain("Tool power not found");
   });
 
-  it("namespaces aggregate tool names per module without collisions", async () => {
-    const other = fixtureModule({
-      key: "owe-no",
-      slug: "owe-no",
-      exposure: "read",
-      scopes: ["expenses:read"],
-      tools: [{ ...echoDefinition, scopes: ["expenses:read"] }],
-      registry: { echo: echoTool },
-    });
-    const listed = json(await (await send(listTools, { modules: [fixtureModule(), other], aggregate: true })).json());
+  it("serves the curated catalogue on the module endpoint, not the discovered tools", async () => {
+    const listed = json(await (await send(listTools)).json());
 
-    expect(toolsOf(listed)).toEqual([
-      "notnow__create",
-      "notnow__echo",
-      "notnow__forbidden",
-      "notnow__power",
-      "owe-no__echo",
+    // `discover` is `optional` and `admin_only` is `admin`: neither fills the
+    // module's tools/list. Both are reachable through the platform plane only.
+    expect(toolsOf(listed)).not.toContain("discover");
+    expect(toolsOf(listed)).not.toContain("admin_only");
+  });
+});
+
+describe("MCP platform plane", () => {
+  it("registers the four platform tools even when no module is available", async () => {
+    const listed = json(await (await send(listTools, { modules: [], plane: "platform" })).json());
+
+    expect(toolsOf(listed)).toEqual(["list_modules", "me", "module_call", "module_tools"]);
+  });
+
+  it("describes the discovery flow and the OweNo expense flow in initialize", async () => {
+    const init = json(await (await send(initialize, { plane: "platform" })).json());
+    const instructions = String(json(resultOf(init)).instructions);
+
+    expect(instructions).toContain("me");
+    expect(instructions).toContain("module_tools");
+    expect(instructions).toContain("module_call");
+    expect(instructions).toContain("owe_no_list_groups");
+    expect(instructions).toContain("owe_no_list_members");
+  });
+
+  it("answers `me` with the caller identity and the module metadata", async () => {
+    const called = json(await (await send(toolCall("me", {}), { plane: "platform" })).json());
+
+    expect(json(resultOf(called).structuredContent)).toEqual({
+      caller: { type: "service", id: "key-1", roles: ["admin"] },
+      modules: [
+        {
+          slug: "notnow",
+          name: "NotNow",
+          description: "Shared task lists",
+          questions: ["Which tasks are still free?"],
+        },
+      ],
+    });
+  });
+
+  it("answers `list_modules` with the catalogue and no caller identity", async () => {
+    const called = json(await (await send(toolCall("list_modules", {}), { plane: "platform" })).json());
+    const structured = json(resultOf(called).structuredContent);
+
+    expect(structured).not.toHaveProperty("caller");
+    expect(json(structured.modules)).toEqual([
+      {
+        slug: "notnow",
+        name: "NotNow",
+        description: "Shared task lists",
+        questions: ["Which tasks are still free?"],
+      },
     ]);
+  });
+
+  it("lists curated and discovered tools with their schemas and never an admin tool", async () => {
+    const called = json(
+      await (await send(toolCall("module_tools", { module: "notnow" }), { plane: "platform" })).json(),
+    );
+    const tools = json(resultOf(called).structuredContent).tools as Record<string, unknown>[];
+
+    expect(tools.map((tool) => tool.name)).toEqual([
+      "create",
+      "discover",
+      "echo",
+      "forbidden",
+      "power",
+    ]);
+    expect(tools.find((tool) => tool.name === "echo")).toMatchObject({
+      kind: "read",
+      audience: "user",
+      exposure: "default",
+      scopes: ["groups:read"],
+    });
+    expect(json(tools.find((tool) => tool.name === "echo")!.inputSchema)).toMatchObject({
+      type: "object",
+      properties: { message: { type: "string" } },
+    });
+    expect(tools.map((tool) => tool.name)).not.toContain("admin_only");
+  });
+
+  it("hides write tools from `module_tools` when the instance exposes the module as read", async () => {
+    const called = json(
+      await (
+        await send(toolCall("module_tools", { module: "notnow" }), {
+          plane: "platform",
+          modules: [fixtureModule({ exposure: "read" })],
+        })
+      ).json(),
+    );
+    const names = (json(resultOf(called).structuredContent).tools as { name: string }[]).map(
+      (tool) => tool.name,
+    );
+
+    expect(names).not.toContain("create");
+    expect(names).toContain("echo");
+  });
+
+  it("runs a tool through `module_call` with the domain function and the door's outbox", async () => {
+    const afterWrite = vi.fn(async () => undefined);
 
     const called = json(
       await (
-        await send(toolCall("notnow__echo", { message: "hola" }), { modules: [fixtureModule(), other], aggregate: true })
+        await send(toolCall("module_call", { module: "notnow", tool: "create", arguments: { name: "x" } }), {
+          plane: "platform",
+          afterWrite,
+        })
       ).json(),
     );
-    expect(json(resultOf(called).structuredContent)).toEqual({ echoed: "hola" });
+
+    expect(resultOf(called).isError).toBeUndefined();
+    expect(json(resultOf(called).structuredContent)).toEqual({ created: "x" });
+    expect(afterWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers validation_failed with the request id and the expected schema", async () => {
+    const called = json(
+      await (
+        await send(toolCall("module_call", { module: "notnow", tool: "echo", arguments: { message: 42 } }), {
+          plane: "platform",
+        })
+      ).json(),
+    );
+    const error = errorOf(resultOf(called));
+
+    expect(resultOf(called).isError).toBe(true);
+    expect(error).toMatchObject({ code: "validation_failed", request_id: "req-fixture" });
+    expect(json(error.details).schema).toMatchObject({
+      type: "object",
+      properties: { message: { type: "string" } },
+    });
+    expect(JSON.stringify(error)).toContain("message");
+  });
+
+  it("answers the standard unknown-tool error for a tool the caller cannot see", async () => {
+    const write = json(
+      await (
+        await send(toolCall("module_call", { module: "notnow", tool: "create", arguments: { name: "x" } }), {
+          plane: "platform",
+          modules: [fixtureModule({ exposure: "read" })],
+          access: async () => ({ mcp_exposed: "read", scopes: ["groups:read", "groups:write", "power:read"] }),
+        })
+      ).json(),
+    );
+    const admin = json(
+      await (
+        await send(toolCall("module_call", { module: "notnow", tool: "admin_only", arguments: {} }), {
+          plane: "platform",
+        })
+      ).json(),
+    );
+
+    expect(JSON.stringify(resultOf(write).content)).toContain("Tool create not found");
+    expect(JSON.stringify(resultOf(admin).content)).toContain("Tool admin_only not found");
+  });
+
+  it("answers not_found for a module the caller cannot use, without naming a cause", async () => {
+    const called = json(
+      await (await send(toolCall("module_call", { module: "nope", tool: "echo" }), { plane: "platform" })).json(),
+    );
+
+    expect(errorOf(resultOf(called))).toMatchObject({ code: "not_found", request_id: "req-fixture" });
+  });
+
+  it("charges one rate-limit unit for a module_call, like one tools/call", async () => {
+    const storage = memoryStorage();
+
+    await send(toolCall("module_call", { module: "notnow", tool: "echo", arguments: { message: "hi" } }), {
+      plane: "platform",
+      storage,
+    });
+
+    expect(storage.spent("mcp:key:key-1")).toBe(1);
+  });
+
+  it("replays an idempotent module_call write exactly like a direct call", async () => {
+    const idempotency = memoryIdempotency();
+    const run = vi.fn(async (args: unknown) => ({ created: (args as { name: string }).name }));
+    const module = fixtureModule({
+      registry: { ...fixtureModule().registry, create: { ...createTool, run } },
+    });
+    const headers = { "idempotency-key": "platform-key-0001" };
+    const call = toolCall("module_call", { module: "notnow", tool: "create", arguments: { name: "Uno" } });
+
+    await send(call, { plane: "platform", modules: [module], idempotency, headers });
+    await send(call, { plane: "platform", modules: [module], idempotency, headers });
+
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -428,7 +651,7 @@ describe("MCP tool execution", () => {
     const listed = json(await (await send(listTools, { caller })).json());
 
     // groups:write needs `todo:read_write`; a delegated read key never sees it.
-    expect(toolsOf(listed)).toEqual(["echo", "forbidden", "power"]);
+    expect(toolsOf(listed)).toEqual(["echo", "forbidden", "notnow_list_tools", "power"]);
   });
 });
 
@@ -438,7 +661,7 @@ describe("MCP rate limit", () => {
 
     await send(toolCall("echo", { message: "a" }), { storage });
     await send(toolCall("create", { name: "b" }), { storage });
-    await send(listTools, { storage, aggregate: true });
+    await send(listTools, { storage, plane: "platform" });
 
     expect(storage.keys).toHaveLength(3);
     expect(new Set(storage.keys)).toEqual(new Set(["mcp:key:key-1"]));
@@ -449,11 +672,11 @@ describe("MCP rate limit", () => {
     const storage = memoryStorage();
     const rateLimitPerMinute = async () => 2;
 
-    const aggregate = await send(listTools, { storage, aggregate: true, rateLimitPerMinute });
+    const platform = await send(listTools, { storage, plane: "platform", rateLimitPerMinute });
     const single = await send(listTools, { storage, rateLimitPerMinute });
-    const over = await send(listTools, { storage, aggregate: true, rateLimitPerMinute });
+    const over = await send(listTools, { storage, plane: "platform", rateLimitPerMinute });
 
-    expect(aggregate.status).toBe(200);
+    expect(platform.status).toBe(200);
     expect(single.status).toBe(200);
     // Three requests, one budget: keying by endpoint would have allowed all three.
     expect(over.status).toBe(429);
@@ -572,7 +795,7 @@ describe("MCP methods", () => {
         caller: { kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" },
         modules: [fixtureModule()],
         endpoint: "mcp",
-        aggregate: true,
+        plane: "platform",
       },
       {
         rateLimitStorage: memoryStorage(),
@@ -758,7 +981,7 @@ describe("MCP catalogue guard", () => {
     const listed = await send(listTools);
 
     expect(listed.status).toBe(200);
-    expect(toolsOf(json(await listed.json()))).toEqual(["create", "echo", "forbidden", "power"]);
+    expect(toolsOf(json(await listed.json()))).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
   });
 });
 

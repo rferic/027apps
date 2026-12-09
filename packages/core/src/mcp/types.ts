@@ -14,12 +14,26 @@ export type McpExposure = "none" | "read" | "read_write";
 /** A tool either reads or mutates; the ceiling and the annotations follow it. */
 export type McpToolKind = "read" | "write";
 
+/**
+ * Who a tool is for. The admin plane is served apart and requires a role; a
+ * module endpoint only ever serves `user` tools, whatever the manifest says.
+ */
+export type McpToolAudience = "user" | "admin";
+
+/**
+ * `default` is part of the module's curated catalogue and fills `tools/list`;
+ * `optional` stays declared and is discovered with `module_tools`.
+ */
+export type McpToolExposure = "default" | "optional";
+
 /** One entry of the module manifest's `mcp_tools`, already validated. */
 export interface McpToolDefinition {
   readonly name: string;
   readonly kind: McpToolKind;
   readonly description: string;
   readonly scopes: readonly string[];
+  readonly audience: McpToolAudience;
+  readonly exposure: McpToolExposure;
 }
 
 /** What a tool handler receives: who called and which request to correlate. */
@@ -51,8 +65,14 @@ export type McpToolRegistry = Readonly<Record<string, McpTool>>;
  */
 export interface McpModule {
   readonly key: string;
-  /** Public slug used in the URL and (in the aggregate endpoint) the tool prefix. */
+  /** Public slug used in the URL and as the `<slug>_list_tools` prefix. */
   readonly slug: string;
+  /** Human name from the manifest, shown by `list_modules`. */
+  readonly name: string;
+  /** One-line description from the manifest's `mcp` block (branding otherwise). */
+  readonly description: string;
+  /** Real questions the module answers, from the manifest's `mcp` block. */
+  readonly questions: readonly string[];
   readonly exposure: McpExposure;
   readonly scopes: readonly string[];
   readonly tools: readonly McpToolDefinition[];

@@ -1,9 +1,10 @@
 import { handleMcpRoute } from "@/lib/mcp/handler";
 
 /**
- * `POST /mcp` — the aggregate MCP endpoint: JSON-RPC over HTTP for every
- * module this API key may use. Tool names are `<module>__<tool>` so two
- * modules with the same tool name never collide.
+ * `POST /mcp` — the platform plane: JSON-RPC over HTTP for identity
+ * (`me`), module discovery (`list_modules`, `module_tools`) and dispatch
+ * (`module_call`). The module endpoints under `/mcp/<slug>` publish the tools
+ * themselves.
  */
 export async function POST(req: Request) {
   return handleMcpRoute(req);

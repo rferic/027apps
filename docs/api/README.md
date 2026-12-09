@@ -309,8 +309,9 @@ API key is worth the same over MCP as over `/api/v1`. Client setup lives in
 
 | Endpoint | What it exposes |
 |---|---|
-| `/mcp` | The tools of **every module** the key may use, named `<module_slug>__<tool>` so two modules never collide |
-| `/mcp/<module_slug>` | Only the tools that module declares in its manifest (`mcp_tools`), by short name |
+| `/mcp` | The **platform** plane: `me`, `list_modules`, `module_tools` and `module_call` — identity, discovery and dispatch, always registered |
+| `/mcp/<module_slug>` | That module's **curated** tools (`exposure: default`, `audience: user`), plus `<slug>_list_tools` for discovery |
+| `/mcp/admin` | The administration plane. Requires a `027_svc_` key with an administration role; publishes **zero tools** until the administration catalogue exists |
 
 The path segment is the module's **public slug** (`notnow`, `owe-no`), not its technical key
 (`todo`). Both endpoints authenticate with an **API key** in `Authorization: Bearer 027_…` — the
@@ -327,9 +328,14 @@ and is narrowed by its own `<module>:read` / `<module>:read_write`. Either way t
 
 - `POST` only; the body is a JSON-RPC 2.0 message. `GET`/`DELETE` answer `405` with `Allow: POST`.
 - `tools/list` returns the tools visible to that key on that endpoint: `name`, `description`,
-  `inputSchema` and read/write `annotations`.
+  `inputSchema` and read/write `annotations`. On `/mcp` it always returns the four platform tools,
+  even when the key reaches no module; `initialize` carries brief instructions for the flow.
 - `tools/call` runs a tool with `params.name` and `params.arguments`, validated against the same
   schema as the equivalent REST route. A validation failure is a tool error, not a protocol error.
+- `module_tools` returns each tool with `name`, `description`, `kind`, `audience`, `exposure`,
+  `scopes` and the `inputSchema` derived from the same zod the tool validates with. `module_call`
+  runs one by name through the same gate, schema, outbox and idempotency as a direct `tools/call`,
+  and costs **one** rate-limit unit.
 - No sessions, resources, prompts or sampling: `tools` is the only primitive. The endpoint is
   stateless, so a retry is a new request and only §10.5 makes it safe.
 
@@ -338,8 +344,12 @@ and is narrowed by its own `<module>:read` / `<module>:read_write`. Either way t
 `/mcp/<module_slug>` only publishes a module that is **active**, **exposed** (`mcp_exposed` other
 than `none`) and **accessible to the key**. `mcp_exposed = read` hides and blocks the `write`
 tools; `read_write` publishes them. `mcp_exposed` is the **ceiling, not the list**: the tools that
-exist are the ones in the manifest's `mcp_tools`. Any reason the module is unavailable (unknown,
-disabled, not exposed, no access) answers the same `404`; the real reason stays in the server logs.
+exist are the ones in the manifest's `mcp_tools`. A module endpoint publishes only the curated
+`exposure: default` tools; `exposure: optional` tools stay out of `tools/list` and are discovered
+(and called) through `module_tools` / `module_call`. A tool with `audience: admin` is never served
+on `/mcp` or `/mcp/<module>`. Any reason the module is unavailable (unknown, disabled, not exposed,
+no access) answers the same `404`; the real reason stays in the server logs. The same uniform `404`
+answers `/mcp/admin` to a caller without an administration role.
 
 The catalogue must be complete. A tool the manifest declares without an implementation in the
 module's registry is a **broken deploy**: the endpoint answers `500` instead of advertising a
@@ -349,7 +359,8 @@ have.
 ### 10.4 Errors, limits and maintenance
 
 - Missing, invalid, revoked or expired key: `401` + `WWW-Authenticate`.
-- Module unavailable for any reason: uniform `404` (§10.3).
+- Module unavailable for any reason, or `/mcp/admin` without an administration role: uniform `404`
+  (§10.3).
 - **There is no `403`.** A tool whose scopes the key does not hold is never advertised, and calling
   it anyway answers the standard unknown-tool error (`result.isError: true`), never a refusal that
   confirms it exists.

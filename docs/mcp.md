@@ -40,11 +40,18 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 
 | URL | What it exposes |
 |---|---|
-| `https://<instance>/mcp` | Every module the key can use, tool names prefixed `<module>__` |
-| `https://<instance>/mcp/<module_slug>` | Only the tools that module declares in its manifest |
+| `https://<instance>/mcp` | The **platform** plane: `me`, `list_modules`, `module_tools` and `module_call` |
+| `https://<instance>/mcp/<module_slug>` | That module's curated tools, plus `<slug>_list_tools` |
+| `https://<instance>/mcp/admin` | Administration tools (service key with an admin role; none published yet) |
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow` (the segment is the
 module's public slug, not its technical key).
+
+Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
+for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and
+`module_call` to run one by name. `module_tools` also returns the `optional` tools that a module
+endpoint does not advertise. A module endpoint publishes only its curated catalogue and adds
+`<slug>_list_tools` for the same discovery.
 
 Every request carries the key as a Bearer credential:
 
@@ -145,7 +152,8 @@ curl -sS https://family.example.com/mcp/notnow \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"<tool_name>","arguments":{}}}'
 ```
 
-The core endpoint works the same way against `/mcp`.
+`/mcp` answers `tools/list` with its four platform tools; run a module tool from there through
+`module_call` with `{ module, tool, arguments }`.
 
 ## 7. When something is not there
 
@@ -154,7 +162,8 @@ The core endpoint works the same way against `/mcp`.
 | `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
 | `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§8), or use a real `curl` with the protection bypass |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, or you have no access | Ask the superadmin to activate and expose it, and check your access |
-| A tool does not appear | The module is exposed as `read` (writes hidden) or your key lacks its scope | Ask the superadmin for `read_write`, and grant the key the module's scopes |
+| A tool does not appear | The module is exposed as `read` (writes hidden), your key lacks its scope, the tool is `optional` (not on the module endpoint), or it is an `admin` tool | Discover it with `module_tools`; ask the superadmin for `read_write` and the module's scopes |
+| `404` on `/mcp/admin` | The key is not a `027_svc_` instance key with an admin role | Use an instance key with `role_cap` admin or super_admin |
 | `500` | A declared tool has no implementation: a broken deploy, logged on the instance | Not a client problem; report it with the `request_id` |
 | `503` | The instance is in maintenance mode; MCP is refused entirely | Try again once the owner turns maintenance off |
 | `429` with `Retry-After` | The key hit `rate_limit.api_key_per_min`: one bucket per key, shared by `/mcp` and every `/mcp/<module>`, charged one unit per `tools/call` | Wait and retry with backoff |
@@ -228,8 +237,8 @@ on a failure:
 
 | What it proves | How |
 |---|---|
-| The catalogue the server builds | `tools/list` on `/mcp/notnow` (29) and `/mcp/owe-no` (28), and `/mcp` with the `notnow__` / `owe-no__` prefixes (57) |
-| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work |
+| The catalogue the server builds | `/mcp` lists the four platform tools; `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo), each with its schema; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` |
+| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work, and `module_call` runs the optional ones |
 | A real read per module | `notnow_list_groups`, `owe_no_list_groups`, `owe_no_list_members` |
 | A real write per module | `notnow_create_task` inside a fresh group, `owe_no_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
