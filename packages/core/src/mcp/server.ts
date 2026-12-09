@@ -50,12 +50,27 @@ import { JSON_RPC, mcpHttpError, mcpMaintenance, toolError, withRequestId } from
 import type { McpCaller, McpModule, McpTool, McpToolDefinition } from "./types";
 
 /**
- * Fallback budget per key and endpoint, shared by every tool: alternating tools
- * must never multiply the budget. Production resolves the limit from
- * `rate_limit.api_key_per_min` (whose catalog default is this value) through
- * `McpHandlerDeps.rateLimitPerMinute`.
+ * Fallback budget per key, shared by every endpoint and every tool: alternating
+ * endpoints or tools must never multiply the budget. Production resolves the
+ * limit from `rate_limit.api_key_per_min` (whose catalog default is this value)
+ * through `McpHandlerDeps.rateLimitPerMinute`.
  */
 export const MCP_RATE_LIMIT_PER_MINUTE = 30;
+
+/**
+ * The body cap MCP shares with the REST door (`MAX_BODY_BYTES` in `../api/door`):
+ * 1 MiB. The SDK default is 4 MiB; one cap per surface is easier to reason
+ * about and the panel's JSON-RPC messages never approach it.
+ */
+export const MCP_MAX_BODY_BYTES = 1024 * 1024;
+
+/**
+ * The SDK's own batch ceiling (`MAX_BATCH_SIZE`), restated here because the
+ * package does not export it. The transport refuses a larger array with 400 and
+ * runs nothing, so the request is charged the minimum and the ceiling is kept,
+ * never lifted.
+ */
+export const MCP_MAX_BATCH_MESSAGES = 100;
 
 /** HTTP-level server error used by the transport for 429/405 bodies. */
 const TRANSPORT_ERROR = -32000;
@@ -70,8 +85,8 @@ export interface McpHandlerDeps {
   logger?(entry: LogEntry): void;
   now?(): Date;
   /**
-   * `rate_limit.api_key_per_min`, read per request. MCP keeps its own bucket per
-   * key and endpoint (see `checkMcpRateLimit`); this only parameterizes it.
+   * `rate_limit.api_key_per_min`, read per request. MCP keeps one bucket per
+   * key (`checkMcpRateLimit`); this only parameterizes it.
    */
   rateLimitPerMinute?(): Promise<number>;
   /**
@@ -94,7 +109,7 @@ export interface McpRequestContext {
   requestId: string;
   caller: McpCaller;
   modules: readonly McpModule[];
-  /** Stable rate-limit bucket, e.g. `mcp` or `mcp/notnow`. */
+  /** Endpoint label for logs, e.g. `mcp` or `mcp/notnow`. */
   endpoint: string;
   /** Aggregate endpoint namespaces tools as `<slug>__<tool>`. */
   aggregate: boolean;
@@ -137,7 +152,13 @@ export async function handleMcpRequest(
     });
   }
 
-  const limited = await checkMcpRateLimit(deps, caller, context.endpoint, requestId);
+  // The body is read here, under a 1 MiB cap, because the budget is charged per
+  // `tools/call` inside the batch: the count is only known after parsing. The
+  // parsed body goes to the transport, so JSON is never parsed twice.
+  const body = await readMcpBody(req, requestId);
+  if (!body.ok) return body.response;
+
+  const limited = await checkMcpRateLimit(deps, caller, body.units, requestId);
   if (limited) return limited;
 
   // Maintenance mode, after auth and rate limiting like the door: every MCP
@@ -233,10 +254,14 @@ export async function handleMcpRequest(
     // JSON responses instead of an SSE stream: the serverless runtime does not
     // keep a connection alive, and every response is a plain JSON-RPC answer.
     enableJsonResponse: true,
+    // Belt and braces: the body is already read under this same cap above, so
+    // the transport never reads it. Anything that bypassed `readMcpBody` would
+    // still meet the REST door's 1 MiB instead of the SDK's 4 MiB default.
+    maxRequestBodySize: MCP_MAX_BODY_BYTES,
   });
   await server.connect(transport);
 
-  const response = await transport.handleRequest(req);
+  const response = await transport.handleRequest(req, { parsedBody: body.body });
   deps.logger?.({
     level: response.status >= 500 ? "error" : "info",
     requestId,
@@ -435,24 +460,27 @@ function logFailure(
   });
 }
 
-/** Fixed-window limit keyed by key id and endpoint; null when allowed. */
+/** One bucket per API key, whatever endpoint or tool the call uses; null when allowed. */
 async function checkMcpRateLimit(
   deps: McpHandlerDeps,
   caller: McpCaller,
-  endpoint: string,
+  units: number,
   requestId: string,
 ): Promise<Response | null> {
   // The budget is the API-key budget (`rate_limit.api_key_per_min`), one bucket
-  // per key and endpoint. There is no REST "per-key" bucket to share: the door
-  // keys every route separately, so `name` a shared bucket would be a new
-  // contract. See docs/api/README.md §10.4.
+  // per key. The endpoint is deliberately not part of the key: `/mcp`,
+  // `/mcp/notnow` and `/mcp/owe-no` are three doors to the same key, and keying
+  // by route tripled the budget the setting promises. `keyId` is unique across
+  // service and delegated keys, so the kind is not needed either. There is no
+  // REST per-key bucket to share: the door keys every route separately.
+  // See docs/api/README.md §10.4.
   const limit = deps.rateLimitPerMinute
     ? await deps.rateLimitPerMinute()
     : MCP_RATE_LIMIT_PER_MINUTE;
   const result = await checkRateLimit(
     deps.rateLimitStorage,
-    `mcp:${endpoint}:${caller.keyId}`,
-    { limit, windowSeconds: 60 },
+    `mcp:key:${caller.keyId}`,
+    { limit, windowSeconds: 60, amount: units },
     deps.now ? deps.now() : new Date(),
   );
   if (result.allowed) return null;
@@ -463,4 +491,91 @@ async function checkMcpRateLimit(
     requestId,
     headers: { "retry-after": String(result.retryAfterSeconds) },
   });
+}
+
+type McpBody =
+  | { ok: true; body: unknown; units: number }
+  | { ok: false; response: Response };
+
+/**
+ * Reads the JSON-RPC body under the same 1 MiB cap the REST door uses, and
+ * charges one unit per `tools/call` it carries. A batch of `n` calls is `n`
+ * write/read operations, not one request: counting the array as a single unit
+ * let `[initialize, ...99 tools/call]` spend 1 of 30 units while running 99
+ * tools. A request without calls (initialize, tools/list, ping) costs the
+ * minimum of one, and the SDK's 100-message batch ceiling is kept, never lifted.
+ */
+async function readMcpBody(req: Request, requestId: string): Promise<McpBody> {
+  const declared = req.headers.get("content-length");
+  if (declared !== null && Number(declared) > MCP_MAX_BODY_BYTES) {
+    return { ok: false, response: bodyTooLarge(requestId) };
+  }
+  const text = await readBodyText(req, MCP_MAX_BODY_BYTES);
+  if (text === null) return { ok: false, response: bodyTooLarge(requestId) };
+
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return {
+      ok: false,
+      response: mcpHttpError({
+        status: 400,
+        code: JSON_RPC.parseError,
+        message: "Parse error: Invalid JSON",
+        requestId,
+      }),
+    };
+  }
+  return { ok: true, body, units: rateUnitsOf(body) };
+}
+
+/**
+ * Reads the request stream up to `maxBytes`, aborting as soon as the cap is
+ * exceeded (the door's rule for chunked bodies, repeated here so MCP has one
+ * place to own its own limit). `null` means the body was too large.
+ */
+async function readBodyText(req: Request, maxBytes: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return text + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function bodyTooLarge(requestId: string): Response {
+  return mcpHttpError({
+    status: 413,
+    code: TRANSPORT_ERROR,
+    message: `Payload Too Large: Request body must not exceed ${MCP_MAX_BODY_BYTES} bytes`,
+    requestId,
+    data: { code: "payload_too_large" },
+  });
+}
+
+/** A `tools/call` costs one unit; a request with none costs the minimum of one. */
+function rateUnitsOf(body: unknown): number {
+  if (!Array.isArray(body)) return 1;
+  // The transport refuses an oversized batch with 400 and runs nothing, so it
+  // cannot hide work behind one unit: charge the minimum and let it answer.
+  if (body.length > MCP_MAX_BATCH_MESSAGES) return 1;
+  const calls = body.filter(
+    (message) => (message as { method?: unknown } | null)?.method === "tools/call",
+  ).length;
+  return Math.max(1, calls);
 }
