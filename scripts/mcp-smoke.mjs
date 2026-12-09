@@ -247,14 +247,38 @@ const manifests = {
   notnow: JSON.parse(readFileSync(resolve(ROOT, "packages/todo/manifest.json"), "utf8")).mcp_tools,
   "owe-no": JSON.parse(readFileSync(resolve(ROOT, "packages/owe-no/manifest.json"), "utf8")).mcp_tools,
 };
+/** Every tool the manifest declares: what `module_tools` discovers. */
 const declared = {
   notnow: manifests.notnow.map((tool) => tool.name).sort(),
   "owe-no": manifests["owe-no"].map((tool) => tool.name).sort(),
 };
-const declaredRead = {
-  notnow: manifests.notnow.filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
-  "owe-no": manifests["owe-no"].filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
+/** What a module endpoint publishes: its curated `default`, user-audience set. */
+const curated = {
+  notnow: manifests.notnow
+    .filter((tool) => tool.exposure === "default" && tool.audience === "user")
+    .map((tool) => tool.name)
+    .sort(),
+  "owe-no": manifests["owe-no"]
+    .filter((tool) => tool.exposure === "default" && tool.audience === "user")
+    .map((tool) => tool.name)
+    .sort(),
 };
+const curatedRead = {
+  notnow: manifests.notnow
+    .filter((tool) => tool.kind === "read" && tool.exposure === "default" && tool.audience === "user")
+    .map((tool) => tool.name)
+    .sort(),
+  "owe-no": manifests["owe-no"]
+    .filter((tool) => tool.kind === "read" && tool.exposure === "default" && tool.audience === "user")
+    .map((tool) => tool.name)
+    .sort(),
+};
+const discoveryName = { notnow: "notnow_list_tools", "owe-no": "owe_no_list_tools" };
+
+/** One `<slug>_list_tools` call over the module endpoint. */
+async function callModule(client, module, tool, args = {}, headers = {}) {
+  return client.callTool({ name: "module_call", arguments: { module, tool, arguments: args } });
+}
 
 const created = { keys: [], notnowGroup: null, oweNoGroup: null, user: null };
 let previousExposure = null;
@@ -406,11 +430,12 @@ async function main() {
     const client = await connect(`${BASE_URL}/mcp/${slug}`, delegated.secret);
     const listed = await client.listTools();
     const observed = names(listed.tools);
-    const same = JSON.stringify(observed) === JSON.stringify(declaredRead[slug]);
+    const expected = [...curatedRead[slug], discoveryName[slug]].sort();
+    const same = JSON.stringify(observed) === JSON.stringify(expected);
     record(
       slug,
       "tools/list (mcp_exposed: read)",
-      `${declaredRead[slug].length} read tools, no write`,
+      `${curatedRead[slug].length} curated reads + ${discoveryName[slug]}, no write`,
       `${observed.length} tools${same ? ", matches the manifest read set" : `: ${observed.slice(0, 3).join(", ")}…`}`,
       same,
     );
@@ -453,31 +478,56 @@ async function main() {
     const client = await connect(`${BASE_URL}/mcp/${slug}`, delegated.secret);
     const listed = await client.listTools();
     const observed = names(listed.tools);
+    const expected = [...curated[slug], discoveryName[slug]].sort();
     record(
       slug,
       "tools/list (mcp_exposed: read_write)",
-      `${declared[slug].length} tools, manifest names`,
+      `${curated[slug].length} curated + ${discoveryName[slug]}`,
       `${observed.length} tools`,
-      JSON.stringify(observed) === JSON.stringify(declared[slug]),
+      JSON.stringify(observed) === JSON.stringify(expected),
     );
     await close(client);
   }
 
-  const aggregate = await connect(`${BASE_URL}/mcp`, delegated.secret);
-  const aggregateList = await aggregate.listTools();
-  const aggregateNames = names(aggregateList.tools);
-  const notnowNames = aggregateNames.filter((name) => name.startsWith("notnow__"));
-  const oweNoNames = aggregateNames.filter((name) => name.startsWith("owe-no__"));
+  const platform = await connect(`${BASE_URL}/mcp`, delegated.secret);
+  const platformList = await platform.listTools();
+  const platformNames = names(platformList.tools);
   record(
     "/mcp",
-    "tools/list (aggregate)",
-    `${declared.notnow.length + declared["owe-no"].length} prefixed tools`,
-    `${aggregateNames.length} tools, ${notnowNames.length} notnow__ + ${oweNoNames.length} owe-no__`,
-    aggregateNames.length === declared.notnow.length + declared["owe-no"].length &&
-      notnowNames.length === declared.notnow.length &&
-      oweNoNames.length === declared["owe-no"].length,
+    "tools/list (platform)",
+    "me, list_modules, module_tools, module_call",
+    `${platformNames.length} tools`,
+    JSON.stringify(platformNames) === JSON.stringify(["list_modules", "me", "module_call", "module_tools"]),
   );
-  await close(aggregate);
+
+  const whoami = await platform.callTool({ name: "me", arguments: {} });
+  const meSlugs = (whoami.structuredContent?.modules ?? []).map((module) => module.slug).sort();
+  record(
+    "/mcp",
+    "tools/call me",
+    "caller identity and both modules",
+    `caller=${whoami.structuredContent?.caller?.type ?? "-"}, modules=${meSlugs.join(",")}`,
+    whoami.isError !== true && meSlugs.join(",") === "notnow,owe-no",
+  );
+
+  for (const slug of ["notnow", "owe-no"]) {
+    const discovered = await platform.callTool({
+      name: "module_tools",
+      arguments: { module: slug },
+    });
+    const discoveredNames = (discovered.structuredContent?.tools ?? []).map((tool) => tool.name).sort();
+    const echo = discovered.structuredContent?.tools?.find((tool) => tool.name === declared[slug][0]);
+    record(
+      "/mcp",
+      `module_tools ${slug}`,
+      `${declared[slug].length} tools, each with an input schema`,
+      `${discoveredNames.length} tools`,
+      discovered.isError !== true &&
+        JSON.stringify(discoveredNames) === JSON.stringify(declared[slug]) &&
+        echo?.inputSchema?.type === "object",
+    );
+  }
+  await close(platform);
 
   // --- NotNow: read, write, idempotent replay, outbox --------------------
   const notnow = await connect(`${BASE_URL}/mcp/notnow`, delegated.secret);
@@ -491,9 +541,9 @@ async function main() {
     groupsBefore.isError !== true && Array.isArray(groupsBefore.structuredContent?.groups),
   );
 
-  const group = await notnow.callTool({
-    name: "notnow_create_group",
-    arguments: { name: `mcp-smoke ${RUN}` },
+  const platformForWrites = await connect(`${BASE_URL}/mcp`, delegated.secret);
+  const group = await callModule(platformForWrites, "notnow", "notnow_create_group", {
+    name: `mcp-smoke ${RUN}`,
   });
   created.notnowGroup = group.structuredContent?.group?.id;
   record(
@@ -564,9 +614,9 @@ async function main() {
   // --- OweNo: read, write, idempotent replay, outbox --------------------
   const oweNo = await connect(`${BASE_URL}/mcp/owe-no`, delegated.secret);
 
-  const oweGroup = await oweNo.callTool({
-    name: "owe_no_create_group",
-    arguments: { name: `mcp-smoke ${RUN}`, currency: "EUR" },
+  const oweGroup = await callModule(platformForWrites, "owe-no", "owe_no_create_group", {
+    name: `mcp-smoke ${RUN}`,
+    currency: "EUR",
   });
   created.oweNoGroup = oweGroup.structuredContent?.group?.id;
   record(
@@ -655,6 +705,7 @@ async function main() {
     );
   }
   await close(oweNo);
+  await close(platformForWrites);
 
   // --- the service key: catalogue yes, user data no ----------------------
   const serviceClient = await connect(`${BASE_URL}/mcp`, service.secret);
@@ -662,17 +713,22 @@ async function main() {
   record(
     "service key",
     "/mcp tools/list",
-    `${declared.notnow.length + declared["owe-no"].length} tools (both modules)`,
+    "the four platform tools",
     `${serviceList.tools.length} tools`,
-    serviceList.tools.length === declared.notnow.length + declared["owe-no"].length,
+    serviceList.tools.length === 4,
   );
-  const serviceCall = await serviceClient.callTool({
-    name: "notnow__notnow_list_groups",
-    arguments: {},
-  });
+  const serviceMe = await serviceClient.callTool({ name: "list_modules", arguments: {} });
   record(
     "service key",
-    "/mcp tools/call notnow__notnow_list_groups",
+    "/mcp tools/call list_modules",
+    "the catalogue of both modules",
+    `${serviceMe.structuredContent?.modules?.length ?? 0} module(s)`,
+    serviceMe.isError !== true && (serviceMe.structuredContent?.modules ?? []).length === 2,
+  );
+  const serviceCall = await callModule(serviceClient, "notnow", "notnow_list_groups");
+  record(
+    "service key",
+    "/mcp tools/call module_call notnow_list_groups",
     "isError: insufficient_scope (user-scoped module)",
     `isError=${serviceCall.isError}, code=${serviceCall.structuredContent?.error?.code ?? "-"}`,
     serviceCall.isError === true && serviceCall.structuredContent?.error?.code === "insufficient_scope",
