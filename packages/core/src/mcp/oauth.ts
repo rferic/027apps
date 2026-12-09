@@ -17,10 +17,12 @@
  *    OAuth client was granted. A regular web session JWT is a valid Supabase
  *    token but has no `client_id`, so it never opens MCP.
  *
- * The `scope` claim is a space-separated list of the same module-level scopes a
- * delegated API key carries (`todo:read`, `owe-no:read_write`). Supabase issues
- * them verbatim from what the client requested, so there is no mapping table;
- * an unknown scope is simply ignored by the module gate.
+ * The token's **`scope` claim is not authority**. The hosted authorization
+ * server only issues the OIDC scopes, and a token is just a proof of identity
+ * and client: what that client may do over MCP is the instance's own grant
+ * (`public.oauth_grants`, see `./grants.ts`). The verifier therefore leaves
+ * `scopes` empty and the handler fills them from the active grant on every
+ * request, so revoking a connection takes effect without waiting for `exp`.
  */
 
 import { createRemoteJWKSet, customFetch, decodeProtectedHeader, jwtVerify, type JWTPayload } from "jose";
@@ -148,15 +150,16 @@ function signatureUnavailable(error: unknown): boolean {
  * The claims that make a token an MCP session, or `null`. `jwtVerify` already
  * checked `iss`, `aud`, `exp` and `sub`; this reads what no library can decide:
  * whether the token belongs to an OAuth client and who the user is.
+ *
+ * `scopes` starts empty on purpose: the token's `scope` claim is not the
+ * grant. The handler replaces it with the active `oauth_grants` row.
  */
 export function oauthCallerFromClaims(payload: JWTPayload): McpOauthCaller | null {
   const userId = typeof payload.sub === "string" ? payload.sub.trim() : "";
   const clientId = typeof payload.client_id === "string" ? payload.client_id.trim() : "";
   // No `client_id` means a regular session token, which never opens MCP.
   if (!userId || !clientId) return null;
-  const scope = typeof payload.scope === "string" ? payload.scope : "";
-  const scopes = [...new Set(scope.split(" ").filter((value) => value.length > 0))];
-  return { kind: "oauth", userId, clientId, scopes };
+  return { kind: "oauth", userId, clientId, scopes: [] };
 }
 
 /** One entry of an RFC 9728 protected resource metadata document. */

@@ -48,9 +48,12 @@ enseña su dominio y una instancia autoalojada el suyo. La lógica vive en
 
 Se enlaza desde el pie de `/` y `/self-host`, desde la tarjeta «API v1» de las capacidades de
 `/self-host` (un enlace, no un bloque nuevo), desde Ajustes de la PWA y desde la pantalla **Soporte**
-de la app Android (`Ajustes → Soporte`, con «Integrar con IA» y «Preguntas frecuentes»). La entrada
-«Conexiones» de Soporte existe en código pero está oculta hasta que el backend de permisos OAuth
-pueda revocarlas (`SupportLinks.CONNECTIONS_READY`).
+de la app Android (`Ajustes → Soporte`, con «Integrar con IA» y «Preguntas frecuentes»).
+
+**Conexiones** ya está activa: `/app/settings/connections` lista las concesiones OAuth del usuario y
+permite desconectarlas. Se enlaza desde Ajustes de la PWA, desde Ajustes de la app Android y desde
+Soporte (`SupportLinks.CONNECTIONS_READY = true`). El gate del MCP lee esa concesión en cada
+petición; ver [`docs/mcp.md`](../mcp.md) §10.4.
 
 ## Idiomas
 

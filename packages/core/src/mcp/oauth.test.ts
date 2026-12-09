@@ -60,7 +60,7 @@ function verifier(overrides: Partial<OauthVerifierConfig> = {}) {
 }
 
 describe("OAuth access token verification (HS256)", () => {
-  it("accepts a token issued to a client and reads its user and scopes", async () => {
+  it("accepts a token issued to a client and leaves the scopes to the grant", async () => {
     const result = await verifier().verify(await hs256({ clientId: "client-1", scope: "todo:read owe-no:read_write" }));
 
     expect(result).toEqual({
@@ -69,7 +69,8 @@ describe("OAuth access token verification (HS256)", () => {
         kind: "oauth",
         userId: "user-1",
         clientId: "client-1",
-        scopes: ["todo:read", "owe-no:read_write"],
+        // The claim is proof of client, not permission: the grant decides.
+        scopes: [],
       },
     });
   });
@@ -127,12 +128,12 @@ describe("OAuth access token verification (HS256)", () => {
     expect(result).toEqual({ ok: false, reason: "invalid" });
   });
 
-  it("ignores unknown scopes and de-duplicates the ones it keeps", async () => {
+  it("never turns the scope claim into permission, whatever it says", async () => {
     const result = await verifier().verify(
       await hs256({ scope: "openid todo:read todo:read user:impersonate" }),
     );
 
-    expect(result.ok && result.caller.scopes).toEqual(["openid", "todo:read", "user:impersonate"]);
+    expect(result.ok && result.caller.scopes).toEqual([]);
   });
 });
 
@@ -219,7 +220,7 @@ describe("oauthCallerFromClaims", () => {
     expect(oauthCallerFromClaims({ client_id: "client-1" })).toBeNull();
   });
 
-  it("treats a missing scope claim as no scopes", () => {
+  it("answers no scopes whether the claim is missing or not", () => {
     expect(oauthCallerFromClaims({ sub: "user-1", client_id: "client-1" })).toEqual({
       kind: "oauth",
       userId: "user-1",

@@ -39,14 +39,14 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 object SupportLinks {
     const val AI_INTEGRATION_PATH = "/integrations/ai"
     const val FAQ_ANCHOR = "#faq"
-    const val PANEL_SETTINGS_PATH = "/panel/settings"
 
     /**
-     * Revoking an assistant needs the OAuth grants backend, which has not
-     * shipped yet. The entry stays in the code and out of the screen until it
-     * does: a row that opens nothing would be a broken link.
+     * The web app's Connections screen: the assistants this member approved,
+     * with a button to disconnect each one. The grants backend is live, so the
+     * entry is shown.
      */
-    const val CONNECTIONS_READY = false
+    const val CONNECTIONS_PATH = "/app/settings/connections"
+    const val CONNECTIONS_READY = true
 
     /** The public AI integration page of this instance. */
     fun aiIntegration(instance: String): String = instance.trimEnd('/') + AI_INTEGRATION_PATH
@@ -54,8 +54,8 @@ object SupportLinks {
     /** The same page, scrolled to the questions. */
     fun faq(instance: String): String = aiIntegration(instance) + FAQ_ANCHOR
 
-    /** Where the revoke screen will live once the grants exist. */
-    fun connections(instance: String): String = instance.trimEnd('/') + PANEL_SETTINGS_PATH
+    /** The web app's Connections screen on this instance. */
+    fun connections(instance: String): String = instance.trimEnd('/') + CONNECTIONS_PATH
 
     /** The rows Soporte shows, in order; `connections` only when it works. */
     fun entries(connectionsReady: Boolean = CONNECTIONS_READY): List<String> = buildList {

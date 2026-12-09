@@ -1,23 +1,30 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { removeDeviceAction, revokeOtherSessionsAction } from "./actions";
+import {
+  removeDeviceAction,
+  revokeConnectionAction,
+  revokeOtherSessionsAction,
+} from "./actions";
 
 /**
  * A button that runs one settings action and reports its failure. It exists
- * because the actions take arguments (the device id); a plain `<form>` cannot
- * carry one without a hidden field, and this keeps the row a real button.
+ * because the actions take arguments (a device or connection id); a plain
+ * `<form>` cannot carry one without a hidden field, and this keeps the row a
+ * real button.
  */
 export function SettingsActionButton({
   action,
   deviceId,
+  connectionId,
   label,
   failedLabel,
   variant = "primary",
   pendingLabel,
 }: {
-  action: "remove-device" | "sign-out-others";
+  action: "remove-device" | "sign-out-others" | "revoke-connection";
   deviceId?: string;
+  connectionId?: string;
   label: string;
   failedLabel: string;
   variant?: "primary" | "ghost";
@@ -26,13 +33,18 @@ export function SettingsActionButton({
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  async function runAction(): Promise<{ ok: boolean }> {
+    if (action === "remove-device" && deviceId) return removeDeviceAction(deviceId);
+    if (action === "revoke-connection" && connectionId) {
+      return revokeConnectionAction(connectionId);
+    }
+    return revokeOtherSessionsAction();
+  }
+
   function run() {
     setFailed(false);
     startTransition(async () => {
-      const result =
-        action === "remove-device" && deviceId
-          ? await removeDeviceAction(deviceId)
-          : await revokeOtherSessionsAction();
+      const result = await runAction();
       if (!result.ok) setFailed(true);
     });
   }
@@ -43,7 +55,11 @@ export function SettingsActionButton({
         type="button"
         className={`app-btn ${variant === "primary" ? "app-btn--primary" : "app-btn--ghost"}`}
         onClick={run}
-        disabled={pending || (action === "remove-device" && !deviceId)}
+        disabled={
+          pending ||
+          (action === "remove-device" && !deviceId) ||
+          (action === "revoke-connection" && !connectionId)
+        }
       >
         {pending && pendingLabel ? pendingLabel : label}
       </button>

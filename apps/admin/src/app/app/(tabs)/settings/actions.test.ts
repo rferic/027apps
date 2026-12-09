@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   removeNotificationDevice: vi.fn(),
   endOtherSessions: vi.fn(),
   createSupabaseServerClient: vi.fn(),
+  getInfra: vi.fn(),
+  revokeOauthGrant: vi.fn(),
+  revokeGrant: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -27,9 +30,14 @@ vi.mock("@/lib/app/settings", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mocks.createSupabaseServerClient,
 }));
+vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
+vi.mock("@027apps/core/mcp/grants.js", () => ({
+  revokeOauthGrant: mocks.revokeOauthGrant,
+}));
 
 import {
   removeDeviceAction,
+  revokeConnectionAction,
   revokeOtherSessionsAction,
   saveAppearanceAction,
   signOutAction,
@@ -60,6 +68,12 @@ beforeEach(() => {
   mocks.cookies.mockResolvedValue(cookieStore);
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.appWriteBlock.mockResolvedValue(null);
+  mocks.getInfra.mockResolvedValue({ settingsDeps: { db: { query: vi.fn() } } });
+  mocks.revokeOauthGrant.mockResolvedValue(true);
+  mocks.revokeGrant.mockResolvedValue({ error: null });
+  mocks.createSupabaseServerClient.mockResolvedValue({
+    auth: { oauth: { revokeGrant: mocks.revokeGrant } },
+  });
 });
 
 describe("saveAppearanceAction", () => {
@@ -168,5 +182,45 @@ describe("revokeOtherSessionsAction", () => {
     expect(await revokeOtherSessionsAction()).toEqual({ ok: false });
     expect(mocks.endOtherSessions).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("revokeConnectionAction", () => {
+  const CLIENT = "80d3f593-152e-4df3-b354-d69e63e24d18";
+
+  it("revokes the instance grant and the authorization server's grant", async () => {
+    expect(await revokeConnectionAction(CLIENT)).toEqual({ ok: true });
+
+    expect(mocks.revokeOauthGrant).toHaveBeenCalledWith(expect.anything(), USER.id, CLIENT);
+    expect(mocks.revokeGrant).toHaveBeenCalledWith({ clientId: CLIENT });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("still succeeds when Supabase cannot revoke: the instance gate already closed", async () => {
+    mocks.revokeGrant.mockRejectedValue(new Error("oauth server disabled"));
+
+    expect(await revokeConnectionAction(CLIENT)).toEqual({ ok: true });
+    expect(mocks.revokeOauthGrant).toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a malformed client id without touching the database", async () => {
+    expect(await revokeConnectionAction("../etc/passwd")).toEqual({ ok: false });
+    expect(mocks.revokeOauthGrant).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("does not claim success when the grant cannot be written", async () => {
+    mocks.revokeOauthGrant.mockRejectedValue(new Error("db down"));
+
+    expect(await revokeConnectionAction(CLIENT)).toEqual({ ok: false });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("respects the maintenance write block", async () => {
+    mocks.appWriteBlock.mockResolvedValue("maintenance");
+
+    expect(await revokeConnectionAction(CLIENT)).toEqual({ ok: false });
+    expect(mocks.revokeOauthGrant).not.toHaveBeenCalled();
   });
 });
