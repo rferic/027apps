@@ -190,11 +190,24 @@ const mcpToolSchema = z
     exposure: z.enum(MCP_TOOL_EXPOSURES).default("default"),
     /**
      * Real questions the tool answers: documentation for `tools/list` and a
-     * corpus for tests. Absent means none; a declared list cannot be empty.
+     * corpus for tests. An absent list and `[]` both mean "none declared"; a
+     * declared example cannot be blank. `[]` stays valid on purpose: a parsed
+     * manifest carries the default, and revalidating it must not fail, because
+     * the installer, the upgrade and the catalogue generator validate again
+     * what they stored.
      */
-    examples: z.array(z.string().trim().min(1)).min(1).default([]),
+    examples: z.array(z.string().trim()).default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((tool, ctx) => {
+    if (tool.examples.some((example) => example.trim().length === 0)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["examples"],
+        message: "an example cannot be blank",
+      });
+    }
+  });
 
 /** The module-level MCP block: what `list_modules` shows to pick a module. */
 const mcpModuleSchema = z
