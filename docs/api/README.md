@@ -357,8 +357,11 @@ have.
   `POST`, so the whole endpoint is refused while the instance is read-only, reads included — the
   same rule that refuses every unsafe REST method.
 - Too many requests: `429` + `Retry-After`. The budget is **`rate_limit.api_key_per_min`** (default
-  30), applied per key and endpoint: alternating tools never multiply it. It is **not** shared with
-  `/api/v1`: the door keys every REST route separately, so there is no per-key REST bucket to share.
+  30), applied **per key**, never per endpoint or per tool: `/mcp` and every `/mcp/<module>` share
+  one bucket, and a JSON-RPC batch is charged one unit per `tools/call` it carries (a request with
+  no calls costs the minimum of one). The accepted body is capped at **1 MiB**, the same as
+  `/api/v1`. It is **not** shared with `/api/v1`: the door keys every REST route separately, so
+  there is no per-key REST bucket to share.
 - Tool errors travel in `result.isError: true` with the same code catalogue and `request_id` as §4;
   quote that `request_id` in support.
 - A successful `write` tool publishes the outbox exactly like a REST write, so a task created over

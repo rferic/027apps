@@ -258,7 +258,30 @@ const declaredRead = {
 
 const created = { keys: [], notnowGroup: null, oweNoGroup: null, user: null };
 let previousExposure = null;
+let previousApiKeyPerMinute = null;
 let sessionToken = null;
+
+/**
+ * One key now owns one budget, shared by `/mcp`, every `/mcp/<module>` and one
+ * unit per `tools/call` in a batch. This script drives ~30 MCP requests in a
+ * minute with the same delegated key, so it raises `rate_limit.api_key_per_min`
+ * for its own run and restores it in cleanup: it verifies the endpoint, not the
+ * ceiling.
+ */
+const SMOKE_API_KEY_PER_MINUTE = 240;
+
+async function readApiKeyBudget(token) {
+  const { settings } = await panel("/api/v1/settings", { token });
+  return Number(settings.find((entry) => entry.key === "rate_limit.api_key_per_min")?.value);
+}
+
+async function writeApiKeyBudget(token, value) {
+  await panel("/api/v1/settings", {
+    method: "PATCH",
+    token,
+    body: { updates: [{ key: "rate_limit.api_key_per_min", value }] },
+  });
+}
 
 async function setExposure(token, exposure) {
   for (const key of ["todo", "owe-no"]) {
@@ -287,11 +310,19 @@ async function cleanup(token) {
     // The panel refused; the database still holds a valid exposure.
   }
   try {
+    if (previousApiKeyPerMinute !== null) await writeApiKeyBudget(token, previousApiKeyPerMinute);
+  } catch {
+    // The panel refused; the previous budget is still recorded in `settings`.
+  }
+  try {
     if (created.keys.length > 0) {
       await query("delete from public.api_keys where id = any($1::uuid[])", [created.keys]);
     }
     if (created.user) {
       await query("delete from public.api_idempotency where caller_id = $1", [created.user]);
+      // The budget write above recorded this run's throwaway superadmin as
+      // `settings.updated_by`; the FK would block deleting the profile.
+      await query("update public.settings set updated_by = null where updated_by = $1", [created.user]);
       await query("delete from public.profiles where id = $1", [created.user]);
       await query("delete from auth.users where id = $1", [created.user]);
       await query("delete from auth.users where email = $1", [QA_EMAIL]);
@@ -309,6 +340,20 @@ async function main() {
   created.user = userId;
   sessionToken = token;
   await ensureOweNoGrant(userId);
+
+  const budget = await readApiKeyBudget(token);
+  previousApiKeyPerMinute = Number.isFinite(budget) && budget > 0 ? budget : null;
+  const effective = previousApiKeyPerMinute ?? SMOKE_API_KEY_PER_MINUTE;
+  if (effective < SMOKE_API_KEY_PER_MINUTE) {
+    await writeApiKeyBudget(token, SMOKE_API_KEY_PER_MINUTE);
+  }
+  record(
+    "setup",
+    "api-key budget",
+    `>= ${SMOKE_API_KEY_PER_MINUTE}/min for this run`,
+    `${Math.max(effective, SMOKE_API_KEY_PER_MINUTE)}/min`,
+    true,
+  );
 
   const registry = await query("select key, state, mcp_exposed from public.module_registry order by key");
   const byKey = Object.fromEntries(registry.map((row) => [row.key, row]));

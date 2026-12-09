@@ -7,6 +7,7 @@ interface Call {
   key: string;
   windowStart: Date;
   expiresAt: Date;
+  amount: number;
 }
 
 /** In-memory fake: same key+window increments, a new window starts at zero. */
@@ -14,10 +15,10 @@ function createFakeStorage() {
   const counters = new Map<string, number>();
   const calls: Call[] = [];
   const storage: RateLimitStorage = {
-    async increment(key, windowStart, expiresAt) {
-      calls.push({ key, windowStart, expiresAt });
+    async increment(key, windowStart, expiresAt, amount = 1) {
+      calls.push({ key, windowStart, expiresAt, amount });
       const composite = `${key}|${windowStart.toISOString()}`;
-      const count = (counters.get(composite) ?? 0) + 1;
+      const count = (counters.get(composite) ?? 0) + amount;
       counters.set(composite, count);
       return { count };
     },
@@ -123,10 +124,29 @@ describe('checkRateLimit', () => {
     expect(b1.count).toBe(1);
     expect(a2.count).toBe(2);
   });
+
+  it('charges the whole amount of a batched operation in one atomic increment', async () => {
+    const { storage, calls } = createFakeStorage();
+    const now = new Date('2026-11-01T12:00:10.000Z');
+    const batch = { limit: 5, windowSeconds: 60, amount: 4 } as const;
+    const single = { limit: 5, windowSeconds: 60 } as const;
+
+    const batched = await checkRateLimit(storage, 'user:a', batch, now);
+    const last = await checkRateLimit(storage, 'user:a', single, now);
+    const over = await checkRateLimit(storage, 'user:a', single, now);
+
+    expect(batched.count).toBe(4);
+    expect(batched.allowed).toBe(true);
+    expect(last.count).toBe(5);
+    expect(last.allowed).toBe(true);
+    expect(over.count).toBe(6);
+    expect(over.allowed).toBe(false);
+    expect(calls.map((call) => call.amount)).toEqual([4, 1, 1]);
+  });
 });
 
 describe('createPostgresRateLimitStorage', () => {
-  it('runs one atomic upsert with key, window start and expiry', async () => {
+  it('runs one atomic upsert with key, window start, expiry and amount', async () => {
     const calls: Array<{ sql: string; params?: unknown[] }> = [];
     const client = {
       async query(sql: string, params?: unknown[]) {
@@ -138,13 +158,31 @@ describe('createPostgresRateLimitStorage', () => {
     const windowStart = new Date('2026-11-01T12:00:00.000Z');
     const expiresAt = new Date('2026-11-01T12:01:00.000Z');
 
-    const result = await storage.increment('user:a', windowStart, expiresAt);
+    const result = await storage.increment('user:a', windowStart, expiresAt, 3);
 
     expect(result.count).toBe(7);
     expect(calls).toHaveLength(1);
     expect(calls[0].sql).toContain('ON CONFLICT (key, window_start)');
-    expect(calls[0].sql).toContain('count = rate_limit_counters.count + 1');
-    expect(calls[0].params).toEqual(['user:a', windowStart, expiresAt]);
+    expect(calls[0].sql).toContain('count = rate_limit_counters.count + $4');
+    expect(calls[0].params).toEqual(['user:a', windowStart, expiresAt, 3]);
+  });
+
+  it('defaults the amount to one unit', async () => {
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    const client = {
+      async query(sql: string, params?: unknown[]) {
+        calls.push({ sql, params });
+        return { rows: [{ count: 1 }] };
+      },
+    };
+
+    await createPostgresRateLimitStorage(client).increment(
+      'user:a',
+      new Date('2026-11-01T12:00:00.000Z'),
+      new Date('2026-11-01T12:01:00.000Z'),
+    );
+
+    expect(calls[0].params?.[3]).toBe(1);
   });
 
   it('throws when the upsert returns no row', async () => {
