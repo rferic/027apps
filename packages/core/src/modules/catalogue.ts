@@ -92,6 +92,49 @@ export function serializeCatalogue(snapshot: CatalogueSnapshot): string {
   return `${JSON.stringify(snapshot, null, 2)}\n`;
 }
 
+/** Tools present on one side of the comparison only, as `<module>/<tool>`. */
+export interface CatalogueDrift {
+  removed: string[];
+  added: string[];
+}
+
+function toolIds(snapshot: CatalogueSnapshot): string[] {
+  return snapshot.modules.flatMap((module) =>
+    module.tools.map((tool) => `${module.key}/${tool.name}`),
+  );
+}
+
+/**
+ * Names the tools that differ between the committed snapshot and the one
+ * generated from the manifests. A rename shows up once in each list, which is
+ * the signal CI must stop on until the snapshot is regenerated in the same PR;
+ * `catalogue.test.ts` still compares the canonical bytes, so a change of
+ * `kind`, `audience`, `exposure` or `scopes` is caught too.
+ */
+export function catalogueDrift(
+  committed: CatalogueSnapshot,
+  generated: CatalogueSnapshot,
+): CatalogueDrift {
+  const before = new Set(toolIds(committed));
+  const after = new Set(toolIds(generated));
+  return {
+    removed: toolIds(committed)
+      .filter((id) => !after.has(id))
+      .sort(byName),
+    added: toolIds(generated)
+      .filter((id) => !before.has(id))
+      .sort(byName),
+  };
+}
+
+function parseSnapshot(text: string): CatalogueSnapshot | null {
+  try {
+    return JSON.parse(text) as CatalogueSnapshot;
+  } catch {
+    return null;
+  }
+}
+
 function main(): void {
   const check = process.argv.includes("--check");
   const generated = serializeCatalogue(catalogueSnapshot(readPackagedManifests()));
@@ -99,8 +142,15 @@ function main(): void {
   if (check) {
     const current = existsSync(CATALOGUE_PATH) ? readFileSync(CATALOGUE_PATH, "utf8") : null;
     if (current !== generated) {
+      const committed = current === null ? null : parseSnapshot(current);
+      const drift =
+        committed === null
+          ? null
+          : catalogueDrift(committed, catalogueSnapshot(readPackagedManifests()));
+      const drifted = drift ? [...drift.removed, ...drift.added] : [];
+      const detail = drifted.length > 0 ? ` Drifted tools: ${drifted.join(", ")}.` : "";
       process.stderr.write(
-        "mcp:catalogue docs/mcp/catalogue.snapshot.json is out of date. Run `pnpm mcp:catalogue`.\n",
+        `mcp:catalogue docs/mcp/catalogue.snapshot.json is out of date.${detail} Run \`pnpm mcp:catalogue\`.\n`,
       );
       process.exitCode = 1;
       return;

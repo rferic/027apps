@@ -557,6 +557,101 @@ del flujo de importación de OweNo: su única superficie es importar (detrás de
 que `expenses:read` no entregue ya. Añadir una excepción es una decisión revisada, no una forma de
 que pase el test.
 
+### Checklist para declarar o cambiar tools MCP
+
+Se sigue sin abrir el código del servidor. Si un paso no se puede responder, falta una decisión del
+propietario, no un detalle de implementación.
+
+1. **Dónde se declara.** En `packages/<módulo>/manifest.json`: el bloque `mcp` (una `description` y
+   las `questions` que responde) y cada tool en `mcp_tools`. El Core no deduce tools de las rutas
+   REST: publica exactamente lo declarado, así que una capacidad sin entrada en `mcp_tools` no
+   existe para un agente.
+2. **Una tool = una operación, un esquema sin uniones.** Cada entrada envuelve un caso de uso con
+   su `zod` real; no hay tools «que hacen varias cosas». El esquema de argumentos no lleva uniones
+   (`anyOf`/`oneOf`): el modelo elige mal entre dos formas y el error llega como validación tardía.
+   Si hay dos formas de invocar, son dos tools.
+3. **Una `read` no exige scope de escritura.** Ni `:write` ni `:read_write`; si hace falta de
+   verdad, se documenta la excepción con su motivo en `WRITE_SCOPED_READ_EXCEPTIONS` (ver abajo).
+4. **`audience` y `exposure` son producto, no adorno.** `audience`: `user` (por defecto) se sirve
+   en el endpoint del módulo; `admin` exige rol y se sirve aparte. `exposure`: `default` entra en
+   la lista curada que el modelo ve por defecto; `optional` se declara y se descubre con su
+   esquema. Marcar todo `default` llena el contexto y es una decisión consciente.
+5. **`description` y `examples` en inglés.** `description` es lo que lee el agente en
+   `tools/list`; `examples` son preguntas reales que la tool resuelve y, si se declara la lista, no
+   puede estar vacía.
+6. **`docs/mcp.md` del paquete.** `docs.mcp` apunta a ese fichero y cada tool tiene **su** sección
+   `### \`<nombre>\`` con `kind` · scope, argumentos, retorno y errores. Una mención en prosa no
+   documenta: el test del contrato busca la sección.
+7. **Snapshot del catálogo.** `pnpm mcp:catalogue` y commitear
+   `docs/mcp/catalogue.snapshot.json` en el mismo PR. Añadir, renombrar o quitar una tool sin
+   regenerarlo falla en CI; es lo que impide romper el catálogo sin querer. Una tool publicada no
+   se renombra: se añade la nueva y la vieja queda marcada como deprecada en su descripción durante
+   un ciclo.
+8. **Verde antes de entregar.** `pnpm --filter @027apps/core test` (incluye
+   `mcp-contract.test.ts`) y `pnpm --filter admin test`.
+
+### Ejemplo mínimo completo
+
+Un módulo `recipes` con una lectura curada y una opcional. El resto del manifest (branding,
+migraciones, settings) se omite; `docs.readme` y `docs.api` son obligatorios en cuanto hay scopes.
+
+```json
+{
+  "mcp": {
+    "description": "Family recipes with their ingredients and steps.",
+    "questions": ["What can I cook with what is in the fridge?", "How long does the stew take?"]
+  },
+  "mcp_tools": [
+    {
+      "name": "recipes_search",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Search the family recipes by name, tag or ingredient.",
+      "scopes": ["recipes:read"],
+      "examples": ["Which recipes use chickpeas?"]
+    },
+    {
+      "name": "recipes_get",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
+      "description": "Read one recipe with its ingredients and steps.",
+      "scopes": ["recipes:read"],
+      "examples": ["How do I make the lentil stew?"]
+    }
+  ],
+  "docs": {
+    "readme": "docs/readme.md",
+    "api": "docs/api.md",
+    "mcp": "docs/mcp.md"
+  }
+}
+```
+
+Y su `packages/recipes/docs/mcp.md`, una sección por tool:
+
+```md
+### `recipes_search`
+
+Search the family recipes by name, tag or ingredient.
+
+- Kind: `read` · Scope: `recipes:read`
+- Arguments: `query` (1..80), `tag` (optional).
+- Returns: `{ recipes: RecipeSummary[] }` (`GET /recipes`).
+- Errors: `validation_failed`.
+```
+
+### El error que ya nos costó un PR
+
+Una tool `read` declarada con un scope de escritura (`expenses:read_write`). Su `kind` la deja
+fuera de lo que oculta el techo `mcp_exposed = read` — el techo solo esconde `write` — pero al
+exigir `:read_write` una clave con solo `:read` no la ve ni la ejecuta: una lectura invisible para
+quien solo lee, justo lo que el techo promete que no pasa. Se arregla bajando el scope o
+declarando la excepción con su motivo en `WRITE_SCOPED_READ_EXCEPTIONS`; el manifest rechaza
+cualquier otra lectura con scope de escritura. Las únicas tres excepciones son las lecturas del
+flujo de importación de OweNo, explicadas arriba.
+
 **Snapshot del catálogo.** `docs/mcp/catalogue.snapshot.json` es una copia determinista de lo que
 los módulos empaquetados publican (módulo y, por tool, nombre, `kind`, `audience`, `exposure` y
 `scopes`, todo ordenado). Se genera desde los manifests y un test la compara: añadir, renombrar o
