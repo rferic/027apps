@@ -34,6 +34,8 @@ export interface ModuleDetail {
   /** A private module is inherited by member invitees only when this is set. */
   delegable: boolean;
   mcp_exposed: ModuleMcpExposure;
+  /** Optional MCP tools this instance switched on; defaults are always visible. */
+  mcp_tools_optional_enabled: string[];
   manifest_digest: string;
   installed_at: string;
   updated_at: string;
@@ -129,6 +131,12 @@ function readMcpAccess(value: unknown): ModuleSetting["mcp_access"] | undefined 
   return value === "none" || value === "read" || value === "write" ? value : undefined;
 }
 
+/** A stored jsonb string array; an older API without the column reads as empty. */
+function readStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is string => typeof entry === "string");
+}
+
 function readJsonArray(value: unknown[]): JsonValue[] | undefined {
   const items: JsonValue[] = [];
   for (const entry of value) {
@@ -221,6 +229,7 @@ function readModuleDetail(value: unknown): ModuleDetail | null {
     state,
     delegable,
     mcp_exposed: mcpExposed,
+    mcp_tools_optional_enabled: readStringList(value.mcp_tools_optional_enabled),
     ...audit,
   };
 }

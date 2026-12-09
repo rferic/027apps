@@ -1153,7 +1153,8 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "patch",
     path: "/modules/{key}",
-    summary: "Change is_public, mcp_exposed, delegable and the public names per language.",
+    summary:
+      "Change is_public, mcp_exposed, delegable, the optional MCP tools and the public names per language.",
     scopes: ["modules:manage"],
     query: moduleLocaleQuery,
     request: moduleUpdate,

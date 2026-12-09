@@ -277,6 +277,44 @@ describe("updateModule", () => {
     });
     expect(queries).toHaveLength(0);
   });
+
+  it("lets a superadmin switch optional MCP tools on and returns the stored list", async () => {
+    const returning = {
+      ...UPDATED,
+      mcp_tools_optional_enabled: ["expenses_export", "admin_reindex"],
+    };
+    const { deps, queries } = updateDeps({ returning });
+
+    const module = await updateModule(deps, root, "expenses", {
+      mcp_tools_optional_enabled: [" expenses_export ", "admin_reindex", "expenses_export"],
+    });
+
+    const update = queries.find((query) => query.sql.includes("update public.module_registry"));
+    expect(update?.sql).toContain("mcp_tools_optional_enabled = $1::jsonb");
+    expect(update?.params).toEqual([
+      JSON.stringify(["expenses_export", "admin_reindex"]),
+      "expenses",
+    ]);
+    expect(module.mcp_tools_optional_enabled).toEqual(["expenses_export", "admin_reindex"]);
+  });
+
+  it("refuses an admin switching optional MCP tools, even without raising the ceiling", async () => {
+    const { deps, queries } = updateDeps({ returning: UPDATED });
+
+    await expect(
+      updateModule(deps, admin, "expenses", { mcp_tools_optional_enabled: ["expenses_export"] }),
+    ).rejects.toMatchObject({ code: "insufficient_scope" });
+    expect(queries).toHaveLength(0);
+  });
+
+  it("refuses a name that is not a manifest tool identifier", async () => {
+    const { deps, queries } = updateDeps({ returning: UPDATED });
+
+    await expect(
+      updateModule(deps, root, "expenses", { mcp_tools_optional_enabled: ["Not A Tool"] }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+    expect(queries).toHaveLength(0);
+  });
 });
 
 describe("public names per language", () => {
@@ -673,6 +711,7 @@ describe("reorderModules", () => {
         "key",
         "manifest_digest",
         "mcp_exposed",
+        "mcp_tools_optional_enabled",
         "name",
         "public_names",
         "state",

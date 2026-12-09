@@ -183,7 +183,8 @@ describe("ModuleDetailPage", () => {
   it("says a module declares no MCP tools instead of showing an empty table", async () => {
     const html = renderToStaticMarkup(await render());
 
-    expect(html).toContain("This module declares no MCP tools.");
+    expect(html).toContain("This module declares no user tools.");
+    expect(html).toContain("This module declares no administration tools.");
   });
 
   it("reserves read_write for a superadmin in the MCP selector", async () => {
@@ -198,7 +199,7 @@ describe("ModuleDetailPage", () => {
     const admin = renderToStaticMarkup(await render());
 
     expect(admin).toMatch(/<option[^>]*value="read_write"[^>]*disabled=""/);
-    expect(admin).toContain("Only a superadmin can expose read and write access.");
+    expect(admin).toContain("Only a superadmin can change MCP exposure.");
   });
 
   it("lists only the languages with a name and offers to add another", async () => {

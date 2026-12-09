@@ -440,6 +440,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
       <ModuleMcpExposurePanel
         moduleKey={installedModule.key}
         exposure={installedModule.mcp_exposed}
+        optionalEnabled={installedModule.mcp_tools_optional_enabled}
         canWrite={gate.user.role === "super_admin"}
         tools={readMcpTools(manifest?.mcp_tools)}
         messages={messages}
