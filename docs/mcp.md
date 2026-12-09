@@ -150,6 +150,7 @@ The core endpoint works the same way against `/mcp`.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
+| `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§8), or use a real `curl` with the protection bypass |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, or you have no access | Ask the superadmin to activate and expose it, and check your access |
 | A tool does not appear | The module is exposed as `read` (writes hidden) or your key lacks its scope | Ask the superadmin for `read_write`, and grant the key the module's scopes |
 | `500` | A declared tool has no implementation: a broken deploy, logged on the instance | Not a client problem; report it with the `request_id` |
@@ -163,7 +164,48 @@ To make a write safe to retry, send an `Idempotency-Key` header (or
 `params._meta.idempotency_key`): the same key with the same arguments replays the first answer
 instead of writing twice.
 
-## 8. Verify an instance end to end (maintainers)
+## 8. Verify a deployment serves the endpoint
+
+Before pointing a client at an instance, prove the deployment serves `/mcp` and that your probe
+reaches it. A `POST` with no key must answer the app's **JSON** 401, never a plain-text 405:
+
+```bash
+curl -sS -i -X POST https://<instance>/mcp \
+  -H "Content-Type: application/json" \
+  --data-binary '{"jsonrpc":"2.0","id":1,"method":"initialize"}'
+```
+
+- **Good**: `HTTP/2 401`, `content-type: application/json`, `www-authenticate: Bearer`,
+  `x-matched-path: /mcp`, and a JSON-RPC body with `error.data.request_id`. The route and its
+  authentication answered.
+- **Wrong**: `HTTP/2 405` with `content-type: text/plain` and no `WWW-Authenticate`. That is not
+  the deployment: the Vercel CLI emits it when curl flags sit **before** the URL. Re-run with the
+  working form below; the app's own 405 is JSON with `Allow: POST`.
+
+On a protected Vercel preview, use `vercel curl` with the **URL first**. Curl flags written before
+the URL (`-X POST`, `-d`) are parsed by the CLI, and the edge answers a plain-text 405 instead of
+reaching `/mcp`. Let curl infer `POST` from `--data-binary @file`:
+
+```bash
+printf '%s' '{"jsonrpc":"2.0","id":1,"method":"initialize"}' > body.json
+vercel curl -s -i 'https://<deployment>/mcp' \
+  -H 'Content-Type: application/json' \
+  --data-binary @body.json
+```
+
+The equivalent real `curl` needs the automation bypass header:
+
+```bash
+curl -sS -i -X POST 'https://<deployment>/mcp' \
+  -H 'Content-Type: application/json' \
+  -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+  --data-binary @body.json
+```
+
+A `GET /mcp` is expected to answer the app's own `405` **in JSON** with `Allow: POST`: the
+stateless server opens no standalone SSE stream.
+
+## 9. Verify an instance end to end (maintainers)
 
 `scripts/mcp-smoke.mjs` is the client an agent host would embed: it drives the endpoints with the
 official `@modelcontextprotocol/sdk` client, not with `curl`. It runs against a **local** instance

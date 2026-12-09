@@ -14,7 +14,7 @@ vi.mock("@/lib/instance-state", () => ({
 }));
 vi.mock("@/lib/app/live-limit", () => ({ checkLiveIp: vi.fn() }));
 
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 import { entryGate } from "@/lib/instance-gate";
 import { readInstanceState } from "@/lib/instance-state";
 import { checkLiveIp } from "@/lib/app/live-limit";
@@ -73,6 +73,19 @@ describe("proxy MCP endpoints", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
     expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("runs the edge for /mcp and /mcp/<module>, and skips static assets", () => {
+    // The proxy test above calls the function directly, so it cannot see a
+    // matcher change. The matcher source is what Next compiles into the edge
+    // filter: if /mcp stopped matching, the edge would never run and the
+    // endpoint would lose its CSP and its pass-through contract silently.
+    const { source } = config.matcher[0];
+    const matches = (path: string) => new RegExp(`^${source}$`).test(path);
+
+    expect(matches("/mcp")).toBe(true);
+    expect(matches("/mcp/notnow")).toBe(true);
+    expect(matches("/_next/static/chunks/main.js")).toBe(false);
   });
 
   it("keeps a lookalike path such as /mcpx on the page gate", async () => {
