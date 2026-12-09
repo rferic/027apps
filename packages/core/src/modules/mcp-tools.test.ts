@@ -28,6 +28,7 @@ const MODULES = [
 const CURATED: Record<string, readonly string[]> = {
   todo: [
     "notnow_list_groups",
+    "notnow_create_group",
     "notnow_list_tasks",
     "notnow_list_my_tasks",
     "notnow_get_task",
@@ -39,9 +40,11 @@ const CURATED: Record<string, readonly string[]> = {
     "notnow_request_task",
     "notnow_accept_request",
     "notnow_deny_request",
+    "notnow_add_member",
   ],
   "owe-no": [
     "owe_no_list_groups",
+    "owe_no_create_group",
     "owe_no_get_group",
     "owe_no_list_members",
     "owe_no_list_movements",
@@ -120,8 +123,8 @@ describe.each(MODULES)("$key MCP tools", ({ key, prefix }) => {
 
 describe("curated MCP catalogue", () => {
   it("pins the curated counts the owner approved", () => {
-    expect(CURATED.todo).toHaveLength(12);
-    expect(CURATED["owe-no"]).toHaveLength(10);
+    expect(CURATED.todo).toHaveLength(14);
+    expect(CURATED["owe-no"]).toHaveLength(11);
   });
 
   for (const { key } of MODULES) {
