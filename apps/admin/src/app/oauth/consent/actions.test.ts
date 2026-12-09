@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   getAuthorizationDetails: vi.fn(),
   approveAuthorization: vi.fn(),
   denyAuthorization: vi.fn(),
+  mcpModuleInfos: vi.fn(),
+  moduleMcpAccessForCaller: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -22,6 +24,10 @@ vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
 vi.mock("@027apps/core/mcp/grants.js", () => ({
   saveOauthGrant: mocks.saveOauthGrant,
   revokeOauthGrant: mocks.revokeOauthGrant,
+}));
+vi.mock("@/lib/mcp/module-info", () => ({ mcpModuleInfos: mocks.mcpModuleInfos }));
+vi.mock("@027apps/core/modules/service.js", () => ({
+  moduleMcpAccessForCaller: mocks.moduleMcpAccessForCaller,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mocks.createSupabaseServerClient,
@@ -49,6 +55,17 @@ function signedIn(): void {
 beforeEach(() => {
   signedIn();
   mocks.getInfra.mockResolvedValue({ settingsDeps: { db: { query: vi.fn() } } });
+  // What the consent screen renders for a plain member: both modules exposed
+  // read/write. A scope outside this list was never shown.
+  mocks.mcpModuleInfos.mockResolvedValue([
+    { key: "todo", slug: "notnow", name: "NotNow", description: "Tasks." },
+    { key: "owe-no", slug: "oweno", name: "OweNo", description: "Expenses." },
+  ]);
+  mocks.moduleMcpAccessForCaller.mockResolvedValue({
+    mcp_exposed: "read_write",
+    scopes: [],
+    mcp_tools_optional_enabled: [],
+  });
   mocks.saveOauthGrant.mockResolvedValue(undefined);
   mocks.revokeOauthGrant.mockResolvedValue(true);
   mocks.getAuthorizationDetails.mockResolvedValue({
@@ -99,21 +116,52 @@ describe("consentAction", () => {
     expect(mocks.denyAuthorization).not.toHaveBeenCalled();
   });
 
-  it("limits the grant to this project's scopes and drops duplicates", async () => {
+  it("collapses duplicate scopes that the screen showed", async () => {
     await expect(
       consentAction(
-        form({ authorization_id: ID, decision: "approve" }, [
-          "todo:read",
-          "todo:read",
-          "admin:write",
-          "../../etc/passwd",
-        ]),
+        form({ authorization_id: ID, decision: "approve" }, ["todo:read", "todo:read"]),
       ),
     ).rejects.toThrow("NEXT_REDIRECT:");
 
     expect(mocks.saveOauthGrant).toHaveBeenCalledWith(expect.anything(), "user-1", CLIENT, [
       "todo:read",
     ]);
+  });
+
+  it("refuses a scope the screen never showed, without writing the grant", async () => {
+    await expect(
+      consentAction(
+        form({ authorization_id: ID, decision: "approve" }, [
+          "todo:read",
+          "admin:write",
+          "../../etc/passwd",
+        ]),
+      ),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/oauth/consent?authorization_id=${ID}&error=invalid_scope`,
+    );
+
+    expect(mocks.saveOauthGrant).not.toHaveBeenCalled();
+    expect(mocks.approveAuthorization).not.toHaveBeenCalled();
+  });
+
+  it("refuses read_write for a module the instance exposes read-only", async () => {
+    mocks.moduleMcpAccessForCaller.mockImplementation(async (_deps, _caller, key) => ({
+      mcp_exposed: key === "todo" ? "read" : "read_write",
+      scopes: [],
+      mcp_tools_optional_enabled: [],
+    }));
+
+    await expect(
+      consentAction(
+        form({ authorization_id: ID, decision: "approve" }, ["todo:read", "todo:read_write"]),
+      ),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/oauth/consent?authorization_id=${ID}&error=invalid_scope`,
+    );
+
+    expect(mocks.saveOauthGrant).not.toHaveBeenCalled();
+    expect(mocks.approveAuthorization).not.toHaveBeenCalled();
   });
 
   it("saves a grant with no module access when nothing is ticked", async () => {
@@ -131,6 +179,8 @@ describe("consentAction", () => {
 
     expect(mocks.denyAuthorization).toHaveBeenCalledWith(ID, { skipBrowserRedirect: true });
     expect(mocks.saveOauthGrant).not.toHaveBeenCalled();
+    // Nothing to validate against when the answer is no.
+    expect(mocks.moduleMcpAccessForCaller).not.toHaveBeenCalled();
   });
 
   it("rolls the grant back when Supabase refuses to approve", async () => {

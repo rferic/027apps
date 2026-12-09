@@ -1639,5 +1639,9 @@
   "No module access.": "Nessun accesso ai moduli.",
   "No module is available to this account.": "Nessun modulo è disponibile per questo account.",
   "Review and revoke your assistants": "Rivedi e revoca i tuoi assistenti",
-  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Questi assistenti possono usare il tuo account con le autorizzazioni che hai approvato. Disconnettendoli smettono subito di funzionare."
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Questi assistenti possono usare il tuo account con le autorizzazioni che hai approvato. Disconnettendoli smettono subito di funzionare.",
+  "027apps has not verified this client.": "027apps non ha verificato questo client.",
+  "Client ID": "ID del client",
+  "Redirect URI": "URI di reindirizzamento",
+  "The application asked for a permission that was not shown. Start again from the application.": "L'applicazione ha richiesto un permesso che non è stato mostrato. Ricomincia dall'applicazione."
 }

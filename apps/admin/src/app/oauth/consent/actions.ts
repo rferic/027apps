@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { revokeOauthGrant, saveOauthGrant } from "@027apps/core/mcp/grants.js";
 import { getInfra } from "@/lib/api/door";
-import { MCP_SUPPORTED_SCOPES } from "@/lib/mcp/modules";
-import { isHttpUrl, parseAuthorizationId } from "@/lib/oauth-consent";
+import { isHttpUrl, parseAuthorizationId, presentedModuleScopes } from "@/lib/oauth-consent";
+import { loadGrantableModules } from "@/lib/oauth-grantable";
 import { loadPanelIdentity, type PanelUser } from "@/lib/panel-guard";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,18 +16,27 @@ type RequestState =
   | { kind: "already"; url: unknown }
   | { kind: "pending"; clientId: string };
 
-const PROJECT_SCOPES = new Set<string>(MCP_SUPPORTED_SCOPES);
-
 /** The two answers the consent screen offers, and nothing else. */
 function isDecision(value: unknown): value is "approve" | "deny" {
   return value === "approve" || value === "deny";
 }
 
-/** The scopes the user ticked, limited to this project's module scopes. */
-function chosenScopes(formData: FormData): string[] {
+/**
+ * The scopes the user ticked, or `null` when one of them was never presented.
+ *
+ * The allowed set is exactly what the screen rendered for this account, so a
+ * forged POST cannot grant a module, or a higher access, the user never saw.
+ * Duplicates collapse; an unknown value rejects the whole approval instead of
+ * being silently dropped, or the user would believe they granted less.
+ */
+function chosenScopes(formData: FormData, allowed: ReadonlySet<string>): string[] | null {
   const scopes = new Set<string>();
   for (const entry of formData.getAll("scope")) {
-    if (typeof entry === "string" && PROJECT_SCOPES.has(entry)) scopes.add(entry);
+    if (typeof entry !== "string") return null;
+    const value = entry.trim();
+    if (!value) continue;
+    if (!allowed.has(value)) return null;
+    scopes.add(value);
   }
   return [...scopes];
 }
@@ -79,6 +88,22 @@ async function submit(
 
   const target = result.error ? null : result.data?.redirect_url;
   return isHttpUrl(target) ? target : null;
+}
+
+/**
+ * The scopes an approval may write, judged against what this account's consent
+ * screen showed. A submitted scope outside that set aborts the approval with a
+ * distinct error instead of granting something the user never saw.
+ */
+async function approvedScopes(
+  formData: FormData,
+  user: PanelUser,
+  backTo: string,
+): Promise<string[]> {
+  const granted = await loadGrantableModules(user);
+  const chosen = chosenScopes(formData, presentedModuleScopes(granted));
+  if (!chosen) redirect(`${backTo}&error=invalid_scope`);
+  return chosen;
 }
 
 /**
@@ -137,6 +162,8 @@ export async function consentAction(formData: FormData): Promise<void> {
     redirect(`${backTo}&error=consent_failed`);
   }
 
+  // Approval is judged against the scopes this account's consent screen showed:
+  // the same list the page rendered, never the global module catalogue.
   const target =
     decision === "deny"
       ? await submit(supabase, authorizationId, "deny")
@@ -145,7 +172,7 @@ export async function consentAction(formData: FormData): Promise<void> {
           authorizationId,
           clientId: request.clientId,
           userId: user.id,
-          scopes: chosenScopes(formData),
+          scopes: await approvedScopes(formData, user, backTo),
         });
 
   if (!target) redirect(`${backTo}&error=consent_failed`);

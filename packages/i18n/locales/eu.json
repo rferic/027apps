@@ -1639,5 +1639,9 @@
   "No module access.": "Moduluetarako sarbiderik ez.",
   "No module is available to this account.": "Kontu honek ez du modulurik erabilgarri.",
   "Review and revoke your assistants": "Berrikusi eta kendu zure laguntzaileak",
-  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Laguntzaile hauek zure kontua erabil dezakete onartu zenituen baimenekin. Deskonektatzean berehala uzten dute funtzionatzen."
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Laguntzaile hauek zure kontua erabil dezakete onartu zenituen baimenekin. Deskonektatzean berehala uzten dute funtzionatzen.",
+  "027apps has not verified this client.": "027apps ez du bezero hau egiaztatu.",
+  "Client ID": "Bezeroaren IDa",
+  "Redirect URI": "Berbideratze-URIa",
+  "The application asked for a permission that was not shown. Start again from the application.": "Aplikazioak ez zen erakutsi baimen bat eskatu du. Hasi berriro aplikaziotik."
 }

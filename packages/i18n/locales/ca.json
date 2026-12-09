@@ -1639,5 +1639,9 @@
   "No module access.": "Sense accés a mòduls.",
   "No module is available to this account.": "Aquest compte no té cap mòdul disponible.",
   "Review and revoke your assistants": "Revisa i revoca els teus assistents",
-  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Aquests assistents poden usar el teu compte amb els permisos que vas aprovar. En desconnectar-los deixen de funcionar a l'instant."
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Aquests assistents poden usar el teu compte amb els permisos que vas aprovar. En desconnectar-los deixen de funcionar a l'instant.",
+  "027apps has not verified this client.": "027apps no ha verificat aquest client.",
+  "Client ID": "ID del client",
+  "Redirect URI": "URI de redirecció",
+  "The application asked for a permission that was not shown. Start again from the application.": "L'aplicació ha demanat un permís que no s'ha mostrat. Torna a començar des de l'aplicació."
 }
