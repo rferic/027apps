@@ -100,3 +100,51 @@ test.describe("public landing on a phone", () => {
     await expect(page.locator(".hero-tab-logo svg")).toHaveCount(2);
   });
 });
+
+/**
+ * The AI integration page explains each client behind a card. The guide is a
+ * native modal dialog: it must open with the chosen client, switch its variant
+ * without closing, and close with Escape and with a backdrop click, handing the
+ * focus back to the card that opened it.
+ */
+test.describe("AI integration guide", () => {
+  test("opens the chosen client, switches the variant and closes with Escape or a backdrop click", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/integrations/ai");
+    const gotIt = page.getByRole("button", { name: "Got it" });
+    if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
+
+    await expect(page.locator(".client-card")).toHaveCount(6);
+    const claudeCard = page.locator(".client-card", { hasText: "Claude" });
+    const dialog = page.getByRole("dialog");
+
+    // The keyboard opens the guide, like a tap.
+    await claudeCard.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Connect Claude" })).toBeVisible();
+    await expect(
+      dialog.getByText("Open Settings → Connectors → Add custom connector."),
+    ).toBeVisible();
+
+    // The selector swaps the steps without closing the dialog.
+    await dialog.getByRole("button", { name: "Claude Code" }).click();
+    await expect(dialog.getByText(/claude mcp add --transport http 027apps/)).toBeVisible();
+    await expect(
+      dialog.getByText("Open Settings → Connectors → Add custom connector."),
+    ).toHaveCount(0);
+
+    // Escape closes and hands the focus back to the card.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(claudeCard).toBeFocused();
+
+    // A click on the backdrop (outside the box) also closes.
+    await page.locator(".client-card", { hasText: "Cursor" }).click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(4, 4);
+    await expect(dialog).toBeHidden();
+  });
+});

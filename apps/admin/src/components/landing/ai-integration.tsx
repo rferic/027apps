@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PanelIcon } from "@/components/landing/action-icons";
+import { AiClients } from "@/components/landing/ai-clients";
+import { buildClients } from "@/components/landing/ai-guide";
 import { CookieNotice } from "@/components/cookie-notice";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { LanguageMenu } from "@/components/landing/language-menu";
@@ -27,33 +29,21 @@ interface AiIntegrationProps {
 export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
   const t = translator(locale);
 
+  const clients = buildClients(t, mcpUrl);
+  const labels = {
+    close: t("Close"),
+    copy: t("Copy"),
+    copied: t("Copied"),
+    variants: t("Where you use it"),
+    address: t("Instance address"),
+    disconnect: t("Disconnect in Settings → Connections"),
+  };
+
   /** What a family actually types, and the answer it comes from. */
   const examples = [
     t("What tasks do I have pending?"),
-    t("Note down a €20 dinner and split it with Javi."),
-    t("How much does Javi owe me?"),
-  ];
-
-  /** The four clients tested on each release; the address is the same for all. */
-  const clients = [
-    {
-      name: "Claude",
-      steps: t(
-        "Settings → Connectors → Add custom connector → paste the URL → Connect → sign in to 027apps → Approve.",
-      ),
-    },
-    {
-      name: "ChatGPT",
-      steps: t("Settings → Connectors → Developer mode → Create → paste the URL → OAuth."),
-    },
-    {
-      name: "Gemini CLI",
-      steps: t("Add the server with the URL and answer OAuth when it asks."),
-    },
-    {
-      name: "OpenCode",
-      steps: t("Add the remote server with the URL; the sign-in opens in the browser."),
-    },
+    t("Note down a €20 dinner and split it with Alex."),
+    t("How much does Alex owe me?"),
   ];
 
   const faq = [
@@ -86,7 +76,7 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
     {
       question: t("What if my client is not on the list?"),
       answer: t(
-        "Any client with MCP and OAuth 2.1 works. These four are the ones we check on each release.",
+        "Any client with MCP and OAuth 2.1 works. These six are the ones we check on each release.",
       ),
     },
   ];
@@ -226,7 +216,9 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="m3 8.5 3 3 7-7" />
                 </svg>
-                {t("A client that speaks MCP: Claude, ChatGPT, Gemini CLI, OpenCode or any other.")}{" "}
+                {t(
+                  "A client that speaks MCP: Claude, ChatGPT, Gemini CLI, OpenCode, Cursor or any other.",
+                )}{" "}
               </li>
             </ul>
           </div>
@@ -250,27 +242,19 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
             <h2 className="display">
               {t("Connect.")}{" "}
               <br />
-              <span className="dim">{t("Sign in and approve.")}</span>
+              <span className="dim">{t("Pick your client.")}</span>
             </h2>
             <span className="index">{t("03 / CONNECT")}</span>
           </div>
           <p className="lead" style={s("font-size: 15px; max-width: 720px")}>
-            {t("Paste the address of your instance, sign in with 027apps and approve what it asks for. There is no key to copy.")}{" "}
+            {t("Choose the app you use. The guide opens with the steps, the exact command and the address ready to copy.")}{" "}
           </p>
-          <div className="steps">
-            {clients.map((client, index) => (
-              <div className="step" key={client.name}>
-                <b>{index + 1}</b>
-                <h3>{client.name}</h3>
-                <p>{client.steps}</p>
-              </div>
-            ))}
-          </div>
+          <AiClients clients={clients} mcpUrl={mcpUrl} labels={labels} />
           <p style={s("margin-top: 20px")}>
             <span className="note-pill">
               <b>●</b>{" "}
               {t(
-                "Something not on the list? Any client with MCP and OAuth 2.1 works; these four are the ones we test.",
+                "Something not on the list? Any client with MCP and OAuth 2.1 works; these six are the ones we test.",
               )}
             </span>
           </p>
