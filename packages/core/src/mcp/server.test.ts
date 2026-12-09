@@ -6,7 +6,7 @@ import type { IdempotencyClaim, IdempotencyScope, IdempotencyStore } from "../ap
 import { resolveCaller, type ApiKeyTokenPort, type CallerResolverDeps } from "../auth/caller";
 import { DomainError } from "../errors";
 import { mcpCaller } from "./auth";
-import { MCP_RATE_LIMIT_PER_MINUTE, handleMcpRequest } from "./server";
+import { MCP_MAX_BATCH_MESSAGES, MCP_MAX_BODY_BYTES, MCP_RATE_LIMIT_PER_MINUTE, handleMcpRequest } from "./server";
 import type { McpModule, McpTool, McpToolDefinition } from "./types";
 
 /**
@@ -106,14 +106,17 @@ function fixtureModule(overrides: Partial<McpModule> = {}): McpModule {
   };
 }
 
-function memoryStorage(): RateLimitStorage & { keys: string[] } {
+function memoryStorage(): RateLimitStorage & { keys: string[]; spent(key: string): number } {
   const counts = new Map<string, number>();
   const keys: string[] = [];
   return {
     keys,
-    async increment(key) {
+    spent(key) {
+      return counts.get(key) ?? 0;
+    },
+    async increment(key, _windowStart, _expiresAt, amount = 1) {
       keys.push(key);
-      const count = (counts.get(key) ?? 0) + 1;
+      const count = (counts.get(key) ?? 0) + amount;
       counts.set(key, count);
       return { count };
     },
@@ -149,6 +152,17 @@ function toolCall(name: string, args: unknown) {
 }
 
 const listTools = { jsonrpc: "2.0", id: 3, method: "tools/list", params: {} };
+
+/** A JSON-RPC batch of `count` `tools/call` messages with distinct ids. */
+function batchOf(count: number, name = "echo") {
+  return Array.from({ length: count }, (_, index) =>
+    toolCallWithId(index + 10, name, name === "echo" ? { message: `m-${index}` } : { name: `n-${index}` }),
+  );
+}
+
+function toolCallWithId(id: number, name: string, args: unknown) {
+  return { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } };
+}
 
 type Json = Record<string, unknown>;
 const json = (value: unknown) => value as Json;
@@ -419,18 +433,33 @@ describe("MCP tool execution", () => {
 });
 
 describe("MCP rate limit", () => {
-  it("shares one budget per key and endpoint, never per tool", async () => {
+  it("shares one budget per key across endpoints and tools, never per route", async () => {
     const storage = memoryStorage();
 
     await send(toolCall("echo", { message: "a" }), { storage });
     await send(toolCall("create", { name: "b" }), { storage });
-    await send(listTools, { storage });
+    await send(listTools, { storage, aggregate: true });
 
     expect(storage.keys).toHaveLength(3);
-    expect(new Set(storage.keys)).toEqual(new Set(["mcp:mcp/notnow:key-1"]));
+    expect(new Set(storage.keys)).toEqual(new Set(["mcp:key:key-1"]));
+    expect(storage.spent("mcp:key:key-1")).toBe(3);
   });
 
-  it("answers 429 with Retry-After once the endpoint budget is spent", async () => {
+  it("spends one budget when a key alternates /mcp and /mcp/notnow", async () => {
+    const storage = memoryStorage();
+    const rateLimitPerMinute = async () => 2;
+
+    const aggregate = await send(listTools, { storage, aggregate: true, rateLimitPerMinute });
+    const single = await send(listTools, { storage, rateLimitPerMinute });
+    const over = await send(listTools, { storage, aggregate: true, rateLimitPerMinute });
+
+    expect(aggregate.status).toBe(200);
+    expect(single.status).toBe(200);
+    // Three requests, one budget: keying by endpoint would have allowed all three.
+    expect(over.status).toBe(429);
+  });
+
+  it("answers 429 with Retry-After once the key budget is spent", async () => {
     let count = 0;
     const storage: RateLimitStorage = {
       async increment() {
@@ -449,12 +478,84 @@ describe("MCP rate limit", () => {
     expect(retryAfter).toBeLessThanOrEqual(60);
   });
 
+  it("charges one unit per tools/call in a JSON-RPC batch", async () => {
+    const storage = memoryStorage();
+
+    const response = await send(batchOf(5), { storage });
+
+    expect(response.status).toBe(200);
+    expect(storage.spent("mcp:key:key-1")).toBe(5);
+  });
+
+  it("counts a batch without calls as one unit", async () => {
+    const storage = memoryStorage();
+
+    const response = await send([listTools, { ...listTools, id: 4 }], { storage });
+
+    expect(response.status).toBe(200);
+    expect(storage.spent("mcp:key:key-1")).toBe(1);
+  });
+
+  it("refuses the batch with 429 and runs no tool once the budget is spent", async () => {
+    const storage = memoryStorage();
+    const run = vi.fn(async (args: unknown) => ({ echoed: (args as { message: string }).message }));
+    const module = fixtureModule({ registry: { ...fixtureModule().registry, echo: { ...echoTool, run } } });
+    const rateLimitPerMinute = async () => 5;
+
+    const accepted = await send(batchOf(5), { storage, modules: [module], rateLimitPerMinute });
+    expect(accepted.status).toBe(200);
+    expect(run).toHaveBeenCalledTimes(5);
+
+    const refused = await send(batchOf(1), { storage, modules: [module], rateLimitPerMinute });
+    expect(refused.status).toBe(429);
+    // The refused request spent its unit but executed nothing.
+    expect(run).toHaveBeenCalledTimes(5);
+    expect(storage.spent("mcp:key:key-1")).toBe(6);
+  });
+
+  it("keeps the SDK's 100-message batch ceiling and runs nothing past it", async () => {
+    const storage = memoryStorage();
+
+    const response = await send(batchOf(MCP_MAX_BATCH_MESSAGES + 1), { storage });
+
+    expect(response.status).toBe(400);
+  });
+
   it("rejects a cross-origin browser request before any tool runs", async () => {
     const call = await send(toolCall("echo", { message: "hi" }), {
       headers: { origin: "https://evil.example" },
     });
 
     expect(call.status).toBe(403);
+  });
+});
+
+describe("MCP body limit", () => {
+  it("refuses a declared body over 1 MiB with 413 and charges nothing", async () => {
+    const storage = memoryStorage();
+
+    const response = await send(listTools, {
+      storage,
+      headers: { "content-length": String(MCP_MAX_BODY_BYTES + 1) },
+    });
+
+    expect(response.status).toBe(413);
+    const body = json(await response.json());
+    expect(json(body.error)).toMatchObject({
+      message: `Payload Too Large: Request body must not exceed ${MCP_MAX_BODY_BYTES} bytes`,
+      data: { code: "payload_too_large", request_id: "req-fixture" },
+    });
+    expect(storage.keys).toHaveLength(0);
+  });
+
+  it("refuses a streamed body over 1 MiB even with no content-length header", async () => {
+    const storage = memoryStorage();
+    const oversized = toolCall("echo", { message: "x".repeat(MCP_MAX_BODY_BYTES) });
+
+    const response = await send(oversized, { storage });
+
+    expect(response.status).toBe(413);
+    expect(storage.keys).toHaveLength(0);
   });
 });
 

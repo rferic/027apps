@@ -6,11 +6,16 @@
 
 export interface RateLimitStorage {
   /**
-   * Atomically increments the counter for `key` in the window that starts at
-   * `windowStart`, and returns the new count. Concurrent callers must never
-   * lose an increment.
+   * Atomically adds `amount` (default 1) to the counter for `key` in the window
+   * that starts at `windowStart`, and returns the new count. Concurrent callers
+   * must never lose an increment.
    */
-  increment(key: string, windowStart: Date, expiresAt: Date): Promise<{ count: number }>;
+  increment(
+    key: string,
+    windowStart: Date,
+    expiresAt: Date,
+    amount?: number,
+  ): Promise<{ count: number }>;
 }
 
 /** Minimal query surface the adapter needs; satisfied by a `pg` client or pool. */
@@ -20,9 +25,9 @@ export interface QueryClient {
 
 const INCREMENT_SQL = `
   INSERT INTO rate_limit_counters (key, window_start, count, expires_at)
-  VALUES ($1, $2, 1, $3)
+  VALUES ($1, $2, $4, $3)
   ON CONFLICT (key, window_start)
-  DO UPDATE SET count = rate_limit_counters.count + 1
+  DO UPDATE SET count = rate_limit_counters.count + $4
   RETURNING count
 `;
 
@@ -34,8 +39,8 @@ const INCREMENT_SQL = `
  */
 export function createPostgresRateLimitStorage(client: QueryClient): RateLimitStorage {
   return {
-    async increment(key, windowStart, expiresAt) {
-      const { rows } = await client.query(INCREMENT_SQL, [key, windowStart, expiresAt]);
+    async increment(key, windowStart, expiresAt, amount = 1) {
+      const { rows } = await client.query(INCREMENT_SQL, [key, windowStart, expiresAt, amount]);
       const row = rows[0];
       if (!row) {
         throw new Error('rate_limit_counters upsert returned no row');

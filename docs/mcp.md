@@ -157,7 +157,7 @@ The core endpoint works the same way against `/mcp`.
 | A tool does not appear | The module is exposed as `read` (writes hidden) or your key lacks its scope | Ask the superadmin for `read_write`, and grant the key the module's scopes |
 | `500` | A declared tool has no implementation: a broken deploy, logged on the instance | Not a client problem; report it with the `request_id` |
 | `503` | The instance is in maintenance mode; MCP is refused entirely | Try again once the owner turns maintenance off |
-| `429` with `Retry-After` | The key hit `rate_limit.api_key_per_min` on that endpoint | Wait and retry with backoff |
+| `429` with `Retry-After` | The key hit `rate_limit.api_key_per_min`: one bucket per key, shared by `/mcp` and every `/mcp/<module>`, charged one unit per `tools/call` | Wait and retry with backoff |
 
 Tool execution errors arrive inside the result (`result.isError: true`) with the Core error
 catalogue and a `request_id`; quote that id in support tickets. Never paste the API key itself.
@@ -238,7 +238,9 @@ on a failure:
 
 The script bootstraps what it needs through the app's own API: a disposable `qa-mcp-smoke@test.local`
 superadmin, its OweNo grant, a delegated key (`027_usr_`) and a service key — and deletes them, the
-groups, the rows and the outbox events at the end, restoring `mcp_exposed` to what it found.
+groups, the rows and the outbox events at the end, restoring `mcp_exposed` to what it found. It also
+raises `rate_limit.api_key_per_min` for its own run (to 240) and restores it before exiting: one key
+owns one budget shared by every endpoint, and a full run makes about 30 calls in a minute.
 
 The half that needs neither a server nor a database — the real manifests, the real registries, the
 catalogue and the gate — runs in CI as `apps/admin/src/lib/mcp/catalogue.test.ts`:
