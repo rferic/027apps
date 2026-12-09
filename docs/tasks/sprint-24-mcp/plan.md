@@ -38,8 +38,8 @@ herramientas ni se rompa en silencio con cada cambio.
 
 | Módulo | Curadas |
 |---|---|
-| NotNow | `list_groups`, `list_tasks`, `my_tasks`, `get_task`, `create_task`, `update_task`, `claim_task`, `complete_task`, `list_requests`, `request_task`, `accept_request`, `deny_request` |
-| OweNo | `list_groups`, `get_group`, `list_members`, `list_movements`, `create_movement`, `update_movement`, `delete_movement`, `get_balances`, `get_summary`, `add_member` |
+| NotNow | `list_groups`, `create_group`, `list_tasks`, `my_tasks`, `get_task`, `create_task`, `update_task`, `claim_task`, `complete_task`, `list_requests`, `request_task`, `accept_request`, `deny_request`, `add_member` |
+| OweNo | `list_groups`, `create_group`, `get_group`, `list_members`, `list_movements`, `create_movement`, `update_movement`, `delete_movement`, `get_balances`, `get_summary`, `add_member` |
 
 El resto de tools sigue existiendo, se ve en `module_tools` y se ejecuta con `module_call`. Si se
 quiere fijar en el catálogo, se habilita desde el panel por instancia.

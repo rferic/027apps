@@ -197,7 +197,7 @@ describe("the catalogue the instance serves", () => {
     const names = await listTools("notnow");
     expect(names).toEqual([...curated(notnowTools), "notnow_list_tools"].sort());
     // The long tail is discovered through `module_tools`, not advertised here.
-    expect(names).not.toContain("notnow_create_group");
+    expect(names).not.toContain("notnow_update_group");
   });
 
   it("serves the curated OweNo catalogue plus its discovery tool", async () => {

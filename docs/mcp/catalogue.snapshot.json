@@ -45,7 +45,7 @@
           "name": "owe_no_create_group",
           "kind": "write",
           "audience": "user",
-          "exposure": "optional",
+          "exposure": "default",
           "scopes": [
             "expenses:read_write"
           ]
@@ -276,7 +276,7 @@
           "name": "notnow_add_member",
           "kind": "write",
           "audience": "user",
-          "exposure": "optional",
+          "exposure": "default",
           "scopes": [
             "groups:write"
           ]
@@ -312,7 +312,7 @@
           "name": "notnow_create_group",
           "kind": "write",
           "audience": "user",
-          "exposure": "optional",
+          "exposure": "default",
           "scopes": [
             "groups:write"
           ]
