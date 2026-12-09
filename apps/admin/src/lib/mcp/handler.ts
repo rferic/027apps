@@ -10,6 +10,7 @@ import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { getInfra } from "@/lib/api/door";
 import { loadModuleManifest } from "@/lib/modules";
 import { loadApiKeyPerMinute } from "@/lib/mcp/limits";
+import { oauthVerifier, resourceMetadataUrl } from "@/lib/mcp/oauth";
 import { MCP_MODULES, type McpModuleDefinition } from "./modules";
 
 /**
@@ -29,7 +30,13 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
   if (req.method !== "POST") return mcpMethodNotAllowed(requestId);
 
   const { pool, auth, deps } = await getInfra();
-  const resolved = await mcpCaller(req, auth, requestId);
+  // OAuth is the second credential beside the API key: the verifier proves the
+  // token and the same gate below bounds what it reaches. The metadata URL lets
+  // a 401 tell an MCP client where to authorize.
+  const resolved = await mcpCaller(req, auth, requestId, {
+    oauth: oauthVerifier(),
+    resourceMetadata: resourceMetadataUrl(req, slug),
+  });
   if (!resolved.ok) return resolved.response;
 
   const plane = planeOf(slug);
@@ -151,8 +158,8 @@ function absentModuleRefusal(
 
 /**
  * The admin plane is instance administration: a service key (`027_svc_`) and an
- * administration role. A delegated key never acts as the instance; the role cap
- * alone does not promote it to the admin plane.
+ * administration role. A delegated key or an OAuth token never acts as the
+ * instance; a role cap or a client grant alone does not promote it.
  */
 function canAdministrate(caller: McpCaller): boolean {
   return caller.kind === "service" && (caller.roleCap === "admin" || caller.roleCap === "super_admin");

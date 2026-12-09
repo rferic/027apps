@@ -330,13 +330,70 @@ describe("MCP authentication", () => {
     expect(resolved.response.status).toBe(401);
   });
 
-  it("refuses a browser session: MCP is key-only", async () => {
+  it("refuses a browser session: MCP is a key or an OAuth token", async () => {
     const sessionAuth = async (): Promise<Caller> => ({ kind: "session", userId: "u-1", role: "admin" });
     const resolved = await mcpCaller(rpc(initialize), sessionAuth, "req-3");
 
     expect(resolved.ok).toBe(false);
     if (resolved.ok) return;
     expect(resolved.response.status).toBe(403);
+  });
+
+  it("names the resource metadata in the 401 challenge when the endpoint can", async () => {
+    const resolved = await mcpCaller(rpc(initialize, { authorization: "" }), auth, "req-4", {
+      resourceMetadata: "https://instance.test/.well-known/oauth-protected-resource/mcp",
+    });
+
+    expect(resolved.ok).toBe(false);
+    if (resolved.ok) return;
+    expect(resolved.response.status).toBe(401);
+    expect(resolved.response.headers.get("www-authenticate")).toBe(
+      'Bearer resource_metadata="https://instance.test/.well-known/oauth-protected-resource/mcp"',
+    );
+  });
+
+  it("accepts an OAuth token without asking the key resolver", async () => {
+    const authSpy = vi.fn(auth);
+    const oauth = {
+      async verify() {
+        return {
+          ok: true as const,
+          caller: { kind: "oauth" as const, userId: "u-1", clientId: "client-1", scopes: ["todo:read"] },
+        };
+      },
+    };
+    const resolved = await mcpCaller(rpc(initialize, { authorization: "Bearer header.payload.signature" }), authSpy, "req-5", {
+      oauth,
+    });
+
+    expect(resolved.ok).toBe(true);
+    if (!resolved.ok) return;
+    expect(resolved.caller).toMatchObject({ kind: "oauth", userId: "u-1", clientId: "client-1" });
+    expect(authSpy).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 with the challenge when the OAuth token is refused", async () => {
+    const oauth = { async verify() { return { ok: false as const, reason: "invalid" as const }; } };
+    const resolved = await mcpCaller(rpc(initialize, { authorization: "Bearer nope" }), auth, "req-6", {
+      oauth,
+      resourceMetadata: "https://instance.test/.well-known/oauth-protected-resource/mcp",
+    });
+
+    expect(resolved.ok).toBe(false);
+    if (resolved.ok) return;
+    expect(resolved.response.status).toBe(401);
+    expect(resolved.response.headers.get("www-authenticate")).toBe(
+      'Bearer resource_metadata="https://instance.test/.well-known/oauth-protected-resource/mcp"',
+    );
+  });
+
+  it("answers 500, never 401, when the OAuth key set cannot be read", async () => {
+    const oauth = { async verify() { return { ok: false as const, reason: "unavailable" as const }; } };
+    const resolved = await mcpCaller(rpc(initialize, { authorization: "Bearer whatever" }), auth, "req-7", { oauth });
+
+    expect(resolved.ok).toBe(false);
+    if (resolved.ok) return;
+    expect(resolved.response.status).toBe(500);
   });
 
   it("initializes and lists the tools of an exposed module", async () => {

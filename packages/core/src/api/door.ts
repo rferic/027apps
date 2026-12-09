@@ -315,6 +315,7 @@ function actorLabel(caller: Caller): string {
   switch (caller.kind) {
     case 'session':
     case 'delegated':
+    case 'oauth':
       return `session:${caller.userId}`;
     case 'service':
       return `service:${caller.keyId}`;

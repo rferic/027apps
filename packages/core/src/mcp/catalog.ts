@@ -28,14 +28,15 @@ export function isWriteScope(scope: string): boolean {
  *
  * A delegated key is narrowed by its own `todo:read` / `todo:read_write`, so a
  * read key can never exercise a write tool even when the module is exposed as
- * `read_write`.
+ * `read_write`. An OAuth token is narrowed exactly the same way: its `scope`
+ * claim carries the same module-level scopes a delegated key does.
  */
 export function mcpGrantedScopes(
   caller: Caller,
   moduleKey: string,
   moduleScopes: readonly string[],
 ): readonly string[] {
-  if (caller.kind !== "delegated") return moduleScopes;
+  if (caller.kind !== "delegated" && caller.kind !== "oauth") return moduleScopes;
   const readWrite = caller.scopes.includes(`${moduleKey}:read_write`);
   const read = readWrite || caller.scopes.includes(`${moduleKey}:read`);
   return moduleScopes.filter((scope) => (isWriteScope(scope) ? readWrite : read));

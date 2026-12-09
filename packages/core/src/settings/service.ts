@@ -292,6 +292,7 @@ function auditFields(caller: Caller): { updatedBy: string | null; updatedByKey: 
   switch (caller.kind) {
     case 'session':
     case 'delegated':
+    case 'oauth':
       return { updatedBy: caller.userId, updatedByKey: null };
     case 'service':
       return { updatedBy: null, updatedByKey: caller.keyId };

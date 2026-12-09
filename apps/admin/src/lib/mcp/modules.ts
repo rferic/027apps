@@ -22,6 +22,17 @@ export const MCP_MODULES: readonly McpModuleDefinition[] = [
   { key: "owe-no", slug: "oweno", registry: oweNoToolRegistry },
 ];
 
+/**
+ * The module-level scopes an OAuth client may request, which are the same ones
+ * a delegated API key carries: `<module key>:read` and `<module key>:read_write`.
+ * The manifest's own scopes (`tasks:read`, `expenses:read_write`) are finer and
+ * belong to the module; the token never needs them.
+ */
+export const MCP_SUPPORTED_SCOPES: readonly string[] = MCP_MODULES.flatMap((module) => [
+  `${module.key}:read`,
+  `${module.key}:read_write`,
+]);
+
 export function mcpModuleBySlug(slug: string): McpModuleDefinition | undefined {
   return MCP_MODULES.find((module) => module.slug === slug);
 }

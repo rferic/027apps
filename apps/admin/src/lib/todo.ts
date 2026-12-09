@@ -94,6 +94,8 @@ function toCaller(caller: RequestContext["caller"]): Caller {
   if (caller.kind === "session") return { userId: caller.userId, role: caller.role };
   // A delegated key carries the role it was capped to.
   if (caller.kind === "delegated") return { userId: caller.userId, role: caller.roleCap };
+  // An OAuth token is its user, never an instance and never an administrator.
+  if (caller.kind === "oauth") return { userId: caller.userId, role: "user" };
   throw new DomainError("insufficient_scope");
 }
 

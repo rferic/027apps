@@ -74,7 +74,11 @@ describe("admin MCP route", () => {
     const response = await handleMcpRoute(request("POST", "/mcp"));
 
     expect(response.status).toBe(401);
-    expect(response.headers.get("www-authenticate")).toBe("Bearer");
+    // The challenge names where to authorize: that is how an MCP client
+    // discovers the resource metadata before it retries.
+    expect(response.headers.get("www-authenticate")).toBe(
+      'Bearer resource_metadata="http://localhost/.well-known/oauth-protected-resource/mcp"',
+    );
     expect(response.headers.get("location")).toBeNull();
     const body = await response.json();
     expect(body.jsonrpc).toBe("2.0");
