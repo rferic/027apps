@@ -15,7 +15,7 @@ export const LANDING_LANGUAGES: readonly { code: Locale; label: string; short: s
   { code: "de", label: "Deutsch", short: "DE" },
 ];
 
-export type LandingPage = "app" | "selfhost" | "cookies";
+export type LandingPage = "app" | "selfhost" | "ai" | "cookies";
 
 /** Open Graph locale codes for the nine languages. */
 const OG_LOCALES: Record<string, string> = {
@@ -41,6 +41,7 @@ export function ogLocale(locale: Locale): string {
 export function landingHref(_locale: Locale, page: LandingPage): string {
   if (page === "selfhost") return "/self-host";
   if (page === "cookies") return "/cookies";
+  if (page === "ai") return "/integrations/ai";
   return "/";
 }
 

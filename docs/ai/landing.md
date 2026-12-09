@@ -14,22 +14,43 @@ datos ni el estado de la instancia.
 |---|---|
 | `/` | La app para la familia (móvil). |
 | `/self-host` | El proyecto: panel de escritorio, API, MCP, tecnologías y montaje. |
+| `/integrations/ai` | Cómo conectar un asistente: OAuth, permisos, desconexión y preguntas. |
 | `/cookies` | Política de cookies, en el idioma de la petición. |
 | `/app` | La app web instalable (PWA) de iPhone, fuera de la landing y fuera del sitemap. |
 
-El idioma **no va en la URL**: estas tres rutas se renderizan en el idioma de `027_locale`, o el
+El idioma **no va en la URL**: estas rutas se renderizan en el idioma de `027_locale`, o el
 del navegador (`Accept-Language`) si no hay cookie, o inglés.
 
 ## SEO
 
 - Una sola URL por página: `canonical` propio y sin `hreflang` (el idioma va por cookie).
-- `src/app/sitemap.ts` lista `/`, `/self-host` y `/cookies`; `src/app/robots.ts` permite la
+- `src/app/sitemap.ts` lista `/`, `/self-host`, `/cookies` e `/integrations/ai`; `src/app/robots.ts` permite la
   landing y bloquea `/panel`, `/app`, `/api/`, `/setup` e `/invite/`.
 - Open Graph y Twitter Card usan `apps/admin/public/og/landing.png` (1200×630).
 - `NEXT_PUBLIC_SITE_URL` fija el origen canónico en una instancia autoalojada; sin ella se usa
   `https://027apps.ericrf.com`.
 - Las páginas leen cookies/cabeceras, así que declaran `instant = false` y se sirven con
   `Cache-Control: no-store`; ninguna CDN las mezcla entre idiomas.
+
+## Integración con IA
+
+`/integrations/ai` explica cómo conectar un asistente (Claude, ChatGPT, Gemini CLI, OpenCode) por
+**OAuth**: lo que puede hacer, lo que necesita, cómo se conecta en cada cliente, qué permisos concede
+(lectura o lectura y escritura por módulo, con el techo de la instancia), cómo se desconecta y las
+preguntas frecuentes. El flujo de usuario **no menciona claves API**; al final, un apartado pequeño
+«Para administradores» remite a `/panel/keys`.
+
+La dirección MCP que muestra (`https://<host>/mcp`) sale de la petición —`x-forwarded-host`/`host`,
+`MCP_PUBLIC_URL` o `NEXT_PUBLIC_SITE_URL` como último recurso—, nunca está fijada a producción: staging
+enseña su dominio y una instancia autoalojada el suyo. La lógica vive en
+`src/lib/request-origin.ts` y la página en `src/app/integrations/ai/page.tsx` +
+`src/components/landing/ai-integration.tsx`.
+
+Se enlaza desde el pie de `/` y `/self-host`, desde la tarjeta «API v1» de las capacidades de
+`/self-host` (un enlace, no un bloque nuevo), desde Ajustes de la PWA y desde la pantalla **Soporte**
+de la app Android (`Ajustes → Soporte`, con «Integrar con IA» y «Preguntas frecuentes»). La entrada
+«Conexiones» de Soporte existe en código pero está oculta hasta que el backend de permisos OAuth
+pueda revocarlas (`SupportLinks.CONNECTIONS_READY`).
 
 ## Idiomas
 

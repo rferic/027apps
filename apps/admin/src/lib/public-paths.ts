@@ -12,6 +12,7 @@ const PUBLIC_PAGES = new Set([
   "/",
   "/self-host",
   "/cookies",
+  "/integrations/ai",
   "/robots.txt",
   "/sitemap.xml",
   "/welcome",

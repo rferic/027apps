@@ -6,11 +6,12 @@ describe("sitemap", () => {
   const entries = sitemap();
 
   it("lists the public pages", () => {
-    expect(entries).toHaveLength(3);
+    expect(entries).toHaveLength(4);
     expect(entries.map((entry) => entry.url)).toEqual([
       "https://027apps.ericrf.com/",
       "https://027apps.ericrf.com/self-host",
       "https://027apps.ericrf.com/cookies",
+      "https://027apps.ericrf.com/integrations/ai",
     ]);
   });
 });
