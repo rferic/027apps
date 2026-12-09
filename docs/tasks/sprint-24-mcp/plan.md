@@ -122,7 +122,7 @@ Tres piezas, porque una sola no basta:
 | F3 | `/mcp/<slug>` con curadas + `<slug>_list_tools` | Catálogo por endpoint exacto |
 | F4 | Panel: dos listas por módulo y switch de opcionales | Tests de panel |
 | F5 | Estandarización: `AGENTS.md`, `module-system.md`, plantilla de PR, `mcp-contract.test.ts` | CI en verde y un módulo de prueba que falla si se salta |
-| F6 | e2e con cliente real y docs | `/mcp` 4 tools, `/mcp/notnow` 13, listar el resto, `module_call` con schema, admin sin rol no ve nada |
+| F6 | e2e con cliente real y docs | `/mcp` 4 tools, `/mcp/notnow` 15, `/mcp/owe-no` 12, listar el resto, `module_call` con schema, una opcional apagada que se ejecuta y otra que el switch sirve, `/mcp/admin` sin rol → 404 |
 
 ## Fuera de alcance, con motivo
 

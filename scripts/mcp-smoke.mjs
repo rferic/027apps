@@ -6,13 +6,22 @@
  * Not `curl`: this is the same client library an agent host embeds. It proves
  * the three things a hand-written HTTP probe cannot:
  *
- * 1. `initialize` + `tools/list` negotiate correctly and the catalogue matches
- *    the manifests the modules ship (29 NotNow tools, 28 OweNo tools).
- * 2. A real read and a real write per module work through `tools/call`.
- * 3. The instance ceiling and the transport behave: `mcp_exposed = read` hides
- *    the write tools and refuses the call, `read_write` lets it through, a
- *    repeated `Idempotency-Key` writes once, and the write leaves its outbox
- *    event behind.
+ * 1. The planes split the way the curated catalogue says: `/mcp` carries
+ *    exactly `me`, `list_modules`, `module_tools` and `module_call` (never the
+ *    57 module tools aggregated), `/mcp/<slug>` carries only its curated set
+ *    plus `<slug>_list_tools` (15 NotNow, 12 OweNo), and `/mcp/admin` answers
+ *    a service key with an administration role while a delegated key gets the
+ *    same uniform 404 a hidden module gets.
+ * 2. Discovery and dispatch work: `module_tools` lists every declared tool with
+ *    its `inputSchema` and an `enabled` flag, `module_call` runs an optional
+ *    tool the instance left switched off (a read), and a bad argument comes
+ *    back as `validation_failed` with the expected schema in `details.schema`.
+ * 3. The gates and the transport behave: a `todo:read` key and the
+ *    `mcp_exposed = read` ceiling both hide the write tools and answer an
+ *    unknown tool, `read_write` and the instance's optional switch let them
+ *    through, a repeated `Idempotency-Key` writes once, and the write leaves
+ *    its outbox event behind.
+ * 4. A real read and a real write per module still work through `tools/call`.
  *
  * It is a manual script, not part of CI: it needs the dev server, the local
  * Supabase stack and a superadmin to mint the keys. The part that needs neither
@@ -20,9 +29,11 @@
  * `apps/admin/src/lib/mcp/catalogue.test.ts`.
  *
  * What it creates and removes again (never committed, never left behind):
- * a `qa-mcp-smoke@test.local` superadmin, one delegated key and one service
- * key, the OweNo grant that key needs, one group per module, and the tasks and
- * movements it writes. Nothing runs against anything but a loopback Supabase.
+ * a `qa-mcp-smoke@test.local` superadmin, two delegated keys (one `read`, one
+ * `read_write`) and one service key, the OweNo grant those keys need, one group
+ * per module, and the tasks and movements it writes. It restores the instance's
+ * `mcp_exposed` and `mcp_tools_optional_enabled` to what it found. Nothing runs
+ * against anything but a loopback Supabase.
  *
  * Usage:
  *   node scripts/mcp-smoke.mjs
@@ -44,6 +55,7 @@ import pg from "pg";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE_URL = (process.env.MCP_BASE_URL ?? "http://127.0.0.1:3003").replace(/\/$/, "");
+const ADMIN_URL = `${BASE_URL}/mcp/admin`;
 const ENV_FILE = process.env.MCP_ENV_FILE ?? resolve(ROOT, "apps/admin/.env.local");
 
 const QA_EMAIL = "qa-mcp-smoke@test.local";
@@ -281,7 +293,9 @@ async function callModule(client, module, tool, args = {}, headers = {}) {
 }
 
 const created = { keys: [], notnowGroup: null, oweNoGroup: null, user: null };
-let previousExposure = null;
+/** What the instance looked like before the run; restored in cleanup. */
+const previousExposure = { todo: "read", "owe-no": "read" };
+const previousOptional = { todo: [], "owe-no": [] };
 let previousApiKeyPerMinute = null;
 let sessionToken = null;
 
@@ -313,6 +327,15 @@ async function setExposure(token, exposure) {
   }
 }
 
+/** The optional tools the instance switches on; superadmin only, like `read_write`. */
+async function setOptionalTools(token, moduleKey, tools) {
+  await panel(`/api/v1/modules/${moduleKey}`, {
+    method: "PATCH",
+    token,
+    body: { mcp_tools_optional_enabled: tools },
+  });
+}
+
 async function cleanup(token) {
   // Delete by name, not by remembered id: a run that failed after the group was
   // created never assigned the id, and the name is what marks the fixtures.
@@ -329,9 +352,18 @@ async function cleanup(token) {
     // A leftover group is noise in a dev database, never a broken run.
   }
   try {
-    if (previousExposure) await setExposure(token, previousExposure);
+    for (const key of ["todo", "owe-no"]) {
+      await panel(`/api/v1/modules/${key}`, { method: "PATCH", token, body: { mcp_exposed: previousExposure[key] } });
+    }
   } catch {
     // The panel refused; the database still holds a valid exposure.
+  }
+  try {
+    for (const key of ["todo", "owe-no"]) {
+      await setOptionalTools(token, key, previousOptional[key]);
+    }
+  } catch {
+    // The panel refused; the stored switch is still a valid list.
   }
   try {
     if (previousApiKeyPerMinute !== null) await writeApiKeyBudget(token, previousApiKeyPerMinute);
@@ -379,16 +411,37 @@ async function main() {
     true,
   );
 
-  const registry = await query("select key, state, mcp_exposed from public.module_registry order by key");
+  const registry = await query(
+    "select key, state, mcp_exposed, mcp_tools_optional_enabled from public.module_registry order by key",
+  );
   const byKey = Object.fromEntries(registry.map((row) => [row.key, row]));
   if (byKey.todo?.state !== "active" || byKey["owe-no"]?.state !== "active") {
     fail(`Both modules must be installed and active: ${JSON.stringify(registry)}`);
   }
-  previousExposure = byKey.todo.mcp_exposed;
+  for (const key of ["todo", "owe-no"]) {
+    previousExposure[key] = byKey[key].mcp_exposed;
+    previousOptional[key] = Array.isArray(byKey[key].mcp_tools_optional_enabled)
+      ? byKey[key].mcp_tools_optional_enabled
+      : [];
+  }
+  // Baseline: the catalogue's curated set only, so "an optional tool is off" is
+  // a fact of this run and not whatever the instance had before. Restored later.
+  for (const key of ["todo", "owe-no"]) {
+    await setOptionalTools(token, key, []);
+  }
   record("setup", "installed modules", "todo and owe-no active", registry.map((row) => `${row.key}:${row.state}`).join(", "), true);
 
   // Module scopes are named after the technical key (`todo:read_write`), the
   // gate the MCP catalogue reads. OweNo is private, so it needs the grant above.
+  // Two delegated keys prove the scope gate on its own, apart from the ceiling.
+  const delegatedRead = await createKey(token, {
+    kind: "delegated",
+    name: `mcp-smoke ${RUN} read`,
+    scopes: ["profile:read", "modules:read", "todo:read", "owe-no:read"],
+  });
+  created.keys.push(delegatedRead.id);
+  record("setup", "delegated read key", "027_usr_ key with module read", "created", delegatedRead.secret.startsWith("027_usr_"));
+
   const delegated = await createKey(token, {
     kind: "delegated",
     name: `mcp-smoke ${RUN} delegated`,
@@ -471,9 +524,30 @@ async function main() {
     );
   }
 
-  // --- read_write: the full catalogue ------------------------------------
+  // The same write through `module_call` under the read ceiling must answer an
+  // unknown tool too: the platform plane is a door, not a bypass.
+  const platformUnderRead = await connect(`${BASE_URL}/mcp`, delegated.secret);
+  const writeThroughPlatform = await callModule(platformUnderRead, "notnow", "notnow_create_task", {
+    group_id: randomUUID(),
+    title: "never",
+    idempotency_key: randomUUID(),
+  });
+  await close(platformUnderRead);
+  record(
+    "/mcp",
+    "module_call notnow_create_task (read ceiling)",
+    "isError: tool not found",
+    `isError=${writeThroughPlatform.isError} “${textOf(writeThroughPlatform).slice(0, 40)}”`,
+    writeThroughPlatform.isError === true && textOf(writeThroughPlatform).toLowerCase().includes("not found"),
+  );
+
+  // --- read_write: the curated catalogue, both keys, and discovery -------
   await setExposure(token, "read_write");
 
+  // The endpoint counts the plan fixes: 14 curated + list_tools on NotNow,
+  // 11 + list_tools on OweNo. The manifest is the source; the number is the
+  // assertion that curation did not silently drift.
+  const endpointCount = { notnow: 15, "owe-no": 12 };
   for (const slug of ["notnow", "owe-no"]) {
     const client = await connect(`${BASE_URL}/mcp/${slug}`, delegated.secret);
     const listed = await client.listTools();
@@ -482,50 +556,124 @@ async function main() {
     record(
       slug,
       "tools/list (mcp_exposed: read_write)",
-      `${curated[slug].length} curated + ${discoveryName[slug]}`,
+      `${endpointCount[slug]} tools: ${curated[slug].length} curated + ${discoveryName[slug]}`,
+      `${observed.length} tools`,
+      observed.length === endpointCount[slug] && JSON.stringify(observed) === JSON.stringify(expected),
+    );
+    await close(client);
+  }
+
+  // A `todo:read` key sees the curated reads only, even when the instance
+  // allows writes: the scope gate is narrower than the ceiling, not equal to it.
+  for (const slug of ["notnow", "owe-no"]) {
+    const client = await connect(`${BASE_URL}/mcp/${slug}`, delegatedRead.secret);
+    const listed = await client.listTools();
+    const observed = names(listed.tools);
+    const expected = [...curatedRead[slug], discoveryName[slug]].sort();
+    record(
+      slug,
+      "tools/list (delegated read key, read_write)",
+      `${curatedRead[slug].length} curated reads + ${discoveryName[slug]}, no write`,
       `${observed.length} tools`,
       JSON.stringify(observed) === JSON.stringify(expected),
     );
     await close(client);
   }
 
+  const platformReadKey = await connect(`${BASE_URL}/mcp`, delegatedRead.secret);
+  const readKeyWrite = await callModule(platformReadKey, "notnow", "notnow_create_task", {
+    group_id: randomUUID(),
+    title: "never",
+    idempotency_key: randomUUID(),
+  });
+  await close(platformReadKey);
+  record(
+    "notnow",
+    "module_call notnow_create_task (read key, read_write)",
+    "isError: tool not found — a read key never reaches a write",
+    `isError=${readKeyWrite.isError} “${textOf(readKeyWrite).slice(0, 40)}”`,
+    readKeyWrite.isError === true && textOf(readKeyWrite).toLowerCase().includes("not found"),
+  );
+
+  // The platform plane carries four tools and never the 57 module tools
+  // aggregated: those live behind `module_tools` and `module_call`.
   const platform = await connect(`${BASE_URL}/mcp`, delegated.secret);
   const platformList = await platform.listTools();
   const platformNames = names(platformList.tools);
   record(
     "/mcp",
     "tools/list (platform)",
-    "me, list_modules, module_tools, module_call",
+    "exactly me, list_modules, module_tools, module_call — never the module tools",
     `${platformNames.length} tools`,
     JSON.stringify(platformNames) === JSON.stringify(["list_modules", "me", "module_call", "module_tools"]),
   );
 
   const whoami = await platform.callTool({ name: "me", arguments: {} });
-  const meSlugs = (whoami.structuredContent?.modules ?? []).map((module) => module.slug).sort();
+  const meModules = whoami.structuredContent?.modules ?? [];
+  const meSlugs = meModules.map((module) => module.slug).sort();
+  const meDescribed = meModules.every(
+    (module) => typeof module.description === "string" && module.description.length > 0 && Array.isArray(module.questions) && module.questions.length > 0,
+  );
   record(
     "/mcp",
     "tools/call me",
-    "caller identity and both modules",
-    `caller=${whoami.structuredContent?.caller?.type ?? "-"}, modules=${meSlugs.join(",")}`,
-    whoami.isError !== true && meSlugs.join(",") === "notnow,owe-no",
+    "caller identity and both modules with description/questions",
+    `caller=${whoami.structuredContent?.caller?.type ?? "-"}, modules=${meSlugs.join(",")}, described=${meDescribed}`,
+    whoami.isError !== true && meSlugs.join(",") === "notnow,owe-no" && meDescribed,
   );
 
+  const listModules = await platform.callTool({ name: "list_modules", arguments: {} });
+  const listedModules = listModules.structuredContent?.modules ?? [];
+  record(
+    "/mcp",
+    "tools/call list_modules",
+    "both modules, each with description and questions",
+    `${listedModules.length} module(s), described=${listedModules.every((module) => module.description && module.questions?.length > 0)}`,
+    listModules.isError !== true &&
+      listedModules.length === 2 &&
+      listedModules.every((module) => typeof module.description === "string" && module.questions?.length > 0),
+  );
+
+  // `module_tools` is the discovery door: every declared tool with its schema
+  // and `enabled`. The optional tool this run keeps off must say so, yet still
+  // publish its schema — discovery is not serving.
+  const optionalProbe = "notnow_get_group";
+  const optionalProbeDeclared = manifests.notnow.find((tool) => tool.name === optionalProbe);
+  if (optionalProbeDeclared?.exposure !== "optional") {
+    fail(`${optionalProbe} must stay an optional tool in the NotNow manifest; pick another probe`);
+  }
   for (const slug of ["notnow", "owe-no"]) {
     const discovered = await platform.callTool({
       name: "module_tools",
       arguments: { module: slug },
     });
-    const discoveredNames = (discovered.structuredContent?.tools ?? []).map((tool) => tool.name).sort();
-    const echo = discovered.structuredContent?.tools?.find((tool) => tool.name === declared[slug][0]);
+    const tools = discovered.structuredContent?.tools ?? [];
+    const discoveredNames = tools.map((tool) => tool.name).sort();
+    const everySchema = tools.every((tool) => tool.inputSchema?.type === "object");
+    const everyEnabledFlag = tools.every((tool) => typeof tool.enabled === "boolean");
+    const offProbe =
+      slug === "notnow"
+        ? tools.find((tool) => tool.name === optionalProbe)
+        : tools.find((tool) => tool.enabled === false);
     record(
       "/mcp",
       `module_tools ${slug}`,
-      `${declared[slug].length} tools, each with an input schema`,
-      `${discoveredNames.length} tools`,
+      `${declared[slug].length} tools, each with inputSchema and enabled`,
+      `${discoveredNames.length} tools, schemas=${everySchema}, enabled=${everyEnabledFlag}`,
       discovered.isError !== true &&
         JSON.stringify(discoveredNames) === JSON.stringify(declared[slug]) &&
-        echo?.inputSchema?.type === "object",
+        everySchema &&
+        everyEnabledFlag,
     );
+    if (slug === "notnow") {
+      record(
+        "notnow",
+        "module_tools off optional",
+        `${optionalProbe} discovered with enabled: false and its schema`,
+        `enabled=${offProbe?.enabled}, schema=${offProbe?.inputSchema?.type ?? "missing"}`,
+        offProbe?.enabled === false && offProbe?.inputSchema?.type === "object",
+      );
+    }
   }
   await close(platform);
 
@@ -553,6 +701,35 @@ async function main() {
     created.notnowGroup ? `group ${created.notnowGroup.slice(0, 8)}…` : textOf(group).slice(0, 60),
     group.isError !== true && typeof created.notnowGroup === "string",
   );
+
+  // The optional tool the instance left off is still runnable through
+  // `module_call`: discovery is not serving, and dispatch is not gated on the
+  // switch (the ceiling, scopes and audience still are).
+  if (created.notnowGroup) {
+    const offOptional = await callModule(platformForWrites, "notnow", optionalProbe, {
+      group_id: created.notnowGroup,
+    });
+    record(
+      "notnow",
+      `module_call ${optionalProbe} (off optional)`,
+      "ok, the group it read",
+      `isError=${offOptional.isError}, group=${offOptional.structuredContent?.group?.id === created.notnowGroup}`,
+      offOptional.isError !== true && offOptional.structuredContent?.group?.id === created.notnowGroup,
+    );
+
+    // A bad argument answers the ADR 0007 envelope with the expected schema.
+    const badArgs = await callModule(platformForWrites, "notnow", optionalProbe, {});
+    const envelope = badArgs.structuredContent?.error;
+    record(
+      "notnow",
+      `module_call ${optionalProbe} (bad arguments)`,
+      "isError: validation_failed with details.schema",
+      `isError=${badArgs.isError}, code=${envelope?.code ?? "-"}, schema=${envelope?.details?.schema?.type ?? "missing"}`,
+      badArgs.isError === true &&
+        envelope?.code === "validation_failed" &&
+        envelope?.details?.schema?.type === "object",
+    );
+  }
 
   // The write and its retry share one Idempotency-Key header, sent by the
   // transport exactly as an HTTP client would.
@@ -706,6 +883,78 @@ async function main() {
   }
   await close(oweNo);
   await close(platformForWrites);
+
+  // --- the instance switch: an enabled optional joins the module endpoint -
+  // The panel writes `mcp_tools_optional_enabled`; the next request to the
+  // module endpoint must advertise the tool it switched on.
+  await setOptionalTools(token, "todo", [optionalProbe]);
+  const afterSwitch = await connect(`${BASE_URL}/mcp/notnow`, delegated.secret);
+  const afterSwitchNames = names((await afterSwitch.listTools()).tools);
+  await close(afterSwitch);
+  record(
+    "notnow",
+    `tools/list after enabling ${optionalProbe}`,
+    `${optionalProbe} served on /mcp/notnow next request (16 tools)`,
+    `${afterSwitchNames.length} tools, contains=${afterSwitchNames.includes(optionalProbe)}`,
+    afterSwitchNames.includes(optionalProbe) && afterSwitchNames.length === 16,
+  );
+
+  const switchPlatform = await connect(`${BASE_URL}/mcp`, delegated.secret);
+  const switchDiscovered = await switchPlatform.callTool({ name: "module_tools", arguments: { module: "notnow" } });
+  const switchEntry = (switchDiscovered.structuredContent?.tools ?? []).find((tool) => tool.name === optionalProbe);
+  await close(switchPlatform);
+  record(
+    "notnow",
+    "module_tools after enabling the optional",
+    `${optionalProbe} flagged enabled: true`,
+    `enabled=${switchEntry?.enabled}`,
+    switchEntry?.enabled === true,
+  );
+  // Back to the curated set for the remaining checks; cleanup restores what
+  // the instance had before the run.
+  await setOptionalTools(token, "todo", []);
+
+  // --- /mcp/admin: one 404 for a delegated key, a real plane for a service --
+  const delegatedAdmin = await fetch(ADMIN_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${delegated.secret}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mcp-smoke", version: "1.0.0" } },
+    }),
+  });
+  const delegatedAdminBody = await delegatedAdmin.json().catch(() => null);
+  record(
+    "/mcp/admin",
+    "initialize (delegated key)",
+    "HTTP 404 with the uniform JSON-RPC -32601 Not found",
+    `status=${delegatedAdmin.status}, code=${delegatedAdminBody?.error?.code ?? "-"}`,
+    delegatedAdmin.status === 404 && delegatedAdminBody?.error?.code === -32601,
+  );
+
+  let adminInitialized = false;
+  let adminToolCount = null;
+  try {
+    const adminClient = await connect(ADMIN_URL, service.secret);
+    adminToolCount = (await adminClient.listTools()).tools.length;
+    adminInitialized = true;
+    await close(adminClient);
+  } catch (error) {
+    record("/mcp/admin", "initialize (service key)", "initialize succeeds", String(error?.message ?? error).slice(0, 80), false);
+  }
+  record(
+    "/mcp/admin",
+    "initialize (service key, super_admin)",
+    "initialize succeeds; no administration tool published yet",
+    `initialized=${adminInitialized}, tools=${adminToolCount ?? "-"}`,
+    adminInitialized && adminToolCount === 0,
+  );
 
   // --- the service key: catalogue yes, user data no ----------------------
   const serviceClient = await connect(`${BASE_URL}/mcp`, service.secret);
