@@ -30,8 +30,8 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
   /** What a family actually types, and the answer it comes from. */
   const examples = [
     t("What tasks do I have pending?"),
-    t("Note down a €20 dinner and split it with Javi."),
-    t("How much does Javi owe me?"),
+    t("Note down a €20 dinner and split it with Alex."),
+    t("How much does Alex owe me?"),
   ];
 
   /** The four clients tested on each release; the address is the same for all. */
