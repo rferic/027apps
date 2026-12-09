@@ -344,7 +344,9 @@ Supabase sends the user to `https://<instance>/oauth/consent?authorization_id=â€
   read-and-write;
 - answers with a Server Action (`POST /oauth/authorizations/{id}/consent`): the same CSRF
   protection as every other panel mutation (Next.js compares the request `Origin` with the host),
-  no token and no client secret in the browser;
+  no token and no client secret in the browser. It needs JavaScript: the panel's CSP
+  (`form-action 'self'`) blocks a native form submission whose final redirect goes to the
+  client's callback; with JavaScript the Server Action fetches and then navigates;
 - follows Supabase's `redirect_url`: the client's `redirect_uri` with `code` and `state`, or
   `error=access_denied` when the user denies;
 - if the user already approved that client for those scopes, the first read auto-approves inside
