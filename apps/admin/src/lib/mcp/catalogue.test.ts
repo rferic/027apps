@@ -93,6 +93,8 @@ const delegated: Extract<Caller, { kind: "delegated" }> = {
 
 /** The instance ceiling the tests move around; `none` is never served here. */
 let exposure: McpExposure = "read";
+/** The optional tools the instance switches on; empty keeps the curated set. */
+let optionalEnabled: string[] = [];
 
 function modules(): McpModule[] {
   return MCP_MODULES.map((definition) => ({
@@ -104,6 +106,7 @@ function modules(): McpModule[] {
       definition.key === "todo"
         ? ["groups:read", "groups:write", "tasks:read", "tasks:write", "power:read"]
         : ["expenses:read", "expenses:read_write", "balances:read"],
+    optionalToolsEnabled: optionalEnabled,
     tools: definition.key === "todo" ? notnowTools : oweNoTools,
     registry: definition.registry,
   }));
@@ -129,7 +132,11 @@ function deps(): McpHandlerDeps {
     async moduleAccess(_caller: Caller, key: string) {
       const entry = modules().find((candidate) => candidate.key === key);
       if (!entry) return null;
-      return { mcp_exposed: exposure, scopes: entry.scopes };
+      return {
+        mcp_exposed: exposure,
+        scopes: entry.scopes,
+        mcp_tools_optional_enabled: optionalEnabled,
+      };
     },
     idempotency,
   };
@@ -269,6 +276,83 @@ describe("the instance ceiling hides the write tools", () => {
     };
     expect(body.result.isError).toBe(true);
     expect(body.result.content[0]!.text).toContain("not found");
+  });
+});
+
+describe("the instance switch enables optional tools", () => {
+  /** `module_tools` entries for one module, as the platform plane answers them. */
+  async function discovered(slug: string) {
+    const result = await callPlatform("module_tools", { module: slug });
+    expect(result.isError).toBeUndefined();
+    return (result.structuredContent?.tools ?? []) as { name: string; enabled: boolean }[];
+  }
+
+  /**
+   * The long-tail tool a probe relies on. #318 curated `notnow_create_group`, so
+   * the probe moved to one that stayed `optional`. This assertion makes the next
+   * curation change fail here with a clear message instead of a puzzling
+   * `enabled: true`.
+   */
+  function optionalProbe(name: string): DeclaredTool {
+    const tool = notnowTools.find((candidate) => candidate.name === name);
+    expect(tool, `${name} must exist in the NotNow manifest`).toBeDefined();
+    expect(
+      tool!.exposure,
+      `${name} is a long-tail probe: pick another optional tool if it becomes default`,
+    ).toBe("optional");
+    return tool!;
+  }
+
+  it("keeps an unswitched optional tool out of the endpoint but discoverable with enabled: false", async () => {
+    exposure = "read_write";
+    optionalEnabled = [];
+    const probe = optionalProbe("notnow_get_group");
+
+    const names = await listTools("notnow");
+    // A tool still `optional` in the manifest is not part of the curated list.
+    expect(names).not.toContain(probe.name);
+    expect(names).toContain("notnow_create_task");
+
+    const entry = (await discovered("notnow")).find((tool) => tool.name === probe.name);
+    expect(entry).toMatchObject({ enabled: false });
+  });
+
+  it("serves an optional tool the instance enabled and flags it enabled", async () => {
+    exposure = "read_write";
+    optionalEnabled = ["notnow_get_group"];
+    const enabled = optionalProbe("notnow_get_group");
+    const off = optionalProbe("notnow_update_group");
+
+    const names = await listTools("notnow");
+    expect(names).toContain(enabled.name);
+
+    const tools = await discovered("notnow");
+    expect(tools.find((tool) => tool.name === enabled.name)).toMatchObject({ enabled: true });
+    // A tool not on the list stays served-only discovery, switched off.
+    expect(tools.find((tool) => tool.name === off.name)).toMatchObject({ enabled: false });
+  });
+
+  it("keeps the ceiling above the switch: an enabled optional write stays hidden under read", async () => {
+    exposure = "read";
+    const probe = optionalProbe("notnow_update_group");
+    optionalEnabled = [probe.name];
+
+    const names = await listTools("notnow");
+    expect(names).not.toContain(probe.name);
+
+    const tools = await discovered("notnow");
+    expect(tools.map((tool) => tool.name)).not.toContain(probe.name);
+  });
+
+  it("ignores a stale name the manifest no longer declares", async () => {
+    exposure = "read_write";
+    optionalEnabled = ["notnow_removed_tool"];
+
+    const names = await listTools("notnow");
+    expect(names).toEqual(
+      [...notnowTools.filter((tool) => tool.exposure === "default").map((tool) => tool.name), "notnow_list_tools"].sort(),
+    );
+    expect((await discovered("notnow")).map((tool) => tool.name)).not.toContain("notnow_removed_tool");
   });
 });
 

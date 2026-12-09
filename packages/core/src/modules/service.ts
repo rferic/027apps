@@ -1464,6 +1464,8 @@ export async function uninstallModule(
 export interface ModuleMcpAccess {
   mcp_exposed: "none" | "read" | "read_write";
   scopes: readonly string[];
+  /** Manifest names of the `optional` tools this instance switched on. */
+  mcp_tools_optional_enabled: readonly string[];
 }
 
 /**
@@ -1476,14 +1478,14 @@ async function readModuleAccess(
   deps: ModulesDeps,
   caller: Caller,
   key: string,
-): Promise<{ mcp_exposed: "none" | "read" | "read_write"; scopes: readonly string[] } | null> {
+): Promise<ModuleMcpAccess | null> {
   if (!MODULE_KEY.test(key)) return null;
   const userId =
     caller.kind === "session" || caller.kind === "delegated" ? caller.userId : null;
   if (caller.kind === "anon") return null;
   if (!isAdmin(caller) && !userId) return null;
   const { rows } = await deps.db.query(
-    `select m.mcp_exposed, m.scopes
+    `select m.mcp_exposed, m.scopes, m.mcp_tools_optional_enabled
        from public.module_registry m
       where m.key = $1
         and m.state = 'active'
@@ -1500,6 +1502,9 @@ async function readModuleAccess(
   return {
     mcp_exposed: String(rows[0].mcp_exposed) as ModuleMcpAccess["mcp_exposed"],
     scopes: Array.isArray(scopes) ? scopes.map(String) : [],
+    // A stale or hand-written name simply never matches a manifest tool, so the
+    // catalogue ignores it instead of failing the whole request.
+    mcp_tools_optional_enabled: stringList(rows[0].mcp_tools_optional_enabled),
   };
 }
 

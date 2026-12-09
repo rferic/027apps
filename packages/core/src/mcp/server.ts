@@ -40,10 +40,11 @@ import {
 import { DEFAULT_MESSAGES, DomainError, HTTP_STATUS } from "../errors";
 import { CORE_VERSION } from "../version";
 import {
-  curatedTools,
+  discoverableTools,
   listToolsName,
   mcpGrantedScopes,
   registryCoversTools,
+  toolEnabled,
   toolVisible,
   unimplementedTools,
   visibleTools,
@@ -375,7 +376,7 @@ function prepareTools(context: McpRequestContext): PreparedTool[] {
   const prepared: PreparedTool[] = [];
   for (const module of context.modules) {
     if (module.exposure === "none") continue;
-    for (const tool of curatedTools(module, context.caller)) {
+    for (const tool of visibleTools(module, context.caller)) {
       const entry = module.registry[tool.name];
       // Unreachable: the catalogue guard above answers 500 first. Kept for the
       // type narrowing, never as a way to hide a declared tool.
@@ -457,9 +458,15 @@ function jsonSchemaOf(schema: ZodType): Tool["inputSchema"] {
   return { type: "object" };
 }
 
-/** The catalogue entry `module_tools` and `<slug>_list_tools` share. */
+/**
+ * The catalogue entry `module_tools` and `<slug>_list_tools` share. It is the
+ * discovery listing: every tool the ceiling, scopes and audience allow,
+ * `optional` ones included, each flagged with whether the instance has switched
+ * it on. Being discoverable is not being served; `/mcp/<slug>` only advertises
+ * the enabled ones.
+ */
 function toolDescriptions(module: McpModule, caller: Caller) {
-  return visibleTools(module, caller)
+  return discoverableTools(module, caller)
     .map((tool) => {
       const entry = module.registry[tool.name];
       return {
@@ -468,6 +475,7 @@ function toolDescriptions(module: McpModule, caller: Caller) {
         kind: tool.kind,
         audience: tool.audience,
         exposure: tool.exposure,
+        enabled: toolEnabled(module, tool),
         scopes: [...tool.scopes],
         inputSchema: entry ? jsonSchemaOf(entry.schema) : { type: "object" },
       };
