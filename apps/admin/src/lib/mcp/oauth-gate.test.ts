@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   getInfra: vi.fn(),
   moduleMcpAccessForCaller: vi.fn(),
   loadModuleManifest: vi.fn(),
+  /** The active oauth_grants row the fake pool answers, or null for no grant. */
+  grantScopes: { value: null as string[] | null },
 }));
 
 vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
@@ -64,6 +66,7 @@ const initialize = {
 const listTools = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} };
 
 beforeEach(() => {
+  mocks.grantScopes.value = null;
   process.env.MCP_OAUTH_ISSUER = ISSUER;
   process.env.MCP_OAUTH_JWT_SECRET = SECRET;
   delete process.env.MCP_OAUTH_AUDIENCE;
@@ -75,7 +78,14 @@ beforeEach(() => {
   mocks.loadModuleManifest.mockImplementation(async (key: string) => manifests[key] ?? null);
 
   const infra = {
-    pool: { query: vi.fn(async () => ({ rows: [] })) },
+    pool: {
+      query: vi.fn(async (sql: string) => {
+        if (!sql.includes("oauth_grants")) return { rows: [] };
+        return {
+          rows: mocks.grantScopes.value === null ? [] : [{ scopes: mocks.grantScopes.value }],
+        };
+      }),
+    },
     // The OAuth path must never delegate to the key/session resolver.
     auth: vi.fn(async () => {
       throw new Error("the auth resolver must not run for an OAuth token");
@@ -112,9 +122,17 @@ async function sign(payload: Record<string, unknown>, options: SignOptions = {})
     .sign(new TextEncoder().encode(SECRET));
 }
 
-/** The normal case: a token Supabase granted to a client for a user. */
+/**
+ * A token Supabase granted to a client for a user. `scope` only exists to prove
+ * the claim is ignored: permission comes from `grant()`.
+ */
 function token(scope = "todo:read"): Promise<string> {
   return sign({ sub: "user-1", client_id: "client-1", scope });
+}
+
+/** The active instance grant for this user and client; null means none/revoked. */
+function grant(scopes: string[] | null): void {
+  mocks.grantScopes.value = scopes;
 }
 
 function post(path: string, bearer: string, body: unknown): Request {
@@ -148,8 +166,9 @@ function toolNames(body: unknown): string[] {
 }
 
 describe("MCP OAuth: module endpoint", () => {
-  it("publishes only the read catalogue to a todo:read token", async () => {
+  it("publishes only the read catalogue to a todo:read grant", async () => {
     accessible();
+    grant(["todo:read"]);
 
     const response = await handleMcpRoute(post("/mcp/notnow", await token(), listTools), "notnow");
 
@@ -163,6 +182,7 @@ describe("MCP OAuth: module endpoint", () => {
 
   it("answers an unknown tool, not a refusal, when a write is called anyway", async () => {
     accessible();
+    grant(["todo:read"]);
 
     const response = await handleMcpRoute(
       post("/mcp/notnow", await token(), {
@@ -181,8 +201,9 @@ describe("MCP OAuth: module endpoint", () => {
 });
 
 describe("MCP OAuth: platform endpoint", () => {
-  it("discovers every read tool and no write tool with todo:read", async () => {
+  it("discovers every read tool and no write tool with a todo:read grant", async () => {
     accessible();
+    grant(["todo:read"]);
 
     const response = await handleMcpRoute(
       post("/mcp", await token(), {
@@ -199,10 +220,13 @@ describe("MCP OAuth: platform endpoint", () => {
     const tools = body.result.structuredContent.tools;
     expect(tools.map((tool) => tool.name).sort()).toEqual([...readTools].sort());
     expect(tools.every((tool) => tool.kind === "read")).toBe(true);
+    // The ten user reads NotNow declares, optional included; discovery, not data.
+    expect(tools).toHaveLength(10);
   });
 
-  it("adds the write tools when the token carries todo:read_write", async () => {
+  it("adds the write tools when the grant carries todo:read_write", async () => {
     accessible();
+    grant(["todo:read_write"]);
 
     const response = await handleMcpRoute(
       post("/mcp", await token("todo:read_write"), {
@@ -220,8 +244,9 @@ describe("MCP OAuth: platform endpoint", () => {
     for (const name of writeTools) expect(names).toContain(name);
   });
 
-  it("shows no tools to a token without a module scope", async () => {
+  it("shows no tools when the grant is for another module", async () => {
     accessible();
+    grant(["owe-no:read"]);
 
     const response = await handleMcpRoute(
       post("/mcp", await token("owe-no:read"), {
@@ -238,8 +263,102 @@ describe("MCP OAuth: platform endpoint", () => {
     expect(body.result.structuredContent.tools).toEqual([]);
   });
 
+  it("keeps the platform plane with no grant, and no module tool", async () => {
+    accessible();
+    grant(null);
+
+    const response = await handleMcpRoute(
+      post("/mcp", await token(), {
+        jsonrpc: "2.0",
+        id: 9,
+        method: "tools/call",
+        params: { name: "module_tools", arguments: { module: "notnow" } },
+      }),
+    );
+
+    const body = (await response.json()) as {
+      result: { structuredContent: { tools: unknown[] } };
+    };
+    expect(body.result.structuredContent.tools).toEqual([]);
+    // And the four platform tools are still advertised: the token identifies a caller.
+    const list = await handleMcpRoute(post("/mcp", await token(), listTools));
+    expect(toolNames(await list.json()).sort()).toEqual([
+      "list_modules",
+      "me",
+      "module_call",
+      "module_tools",
+    ]);
+  });
+
+  it("ignores a todo:read_write claim when the grant is todo:read", async () => {
+    accessible();
+    grant(["todo:read"]);
+
+    const response = await handleMcpRoute(
+      post("/mcp", await token("todo:read_write"), {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: { name: "module_tools", arguments: { module: "notnow" } },
+      }),
+    );
+
+    const body = (await response.json()) as {
+      result: { structuredContent: { tools: { name: string; kind: string }[] } };
+    };
+    const tools = body.result.structuredContent.tools;
+    expect(tools).toHaveLength(10);
+    expect(tools.every((tool) => tool.kind === "read")).toBe(true);
+    for (const name of writeTools) expect(tools.map((tool) => tool.name)).not.toContain(name);
+  });
+
+  it("closes module access as soon as the grant is revoked, without a new token", async () => {
+    accessible();
+    grant(["todo:read"]);
+    const bearer = await token();
+
+    const before = await handleMcpRoute(
+      post("/mcp", bearer, {
+        jsonrpc: "2.0",
+        id: 11,
+        method: "tools/call",
+        params: { name: "module_tools", arguments: { module: "notnow" } },
+      }),
+    );
+    const beforeBody = (await before.json()) as {
+      result: { structuredContent: { tools: unknown[] } };
+    };
+    expect(beforeBody.result.structuredContent.tools).toHaveLength(10);
+
+    grant(null); // the Connections screen set revoked_at
+
+    const after = await handleMcpRoute(
+      post("/mcp", bearer, {
+        jsonrpc: "2.0",
+        id: 12,
+        method: "tools/call",
+        params: { name: "module_tools", arguments: { module: "notnow" } },
+      }),
+    );
+    const afterBody = (await after.json()) as {
+      result: { structuredContent: { tools: unknown[] } };
+    };
+    expect(afterBody.result.structuredContent.tools).toEqual([]);
+  });
+
+  it("publishes only the module's discovery tool with no grant", async () => {
+    accessible();
+    grant(null);
+
+    const response = await handleMcpRoute(post("/mcp/notnow", await token(), listTools), "notnow");
+
+    expect(response.status).toBe(200);
+    expect(toolNames(await response.json())).toEqual(["notnow_list_tools"]);
+  });
+
   it("identifies an OAuth caller as the user behind the token", async () => {
     accessible();
+    grant([]);
 
     const response = await handleMcpRoute(
       post("/mcp", await token(), {

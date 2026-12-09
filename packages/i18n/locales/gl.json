@@ -1629,5 +1629,15 @@
   "Your email address": "O teu enderezo de correo",
   "Your name and picture": "O teu nome e a túa foto",
   "Your phone number": "O teu número de teléfono",
-  "{client} wants to access your account.": "{client} quere acceder á túa conta."
+  "{client} wants to access your account.": "{client} quere acceder á túa conta.",
+  "Choose what this application may do. You can change or revoke it later in Connections.": "Escolle que pode facer esta aplicación. Podes cambialo ou revogalo máis adiante en Conexións.",
+  "Connected since {date}": "Conectada desde o {date}",
+  "Connections": "Conexións",
+  "Could not disconnect. Try again.": "Non se puido desconectar. Téntao de novo.",
+  "Disconnecting…": "Desconectando…",
+  "No connections yet.": "Aínda non hai conexións.",
+  "No module access.": "Sen acceso a módulos.",
+  "No module is available to this account.": "Esta conta non ten ningún módulo dispoñible.",
+  "Review and revoke your assistants": "Revisa e revoga os teus asistentes",
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Estes asistentes poden usar a túa conta cos permisos que aprobaches. Ao desconectalos deixan de funcionar ao instante."
 }

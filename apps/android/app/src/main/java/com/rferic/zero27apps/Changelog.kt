@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.3",
+            date = "2026-12-09",
+            notes = mapOf(
+                "en" to listOf(
+                    "Connections: Settings and Support now open the assistants you approved, where you can disconnect each one.",
+                ),
+                "es" to listOf(
+                    "Conexiones: Ajustes y Soporte abren los asistentes que has autorizado, con un botón para desconectar cada uno.",
+                ),
+                "ca" to listOf(
+                    "Connexions: Configuració i Suport obren els assistents que has autoritzat, amb un botó per desconnectar-ne cadascun.",
+                ),
+                "gl" to listOf(
+                    "Conexións: Axustes e Soporte abren os asistentes que autorizaches, cun botón para desconectar cada un.",
+                ),
+                "eu" to listOf(
+                    "Konexioak: Ezarpenek eta Laguntzak baimendu dituzun laguntzaileak irekitzen dituzte, bakoitza deskonektatzeko botoiarekin.",
+                ),
+                "pt" to listOf(
+                    "Ligações: Definições e Suporte abrem os assistentes que autorizaste, com um botão para desligar cada um.",
+                ),
+                "fr" to listOf(
+                    "Connexions : Paramètres et Assistance ouvrent les assistants que vous avez autorisés, avec un bouton pour déconnecter chacun.",
+                ),
+                "it" to listOf(
+                    "Connessioni: Impostazioni e Assistenza aprono gli assistenti che hai autorizzato, con un pulsante per disconnetterli.",
+                ),
+                "de" to listOf(
+                    "Verbindungen: Einstellungen und Support öffnen die Assistenten, die du autorisiert hast, mit einem Knopf zum Trennen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.2",
             date = "2026-12-09",
             notes = mapOf(

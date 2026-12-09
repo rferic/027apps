@@ -28,8 +28,8 @@ android {
         targetSdk = 37
         // major*10000 + minor*100 + patch; the Core derives the same number from
         // the release tag, so the updater compares plain integers.
-        versionCode = 2402
-        versionName = "0.24.2"
+        versionCode = 2403
+        versionName = "0.24.3"
         resValue("string", "app_name", "027Apps")
 
         // The shell opens against one instance without asking for a URL; a

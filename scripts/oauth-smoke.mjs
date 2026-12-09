@@ -12,12 +12,14 @@
  * 4. code exchange at `/oauth/token`;
  * 5. the issued access token against `/mcp` and `/mcp/<module>`.
  *
- * It also proves what the current authorization server cannot do: Supabase
- * Auth v2.191 only accepts the OIDC scopes (`openid`, `profile`, `email`,
- * `phone`, `offline_access`). A module scope (`todo:read`) is rejected with
- * `unsupported scope`, so a token from this flow carries `client_id` and the
- * platform plane works, but no module tool accepts it until the token carries
- * a module scope. That row is recorded as evidence, never hidden.
+ * The scopes come from the instance, not from the token. Supabase Auth v2.191
+ * only issues the OIDC scopes (`openid`, `profile`, `email`, `phone`,
+ * `offline_access`) and rejects module scopes with `unsupported scope`; the
+ * consent screen saves the chosen module scopes in `public.oauth_grants` and
+ * the MCP gate reads them on every request. This script mirrors that write
+ * (the Server Action is covered by unit tests and the browser pass), proves a
+ * `todo:read` grant publishes exactly the ten declared reads and no write, and
+ * that revoking the grant hides every module tool with the same access token.
  *
  * The consent endpoint is a user action, so the "UI" part is simulated without
  * a browser by calling the same two endpoints the screen calls with a real
@@ -122,6 +124,33 @@ const db = new pg.Client({ connectionString: DB_URL });
 async function query(sql, params = []) {
   const result = await db.query(sql, params);
   return result.rows;
+}
+
+/** Mirrors the consent action: upsert the instance grant for (user, client). */
+async function saveGrant(userId, clientId, scopes) {
+  await query(
+    "insert into public.oauth_grants (user_id, client_id, scopes) values ($1, $2, $3::jsonb) " +
+      "on conflict (user_id, client_id) do update set scopes = excluded.scopes, revoked_at = null",
+    [userId, clientId, JSON.stringify(scopes)],
+  );
+}
+
+/** Mirrors the Connections screen: revoke the instance grant. */
+async function revokeGrant(userId, clientId) {
+  await query(
+    "update public.oauth_grants set revoked_at = now() " +
+      "where user_id = $1 and client_id = $2 and revoked_at is null",
+    [userId, clientId],
+  );
+}
+
+/** The module gate needs the user to reach the module; NotNow is public, but be explicit. */
+async function ensureModuleGrant(userId, key) {
+  await query(
+    "insert into public.user_modules (user_id, module_key, granted_by) values ($1, $2, $1) " +
+      "on conflict (user_id, module_key) do update set revoked_at = null, granted_by = excluded.granted_by",
+    [userId, key],
+  );
 }
 
 async function supabase(path, { method = "GET", key = SERVICE_KEY, token, body } = {}) {
@@ -436,34 +465,92 @@ async function main() {
     identity?.type === "oauth" && identity?.clientId === client.client_id,
   );
 
-  // The current Supabase scope set carries no module scope: discoverable, no data.
-  const moduleTools = await platform.callTool({
+  // No instance grant yet: the token identifies the caller, no module tool.
+  const noGrant = await platform.callTool({
     name: "module_tools",
     arguments: { module: "notnow" },
   });
   record(
     "/mcp",
-    "tools/call module_tools notnow",
-    "no tool: the token carries no module scope",
-    `${moduleTools.structuredContent?.tools?.length ?? "-"} tool(s)`,
-    Array.isArray(moduleTools.structuredContent?.tools) &&
-      moduleTools.structuredContent.tools.length === 0,
+    "tools/call module_tools notnow (no grant)",
+    "no tool: the token carries client_id but no grant",
+    `${noGrant.structuredContent?.tools?.length ?? "-"} tool(s)`,
+    Array.isArray(noGrant.structuredContent?.tools) && noGrant.structuredContent.tools.length === 0,
   );
   await close(platform);
 
-  // --- 7. A module endpoint still answers, with discovery only -----------
-  const modules = await query("select key from public.module_registry where key = 'todo' and state = 'active'");
-  if (modules.length === 0) {
-    observations.push("NotNow is not installed in this instance: the /mcp/notnow check was skipped.");
+  const installed = await query(
+    "select key from public.module_registry where key = 'todo' and state = 'active'",
+  );
+  if (installed.length === 0) {
+    observations.push("NotNow is not installed in this instance: the /mcp/notnow checks were skipped.");
   } else {
-    const notnow = await connect("/mcp/notnow", accessToken);
-    const notnowTools = (await notnow.listTools()).tools.map((tool) => tool.name).sort();
+    await ensureModuleGrant(session.userId, "todo");
+
+    // Before the grant: only discovery.
+    const bare = await connect("/mcp/notnow", accessToken);
+    const bareTools = (await bare.listTools()).tools.map((tool) => tool.name).sort();
     record(
       "/mcp/notnow",
-      "initialize + tools/list with the OAuth token",
-      "only the discovery tool while there is no module scope",
+      "initialize + tools/list (no grant)",
+      "only the discovery tool",
+      bareTools.join(", "),
+      JSON.stringify(bareTools) === JSON.stringify(["notnow_list_tools"]),
+    );
+    await close(bare);
+  }
+
+  // --- 6b. The consent grant is written (the screen does this on approve) --
+  await saveGrant(session.userId, client.client_id, ["todo:read"]);
+  const grantRows = await query(
+    "select scopes, revoked_at from public.oauth_grants where user_id = $1 and client_id = $2",
+    [session.userId, client.client_id],
+  );
+  record(
+    "grant",
+    "oauth_grants row for (user, client)",
+    "the scopes the user chose, active",
+    `${JSON.stringify(grantRows[0]?.scopes ?? null)}, revoked=${grantRows[0]?.revoked_at ?? "null"}`,
+    Array.isArray(grantRows[0]?.scopes) &&
+      grantRows[0].scopes.length === 1 &&
+      grantRows[0].scopes[0] === "todo:read" &&
+      grantRows[0].revoked_at === null,
+  );
+
+  // --- 6c. With todo:read the discovery lists the ten read tools, no write --
+  const granted = await connect("/mcp", accessToken);
+  const grantedTools = (
+    await granted.callTool({ name: "module_tools", arguments: { module: "notnow" } })
+  ).structuredContent?.tools ?? [];
+  record(
+    "/mcp",
+    "tools/call module_tools notnow (grant todo:read)",
+    "the 10 declared reads, no write",
+    `${grantedTools.length} tool(s), writes=${grantedTools.filter((tool) => tool.kind === "write").length}`,
+    grantedTools.length === 10 && grantedTools.every((tool) => tool.kind === "read"),
+  );
+  await close(granted);
+
+  // --- 7. The module endpoint serves the curated reads --------------------
+  if (installed.length > 0) {
+    const notnow = await connect("/mcp/notnow", accessToken);
+    const notnowTools = (await notnow.listTools()).tools.map((tool) => tool.name).sort();
+    const expected = ["notnow_get_task", "notnow_list_groups", "notnow_list_my_tasks", "notnow_list_requests", "notnow_list_tasks", "notnow_list_tools"].sort();
+    record(
+      "/mcp/notnow",
+      "initialize + tools/list (grant todo:read)",
+      "the curated reads plus discovery, no write",
       notnowTools.join(", "),
-      JSON.stringify(notnowTools) === JSON.stringify(["notnow_list_tools"]),
+      JSON.stringify(notnowTools) === JSON.stringify(expected),
+    );
+
+    const call = await notnow.callTool({ name: "notnow_list_groups", arguments: {} });
+    record(
+      "/mcp/notnow",
+      "tools/call notnow_list_groups",
+      "a real read, no error",
+      `isError=${call.isError}, groups=${Array.isArray(call.structuredContent?.groups) ? call.structuredContent.groups.length : "-"}`,
+      call.isError !== true && Array.isArray(call.structuredContent?.groups),
     );
     await close(notnow);
   }
@@ -519,10 +606,39 @@ async function main() {
     scopeError === "invalid_request" && /unsupported scope: todo:read/.test(description ?? ""),
   );
   observations.push(
-    "Supabase Auth v2.191 accepts only openid, email, profile, phone and offline_access. Until it accepts custom scopes (or the instance maps client → module scopes with a custom access-token hook), an OAuth token can use the platform plane but no module data.",
+    "Supabase Auth v2.191 accepts only openid, email, profile, phone and offline_access; that is why the module scopes are chosen in the consent screen and stored in public.oauth_grants, not requested from the authorization server.",
   );
 
-  // --- 11. Revocation kills the refresh path -----------------------------
+  // --- 11. Revoking the instance grant cuts module access at once --------
+  await revokeGrant(session.userId, client.client_id);
+  if (installed.length > 0) {
+    const revokedClient = await connect("/mcp", accessToken);
+    const afterTools = (
+      await revokedClient.callTool({ name: "module_tools", arguments: { module: "notnow" } })
+    ).structuredContent?.tools ?? [];
+    record(
+      "/mcp",
+      "module_tools after the Connections revoke",
+      "no tool, with the same access token",
+      `${afterTools.length} tool(s)`,
+      afterTools.length === 0,
+    );
+    await close(revokedClient);
+
+    const revokedModule = await connect("/mcp/notnow", accessToken);
+    const revokedNames = (await revokedModule.listTools()).tools.map((tool) => tool.name);
+    record(
+      "/mcp/notnow",
+      "tools/list after the Connections revoke",
+      "only the discovery tool, with the same access token",
+      revokedNames.join(", "),
+      JSON.stringify(revokedNames) === JSON.stringify(["notnow_list_tools"]),
+    );
+    await close(revokedModule);
+  }
+
+  // Supabase's own revoke also ends the refresh tokens (best effort: the
+  // instance grant already closed MCP).
   const revoked = await supabase(`/auth/v1/user/oauth/grants?client_id=${client.client_id}`, {
     method: "DELETE",
     token: session.accessToken,
@@ -530,7 +646,7 @@ async function main() {
   record(
     "revocation",
     "DELETE /user/oauth/grants?client_id=",
-    "the grant is revoked",
+    "the authorization server grant is revoked",
     `status=${revoked.status}`,
     revoked.status >= 200 && revoked.status < 300,
   );
@@ -553,11 +669,11 @@ async function main() {
     refresh.status >= 400 && refresh.status < 500,
   );
 
-  // The access token is a stateless JWT: revoking the grant does not rewrite
-  // it. Recorded so nobody believes revocation is instant for this credential.
+  // The access token is still a valid signed JWT, but it carries no permission:
+  // the gate reads the revoked grant. Recorded so nobody expects a 401 here.
   const afterRevoke = await postMcp("/mcp", initialize, accessToken);
   observations.push(
-    `After revoking the grant, the already-issued access token still opens /mcp (status ${afterRevoke.status}) until it expires (${Math.round((claims.exp - Date.now() / 1000) / 60)} min left here): Supabase JWTs are stateless and the resource server validates the signature, not a session.`,
+    `After the grant is revoked the same access token still completes initialize on /mcp (status ${afterRevoke.status}) until it expires (${Math.round((claims.exp - Date.now() / 1000) / 60)} min left here), but it opens no module tool: revoking a connection removes permission, not the signed token.`,
   );
 
   // --- 12. The session token itself is not an MCP credential -------------

@@ -1629,5 +1629,15 @@
   "Your email address": "Zure helbide elektronikoa",
   "Your name and picture": "Zure izena eta argazkia",
   "Your phone number": "Zure telefono-zenbakia",
-  "{client} wants to access your account.": "{client} zure kontuan sartu nahi du."
+  "{client} wants to access your account.": "{client} zure kontuan sartu nahi du.",
+  "Choose what this application may do. You can change or revoke it later in Connections.": "Aukeratu aplikazio honek zer egin dezakeen. Geroago aldatu edo kendu ahal izango duzu Konexioak atalean.",
+  "Connected since {date}": "{date}(e)tik konektatuta",
+  "Connections": "Konexioak",
+  "Could not disconnect. Try again.": "Ezin izan da deskonektatu. Saiatu berriro.",
+  "Disconnecting…": "Deskonektatzen…",
+  "No connections yet.": "Oraindik ez dago konexiorik.",
+  "No module access.": "Moduluetarako sarbiderik ez.",
+  "No module is available to this account.": "Kontu honek ez du modulurik erabilgarri.",
+  "Review and revoke your assistants": "Berrikusi eta kendu zure laguntzaileak",
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Laguntzaile hauek zure kontua erabil dezakete onartu zenituen baimenekin. Deskonektatzean berehala uzten dute funtzionatzen."
 }

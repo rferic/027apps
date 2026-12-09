@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { moduleMcpAccessForCaller } from "@027apps/core/modules/service.js";
+import type { Caller } from "@027apps/core/api/types.js";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { BrandLogo } from "@/components/brand-logo";
 import { DocumentLang } from "@/components/document-lang";
 import { Button } from "@/components/ui/button";
-import { MCP_MODULES } from "@/lib/mcp/modules";
-import { loadModuleManifest } from "@/lib/module-manifests";
+import { getInfra } from "@/lib/api/door";
+import { mcpModuleInfos, type McpModuleInfo } from "@/lib/mcp/module-info";
 import {
   describeConsentScopes,
   isHttpUrl,
   parseAuthorizationId,
   redirectHost,
-  type ConsentModule,
   type DescribedScope,
-  type ScopeGroup,
 } from "@/lib/oauth-consent";
 import { loadPanelMessages } from "@/lib/panel-i18n";
-import { loadPanelIdentity } from "@/lib/panel-guard";
+import { loadPanelIdentity, type PanelUser } from "@/lib/panel-guard";
 import { panelLocale } from "@/lib/panel-locale";
 import { firstParam } from "@/lib/panel-pagination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -29,15 +29,11 @@ import { consentAction } from "./actions";
  * (`[auth.oauth_server] authorization_url_path = "/oauth/consent"`).
  *
  * It needs a signed-in user: without a session it sends the browser to
- * `/login` and back to the same `authorization_id`. The page only reads the
- * request from Supabase and renders it; the decision is a Server Action
- * (`./actions.ts`) that forwards approve/deny and follows the answer.
- *
- * The screen deliberately shows the whole requested scope set, grouped: the
- * sign-in scopes Supabase always asks for and, when the authorization server
- * carries them, the module scopes of this instance (`todo:read`,
- * `owe-no:read_write`, …) with the module's own description and whether it is
- * read or read-and-write.
+ * `/login` and back to the same `authorization_id`. The page reads the request
+ * from Supabase (client, redirect URI, standard sign-in scopes) and shows the
+ * **instance's module scopes** as choices: the authorization server only issues
+ * the OIDC scopes, so what the client may do over MCP is the grant this screen
+ * saves. The decision is a Server Action (`./actions.ts`).
  */
 export const instant = false;
 
@@ -57,19 +53,8 @@ type ConsentRequest =
   | { kind: "loaded"; data: Record<string, unknown> }
   | { kind: "error" };
 
-/** The modules this instance serves over MCP, with the description they declare. */
-async function loadConsentModules(): Promise<ConsentModule[]> {
-  return Promise.all(
-    MCP_MODULES.map(async (definition) => {
-      const manifest = await loadModuleManifest(definition.key);
-      return {
-        key: definition.key,
-        name: manifest?.name ?? definition.slug,
-        description: manifest?.mcp?.description ?? "",
-      };
-    }),
-  );
-}
+/** One module the user can grant, with the ceiling this instance sets. */
+type GrantableModule = McpModuleInfo & { max: "read" | "read_write" };
 
 /** Where the browser returns after signing in: this same request, or the panel. */
 function loginPath(authorizationId: string | null): string {
@@ -89,6 +74,24 @@ function approvedRedirect(data: Record<string, unknown>): string | null {
 function clientNameOf(client: unknown, messages: TranslationMap): string {
   const name = (client as { name?: string } | null)?.name?.trim();
   return name ? name : t("Unknown application", messages);
+}
+
+/**
+ * The modules this account can actually use, with the instance ceiling: an
+ * inactive module, one hidden from MCP or one the user cannot reach is not
+ * offered, so the screen never promises a permission the gate would refuse.
+ */
+async function loadGrantableModules(user: PanelUser): Promise<GrantableModule[]> {
+  const { settingsDeps } = await getInfra();
+  const caller: Caller = { kind: "session", userId: user.id, role: user.role };
+  const infos = await mcpModuleInfos();
+  const modules: GrantableModule[] = [];
+  for (const info of infos) {
+    const access = await moduleMcpAccessForCaller({ db: settingsDeps.db }, caller, info.key);
+    if (!access || access.mcp_exposed === "none") continue;
+    modules.push({ ...info, max: access.mcp_exposed });
+  }
+  return modules;
 }
 
 /** One read of the authorization request; never builds JSX, so its errors are its own. */
@@ -135,31 +138,84 @@ function ScopeRow({ scope, messages }: { scope: DescribedScope; messages: Transl
   return <li>{scope.scope}</li>;
 }
 
-function GroupTitle({ group, messages }: { group: ScopeGroup; messages: TranslationMap }) {
-  if (group.module) return <>{group.module.name}</>;
-  if (group.id === "sign-in") return <>{t("Sign-in permissions", messages)}</>;
-  return <>{t("Other permissions", messages)}</>;
-}
-
-function ScopeGroups({ groups, messages }: { groups: ScopeGroup[]; messages: TranslationMap }) {
+/** The sign-in scopes Supabase asked for, read-only. */
+function SignInScopes({ scope, messages }: { scope: string; messages: TranslationMap }) {
+  const { groups } = describeConsentScopes(scope, []);
+  if (groups.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("This application is not asking for any permission.", messages)}
+      </p>
+    );
+  }
   return (
     <ul className="flex flex-col gap-3 text-sm">
       {groups.map((group) => (
         <li key={group.id}>
           <p className="font-semibold">
-            <GroupTitle group={group} messages={messages} />
+            {t(group.id === "sign-in" ? "Sign-in permissions" : "Other permissions", messages)}
           </p>
-          {group.module?.description && (
-            <p className="text-xs text-muted-foreground">{group.module.description}</p>
-          )}
           <ul className="mt-1 list-disc pl-5 text-sm">
-            {group.scopes.map((scope) => (
-              <ScopeRow key={scope.scope} scope={scope} messages={messages} />
+            {group.scopes.map((entry) => (
+              <ScopeRow key={entry.scope} scope={entry} messages={messages} />
             ))}
           </ul>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** What the user can grant: one group per module, read and read-and-write. */
+function ModuleChoices({
+  modules,
+  messages,
+}: {
+  modules: GrantableModule[];
+  messages: TranslationMap;
+}) {
+  if (modules.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("No module is available to this account.", messages)}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {modules.map((module) => (
+        <fieldset
+          key={module.key}
+          className="flex flex-col gap-1 rounded-card border border-border p-3"
+        >
+          <legend className="px-1 text-sm font-semibold">{module.name}</legend>
+          {module.description && (
+            <p className="text-xs text-muted-foreground">{module.description}</p>
+          )}
+          <label className="mt-1 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="scope"
+              value={`${module.key}:read`}
+              defaultChecked
+              className="size-4 accent-[var(--accent)]"
+            />
+            {t("Read", messages)}
+          </label>
+          {module.max === "read_write" && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="scope"
+                value={`${module.key}:read_write`}
+                className="size-4 accent-[var(--accent)]"
+              />
+              {t("Read and write", messages)}
+            </label>
+          )}
+        </fieldset>
+      ))}
+    </div>
   );
 }
 
@@ -206,11 +262,10 @@ function ConsentCard({
   scope: string;
   email: string;
   failure: string | undefined;
-  modules: ConsentModule[];
+  modules: GrantableModule[];
   messages: TranslationMap;
   locale: string;
 }) {
-  const described = describeConsentScopes(scope, modules);
   const host = redirectHost(redirectUri);
 
   return (
@@ -244,38 +299,39 @@ function ConsentCard({
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t("Requested scopes", messages)}
           </h2>
-          {described.groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("This application is not asking for any permission.", messages)}
-            </p>
-          ) : (
-            <ScopeGroups groups={described.groups} messages={messages} />
-          )}
+          <SignInScopes scope={scope} messages={messages} />
+        </section>
 
-          {described.moduleScopes === 0 && (
-            <p className="rounded-card border border-border bg-background p-3 text-xs text-muted-foreground">
+        <form action={consentAction} className="flex flex-col gap-4">
+          <input type="hidden" name="authorization_id" value={authorizationId} />
+
+          <section className="flex flex-col gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("Module permissions", messages)}
+            </h2>
+            <p className="text-xs text-muted-foreground">
               {t(
-                "This token identifies you and lists the modules you have access to. It cannot read or change module data without a module scope.",
+                "Choose what this application may do. You can change or revoke it later in Connections.",
                 messages,
               )}
             </p>
-          )}
-        </section>
+            <ModuleChoices modules={modules} messages={messages} />
+          </section>
 
-        <form action={consentAction} className="flex flex-col gap-2 sm:flex-row-reverse">
-          <input type="hidden" name="authorization_id" value={authorizationId} />
-          <Button type="submit" name="decision" value="approve" className="min-h-11 flex-1">
-            {t("Accept", messages)}
-          </Button>
-          <Button
-            type="submit"
-            name="decision"
-            value="deny"
-            variant="secondary"
-            className="min-h-11 flex-1"
-          >
-            {t("Deny", messages)}
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row-reverse">
+            <Button type="submit" name="decision" value="approve" className="min-h-11 flex-1">
+              {t("Accept", messages)}
+            </Button>
+            <Button
+              type="submit"
+              name="decision"
+              value="deny"
+              variant="secondary"
+              className="min-h-11 flex-1"
+            >
+              {t("Deny", messages)}
+            </Button>
+          </div>
         </form>
 
         <p className="text-xs text-muted-foreground">
@@ -340,7 +396,7 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
     );
   }
 
-  const modules = await loadConsentModules();
+  const modules = await loadGrantableModules(identity.user);
 
   return (
     <ConsentCard

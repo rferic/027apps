@@ -1629,5 +1629,15 @@
   "Your email address": "Il tuo indirizzo email",
   "Your name and picture": "Il tuo nome e la tua foto",
   "Your phone number": "Il tuo numero di telefono",
-  "{client} wants to access your account.": "{client} vuole accedere al tuo account."
+  "{client} wants to access your account.": "{client} vuole accedere al tuo account.",
+  "Choose what this application may do. You can change or revoke it later in Connections.": "Scegli cosa può fare questa applicazione. Puoi modificarlo o revocarlo in seguito in Connessioni.",
+  "Connected since {date}": "Connessa dal {date}",
+  "Connections": "Connessioni",
+  "Could not disconnect. Try again.": "Non è stato possibile disconnettere. Riprova.",
+  "Disconnecting…": "Disconnessione…",
+  "No connections yet.": "Non ci sono ancora connessioni.",
+  "No module access.": "Nessun accesso ai moduli.",
+  "No module is available to this account.": "Nessun modulo è disponibile per questo account.",
+  "Review and revoke your assistants": "Rivedi e revoca i tuoi assistenti",
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Questi assistenti possono usare il tuo account con le autorizzazioni che hai approvato. Disconnettendoli smettono subito di funzionare."
 }

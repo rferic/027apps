@@ -1629,5 +1629,15 @@
   "Your email address": "La teva adreça de correu",
   "Your name and picture": "El teu nom i la teva foto",
   "Your phone number": "El teu número de telèfon",
-  "{client} wants to access your account.": "{client} vol accedir al teu compte."
+  "{client} wants to access your account.": "{client} vol accedir al teu compte.",
+  "Choose what this application may do. You can change or revoke it later in Connections.": "Tria què pot fer aquesta aplicació. Pots canviar-ho o revocar-ho més endavant a Connexions.",
+  "Connected since {date}": "Connectada des de {date}",
+  "Connections": "Connexions",
+  "Could not disconnect. Try again.": "No s'ha pogut desconnectar. Torna-ho a provar.",
+  "Disconnecting…": "S'està desconnectant…",
+  "No connections yet.": "Encara no hi ha connexions.",
+  "No module access.": "Sense accés a mòduls.",
+  "No module is available to this account.": "Aquest compte no té cap mòdul disponible.",
+  "Review and revoke your assistants": "Revisa i revoca els teus assistents",
+  "These assistants can use your account with the permissions you approved. Disconnecting stops them at once.": "Aquests assistents poden usar el teu compte amb els permisos que vas aprovar. En desconnectar-los deixen de funcionar a l'instant."
 }

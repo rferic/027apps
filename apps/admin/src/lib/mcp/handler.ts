@@ -1,8 +1,10 @@
 import { moduleMcpAccessForCaller } from "@027apps/core/modules/service.js";
 import { validateManifest } from "@027apps/core/modules/manifest.js";
 import { createPostgresIdempotencyStore } from "@027apps/core/api/idempotency.js";
+import type { LogEntry } from "@027apps/core/api/types.js";
 import { mcpCaller } from "@027apps/core/mcp/auth.js";
 import { JSON_RPC, mcpHttpError } from "@027apps/core/mcp/errors.js";
+import { oauthGrantScopes } from "@027apps/core/mcp/grants.js";
 import { handleMcpRequest, mcpMethodNotAllowed, type McpPlane } from "@027apps/core/mcp/server.js";
 import type { McpCaller, McpModule } from "@027apps/core/mcp/types.js";
 import type { Caller } from "@027apps/core/api/types.js";
@@ -39,13 +41,6 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
   });
   if (!resolved.ok) return resolved.response;
 
-  const plane = planeOf(slug);
-  // The admin plane requires an instance key with an administration role. Any
-  // other caller gets the same 404 a hidden module gets: the plane exists, but
-  // a caller without the role learns nothing from the answer.
-  const refused = adminRefusal(resolved.caller, plane, requestId);
-  if (refused) return refused;
-
   const db: QueryClient = {
     async query(sql: string, params: unknown[] = []) {
       const result = await pool.query(sql, params);
@@ -53,11 +48,23 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
     },
   };
 
+  // The token proves who and which client; the grant says what that client may
+  // do. Resolved on every request, so disconnecting a client takes effect at
+  // once instead of when the JWT expires.
+  const caller = await callerWithGrant(resolved.caller, db, deps.logger, requestId);
+
+  const plane = planeOf(slug);
+  // The admin plane requires an instance key with an administration role. Any
+  // other caller gets the same 404 a hidden module gets: the plane exists, but
+  // a caller without the role learns nothing from the answer.
+  const refused = adminRefusal(caller, plane, requestId);
+  if (refused) return refused;
+
   const definitions = definitionsFor(plane, slug);
 
   let modules: McpModule[];
   try {
-    modules = plane === "admin" ? [] : await resolveModules(definitions, resolved.caller, db);
+    modules = plane === "admin" ? [] : await resolveModules(definitions, caller, db);
   } catch (error) {
     deps.logger({
       level: "error",
@@ -87,7 +94,7 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
     req,
     {
       requestId,
-      caller: resolved.caller,
+      caller,
       modules,
       endpoint: endpointOf(slug),
       plane,
@@ -109,6 +116,33 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
 /** The route this request arrived on, spelled the way logs and tests name it. */
 function endpointOf(slug: string | undefined): string {
   return slug === undefined ? "mcp" : `mcp/${slug}`;
+}
+
+/**
+ * What an OAuth client may do over MCP: the active grant, read on every
+ * request. The token only proves `sub` + `client_id`; its `scope` claim is not
+ * authority. No grant, a revoked one, or an unreadable table means no module
+ * access — never a 500: the platform plane still identifies the caller.
+ */
+async function callerWithGrant(
+  caller: McpCaller,
+  db: QueryClient,
+  logger: (entry: LogEntry) => void,
+  requestId: string,
+): Promise<McpCaller> {
+  if (caller.kind !== "oauth") return caller;
+  try {
+    const scopes = await oauthGrantScopes(db, caller.userId, caller.clientId);
+    return { ...caller, scopes };
+  } catch (error) {
+    logger({
+      level: "warn",
+      requestId,
+      message: "oauth grant read failed; treating it as no module access",
+      ...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
+    });
+    return { ...caller, scopes: [] };
+  }
 }
 
 /** `/mcp` is the platform plane; `/mcp/admin` is administration; the rest is one module. */
