@@ -277,7 +277,8 @@ and the client presents the access token the device receives.
 
 The instance is the **Resource Server**; **Supabase Auth** is the **Authorization Server**. It
 already publishes `/oauth/authorize`, `/oauth/token` (authorization code with **PKCE** — required)
-and `/oauth/clients/register`; the instance issues no token and hosts no consent screen.
+and `/oauth/clients/register`; the instance issues no token. It does host the consent screen at
+`/oauth/consent`, which calls Supabase's consent endpoints with the user's existing session.
 
 ### 10.1 Discover the resource metadata
 
@@ -299,6 +300,8 @@ curl -sS https://<instance>/.well-known/oauth-protected-resource/mcp/notnow
 Every MCP endpoint has its own document: `…/oauth-protected-resource` (and `…/mcp`) describe
 `/mcp`; `…/mcp/notnow` and `…/mcp/oweno` describe each module. They are public — a client fetches
 them before it has any credential — and `/mcp/admin` has none, because it stays service-key-only.
+That `scopes_supported` list is what **this resource** would accept; it is not the authorization
+server's own list, which today is narrower (see §10.5).
 The `401` challenge names the same URL, so a client that skips this step is told where to look:
 
 ```http
@@ -309,10 +312,13 @@ WWW-Authenticate: Bearer resource_metadata="https://<instance>/.well-known/oauth
 
 1. Register the client (`POST /oauth/clients/register`, or the owner registers it for you).
 2. Send the user to `https://<project>.supabase.co/auth/v1/oauth/authorize` with the `client_id`,
-   a `redirect_uri`, PKCE `code_challenge`, and `scope` from `scopes_supported`
-   (`todo:read` to consult NotNow, `owe-no:read_write` to change OweNo).
-3. Exchange the code at `…/oauth/token` with `code_verifier`.
-4. Send the access token like a key:
+   a `redirect_uri`, PKCE `code_challenge`, and the **OIDC sign-in scopes**:
+   `openid email profile` (add `offline_access` if the client refreshes tokens). Module scopes are
+   not requested here: Supabase rejects them (see §10.5), and the instance does not need it to.
+3. Supabase redirects the browser to the instance's consent screen, where the user picks the
+   **module permissions** (next section).
+4. Exchange the code at `…/oauth/token` with `code_verifier`.
+5. Send the access token like a key:
 
 ```http
 Authorization: Bearer <access_token>
@@ -321,16 +327,123 @@ Content-Type: application/json
 
 The server verifies the signature (the project JWKS, cached), `iss`, `aud`, `exp` and `sub`, and
 requires the **`client_id`** claim Supabase adds only to a token granted to an OAuth client. A
-panel session JWT is a valid Supabase token but has no `client_id`, so it never opens MCP. Everything
-after authentication is identical to the key path: the same module gate, the same ceiling, the same
-tools, the same rate-limit budget (one per user, so two clients of one person share it), and the
-same `Idempotency-Key` behaviour.
+panel session JWT is a valid Supabase token but has no `client_id`, so it never opens MCP.
 
-### 10.3 What OAuth never does
+The token's **`scope` claim is never authority**: it only carries the OIDC scopes. On every
+request the gate resolves the module scopes from the instance's own grant
+(`public.oauth_grants`, by `user_id` + `client_id`) and applies exactly the same module gate,
+ceiling, rate-limit budget and `Idempotency-Key` behaviour as an API key.
+
+### 10.3 The consent screen
+
+Supabase sends the user to `https://<instance>/oauth/consent?authorization_id=…`
+(`[auth.oauth_server] authorization_url_path`). The screen:
+
+- needs a panel session: without one it goes to `/login` and returns to the same authorization;
+- reads the request from Supabase (`GET /oauth/authorizations/{id}`) and shows the client, the
+  redirect host and the sign-in scopes it asked for;
+- shows **module permissions**: the modules this account can use (active, exposed and reachable),
+  each with its `manifest.mcp.description` and `Read` / `Read and write` checkboxes. The instance
+  ceiling (`mcp_exposed`) decides whether read-and-write is offered. Nothing is preselected beyond
+  read, so a writer is a deliberate choice;
+- answers with a Server Action: it writes the chosen scopes to `public.oauth_grants` and then asks
+  Supabase to issue the code (`POST /oauth/authorizations/{id}/consent`). Denial writes no grant.
+  The action reads the authoritative `client.id` from Supabase, never from a hidden field, so a
+  request cannot bind a grant to another client;
+- keeps the same CSRF protection as every panel mutation (Next.js compares the request `Origin`
+  with the host); no token or client secret touches the browser;
+- follows Supabase's `redirect_url`: the client's `redirect_uri` with `code` and `state`, or
+  `error=access_denied` when the user denies.
+
+It needs JavaScript: the panel's CSP (`form-action 'self'`) blocks a native form submission whose
+final redirect goes to the client's callback; with JavaScript the Server Action fetches and then
+navigates.
+
+If the user already approved that client for the OIDC scopes, Supabase auto-approves the
+authorization and the screen forwards the browser without asking again. The grant from the first
+approval stays in force; **Connections** is where it is reviewed and revoked.
+
+### 10.4 Connections and revocation
+
+The web app's **Ajustes → Conexiones** (`/app/settings/connections`, reachable from the Android
+app's Ajustes and Soporte) lists the active grants: client name, when it was connected and the
+module permissions it holds.
+
+**Disconnect** marks the grant revoked (`revoked_at`), and the MCP gate reads it on the very next
+request: module tools disappear immediately, with the same access token. The action also asks
+Supabase to revoke its grant, which ends the refresh tokens; if the authorization server is not
+available, the instance gate still holds. The signed access token remains valid until `exp` (15
+minutes locally), but it carries no permission.
+
+### 10.5 Where the scopes live (and why)
+
+Supabase Auth (v2.191, bundled with CLI 2.108; still the case on `master`) accepts only
+`openid`, `email`, `profile`, `phone` and `offline_access` at `/oauth/authorize`; requesting a
+module scope is refused before the consent screen:
+
+```bash
+# → 302 …/callback?error=invalid_request&error_description=unsupported+scope%3A+todo%3Aread
+curl -sS -o /dev/null -D - -G "$SUPABASE_URL/auth/v1/oauth/authorize" \
+  --data-urlencode response_type=code \
+  --data-urlencode client_id=<client> \
+  --data-urlencode redirect_uri=https://client.example/callback \
+  --data-urlencode code_challenge=<43+ chars> \
+  --data-urlencode code_challenge_method=S256 \
+  --data-urlencode scope=todo:read
+```
+
+That is why the design splits the two questions:
+
+- **Who is this, and which client?** The authorization server. The token carries `sub` and
+  `client_id`, verified by the resource server.
+- **What may that client do here?** The instance. `public.oauth_grants` stores the module scopes
+  the user approved (`todo:read`, `todo:read_write`, `owe-no:read`, `owe-no:read_write`), one row
+  per `(user_id, client_id)`, with `revoked_at` as the off switch. The consent screen writes it;
+  the gate reads it; Connections revokes it.
+- The RFC 9728 document advertises the module scopes the resource accepts. They are not sent to
+  the authorization server; they are chosen on the consent screen. A client that requests them at
+  `/oauth/authorize` gets `unsupported scope`, which is harmless: the request only needs the OIDC
+  scopes.
+
+### 10.6 Verify the flow locally
+
+`scripts/oauth-smoke.mjs` is a real OAuth client with no browser: dynamic registration, PKCE S256,
+the same two consent calls the screen makes with a fixture member's session, token exchange, and
+`/mcp` with the issued token. It needs the local stack **with the OAuth server enabled**:
+
+```toml
+# supabase/config.toml — local only; hosted projects enable it in the dashboard
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+```
+
+```bash
+supabase stop && supabase start      # the running container keeps the old config
+supabase migration up --local        # 0049 creates public.oauth_grants
+PORT=3003 pnpm --filter admin dev
+pnpm oauth:smoke                     # or: node scripts/oauth-smoke.mjs (MCP_BASE_URL defaults to :3003)
+```
+
+It reads `apps/admin/.env.local` and refuses a non-local Supabase. It prints one row per check and
+covers, in order: registration, the consent redirect, the details read, approve, the code exchange,
+the `client_id`/`sub` claims; no grant → four platform tools and zero module tools; saving the
+`todo:read` grant → `module_tools` lists the **ten declared reads and no write**, `/mcp/notnow`
+serves its curated reads and a real read call works; `/mcp/admin` answers the uniform 404; deny
+returns `access_denied`; revoking the grant with the same access token hides every module tool;
+Supabase's revoke ends the refresh path; and a login session is refused as an MCP credential.
+
+For the visual pass, the owner signs in through `/login` and approves the real form; the scripted
+consent uses the same endpoints but does not click the page.
+
+### 10.7 What OAuth never does
 
 - It never reaches `/mcp/admin`: instance administration keeps requiring a `027_svc_` key.
 - It never widens your access: the module must be active, exposed, and granted to that user; the
-  `mcp_exposed` ceiling hides write tools even when the token was issued `read_write`.
-- An unknown scope in the token is ignored; a module whose scope is absent publishes no tools.
+  `mcp_exposed` ceiling hides write tools even when the grant holds `read_write`.
+- An unknown scope in the grant is ignored; a module whose scope is absent publishes no tools.
+- Revoking the grant stops module access at once; the signed token stays valid until `exp` but
+  carries no permission, and Supabase's own revoke also ends the refresh tokens.
 
 The API-key path is unchanged, and both can be used at once by different clients.

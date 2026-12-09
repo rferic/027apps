@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { revokeOauthGrant } from "@027apps/core/mcp/grants.js";
 import { SUPPORTED_LOCALES, type Locale } from "@027apps/i18n/types.js";
+import { getInfra } from "@/lib/api/door";
 import { requireAppSession } from "@/lib/app/session";
 import { appWriteBlock } from "@/lib/app/write-guard";
 import { currentSessionId } from "@/lib/app/sessions";
@@ -38,6 +40,9 @@ const appearanceSchema = z
   .strict();
 
 const UUID = z.uuid();
+
+/** An OAuth client id from the authorization server (UUID today, opaque by contract). */
+const CLIENT_ID = /^[A-Za-z0-9_-]{8,128}$/;
 
 /**
  * Persists the language and the theme in the profile and aligns both public
@@ -105,6 +110,35 @@ export async function removeDeviceAction(deviceId: string): Promise<SettingsActi
     await removeNotificationDevice(user, parsed.data);
   } catch {
     return { ok: false };
+  }
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Disconnects one OAuth client. The instance grant is the MCP gate's source of
+ * truth, so revoking it closes module access even if the authorization server
+ * cannot be reached; asking Supabase to revoke as well also ends its refresh
+ * tokens. The access token already issued stays valid until `exp` (a JWT is
+ * stateless), but it carries no permission without the grant.
+ */
+export async function revokeConnectionAction(clientId: string): Promise<SettingsActionResult> {
+  const user = await requireAppSession();
+  if (await appWriteBlock(user.id)) return { ok: false };
+  if (!CLIENT_ID.test(clientId)) return { ok: false };
+
+  const { settingsDeps } = await getInfra();
+  try {
+    await revokeOauthGrant(settingsDeps.db, user.id, clientId);
+  } catch {
+    return { ok: false };
+  }
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.oauth.revokeGrant({ clientId });
+  } catch {
+    // The instance grant already closed MCP access; the upstream revoke is extra.
   }
   refresh();
   return { ok: true };

@@ -14,7 +14,6 @@ import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,8 +22,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Soporte: the two public pages a member can open, both on the instance the app
- * already talks to, and no revoke entry until the grants backend exists.
+ * Soporte: the public pages a member can open, all on the instance the app
+ * already talks to, including the Connections screen that revokes assistants.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,23 +56,31 @@ class SupportScreenTest {
     }
 
     @Test
-    fun keepsTheConnectionsEntryOutUntilTheGrantsBackendExists() {
+    fun showsTheConnectionsEntryNowThatGrantsExist() {
         render()
 
-        compose.onNodeWithText("Conexiones").assertDoesNotExist()
+        compose.onNodeWithText("Conexiones").assertIsDisplayed()
     }
 
     @Test
     fun buildsTheLinksOnThisInstance() {
         assertEquals("https://familia.example.com" + SupportLinks.AI_INTEGRATION_PATH, SupportLinks.aiIntegration(instance))
         assertEquals("https://familia.example.com/integrations/ai#faq", SupportLinks.faq(instance))
+        assertEquals(
+            "https://familia.example.com/app/settings/connections",
+            SupportLinks.connections(instance),
+        )
         // A trailing slash in the stored instance never doubles the path.
         assertEquals("https://familia.example.com/integrations/ai", SupportLinks.aiIntegration("$instance/"))
+        assertEquals(
+            "https://familia.example.com/app/settings/connections",
+            SupportLinks.connections("$instance/"),
+        )
     }
 
     @Test
-    fun onlyOffersConnectionsWhenItCanRevoke() {
+    fun offersConnectionsByDefaultAndCanHideIt() {
+        assertEquals(listOf("ai", "faq", "connections"), SupportLinks.entries())
         assertEquals(listOf("ai", "faq"), SupportLinks.entries(connectionsReady = false))
-        assertTrue("connections" in SupportLinks.entries(connectionsReady = true))
     }
 }
