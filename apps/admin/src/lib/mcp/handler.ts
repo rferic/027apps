@@ -3,8 +3,8 @@ import { validateManifest } from "@027apps/core/modules/manifest.js";
 import { createPostgresIdempotencyStore } from "@027apps/core/api/idempotency.js";
 import { mcpCaller } from "@027apps/core/mcp/auth.js";
 import { JSON_RPC, mcpHttpError } from "@027apps/core/mcp/errors.js";
-import { handleMcpRequest, mcpMethodNotAllowed } from "@027apps/core/mcp/server.js";
-import type { McpModule } from "@027apps/core/mcp/types.js";
+import { handleMcpRequest, mcpMethodNotAllowed, type McpPlane } from "@027apps/core/mcp/server.js";
+import type { McpCaller, McpModule } from "@027apps/core/mcp/types.js";
 import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { getInfra } from "@/lib/api/door";
@@ -16,7 +16,7 @@ import { MCP_MODULES, type McpModuleDefinition } from "./modules";
  * The single entry point both MCP routes delegate to: resolve the caller with
  * the shared `resolveCaller`, resolve the modules this request may see, and
  * hand everything to the stateless core server. No MCP logic lives in a route
- * handler, so `/mcp` and `/mcp/<module>` cannot drift apart.
+ * handler, so `/mcp`, `/mcp/<module>` and `/mcp/admin` cannot drift apart.
  *
  * The three write-side pieces are the door's own, not copies: `maintenanceMode`
  * (503 `maintenance`), `afterWrite` (outbox publication) and `rateLimitStorage`
@@ -32,6 +32,13 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
   const resolved = await mcpCaller(req, auth, requestId);
   if (!resolved.ok) return resolved.response;
 
+  const plane = planeOf(slug);
+  // The admin plane requires an instance key with an administration role. Any
+  // other caller gets the same 404 a hidden module gets: the plane exists, but
+  // a caller without the role learns nothing from the answer.
+  const refused = adminRefusal(resolved.caller, plane, requestId);
+  if (refused) return refused;
+
   const db: QueryClient = {
     async query(sql: string, params: unknown[] = []) {
       const result = await pool.query(sql, params);
@@ -39,12 +46,11 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
     },
   };
 
-  const definitions =
-    slug === undefined ? MCP_MODULES : MCP_MODULES.filter((module) => module.slug === slug);
+  const definitions = definitionsFor(plane, slug);
 
   let modules: McpModule[];
   try {
-    modules = await resolveModules(definitions, resolved.caller, db);
+    modules = plane === "admin" ? [] : await resolveModules(definitions, resolved.caller, db);
   } catch (error) {
     deps.logger({
       level: "error",
@@ -63,7 +69,7 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
 
   // Same body for unknown, inactive, not exposed and not granted: a module's
   // existence is never confirmed to a caller that cannot use it. The core
-  // server owns the answer so both routes and every test share one shape.
+  // server owns the answer so every plane and every test share one shape.
 
   return handleMcpRequest(
     req,
@@ -72,7 +78,7 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       caller: resolved.caller,
       modules,
       endpoint: slug === undefined ? "mcp" : `mcp/${slug}`,
-      aggregate: slug === undefined,
+      plane,
     },
     {
       rateLimitStorage: deps.rateLimitStorage,
@@ -86,6 +92,39 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       idempotency: createPostgresIdempotencyStore(db),
     },
   );
+}
+
+/** `/mcp` is the platform plane; `/mcp/admin` is administration; the rest is one module. */
+function planeOf(slug: string | undefined): McpPlane {
+  if (slug === undefined) return "platform";
+  return slug === "admin" ? "admin" : "module";
+}
+
+/** The modules one endpoint resolves: all of them, one by slug, or none. */
+function definitionsFor(plane: McpPlane, slug: string | undefined): readonly McpModuleDefinition[] {
+  if (plane === "platform") return MCP_MODULES;
+  if (plane === "module") return MCP_MODULES.filter((module) => module.slug === slug);
+  return [];
+}
+
+/** The uniform 404 a caller without an administration role gets on `/mcp/admin`. */
+function adminRefusal(caller: McpCaller, plane: McpPlane, requestId: string): Response | null {
+  if (plane !== "admin" || canAdministrate(caller)) return null;
+  return mcpHttpError({
+    status: 404,
+    code: JSON_RPC.methodNotFound,
+    message: "Not found",
+    requestId,
+  });
+}
+
+/**
+ * The admin plane is instance administration: a service key (`027_svc_`) and an
+ * administration role. A delegated key never acts as the instance; the role cap
+ * alone does not promote it to the admin plane.
+ */
+function canAdministrate(caller: McpCaller): boolean {
+  return caller.kind === "service" && (caller.roleCap === "admin" || caller.roleCap === "super_admin");
 }
 
 /**
@@ -111,6 +150,9 @@ async function resolveModules(
     modules.push({
       key: definition.key,
       slug: definition.slug,
+      name: manifest.name,
+      description: manifest.mcp?.description ?? manifest.branding.description,
+      questions: manifest.mcp?.questions ?? [],
       exposure: access.mcp_exposed,
       scopes: access.scopes,
       tools: manifest.mcp_tools,

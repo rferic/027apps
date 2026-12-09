@@ -19,6 +19,7 @@
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { toJsonSchemaCompat } from "@modelcontextprotocol/sdk/server/zod-json-schema-compat.js";
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
@@ -39,8 +40,9 @@ import {
 import { DEFAULT_MESSAGES, DomainError, HTTP_STATUS } from "../errors";
 import { CORE_VERSION } from "../version";
 import {
+  curatedTools,
+  listToolsName,
   mcpGrantedScopes,
-  qualifiedToolName,
   registryCoversTools,
   toolVisible,
   unimplementedTools,
@@ -48,6 +50,16 @@ import {
 } from "./catalog";
 import { JSON_RPC, mcpHttpError, mcpMaintenance, toolError, withRequestId } from "./errors";
 import type { McpCaller, McpModule, McpTool, McpToolDefinition } from "./types";
+
+/**
+ * The plane an MCP endpoint serves:
+ *
+ * - `platform` (`/mcp`): identity, discovery and dispatch (`me`, `list_modules`,
+ *   `module_tools`, `module_call`);
+ * - `module` (`/mcp/<slug>`): one module's curated tools plus `<slug>_list_tools`;
+ * - `admin` (`/mcp/admin`): the administration catalogue, empty until it exists.
+ */
+export type McpPlane = "platform" | "module" | "admin";
 
 /**
  * Fallback budget per key, shared by every endpoint and every tool: alternating
@@ -109,10 +121,38 @@ export interface McpRequestContext {
   requestId: string;
   caller: McpCaller;
   modules: readonly McpModule[];
-  /** Endpoint label for logs, e.g. `mcp` or `mcp/notnow`. */
+  /** Endpoint label for logs, e.g. `mcp`, `mcp/notnow` or `mcp/admin`. */
   endpoint: string;
-  /** Aggregate endpoint namespaces tools as `<slug>__<tool>`. */
-  aggregate: boolean;
+  /** What the endpoint serves; see `McpPlane`. */
+  plane: McpPlane;
+}
+
+/**
+ * The flow `initialize` describes on `/mcp`: identity, discovery, dispatch, and
+ * the one multi-step the catalogue exists for. It names no secret and no id.
+ */
+const PLATFORM_INSTRUCTIONS = [
+  "This server exposes a 027apps instance.",
+  "Call `me` to identify yourself and list the modules your key can use, or `list_modules` for the catalogue alone.",
+  "Call `module_tools` with a module slug to see the tools you may run there, each with its argument schema, then `module_call` to run one by name.",
+  "To record an expense in OweNo, take the `groupId` from `owe_no_list_groups`, resolve the participants with `owe_no_list_members`, and ask the user for anything still missing before you call a write tool.",
+].join(" ");
+
+/** `/mcp/admin` publishes no catalogue yet; the text says so instead of hiding it. */
+const ADMIN_INSTRUCTIONS =
+  "This endpoint will serve the instance administration tools. No administration tool is published yet; use `/mcp` for module tools.";
+
+/** The instructions one endpoint sends in `initialize`. */
+function instructionsFor(context: McpRequestContext): string | undefined {
+  if (context.plane === "platform") return PLATFORM_INSTRUCTIONS;
+  if (context.plane === "admin") return ADMIN_INSTRUCTIONS;
+  const module = context.modules[0];
+  if (!module) return undefined;
+  return [
+    `This endpoint serves the ${module.slug} module.`,
+    `Call \`${listToolsName(module.slug)}\` to see the tools you may run, each with its argument schema, then call one by name.`,
+    "Ask the user for anything a write tool needs before you call it.",
+  ].join(" ");
 }
 
 /** 405 for GET/DELETE: stateless has no standalone SSE stream to open or close. */
@@ -172,7 +212,7 @@ export async function handleMcpRequest(
 
   // One body for unknown, inactive, not exposed and not granted: a single
   // module endpoint never confirms that a module exists.
-  if (!context.aggregate && context.modules.length === 0) {
+  if (context.plane === "module" && context.modules.length === 0) {
     return mcpHttpError({
       status: 404,
       code: JSON_RPC.methodNotFound,
@@ -214,33 +254,29 @@ export async function handleMcpRequest(
   const prepared = prepareTools(context);
   const server = new Server(
     { name: "027apps", version: CORE_VERSION },
-    { capabilities: { tools: {} } },
+    { capabilities: { tools: {} }, instructions: instructionsFor(context) },
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: prepared.map(({ name, tool, entry }) => advertisedTool(name, tool, entry)),
+    tools:
+      context.plane === "platform"
+        ? PLATFORM_TOOLS.map(advertisedPlatformTool)
+        : prepared.map(({ name, tool, entry }) => advertisedTool(name, tool, entry)),
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const routed = prepared.find((candidate) => candidate.name === request.params.name);
-    if (!routed) {
-      // Stateless: a tool this request did not register (unknown, hidden or
-      // revoked) answers the same standard error, never a 403 hint.
-      return unknownTool(request.params.name);
-    }
+    const name = request.params.name;
+    const key = idempotencyKeyOf(request.params, req);
     const started = Date.now();
-    const result = await callTool(
-      routed,
-      request.params.arguments,
-      context,
-      deps,
-      idempotencyKeyOf(request.params, req),
-    );
+    const result =
+      context.plane === "platform"
+        ? await callPlatformTool(name, request.params.arguments, context, deps, key)
+        : await callRoutedTool(name, request.params.arguments, context, deps, key, prepared);
     deps.logger?.({
       level: result.isError ? "warn" : "info",
       requestId,
       message: "mcp tool",
-      route: `mcp/${routed.module.slug}/${routed.tool.name}`,
+      route: `mcp/${context.plane}/${name}`,
       status: result.isError ? 400 : 200,
       durationMs: Date.now() - started,
       actor: `${caller.kind}:${caller.keyId}`,
@@ -280,23 +316,92 @@ interface PreparedTool {
   entry: McpTool;
 }
 
-/** The tools this request advertises, in a stable name order. */
+interface PlatformToolSpec {
+  readonly name: string;
+  readonly description: string;
+  readonly schema: ZodType;
+  readonly readOnly: boolean;
+}
+
+/**
+ * The platform tools, registered on `/mcp` whatever the caller can reach: an
+ * empty catalogue is answered by `me`/`list_modules`, never by a missing tool.
+ * `module_tools` is the discovery door (optional tools included, with their
+ * schemas); `module_call` is the dispatch door and runs through the same gate,
+ * zod, outbox and idempotency as a direct `tools/call`.
+ */
+const PLATFORM_TOOLS: readonly PlatformToolSpec[] = [
+  {
+    name: "me",
+    description:
+      "Identify the caller and list the modules this key can use, with the questions each module answers.",
+    schema: z.object({}),
+    readOnly: true,
+  },
+  {
+    name: "list_modules",
+    description: "List the modules this key can use, with the questions each module answers.",
+    schema: z.object({}),
+    readOnly: true,
+  },
+  {
+    name: "module_tools",
+    description:
+      "List the tools a module offers to this caller — curated and discovered ones — with their argument schemas.",
+    schema: z.object({ module: z.string().min(1) }),
+    readOnly: true,
+  },
+  {
+    name: "module_call",
+    description:
+      "Run one tool of a module by name, with the same validation, permissions, outbox and idempotency as a direct call.",
+    schema: z.object({
+      module: z.string().min(1),
+      tool: z.string().min(1),
+      arguments: z.unknown().optional(),
+    }),
+    readOnly: false,
+  },
+];
+
+/**
+ * The tools this endpoint advertises, in a stable name order. The platform
+ * plane advertises its own four; the admin plane advertises none until the
+ * administration catalogue exists; a module endpoint advertises its curated
+ * tools plus `<slug>_list_tools`.
+ */
 function prepareTools(context: McpRequestContext): PreparedTool[] {
+  if (context.plane !== "module") return [];
   const prepared: PreparedTool[] = [];
   for (const module of context.modules) {
     if (module.exposure === "none") continue;
-    for (const tool of visibleTools(module, context.caller)) {
+    for (const tool of curatedTools(module, context.caller)) {
       const entry = module.registry[tool.name];
       // Unreachable: the catalogue guard above answers 500 first. Kept for the
       // type narrowing, never as a way to hide a declared tool.
       if (!entry) continue;
-      prepared.push({
-        name: context.aggregate ? qualifiedToolName(module.slug, tool.name) : tool.name,
-        module,
-        tool,
-        entry,
-      });
+      prepared.push({ name: tool.name, module, tool, entry });
     }
+    const discovery = listToolsName(module.slug);
+    if (prepared.some((candidate) => candidate.name === discovery)) continue;
+    prepared.push({
+      name: discovery,
+      module,
+      tool: {
+        name: discovery,
+        kind: "read",
+        description: `List the ${module.name} tools this caller can use, with their argument schemas.`,
+        scopes: [],
+        audience: "user",
+        exposure: "default",
+      },
+      entry: {
+        schema: z.object({}),
+        async run(_args, toolContext) {
+          return { module: module.slug, tools: toolDescriptions(module, toolContext.caller) };
+        },
+      },
+    });
   }
   return prepared.sort((left, right) => left.name.localeCompare(right.name));
 }
@@ -315,17 +420,36 @@ function advertisedTool(name: string, tool: McpToolDefinition, entry: McpTool): 
   };
 }
 
+function advertisedPlatformTool(spec: PlatformToolSpec): Tool {
+  const annotations: ToolAnnotations = {
+    readOnlyHint: spec.readOnly,
+    destructiveHint: false,
+    idempotentHint: spec.readOnly,
+  };
+  return {
+    name: spec.name,
+    description: spec.description,
+    inputSchema: jsonSchemaOf(spec.schema),
+    annotations,
+  };
+}
+
 /**
- * The zod the use case already validates with is what the client sees. A
- * schema JSON Schema cannot express (a transform, a custom refinement) falls
- * back to an open object instead of hiding the tool.
+ * The zod the use case already validates with is what the client sees, through
+ * the very converter `registerTool` uses for `tools/list`: the SDK's
+ * `toJsonSchemaCompat` (Zod v4's `toJSONSchema`). One converter, so a schema
+ * advertised by `module_tools` and one advertised by `tools/list` cannot drift.
+ * A schema JSON Schema cannot express falls back to an open object instead of
+ * hiding the tool; validation still runs before the domain function.
  */
 function jsonSchemaOf(schema: ZodType): Tool["inputSchema"] {
   try {
-    const json = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" });
+    const json = toJsonSchemaCompat(
+      schema as unknown as Parameters<typeof toJsonSchemaCompat>[0],
+      { strictUnions: true, pipeStrategy: "input" },
+    );
     if (json !== null && typeof json === "object" && !Array.isArray(json)) {
-      const { $schema: _schema, ...rest } = json as Record<string, unknown>;
-      return rest as Tool["inputSchema"];
+      return json as Tool["inputSchema"];
     }
   } catch {
     // Fall through to the open object: validation still runs in the handler.
@@ -333,8 +457,135 @@ function jsonSchemaOf(schema: ZodType): Tool["inputSchema"] {
   return { type: "object" };
 }
 
+/** The catalogue entry `module_tools` and `<slug>_list_tools` share. */
+function toolDescriptions(module: McpModule, caller: Caller) {
+  return visibleTools(module, caller)
+    .map((tool) => {
+      const entry = module.registry[tool.name];
+      return {
+        name: tool.name,
+        description: tool.description,
+        kind: tool.kind,
+        audience: tool.audience,
+        exposure: tool.exposure,
+        scopes: [...tool.scopes],
+        inputSchema: entry ? jsonSchemaOf(entry.schema) : { type: "object" },
+      };
+    })
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function okResult(value: Record<string, unknown>): CallToolResult {
+  return {
+    content: [{ type: "text", text: JSON.stringify(value) }],
+    structuredContent: value,
+  };
+}
+
+/** A wrapper that does not match its own schema: the model gets the schema back. */
+function invalidArguments(
+  toolName: string,
+  error: { flatten(): { formErrors: unknown; fieldErrors: unknown } },
+  schema: ZodType,
+  requestId: string,
+): CallToolResult {
+  return toolError(
+    new DomainError("validation_failed", "Validation failed", {
+      tool: toolName,
+      schema: jsonSchemaOf(schema),
+      ...error.flatten(),
+    }),
+    requestId,
+  );
+}
+
+function callerIdentity(caller: McpCaller) {
+  return caller.kind === "service"
+    ? { type: "service", id: caller.keyId, roles: [caller.roleCap] }
+    : { type: "delegated", id: caller.userId, roles: [caller.roleCap] };
+}
+
+function moduleSummary(module: McpModule) {
+  return {
+    slug: module.slug,
+    name: module.name,
+    description: module.description,
+    questions: [...module.questions],
+  };
+}
+
 function unknownTool(name: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text: `Tool ${name} not found` }] };
+}
+
+/** Runs one `/mcp` platform tool; never registered on another plane. */
+async function callPlatformTool(
+  name: string,
+  args: unknown,
+  context: McpRequestContext,
+  deps: McpHandlerDeps,
+  rawIdempotencyKey: string | null,
+): Promise<CallToolResult> {
+  const spec = PLATFORM_TOOLS.find((candidate) => candidate.name === name);
+  if (!spec) return unknownTool(name);
+  const parsed = spec.schema.safeParse(args ?? {});
+  if (!parsed.success) {
+    return invalidArguments(name, parsed.error, spec.schema, context.requestId);
+  }
+  const data = parsed.data as Record<string, unknown>;
+
+  switch (name) {
+    case "me":
+      return okResult({
+        caller: callerIdentity(context.caller),
+        modules: context.modules.map(moduleSummary),
+      });
+    case "list_modules":
+      return okResult({ modules: context.modules.map(moduleSummary) });
+    case "module_tools": {
+      const module = context.modules.find((candidate) => candidate.slug === data.module);
+      // Every cause (unknown, inactive, hidden, not granted) answers the same,
+      // so the platform endpoint cannot be used to enumerate modules.
+      if (!module) return toolError(new DomainError("not_found"), context.requestId);
+      return okResult({ module: module.slug, tools: toolDescriptions(module, context.caller) });
+    }
+    case "module_call": {
+      const module = context.modules.find((candidate) => candidate.slug === data.module);
+      if (!module) return toolError(new DomainError("not_found"), context.requestId);
+      const tool = module.tools.find((candidate) => candidate.name === data.tool);
+      const entry = tool ? module.registry[tool.name] : undefined;
+      // A tool the manifest does not declare, or one this deploy cannot run,
+      // answers exactly like an unknown tool: never an existence hint.
+      if (!tool || !entry) return unknownTool(String(data.tool));
+      return callTool(
+        { name: tool.name, module, tool, entry },
+        data.arguments,
+        context,
+        deps,
+        rawIdempotencyKey,
+      );
+    }
+    default:
+      return unknownTool(name);
+  }
+}
+
+/**
+ * Resolves a `tools/call` against the module endpoint's own catalogue. A name
+ * this request did not register (unknown, hidden or revoked) answers the
+ * standard unknown-tool error, never a 403 hint.
+ */
+async function callRoutedTool(
+  name: string,
+  args: unknown,
+  context: McpRequestContext,
+  deps: McpHandlerDeps,
+  rawIdempotencyKey: string | null,
+  prepared: readonly PreparedTool[],
+): Promise<CallToolResult> {
+  const routed = prepared.find((candidate) => candidate.name === name);
+  if (!routed) return unknownTool(name);
+  return callTool(routed, args, context, deps, rawIdempotencyKey);
 }
 
 /**
@@ -369,18 +620,21 @@ async function callTool(
   if (!access || access.mcp_exposed === "none") {
     return unknownTool(routed.name);
   }
+  // An `admin` tool requires a role and is served by the admin plane only; the
+  // platform and module endpoints never execute one, even if a call names it.
+  if (tool.audience !== "user") {
+    return unknownTool(routed.name);
+  }
 
   const granted = mcpGrantedScopes(caller, module.key, access.scopes);
   if (!toolVisible(tool, access.mcp_exposed, granted)) {
     return unknownTool(routed.name);
   }
 
-  const parsed = (entry.schema as ZodType).safeParse(args);
+  // A no-argument tool may omit `arguments`; a required one still fails here.
+  const parsed = (entry.schema as ZodType).safeParse(args ?? {});
   if (!parsed.success) {
-    return toolError(
-      new DomainError("validation_failed", "Validation failed", parsed.error.flatten()),
-      requestId,
-    );
+    return invalidArguments(tool.name, parsed.error, entry.schema, requestId);
   }
 
   /**

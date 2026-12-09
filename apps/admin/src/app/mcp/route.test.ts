@@ -8,6 +8,7 @@ vi.mock("@/lib/mcp/handler", () => ({
 
 import * as aggregate from "./route";
 import * as modular from "./[module]/route";
+import * as admin from "./admin/route";
 
 beforeEach(() => {
   handler.handleMcpRoute.mockReset();
@@ -21,9 +22,10 @@ beforeEach(() => {
  * contract this file pins. The transport semantics live in `lib/mcp/handler`.
  */
 describe("MCP route file", () => {
-  it("exports POST on /mcp and /mcp/<module>", () => {
+  it("exports POST on /mcp, /mcp/<module> and /mcp/admin", () => {
     expect(typeof aggregate.POST).toBe("function");
     expect(typeof modular.POST).toBe("function");
+    expect(typeof admin.POST).toBe("function");
   });
 
   it("forwards POST /mcp to the shared handler with no module slug", async () => {
@@ -41,6 +43,14 @@ describe("MCP route file", () => {
     await modular.POST(req, { params: Promise.resolve({ module: "notnow" }) });
 
     expect(handler.handleMcpRoute).toHaveBeenCalledWith(req, "notnow");
+  });
+
+  it("forwards POST /mcp/admin to the shared handler as the admin plane", async () => {
+    const req = new Request("http://localhost/mcp/admin", { method: "POST", body: "{}" });
+
+    await admin.POST(req);
+
+    expect(handler.handleMcpRoute).toHaveBeenCalledWith(req, "admin");
   });
 
   it("forwards GET and DELETE so the handler owns the JSON 405", async () => {
