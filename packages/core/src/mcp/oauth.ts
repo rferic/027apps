@@ -93,7 +93,13 @@ export function createOauthTokenVerifier(config: OauthVerifierConfig): OauthToke
   };
 
   async function verifySignature(token: string): Promise<JWTPayload> {
-    const header = decodeProtectedHeader(token);
+    let header: ReturnType<typeof decodeProtectedHeader>;
+    try {
+      header = decodeProtectedHeader(token);
+    } catch {
+      // Not a JWT at all: the client's problem, never ours.
+      throw new InvalidToken("malformed JWT");
+    }
     if (header.alg === "HS256") {
       // The shared secret only ever verifies HS256. Never fall back to the
       // JWKS here: a token that claims an algorithm the key cannot speak is bad.

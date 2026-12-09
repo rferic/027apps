@@ -306,6 +306,14 @@ describe("MCP OAuth: refusals", () => {
     expectUnauthorized(await handleMcpRoute(post("/mcp/notnow", await sign({ sub: "user-1", scope: "todo:read" }), initialize), "notnow"));
   });
 
+  it("refuses a token that is not a JWT at all", async () => {
+    accessible();
+
+    expectUnauthorized(
+      await handleMcpRoute(post("/mcp/notnow", "header.payload.signature", initialize), "notnow"),
+    );
+  });
+
   it("refuses an expired token", async () => {
     accessible();
 

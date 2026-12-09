@@ -92,6 +92,11 @@ describe("OAuth access token verification (HS256)", () => {
     expect(await verifier().verify(token)).toEqual({ ok: false, reason: "invalid" });
   });
 
+  it("refuses a string that is not a JWT at all", async () => {
+    expect(await verifier().verify("header.payload.signature")).toEqual({ ok: false, reason: "invalid" });
+    expect(await verifier().verify("not-a-token")).toEqual({ ok: false, reason: "invalid" });
+  });
+
   it("refuses a token for another issuer", async () => {
     const token = await hs256({ issuer: "https://other.supabase.co/auth/v1" });
 
