@@ -187,6 +187,20 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain("This module declares no administration tools.");
   });
 
+  it("places the MCP section after grants and before the actions", async () => {
+    const html = renderToStaticMarkup(await render());
+
+    const grants = html.indexOf('id="module-grants-title"');
+    const mcp = html.indexOf('id="module-mcp-title"');
+    const actions = html.indexOf('id="module-actions-title"');
+
+    // MCP sits at the end of the settings flow, right before Update/Deactivate/
+    // Uninstall, so a later reorder that pushes it back to the top fails here.
+    expect(grants).toBeGreaterThan(-1);
+    expect(mcp).toBeGreaterThan(grants);
+    expect(actions).toBeGreaterThan(mcp);
+  });
+
   it("reserves read_write for a superadmin in the MCP selector", async () => {
     const superAdmin = renderToStaticMarkup(await render());
 
