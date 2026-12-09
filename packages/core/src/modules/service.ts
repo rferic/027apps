@@ -171,7 +171,9 @@ function actorFor(caller: Caller): { by: string | null; byKey: string | null } {
  */
 export async function callerLocale(deps: ModulesDeps, caller: Caller): Promise<ModuleLocale> {
   const userId =
-    caller.kind === "session" || caller.kind === "delegated" ? caller.userId : null;
+    caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth"
+      ? caller.userId
+      : null;
   if (!userId) return "en";
   const { rows } = await deps.db.query("select locale from public.profiles where id = $1", [userId]);
   const locale = rows[0]?.locale;
@@ -903,7 +905,9 @@ export async function listModules(
     return { modules: withBranding, total: Number(rows[0]?.total ?? 0) };
   }
   const userId =
-    caller.kind === "session" || caller.kind === "delegated" ? caller.userId : null;
+    caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth"
+      ? caller.userId
+      : null;
   if (!userId) return { modules: [], total: 0 };
   const { rows } = await deps.db.query(
     `with filtered as (
@@ -1481,7 +1485,9 @@ async function readModuleAccess(
 ): Promise<ModuleMcpAccess | null> {
   if (!MODULE_KEY.test(key)) return null;
   const userId =
-    caller.kind === "session" || caller.kind === "delegated" ? caller.userId : null;
+    caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth"
+      ? caller.userId
+      : null;
   if (caller.kind === "anon") return null;
   if (!isAdmin(caller) && !userId) return null;
   const { rows } = await deps.db.query(

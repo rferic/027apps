@@ -85,5 +85,11 @@ export interface McpModule {
   readonly registry: McpToolRegistry;
 }
 
-/** A caller that may speak MCP: an API key, never a browser session. */
-export type McpCaller = Extract<Caller, { kind: "service" | "delegated" }>;
+/**
+ * An OAuth 2.1 access token accepted as a session: the user it was issued for,
+ * the third-party client it was issued to and the module scopes it carries.
+ */
+export type McpOauthCaller = Extract<Caller, { kind: "oauth" }>;
+
+/** A caller that may speak MCP: an API key or an OAuth token, never a browser session. */
+export type McpCaller = Extract<Caller, { kind: "service" | "delegated" | "oauth" }>;

@@ -61,14 +61,21 @@ export function mcpHttpError({
   );
 }
 
-/** 401 with the challenge every MCP client looks for. */
-export function mcpUnauthorized(requestId: string): Response {
+/**
+ * 401 with the challenge every MCP client looks for. When the endpoint can be
+ * named, the challenge carries `resource_metadata`: that is how a client finds
+ * where to authorize before it retries (RFC 9728 §5, MCP authorization).
+ */
+export function mcpUnauthorized(requestId: string, resourceMetadata?: string): Response {
+  const challenge = resourceMetadata
+    ? `Bearer resource_metadata="${resourceMetadata}"`
+    : "Bearer";
   return mcpHttpError({
     status: 401,
     code: JSON_RPC.invalidRequest,
     message: "Authentication required",
     requestId,
-    headers: { "www-authenticate": "Bearer" },
+    headers: { "www-authenticate": challenge },
   });
 }
 

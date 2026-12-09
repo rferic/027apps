@@ -29,7 +29,9 @@ export async function oweDeps(): Promise<{
     auth,
     owe: { db: settingsDeps.db, withTransaction: runInTransaction },
     callerId(caller) {
-      if (caller.kind === "session" || caller.kind === "delegated") return caller.userId!;
+      if (caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth") {
+        return caller.userId!;
+      }
       throw new DomainError("insufficient_scope");
     },
   };

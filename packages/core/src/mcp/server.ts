@@ -280,7 +280,7 @@ export async function handleMcpRequest(
       route: `mcp/${context.plane}/${name}`,
       status: result.isError ? 400 : 200,
       durationMs: Date.now() - started,
-      actor: `${caller.kind}:${caller.keyId}`,
+      actor: actorLabel(caller),
     });
     return result;
   });
@@ -305,7 +305,7 @@ export async function handleMcpRequest(
     message: "mcp request",
     route: `${req.method} /${context.endpoint}`,
     status: response.status,
-    actor: `${caller.kind}:${caller.keyId}`,
+    actor: actorLabel(caller),
   });
   return withRequestId(response, requestId);
 }
@@ -490,6 +490,16 @@ function okResult(value: Record<string, unknown>): CallToolResult {
   };
 }
 
+/** The correlation label a log line carries for one credential. */
+function actorLabel(caller: McpCaller): string {
+  return caller.kind === "oauth" ? `oauth:${caller.userId}` : `${caller.kind}:${caller.keyId}`;
+}
+
+/** The rate-limit bucket of one credential: its key, or the OAuth token's user. */
+function bucketOf(caller: McpCaller): string {
+  return caller.kind === "oauth" ? `mcp:oauth:${caller.userId}` : `mcp:key:${caller.keyId}`;
+}
+
 /** A wrapper that does not match its own schema: the model gets the schema back. */
 function invalidArguments(
   toolName: string,
@@ -508,9 +518,14 @@ function invalidArguments(
 }
 
 function callerIdentity(caller: McpCaller) {
-  return caller.kind === "service"
-    ? { type: "service", id: caller.keyId, roles: [caller.roleCap] }
-    : { type: "delegated", id: caller.userId, roles: [caller.roleCap] };
+  if (caller.kind === "service") {
+    return { type: "service", id: caller.keyId, roles: [caller.roleCap] };
+  }
+  if (caller.kind === "oauth") {
+    // An OAuth token always acts as its user, never as the client's app.
+    return { type: "oauth", id: caller.userId, roles: ["user"], clientId: caller.clientId };
+  }
+  return { type: "delegated", id: caller.userId, roles: [caller.roleCap] };
 }
 
 function moduleSummary(module: McpModule) {
@@ -671,8 +686,10 @@ async function callTool(
         ? await withIdempotency(
             deps.idempotency,
             {
-              callerKind: caller.kind,
-              // A service key represents the instance; a delegated key its user.
+              callerKind: caller.kind === "service" ? "service" : "delegated",
+              // A service key represents the instance; a delegated key and an
+              // OAuth token represent their user, so the same user's retry
+              // replays whichever credential it arrives with.
               callerId: caller.kind === "service" ? caller.keyId : caller.userId,
               endpoint: `mcp/${module.slug}/${tool.name}`,
               key: idempotencyKey,
@@ -722,7 +739,7 @@ function logFailure(
   });
 }
 
-/** One bucket per API key, whatever endpoint or tool the call uses; null when allowed. */
+/** One bucket per credential, whatever endpoint or tool the call uses; null when allowed. */
 async function checkMcpRateLimit(
   deps: McpHandlerDeps,
   caller: McpCaller,
@@ -730,18 +747,19 @@ async function checkMcpRateLimit(
   requestId: string,
 ): Promise<Response | null> {
   // The budget is the API-key budget (`rate_limit.api_key_per_min`), one bucket
-  // per key. The endpoint is deliberately not part of the key: `/mcp`,
+  // per credential. The endpoint is deliberately not part of the key: `/mcp`,
   // `/mcp/notnow` and `/mcp/oweno` are three doors to the same key, and keying
   // by route tripled the budget the setting promises. `keyId` is unique across
-  // service and delegated keys, so the kind is not needed either. There is no
-  // REST per-key bucket to share: the door keys every route separately.
+  // service and delegated keys, so the kind is not needed either. An OAuth
+  // token has no key id: its bucket is its user, so two clients of one person
+  // share the budget instead of doubling it.
   // See docs/api/README.md §10.4.
   const limit = deps.rateLimitPerMinute
     ? await deps.rateLimitPerMinute()
     : MCP_RATE_LIMIT_PER_MINUTE;
   const result = await checkRateLimit(
     deps.rateLimitStorage,
-    `mcp:key:${caller.keyId}`,
+    bucketOf(caller),
     { limit, windowSeconds: 60, amount: units },
     deps.now ? deps.now() : new Date(),
   );

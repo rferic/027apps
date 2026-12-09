@@ -315,14 +315,15 @@ API key is worth the same over MCP as over `/api/v1`. Client setup lives in
 
 The path segment is the module's **public slug** (`notnow`, `oweno`), not its technical key
 (`todo`). Both endpoints authenticate with an **API key** in `Authorization: Bearer 027_…` — the
-same one `/api/v1` uses, issued and revoked with `POST /api/v1/api-keys`. MCP never accepts the
-panel session cookie: an agent always presents a key.
+same one `/api/v1` uses, issued and revoked with `POST /api/v1/api-keys` — or with an **OAuth 2.1
+access token** issued by the instance's authorization server (§10.6). MCP never accepts the panel
+session cookie: an agent always presents a key or a token.
 
 A `027_svc_` key is instance administration: it is **not** bounded by `is_public` or
 `user_modules` (it represents the instance, exactly as the door treats it on a module route), so it
 reaches every active module with every scope that module declares. A delegated key acts as its user
-and is narrowed by its own `<module>:read` / `<module>:read_write`. Either way the module's
-`mcp_exposed` ceiling still applies.
+and is narrowed by its own `<module>:read` / `<module>:read_write`. An OAuth token acts as its user
+too and is narrowed the same way. Either way the module's `mcp_exposed` ceiling still applies.
 
 ### 10.2 Protocol
 
@@ -358,7 +359,12 @@ have.
 
 ### 10.4 Errors, limits and maintenance
 
-- Missing, invalid, revoked or expired key: `401` + `WWW-Authenticate`.
+- Missing, invalid, revoked or expired key: `401` + `WWW-Authenticate`. The challenge names the
+  endpoint's protected resource metadata
+  (`Bearer resource_metadata="https://<instance>/.well-known/oauth-protected-resource/mcp"`), which
+  is how an MCP client discovers where to authorize. The same `401` answers an OAuth token the
+  resource refuses (bad signature, wrong `iss`/`aud`, expired, or a regular session token with no
+  `client_id`). An unreadable key set is a `500`, never a `401`.
 - Module unavailable for any reason, or `/mcp/admin` without an administration role: uniform `404`
   (§10.3).
 - **There is no `403`.** A tool whose scopes the key does not hold is never advertised, and calling
@@ -368,11 +374,12 @@ have.
   `POST`, so the whole endpoint is refused while the instance is read-only, reads included — the
   same rule that refuses every unsafe REST method.
 - Too many requests: `429` + `Retry-After`. The budget is **`rate_limit.api_key_per_min`** (default
-  30), applied **per key**, never per endpoint or per tool: `/mcp` and every `/mcp/<module>` share
-  one bucket, and a JSON-RPC batch is charged one unit per `tools/call` it carries (a request with
-  no calls costs the minimum of one). The accepted body is capped at **1 MiB**, the same as
-  `/api/v1`. It is **not** shared with `/api/v1`: the door keys every REST route separately, so
-  there is no per-key REST bucket to share.
+  30), applied **per credential**, never per endpoint or per tool: `/mcp` and every
+  `/mcp/<module>` share one bucket, and a JSON-RPC batch is charged one unit per `tools/call` it
+  carries (a request with no calls costs the minimum of one). An API key owns its bucket by key id;
+  an OAuth token owns one by user, so two clients authorized by the same person share it. The
+  accepted body is capped at **1 MiB**, the same as `/api/v1`. It is **not** shared with `/api/v1`:
+  the door keys every REST route separately, so there is no per-key REST bucket to share.
 - Tool errors travel in `result.isError: true` with the same code catalogue and `request_id` as §4;
   quote that `request_id` in support.
 - A successful `write` tool publishes the outbox exactly like a REST write, so a task created over
@@ -396,6 +403,79 @@ curl -sS https://<instance>/mcp/notnow \
   -H "Idempotency-Key: 5f0a1c2e-…" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"notnow_create_task","arguments":{…}}}'
 ```
+
+### 10.6 OAuth 2.1 (Resource Server)
+
+MCP is a **Resource Server**. The instance's **Authorization Server is Supabase Auth**, the same
+service the panel signs users in with: it already publishes `/oauth/authorize`, `/oauth/token`
+(authorization code with **PKCE**) and `/oauth/clients/register`. The instance issues no token and
+renders no consent screen; it only proves one and accepts it. This is the credential for a
+third-party MCP client whose users sign in with their own account: no manual key to copy.
+
+**Discovery.** `GET /.well-known/oauth-protected-resource` publishes the metadata document
+(RFC 9728):
+
+```json
+{
+  "resource": "https://<instance>/mcp",
+  "authorization_servers": ["https://<project>.supabase.co/auth/v1"],
+  "scopes_supported": ["todo:read", "todo:read_write", "owe-no:read", "owe-no:read_write"],
+  "bearer_methods_supported": ["header"]
+}
+```
+
+RFC 9728 forms the URL by inserting the well-known suffix between the host and the resource path, so
+every MCP endpoint has its own document and all of them are built from one shape:
+
+| Resource | Metadata URL |
+|---|---|
+| `/mcp` | `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` |
+| `/mcp/notnow` | `/.well-known/oauth-protected-resource/mcp/notnow` |
+| `/mcp/oweno` | `/.well-known/oauth-protected-resource/mcp/oweno` |
+
+The root path answers the platform endpoint, which keeps clients that fetch only the host-level
+document working. These routes are **public**: a client fetches them before it has any credential.
+`/mcp/admin` has no document — it is service-key-only and OAuth never reaches it. An unknown slug
+answers `404` instead of inventing a resource.
+
+**Flow.** The client registers itself (`/oauth/clients/register`, or pre-registered by the owner),
+sends the user to `/oauth/authorize` with PKCE, and exchanges the code at `/oauth/token`. It then
+sends the access token exactly like a key:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+**What the server verifies.** Signature (the project JWKS, cached per process, or the legacy HS256
+secret), `iss`, `aud`, `exp` and `sub`. It also requires the **`client_id`** claim, which Supabase
+adds only to a session granted to an OAuth client: a regular panel session JWT is valid but has no
+`client_id`, so it is refused against MCP. A token that fails any check answers `401` with the
+challenge from §10.4; a key set that cannot be read answers `500`.
+
+MCP verifies the token itself because the REST door cannot: Supabase rejects an OAuth-client token
+at `/auth/v1/user` (its own middleware does), so `resolveCaller` never sees one and the token is
+accepted with a locally proven signature instead. The API path keeps resolving the session exactly
+as before.
+
+**Configuration.** Nothing is required: the issuer is derived from `NEXT_PUBLIC_SUPABASE_URL`
+(`…/auth/v1`), the audience defaults to `authenticated` and the JWKS is read from
+`<issuer>/.well-known/jwks.json`. Optional overrides exist for a custom domain or a legacy project:
+`MCP_OAUTH_ISSUER`, `MCP_OAUTH_AUDIENCE`, `MCP_OAUTH_JWT_SECRET` (HS256 only; omit it on a project
+with asymmetric signing keys) and `MCP_PUBLIC_URL` (the public base URL behind a proxy). The
+authorization server itself is enabled at Supabase, not here.
+
+**Scopes.** The `scope` claim is space-separated and carries the same module-level scopes a
+delegated key carries (`<module>:read`, `<module>:read_write`). They are used verbatim — there is no
+mapping table — and the module gate applies unchanged: an unknown scope is ignored, a module whose
+scope is absent publishes no tools, `read` hides every write tool, and the instance's `mcp_exposed`
+ceiling still wins. An OAuth token is **never** instance administration: `/mcp/admin` keeps
+requiring a `027_svc_` key.
+
+**Difference from an API key.** A key is created by the instance owner in the panel and identifies
+that account; it is meant for the owner's own agents. An OAuth token is granted by a user through
+the authorization server, so each user connects their own account and revokes the grant at the
+authorization server. Both reach the same modules with the same gate; neither reaches
+administration. The API-key path is unchanged.
 
 ## 11. OpenAPI
 
