@@ -36,6 +36,17 @@ módulo declare qué tools comparte, como pidió el propietario.
    fase 2: exige `idempotency_keys` y `admin_actions`, tablas que **no existen** hoy, y arrastra el
    inventario de los sprints 21–23.
 
+## Revisión del catálogo (2026-12-09)
+
+Con el servidor ya en `staging` (57 tools, e2e 24/24), el propietario aprobó un giro de catálogo:
+pocas tools públicas con descubrimiento por módulo, visibilidad por rol y un contrato que no se
+rompa al añadir módulos. El diseño completo y las fases están en
+[`plan.md`](plan.md).
+
+Resumen: `/mcp` expone `me`, `list_modules`, `module_tools` y `module_call`; cada
+`/mcp/<módulo>` expone las curadas; el manifest declara `audience`, `exposure`, `examples` y la
+descripción del módulo; y un snapshot del catálogo en CI impide romperlo sin querer.
+
 ## Puertas
 
 - [ ] Lote 1: los dos módulos declaran sus tools y la instalación las valida.
