@@ -63,6 +63,25 @@ export function isHttpUrl(value: unknown): value is string {
   }
 }
 
+/**
+ * The module scopes the consent screen offers for one account: `:read` for
+ * every grantable module and `:read_write` only up to the instance ceiling.
+ *
+ * The screen and its Server Action share this function, so "what the user saw"
+ * and "what may be approved" cannot drift: a scope outside this set was never
+ * presented and is refused instead of silently written.
+ */
+export function presentedModuleScopes(
+  modules: readonly { key: string; max: ModuleScopeAccess }[],
+): Set<string> {
+  const scopes = new Set<string>();
+  for (const entry of modules) {
+    scopes.add(`${entry.key}:read`);
+    if (entry.max === "read_write") scopes.add(`${entry.key}:read_write`);
+  }
+  return scopes;
+}
+
 /** The host a redirect URL sends the browser to, for the screen's explanation. */
 export function redirectHost(value: string): string | null {
   try {

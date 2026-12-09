@@ -3,6 +3,7 @@ import {
   describeConsentScopes,
   isHttpUrl,
   parseAuthorizationId,
+  presentedModuleScopes,
   redirectHost,
   type ConsentModule,
 } from "./oauth-consent";
@@ -41,6 +42,21 @@ describe("redirectHost", () => {
   it("names the host the browser will visit", () => {
     expect(redirectHost("https://client.example:8443/callback?code=1")).toBe("client.example:8443");
     expect(redirectHost("not a url")).toBeNull();
+  });
+});
+
+describe("presentedModuleScopes", () => {
+  it("offers read for every module and read_write only up to the ceiling", () => {
+    expect(
+      presentedModuleScopes([
+        { key: "todo", max: "read_write" },
+        { key: "owe-no", max: "read" },
+      ]),
+    ).toEqual(new Set(["todo:read", "todo:read_write", "owe-no:read"]));
+  });
+
+  it("offers nothing when no module is grantable", () => {
+    expect(presentedModuleScopes([])).toEqual(new Set());
   });
 });
 
