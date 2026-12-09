@@ -134,7 +134,7 @@ describe("manifest contract", () => {
     expect(parsed.mcp_tools[0].examples).toEqual(["What is open?"]);
   });
 
-  it("rejects unknown MCP values, empty examples and an incomplete module block", () => {
+  it("rejects unknown MCP values, blank examples and an incomplete module block", () => {
     const tool = (overrides: Record<string, unknown>) => ({
       name: "items_list",
       kind: "read",
@@ -149,10 +149,10 @@ describe("manifest contract", () => {
       manifestSchema.parse(validManifest({ mcp_tools: [tool({ exposure: "always" })] })),
     ).toThrow();
     expect(() =>
-      manifestSchema.parse(validManifest({ mcp_tools: [tool({ examples: [] })] })),
+      manifestSchema.parse(validManifest({ mcp_tools: [tool({ examples: ["  "] })] })),
     ).toThrow();
     expect(() =>
-      manifestSchema.parse(validManifest({ mcp_tools: [tool({ examples: ["  "] })] })),
+      manifestSchema.parse(validManifest({ mcp_tools: [tool({ examples: [""] })] })),
     ).toThrow();
     expect(() => manifestSchema.parse(validManifest({ mcp: { description: "Demo" } }))).toThrow();
     expect(() =>

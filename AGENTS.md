@@ -31,6 +31,26 @@ Todo cambio en un módulo declara las tres superficies —qué cambia en cada un
 implementarlo: [`docs/conventions/client-parity.md`](docs/conventions/client-parity.md). Olvidar un
 cliente no es una decisión, es un defecto.
 
+## Al crear o cambiar un módulo
+
+**Antes de implementar, pregunta al propietario.** Un módulo no se empieza hasta que responda
+explícitamente a estas cuatro cosas:
+
+1. **Si expone MCP** o se queda fuera a propósito.
+2. **Qué tools** expone: nombre, `kind` (`read`/`write`), scopes y la operación de dominio detrás
+   de cada una. Una tool, una operación.
+3. **Con qué `audience`** (`user`/`admin`) y **`exposure`** (`default` en la lista curada, `optional`
+   descubierta con esquema).
+4. **Qué preguntas responde** (`mcp.description` y `mcp.questions`), en inglés, tal como las haría
+   una persona.
+
+Sin esa respuesta no hay módulo: inventar las tools produce un MCP que nadie usa o que expone de
+más, y olvidarlas no es una decisión, es un defecto. El contrato completo, la checklist y el
+ejemplo mínimo están en [`docs/ai/module-system.md`](docs/ai/module-system.md) §7.1; el porqué del
+catálogo y sus fases, en [`docs/tasks/sprint-24-mcp/plan.md`](docs/tasks/sprint-24-mcp/plan.md).
+El CI lo comprueba: `mcp-contract.test.ts` falla si el manifest, el `docs/mcp.md` del paquete y
+`docs/mcp/catalogue.snapshot.json` no cuentan la misma historia.
+
 ## Reglas transversales
 
 - **Determinismo antes que agentes**: lint, typecheck, tests y CI deciden lo mecánico. No gastes juicio en lo que una herramienta puede rechazar; si ves una convención mecánica sin check, propón el check.

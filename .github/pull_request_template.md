@@ -8,6 +8,13 @@
       `docs/ai/module-system.md`, `docs/ai/manifest.schema.json` (if the schema changed), the
       module section in `AGENTS.md`/`CLAUDE.md`, the provider wrappers, and the examples.
 
+## MCP
+
+- [ ] This change does not affect MCP.
+- [ ] Does it affect MCP? Tools added, changed or deprecated: <!-- names, e.g. `owe_no_get_balances` -->
+- [ ] `docs/mcp/catalogue.snapshot.json` was regenerated (`pnpm mcp:catalogue`) if any tool changed.
+- [ ] The package's `docs/mcp.md` documents every added or changed tool.
+
 ## Checks
 
 - [ ] `pnpm lint && pnpm tsc && pnpm test` passed.
