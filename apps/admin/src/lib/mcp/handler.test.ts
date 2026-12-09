@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getInfra: vi.fn(),
   handleMcpRequest: vi.fn(),
+  moduleMcpAccessForCaller: vi.fn(),
+  loadModuleManifest: vi.fn(),
 }));
 
 vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
@@ -13,6 +17,13 @@ vi.mock("@027apps/core/mcp/server.js", async (importOriginal) => {
   mocks.handleMcpRequest.mockImplementation(actual.handleMcpRequest);
   return { ...actual, handleMcpRequest: mocks.handleMcpRequest };
 });
+// The catalogue is static (the manifest each package ships); access is the one
+// piece that needs a database, so each test decides it explicitly.
+vi.mock("@027apps/core/modules/service.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@027apps/core/modules/service.js")>();
+  return { ...actual, moduleMcpAccessForCaller: mocks.moduleMcpAccessForCaller };
+});
+vi.mock("@/lib/modules", () => ({ loadModuleManifest: mocks.loadModuleManifest }));
 
 import { handleMcpRoute } from "./handler";
 
@@ -51,6 +62,9 @@ function request(method: string, path: string): Request {
 beforeEach(() => {
   mocks.getInfra.mockReset();
   mocks.handleMcpRequest.mockClear();
+  mocks.moduleMcpAccessForCaller.mockReset();
+  mocks.moduleMcpAccessForCaller.mockResolvedValue(null);
+  mocks.loadModuleManifest.mockReset();
 });
 
 describe("admin MCP route", () => {
@@ -171,5 +185,63 @@ describe("admin MCP write parity with the REST door", () => {
     expect(wiring.idempotency).toBeTypeOf("object");
     // No settings row: the catalog default (30) is the API-key budget.
     await expect(wiring.rateLimitPerMinute()).resolves.toBe(30);
+  });
+});
+
+describe("admin MCP module slugs", () => {
+  /** The manifest the package ships, so the served module is the real one. */
+  const oweNoManifest = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../../../../../packages/owe-no/manifest.json", import.meta.url)),
+      "utf8",
+    ),
+  ) as unknown;
+
+  function accessible(): void {
+    mocks.getInfra.mockResolvedValue(
+      infra({ kind: "service", keyId: "key-1", scopes: ["owe-no:read"], roleCap: "user" }),
+    );
+    // A valid key whose module the instance exposes: everything a caller needs
+    // to reach the catalogue, so only the slug decides the answer.
+    mocks.moduleMcpAccessForCaller.mockResolvedValue({
+      mcp_exposed: "read",
+      scopes: ["owe-no:read"],
+      mcp_tools_optional_enabled: [],
+    });
+    mocks.loadModuleManifest.mockResolvedValue(oweNoManifest);
+  }
+
+  it("serves the renamed module at its public slug", async () => {
+    accessible();
+
+    const response = await handleMcpRoute(request("POST", "/mcp/oweno"), "oweno");
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.result.serverInfo.name).toBe("027apps");
+    expect(body.result.protocolVersion).toEqual(expect.any(String));
+  });
+
+  it("answers the uniform 404 to a renamed module's old URL, never an empty catalogue", async () => {
+    accessible();
+
+    const old = await handleMcpRoute(request("POST", "/mcp/owe-no"), "owe-no");
+    const unknown = await handleMcpRoute(request("POST", "/mcp/no-existe"), "no-existe");
+
+    expect(old.status).toBe(404);
+    expect(unknown.status).toBe(404);
+    const oldBody = await old.json();
+    const unknownBody = await unknown.json();
+    // Byte-for-byte the same shape as /mcp/admin without a role: code, message
+    // and correlation id, so no client can tell the two causes apart.
+    expect(oldBody.error.code).toBe(-32601);
+    expect(oldBody.error.message).toBe("Not found");
+    expect(oldBody.error.data.request_id).toEqual(expect.any(String));
+    expect(oldBody.error).toMatchObject({
+      code: unknownBody.error.code,
+      message: unknownBody.error.message,
+    });
+    // The empty-catalogue path is what this test rules out.
+    expect(mocks.handleMcpRequest).not.toHaveBeenCalled();
   });
 });
