@@ -90,6 +90,9 @@ importers:
       eslint-config-next:
         specifier: 16.4.5
         version: 16.4.5(@typescript-eslint/parser@8.72.1(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       tailwindcss:
         specifier: ^4
         version: 4.3.5
@@ -105,6 +108,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7

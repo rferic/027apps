@@ -140,7 +140,8 @@ export function effectiveScopes(caller: Caller): readonly string[] {
   if (caller.kind === 'service') {
     return caller.scopes.filter((scope) => SERVICE_SCOPES[caller.roleCap].includes(scope));
   }
-  // A delegated caller is always a plain user: roleCap is deliberately unused.
+  // A delegated key and an OAuth token are always a plain user: roleCap is
+  // deliberately unused, and only the Core allowlist or a module scope survives.
   return caller.scopes.filter(
     (scope) => (DELEGATED_SCOPES as readonly string[]).includes(scope) || isModuleScope(scope),
   );

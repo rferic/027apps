@@ -1,8 +1,8 @@
 # Connecting an MCP client to 027Apps
 
 027Apps exposes its data to AI agents over the **Model Context Protocol (MCP)**: JSON-RPC over
-HTTP, authenticated with an API key. This guide connects a client — Claude Desktop, Cursor, or any
-HTTP client — to one instance. The normative endpoint contract is in
+HTTP, authenticated with an API key or an OAuth 2.1 access token. This guide connects a client —
+Claude Desktop, Cursor, or any HTTP client — to one instance. The normative endpoint contract is in
 [`docs/api/README.md`](api/README.md#10-mcp).
 
 > The MCP server ships with sprint 24. Until the instance you are using runs it, `/mcp` answers
@@ -64,6 +64,9 @@ Content-Type: application/json
 ```
 
 Use `POST` only. The panel session cookie is never accepted.
+
+A third-party client whose users sign in with their own account can authenticate with **OAuth**
+instead of a key: see §10.
 
 ## 4. Claude Desktop
 
@@ -162,7 +165,7 @@ curl -sS https://family.example.com/mcp/notnow \
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
+| `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key; or an OAuth token that is invalid, expired, for another issuer/audience, or a panel session token with no `client_id` | Create a new key in **API keys**, or re-authorize through the OAuth flow (§10) |
 | `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§8), or use a real `curl` with the protection bypass |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, you have no access, or the URL is the old slug of a renamed module (`/mcp/owe-no` instead of `/mcp/oweno`) | Use the module's public slug (§2); else ask the superadmin to activate and expose it, and check your access |
 | A tool does not appear | The module is exposed as `read` (writes hidden), your key lacks its scope, the tool is `optional` and the instance did not switch it on (not on the module endpoint), or it is an `admin` tool | Discover it with `module_tools` (its `enabled` flag says whether the instance switched it on); ask the superadmin for `read_write`, the module's scopes, or to enable the optional tool |
@@ -265,3 +268,69 @@ catalogue and the gate — runs in CI as `apps/admin/src/lib/mcp/catalogue.test.
 ```bash
 pnpm --filter admin test src/lib/mcp/catalogue.test.ts
 ```
+
+## 10. OAuth instead of an API key
+
+An API key is created by the instance owner for their own agents. A **third-party client** whose
+users sign in with their own account uses **OAuth 2.1** instead: each user authorizes the client,
+and the client presents the access token the device receives.
+
+The instance is the **Resource Server**; **Supabase Auth** is the **Authorization Server**. It
+already publishes `/oauth/authorize`, `/oauth/token` (authorization code with **PKCE** — required)
+and `/oauth/clients/register`; the instance issues no token and hosts no consent screen.
+
+### 10.1 Discover the resource metadata
+
+An MCP client starts by fetching the RFC 9728 document for the endpoint it wants:
+
+```bash
+curl -sS https://<instance>/.well-known/oauth-protected-resource/mcp/notnow
+```
+
+```json
+{
+  "resource": "https://<instance>/mcp/notnow",
+  "authorization_servers": ["https://<project>.supabase.co/auth/v1"],
+  "scopes_supported": ["todo:read", "todo:read_write", "owe-no:read", "owe-no:read_write"],
+  "bearer_methods_supported": ["header"]
+}
+```
+
+Every MCP endpoint has its own document: `…/oauth-protected-resource` (and `…/mcp`) describe
+`/mcp`; `…/mcp/notnow` and `…/mcp/oweno` describe each module. They are public — a client fetches
+them before it has any credential — and `/mcp/admin` has none, because it stays service-key-only.
+The `401` challenge names the same URL, so a client that skips this step is told where to look:
+
+```http
+WWW-Authenticate: Bearer resource_metadata="https://<instance>/.well-known/oauth-protected-resource/mcp"
+```
+
+### 10.2 Authorize and call
+
+1. Register the client (`POST /oauth/clients/register`, or the owner registers it for you).
+2. Send the user to `https://<project>.supabase.co/auth/v1/oauth/authorize` with the `client_id`,
+   a `redirect_uri`, PKCE `code_challenge`, and `scope` from `scopes_supported`
+   (`todo:read` to consult NotNow, `owe-no:read_write` to change OweNo).
+3. Exchange the code at `…/oauth/token` with `code_verifier`.
+4. Send the access token like a key:
+
+```http
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+The server verifies the signature (the project JWKS, cached), `iss`, `aud`, `exp` and `sub`, and
+requires the **`client_id`** claim Supabase adds only to a token granted to an OAuth client. A
+panel session JWT is a valid Supabase token but has no `client_id`, so it never opens MCP. Everything
+after authentication is identical to the key path: the same module gate, the same ceiling, the same
+tools, the same rate-limit budget (one per user, so two clients of one person share it), and the
+same `Idempotency-Key` behaviour.
+
+### 10.3 What OAuth never does
+
+- It never reaches `/mcp/admin`: instance administration keeps requiring a `027_svc_` key.
+- It never widens your access: the module must be active, exposed, and granted to that user; the
+  `mcp_exposed` ceiling hides write tools even when the token was issued `read_write`.
+- An unknown scope in the token is ignored; a module whose scope is absent publishes no tools.
+
+The API-key path is unchanged, and both can be used at once by different clients.
