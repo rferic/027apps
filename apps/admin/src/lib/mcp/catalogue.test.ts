@@ -33,9 +33,25 @@ interface DeclaredTool {
   scopes: string[];
 }
 
-/** A tool a `read` grant can run: its kind and every scope it names are reads. */
-const readableWith = (tool: DeclaredTool) =>
-  tool.kind === "read" && tool.scopes.every((scope) => scope.endsWith(":read"));
+/**
+ * The reads that still demand a write scope, and why they are allowed to.
+ *
+ * Every other `read` may only name read scopes: a reader must see every read a
+ * reader can run. These three are import-flow listings: their only product
+ * surface is importing (behind `expenses:read_write`), the REST routes behind
+ * them demand that same scope, and they expose nothing `expenses:read` does not
+ * already hand out (the caller's own CSV, the group's member names, the
+ * movements it can list). Lowering their scope would open the REST route
+ * instead, so they stay `read` and are listed here with their reason. A new
+ * offender fails the coherence test below.
+ */
+const WRITE_SCOPED_READS: Record<string, string> = {
+  owe_no_preview_import: "import flow: only a writer can import; returns the caller's own CSV, parsed",
+  owe_no_list_imports: "import flow: history of the imports a writer made",
+  owe_no_list_import_mapping: "import flow: the member mapping a writer uses to commit",
+};
+
+const isWriteScope = (scope: string) => scope.endsWith(":write") || scope.endsWith(":read_write");
 
 function declaredTools(name: string): DeclaredTool[] {
   const manifest = JSON.parse(readFileSync(manifestPath(name), "utf8")) as { mcp_tools: DeclaredTool[] };
@@ -167,7 +183,7 @@ describe("the instance ceiling hides the write tools", () => {
     expect(notnow).toEqual(
       notnowTools.filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
     );
-    expect(notnow).toHaveLength(11);
+    expect(notnow).toHaveLength(notnowTools.filter((tool) => tool.kind === "read").length);
     expect(notnow).not.toContain("notnow_create_task");
 
     const oweNo = await listTools("owe-no");
@@ -207,11 +223,36 @@ describe("a delegated key narrows the catalogue", () => {
     );
     const body = (await response.json()) as { result: { tools: { name: string }[] } };
     const names = body.result.tools.map((tool) => tool.name);
-    // A read tool that names a write scope (`notnow_find_member_candidates`
-    // needs `groups:write`) stays hidden: the grant is the ceiling.
+    // Every NotNow read is visible: none of them asks for a write scope any
+    // more (the member picker left that set, see the coherence test).
     expect(names.sort()).toEqual(
-      notnowTools.filter(readableWith).map((tool) => tool.name).sort(),
+      notnowTools.filter((tool) => tool.kind === "read").map((tool) => tool.name).sort(),
     );
     expect(names).not.toContain("notnow_create_task");
+    expect(names).not.toContain("notnow_find_member_candidates");
+  });
+});
+
+describe("kind and scope stay coherent", () => {
+  const all = [
+    ...notnowTools.map((tool) => ({ module: "todo", tool })),
+    ...oweNoTools.map((tool) => ({ module: "owe-no", tool })),
+  ];
+
+  it("keeps every read on read scopes, except the documented OweNo import listings", () => {
+    const offenders = all
+      .filter(({ tool }) => tool.kind === "read" && tool.scopes.some(isWriteScope))
+      .map(({ tool }) => tool.name)
+      .sort();
+    expect(offenders).toEqual(Object.keys(WRITE_SCOPED_READS).sort());
+  });
+
+  it("names a write scope on every write, so a read key can never reach one", () => {
+    for (const { tool } of all.filter(({ tool }) => tool.kind === "write")) {
+      expect({ tool: tool.name, hasWriteScope: tool.scopes.some(isWriteScope) }).toEqual({
+        tool: tool.name,
+        hasWriteScope: true,
+      });
+    }
   });
 });

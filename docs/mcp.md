@@ -25,7 +25,9 @@ HTTP client — to one instance. The normative endpoint contract is in
 3. Copy the key the moment it is shown: **the instance never shows it again**.
 
 A module exposed as `read` hides its write tools even if the key carries `read_write`; the ceiling
-the superadmin sets wins. See
+the superadmin sets wins. `write` means the tool needs `<module>:read_write`: it changes data, **or**
+it hands out something reserved to a writer — NotNow's member picker searches every account in the
+instance, so it is declared `write` even though it changes nothing. See
 [`docs/ai/module-system.md`](ai/module-system.md#71-cómo-declara-un-módulo-sus-tools-mcp).
 
 **Delegated keys are the ones that reach module data.** A module scope is named after the module's
@@ -227,7 +229,7 @@ on a failure:
 | What it proves | How |
 |---|---|
 | The catalogue the server builds | `tools/list` on `/mcp/notnow` (29) and `/mcp/owe-no` (28), and `/mcp` with the `notnow__` / `owe-no__` prefixes (57) |
-| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries 11 read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work |
+| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work |
 | A real read per module | `notnow_list_groups`, `owe_no_list_groups`, `owe_no_list_members` |
 | A real write per module | `notnow_create_task` inside a fresh group, `owe_no_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
