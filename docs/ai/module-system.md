@@ -517,9 +517,12 @@ declara, así que una capacidad sin entrada en `mcp_tools` no existe para un age
 
 - `name`: identificador estable de la tool (`snake_case`); es lo que el cliente envía en
   `tools/call`.
-- `kind`: `read` o `write`. Una `read` solo lee; una `write` cambia estado y exige una clave con
-  `<módulo>:read_write`. Es lo que el Core usa para ocultar y bloquear las tools de escritura
-  cuando el módulo está expuesto como `read` (ver abajo).
+- `kind`: `read` o `write`. Una `read` solo lee datos que su propia lectura ya expone y no pide
+  permisos de escritura; una `write` cambia estado **o** entrega datos reservados a quien escribe
+  (el buscador de personas de NotNow es `write` aunque no cambie nada), y en ambos casos exige una
+  clave con `<módulo>:read_write`. Es lo que el Core usa para ocultar y bloquear las tools de
+  escritura cuando el módulo está expuesto como `read` (ver abajo), y por eso la anotación
+  `readOnlyHint` de una tool así es `false`: se declara no inocua a propósito.
 - `description`: inglés, es lo que lee el agente en `tools/list`. `scopes`: los scopes que la tool
   exige, todos declarados en `scopes` del manifest.
 - `docs.mcp`: entrada, salida, errores y scopes de cada tool. Se publica con el módulo y es lo que

@@ -8,9 +8,12 @@ a domain failure answers the Core error envelope with a stable `code`
 (`not_found`, `forbidden`, `validation_failed`, …).
 
 The name declared here is the name on the wire; the audit log records it as
-`todo.<name>`. `kind` is `read` for a tool that only reads and `write` for one
-that creates, updates, deletes, claims, completes or requests. An instance
-exposed with `mcp_exposed = read` hides and refuses every `write` tool.
+`todo.<name>`. `kind` is `read` for a tool that only reads its own data and
+`write` for one that creates, updates, deletes, claims, completes or requests
+**or** that hands out data reserved to whoever may write — the member picker
+searches every account in the instance, so it is a `write` even though it
+changes nothing. An instance exposed with `mcp_exposed = read` hides and refuses
+every `write` tool.
 
 The three writes the REST API makes idempotent keep that contract: they take an
 `idempotency_key` (8 to 120 characters) and a retry with the same key and the
@@ -103,9 +106,13 @@ Remove a member from a group (owner only). Their pending tasks become free.
 
 ### `notnow_find_member_candidates`
 
-Find registered people the group owner can still add, by display name.
+Find registered people the group owner can still add, by display name. It is
+declared `write` on purpose: the answer is a slice of the instance's account
+list (ids and names of people outside the group), which no read scope in this
+module exposes, so only a caller who may write — and, in the domain, only the
+owner — gets it. It changes nothing.
 
-- Kind: `read` · Scope: `groups:write` (it exposes accounts to invite)
+- Kind: `write` · Scope: `groups:write` (it exposes accounts to invite)
 - Arguments: `group_id` (uuid), `q` (2..80 characters).
 - Returns: `{ candidates: [{ id, displayName }] }`
   (`GET /groups/{id}/member-candidates`).
