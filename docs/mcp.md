@@ -28,6 +28,12 @@ A module exposed as `read` hides its write tools even if the key carries `read_w
 the superadmin sets wins. See
 [`docs/ai/module-system.md`](ai/module-system.md#71-cómo-declara-un-módulo-sus-tools-mcp).
 
+**Delegated keys are the ones that reach module data.** A module scope is named after the module's
+technical key (`todo:read_write`, `owe-no:read_write`), and both shipping modules are user-scoped:
+the tool acts as the person the key belongs to. An instance key (`027_svc_`) may list the catalogue,
+but every `tools/call` on user data answers `insufficient_scope` — exactly like REST. Use a
+`027_usr_` key created for that person, and give the person access to the module.
+
 ## 3. Endpoints
 
 | URL | What it exposes |
@@ -156,3 +162,43 @@ catalogue and a `request_id`; quote that id in support tickets. Never paste the 
 To make a write safe to retry, send an `Idempotency-Key` header (or
 `params._meta.idempotency_key`): the same key with the same arguments replays the first answer
 instead of writing twice.
+
+## 8. Verify an instance end to end (maintainers)
+
+`scripts/mcp-smoke.mjs` is the client an agent host would embed: it drives the endpoints with the
+official `@modelcontextprotocol/sdk` client, not with `curl`. It runs against a **local** instance
+and proves the whole path — key, gate, catalogue, read, write, idempotency and outbox — then removes
+everything it created.
+
+```bash
+# Local stack plus the dev server; 0047 is the migration this check needs.
+supabase start
+supabase migration up --local
+pnpm --filter admin dev          # listens on http://localhost:3000
+pnpm mcp:smoke                   # MCP_BASE_URL=http://127.0.0.1:3003 for another port
+```
+
+It reads `apps/admin/.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, the two keys, `SUPABASE_DB_URL`) and
+refuses any Supabase URL that is not loopback or LAN. It prints one row per check and exits non-zero
+on a failure:
+
+| What it proves | How |
+|---|---|
+| The catalogue the server builds | `tools/list` on `/mcp/notnow` (29) and `/mcp/owe-no` (28), and `/mcp` with the `notnow__` / `owe-no__` prefixes (57) |
+| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries 11 read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work |
+| A real read per module | `notnow_list_groups`, `owe_no_list_groups`, `owe_no_list_members` |
+| A real write per module | `notnow_create_task` inside a fresh group, `owe_no_create_movement` |
+| Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
+| The outbox | One `todo.task_created` / `owe_no.movement_created` row after the write |
+| A service key is catalogue-only | `/mcp` lists both modules; a user-scoped tool answers `insufficient_scope` |
+
+The script bootstraps what it needs through the app's own API: a disposable `qa-mcp-smoke@test.local`
+superadmin, its OweNo grant, a delegated key (`027_usr_`) and a service key — and deletes them, the
+groups, the rows and the outbox events at the end, restoring `mcp_exposed` to what it found.
+
+The half that needs neither a server nor a database — the real manifests, the real registries, the
+catalogue and the gate — runs in CI as `apps/admin/src/lib/mcp/catalogue.test.ts`:
+
+```bash
+pnpm --filter admin test src/lib/mcp/catalogue.test.ts
+```
