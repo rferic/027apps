@@ -53,11 +53,13 @@ export function toolVisible(
 }
 
 /**
- * The tools this request may advertise in a discovery list: the module gate
- * plus `audience: user`. An `admin` tool needs a role and is never served by
- * the platform endpoint or a module endpoint, whatever the manifest declares.
+ * The tools this request may discover: the module gate plus `audience: user`.
+ * `optional` tools are included even when the instance has not switched them
+ * on, so `module_tools` can show what exists; the ceiling, the caller's scopes
+ * and the audience still bound the list. An `admin` tool needs a role and is
+ * never served by the platform endpoint or a module endpoint.
  */
-export function visibleTools(module: McpModule, caller: Caller): McpToolDefinition[] {
+export function discoverableTools(module: McpModule, caller: Caller): McpToolDefinition[] {
   const granted = mcpGrantedScopes(caller, module.key, module.scopes);
   return module.tools.filter(
     (tool) =>
@@ -68,12 +70,22 @@ export function visibleTools(module: McpModule, caller: Caller): McpToolDefiniti
 }
 
 /**
- * The tools a module endpoint publishes in `tools/list`: its curated catalogue.
- * `optional` tools stay out of it so a model's context is not filled with the
- * long tail; they are discovered with `module_tools` and remain callable.
+ * True when the module endpoint may serve this tool: a `default` tool is part
+ * of the curated catalogue; an `optional` one only when the instance switched
+ * it on for this module. A stale name in the instance list matches nothing.
  */
-export function curatedTools(module: McpModule, caller: Caller): McpToolDefinition[] {
-  return visibleTools(module, caller).filter((tool) => tool.exposure === "default");
+export function toolEnabled(module: McpModule, tool: McpToolDefinition): boolean {
+  return tool.exposure === "default" || module.optionalToolsEnabled.includes(tool.name);
+}
+
+/**
+ * The tools a module endpoint publishes in `tools/list`: the discoverable set
+ * narrowed to what the catalogue serves — every `default` tool plus the
+ * `optional` ones the instance enabled. Ceiling, scopes and audience already
+ * applied in `discoverableTools`.
+ */
+export function visibleTools(module: McpModule, caller: Caller): McpToolDefinition[] {
+  return discoverableTools(module, caller).filter((tool) => toolEnabled(module, tool));
 }
 
 /**

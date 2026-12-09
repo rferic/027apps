@@ -139,6 +139,7 @@ function fixtureModule(overrides: Partial<McpModule> = {}): McpModule {
     questions: ["Which tasks are still free?"],
     exposure: "read_write",
     scopes: ["groups:read", "groups:write", "power:read"],
+    optionalToolsEnabled: [],
     tools: [
       echoDefinition,
       createDefinition,
@@ -231,6 +232,7 @@ async function send(
     access?: (caller: Caller, key: string) => Promise<{
       mcp_exposed: "none" | "read" | "read_write";
       scopes: readonly string[];
+      mcp_tools_optional_enabled: readonly string[];
     } | null>;
     storage?: RateLimitStorage;
     headers?: Record<string, string>;
@@ -263,7 +265,11 @@ async function send(
       rateLimitStorage: options.storage ?? memoryStorage(),
       moduleAccess:
         options.access ??
-        (async () => ({ mcp_exposed: "read_write", scopes: ["groups:read", "groups:write", "power:read"] })),
+        (async () => ({
+          mcp_exposed: "read_write",
+          scopes: ["groups:read", "groups:write", "power:read"],
+          mcp_tools_optional_enabled: [],
+        })),
       logger: () => undefined,
       ...(options.maintenanceMode ? { maintenanceMode: options.maintenanceMode } : {}),
       ...(options.afterWrite ? { afterWrite: options.afterWrite } : {}),
@@ -381,7 +387,11 @@ describe("MCP module gate", () => {
 
   it("re-evaluates access on every call instead of trusting the list", async () => {
     let exposure: "none" | "read" | "read_write" = "read_write";
-    const access = async () => ({ mcp_exposed: exposure, scopes: ["groups:read", "groups:write", "power:read"] });
+    const access = async () => ({
+      mcp_exposed: exposure,
+      scopes: ["groups:read", "groups:write", "power:read"],
+      mcp_tools_optional_enabled: [],
+    });
 
     const listed = json(await (await send(listTools, { access })).json());
     expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
@@ -397,7 +407,7 @@ describe("MCP module gate", () => {
 
   it("answers unknown for a tool whose scope the key lost between requests", async () => {
     let scopes = ["groups:read", "groups:write", "power:read"];
-    const access = async () => ({ mcp_exposed: "read_write" as const, scopes });
+    const access = async () => ({ mcp_exposed: "read_write" as const, scopes, mcp_tools_optional_enabled: [] });
 
     const listed = json(await (await send(listTools, { access })).json());
     expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
@@ -414,6 +424,80 @@ describe("MCP module gate", () => {
     // module's tools/list. Both are reachable through the platform plane only.
     expect(toolsOf(listed)).not.toContain("discover");
     expect(toolsOf(listed)).not.toContain("admin_only");
+  });
+});
+
+describe("optional tools honour the instance switch", () => {
+  /** `module_tools` entries as the platform plane returns them. */
+  async function discovered(module: McpModule): Promise<Record<string, unknown>[]> {
+    const called = json(
+      await (
+        await send(toolCall("module_tools", { module: module.slug }), { plane: "platform", modules: [module] })
+      ).json(),
+    );
+    return json(resultOf(called).structuredContent).tools as Record<string, unknown>[];
+  }
+
+  it("keeps an optional tool off the module endpoint but discoverable and callable", async () => {
+    // `fixtureModule` ships `discover` as `optional`, with the switch empty.
+    const listed = json(await (await send(listTools)).json());
+    expect(toolsOf(listed)).not.toContain("discover");
+
+    const entry = (await discovered(fixtureModule())).find((tool) => tool.name === "discover");
+    expect(entry).toMatchObject({ exposure: "optional", enabled: false });
+
+    // `module_call` may run any tool the gate allows, switched on or not.
+    const called = json(
+      await (
+        await send(toolCall("module_call", { module: "notnow", tool: "discover", arguments: {} }), {
+          plane: "platform",
+        })
+      ).json(),
+    );
+    expect(resultOf(called).isError).toBeUndefined();
+    expect(json(resultOf(called).structuredContent)).toEqual({ discovered: true });
+  });
+
+  it("serves an optional tool the instance enabled and flags it enabled", async () => {
+    const module = fixtureModule({ optionalToolsEnabled: ["discover"] });
+
+    const listed = json(await (await send(listTools, { modules: [module] })).json());
+    expect(toolsOf(listed)).toContain("discover");
+
+    const entry = (await discovered(module)).find((tool) => tool.name === "discover");
+    expect(entry).toMatchObject({ exposure: "optional", enabled: true });
+  });
+
+  it("keeps the ceiling above the switch: an enabled optional write stays hidden under read", async () => {
+    const optionalWrite: McpToolDefinition = {
+      name: "optional_write",
+      kind: "write",
+      description: "An optional write",
+      scopes: ["groups:write"],
+      audience: "user",
+      exposure: "optional",
+    };
+    const module = fixtureModule({
+      exposure: "read",
+      optionalToolsEnabled: ["optional_write"],
+      tools: [optionalWrite],
+      registry: {
+        optional_write: { schema: z.object({}), async run() { return { wrote: true }; } },
+      },
+    });
+
+    const listed = json(await (await send(listTools, { modules: [module] })).json());
+    expect(toolsOf(listed)).not.toContain("optional_write");
+    // The ceiling hides it from discovery too: a write is not even visible.
+    expect((await discovered(module)).map((tool) => tool.name)).not.toContain("optional_write");
+  });
+
+  it("ignores a stale enabled name the manifest no longer declares", async () => {
+    const module = fixtureModule({ optionalToolsEnabled: ["ghost_tool"] });
+
+    const listed = json(await (await send(listTools, { modules: [module] })).json());
+    expect(toolsOf(listed)).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
+    expect((await discovered(module)).map((tool) => tool.name)).not.toContain("ghost_tool");
   });
 });
 
@@ -551,7 +635,11 @@ describe("MCP platform plane", () => {
         await send(toolCall("module_call", { module: "notnow", tool: "create", arguments: { name: "x" } }), {
           plane: "platform",
           modules: [fixtureModule({ exposure: "read" })],
-          access: async () => ({ mcp_exposed: "read", scopes: ["groups:read", "groups:write", "power:read"] }),
+          access: async () => ({
+            mcp_exposed: "read",
+            scopes: ["groups:read", "groups:write", "power:read"],
+            mcp_tools_optional_enabled: [],
+          }),
         })
       ).json(),
     );
@@ -799,7 +887,7 @@ describe("MCP methods", () => {
       },
       {
         rateLimitStorage: memoryStorage(),
-        moduleAccess: async () => ({ mcp_exposed: "read_write", scopes: [] }),
+        moduleAccess: async () => ({ mcp_exposed: "read_write", scopes: [], mcp_tools_optional_enabled: [] }),
       },
     );
 

@@ -50,8 +50,10 @@ module's public slug, not its technical key).
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and
 `module_call` to run one by name. `module_tools` also returns the `optional` tools that a module
-endpoint does not advertise. A module endpoint publishes only its curated catalogue and adds
-`<slug>_list_tools` for the same discovery.
+endpoint does not advertise, each with an `enabled` flag: a `default` tool is always `enabled:
+true`; an `optional` one is `enabled: false` until the superadmin switches it on for that instance.
+`module_call` runs either kind. A module endpoint publishes only its curated catalogue and the
+optional tools the instance enabled, plus `<slug>_list_tools` for the same discovery.
 
 Every request carries the key as a Bearer credential:
 
@@ -162,7 +164,7 @@ curl -sS https://family.example.com/mcp/notnow \
 | `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key | Create a new key in **API keys** |
 | `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§8), or use a real `curl` with the protection bypass |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, or you have no access | Ask the superadmin to activate and expose it, and check your access |
-| A tool does not appear | The module is exposed as `read` (writes hidden), your key lacks its scope, the tool is `optional` (not on the module endpoint), or it is an `admin` tool | Discover it with `module_tools`; ask the superadmin for `read_write` and the module's scopes |
+| A tool does not appear | The module is exposed as `read` (writes hidden), your key lacks its scope, the tool is `optional` and the instance did not switch it on (not on the module endpoint), or it is an `admin` tool | Discover it with `module_tools` (its `enabled` flag says whether the instance switched it on); ask the superadmin for `read_write`, the module's scopes, or to enable the optional tool |
 | `404` on `/mcp/admin` | The key is not a `027_svc_` instance key with an admin role | Use an instance key with `role_cap` admin or super_admin |
 | `500` | A declared tool has no implementation: a broken deploy, logged on the instance | Not a client problem; report it with the `request_id` |
 | `503` | The instance is in maintenance mode; MCP is refused entirely | Try again once the owner turns maintenance off |
@@ -238,7 +240,7 @@ on a failure:
 | What it proves | How |
 |---|---|
 | The catalogue the server builds | `/mcp` lists the four platform tools; `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo), each with its schema; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` |
-| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work, and `module_call` runs the optional ones |
+| The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated read tools and `tools/call` of a write answers `Tool … not found`; with `read_write` both work, `module_call` runs the optional ones, and the instance switch adds an enabled optional tool to `/mcp/<slug>` |
 | A real read per module | `notnow_list_groups`, `owe_no_list_groups`, `owe_no_list_members` |
 | A real write per module | `notnow_create_task` inside a fresh group, `owe_no_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
