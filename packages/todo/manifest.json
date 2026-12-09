@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "indigo"
   },
-  "version": "1.12.0",
+  "version": "1.12.1",
   "contract": 1,
   "is_public": true,
   "migrations": [
@@ -219,8 +219,8 @@
     },
     {
       "name": "notnow_find_member_candidates",
-      "kind": "read",
-      "description": "Find registered people the group owner can still add.",
+      "kind": "write",
+      "description": "Find registered people the group owner can still add; it hands out the instance's account list, so only a caller who may write sees it (owner only).",
       "scopes": [
         "groups:write"
       ]

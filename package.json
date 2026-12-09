@@ -18,6 +18,11 @@
     "qa:authz": "node scripts/qa-authorization-matrix.mjs",
     "qa:android": "bash scripts/e2e-android-invite.sh",
     "qa:web": "pnpm --filter admin e2e",
-    "qa:push": "bash scripts/qa-push.sh"
+    "qa:push": "bash scripts/qa-push.sh",
+    "mcp:smoke": "node scripts/mcp-smoke.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "pg": "^8.23.1"
   }
 }
