@@ -437,15 +437,6 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
         messages={messages}
       />
 
-      <ModuleMcpExposurePanel
-        moduleKey={installedModule.key}
-        exposure={installedModule.mcp_exposed}
-        optionalEnabled={installedModule.mcp_tools_optional_enabled}
-        canWrite={gate.user.role === "super_admin"}
-        tools={readMcpTools(manifest?.mcp_tools)}
-        messages={messages}
-      />
-
       {manifest?.demo && demo?.enabled && !demo.production ? (
         <ModuleDemoCard demo={demo} messages={messages} />
       ) : null}
@@ -605,6 +596,15 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
           messages={messages}
         />
       )}
+
+      <ModuleMcpExposurePanel
+        moduleKey={installedModule.key}
+        exposure={installedModule.mcp_exposed}
+        optionalEnabled={installedModule.mcp_tools_optional_enabled}
+        canWrite={gate.user.role === "super_admin"}
+        tools={readMcpTools(manifest?.mcp_tools)}
+        messages={messages}
+      />
 
       <ModuleActions
         moduleKey={installedModule.key}
