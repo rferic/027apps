@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { validateManifest, type ModuleManifest } from "./manifest";
+import { isWriteScope } from "../mcp/catalog";
+import { WRITE_SCOPED_READ_EXCEPTIONS, validateManifest, type ModuleManifest } from "./manifest";
 
 /**
  * The MCP declaration of the two modules that expose tools today. The manifest
@@ -17,6 +18,41 @@ const MODULES = [
   { key: "todo", prefix: "notnow_" },
   { key: "owe-no", prefix: "owe_no_" },
 ] as const;
+
+/**
+ * The curated catalogue the owner approved (sprint 24, F1): the tools each
+ * module endpoint advertises by default. Every other declared tool stays
+ * `optional` and is discovered with its schema instead of sitting in the
+ * model's context. A count or a name change here is a product decision.
+ */
+const CURATED: Record<string, readonly string[]> = {
+  todo: [
+    "notnow_list_groups",
+    "notnow_list_tasks",
+    "notnow_list_my_tasks",
+    "notnow_get_task",
+    "notnow_create_task",
+    "notnow_update_task",
+    "notnow_claim_task",
+    "notnow_complete_task",
+    "notnow_list_requests",
+    "notnow_request_task",
+    "notnow_accept_request",
+    "notnow_deny_request",
+  ],
+  "owe-no": [
+    "owe_no_list_groups",
+    "owe_no_get_group",
+    "owe_no_list_members",
+    "owe_no_list_movements",
+    "owe_no_create_movement",
+    "owe_no_update_movement",
+    "owe_no_delete_movement",
+    "owe_no_get_balances",
+    "owe_no_get_summary",
+    "owe_no_add_member",
+  ],
+};
 
 function load(key: string): { manifest: ModuleManifest; doc: string } {
   const dir = join(PACKAGES, key);
@@ -82,6 +118,50 @@ describe.each(MODULES)("$key MCP tools", ({ key, prefix }) => {
   });
 });
 
+describe("curated MCP catalogue", () => {
+  it("pins the curated counts the owner approved", () => {
+    expect(CURATED.todo).toHaveLength(12);
+    expect(CURATED["owe-no"]).toHaveLength(10);
+  });
+
+  for (const { key } of MODULES) {
+    it(`${key} advertises exactly the curated tools by default`, () => {
+      const { manifest } = load(key);
+      const curated = manifest.mcp_tools
+        .filter((tool) => tool.exposure === "default")
+        .map((tool) => tool.name)
+        .sort();
+      expect(curated).toEqual([...CURATED[key]].sort());
+    });
+
+    it(`${key} leaves the rest optional, all for the user audience`, () => {
+      const { manifest } = load(key);
+      for (const tool of manifest.mcp_tools) {
+        expect(tool.audience, tool.name).toBe("user");
+        expect(tool.exposure, tool.name).toBe(
+          CURATED[key].includes(tool.name) ? "default" : "optional",
+        );
+      }
+    });
+
+    it(`${key} describes itself and the questions its MCP answers`, () => {
+      const { manifest } = load(key);
+      expect(manifest.mcp?.description.trim().length ?? 0, key).toBeGreaterThan(0);
+      expect(manifest.mcp?.questions.length ?? 0, key).toBeGreaterThan(0);
+    });
+  }
+
+  it("keeps write-scoped reads to the documented exceptions, no more", () => {
+    const offenders = MODULES.flatMap(({ key }) => {
+      const { manifest } = load(key);
+      return manifest.mcp_tools
+        .filter((tool) => tool.kind === "read" && tool.scopes.some(isWriteScope))
+        .map((tool) => `${manifest.key}/${tool.name}`);
+    }).sort();
+    expect(offenders).toEqual(Object.keys(WRITE_SCOPED_READ_EXCEPTIONS).sort());
+  });
+});
+
 describe("MCP tool declaration guards", () => {
   it("flags a declared tool that its docs do not mention", () => {
     const { manifest, doc } = load("todo");
@@ -94,6 +174,9 @@ describe("MCP tool declaration guards", () => {
           kind: "read",
           description: "Probe tool added without documentation.",
           scopes: ["groups:read"],
+          audience: "user",
+          exposure: "default",
+          examples: [],
         },
       ],
     };
@@ -110,6 +193,9 @@ describe("MCP tool declaration guards", () => {
           kind: "read",
           description: "Probe tool with an invented scope.",
           scopes: ["expenses:read", "billing:write"],
+          audience: "user",
+          exposure: "default",
+          examples: [],
         },
       ],
     };

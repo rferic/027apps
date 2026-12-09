@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "indigo"
   },
-  "version": "1.12.1",
+  "version": "1.13.0",
   "contract": 1,
   "is_public": true,
   "migrations": [
@@ -144,10 +144,21 @@
     "tasks:write",
     "power:read"
   ],
+  "mcp": {
+    "description": "Shared task lists: post a task, take one, hand it over, and follow the season's power ranking.",
+    "questions": [
+      "Which tasks are still free in the house group?",
+      "What do I have to do today across every group?",
+      "Who asked me for one of my tasks?",
+      "What is the power ranking this season?"
+    ]
+  },
   "mcp_tools": [
     {
       "name": "notnow_list_groups",
       "kind": "read",
+      "audience": "user",
+      "exposure": "default",
       "description": "List the NotNow groups the caller belongs to, with member and pending counts.",
       "scopes": [
         "groups:read"
@@ -156,6 +167,8 @@
     {
       "name": "notnow_create_group",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Create a NotNow group; the caller becomes its owner.",
       "scopes": [
         "groups:write"
@@ -164,6 +177,8 @@
     {
       "name": "notnow_get_group",
       "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Get one group with its members.",
       "scopes": [
         "groups:read"
@@ -172,6 +187,8 @@
     {
       "name": "notnow_update_group",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Rename a group, change its timezone or configure power (owner only).",
       "scopes": [
         "groups:write"
@@ -180,6 +197,8 @@
     {
       "name": "notnow_delete_group",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Delete a group and its tasks (owner only; never a personal group).",
       "scopes": [
         "groups:write"
@@ -188,6 +207,8 @@
     {
       "name": "notnow_reorder_groups",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Reorder the caller's own group list.",
       "scopes": [
         "groups:write"
@@ -196,6 +217,8 @@
     {
       "name": "notnow_list_members",
       "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
       "description": "List the members of a group.",
       "scopes": [
         "groups:read"
@@ -204,6 +227,8 @@
     {
       "name": "notnow_add_member",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Add a registered user to a group (owner only).",
       "scopes": [
         "groups:write"
@@ -212,6 +237,8 @@
     {
       "name": "notnow_remove_member",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Remove a member from a group; their tasks become free (owner only).",
       "scopes": [
         "groups:write"
@@ -220,6 +247,8 @@
     {
       "name": "notnow_find_member_candidates",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Find registered people the group owner can still add; it hands out the instance's account list, so only a caller who may write sees it (owner only).",
       "scopes": [
         "groups:write"
@@ -228,6 +257,8 @@
     {
       "name": "notnow_leave_group",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Leave a group; the caller's tasks become free and open requests expire.",
       "scopes": [
         "groups:write"
@@ -236,6 +267,8 @@
     {
       "name": "notnow_list_tasks",
       "kind": "read",
+      "audience": "user",
+      "exposure": "default",
       "description": "List a group's tasks with state, assignee, overdue and planned filters and a cursor.",
       "scopes": [
         "tasks:read"
@@ -244,6 +277,8 @@
     {
       "name": "notnow_create_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Create a task in a group; requires an idempotency key.",
       "scopes": [
         "tasks:write"
@@ -252,6 +287,8 @@
     {
       "name": "notnow_get_task",
       "kind": "read",
+      "audience": "user",
+      "exposure": "default",
       "description": "Get a task and the history of its periods.",
       "scopes": [
         "tasks:read"
@@ -260,6 +297,8 @@
     {
       "name": "notnow_update_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Edit a task; a held task is edited by its holder only.",
       "scopes": [
         "tasks:write"
@@ -268,6 +307,8 @@
     {
       "name": "notnow_delete_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Delete a pending task; a completed task stays and counts.",
       "scopes": [
         "tasks:write"
@@ -276,6 +317,8 @@
     {
       "name": "notnow_claim_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Take a free task as the caller.",
       "scopes": [
         "tasks:write"
@@ -284,6 +327,8 @@
     {
       "name": "notnow_release_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Release the caller's task so it is free again.",
       "scopes": [
         "tasks:write"
@@ -292,6 +337,8 @@
     {
       "name": "notnow_complete_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Complete a task as its holder; requires an idempotency key.",
       "scopes": [
         "tasks:write"
@@ -300,6 +347,8 @@
     {
       "name": "notnow_reopen_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Reopen a completed task while its season is still open.",
       "scopes": [
         "tasks:write"
@@ -308,6 +357,8 @@
     {
       "name": "notnow_request_task",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Ask the holder for a task; requires an idempotency key.",
       "scopes": [
         "tasks:write"
@@ -316,6 +367,8 @@
     {
       "name": "notnow_list_my_tasks",
       "kind": "read",
+      "audience": "user",
+      "exposure": "default",
       "description": "List the caller's tasks across every group.",
       "scopes": [
         "tasks:read"
@@ -324,6 +377,8 @@
     {
       "name": "notnow_list_requests",
       "kind": "read",
+      "audience": "user",
+      "exposure": "default",
       "description": "List task requests, incoming or outgoing.",
       "scopes": [
         "tasks:read"
@@ -332,6 +387,8 @@
     {
       "name": "notnow_accept_request",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Accept a request as the holder; the task moves to the requester.",
       "scopes": [
         "tasks:write"
@@ -340,6 +397,8 @@
     {
       "name": "notnow_deny_request",
       "kind": "write",
+      "audience": "user",
+      "exposure": "default",
       "description": "Deny a request as the holder; nothing changes.",
       "scopes": [
         "tasks:write"
@@ -348,6 +407,8 @@
     {
       "name": "notnow_get_power_board",
       "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Get the power ranking of the season in progress.",
       "scopes": [
         "power:read"
@@ -356,6 +417,8 @@
     {
       "name": "notnow_close_season",
       "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Close the season, archive the ranking and start from zero (owner only).",
       "scopes": [
         "groups:write"
@@ -364,6 +427,8 @@
     {
       "name": "notnow_list_seasons",
       "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
       "description": "List the archived seasons of a group.",
       "scopes": [
         "power:read"
@@ -372,6 +437,8 @@
     {
       "name": "notnow_get_season",
       "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
       "description": "Get one archived season with its ranking.",
       "scopes": [
         "power:read"

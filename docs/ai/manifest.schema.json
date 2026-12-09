@@ -3,7 +3,7 @@
   "$id": "https://027apps.local/schemas/manifest.schema.json",
   "title": "027Apps module manifest",
   "description": "Contract for packages/<key>/manifest.json. See docs/ai/module-system.md.",
-  "x-manifest-version": "1.1.0",
+  "x-manifest-version": "1.2.0",
   "type": "object",
   "additionalProperties": false,
   "required": ["key", "name", "branding", "version", "is_public", "i18n", "docs"],
@@ -33,6 +33,7 @@
       "items": { "type": "string", "pattern": "^[a-z0-9_-]+:[a-z0-9_-]+$" },
       "uniqueItems": true
     },
+    "mcp": { "$ref": "#/$defs/mcpModule" },
     "mcp_tools": { "type": "array", "items": { "$ref": "#/$defs/mcpTool" } },
     "channels": { "type": "array", "items": { "$ref": "#/$defs/channel" } },
     "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
@@ -181,9 +182,24 @@
         }
       ]
     },
+    "mcpModule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the module's catalogue entry says: a one-line description and the questions its MCP answers.",
+      "required": ["description", "questions"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "questions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        }
+      }
+    },
     "mcpTool": {
       "type": "object",
       "additionalProperties": false,
+      "description": "A published tool. A `read` tool may only require read scopes; the audited write-scoped reads are listed in WRITE_SCOPED_READ_EXCEPTIONS (packages/core/src/modules/manifest.ts).",
       "required": ["name", "kind", "description", "scopes"],
       "properties": {
         "name": { "type": "string", "pattern": "^[a-z0-9_]+$" },
@@ -194,6 +210,14 @@
           "items": { "type": "string" },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "audience": { "type": "string", "enum": ["user", "admin"], "default": "user" },
+        "exposure": { "type": "string", "enum": ["default", "optional"], "default": "default" },
+        "examples": {
+          "type": "array",
+          "description": "Real questions the tool answers. Absent means none; a declared list cannot be empty.",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
         }
       }
     },
