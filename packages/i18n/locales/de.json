@@ -1529,5 +1529,15 @@
   "You owe": "Du schuldest",
   "Latest: {description}": "Zuletzt: {description}",
   "1 pending payment": "Noch 1 Zahlung",
-  "{count} pending transfers": "Noch {count} Zahlungen"
+  "{count} pending transfers": "Noch {count} Zahlungen",
+  "User tools": "Benutzerwerkzeuge",
+  "Administration tools": "Administrationswerkzeuge",
+  "This module declares no user tools.": "Dieses Modul deklariert keine Benutzerwerkzeuge.",
+  "This module declares no administration tools.": "Dieses Modul deklariert keine Administrationswerkzeuge.",
+  "Exposure": "Exposition",
+  "Optional": "Optional",
+  "Always on": "Immer aktiv",
+  "Hidden by the ceiling": "Durch die Obergrenze verborgen",
+  "Only a superadmin can change MCP exposure.": "Nur ein Superadministrator kann die MCP-Exposition ändern.",
+  "The ceiling is the most a key can do with this module over MCP, so it says what the instance allows. The switch on each optional tool says what is visible by default; the ceiling still hides write tools when it is read.": "Die Obergrenze ist das Maximum, das ein Schlüssel mit diesem Modul über MCP tun kann, sie sagt also, was die Instanz erlaubt. Der Schalter an jedem optionalen Werkzeug sagt, was standardmäßig sichtbar ist; die Obergrenze verbirgt weiterhin Schreibwerkzeuge, wenn sie auf Lesen steht."
 }

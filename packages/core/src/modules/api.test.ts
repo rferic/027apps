@@ -320,6 +320,20 @@ describe("moduleUpdateSchema", () => {
   it("still accepts the visibility flags without a name", () => {
     expect(moduleUpdateSchema.safeParse({ is_public: true }).success).toBe(true);
   });
+
+  it("accepts the optional MCP tool names the instance enables", () => {
+    expect(
+      moduleUpdateSchema.safeParse({
+        mcp_tools_optional_enabled: ["expenses_export", "admin_reindex"],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects an optional MCP tool name the manifest could never declare", () => {
+    expect(
+      moduleUpdateSchema.safeParse({ mcp_tools_optional_enabled: ["Expenses Export"] }).success,
+    ).toBe(false);
+  });
 });
 
 describe("modules route pagination", () => {

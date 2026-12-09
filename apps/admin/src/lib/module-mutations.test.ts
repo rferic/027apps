@@ -4,6 +4,7 @@ import {
   deactivateModule,
   runModuleJob,
   setModuleDelegable,
+  setModuleMcpOptionalTools,
   setModulePublic,
   setModulePublicNames,
   uninstallModule,
@@ -219,5 +220,46 @@ describe("setModuleDelegable", () => {
     expect(init.method).toBe("PATCH");
     expect(init.credentials).toBe("same-origin");
     expect(init.body).toBe(JSON.stringify({ delegable: true }));
+  });
+});
+
+describe("setModuleMcpOptionalTools", () => {
+  it("PATCHes the complete list of optional tools the instance enables", async () => {
+    const fetcher = vi.fn(async () => json({ module: { key: "owe-no" } }));
+
+    await expect(
+      setModuleMcpOptionalTools("owe-no", ["expenses_export", "admin_reindex"], fetcher),
+    ).resolves.toEqual({ ok: true });
+
+    const [url, init] = call(fetcher);
+    expect(url).toBe("/api/v1/modules/owe-no");
+    expect(init.method).toBe("PATCH");
+    expect(init.credentials).toBe("same-origin");
+    expect(init.body).toBe(
+      JSON.stringify({ mcp_tools_optional_enabled: ["expenses_export", "admin_reindex"] }),
+    );
+  });
+
+  it("sends an empty list when every optional tool is switched off", async () => {
+    const fetcher = vi.fn(async () => json({ module: { key: "owe-no" } }));
+
+    await setModuleMcpOptionalTools("owe-no", [], fetcher);
+
+    const [, init] = call(fetcher);
+    expect(init.body).toBe(JSON.stringify({ mcp_tools_optional_enabled: [] }));
+  });
+
+  it("propagates the role refusal from the Core", async () => {
+    const fetcher = vi.fn(async () =>
+      json({ error: { code: "insufficient_scope", request_id: "req-403" } }, 403),
+    );
+
+    await expect(setModuleMcpOptionalTools("owe-no", ["expenses_export"], fetcher)).resolves.toEqual(
+      {
+        ok: false,
+        code: "insufficient_scope",
+        requestId: "req-403",
+      },
+    );
   });
 });

@@ -6598,6 +6598,12 @@
             ],
             "type": "string"
           },
+          "mcp_tools_optional_enabled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
@@ -6634,6 +6640,7 @@
           "is_public",
           "delegable",
           "mcp_exposed",
+          "mcp_tools_optional_enabled",
           "manifest_digest",
           "installed_at",
           "updated_at",
@@ -6824,6 +6831,12 @@
             ],
             "type": "string"
           },
+          "mcp_tools_optional_enabled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
@@ -6934,6 +6947,7 @@
           "is_public",
           "delegable",
           "mcp_exposed",
+          "mcp_tools_optional_enabled",
           "manifest_digest",
           "installed_at",
           "updated_at",
@@ -7098,6 +7112,12 @@
                 ],
                 "type": "string"
               },
+              "mcp_tools_optional_enabled": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "name": {
                 "type": "string"
               },
@@ -7208,6 +7228,7 @@
               "is_public",
               "delegable",
               "mcp_exposed",
+              "mcp_tools_optional_enabled",
               "manifest_digest",
               "installed_at",
               "updated_at",
@@ -7590,6 +7611,12 @@
                   ],
                   "type": "string"
                 },
+                "mcp_tools_optional_enabled": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -7626,6 +7653,7 @@
                 "is_public",
                 "delegable",
                 "mcp_exposed",
+                "mcp_tools_optional_enabled",
                 "manifest_digest",
                 "installed_at",
                 "updated_at",
@@ -7778,6 +7806,12 @@
                   ],
                   "type": "string"
                 },
+                "mcp_tools_optional_enabled": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -7814,6 +7848,7 @@
                 "is_public",
                 "delegable",
                 "mcp_exposed",
+                "mcp_tools_optional_enabled",
                 "manifest_digest",
                 "installed_at",
                 "updated_at",
@@ -7934,6 +7969,12 @@
                 ],
                 "type": "string"
               },
+              "mcp_tools_optional_enabled": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "name": {
                 "type": "string"
               },
@@ -7970,6 +8011,7 @@
               "is_public",
               "delegable",
               "mcp_exposed",
+              "mcp_tools_optional_enabled",
               "manifest_digest",
               "installed_at",
               "updated_at",
@@ -8344,6 +8386,14 @@
               "read_write"
             ],
             "type": "string"
+          },
+          "mcp_tools_optional_enabled": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
           },
           "public_names": {
             "additionalProperties": {
@@ -18232,7 +18282,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Change is_public, mcp_exposed, delegable and the public names per language.",
+        "summary": "Change is_public, mcp_exposed, delegable, the optional MCP tools and the public names per language.",
         "x-027-scopes": [
           "modules:manage"
         ]

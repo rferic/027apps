@@ -43,6 +43,7 @@ const MODULE = {
   is_public: false,
   delegable: false,
   mcp_exposed: "read",
+  mcp_tools_optional_enabled: [],
   manifest_digest: "a".repeat(64),
   installed_at: "2026-10-01T10:00:00.000Z",
   updated_at: "2026-10-02T10:00:00.000Z",

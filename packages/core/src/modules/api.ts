@@ -16,6 +16,7 @@ import {
   listModuleGrants,
   listModules,
   MODULE_LOCALES,
+  MCP_TOOL_NAME,
   readModuleIcon,
   revokeUserModule,
   reorderModules,
@@ -65,6 +66,11 @@ export const moduleUpdateSchema = z
     /** A private module is inherited by member invitees only when this is set. */
     delegable: z.boolean().optional(),
     public_names: modulePublicNamesSchema,
+    /** Optional MCP tools the instance switches on; superadmin only, like read_write. */
+    mcp_tools_optional_enabled: z
+      .array(z.string().trim().regex(MCP_TOOL_NAME))
+      .max(200)
+      .optional(),
   })
   .strict();
 export const moduleSettingSchema = z.object({ key: z.string().trim().min(1).max(200), value: z.unknown() }).strict();
@@ -200,6 +206,7 @@ export function updateModuleRoute(deps: ModulesRouteDeps) {
             mcp_exposed?: "none" | "read" | "read_write";
             delegable?: boolean;
             public_names?: Record<string, string | null>;
+            mcp_tools_optional_enabled?: string[];
           },
           await requestLocale(deps, ctx),
         ),

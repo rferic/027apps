@@ -755,6 +755,7 @@ export const moduleSchema = component(
       is_public: z.boolean(),
       delegable: z.boolean(),
       mcp_exposed: z.enum(["none", "read", "read_write"]),
+      mcp_tools_optional_enabled: z.array(z.string()),
       manifest_digest: z.string(),
       installed_at: isoDate,
       updated_at: isoDate,
