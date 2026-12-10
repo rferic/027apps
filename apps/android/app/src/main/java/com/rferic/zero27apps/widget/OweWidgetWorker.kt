@@ -46,7 +46,7 @@ class OweWidgetWorker(
                 engine = OkHttp.create(),
                 protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
                 token = { StoredSession.accessToken(sessionStore) },
-                refresh = { RefreshResult.NoSession },
+                refresh = { RefreshResult.Rejected },
             )
             val session = StoredSession.read(sessionStore)
                 ?: return finish(context, store, WidgetSnapshot())
