@@ -21,39 +21,6 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "0.24.4",
-            date = "2026-12-10",
-            notes = mapOf(
-                "en" to listOf(
-                    "Your tasks widget: with pending tasks that have no date it now says \"No due dates\" instead of \"Nothing pending\".",
-                ),
-                "es" to listOf(
-                    "Widget de tus tareas: con tareas pendientes sin fecha ahora dice «Sin fecha» en vez de «Nada pendiente».",
-                ),
-                "ca" to listOf(
-                    "Giny de les teves tasques: amb tasques pendents sense data ara diu «Sense data» en lloc de «Res pendent».",
-                ),
-                "gl" to listOf(
-                    "Trebejo das túas tarefas: con tarefas pendentes sen data agora di «Sen data» en vez de «Nada pendente».",
-                ),
-                "eu" to listOf(
-                    "Zure zereginen trepetagailua: datarik gabeko zeregin zain daudenean orain «Datarik gabe» dio, «Ez dago ezer zain» esan beharrean.",
-                ),
-                "pt" to listOf(
-                    "Widget das tuas tarefas: com tarefas pendentes sem data agora diz «Sem data» em vez de «Nada pendente».",
-                ),
-                "fr" to listOf(
-                    "Widget de vos tâches : avec des tâches en attente sans date, il affiche désormais « Sans date » au lieu de « Rien en attente ».",
-                ),
-                "it" to listOf(
-                    "Widget delle tue attività: con attività in sospeso senza data ora dice «Senza data» invece di «Niente in sospeso».",
-                ),
-                "de" to listOf(
-                    "Widget „Deine Aufgaben“: Bei offenen Aufgaben ohne Datum steht jetzt „Ohne Datum“ statt „Nichts offen“.",
-                ),
-            ),
-        ),
-        ChangelogEntry(
             version = "0.24.3",
             date = "2026-12-09",
             notes = mapOf(
