@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DownloadButton } from "@/components/landing/download-button";
-import { PanelIcon, ServerIcon } from "@/components/landing/action-icons";
+import { AiIcon, PanelIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LanguageMenu } from "@/components/landing/language-menu";
@@ -362,6 +362,26 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
               alt: `027Apps · ${t("Members")}`,
             }}
           />
+        </div>
+        <div className="wrap" style={s("margin-top: 44px")}>
+          <div className="cta-band">
+            <div style={s("display: flex; align-items: center; gap: 14px; min-width: 0")}>
+              <span
+                style={s(
+                  "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--border); border-radius: 10px; color: #1cc29f",
+                )}
+              >
+                <AiIcon />
+              </span>
+              <div>
+                <h3>{t("AI integration")}</h3>
+                <p>{t("Connect Claude, ChatGPT, Gemini, OpenCode or Cursor to your instance with OAuth, no keys.")}</p>
+              </div>
+            </div>
+            <Link className="btn primary" href={landingHref(locale, "ai")}>
+              {t("Connect an assistant →")}
+            </Link>
+          </div>
         </div>
       </section>
 

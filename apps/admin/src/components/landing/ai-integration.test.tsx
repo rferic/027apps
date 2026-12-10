@@ -56,7 +56,10 @@ describe("AI integration page", () => {
     const html = render();
 
     expect(html).toContain("What tasks do I have pending?");
+    expect(html).toContain("Note down a €20 dinner and split it with Alex.");
     expect(html).toContain("How much does Alex owe me?");
+    // A fictitious name: the public page never shows a real person's name.
+    expect(html).not.toContain("Javi");
   });
 
   it("renders the six clients as cards that open a guide", () => {
