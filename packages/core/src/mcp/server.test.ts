@@ -6,7 +6,13 @@ import type { IdempotencyClaim, IdempotencyScope, IdempotencyStore } from "../ap
 import { resolveCaller, type ApiKeyTokenPort, type CallerResolverDeps } from "../auth/caller";
 import { DomainError } from "../errors";
 import { mcpCaller } from "./auth";
-import { MCP_MAX_BATCH_MESSAGES, MCP_MAX_BODY_BYTES, MCP_RATE_LIMIT_PER_MINUTE, handleMcpRequest } from "./server";
+import {
+  MCP_MAX_BATCH_MESSAGES,
+  MCP_MAX_BODY_BYTES,
+  MCP_RATE_LIMIT_PER_MINUTE,
+  handleMcpRequest,
+  type McpServerIcon,
+} from "./server";
 import type { McpModule, McpTool, McpToolDefinition } from "./types";
 
 /**
@@ -241,6 +247,7 @@ async function send(
     afterWrite?: () => Promise<void> | void;
     idempotency?: IdempotencyStore;
     rateLimitPerMinute?: () => Promise<number>;
+    icons?: () => readonly McpServerIcon[];
   } = {},
 ): Promise<Response> {
   const requestId = "req-fixture";
@@ -275,6 +282,7 @@ async function send(
       ...(options.afterWrite ? { afterWrite: options.afterWrite } : {}),
       ...(options.idempotency ? { idempotency: options.idempotency } : {}),
       ...(options.rateLimitPerMinute ? { rateLimitPerMinute: options.rateLimitPerMinute } : {}),
+      ...(options.icons ? { icons: options.icons } : {}),
     },
   );
 }
@@ -404,6 +412,20 @@ describe("MCP authentication", () => {
     const listed = await send(listTools);
     expect(listed.status).toBe(200);
     expect(toolsOf(json(await listed.json()))).toEqual(["create", "echo", "forbidden", "notnow_list_tools", "power"]);
+  });
+
+  it("advertises the instance's own icons in serverInfo", async () => {
+    const icons: McpServerIcon[] = [
+      { src: "https://instance.test/icon.png", mimeType: "image/png", sizes: ["512x512"] },
+      { src: "https://instance.test/icon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+    ];
+    const withIcons = json(await (await send(initialize, { icons: () => icons })).json());
+    expect(resultOf(withIcons).serverInfo).toMatchObject({ name: "027apps", icons });
+
+    // A host that passes no icons keeps the field out of the answer entirely:
+    // an empty array is not the same thing as "no icon to show".
+    const without = json(await (await send(initialize)).json());
+    expect(resultOf(without).serverInfo).not.toHaveProperty("icons");
   });
 
   it("still advertises tools and offers discovery when no module declares any", async () => {
