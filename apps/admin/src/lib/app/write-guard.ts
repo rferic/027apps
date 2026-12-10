@@ -5,7 +5,8 @@ import { readMaintenanceMode } from "@/lib/maintenance";
 
 /**
  * The write guard the API door applies to `/api/v1` writes, for the server
- * actions and route handlers of `/app` (sprint 22 security audit, H4).
+ * actions and route handlers of `/app` — and for the panel's Splitwise upload,
+ * which is a route handler too (sprint 22 security audit, H4).
  *
  * A server action is a public POST endpoint and never reaches the door, so the
  * PWA kept writing while the instance was in maintenance and skipped the write
