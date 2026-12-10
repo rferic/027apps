@@ -18,6 +18,7 @@ import { loadPanelMessages } from "@/lib/panel-i18n";
 import { loadPanelIdentity } from "@/lib/panel-guard";
 import { panelLocale } from "@/lib/panel-locale";
 import { firstParam } from "@/lib/panel-pagination";
+import { requestLocale } from "@/lib/request-locale";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { consentAction } from "./actions";
 
@@ -25,12 +26,15 @@ import { consentAction } from "./actions";
  * The OAuth authorization screen Supabase redirects to
  * (`[auth.oauth_server] authorization_url_path = "/oauth/consent"`).
  *
- * It needs a signed-in user: without a session it sends the browser to
- * `/login` and back to the same `authorization_id`. The page reads the request
- * from Supabase (client, redirect URI, standard sign-in scopes) and shows the
- * **instance's module scopes** as choices: the authorization server only issues
- * the OIDC scopes, so what the client may do over MCP is the grant this screen
- * saves. The decision is a Server Action (`./actions.ts`).
+ * It needs a signed-in user, and the proxy gates the path: an anonymous
+ * visitor gets a real 307 to `/login` that returns to the same
+ * `authorization_id`. The page still renders a sign-in card, never a
+ * `redirect()`, because a redirect during render streams the shell and answers
+ * 200. It reads the request from Supabase (client, redirect URI, standard
+ * sign-in scopes) and shows the **instance's module scopes** as choices: the
+ * authorization server only issues the OIDC scopes, so what the client may do
+ * over MCP is the grant this screen saves. The decision is a Server Action
+ * (`./actions.ts`).
  */
 export const instant = false;
 
@@ -206,11 +210,14 @@ function Problem({
   body,
   messages,
   locale,
+  action,
 }: {
   title: string;
   body: string;
   messages: TranslationMap;
   locale: string;
+  /** What the visitor can do next; defaults to the way back to the panel. */
+  action?: { label: string; href: string };
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
@@ -218,8 +225,11 @@ function Problem({
         <BrandLogo size="lg" />
         <h1 className="text-lg font-semibold">{title}</h1>
         <p className="text-sm text-muted-foreground">{body}</p>
-        <Link href="/panel" className="text-sm font-semibold text-accent hover:underline">
-          {t("Back to the panel", messages)}
+        <Link
+          href={action?.href ?? "/panel"}
+          className="text-sm font-semibold text-accent hover:underline"
+        >
+          {action?.label ?? t("Back to the panel", messages)}
         </Link>
       </div>
       <DocumentLang locale={locale} />
@@ -359,8 +369,36 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
   const failure = firstParam(query.error);
 
   const identity = await loadPanelIdentity();
-  if (identity.kind === "anonymous") redirect(loginPath(authorizationId));
-  if (identity.kind === "unusable") redirect("/logout?reason=access_revoked");
+  if (identity.kind !== "user") {
+    // The proxy gates this screen and answers a real 307 to /login, so this
+    // branch only runs if the page is reached another way. It renders the way
+    // out instead of calling `redirect()`: a redirect during render would
+    // stream the shell first and answer 200 (NEXT_REDIRECT digest).
+    const locale = await requestLocale();
+    const messages = await loadPanelMessages(locale);
+    if (identity.kind === "anonymous") {
+      return (
+        <Problem
+          title={t("Sign in and approve.", messages)}
+          body={t("Sign in to 027apps in the browser and approve what it asks for.", messages)}
+          messages={messages}
+          locale={locale}
+          action={{ label: t("Sign in", messages), href: loginPath(authorizationId) }}
+        />
+      );
+    }
+    // A session without a usable profile cannot consent: end it before the
+    // browser bounces between this screen and /login.
+    return (
+      <Problem
+        title={t("Your access has been revoked. Ask an administrator.", messages)}
+        body={t("We couldn't complete the authorization. Try again.", messages)}
+        messages={messages}
+        locale={locale}
+        action={{ label: t("Sign out", messages), href: "/logout?reason=access_revoked" }}
+      />
+    );
+  }
 
   const locale = panelLocale(identity.user);
   const messages = await loadPanelMessages(locale);
