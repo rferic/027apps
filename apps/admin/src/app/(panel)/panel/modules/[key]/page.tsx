@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/format-date";
 import { loadPanelMessages } from "@/lib/panel-i18n";
 import { loadPanelTimeZone } from "@/lib/panel-settings";
 import { requirePanel } from "@/lib/panel-guard";
+import { requestOrigin } from "@/lib/request-origin";
 import {
   loadModuleDetail,
   loadModuleGrants,
@@ -405,10 +406,11 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
     loadModuleJobRuns(key),
   ]);
 
-  const [timeZone, manifest, demo] = await Promise.all([
+  const [timeZone, manifest, demo, origin] = await Promise.all([
     loadPanelTimeZone(),
     loadModuleManifest(key),
     loadDemoStatus(),
+    requestOrigin(),
   ]);
   const installedModule = detail.module;
 
@@ -603,6 +605,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
         optionalEnabled={installedModule.mcp_tools_optional_enabled}
         canWrite={gate.user.role === "super_admin"}
         tools={readMcpTools(manifest?.mcp_tools)}
+        adminUrl={`${origin}/mcp/admin`}
         messages={messages}
       />
 
