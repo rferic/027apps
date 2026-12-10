@@ -441,7 +441,7 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
     );
   }
 
-  const modules = await loadGrantableModules(identity.user);
+  const modules = await loadGrantableModules(identity.user, locale);
 
   return (
     <ConsentCard

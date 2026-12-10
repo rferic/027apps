@@ -360,9 +360,12 @@ Supabase sends the user to `https://<instance>/oauth/consent?authorization_id=â€
 - reads the request from Supabase (`GET /oauth/authorizations/{id}`) and shows the client, the
   redirect host and the sign-in scopes it asked for;
 - shows **module permissions**: the modules this account can use (active, exposed and reachable),
-  each with its `manifest.mcp.description` and `Read` / `Read and write` checkboxes. The instance
-  ceiling (`mcp_exposed`) decides whether read-and-write is offered. Nothing is preselected beyond
-  read, so a writer is a deliberate choice;
+  each with the name the instance gives it in the reader's language (`module_registry.public_names`,
+  falling back to the package's own name) and `Read` / `Read and write` checkboxes. The manifest's
+  `mcp.description` is declared in English only, so the screen shows it to an English reader and
+  keeps it out of every other language. The instance ceiling (`mcp_exposed`) decides whether
+  read-and-write is offered. Nothing is preselected beyond read, so a writer is a deliberate
+  choice;
 - answers with a Server Action: it writes the chosen scopes to `public.oauth_grants` and then asks
   Supabase to issue the code (`POST /oauth/authorizations/{id}/consent`). Denial writes no grant.
   The action reads the authoritative `client.id` from Supabase, never from a hidden field, so a
