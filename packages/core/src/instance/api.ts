@@ -6,7 +6,7 @@
  */
 
 import { withDoor } from '../api/door';
-import type { Caller, CorsOptions, DoorDeps } from '../api/types';
+import type { Caller, CorsOptions, DoorDeps, JsonValue } from '../api/types';
 import { computeHealth, readPublicSettings, type SettingsDeps } from '../settings/service';
 
 export interface InstanceRouteDeps {
@@ -61,6 +61,53 @@ export async function isSetupIncomplete(settings: SettingsDeps): Promise<boolean
   return setupIncomplete(await readPublicSettings(settings));
 }
 
+/** The body of `GET /api/v1/instance`, built once for the route and for MCP. */
+export type InstanceStatus = Record<string, JsonValue> & {
+  version: string;
+  requires_setup: boolean;
+  setup_incomplete: boolean;
+  /** Omitted by callers that have no native auth coordinates to publish. */
+  auth?: { supabase_url: string; supabase_anon_key: string } | null;
+  settings_public: Record<string, JsonValue>;
+};
+
+/**
+ * The instance status the route answers: public settings plus the two derived
+ * flags. Exported so the administration catalogue reuses this assembly instead
+ * of restating the rules `setupIncomplete` and `hasActiveSuperAdmin` encode.
+ * `authConfig` is included only when the caller passes it (even as `null`): a
+ * plane with no native clients to serve leaves the field out instead of
+ * claiming the instance is unconfigured.
+ */
+export async function instanceStatus(
+  settings: SettingsDeps,
+  options: {
+    version: string;
+    authConfig?: { supabaseUrl: string; supabaseAnonKey: string } | null;
+  },
+): Promise<InstanceStatus> {
+  const [settingsPublic, superAdminExists] = await Promise.all([
+    readPublicSettings(settings),
+    hasActiveSuperAdmin(settings),
+  ]);
+  return {
+    version: options.version,
+    requires_setup: !superAdminExists,
+    setup_incomplete: superAdminExists && missingRequired(settingsPublic).length > 0,
+    ...(options.authConfig === undefined
+      ? {}
+      : {
+          auth: options.authConfig
+            ? {
+                supabase_url: options.authConfig.supabaseUrl,
+                supabase_anon_key: options.authConfig.supabaseAnonKey,
+              }
+            : null,
+        }),
+    settings_public: settingsPublic,
+  };
+}
+
 /** GET /api/v1/instance — public metadata plus public settings. */
 export function instanceRoute(deps: InstanceRouteDeps) {
   return (req: Request): Promise<Response> =>
@@ -73,24 +120,11 @@ export function instanceRoute(deps: InstanceRouteDeps) {
         rateLimit: { identity: 'ip', limit: deps.rateLimits?.public ?? 30 },
       },
       deps.door,
-      async () => {
-        const [settingsPublic, superAdminExists] = await Promise.all([
-          readPublicSettings(deps.settings),
-          hasActiveSuperAdmin(deps.settings),
-        ]);
-        return {
+      async () =>
+        instanceStatus(deps.settings, {
           version: deps.version,
-          requires_setup: !superAdminExists,
-          setup_incomplete: superAdminExists && missingRequired(settingsPublic).length > 0,
-          auth: deps.authConfig
-            ? {
-                supabase_url: deps.authConfig.supabaseUrl,
-                supabase_anon_key: deps.authConfig.supabaseAnonKey,
-              }
-            : null,
-          settings_public: settingsPublic,
-        };
-      },
+          authConfig: deps.authConfig ?? null,
+        }),
     );
 }
 

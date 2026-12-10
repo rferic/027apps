@@ -33,12 +33,21 @@ import type { ModuleMcpAccess } from "../modules/service";
 import { checkRateLimit } from "../api/rate-limit";
 import type { RateLimitStorage } from "../api/rate-limit-storage";
 import {
+  fingerprintOf,
   parseIdempotencyKey,
   withIdempotency,
   type IdempotencyStore,
 } from "../api/idempotency";
+import type { AdminActionResolution, AdminActionStore } from "../api/admin-actions";
 import { DEFAULT_MESSAGES, DomainError, HTTP_STATUS } from "../errors";
 import { CORE_VERSION } from "../version";
+import {
+  adminSpec,
+  adminTool,
+  adminToolsFor,
+  type AdminToolDeps,
+  type AdminToolSpec,
+} from "./admin/catalogue";
 import {
   discoverableTools,
   listToolsName,
@@ -116,6 +125,12 @@ export interface McpHandlerDeps {
   /** Shared store that makes a retried `write` tool call replay instead of repeat. */
   idempotency?: IdempotencyStore;
   /**
+   * The administration plane's ports: the use cases each tool reuses and the
+   * audit trail every call claims a row in. Absent means the plane cannot run
+   * a tool; production always wires it (`apps/admin/src/lib/mcp/admin-deps.ts`).
+   */
+  admin?: AdminToolDeps;
+  /**
    * Icons the client may show for this server, advertised in `serverInfo`
    * (MCP 2025-11-25). The handler fills them with the instance's own public
    * origin, so a self-hosted copy never points at someone else's files.
@@ -153,9 +168,9 @@ const PLATFORM_INSTRUCTIONS = [
   "To record an expense in OweNo, take the `groupId` from `oweno_list_groups`, resolve the participants with `oweno_list_members`, and ask the user for anything still missing before you call a write tool.",
 ].join(" ");
 
-/** `/mcp/admin` publishes no catalogue yet; the text says so instead of hiding it. */
+/** `/mcp/admin` publishes the administration catalogue; the text says how to use it. */
 const ADMIN_INSTRUCTIONS =
-  "This endpoint will serve the instance administration tools. No administration tool is published yet; use `/mcp` for module tools.";
+  "This endpoint serves this instance's administration tools. Use `tools/list` to see the ones your key may run, each with its argument schema. Reads are safe; a write is audited and, when it is retried with the same Idempotency-Key, replayed instead of repeated. Invitation links are delivered by email and never returned to you.";
 
 /** The instructions one endpoint sends in `initialize`. */
 function instructionsFor(context: McpRequestContext): string | undefined {
@@ -267,6 +282,7 @@ export async function handleMcpRequest(
   }
 
   const prepared = prepareTools(context);
+  const adminPrepared = context.plane === "admin" ? prepareAdminTools(context.caller) : [];
   const icons = deps.icons?.() ?? [];
   const server = new Server(
     { name: "027apps", version: CORE_VERSION, ...(icons.length > 0 ? { icons: [...icons] } : {}) },
@@ -277,7 +293,9 @@ export async function handleMcpRequest(
     tools:
       context.plane === "platform"
         ? PLATFORM_TOOLS.map(advertisedPlatformTool)
-        : prepared.map(({ name, tool, entry }) => advertisedTool(name, tool, entry)),
+        : context.plane === "admin"
+          ? adminPrepared.map((spec) => advertisedAdminTool(spec))
+          : prepared.map(({ name, tool, entry }) => advertisedTool(name, tool, entry)),
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
@@ -287,7 +305,9 @@ export async function handleMcpRequest(
     const result =
       context.plane === "platform"
         ? await callPlatformTool(name, request.params.arguments, context, deps, key)
-        : await callRoutedTool(name, request.params.arguments, context, deps, key, prepared);
+        : context.plane === "admin"
+          ? await callAdminTool(name, request.params.arguments, context, deps, key)
+          : await callRoutedTool(name, request.params.arguments, context, deps, key, prepared);
     deps.logger?.({
       level: result.isError ? "warn" : "info",
       requestId,
@@ -382,8 +402,8 @@ const PLATFORM_TOOLS: readonly PlatformToolSpec[] = [
 
 /**
  * The tools this endpoint advertises, in a stable name order. The platform
- * plane advertises its own four; the admin plane advertises none until the
- * administration catalogue exists; a module endpoint advertises its curated
+ * plane advertises its own four, the admin plane its administration catalogue
+ * (filtered by the caller's role and scopes), and a module endpoint its curated
  * tools plus `<slug>_list_tools`.
  */
 function prepareTools(context: McpRequestContext): PreparedTool[] {
@@ -441,6 +461,32 @@ function advertisedPlatformTool(spec: PlatformToolSpec): Tool {
     readOnlyHint: spec.readOnly,
     destructiveHint: false,
     idempotentHint: spec.readOnly,
+  };
+  return {
+    name: spec.name,
+    description: spec.description,
+    inputSchema: jsonSchemaOf(spec.schema),
+    annotations,
+  };
+}
+
+/**
+ * The administration catalogue this caller may run, out of the one declaration
+ * in `admin/catalogue.ts`. Filtering here and executing through `adminTool`
+ * keep `tools/list` and `tools/call` from ever disagreeing. Name order is
+ * stable, like every other plane's listing.
+ */
+function prepareAdminTools(caller: McpCaller): readonly AdminToolSpec[] {
+  return [...adminToolsFor(caller)].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function advertisedAdminTool(spec: AdminToolSpec): Tool {
+  const annotations: ToolAnnotations = {
+    readOnlyHint: spec.kind === "read",
+    // Nothing in this catalogue destroys data: the two irreversible actions
+    // (upgrade/uninstall) stay out until the audit port can back their preview.
+    destructiveHint: spec.destructive === true,
+    idempotentHint: spec.kind === "read",
   };
   return {
     name: spec.name,
@@ -624,6 +670,204 @@ async function callRoutedTool(
   const routed = prepared.find((candidate) => candidate.name === name);
   if (!routed) return unknownTool(name);
   return callTool(routed, args, context, deps, rawIdempotencyKey);
+}
+
+/**
+ * Runs one administration tool.
+ *
+ * Every call is audited with the `admin_actions` port: the row is claimed
+ * before the use case and closed with its outcome, so a successful write always
+ * has a row and a process that dies leaves `pending` evidence instead of a
+ * silent gap. A validation failure closes the row as `denied`; a use case that
+ * refuses (a missing role, a conflict) closes it as `denied`/`failed` with its
+ * error code.
+ *
+ * A `write` runs inside `withIdempotency` with `endpoint = mcp/admin/<tool>`,
+ * and the claim lives *inside* `invoke`: a retry that replays the stored answer
+ * never reaches `claim` and therefore never records the same action twice.
+ */
+async function callAdminTool(
+  name: string,
+  args: unknown,
+  context: McpRequestContext,
+  deps: McpHandlerDeps,
+  rawIdempotencyKey: string | null,
+): Promise<CallToolResult> {
+  const { requestId } = context;
+  const admin = deps.admin;
+  // The route's gate already refuses every non-service caller; this is the same
+  // rule stated where the tools run, so the core server can never be mounted
+  // without it.
+  if (!admin || context.caller.kind !== "service") return unknownTool(name);
+  const caller = context.caller;
+
+  const spec = adminTool(caller, name);
+  if (!spec) {
+    // A tool that exists but is out of this key's reach answers exactly like an
+    // unknown one — and the attempt is recorded, because a probe is evidence.
+    const hidden = adminSpec(name);
+    if (hidden) await recordRefusal(admin.actions, caller, requestId, hidden, args, "insufficient_scope", deps);
+    return unknownTool(name);
+  }
+
+  const parsed = (spec.schema as ZodType).safeParse(args ?? {});
+  if (!parsed.success) {
+    await recordRefusal(admin.actions, caller, requestId, spec, args, "validation_failed", deps);
+    return invalidArguments(name, parsed.error, spec.schema, requestId);
+  }
+  const data = parsed.data as Record<string, unknown>;
+
+  /** Claim → run → close. The claim is inside the idempotent `invoke`. */
+  const invoke = async (): Promise<Record<string, unknown>> => {
+    const { id } = await admin.actions.claim({
+      actorKind: caller.kind,
+      actorId: caller.keyId,
+      actorRole: caller.roleCap,
+      action: spec.action,
+      // A module action names the module it touched; the same key the target
+      // carries, so "what happened to this module" is one index lookup.
+      moduleKey: spec.targetKind === "module" ? (spec.targetOf?.(data) ?? null) : null,
+      targetKind: spec.targetKind ?? null,
+      targetId: spec.targetOf?.(data) ?? null,
+      payloadHash: fingerprintOf(data),
+      via: "mcp",
+      requestId,
+    });
+    try {
+      const result = await spec.run(data, { caller, requestId, deps: admin });
+      await closeAction(admin.actions, id, "succeeded", spec.resultTarget?.(result) ?? null, null, requestId, deps);
+      return result;
+    } catch (error) {
+      await closeAction(
+        admin.actions,
+        id,
+        refusalOutcome(error),
+        null,
+        error instanceof DomainError ? error.code : "internal",
+        requestId,
+        deps,
+      );
+      throw error;
+    }
+  };
+
+  try {
+    const idempotencyKey = spec.kind === "write" ? parseIdempotencyKey(rawIdempotencyKey) : null;
+    const structured =
+      idempotencyKey && deps.idempotency
+        ? await withIdempotency(
+            deps.idempotency,
+            {
+              callerKind: "service",
+              callerId: caller.keyId,
+              endpoint: `mcp/admin/${spec.name}`,
+              key: idempotencyKey,
+            },
+            data,
+            invoke,
+          )
+        : await invoke();
+
+    // Fire and forget, exactly like a module tool and the REST door: the answer
+    // already exists and a slow publish must never block it.
+    if (spec.kind === "write") {
+      void Promise.resolve(deps.afterWrite?.()).catch(() => undefined);
+    }
+    return okResult(structured);
+  } catch (error) {
+    deps.logger?.({
+      level: error instanceof DomainError ? "warn" : "error",
+      requestId,
+      message: "mcp tool failed",
+      route: `mcp/admin/${name}`,
+      status: error instanceof DomainError ? 400 : 500,
+      code: error instanceof DomainError ? error.code : "internal",
+      actor: `service:${caller.keyId}`,
+      ...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
+    });
+    return toolError(error, requestId);
+  }
+}
+
+/** An authorization refusal is `denied`; any other use-case failure is `failed`. */
+function refusalOutcome(error: unknown): AdminActionResolution {
+  if (!(error instanceof DomainError)) return "failed";
+  return error.code === "insufficient_scope" ||
+    error.code === "unauthorized" ||
+    error.code === "forbidden"
+    ? "denied"
+    : "failed";
+}
+
+/**
+ * Closes one claimed row. A failure to close never touches the answer the caller
+ * already earned: the row simply stays unresolved, which is the visible
+ * evidence the protocol is designed to leave.
+ */
+async function closeAction(
+  actions: AdminActionStore,
+  id: string,
+  outcome: AdminActionResolution,
+  targetId: string | null,
+  errorCode: string | null,
+  requestId: string,
+  deps: McpHandlerDeps,
+): Promise<void> {
+  try {
+    // Only the fields this outcome has: the store/Database keeps the claim's
+    // target when completion does not name one (`coalesce` in the adapter).
+    await actions.complete(id, outcome, {
+      ...(targetId ? { targetId } : {}),
+      ...(errorCode ? { errorCode } : {}),
+    });
+  } catch (error) {
+    deps.logger?.({
+      level: "error",
+      requestId,
+      message: "admin action completion failed; the row stays unresolved",
+      ...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
+    });
+  }
+}
+
+/**
+ * Records a call that never ran: arguments the schema refused, or a tool the
+ * key may not use. Written and closed at once, so it never stays `pending`.
+ */
+async function recordRefusal(
+  actions: AdminActionStore,
+  caller: Extract<Caller, { kind: "service" }>,
+  requestId: string,
+  spec: AdminToolSpec,
+  args: unknown,
+  errorCode: string,
+  deps: McpHandlerDeps,
+): Promise<void> {
+  try {
+    const { id } = await actions.claim({
+      actorKind: "service",
+      actorId: caller.keyId,
+      actorRole: caller.roleCap,
+      action: spec.action,
+      moduleKey: null,
+      targetKind: spec.targetKind ?? null,
+      targetId: null,
+      payloadHash: fingerprintOf(args ?? {}),
+      via: "mcp",
+      requestId,
+    });
+    await actions.complete(id, "denied", { errorCode });
+  } catch (error) {
+    // An audit write that fails must not turn a refusal into a 500: the caller
+    // gets the answer it earned, and the log records that the trail is missing.
+    deps.logger?.({
+      level: "error",
+      requestId,
+      message: "admin action refusal could not be recorded",
+      code: errorCode,
+      ...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
+    });
+  }
 }
 
 /**

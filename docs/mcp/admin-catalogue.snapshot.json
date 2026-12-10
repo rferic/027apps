@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "name": "admin_activate_module",
+      "kind": "write",
+      "scope": "modules:manage",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.activate"
+    },
+    {
+      "name": "admin_approve_invitation_request",
+      "kind": "write",
+      "scope": "invitations:write",
+      "role": "admin",
+      "destructive": false,
+      "action": "invitation_request.approve"
+    },
+    {
+      "name": "admin_create_invitation",
+      "kind": "write",
+      "scope": "invitations:write",
+      "role": "admin",
+      "destructive": false,
+      "action": "invitation.create"
+    },
+    {
+      "name": "admin_deactivate_module",
+      "kind": "write",
+      "scope": "modules:manage",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.deactivate"
+    },
+    {
+      "name": "admin_get_module",
+      "kind": "read",
+      "scope": "modules:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.read"
+    },
+    {
+      "name": "admin_get_user",
+      "kind": "read",
+      "scope": "users:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "user.read"
+    },
+    {
+      "name": "admin_grant_module",
+      "kind": "write",
+      "scope": "modules:grant",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.grant"
+    },
+    {
+      "name": "admin_install_module",
+      "kind": "write",
+      "scope": "modules:manage",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.install"
+    },
+    {
+      "name": "admin_instance_status",
+      "kind": "read",
+      "scope": null,
+      "role": "admin",
+      "destructive": false,
+      "action": "instance.read"
+    },
+    {
+      "name": "admin_list_invitation_requests",
+      "kind": "read",
+      "scope": "invitations:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "invitation_request.list"
+    },
+    {
+      "name": "admin_list_invitations",
+      "kind": "read",
+      "scope": "invitations:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "invitation.list"
+    },
+    {
+      "name": "admin_list_modules",
+      "kind": "read",
+      "scope": "modules:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.list"
+    },
+    {
+      "name": "admin_list_settings",
+      "kind": "read",
+      "scope": "settings:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "setting.list"
+    },
+    {
+      "name": "admin_list_users",
+      "kind": "read",
+      "scope": "users:read",
+      "role": "admin",
+      "destructive": false,
+      "action": "user.list"
+    },
+    {
+      "name": "admin_maintenance_status",
+      "kind": "read",
+      "scope": null,
+      "role": "super_admin",
+      "destructive": false,
+      "action": "maintenance.status"
+    },
+    {
+      "name": "admin_reject_invitation_request",
+      "kind": "write",
+      "scope": "invitations:write",
+      "role": "admin",
+      "destructive": false,
+      "action": "invitation_request.reject"
+    },
+    {
+      "name": "admin_reorder_modules",
+      "kind": "write",
+      "scope": "modules:manage",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.reorder"
+    },
+    {
+      "name": "admin_revoke_invitation",
+      "kind": "write",
+      "scope": "invitations:write",
+      "role": "admin",
+      "destructive": false,
+      "action": "invitation.revoke"
+    },
+    {
+      "name": "admin_revoke_module",
+      "kind": "write",
+      "scope": "modules:grant",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.revoke"
+    },
+    {
+      "name": "admin_update_module",
+      "kind": "write",
+      "scope": "modules:manage",
+      "role": "admin",
+      "destructive": false,
+      "action": "module.update"
+    }
+  ]
+}
