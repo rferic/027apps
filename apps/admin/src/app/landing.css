@@ -12,6 +12,17 @@
   --soft: #eceef0;
   --warm: #fbf7f2;
   --radius: 14px;
+
+  /* Official marks of the AI clients on /integrations/ai. They are brand art,
+     not interface colours: the same values in both themes. */
+  --brand-claude: #d97757;
+  --brand-openai: #0b0c0d;
+  --brand-opencode: #131010;
+  --brand-opencode-tone: #5a5858;
+  --brand-opencode-frame: #ffffff;
+  --brand-gemini-blue: #4285f4;
+  --brand-gemini-violet: #9b72cb;
+  --brand-gemini-rose: #d96570;
 }
 
 .lp *,
@@ -1918,14 +1929,25 @@
   width: 36px;
   height: 36px;
   flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 9px;
-  background: rgba(28, 194, 159, 0.12);
-  color: #1cc29f;
+  /* A light tile keeps every official mark true to its own art: Claude's
+     orange, Gemini's gradient and the black marks of ChatGPT, Cursor and
+     OpenCode, none of which would read on the dark card. */
+  background: #fdfcfc;
+  color: #5b6472;
 }
 
 .lp .client-icon svg {
   width: 20px;
   height: 20px;
+}
+
+/* OpenCode's mark is a white frame on its own dark square: the tile carries
+   that background so the logo keeps the one it is drawn for. */
+.lp .client-icon--opencode {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--brand-opencode);
 }
 
 .lp .client-text {
