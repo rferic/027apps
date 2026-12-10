@@ -32,21 +32,18 @@ const TOOLS: ModuleMcpTool[] = [
   },
 ];
 
-function render(props?: {
-  exposure?: ModuleMcpExposure;
-  canWrite?: boolean;
-  tools?: ModuleMcpTool[];
-  optionalEnabled?: string[];
-}): string {
+const BASE_PROPS = {
+  moduleKey: "owe-no",
+  exposure: "read" as ModuleMcpExposure,
+  optionalEnabled: [] as string[],
+  canWrite: true,
+  tools: TOOLS,
+  adminUrl: "https://family.example.com/mcp/admin",
+};
+
+function render(props: Partial<typeof BASE_PROPS> = {}): string {
   return renderToStaticMarkup(
-    <ModuleMcpExposurePanel
-      moduleKey="owe-no"
-      exposure={props?.exposure ?? "read"}
-      optionalEnabled={props?.optionalEnabled ?? []}
-      canWrite={props?.canWrite ?? true}
-      tools={props?.tools ?? TOOLS}
-      messages={{}}
-    />,
+    <ModuleMcpExposurePanel {...BASE_PROPS} {...props} messages={{}} />,
   );
 }
 
@@ -163,5 +160,33 @@ describe("ModuleMcpExposurePanel", () => {
 
   it("does not claim to be saving when idle", () => {
     expect(render()).not.toContain("Saving…");
+  });
+
+  it("reads out the administration plane and how to connect", () => {
+    const html = render();
+
+    expect(html).toContain("Administration over MCP");
+    expect(html).toContain("https://family.example.com/mcp/admin");
+    expect(html).toContain("Read");
+    expect(html).toContain("Write");
+    expect(html).toContain(
+      "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.",
+    );
+    expect(html).toContain("Every call, reads included, is recorded in the instance&#x27;s audit trail.");
+    expect(html).toContain('href="/panel/keys"');
+  });
+
+  it("omits the administration readout when the endpoint is unknown", () => {
+    const html = renderToStaticMarkup(
+      <ModuleMcpExposurePanel
+        moduleKey="owe-no"
+        exposure="read"
+        canWrite
+        tools={TOOLS}
+        messages={{}}
+      />,
+    );
+
+    expect(html).not.toContain("Administration over MCP");
   });
 });

@@ -1689,5 +1689,10 @@
   "027apps has not verified this client.": "027apps ez du bezero hau egiaztatu.",
   "Client ID": "Bezeroaren IDa",
   "Redirect URI": "Berbideratze-URIa",
-  "The application asked for a permission that was not shown. Start again from the application.": "Aplikazioak ez zen erakutsi baimen bat eskatu du. Hasi berriro aplikaziotik."
+  "The application asked for a permission that was not shown. Start again from the application.": "Aplikazioak ez zen erakutsi baimen bat eskatu du. Hasi berriro aplikaziotik.",
+  "Administration over MCP": "Administrazioa MCP bidez",
+  "Every call, reads included, is recorded in the instance's audit trail.": "Dei guztiak, irakurketak barne, instantziaren auditorian erregistratzen dira.",
+  "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "Instantziaren eta mantentze-lanen egoera, pertsonak, moduloak, gonbidapenak, plaza-eskaerak eta irakurgarri gisa markatutako ezarpenak.",
+  "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Moduloen ikusgaitasuna, MCP esposizioa, aktibazioa, instalazioa eta emakidak; gonbidapenak eta plaza-eskaerak.",
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "Instantzia bera MCP bidez administratzen da {url} helbidean, administrazio-rola duen instantziako API gako batekin. Gako delegatuak edo OAuth bezeroak endpoint ezezagun batek beste 404 berbera jasotzen dute."
 }
