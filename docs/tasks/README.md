@@ -29,6 +29,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 22 | `sprint-22-web-ios-pwa` | 2026-12-06 | cerrada 2026-12-07 · 14/16 · 12 (push web) y 15 (consumo del proveedor) pendientes · PR #280 · release v0.24.1 |
 | 23 | `sprint-23-paridad-web` | 2026-12-08 | cerrada 2026-12-08 · 19/19 altas · PR #284-#297 · en producción (`b873d0b7`) |
 | 24 | `sprint-24-mcp` | 2026-12-08 | cerrada 2026-12-10 · 10/10 tareas + OAuth (decisión del dueño) · PR #300-#351 · en producción (`4c766b9b`) |
+| 25 | `sprint-25-deuda-y-administracion` | 2026-12-10 | en curso · deuda corta (5 tareas) y catálogo MCP de administración (4 tareas) |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
