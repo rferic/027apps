@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
+import { Select } from "@/components/ui/select";
 import { setModuleMcpExposure, setModuleMcpOptionalTools } from "@/lib/module-mutations";
 import type { MutationFailure } from "@/lib/mutation-result";
 import {
@@ -272,12 +273,11 @@ export function ModuleMcpExposurePanel({
         </p>
         <label htmlFor={exposureId} className="flex flex-col gap-1 text-xs sm:max-w-60">
           <span className="font-semibold">{t("Exposure ceiling", messages)}</span>
-          <select
+          <Select
             id={exposureId}
             value={ceiling}
             disabled={pending || pendingTool !== null}
             onChange={(event) => void changeCeiling(event.target.value as ModuleMcpExposure)}
-            className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
           >
             {mcpExposureOptions().map((option) => (
               <option
@@ -288,7 +288,7 @@ export function ModuleMcpExposurePanel({
                 {t(EXPOSURE_LABELS[option], messages)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <p className="text-xs text-muted-foreground">
           {t(
