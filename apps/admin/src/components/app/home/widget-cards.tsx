@@ -19,7 +19,11 @@ function localizedDetail(widget: AppWidget, tr: Translator): string | null {
   return DETAIL_KEYS.has(detail) ? tr(detail) : detail;
 }
 
-const DETAIL_KEYS: ReadonlySet<string> = new Set(["With a date", "Nothing pending"]);
+const DETAIL_KEYS: ReadonlySet<string> = new Set([
+  "With a date",
+  "Nothing pending",
+  "No due dates",
+]);
 
 /**
  * The module's own copy wins over the manifest's English text, as in the

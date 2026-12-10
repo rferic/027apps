@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.rferic.zero27apps.BuildConfig
 import com.rferic.zero27apps.InstanceStore
 import com.rferic.zero27apps.ServerUrl
-import com.rferic.zero27apps.auth.storedSessionOf
 import com.rferic.zero27apps.auth.EncryptedStringStore
 import com.rferic.zero27apps.auth.InvitationLink
 import com.rferic.zero27apps.auth.JoinLink
@@ -17,9 +16,14 @@ import com.rferic.zero27apps.auth.sessionIdOf
 import com.rferic.zero27apps.auth.KeystoreSecretCipher
 import com.rferic.zero27apps.auth.SupabaseFactory
 import com.rferic.zero27apps.auth.SessionRefresher
+import com.rferic.zero27apps.auth.SessionRenewal
+import com.rferic.zero27apps.auth.SessionRestore
+import com.rferic.zero27apps.auth.RestoreOutcome
+import com.rferic.zero27apps.auth.RenewalOutcome
 import com.rferic.zero27apps.auth.refreshOutcome
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.AuthConfig
 import com.rferic.zero27apps.data.PatchMeRequest
 import com.rferic.zero27apps.data.RedeemRequest
 import com.rferic.zero27apps.data.RefreshResult
@@ -32,6 +36,7 @@ import com.rferic.zero27apps.FcmRegistrar
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.user.UserSession
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -119,6 +124,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var supabase: SupabaseClient? = null
     private var client: ApiClient? = null
     private var revalidating = false
+    /**
+     * The instance's public Supabase coordinates, read once at boot. A session
+     * restore needs them to build a brand new client when the one in memory is
+     * the part that got stuck.
+     */
+    private var authConfig: AuthConfig? = null
 
     /**
      * The only place the session is renewed. The boot, a 401 retry and the login
@@ -960,11 +971,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val api = apiFor(base)
             val instance = api.instance()
             val auth = instance.auth ?: throw ApiException("auth_unavailable", 503)
+            authConfig = auth
             // An unreadable blob is not the same as no session: Android can
             // invalidate the keystore key behind our back (a lock-screen change,
             // a restored backup), and the app used to say nothing about it.
             val storedSession = runCatching { sessionStore.load() }
-            val hadStoredSession = storedSession.getOrNull() != null
             val unreadableSession = storedSession.isFailure
             if (unreadableSession) {
                 android.util.Log.w(
@@ -978,38 +989,49 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 supabaseClient.auth.awaitInitialization()
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                if (refreshOutcome(error) == RefreshResult.NoSession) {
-                    sessionStore.clear()
-                    _state.value = AppState.NeedsLogin(
-                        base,
-                        if (unreadableSession) LoginNotice.SESSION_UNREADABLE else LoginNotice.SESSION_REVOKED,
-                    )
-                } else {
-                    _state.value = AppState.Failure(FailureReason.NETWORK)
+                // An init that finds no session is not a rejection: the blob may
+                // still be fine, so it gets the same treatment as the boot below.
+                when (renewal(unreadableSession).apply(refreshOutcome(error))) {
+                    RenewalOutcome.USABLE -> Unit
+                    RenewalOutcome.REVOKED -> {
+                        _state.value = AppState.NeedsLogin(
+                            base,
+                            if (unreadableSession) LoginNotice.SESSION_UNREADABLE else LoginNotice.SESSION_REVOKED,
+                        )
+                        return
+                    }
+                    RenewalOutcome.PLAIN_LOGIN -> {
+                        _state.value = AppState.NeedsLogin(
+                            base,
+                            if (unreadableSession) LoginNotice.SESSION_UNREADABLE else null,
+                        )
+                        return
+                    }
+                    RenewalOutcome.UNREACHABLE -> {
+                        _state.value = AppState.Failure(FailureReason.NETWORK)
+                        return
+                    }
                 }
-                return
             }
             // Before the session branch: a fresh install must be able to update
             // from the login screen, without signing in first.
             checkForUpdate()
             // A boot can come up without a session even when the blob is fine
-            // (Android killed the process while the app was in the background).
-            // Put it back before deciding anything; only a blob that does not
-            // decode, or a session Supabase rejects, ends the session.
-            if (supabaseClient.auth.currentSessionOrNull() == null && !unreadableSession) {
-                storedSessionOf(storedSession.getOrNull())?.let { stored ->
-                    runCatching { supabaseClient.auth.importSession(stored) }
-                }
+            // (Android killed the process while the app was in the background),
+            // and the SDK instance itself can be the part that got stuck. Put it
+            // back, one retry on a brand new client, and keep the blob either
+            // way: a failed import is not a rejection, and Supabase is the only
+            // one allowed to call a session dead.
+            if (!unreadableSession && supabase?.auth?.currentSessionOrNull() == null) {
+                restoreStoredSession()
             }
-            if (supabaseClient.auth.currentSessionOrNull() == null) {
-                if (hadStoredSession) sessionStore.clear()
+            if (supabase?.auth?.currentSessionOrNull() == null) {
+                // No rejection to report and no blob to destroy: the login is
+                // shown plain. Only a blob Android can no longer decrypt is
+                // worth a notice.
                 _state.value = AppState.NeedsLogin(
                     base,
-                    when {
-                        unreadableSession -> LoginNotice.SESSION_UNREADABLE
-                        hadStoredSession -> LoginNotice.SESSION_REVOKED
-                        else -> null
-                    },
+                    if (unreadableSession) LoginNotice.SESSION_UNREADABLE else null,
                 )
                 return
             }
@@ -1017,25 +1039,39 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // call; a token that is still inside its useful life is not renewed
             // at all, because a second rotation of the same token is what
             // Supabase reads as theft.
-            when (sessionRefresher.ensure()) {
-                RefreshResult.NoSession -> {
-                    sessionStore.clear()
+            when (renewal(unreadableSession).apply(sessionRefresher.ensure())) {
+                RenewalOutcome.USABLE -> Unit
+                RenewalOutcome.REVOKED -> {
                     _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
                     return
                 }
-                RefreshResult.Network -> {
+                RenewalOutcome.PLAIN_LOGIN -> {
+                    _state.value = AppState.NeedsLogin(
+                        base,
+                        if (unreadableSession) LoginNotice.SESSION_UNREADABLE else null,
+                    )
+                    return
+                }
+                RenewalOutcome.UNREACHABLE -> {
                     _state.value = AppState.Failure(FailureReason.NETWORK)
                     return
                 }
-                RefreshResult.Refreshed -> Unit
             }
             val me = try {
                 api.me()
             } catch (error: ApiException) {
-                if (error.code == "unauthorized") {
-                    sessionStore.clear()
-                    _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
-                    return
+                when (error.code) {
+                    "unauthorized" -> {
+                        sessionStore.clear()
+                        _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
+                        return
+                    }
+                    // No credential to send and nothing restorable: a plain
+                    // login, without clearing a blob that was never rejected.
+                    "session_missing" -> {
+                        _state.value = AppState.NeedsLogin(base, null)
+                        return
+                    }
                 }
                 throw error
             }
@@ -1066,6 +1102,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // session for everybody (SessionRefresher).
             refresh = { sessionRefresher.ensure() },
             onSessionEnded = { endSession(revoked = true) },
+            // A request with no session to send is not a rejection: the server
+            // never judged it, so the app shows the plain login instead of
+            // clearing a stored session and calling it revoked.
+            onNeedsLogin = { awaitLogin() },
             restoreSession = { restoreStoredSession() },
             protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
         )
@@ -1074,18 +1114,57 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * What a failed init or renewal may do with the stored session. An unreadable
+     * blob cannot be restored, so it never reaches the import.
+     */
+    private fun renewal(unreadableBlob: Boolean) = SessionRenewal(
+        restore = { if (unreadableBlob) false else restoreStoredSession() },
+        clear = { sessionStore.clear() },
+    )
+
+    /**
      * Puts the stored session back into the SDK when it lost it without a
      * rejection: a resume can leave the in-memory session empty while the
-     * encrypted blob is fine. Never touches the disk; false when there is
-     * nothing to restore, and the caller signs out as before.
+     * encrypted blob is fine. The first attempt uses the client that is there,
+     * and a brand new one gets exactly one more chance: after a resume the SDK
+     * instance itself can be the part that got stuck.
+     *
+     * Never touches the disk, so a blob that does not come back stays where it
+     * is. One line per failed branch reaches logcat with the exception class
+     * and never a token, so a recurrence tells us which one fired.
      */
-    private suspend fun restoreStoredSession(): Boolean {
-        val supabase = supabase ?: return false
-        if (supabase.auth.currentSessionOrNull() != null) return false
-        val plain = runCatching { sessionStore.load() }.getOrNull() ?: return false
-        val session = storedSessionOf(plain) ?: return false
-        runCatching { supabase.auth.importSession(session) }
-        return supabase.auth.currentSessionOrNull() != null
+    private suspend fun restoreStoredSession(): Boolean =
+        SessionRestore(
+            store = sessionStore,
+            currentSession = { supabase?.auth?.currentSessionOrNull() },
+            importInto = { session, fresh -> importStored(session, fresh) },
+        ).run() == RestoreOutcome.RESTORED
+
+    /**
+     * Imports [session] into the client in place, or into a brand new one when
+     * [fresh], and answers what it threw — null once the SDK has a session. A
+     * successful fresh import replaces the client the app uses; one that fails
+     * is closed, so it cannot become a second owner of the same refresh token.
+     */
+    private suspend fun importStored(session: UserSession, fresh: Boolean): Throwable? {
+        var created: SupabaseClient? = null
+        return try {
+            val client = if (fresh) {
+                val auth = authConfig ?: error("no auth config to build a client from")
+                supabaseFactory.create(auth.supabaseUrl, auth.supabaseAnonKey).also { created = it }
+                    .also { it.auth.awaitInitialization() }
+            } else {
+                supabase ?: error("no Supabase client")
+            }
+            client.auth.importSession(session)
+            val restored = client.auth.currentSessionOrNull() != null
+            if (restored && fresh) supabase = client
+            if (restored) null else IllegalStateException("the import left no session")
+        } catch (error: Exception) {
+            created?.let { runCatching { it.close() } }
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            error
+        }
     }
 
     /**
@@ -1098,7 +1177,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             baseUrl = base,
             engine = OkHttp.create(),
             token = { null },
-            refresh = { RefreshResult.NoSession },
+            refresh = { RefreshResult.Rejected },
             onSessionEnded = {},
             protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
         )

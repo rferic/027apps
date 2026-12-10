@@ -64,7 +64,7 @@ internal object Captures {
             )
         },
         token = { "capture-token" },
-        refresh = { RefreshResult.NoSession },
+        refresh = { RefreshResult.Rejected },
     )
 }
 

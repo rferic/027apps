@@ -48,11 +48,13 @@ class SessionRefresherTest {
     }
 
     @Test
-    fun `no stored session ends the session without asking the server`() = runTest {
+    fun `no stored session is not a rejection and asks for no renewal`() = runTest {
         var renewals = 0
         val refresher = SessionRefresher({ null }) { renewals++ }
 
-        assertEquals(RefreshResult.NoSession, refresher.ensure())
+        // Nothing was presented to the server, so nothing was judged: the blob
+        // may still hold a live session and a restore can fix it.
+        assertEquals(RefreshResult.Kept, refresher.ensure())
         assertEquals(0, renewals)
     }
 

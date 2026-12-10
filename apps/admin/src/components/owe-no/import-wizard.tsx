@@ -2,12 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import {
-  importCommitAction,
-  importIdentitiesAction,
-  importPreviewAction,
-  type ImportChoice,
-} from "@/lib/owe-no-import-actions";
+import type { ImportChoice } from "@/lib/app/owe-no-import";
+import { importIdentitiesAction } from "@/lib/owe-no-import-actions";
+import { requestImportCommit, requestImportPreview } from "@/lib/owe-no-import-client";
 
 type Preview = {
   movements: number;
@@ -92,11 +89,15 @@ export const IMPORT_COPY = {
     amount: "Importe",
     duplicate: "repetido",
     waiting: "Primero analiza el archivo.",
-    code_unknown_member:
-      "Un nombre del CSV apunta a un miembro que ya no está en el grupo. Vuelve a analizar el archivo.",
     code_validation_failed: "El archivo tiene filas que no se pueden leer. Revisa la vista previa.",
     code_conflict: "El grupo cambió mientras importabas. Vuelve a analizar el archivo.",
     code_forbidden: "Solo el creador del grupo puede importar.",
+    code_too_many_rows: "El archivo tiene más de 5000 filas. Divídelo e importa cada parte.",
+    code_empty_file: "El archivo está vacío. Vuelve a exportar el grupo.",
+    code_maintenance:
+      "El modo mantenimiento está activo: las escrituras están bloqueadas hasta que se desactive.",
+    code_rate_limited: "Demasiadas peticiones. Espera un momento y vuelve a intentarlo.",
+    code_failed: "Algo salió mal. Vuelve a intentarlo.",
   },
   en: {
     title: "Import from Splitwise",
@@ -156,11 +157,14 @@ export const IMPORT_COPY = {
     amount: "Amount",
     duplicate: "duplicate",
     waiting: "Analyze the file first.",
-    code_unknown_member:
-      "A name in the CSV points at a member that is no longer in the group. Analyze the file again.",
     code_validation_failed: "The file has rows that cannot be read. Check the preview.",
     code_conflict: "The group changed while importing. Analyze the file again.",
     code_forbidden: "Only the group's creator can import.",
+    code_too_many_rows: "The file has more than 5000 rows. Split it and import each part.",
+    code_empty_file: "The file is empty. Export the group again.",
+    code_maintenance: "Maintenance mode is on: writes are blocked until it is turned off.",
+    code_rate_limited: "Too many requests. Wait a moment and try again.",
+    code_failed: "Something went wrong. Try again.",
   },
 };
 
@@ -174,12 +178,17 @@ function stepOf(state: { result: boolean; preview: boolean; file: boolean }): nu
 }
 
 /** Domain codes turned into a sentence the administrator can act on. */
-function describe(code: string, copy: Copy): string {
+export function describeFailure(code: string, copy: Copy): string {
   const map: Record<string, string | undefined> = {
-    unknown_member: copy.code_unknown_member,
     validation_failed: copy.code_validation_failed,
     conflict: copy.code_conflict,
     forbidden: copy.code_forbidden,
+    file_too_large: copy.tooBig,
+    too_many_rows: copy.code_too_many_rows,
+    empty_file: copy.code_empty_file,
+    maintenance: copy.code_maintenance,
+    rate_limited: copy.code_rate_limited,
+    failed: copy.code_failed,
   };
   return map[code] ?? code;
 }
@@ -239,12 +248,12 @@ export function OweImportWizard({ groupId, locale }: { groupId: string; locale: 
     setBusy(true);
     setError(null);
     const [previewResult, identitiesResult] = await Promise.all([
-      importPreviewAction(groupId, csv),
+      requestImportPreview(groupId, csv),
       importIdentitiesAction(groupId),
     ]);
     setBusy(false);
     if (!previewResult.ok) {
-      setError(describe(previewResult.code, copy));
+      setError(describeFailure(previewResult.code, copy));
       return;
     }
     const value = previewResult.preview as Preview;
@@ -258,10 +267,13 @@ export function OweImportWizard({ groupId, locale }: { groupId: string; locale: 
     setError(null);
     const key = commitKey ?? crypto.randomUUID();
     setCommitKey(key);
-    const response = await importCommitAction(groupId, csv, choices, { reset: wipe, idempotencyKey: key });
+    const response = await requestImportCommit(groupId, csv, choices, {
+      reset: wipe,
+      idempotencyKey: key,
+    });
     setBusy(false);
     if (!response.ok) {
-      setError(describe(response.code, copy));
+      setError(describeFailure(response.code, copy));
       return;
     }
     setCommitKey(null);
