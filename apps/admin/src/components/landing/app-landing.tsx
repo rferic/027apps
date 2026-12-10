@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { DownloadButton } from "@/components/landing/download-button";
-import { AiIcon, PanelIcon, ServerIcon } from "@/components/landing/action-icons";
+import { AiIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
-import { LanguageMenu } from "@/components/landing/language-menu";
 import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
 import { IosAppEntry } from "@/components/landing/ios-entry";
 import { LocaleSync } from "@/components/landing/locale-sync";
+import { PublicFooter } from "@/components/landing/public-footer";
+import { PublicNav } from "@/components/landing/public-nav";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
@@ -44,51 +45,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
         dismissLabel={t("Got it")}
       />
       <div className="wrap">
-        <nav className="nav">
-          <a className="brand lockup" href={landingHref(locale, "app")}>
-            <svg
-              className="pulse"
-              viewBox="0 0 48 26"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline
-                points="2,14 9,14 11.5,10 14,14 17,14 18.5,16.5 20.5,1.5 22.5,23 25,14 27,10.5 29.5,14 46,14"
-                transform="translate(0,-1)"
-              />
-            </svg>
-            <img
-              src="/brand/wordmark-bare-dark.svg"
-              alt="027Apps"
-              height="22"
-            />
-          </a>
-          <div className="links">
-            <a href="#modulos">{t("Modules")}</a>
-            <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link>
-            <a href="#android">{t("Android")}</a>
-            <a href="#iphone">{t("iPhone")}</a>
-          </div>
-          <div className="actions">
-            <LanguageMenu locale={locale} label={t("Language")} />
-            <a
-              className="btn ghost icon-btn"
-              href="https://github.com/rferic/027apps"
-              aria-label="GitHub"
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.7 0 0 .84-.28 2.75 1.05a9.4 9.4 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.4.2 2.44.1 2.7.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.02 10.02 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z" />
-              </svg>
-            </a>
-            <Link className="btn primary" href="/panel" prefetch={false}>
-              <PanelIcon />{" "}{t("Open panel")}
-            </Link>
-          </div>
-        </nav>
+        <PublicNav locale={locale} active="app" />
       </div>
 
       <header className="center-hero">
@@ -471,43 +428,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
         </div>
       </section>
 
-      <footer className="wrap footer">
-        <div className="row">
-          <span className="lockup footer-brand">
-            <svg
-              className="pulse"
-              viewBox="0 0 48 26"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline
-                points="2,14 9,14 11.5,10 14,14 17,14 18.5,16.5 20.5,1.5 22.5,23 25,14 27,10.5 29.5,14 46,14"
-                transform="translate(0,-1)"
-              />
-            </svg>
-            <img
-              src="/brand/wordmark-bare-dark.svg"
-              alt="027Apps"
-              height="17"
-            />
-          </span>
-          <span>
-            <a href="https://github.com/rferic/027apps">GitHub</a> ·{" "}
-            <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link> ·{" "}
-            <Link href="/integrations/ai">{t("AI integration")}</Link> ·{" "}
-            <Link href="/panel" prefetch={false}>{t("Open panel")}</Link> ·{" "}
-            <Link href="/cookies">{t("Cookies")}</Link> · MIT
-          </span>
-        </div>
-        <div className="row" style={s("margin-top: 14px; opacity: .8")}>
-          <span>{t("Your group, your apps, your data.")}</span>
-          <span>{t("Made for your family.")}</span>
-        </div>
-      </footer>
+      <PublicFooter locale={locale} />
     </div>
   );
 }

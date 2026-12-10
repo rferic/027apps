@@ -74,6 +74,10 @@
 .lp .nav .links a:hover {
   color: var(--ink);
 }
+.lp .nav .links a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
 .lp .nav .actions {
   display: flex;
   align-items: center;
