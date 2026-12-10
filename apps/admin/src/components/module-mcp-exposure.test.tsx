@@ -100,7 +100,7 @@ describe("ModuleMcpExposurePanel", () => {
     const html = render({ optionalEnabled: ["expenses_export"] });
 
     expect(toolSwitch(html, "expenses_list")).toBeUndefined();
-    expect(html).toContain("Always on");
+    expect(html).toContain("Visible always");
     expect(toolSwitch(html, "expenses_export")).toContain('checked=""');
     expect(toolSwitch(html, "admin_reindex")).not.toContain('checked=""');
   });
@@ -134,10 +134,18 @@ describe("ModuleMcpExposurePanel", () => {
     expect(html).toContain("still hides write tools");
   });
 
+  it("says what each ceiling does, next to the selector", () => {
+    const html = render();
+
+    expect(html).toContain(
+      "A ceiling of none exposes nothing; read allows only reading; read and write allows reading and writing.",
+    );
+  });
+
   it("marks a tool the ceiling still hides", () => {
     const html = render({ exposure: "read", optionalEnabled: ["admin_reindex"] });
 
-    expect(html).toContain("Hidden by the ceiling");
+    expect(html).toContain("Hidden while the ceiling is read-only");
   });
 
   it("does not claim to be saving when idle", () => {
