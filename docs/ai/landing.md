@@ -76,9 +76,9 @@ Se enlaza desde el pie de `/` y `/self-host`, desde la tarjeta «API v1» de las
 de la app Android (`Ajustes → Soporte`, con «Integrar con IA» y «Preguntas frecuentes»).
 
 **Conexiones** ya está activa: `/app/settings/connections` lista las concesiones OAuth del usuario y
-permite desconectarlas. Se enlaza desde Ajustes de la PWA, desde Ajustes de la app Android y desde
-Soporte (`SupportLinks.CONNECTIONS_READY = true`). El gate del MCP lee esa concesión en cada
-petición; ver [`docs/mcp.md`](../mcp.md) §10.4.
+permite desconectarlas. Se enlaza desde Ajustes de la PWA; la app Android tiene su propia pantalla
+nativa (`Ajustes → Conexiones`, sobre `/api/v1/me/oauth-grants`) y Soporte ya no la duplica. El gate
+del MCP lee esa concesión en cada petición; ver [`docs/mcp.md`](../mcp.md) §10.4.
 
 ## Idiomas
 

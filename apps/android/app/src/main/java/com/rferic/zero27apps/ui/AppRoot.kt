@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
@@ -27,9 +25,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,7 +55,7 @@ import com.rferic.zero27apps.StartAction
 import com.rferic.zero27apps.StartTarget
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.BrandWordmark
-import com.rferic.zero27apps.ui.components.GridIcon
+import com.rferic.zero27apps.ui.components.AppBottomBar
 import com.rferic.zero27apps.data.InvitationQuotaDto
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -88,6 +83,7 @@ import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
+import com.rferic.zero27apps.ui.screens.ConnectionsScreen
 import com.rferic.zero27apps.ui.screens.SettingsScreen
 import com.rferic.zero27apps.ui.screens.SupportScreen
 import androidx.compose.ui.graphics.Color
@@ -141,6 +137,7 @@ fun AppRoot(
     var showingRequests by rememberSaveable { mutableStateOf(false) }
     var showingBackups by rememberSaveable { mutableStateOf(false) }
     var showingSupport by rememberSaveable { mutableStateOf(false) }
+    var showingConnections by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -159,6 +156,7 @@ fun AppRoot(
             showingRequests = false
             showingBackups = false
             showingSupport = false
+            showingConnections = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -358,6 +356,12 @@ fun AppRoot(
                             instance = current.instance,
                             onBack = { showingSupport = false },
                         )
+                    } else if (showingConnections) {
+                        ConnectionsScreen(
+                            api = viewModel.api()!!,
+                            locale = current.user.locale,
+                            onBack = { showingConnections = false },
+                        )
                     } else if (showingMigrationQr) {
                         MigrationQrScreen(
                             instance = current.instance,
@@ -381,6 +385,7 @@ fun AppRoot(
                             onOpenNotifications = { showingNotifications = true },
                             onOpenAdmin = { showingAdmin = true },
                             onOpenSupport = { showingSupport = true },
+                            onOpenConnections = { showingConnections = true },
                         )
                     }
                     is AppState.Failure -> FailureScreen(
@@ -621,6 +626,7 @@ private fun Shell(
     onOpenNotifications: () -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenSupport: () -> Unit,
+    onOpenConnections: () -> Unit,
 ) {
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val inviteMembers by viewModel.inviteMembers.collectAsStateWithLifecycle()
@@ -739,47 +745,17 @@ private fun Shell(
                         )
                     }
                 }
-                NavigationBar(containerColor = basePalette.surface, tonalElevation = 0.dp) {
-                NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0; openModule = null },
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text(strings.home, fontSize = 11.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = basePalette.accent,
-                        selectedTextColor = basePalette.accent,
-                        unselectedIconColor = palette.mutedForeground,
-                        unselectedTextColor = palette.mutedForeground,
-                        indicatorColor = palette.muted,
-                    ),
+                AppBottomBar(
+                    selected = tab,
+                    homeLabel = strings.home,
+                    modulesLabel = strings.modules,
+                    settingsLabel = strings.settings,
+                    palette = basePalette,
+                    onSelect = { index ->
+                        tab = index
+                        openModule = null
+                    },
                 )
-                NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1; openModule = null },
-                    icon = { GridIcon(tint = if (tab == 1) basePalette.accent else basePalette.mutedForeground, modifier = Modifier.size(20.dp)) },
-                    label = { Text(strings.modules, fontSize = 11.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = basePalette.accent,
-                        selectedTextColor = basePalette.accent,
-                        unselectedIconColor = palette.mutedForeground,
-                        unselectedTextColor = palette.mutedForeground,
-                        indicatorColor = palette.muted,
-                    ),
-                )
-                NavigationBarItem(
-                    selected = tab == 2,
-                    onClick = { tab = 2; openModule = null },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text(strings.settings, fontSize = 11.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = basePalette.accent,
-                        selectedTextColor = basePalette.accent,
-                        unselectedIconColor = palette.mutedForeground,
-                        unselectedTextColor = palette.mutedForeground,
-                        indicatorColor = palette.muted,
-                    ),
-                )
-                }
             }
         },
     ) { padding ->
@@ -843,6 +819,7 @@ private fun Shell(
                     pushStatus = pushStatus,
                     onOpenNotifications = onOpenNotifications,
                     onOpenSupport = onOpenSupport,
+                    onOpenConnections = onOpenConnections,
                     onCheckUpdates = { viewModel.checkForUpdate(manual = true) },
                     onInstallUpdate = viewModel::installUpdate,
                     lastCheckAt = viewModel.lastUpdateCheckAt(),
