@@ -142,6 +142,19 @@ describe("ModuleMcpExposurePanel", () => {
     );
   });
 
+  it("draws the ceiling selector with the panel's own chevron, not the browser arrow", () => {
+    const html = render();
+    const select = html.match(/<select[^>]*id="module-mcp-exposure"[^>]*>/)?.[0];
+
+    // The native arrow goes away and leaves room for the shared chevron.
+    expect(select).toContain("appearance-none");
+    expect(select).toContain("pr-8");
+    // The chevron is decorative and vertically centred on the control.
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center/,
+    );
+  });
+
   it("marks a tool the ceiling still hides", () => {
     const html = render({ exposure: "read", optionalEnabled: ["admin_reindex"] });
 
