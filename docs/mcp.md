@@ -68,6 +68,12 @@ Use `POST` only. The panel session cookie is never accepted.
 A third-party client whose users sign in with their own account can authenticate with **OAuth**
 instead of a key: see §11.
 
+Clients that draw an icon read it from `serverInfo.icons` in the `initialize` answer: the 027apps
+heartbeat, served from the instance's own origin (`/icon.svg` and `/icon.png`). Claude's custom
+connectors still paint the favicon of the registrable domain, so a subdomain instance shows its
+parent domain's mark until that client reads `serverInfo.icons`
+([anthropics/claude-ai-mcp#152](https://github.com/anthropics/claude-ai-mcp/issues/152)).
+
 ## 4. Claude Desktop
 
 Claude Desktop launches local (stdio) servers from `claude_desktop_config.json`. A remote MCP

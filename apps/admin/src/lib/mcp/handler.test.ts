@@ -224,6 +224,12 @@ describe("admin MCP module slugs", () => {
     const body = await response.json();
     expect(body.result.serverInfo.name).toBe("027apps");
     expect(body.result.protocolVersion).toEqual(expect.any(String));
+    // The icon URLs name the origin that answered, so a self-hosted copy
+    // advertises its own files instead of the public site's.
+    expect(body.result.serverInfo.icons).toEqual([
+      { src: "http://localhost/icon.png", mimeType: "image/png", sizes: ["512x512"] },
+      { src: "http://localhost/icon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+    ]);
   });
 
   it("answers the uniform 404 to a renamed module's old URL, never an empty catalogue", async () => {

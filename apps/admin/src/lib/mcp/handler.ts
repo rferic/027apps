@@ -5,7 +5,12 @@ import type { LogEntry } from "@027apps/core/api/types.js";
 import { mcpCaller } from "@027apps/core/mcp/auth.js";
 import { JSON_RPC, mcpHttpError } from "@027apps/core/mcp/errors.js";
 import { oauthGrantScopes } from "@027apps/core/mcp/grants.js";
-import { handleMcpRequest, mcpMethodNotAllowed, type McpPlane } from "@027apps/core/mcp/server.js";
+import {
+  handleMcpRequest,
+  mcpMethodNotAllowed,
+  type McpPlane,
+  type McpServerIcon,
+} from "@027apps/core/mcp/server.js";
 import type { McpCaller, McpModule } from "@027apps/core/mcp/types.js";
 import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
@@ -109,8 +114,38 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       // `rate_limit.api_key_per_min`, never a constant in the server.
       rateLimitPerMinute: () => loadApiKeyPerMinute(db),
       idempotency: createPostgresIdempotencyStore(db),
+      // Absolute URLs: the client fetches them, so they name this instance's
+      // own origin, never a hardcoded domain shared with a fork.
+      icons: () => serverIcons(publicOrigin(req)),
     },
   );
+}
+
+/**
+ * The origin this instance answers on, for the files a client fetches:
+ * `MCP_PUBLIC_URL` wins when a proxy hides the real host (the same variable
+ * `originFromRequestHeaders` documents), otherwise the request's own origin.
+ */
+function publicOrigin(req: Request): string {
+  const configured = process.env.MCP_PUBLIC_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
+  try {
+    return new URL(req.url).origin;
+  } catch {
+    return "https://027apps.ericrf.com";
+  }
+}
+
+/**
+ * The mark the app already serves: the raster for avatars (clients that want a
+ * fixed size) and the SVG for anything that can scale it. The heartbeat, never
+ * the "027" wordmark, which is unreadable at avatar size.
+ */
+function serverIcons(origin: string): McpServerIcon[] {
+  return [
+    { src: `${origin}/icon.png`, mimeType: "image/png", sizes: ["512x512"] },
+    { src: `${origin}/icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+  ];
 }
 
 /** The route this request arrived on, spelled the way logs and tests name it. */
