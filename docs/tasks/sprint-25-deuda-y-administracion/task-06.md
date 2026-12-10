@@ -532,6 +532,9 @@ Ejecutado y leído:
   rutas que todavía no existen (`packages/core/src/mcp/admin/catalogue.ts`,
   `docs/mcp/admin-catalogue.snapshot.json`, `supabase/migrations/0050_admin_actions.sql`) son
   entregables de las tareas 07 y 08, no código actual.
+- PR [#362](https://github.com/rferic/027apps/pull/362) contra `staging`, commit `72d42465`: `admin`,
+  `android`, `supabase`, `ai-docs`, `guard-secrets`, `commitlint` y Vercel en verde; `release` omitido
+  por el evento.
 
 No ejecutados en este worktree, y por qué: `node scripts/check-openapi.mjs` invoca `tsx` y este
 worktree no tiene `node_modules`; el cambio no toca ninguna ruta de `/api/v1`, así que el documento
