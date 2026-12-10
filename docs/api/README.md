@@ -419,7 +419,7 @@ third-party MCP client whose users sign in with their own account: no manual key
 {
   "resource": "https://<instance>/mcp",
   "authorization_servers": ["https://<project>.supabase.co/auth/v1"],
-  "scopes_supported": ["todo:read", "todo:read_write", "owe-no:read", "owe-no:read_write"],
+  "scopes_supported": ["openid", "email", "profile", "offline_access"],
   "bearer_methods_supported": ["header"]
 }
 ```
@@ -464,12 +464,14 @@ as before.
 with asymmetric signing keys) and `MCP_PUBLIC_URL` (the public base URL behind a proxy). The
 authorization server itself is enabled at Supabase, not here.
 
-**Scopes.** The `scope` claim is space-separated and carries the same module-level scopes a
-delegated key carries (`<module>:read`, `<module>:read_write`). They are used verbatim — there is no
-mapping table — and the module gate applies unchanged: an unknown scope is ignored, a module whose
-scope is absent publishes no tools, `read` hides every write tool, and the instance's `mcp_exposed`
-ceiling still wins. An OAuth token is **never** instance administration: `/mcp/admin` keeps
-requiring a `027_svc_` key.
+**Scopes.** The token's `scope` claim carries only the **OIDC scopes** the authorization server
+issues (`openid`, `email`, `profile`, `offline_access`); it is never authority. The module-level
+scopes a delegated key carries (`<module>:read`, `<module>:read_write`) are the instance's own
+grant: the consent screen writes them to `public.oauth_grants` and the gate reads them on every
+request. They are applied verbatim — there is no mapping table — and the module gate applies
+unchanged: an unknown scope is ignored, a module whose scope is absent publishes no tools, `read`
+hides every write tool, and the instance's `mcp_exposed` ceiling still wins. An OAuth token is
+**never** instance administration: `/mcp/admin` keeps requiring a `027_svc_` key.
 
 **Difference from an API key.** A key is created by the instance owner in the panel and identifies
 that account; it is meant for the owner's own agents. An OAuth token is granted by a user through
