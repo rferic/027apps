@@ -34,11 +34,32 @@ del navegador (`Accept-Language`) si no hay cookie, o inglés.
 
 ## Integración con IA
 
-`/integrations/ai` explica cómo conectar un asistente (Claude, ChatGPT, Gemini CLI, OpenCode) por
-**OAuth**: lo que puede hacer, lo que necesita, cómo se conecta en cada cliente, qué permisos concede
-(lectura o lectura y escritura por módulo, con el techo de la instancia), cómo se desconecta y las
-preguntas frecuentes. El flujo de usuario **no menciona claves API**; al final, un apartado pequeño
-«Para administradores» remite a `/panel/keys`.
+`/integrations/ai` explica cómo conectar un asistente por **OAuth**: lo que puede hacer, lo que
+necesita, cómo se conecta en cada cliente, qué permisos concede (lectura o lectura y escritura por
+módulo, con el techo de la instancia), cómo se desconecta y las preguntas frecuentes. El flujo de
+usuario **no menciona claves API**; al final, un apartado pequeño «Para administradores» remite a
+`/panel/keys`.
+
+La sección «Conectar» son **seis tarjetas por cliente** —Claude, ChatGPT, Gemini, OpenCode, Cursor y
+«Otro cliente MCP»— con icono, una línea de contexto y un chevron. Cada tarjeta abre un diálogo
+accesible (`components/ui/dialog.tsx`: foco atrapado, ESC, `aria-modal`, cierre al hacer clic fuera y
+apertura por teclado) con los pasos numerados, la dirección `mcpUrl` siempre visible con botón de
+copiar y un enlace a «Ajustes → Conexiones» para desconectar. Los clientes con más de una forma de
+uso llevan un **selector** que cambia el contenido sin cerrar el diálogo:
+
+- **Claude**: «Web y escritorio» (Ajustes → Conectores → Añadir conector personalizado) y «Claude
+  Code» (`claude mcp add --transport http 027apps <url>`, y `/mcp` para autenticar).
+- **ChatGPT**: «ChatGPT web» (Ajustes → Conectores → Avanzado → Modo desarrollador → Crear → URL →
+  OAuth; **funciona con OAuth**) y «Codex» (`codex mcp add 027apps --url <url>`).
+- **Gemini**: solo «Gemini CLI»; la nota aclara que la app de Gemini todavía no admite conectores
+  personalizados.
+- **OpenCode**: `opencode.json` con `"type": "remote"`; Cursor: `~/.cursor/mcp.json` con `url`; y
+  «Otro cliente MCP»: la dirección y la nota de OAuth 2.1 con Protected Resource Metadata.
+
+El diálogo es el único trozo cliente (`ai-clients.tsx`); la página sigue siendo un componente de
+servidor para que el aviso de cookies lea la petición. El catálogo y los textos viven en
+`ai-guide.ts`, que se construye ya traducido en el servidor (`Connect {client}` incluido), así que el
+cliente no carga el diccionario.
 
 La dirección MCP que muestra (`https://<host>/mcp`) sale de la petición —`x-forwarded-host`/`host`,
 `MCP_PUBLIC_URL` o `NEXT_PUBLIC_SITE_URL` como último recurso—, nunca está fijada a producción: staging

@@ -47,7 +47,10 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      role="dialog"
+      aria-modal="true"
       aria-labelledby={labelledBy}
+      tabIndex={-1}
       onCancel={onCancel}
       onClose={onClose}
       onClick={onBackdropClick ? handleClick : undefined}
