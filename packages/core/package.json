@@ -40,6 +40,7 @@
     "./notifications/*.js": "./src/notifications/*.ts",
     "./modules/*.js": "./src/modules/*.ts",
     "./mcp/*.js": "./src/mcp/*.ts",
+    "./mcp/admin/*.js": "./src/mcp/admin/*.ts",
     "./demo/*.js": "./src/demo/*.ts",
     "./realtime/*.js": "./src/realtime/*.ts",
     "./push/*.js": "./src/push/*.ts",
