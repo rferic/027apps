@@ -2,7 +2,7 @@
 id: sprint-22-task-10
 titulo: NotNow — peticiones y powers
 area: web
-estado: test 2026-12-07 · implementado y verificado en local (45 tests nuevos); pendiente iPhone real y auditoría de seguridad
+estado: finalizada 2026-12-07 · excepción: verificado en simulador de iOS, no en iPhone físico
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
