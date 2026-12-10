@@ -35,4 +35,15 @@ describe("landing platform entry", () => {
     expect(html).toContain("The app for");
     expect(html).toContain("Download for Android");
   });
+
+  it("links the home to the AI integration page", () => {
+    const html = render("desktop");
+
+    expect(html).toContain('href="/integrations/ai"');
+    expect(html).toContain("AI integration");
+    expect(html).toContain(
+      "Connect Claude, ChatGPT, Gemini, OpenCode or Cursor to your instance with OAuth, no keys.",
+    );
+    expect(html).toContain("Connect an assistant →");
+  });
 });
