@@ -11,6 +11,7 @@ const CODES: DomainErrorCode[] = [
   'validation_failed',
   'unauthorized',
   'insufficient_scope',
+  'forbidden',
   'not_found',
   'conflict',
   'rate_limited',
@@ -64,6 +65,7 @@ describe('httpStatusFor', () => {
     expect(httpStatusFor('validation_failed')).toBe(400);
     expect(httpStatusFor('unauthorized')).toBe(401);
     expect(httpStatusFor('insufficient_scope')).toBe(403);
+    expect(httpStatusFor('forbidden')).toBe(403);
     expect(httpStatusFor('not_found')).toBe(404);
     expect(httpStatusFor('conflict')).toBe(409);
     expect(httpStatusFor('already_setup')).toBe(409);

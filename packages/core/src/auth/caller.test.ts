@@ -1,6 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SignJWT } from 'jose';
 import { DomainError } from '../errors';
 import { resolveCaller, type ApiKeyTokenPort, type ProfilesPort } from './caller';
+
+const JWT_SECRET = new TextEncoder().encode('caller-test-secret-with-enough-entropy');
+
+/** A Supabase-shaped JWT; `client_id` is what only an OAuth client token carries. */
+async function jwt(claims: Record<string, unknown> = {}): Promise<string> {
+  return new SignJWT(claims)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject('u1')
+    .sign(JWT_SECRET);
+}
+
+function sessionFor(user = { id: 'u1', email: 'a@test.local' }) {
+  return { getUser: vi.fn(async () => ({ data: { user }, error: null })) };
+}
 
 const profiles: ProfilesPort = {
   getRole: vi.fn(async () => 'user' as const),
@@ -104,6 +119,58 @@ describe('resolveCaller — machine tokens', () => {
     await expect(
       resolveCaller(request('027_usr_abc'), { supabase: unusedSupabase, profiles }),
     ).rejects.toBeInstanceOf(DomainError);
+  });
+});
+
+describe('resolveCaller — an OAuth client token is MCP-only', () => {
+  it('refuses a client_id token with 403 forbidden, never as a session', async () => {
+    const getRole = vi.fn(async () => 'user' as const);
+    const isActive = vi.fn(async () => true);
+
+    await expect(
+      resolveCaller(request(await jwt({ client_id: 'client-1' })), {
+        supabase: sessionFor(),
+        profiles: { getRole, isActive },
+      }),
+    ).rejects.toMatchObject({
+      code: 'forbidden',
+      message: 'This credential is only valid on the MCP endpoint',
+    });
+    // Refused before the profile is even read: it never became a session.
+    expect(getRole).not.toHaveBeenCalled();
+    expect(isActive).not.toHaveBeenCalled();
+  });
+
+  it('still resolves a session JWT without client_id', async () => {
+    const caller = await resolveCaller(request(await jwt()), {
+      supabase: sessionFor(),
+      profiles,
+    });
+
+    expect(caller).toEqual({ kind: 'session', userId: 'u1', role: 'user' });
+  });
+
+  it('still resolves an API key without treating it as a JWT', async () => {
+    const supabase = {
+      getUser: vi.fn(async () => {
+        throw new Error('the session path must not run for an API key');
+      }),
+    };
+
+    const caller = await resolveCaller(request('027_svc_abc'), {
+      supabase,
+      profiles,
+      apiKeys: apiKeys({
+        id: 'k1',
+        kind: 'service',
+        scopes: [],
+        roleCap: 'admin',
+        userId: null,
+      }),
+    });
+
+    expect(caller).toMatchObject({ kind: 'service', keyId: 'k1' });
+    expect(supabase.getUser).not.toHaveBeenCalled();
   });
 });
 

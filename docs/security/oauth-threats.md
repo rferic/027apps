@@ -12,6 +12,10 @@ se mitigó (phishing de DCR, mostrando al usuario los identificadores reales del
 se aceptó. Este documento los enumera desde el código, no desde la memoria de la auditoría: cada
 riesgo cita el fichero que lo demuestra y la decisión que tiene hoy.
 
+Además de esos siete, al escribir este documento se encontró y se cerró en el mismo PR un hallazgo
+adicional (un token OAuth se admitía como sesión en `/api/v1`): se detalla al final y no forma parte
+del recuento del audit.
+
 **Método**: lectura de `packages/core/src/mcp/oauth.ts`, `packages/core/src/mcp/grants.ts`,
 `packages/core/src/mcp/auth.ts`, `apps/admin/src/lib/mcp/{oauth,handler}.ts`,
 `apps/admin/src/app/oauth/consent/**`, `apps/admin/src/app/.well-known/oauth-protected-resource/**`,
@@ -82,9 +86,10 @@ riesgo cita el fichero que lo demuestra y la decisión que tiene hoy.
   tocar el resolvedor de claves o de sesión (`packages/core/src/mcp/auth.ts`). El test de regresión
   `packages/core/src/auth/rest-isolation.test.ts` fija que una sesión se resuelve como `session`,
   nunca como `oauth`, y que `/mcp` la rechaza; `oauth-gate.test.ts` añade que un token OAuth nunca
-  alcanza `/mcp/admin`. Ese test **no** cubre el sentido contrario (un token OAuth en `/api/v1`): ver
-  el hallazgo adicional al final.
-- **Decisión: cerrado en lo que el audit midió** (sesión en MCP y clave delegada sin elevación).
+  alcanza `/mcp/admin`. El sentido contrario (un token OAuth en `/api/v1`) era un hallazgo abierto y
+  se cerró en este PR: ver el hallazgo adicional al final.
+- **Decisión: cerrado en ambos sentidos.** La sesión no entra en MCP y el token OAuth no entra en
+  REST; las claves siguen siendo claves.
 
 ## 4. Resource metadata: un documento público
 
@@ -170,29 +175,34 @@ riesgo cita el fichero que lo demuestra y la decisión que tiene hoy.
   módulos; cerrarlo del todo exigiría reintentar la revocación upstream o alertar de su fallo, que
   hoy no existe. Queda como pregunta al propietario.
 
-## Hallazgo adicional (no estaba en los 7 del audit): un token OAuth abre `/api/v1` como sesión
+## Hallazgo adicional (no estaba en los 7 del audit): un token OAuth no autentica `/api/v1`
 
-- **Qué es.** El access token OAuth es un JWT de Supabase. `resolveCaller` clasifica cualquier
-  `Bearer` que no empiece por `027_svc_`/`027_usr_` como una **sesión** y lo verifica con
+- **Qué era.** El access token OAuth es un JWT de Supabase. `resolveCaller` clasificaba cualquier
+  `Bearer` que no empiece por `027_svc_`/`027_usr_` como una **sesión** y lo verificaba con
   `supabase.auth.getUser(token)` (`packages/core/src/auth/caller.ts`). GoTrue acepta el access token
-  OAuth en `/auth/v1/user`, así que el door de `/api/v1` lo admite como `session` con el rol del
-  perfil. El claim `client_id` está en el token, pero `resolveCaller` no lo mira.
-- **Reproducción (local).** Se registra un cliente, se aprueba el consentimiento con una cuenta y se
-  canjea el código por un access token; después,
-  `GET /api/v1/me` con `Authorization: Bearer <access token OAuth>` responde **200** con el perfil
-  del usuario. Sin token responde 401.
+  OAuth en `/auth/v1/user`, así que el door de `/api/v1` lo admitía como `session` con el rol del
+  perfil: el claim `client_id` estaba en el token, pero nadie lo miraba.
+- **Reproducción (antes del cambio).** Se registraba un cliente, se aprobaba el consentimiento y se
+  canjeaba el código por un access token; después,
+  `GET /api/v1/me` con `Authorization: Bearer <access token OAuth>` respondía **200** con el perfil
+  del usuario. Sin token, 401.
 - **Impacto.** La pantalla de consentimiento limita los **scopes de módulo sobre MCP**, pero por REST
-  el mismo token obtiene todo lo que el rol del usuario alcanza, incluidos módulos que el usuario no
-  concedió. Un cliente malicioso o comprometido que el usuario apruebe puede leer y escribir datos
-  fuera de lo consentido. Afecta a la cuenta que aprueba, no a otros miembros de la instancia.
-- **Por qué no se explota sin una cuenta de la instancia.** Para obtener el token hace falta que una
-  persona con sesión apruebe el cliente; sin esa aprobación no hay token OAuth. El daño se limita a
-  los datos de esa persona (y a lo que su rol permita), nunca a otra cuenta.
-- **Mitigación existente.** Ninguna en el door REST. La concesión `oauth_grants` solo gobierna MCP;
-  `/api/v1` no consulta `client_id` ni la concesión.
-- **Decisión: abierto.** No se corrige en este PR porque cambia el contrato del door REST y es una
-  decisión del propietario. Opciones: rechazar en `/api/v1` un JWT que lleve `client_id`, o aceptarlo
-  de forma explícita y documentarlo. Ver la pregunta 6.
+  el mismo token obtenía todo lo que el rol del usuario alcanza, incluidos módulos que el usuario no
+  concedió. Un cliente malicioso o comprometido que el usuario apruebe podría leer y escribir datos
+  fuera de lo consentido. Afectaba a la cuenta que aprueba, no a otros miembros de la instancia.
+- **Por qué no se explotaba sin una cuenta de la instancia.** Para obtener el token hacía falta que
+  una persona con sesión aprobara el cliente; sin esa aprobación no hay token OAuth. El daño se
+  limitaba a los datos de esa persona (y a lo que su rol permitiera), nunca a otra cuenta.
+- **Mitigación (cerrada en PR #363).** `resolveCaller` lee el claim `client_id` del **mismo JWT que
+  `getUser` ya verificó** (con `decodeJwt`, sin un segundo verificador) y, si está presente, rechaza
+  la petición con **403 `forbidden`** y el mensaje canónico «This credential is only valid on the MCP
+  endpoint» antes de leer el perfil. La sesión y las claves API conservan todo `/api/v1`; MCP no
+  cambia y sigue aceptando el token, acotado por la concesión. Regla de superficie: **REST para
+  sesiones de primera parte y claves; MCP para clientes OAuth**.
+- **Cobertura.** `packages/core/src/auth/caller.test.ts` prueba el token con `client_id` → `forbidden`
+  sin resolver sesión ni leer el perfil, la sesión sin `client_id` → 200 y la clave API intacta;
+  `packages/core/src/errors.test.ts` fija el 403; `rest-isolation.test.ts` mantiene el otro sentido.
+- **Decisión: cerrado.**
 
 ## Preguntas para el propietario
 
@@ -210,7 +220,3 @@ Lo que el código no permite decidir y no se ha inventado:
 5. **`phone` no se anuncia en el resource metadata.** `OAUTH_SERVER_SCOPES` lista `openid`, `email`,
    `profile` y `offline_access`, pero la pantalla reconoce `phone` como scope estándar. No es un
    riesgo de seguridad; se anota para confirmar si la omisión es intencionada.
-6. **¿Debe `/api/v1` rechazar un token OAuth?** Hoy lo acepta como sesión (hallazgo adicional). Si se
-   rechaza, el cliente OAuth solo podrá usar MCP, que es lo que la pantalla promete; si se acepta,
-   hay que documentar que el consentimiento no limita REST. Es la decisión pendiente más importante
-   de este documento.
