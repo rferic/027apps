@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   handleMcpRequest: vi.fn(),
   moduleMcpAccessForCaller: vi.fn(),
   loadModuleManifest: vi.fn(),
+  adminMcpDeps: vi.fn(),
 }));
 
 vi.mock("@/lib/api/door", () => ({ getInfra: mocks.getInfra }));
@@ -24,6 +25,9 @@ vi.mock("@027apps/core/modules/service.js", async (importOriginal) => {
   return { ...actual, moduleMcpAccessForCaller: mocks.moduleMcpAccessForCaller };
 });
 vi.mock("@/lib/modules", () => ({ loadModuleManifest: mocks.loadModuleManifest }));
+// The admin plane's ports need the real settings pool, mailer and manifest
+// loader; the route's wiring is what these tests inspect, not those adapters.
+vi.mock("@/lib/mcp/admin-deps", () => ({ adminMcpDeps: mocks.adminMcpDeps }));
 
 import { handleMcpRoute } from "./handler";
 
@@ -65,6 +69,8 @@ beforeEach(() => {
   mocks.moduleMcpAccessForCaller.mockReset();
   mocks.moduleMcpAccessForCaller.mockResolvedValue(null);
   mocks.loadModuleManifest.mockReset();
+  mocks.adminMcpDeps.mockReset();
+  mocks.adminMcpDeps.mockResolvedValue({ actions: { claim: vi.fn(), complete: vi.fn() } });
 });
 
 describe("admin MCP route", () => {
@@ -130,16 +136,52 @@ describe("admin MCP administration plane", () => {
     });
   }
 
-  it("serves /mcp/admin to an instance key with an admin role and publishes no tools yet", async () => {
+  it("serves /mcp/admin to an instance key with an admin role and publishes the catalogue", async () => {
     mocks.getInfra.mockResolvedValue(
-      infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" }),
+      infra({
+        kind: "service",
+        keyId: "key-1",
+        scopes: ["modules:read", "modules:manage", "users:read"],
+        roleCap: "admin",
+      }),
     );
 
     const response = await handleMcpRoute(listToolsRequest("/mcp/admin"), "admin");
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.result.tools).toEqual([]);
+    const names = (body.result.tools as { name: string }[]).map((tool) => tool.name);
+    // Role and scopes decide the listing: an admin key sees reads and writes it
+    // may run, never the super-admin tools.
+    expect(names).toEqual(
+      expect.arrayContaining(["admin_list_users", "admin_list_modules", "admin_update_module"]),
+    );
+    expect(names).not.toContain("admin_maintenance_status");
+    // Only the admin plane asks for the use cases and the audit trail.
+    expect(mocks.adminMcpDeps).toHaveBeenCalledTimes(1);
+  });
+
+  it("wires the audit store the administration plane claims its rows in", async () => {
+    mocks.getInfra.mockResolvedValue(
+      infra({ kind: "service", keyId: "key-1", scopes: ["users:read"], roleCap: "admin" }),
+    );
+
+    await handleMcpRoute(listToolsRequest("/mcp/admin"), "admin");
+
+    const wiring = mocks.handleMcpRequest.mock.calls.at(-1)?.[2];
+    expect(wiring.admin).toBe(await mocks.adminMcpDeps.mock.results[0]?.value);
+    expect(wiring.admin.actions).toBeTypeOf("object");
+  });
+
+  it("keeps the other planes free of the administration wiring", async () => {
+    mocks.getInfra.mockResolvedValue(
+      infra({ kind: "service", keyId: "key-1", scopes: ["modules:read"], roleCap: "admin" }),
+    );
+
+    await handleMcpRoute(listToolsRequest("/mcp"), undefined);
+
+    expect(mocks.adminMcpDeps).not.toHaveBeenCalled();
+    expect(mocks.handleMcpRequest.mock.calls.at(-1)?.[2].admin).toBeUndefined();
   });
 
   it("answers the uniform 404 to a delegated key, even one carrying an admin role", async () => {

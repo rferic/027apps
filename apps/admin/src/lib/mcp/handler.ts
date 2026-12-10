@@ -16,6 +16,7 @@ import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { getInfra } from "@/lib/api/door";
 import { loadModuleManifest } from "@/lib/modules";
+import { adminMcpDeps } from "@/lib/mcp/admin-deps";
 import { loadApiKeyPerMinute } from "@/lib/mcp/limits";
 import { oauthVerifier, resourceMetadataUrl } from "@/lib/mcp/oauth";
 import { MCP_MODULES, type McpModuleDefinition } from "./modules";
@@ -114,11 +115,26 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
       // `rate_limit.api_key_per_min`, never a constant in the server.
       rateLimitPerMinute: () => loadApiKeyPerMinute(db),
       idempotency: createPostgresIdempotencyStore(db),
+      // Only the admin plane needs the use cases and the audit trail; every
+      // other plane keeps its lighter wiring.
+      ...(await planeWiring(plane, db)),
       // Absolute URLs: the client fetches them, so they name this instance's
       // own origin, never a hardcoded domain shared with a fork.
       icons: () => serverIcons(publicOrigin(req)),
     },
   );
+}
+
+/**
+ * The deps only one plane needs. Kept out of `handleMcpRoute` so the route's
+ * own flow (auth, gate, resolution, delegation) stays readable.
+ */
+async function planeWiring(
+  plane: McpPlane,
+  db: QueryClient,
+): Promise<{ admin?: Awaited<ReturnType<typeof adminMcpDeps>> }> {
+  if (plane !== "admin") return {};
+  return { admin: await adminMcpDeps(db) };
 }
 
 /**
