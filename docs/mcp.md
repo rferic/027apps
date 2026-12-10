@@ -391,9 +391,13 @@ approval stays in force; **Connections** is where it is reviewed and revoked.
 
 ### 11.4 Connections and revocation
 
-The web app's **Ajustes → Conexiones** (`/app/settings/connections`, reachable from the Android
-app's Ajustes and Soporte) lists the active grants: client name, when it was connected and the
-module permissions it holds.
+The web app's **Ajustes → Conexiones** (`/app/settings/connections`) lists the active grants: client
+name, when it was connected and the module permissions it holds.
+
+The Android app ships its own native screen (**Ajustes → Conexiones**) over
+`GET /api/v1/me/oauth-grants` and `DELETE /api/v1/me/oauth-grants/{clientId}`; it no longer opens
+the PWA page, because the proxy sends every Android browser from `/app` to the APK download page.
+**Soporte** keeps only the public pages (AI integration and FAQ).
 
 **Disconnect** marks the grant revoked (`revoked_at`), and the MCP gate reads it on the very next
 request: module tools disappear immediately, with the same access token. The action also asks
