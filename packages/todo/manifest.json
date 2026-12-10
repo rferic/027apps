@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "indigo"
   },
-  "version": "1.14.0",
+  "version": "1.15.0",
   "contract": 1,
   "is_public": true,
   "migrations": [
@@ -86,6 +86,13 @@
       "down": "./sql/011-lists-not-personal.down.sql",
       "digest": "sha256:0d93b26228ff2af24eeef598a200a2b11dceed6ed22f427c88ce537e36a37477",
       "down_digest": "sha256:261bd00a45bfcf5bf8eec25498451f41671a334681a9cfd26180d4bdae064865"
+    },
+    {
+      "version": "1.12.0",
+      "up": "./sql/012-widgets-no-due-dates.sql",
+      "down": "./sql/012-widgets-no-due-dates.down.sql",
+      "digest": "sha256:a424c54ae6aa5aaf3391ce77300fda87a673c723582511d240a5d1c3b0712e1a",
+      "down_digest": "sha256:13ad6ed87571992166c1f21a2c8efe9cfde7ea28d107c5da20d10d0fdd7abed0"
     }
   ],
   "settings": [

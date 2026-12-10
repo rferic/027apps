@@ -10,6 +10,7 @@ import { WidgetCards } from "./widget-cards";
  */
 const SPANISH: Record<string, string> = {
   "Nothing pending": "Nada pendiente",
+  "No due dates": "Sin fecha",
   "With a date": "Con fecha",
   WIDGET: "WIDGET",
   task: "tarea",
@@ -81,6 +82,15 @@ describe("WidgetCards", () => {
     // `value` is not 0, so the detail comes from the server's English key.
     expect(render("Nothing pending")).toContain("Nada pendiente");
     expect(render("With a date")).toContain("Con fecha");
+  });
+
+  it("names the pending tasks without a date instead of saying nothing is pending", () => {
+    // Backlog entry 2: six pending tasks with no due date used to read
+    // "Nothing pending", contradicting the number above it.
+    const html = render("No due dates", "6");
+
+    expect(html).toContain("Sin fecha");
+    expect(html).not.toContain("Nada pendiente");
   });
 
   it("translates the zero-pending shortcut too", () => {

@@ -2,82 +2,54 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requirePanel: vi.fn(),
-  commitImport: vi.fn(),
+  importMappingOptions: vi.fn(),
 }));
 
 vi.mock("@/lib/panel-guard", () => ({ requirePanel: mocks.requirePanel }));
 vi.mock("@/lib/owe-no", () => ({ oweDeps: async () => ({ owe: { db: {} } }) }));
 vi.mock("@027apps/owe-no/domain/importer.js", () => ({
-  commitImport: mocks.commitImport,
-  importMappingOptions: vi.fn(),
+  importMappingOptions: mocks.importMappingOptions,
   previewImport: vi.fn(),
+  commitImport: vi.fn(),
 }));
 vi.mock("@027apps/owe-no/domain/service.js", () => ({
   OweDomainError: class OweDomainError extends Error {},
 }));
 
-import { importCommitAction } from "./owe-no-import-actions";
+import { importIdentitiesAction } from "./owe-no-import-actions";
 
 /**
- * The wizard used to create the mapping's members before committing, so a
- * failed or cancelled import left the group with new people. The names now
- * travel with the commit and the domain creates them inside the import's own
- * transaction.
+ * The wizard's only server action left: the directory of members and accounts
+ * the mapping step chooses from. The uploads moved to a route handler because a
+ * server action caps the body at 1 MB (backlog entry 1); this one carries no
+ * CSV. It still refuses a caller the panel does not let in.
  */
-describe("import commit action", () => {
+describe("import identities action", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requirePanel.mockResolvedValue({ user: { id: "admin-1", role: "admin" } });
-    mocks.commitImport.mockResolvedValue({
-      created: 1,
-      skipped_duplicates: 0,
-      errors: 0,
-      categories: 0,
-    });
+    mocks.importMappingOptions.mockResolvedValue([
+      { id: "m-1", display_name: "Ana", kind: "member", email: null },
+    ]);
   });
 
-  it("sends an existing member as a plain mapping", async () => {
-    const result = await importCommitAction("group-1", "csv", {
-      Ana: { member_id: "member-ana", display_name: "Ana" },
-    });
+  it("returns the group's members and accounts to an admin", async () => {
+    const result = await importIdentitiesAction("group-1");
 
-    expect(result).toMatchObject({ ok: true });
-    expect(mocks.commitImport).toHaveBeenCalledWith({ db: {} }, "admin-1", "group-1", "csv", {
-      mapping: { Ana: "member-ana" },
-      confirmDuplicates: false,
+    expect(result).toMatchObject({
+      ok: true,
+      identities: [{ id: "m-1", display_name: "Ana", kind: "member" }],
     });
+    expect(mocks.importMappingOptions).toHaveBeenCalledWith({ db: {} }, "admin-1", "group-1");
   });
 
-  it("defers a new person to the commit instead of creating it first", async () => {
-    const result = await importCommitAction("group-1", "csv", {
-      Luis: { user_id: "user-luis", display_name: "Luis Pérez" },
-      Bolli: { display_name: "Bolli" },
-    });
+  it("answers a code instead of the directory when the role is denied", async () => {
+    mocks.requirePanel.mockResolvedValue({ denied: true, user: { id: "u-1" } });
 
-    expect(result).toMatchObject({ ok: true });
-    expect(mocks.commitImport).toHaveBeenCalledWith({ db: {} }, "admin-1", "group-1", "csv", {
-      newMembers: [
-        { name: "Luis", displayName: "Luis Pérez", userId: "user-luis" },
-        { name: "Bolli" },
-      ],
-      confirmDuplicates: false,
+    await expect(importIdentitiesAction("group-1")).resolves.toEqual({
+      ok: false,
+      code: "failed",
     });
-  });
-
-  it("keeps the file's own name when the choice does not rename it", async () => {
-    await importCommitAction("group-1", "csv", {
-      Bolli: { display_name: "Bolli" },
-    });
-
-    expect(mocks.commitImport).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.any(String),
-      expect.any(String),
-      expect.any(String),
-      {
-        newMembers: [{ name: "Bolli" }],
-        confirmDuplicates: false,
-      },
-    );
+    expect(mocks.importMappingOptions).not.toHaveBeenCalled();
   });
 });

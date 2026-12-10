@@ -43,20 +43,43 @@ describe("todo panel", () => {
 });
 
 describe("todo widgets and demo", () => {
-  it("counts the caller's pending tasks and the instance's open ones", async () => {
+  it("counts the caller's pending tasks and names why none has a date", async () => {
     await inRollback(async (c) => {
       await installTodo(c);
       const deps = todoDeps(c, clock);
       const ana = await session(c, "user");
       const me = { userId: ana.userId!, role: ana.role };
       const group = await createGroup(deps, me, { name: "Casa", timezone: TZ });
-      await createTask(deps, me, group.id, { title: "Mía", assigneeId: ana.userId });
+      const mine = await createTask(deps, me, group.id, { title: "Mía", assigneeId: ana.userId });
       await createTask(deps, me, group.id, { title: "Libre" });
 
-      const { rows: mine } = await query(c, "select module_todo.widget_my_tasks($1) as result", [ana.userId]);
-      expect(mine[0]?.result).toMatchObject({ value: 1 });
+      const widget = async () => {
+        const { rows } = await query(
+          c,
+          "select module_todo.widget_my_tasks($1) as result",
+          [ana.userId],
+        );
+        return rows[0]?.result as { value: number; detail: string };
+      };
+
+      // Backlog entry 2: pending tasks with no due date are not "nothing pending".
+      expect(await widget()).toMatchObject({ value: 1, detail: "No due dates" });
+
+      // A dated pending task keeps the original detail.
+      const dated = await createTask(deps, me, group.id, {
+        title: "Con fecha",
+        assigneeId: ana.userId,
+        dueOn: "2026-12-01",
+      });
+      expect(await widget()).toMatchObject({ value: 2, detail: "With a date" });
+
+      // Only zero pending tasks says "Nothing pending".
+      await completeTask(deps, me, mine.id);
+      await completeTask(deps, me, dated.id);
+      expect(await widget()).toMatchObject({ value: 0, detail: "Nothing pending" });
+
       const { rows: all } = await query(c, "select module_todo.widget_metric($1) as result", [ana.userId]);
-      expect(all[0]?.result).toMatchObject({ value: 2 });
+      expect(all[0]?.result).toMatchObject({ value: 1 });
     });
   });
 
