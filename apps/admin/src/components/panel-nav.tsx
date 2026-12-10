@@ -189,6 +189,7 @@ export function PanelNav({
       label: t("Platform", messages),
       items: [
         { label: t("Modules", messages), href: "/panel/modules", icon: BoxIcon },
+        { label: t("Backups", messages), href: "/panel/backups", icon: DatabaseIcon },
         ...(role === "super_admin"
           ? [{ label: t("API keys", messages), href: "/panel/keys", icon: KeyIcon }]
           : []),
@@ -196,9 +197,7 @@ export function PanelNav({
     },
     {
       label: t("Settings", messages),
-      items: [
-        { label: t("Backup history", messages), href: "/panel/backups", icon: DatabaseIcon },
-        ...settingsSections.map((section, index) => ({
+      items: settingsSections.map((section, index) => ({
         label: settingsSectionLabel(section, messages),
         href: `/panel/settings/${section.slug}`,
         icon: SETTINGS_ICONS[section.slug],
@@ -206,7 +205,6 @@ export function PanelNav({
         // the redirect resolves.
         activeOn: index === 0 ? "/panel/settings" : undefined,
       })),
-      ],
     },
     {
       label: t("Documentation", messages),
