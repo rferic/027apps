@@ -11,10 +11,10 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 4 | `sprint-04-infra` | 2026-10-25 | finalizada |
 | 5 | `sprint-05-core-design` | 2026-10-25 | finalizada |
 | 6 | `sprint-06-web` | 2026-10-27 | finalizada |
-| 7 | `sprint-07-mcp-oauth` | 2026-10-27 | pendiente |
+| 7 | `sprint-07-mcp-oauth` | 2026-10-27 | absorbida por sprint-24 (OAuth en `/mcp`) |
 | 8 | `sprint-08-core-base` | 2026-10-27 | finalizada |
 | 9 | `sprint-09-core-data` | 2026-10-27 | finalizada |
-| 10 | `sprint-10-mcp` | 2026-10-27 | pendiente |
+| 10 | `sprint-10-mcp` | 2026-10-27 | absorbida por sprint-24 (servidor MCP) |
 | 11 | `sprint-11-prod-activation` | 2026-11-01 | absorbida por sprint-13 |
 | 12 | `sprint-12-new-module-skill` | 2026-11-06 | finalizada |
 | 13 | `sprint-13-staging-prod` | 2026-11-08 | finalizada |
@@ -28,6 +28,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 21 | `sprint-21-administracion` | 2026-12-05 | cerrada 2026-12-06 · 12/13 · 11 parcial (`maintenance/status` sin tipar) · promovida a producción (PR #274) y APK 0.24.0 publicado (tag `v0.24.0`) |
 | 22 | `sprint-22-web-ios-pwa` | 2026-12-06 | cerrada 2026-12-07 · 14/16 · 12 (push web) y 15 (consumo del proveedor) pendientes · PR #280 · release v0.24.1 |
 | 23 | `sprint-23-paridad-web` | 2026-12-08 | cerrada 2026-12-08 · 19/19 altas · PR #284-#297 · en producción (`b873d0b7`) |
+| 24 | `sprint-24-mcp` | 2026-12-08 | cerrada 2026-12-10 · 10/10 tareas + OAuth (decisión del dueño) · PR #300-#351 · en producción (`4c766b9b`) |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le

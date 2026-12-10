@@ -2,7 +2,7 @@
 id: sprint-24-mcp
 titulo: Servidor MCP con las tools declaradas en el manifest de cada módulo
 area: core + web
-estado: en curso 2026-12-08
+estado: cerrada 2026-12-10 · 10/10 tareas · OAuth añadido por decisión del dueño · en producción (4c766b9b)
 spec: docs/superpowers/specs/2026-10-26-mcp.md
 plan: docs/superpowers/specs/2026-10-26-mcp.md
 ---
@@ -49,10 +49,10 @@ descripción del módulo; y un snapshot del catálogo en CI impide romperlo sin 
 
 ## Puertas
 
-- [ ] Lote 1: los dos módulos declaran sus tools y la instalación las valida.
-- [ ] Lote 2: `/mcp` responde `initialize`, `tools/list` y `tools/call` con una clave API.
-- [ ] Lote 3: el panel enseña qué expone cada módulo y permite cambiar el techo.
-- [ ] Lote 4: un cliente MCP real (no curl a mano) descubre y ejecuta una tool de cada módulo.
+- [x] Lote 1: los dos módulos declaran sus tools y la instalación las valida.
+- [x] Lote 2: `/mcp` responde `initialize`, `tools/list` y `tools/call` con una clave API.
+- [x] Lote 3: el panel enseña qué expone cada módulo y permite cambiar el techo.
+- [x] Lote 4: un cliente MCP real (no curl a mano) descubre y ejecuta una tool de cada módulo.
 
 ## Lotes y tareas
 
@@ -72,6 +72,30 @@ descripción del módulo; y un snapshot del catálogo en CI impide romperlo sin 
 ## Fuera de alcance, con motivo
 
 - **OAuth (sprint 07)**: una instancia privada se conecta con una clave API; OAuth solo hace falta
-  para conectores alojados por terceros.
+  para conectores alojados por terceros. *(El propietario lo incorporó al sprint el 2026-12-09: ver
+  «Cierre».)*
 - **Tools de administración del Core**: dependen de tablas que no existen (ver decisión 3).
+- **Apagar tools una a una por instancia**: `mcp_tools_disabled` aditivo, cuando se pida.
+
+## Cierre (2026-12-10)
+
+- 10 de 10 tareas entregadas. El catálogo curado quedó en **57 tools declaradas**: NotNow 29 (14 por
+  defecto y 15 opcionales) y OweNo 28 (11 y 17), más las 4 de plataforma en `/mcp`.
+- **OAuth entró al sprint por decisión del propietario**, aunque el alcance inicial lo dejaba al
+  sprint 07: Supabase Auth es el Authorization Server, el Resource Server vive en `/mcp`, y la
+  concesión propia (`oauth_grants`) es la fuente de verdad de los permisos: consentimiento por
+  scopes, pantalla de Conexiones y revocación inmediata. Un JWT de sesión normal no sirve en `/mcp`.
+- Migraciones **aditivas** aplicadas a producción, con backup previo: `0047` (`api_idempotency`),
+  `0048` (`mcp_tools_optional_enabled`) y `0049` (`oauth_grants`).
+- En producción desde `4c766b9b`; después, #335 (consentimiento tras el proxy), #340 (metadata solo
+  OIDC), #346 (selector del techo) y #351 (icono del servidor).
+- **Riesgos aceptados** de la auditoría OAuth: los que no se explotan sin una cuenta propia quedan
+  documentados en su item, con la cobertura e2e pendiente de la Server Action del consentimiento.
+- **Página pública**: `/integrations/ai` con las guías de siete clientes y la sección Soporte de la
+  app, que llega a los usuarios con la release **v0.24.3**.
+
+### Fuera de alcance, con motivo
+
+- **Catálogo de administración del Core** (fase 2 del plan): exige `admin_actions` e
+  `idempotency_keys`, tablas que no existen.
 - **Apagar tools una a una por instancia**: `mcp_tools_disabled` aditivo, cuando se pida.
