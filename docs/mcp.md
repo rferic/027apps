@@ -42,7 +42,7 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 |---|---|
 | `https://<instance>/mcp` | The **platform** plane: `me`, `list_modules`, `module_tools` and `module_call` |
 | `https://<instance>/mcp/<module_slug>` | That module's curated tools, plus `<slug>_list_tools` |
-| `https://<instance>/mcp/admin` | Administration tools (service key with an admin role; none published yet) |
+| `https://<instance>/mcp/admin` | Administration tools: the catalogue from ADR 0011, filtered to what the key role and scopes allow (service key with an admin role only) |
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow` and OweNo at
 `https://<instance>/mcp/oweno`: the segment is the module's public slug, not its technical key
@@ -267,7 +267,7 @@ on a failure:
 | The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated reads and both a direct `tools/call` and `module_call` of a write answer `Tool … not found`; with `read_write` the curated writes appear |
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
 | The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
-| The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role completes `initialize` (no administration tool published yet) |
+| The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role gets the tools its role and scopes allow in `tools/list`, and every call it makes lands in `admin_actions` |
 | A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` |
 | A real write per module | `notnow_create_task` inside a fresh group, `oweno_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
