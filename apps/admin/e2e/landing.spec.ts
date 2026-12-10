@@ -116,7 +116,7 @@ test.describe("AI integration guide", () => {
     const gotIt = page.getByRole("button", { name: "Got it" });
     if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
 
-    await expect(page.locator(".client-card")).toHaveCount(6);
+    await expect(page.locator(".client-card")).toHaveCount(7);
     const claudeCard = page.locator(".client-card", { hasText: "Claude" });
     const dialog = page.getByRole("dialog");
 
@@ -145,6 +145,15 @@ test.describe("AI integration guide", () => {
     await page.locator(".client-card", { hasText: "Cursor" }).click();
     await expect(dialog).toBeVisible();
     await page.mouse.click(4, 4);
+    await expect(dialog).toBeHidden();
+
+    // Orca keeps Cursor and opens its own inherited-servers guide.
+    await page.locator(".client-card", { hasText: "Orca" }).click();
+    await expect(dialog.getByRole("heading", { name: "Connect Orca" })).toBeVisible();
+    await expect(dialog.getByText(/Open Settings → MCP servers/)).toBeVisible();
+    await expect(dialog.getByText(/claude mcp add --transport http 027apps/)).toBeVisible();
+    await expect(dialog.getByText(/orca mcp list/)).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
 });

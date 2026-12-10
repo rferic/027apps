@@ -29,7 +29,14 @@ export interface GuideClient {
   variants: GuideVariant[];
 }
 
-export type ClientId = "claude" | "chatgpt" | "gemini" | "opencode" | "cursor" | "other";
+export type ClientId =
+  | "claude"
+  | "chatgpt"
+  | "gemini"
+  | "opencode"
+  | "cursor"
+  | "orca"
+  | "other";
 
 /** What the dialog shows: which client, and which of its variants. */
 export interface GuideSelection {
@@ -47,7 +54,7 @@ export function switchVariant(selection: GuideSelection, variant: number): Guide
   return { ...selection, variant };
 }
 
-/** The six clients, built in the page's language and with this instance's address. */
+/** The seven clients, built in the page's language and with this instance's address. */
 export function buildClients(
   t: (text: string, params?: Record<string, string | number>) => string,
   mcpUrl: string,
@@ -180,6 +187,34 @@ export function buildClients(
                 ].join("\n"),
             },
             { text: t("Cursor asks you to sign in the first time you use it.") },
+          ],
+        },
+      ],
+    },
+    {
+      id: "orca",
+      name: "Orca",
+      summary: t("Desktop IDE"),
+      title: t("Connect {client}", { client: "Orca" }),
+      variants: [
+        {
+          id: "settings",
+          label: t("Settings → MCP servers"),
+          steps: [
+            {
+              text: t(
+                "Open Settings → MCP servers. Orca lists the servers it inherits from Claude Code and Codex.",
+              ),
+            },
+            {
+              text: t("Add the server with Claude Code's command:"),
+              code: `claude mcp add --transport http 027apps ${mcpUrl}`,
+            },
+            {
+              text: t(
+                "Orca lists it (orca mcp list). The first time you use it, the browser opens to sign in and approve.",
+              ),
+            },
           ],
         },
       ],

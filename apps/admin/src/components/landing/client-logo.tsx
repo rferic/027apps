@@ -20,7 +20,9 @@ import type { ClientId } from "@/components/landing/ai-guide";
  * black mark on a light one.
  */
 export function clientIconClass(id: ClientId): string {
-  return id === "opencode" ? "client-icon client-icon--opencode" : "client-icon";
+  if (id === "opencode") return "client-icon client-icon--opencode";
+  if (id === "orca") return "client-icon client-icon--orca";
+  return "client-icon";
 }
 
 export function ClientLogo({ id }: { id: ClientId }) {
@@ -43,6 +45,16 @@ export function ClientLogo({ id }: { id: ClientId }) {
           fill={`url(#${gradientId})`}
         />
       </svg>
+    );
+  }
+
+  if (id === "orca") {
+    // Orca ships only its app icon: a raster mark with gradients, copied from
+    // the installed app. It is drawn on its own dark square, so the tile
+    // carries that background instead of the light one.
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a local 36px brand mark, not content
+      <img src="/landing/orca-logo.png" alt="" width={36} height={36} />
     );
   }
 
