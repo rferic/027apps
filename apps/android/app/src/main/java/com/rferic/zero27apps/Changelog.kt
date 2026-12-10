@@ -21,39 +21,6 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "0.24.4",
-            date = "2026-12-10",
-            notes = mapOf(
-                "en" to listOf(
-                    "The app no longer signs you out of a session that is still valid.",
-                ),
-                "es" to listOf(
-                    "La aplicación ya no te cierra la sesión cuando sigue siendo válida.",
-                ),
-                "ca" to listOf(
-                    "L'aplicació ja no et tanca la sessió quan encara és vàlida.",
-                ),
-                "gl" to listOf(
-                    "A aplicación xa non che pecha a sesión cando aínda é válida.",
-                ),
-                "eu" to listOf(
-                    "Aplikazioak ez dizu jada baliozkoa den saioa ixten.",
-                ),
-                "pt" to listOf(
-                    "A aplicação já não termina a tua sessão quando ainda é válida.",
-                ),
-                "fr" to listOf(
-                    "L'application ne vous déconnecte plus d'une session encore valide.",
-                ),
-                "it" to listOf(
-                    "L'app non ti disconnette più da una sessione ancora valida.",
-                ),
-                "de" to listOf(
-                    "Die App meldet dich nicht mehr von einer weiterhin gültigen Sitzung ab.",
-                ),
-            ),
-        ),
-        ChangelogEntry(
             version = "0.24.3",
             date = "2026-12-09",
             notes = mapOf(
