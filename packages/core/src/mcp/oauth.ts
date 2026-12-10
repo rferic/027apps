@@ -162,13 +162,29 @@ export function oauthCallerFromClaims(payload: JWTPayload): McpOauthCaller | nul
   return { kind: "oauth", userId, clientId, scopes: [] };
 }
 
+/**
+ * The scopes this instance's authorization server (Supabase Auth) accepts at
+ * `/oauth/authorize`. It only issues OIDC: a module scope such as `todo:read` is
+ * refused there with `unsupported scope`, so it must never be advertised as
+ * requestable from the resource metadata.
+ *
+ * Module permissions are the instance's own grant (`public.oauth_grants`), not
+ * a scope of the token: the consent screen chooses them, and the gate reads
+ * them on every request.
+ */
+export const OAUTH_SERVER_SCOPES = ["openid", "email", "profile", "offline_access"] as const;
+
 /** One entry of an RFC 9728 protected resource metadata document. */
 export interface ProtectedResourceMetadata {
   /** The MCP endpoint this document describes, by its public URL. */
   resource: string;
   /** The authorization servers a client uses for this resource. */
   authorization_servers: string[];
-  /** The scopes a client may request; the module-level scopes MCP understands. */
+  /**
+   * The scopes a client may request from the authorization server. Only the
+   * OIDC scopes it accepts: module permissions are chosen on the consent
+   * screen and stored in `public.oauth_grants`, never requested here.
+   */
   scopes_supported: string[];
   /** Only the header carries the token: never a query parameter or form field. */
   bearer_methods_supported: string[];

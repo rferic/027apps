@@ -292,7 +292,7 @@ curl -sS https://<instance>/.well-known/oauth-protected-resource/mcp/notnow
 {
   "resource": "https://<instance>/mcp/notnow",
   "authorization_servers": ["https://<project>.supabase.co/auth/v1"],
-  "scopes_supported": ["todo:read", "todo:read_write", "owe-no:read", "owe-no:read_write"],
+  "scopes_supported": ["openid", "email", "profile", "offline_access"],
   "bearer_methods_supported": ["header"]
 }
 ```
@@ -300,8 +300,12 @@ curl -sS https://<instance>/.well-known/oauth-protected-resource/mcp/notnow
 Every MCP endpoint has its own document: `…/oauth-protected-resource` (and `…/mcp`) describe
 `/mcp`; `…/mcp/notnow` and `…/mcp/oweno` describe each module. They are public — a client fetches
 them before it has any credential — and `/mcp/admin` has none, because it stays service-key-only.
-That `scopes_supported` list is what **this resource** would accept; it is not the authorization
-server's own list, which today is narrower (see §10.5).
+That `scopes_supported` list is exactly the OIDC scopes the **authorization server** accepts at
+`/oauth/authorize`, so a client may request them without being refused. Module scopes
+(`todo:read`, `owe-no:read_write`, …) are deliberately **not** listed: they are not OAuth scopes,
+they are the instance's grant, chosen on the consent screen (§10.3) and stored in
+`public.oauth_grants`. Requesting one at `/oauth/authorize` is what produces
+`unsupported scope` (§10.5).
 The `401` challenge names the same URL, so a client that skips this step is told where to look:
 
 ```http
@@ -400,10 +404,12 @@ That is why the design splits the two questions:
   the user approved (`todo:read`, `todo:read_write`, `owe-no:read`, `owe-no:read_write`), one row
   per `(user_id, client_id)`, with `revoked_at` as the off switch. The consent screen writes it;
   the gate reads it; Connections revokes it.
-- The RFC 9728 document advertises the module scopes the resource accepts. They are not sent to
-  the authorization server; they are chosen on the consent screen. A client that requests them at
-  `/oauth/authorize` gets `unsupported scope`, which is harmless: the request only needs the OIDC
-  scopes.
+- **Where are module permissions chosen?** On the consent screen, never in the token. The RFC 9728
+  document advertises only the OIDC sign-in scopes the authorization server accepts
+  (`openid`, `email`, `profile`, `offline_access`), and `/oauth/authorize` is asked for those same
+  scopes. Module permissions travel in the instance's grant; a client that requests `todo:read` at
+  `/oauth/authorize` gets `unsupported scope`, which is harmless once it stops asking — the request
+  only needs the OIDC scopes.
 
 ### 10.6 Verify the flow locally
 
