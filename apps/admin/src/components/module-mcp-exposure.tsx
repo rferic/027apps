@@ -83,7 +83,7 @@ function ToolTable({
               </td>
               <td className="py-2">
                 {tool.exposure === "default" ? (
-                  <span className="text-muted-foreground">{t("Always on", messages)}</span>
+                  <span className="text-muted-foreground">{t("Visible always", messages)}</span>
                 ) : (
                   <label
                     htmlFor={`module-mcp-tool-${tool.name}`}
@@ -102,7 +102,7 @@ function ToolTable({
                 )}
                 {tool.enabled && !tool.exposed ? (
                   <span className="mt-1 block text-[11px] text-muted-foreground">
-                    {t("Hidden by the ceiling", messages)}
+                    {t("Hidden while the ceiling is read-only", messages)}
                   </span>
                 ) : null}
               </td>
@@ -290,6 +290,12 @@ export function ModuleMcpExposurePanel({
             ))}
           </select>
         </label>
+        <p className="text-xs text-muted-foreground">
+          {t(
+            "A ceiling of none exposes nothing; read allows only reading; read and write allows reading and writing.",
+            messages,
+          )}
+        </p>
         {!canWrite && (
           <p className="text-xs text-muted-foreground">
             {t("Only a superadmin can change MCP exposure.", messages)}

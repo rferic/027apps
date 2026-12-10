@@ -18,9 +18,12 @@ export type ModuleScopeAccess = "read" | "read_write";
 export interface ConsentModule {
   /** Technical key in `module_registry`; the prefix of a module scope. */
   key: string;
-  /** Public name shown to the person approving the request. */
+  /** Public name shown to the person approving the request, in their language. */
   name: string;
-  /** `manifest.mcp.description`, in the language it was declared. */
+  /**
+   * The module's own sentence. The manifest declares it in English, so it is
+   * empty in every other language and the screen shows the name alone.
+   */
   description: string;
 }
 

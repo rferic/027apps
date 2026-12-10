@@ -5,6 +5,7 @@ import { revokeOauthGrant, saveOauthGrant } from "@027apps/core/mcp/grants.js";
 import { getInfra } from "@/lib/api/door";
 import { isHttpUrl, parseAuthorizationId, presentedModuleScopes } from "@/lib/oauth-consent";
 import { loadGrantableModules } from "@/lib/oauth-grantable";
+import { panelLocale } from "@/lib/panel-locale";
 import { loadPanelIdentity, type PanelUser } from "@/lib/panel-guard";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -100,7 +101,7 @@ async function approvedScopes(
   user: PanelUser,
   backTo: string,
 ): Promise<string[]> {
-  const granted = await loadGrantableModules(user);
+  const granted = await loadGrantableModules(user, panelLocale(user));
   const chosen = chosenScopes(formData, presentedModuleScopes(granted));
   if (!chosen) redirect(`${backTo}&error=invalid_scope`);
   return chosen;

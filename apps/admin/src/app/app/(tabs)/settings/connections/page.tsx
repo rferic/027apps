@@ -28,7 +28,7 @@ export default async function AppConnectionsPage() {
   const [grants, names, infos] = await Promise.all([
     listOauthGrants(settingsDeps.db, user.id),
     oauthClientNames(),
-    mcpModuleInfos(),
+    mcpModuleInfos(locale),
   ]);
   const modules: ConsentModule[] = infos.map(({ key, name, description }) => ({
     key,
