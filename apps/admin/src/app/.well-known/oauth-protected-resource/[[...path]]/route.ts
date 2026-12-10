@@ -1,6 +1,6 @@
-import { protectedResourceMetadata } from "@027apps/core/mcp/oauth.js";
+import { OAUTH_SERVER_SCOPES, protectedResourceMetadata } from "@027apps/core/mcp/oauth.js";
 import { mcpPublicBase, oauthIssuer } from "@/lib/mcp/oauth";
-import { MCP_MODULES, MCP_SUPPORTED_SCOPES } from "@/lib/mcp/modules";
+import { MCP_MODULES } from "@/lib/mcp/modules";
 
 /**
  * RFC 9728 protected resource metadata: how an MCP client learns that this
@@ -18,10 +18,11 @@ import { MCP_MODULES, MCP_SUPPORTED_SCOPES } from "@/lib/mcp/modules";
  * Serving every form from one document builder keeps them from drifting, and
  * an unknown module slug answers 404 instead of inventing a resource.
  *
- * Scopes are the module-level ones a delegated API key already carries, so a
- * client asks for `todo:read` or `owe-no:read_write` and the token narrows the
- * same gate the key does. The instance ceiling (`mcp_exposed`) still wins: a
- * module exposed as `read` never serves a write tool, whatever the token says.
+ * Scopes are the ones the **authorization server** accepts and this resource
+ * uses: the OIDC sign-in scopes. A module scope such as `todo:read` is never
+ * announced here, because Supabase Auth refuses it at `/oauth/authorize` with
+ * `unsupported scope`. What the client may do over MCP is the instance's own
+ * grant (`public.oauth_grants`), chosen on the consent screen.
  */
 export async function GET(
   req: Request,
@@ -46,7 +47,7 @@ export async function GET(
   const body = protectedResourceMetadata({
     resource,
     authorizationServer: issuer,
-    scopes: MCP_SUPPORTED_SCOPES,
+    scopes: OAUTH_SERVER_SCOPES,
   });
 
   return Response.json(body, {

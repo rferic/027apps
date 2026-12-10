@@ -33,10 +33,25 @@ describe("protected resource metadata", () => {
     expect(await response.json()).toEqual({
       resource: "https://family.example.com/mcp",
       authorization_servers: ["https://project.supabase.co/auth/v1"],
-      scopes_supported: ["todo:read", "todo:read_write", "owe-no:read", "owe-no:read_write"],
+      scopes_supported: ["openid", "email", "profile", "offline_access"],
       bearer_methods_supported: ["header"],
     });
     expect(response.headers.get("cache-control")).toContain("max-age=300");
+  });
+
+  it("advertises only the scopes the authorization server accepts", async () => {
+    const body = (await (await metadata()).json()) as { scopes_supported: string[] };
+
+    // Supabase Auth refuses anything outside the OIDC set at /oauth/authorize
+    // (`unsupported scope: todo:read`), so announcing a module scope here sends
+    // every client into a broken authorization. Module permissions are the
+    // consent screen's grant, never a scope of this document.
+    const oidc = ["openid", "email", "profile", "phone", "offline_access"];
+    expect(body.scopes_supported).toEqual(["openid", "email", "profile", "offline_access"]);
+    for (const scope of body.scopes_supported) {
+      expect(oidc).toContain(scope);
+      expect(scope).not.toContain(":");
+    }
   });
 
   it("names /mcp explicitly when the client uses the path-inserted URL", async () => {
