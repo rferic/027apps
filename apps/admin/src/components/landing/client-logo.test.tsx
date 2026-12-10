@@ -53,6 +53,7 @@ describe("client logos", () => {
 
     expect(html).toContain('src="/landing/orca-logo.png"');
     expect(html).toContain('alt=""');
+    expect(html).toContain('aria-hidden="true"');
   });
 
   it("gives OpenCode the dark tile its white mark is drawn for", () => {
