@@ -66,7 +66,7 @@ Content-Type: application/json
 Use `POST` only. The panel session cookie is never accepted.
 
 A third-party client whose users sign in with their own account can authenticate with **OAuth**
-instead of a key: see §10.
+instead of a key: see §11.
 
 ## 4. Claude Desktop
 
@@ -138,7 +138,20 @@ Export the key where Cursor starts (`export APPS_API_KEY=027_…`) rather than w
 you might commit. If your Cursor version has no HTTP transport, use the `mcp-remote` configuration
 from §4.
 
-## 6. Generic HTTP client
+## 6. Orca
+
+Orca is a desktop IDE for coding agents that reads the MCP servers configured in Claude Code and
+Codex. Open **Settings → MCP servers** to see the list it inherits. To add 027Apps, register it once
+with Claude Code:
+
+```bash
+claude mcp add --transport http 027apps https://family.example.com/mcp
+```
+
+`orca mcp list` shows the server Orca picked up. The first time an agent uses it, the browser opens
+to sign in and approve, the same OAuth flow the other clients use (§11).
+
+## 7. Generic HTTP client
 
 Any client that can POST JSON works. List the tools first:
 
@@ -161,12 +174,12 @@ curl -sS https://family.example.com/mcp/notnow \
 `/mcp` answers `tools/list` with its four platform tools; run a module tool from there through
 `module_call` with `{ module, tool, arguments }`.
 
-## 7. When something is not there
+## 8. When something is not there
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key; or an OAuth token that is invalid, expired, for another issuer/audience, or a panel session token with no `client_id` | Create a new key in **API keys**, or re-authorize through the OAuth flow (§10) |
-| `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§8), or use a real `curl` with the protection bypass |
+| `401` with `WWW-Authenticate` | Missing, invalid, revoked or expired key; or an OAuth token that is invalid, expired, for another issuer/audience, or a panel session token with no `client_id` | Create a new key in **API keys**, or re-authorize through the OAuth flow (§11) |
+| `405` whose body is the plain text `Method Not Allowed`, `content-type: text/plain` and `server: Vercel` | `vercel curl` mangled the probe: curl flags written **before** the URL (`-X POST`, `-d`) are parsed by the Vercel CLI and the edge answers this 405. The app's own 405 is **JSON** and carries `Allow: POST` and `x-matched-path: /mcp` | Put the URL **first** and let curl infer `POST` from `--data-binary @file` (§9), or use a real `curl` with the protection bypass |
 | `404` on `/mcp/<module>` | The module is unknown, inactive, not exposed, you have no access, or the URL is the old slug of a renamed module (`/mcp/owe-no` instead of `/mcp/oweno`) | Use the module's public slug (§2); else ask the superadmin to activate and expose it, and check your access |
 | A tool does not appear | The module is exposed as `read` (writes hidden), your key lacks its scope, the tool is `optional` and the instance did not switch it on (not on the module endpoint), or it is an `admin` tool | Discover it with `module_tools` (its `enabled` flag says whether the instance switched it on); ask the superadmin for `read_write`, the module's scopes, or to enable the optional tool |
 | `404` on `/mcp/admin` | The key is not a `027_svc_` instance key with an admin role | Use an instance key with `role_cap` admin or super_admin |
@@ -181,7 +194,7 @@ To make a write safe to retry, send an `Idempotency-Key` header (or
 `params._meta.idempotency_key`): the same key with the same arguments replays the first answer
 instead of writing twice.
 
-## 8. Verify a deployment serves the endpoint
+## 9. Verify a deployment serves the endpoint
 
 Before pointing a client at an instance, prove the deployment serves `/mcp` and that your probe
 reaches it. A `POST` with no key must answer the app's **JSON** 401, never a plain-text 405:
@@ -222,7 +235,7 @@ curl -sS -i -X POST 'https://<deployment>/mcp' \
 A `GET /mcp` is expected to answer the app's own `405` **in JSON** with `Allow: POST`: the
 stateless server opens no standalone SSE stream.
 
-## 9. Verify an instance end to end (maintainers)
+## 10. Verify an instance end to end (maintainers)
 
 `scripts/mcp-smoke.mjs` is the client an agent host would embed: it drives the endpoints with the
 official `@modelcontextprotocol/sdk` client, not with `curl`. It runs against a **local** instance
@@ -269,7 +282,7 @@ catalogue and the gate — runs in CI as `apps/admin/src/lib/mcp/catalogue.test.
 pnpm --filter admin test src/lib/mcp/catalogue.test.ts
 ```
 
-## 10. OAuth instead of an API key
+## 11. OAuth instead of an API key
 
 An API key is created by the instance owner for their own agents. A **third-party client** whose
 users sign in with their own account uses **OAuth 2.1** instead: each user authorizes the client,
@@ -280,7 +293,7 @@ already publishes `/oauth/authorize`, `/oauth/token` (authorization code with **
 and `/oauth/clients/register`; the instance issues no token. It does host the consent screen at
 `/oauth/consent`, which calls Supabase's consent endpoints with the user's existing session.
 
-### 10.1 Discover the resource metadata
+### 11.1 Discover the resource metadata
 
 An MCP client starts by fetching the RFC 9728 document for the endpoint it wants:
 
@@ -301,20 +314,20 @@ Every MCP endpoint has its own document: `…/oauth-protected-resource` (and `�
 `/mcp`; `…/mcp/notnow` and `…/mcp/oweno` describe each module. They are public — a client fetches
 them before it has any credential — and `/mcp/admin` has none, because it stays service-key-only.
 That `scopes_supported` list is what **this resource** would accept; it is not the authorization
-server's own list, which today is narrower (see §10.5).
+server's own list, which today is narrower (see §11.5).
 The `401` challenge names the same URL, so a client that skips this step is told where to look:
 
 ```http
 WWW-Authenticate: Bearer resource_metadata="https://<instance>/.well-known/oauth-protected-resource/mcp"
 ```
 
-### 10.2 Authorize and call
+### 11.2 Authorize and call
 
 1. Register the client (`POST /oauth/clients/register`, or the owner registers it for you).
 2. Send the user to `https://<project>.supabase.co/auth/v1/oauth/authorize` with the `client_id`,
    a `redirect_uri`, PKCE `code_challenge`, and the **OIDC sign-in scopes**:
    `openid email profile` (add `offline_access` if the client refreshes tokens). Module scopes are
-   not requested here: Supabase rejects them (see §10.5), and the instance does not need it to.
+   not requested here: Supabase rejects them (see §11.5), and the instance does not need it to.
 3. Supabase redirects the browser to the instance's consent screen, where the user picks the
    **module permissions** (next section).
 4. Exchange the code at `…/oauth/token` with `code_verifier`.
@@ -334,7 +347,7 @@ request the gate resolves the module scopes from the instance's own grant
 (`public.oauth_grants`, by `user_id` + `client_id`) and applies exactly the same module gate,
 ceiling, rate-limit budget and `Idempotency-Key` behaviour as an API key.
 
-### 10.3 The consent screen
+### 11.3 The consent screen
 
 Supabase sends the user to `https://<instance>/oauth/consent?authorization_id=…`
 (`[auth.oauth_server] authorization_url_path`). The screen:
@@ -363,7 +376,7 @@ If the user already approved that client for the OIDC scopes, Supabase auto-appr
 authorization and the screen forwards the browser without asking again. The grant from the first
 approval stays in force; **Connections** is where it is reviewed and revoked.
 
-### 10.4 Connections and revocation
+### 11.4 Connections and revocation
 
 The web app's **Ajustes → Conexiones** (`/app/settings/connections`, reachable from the Android
 app's Ajustes and Soporte) lists the active grants: client name, when it was connected and the
@@ -375,7 +388,7 @@ Supabase to revoke its grant, which ends the refresh tokens; if the authorizatio
 available, the instance gate still holds. The signed access token remains valid until `exp` (15
 minutes locally), but it carries no permission.
 
-### 10.5 Where the scopes live (and why)
+### 11.5 Where the scopes live (and why)
 
 Supabase Auth (v2.191, bundled with CLI 2.108; still the case on `master`) accepts only
 `openid`, `email`, `profile`, `phone` and `offline_access` at `/oauth/authorize`; requesting a
@@ -405,7 +418,7 @@ That is why the design splits the two questions:
   `/oauth/authorize` gets `unsupported scope`, which is harmless: the request only needs the OIDC
   scopes.
 
-### 10.6 Verify the flow locally
+### 11.6 Verify the flow locally
 
 `scripts/oauth-smoke.mjs` is a real OAuth client with no browser: dynamic registration, PKCE S256,
 the same two consent calls the screen makes with a fixture member's session, token exchange, and
@@ -437,7 +450,7 @@ Supabase's revoke ends the refresh path; and a login session is refused as an MC
 For the visual pass, the owner signs in through `/login` and approves the real form; the scripted
 consent uses the same endpoints but does not click the page.
 
-### 10.7 What OAuth never does
+### 11.7 What OAuth never does
 
 - It never reaches `/mcp/admin`: instance administration keeps requiring a `027_svc_` key.
 - It never widens your access: the module must be active, exposed, and granted to that user; the

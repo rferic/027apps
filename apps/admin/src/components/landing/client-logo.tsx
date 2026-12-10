@@ -46,6 +46,26 @@ export function ClientLogo({ id }: { id: ClientId }) {
     );
   }
 
+  if (id === "orca") {
+    // Orca ships no standalone vector mark: its icon is a raster with
+    // gradients, so this card keeps a neutral terminal glyph instead of
+    // redrawing the brand's artwork by hand.
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+        <path d="m7 9.5 3 2.5-3 2.5M13 15h4" />
+      </svg>
+    );
+  }
+
   if (id === "other") {
     return (
       <svg

@@ -62,13 +62,21 @@ describe("AI integration page", () => {
     expect(html).not.toContain("Javi");
   });
 
-  it("renders the six clients as cards that open a guide", () => {
+  it("renders the seven clients as cards that open a guide", () => {
     const html = render();
 
-    for (const client of ["Claude", "ChatGPT", "Gemini", "OpenCode", "Cursor", "Other MCP client"]) {
+    for (const client of [
+      "Claude",
+      "ChatGPT",
+      "Gemini",
+      "OpenCode",
+      "Cursor",
+      "Orca",
+      "Other MCP client",
+    ]) {
       expect(html).toContain(client);
     }
-    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(6);
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(7);
     expect(html).toContain("Desktop app and CLI");
     expect(html).toContain("Any MCP client");
   });
@@ -105,7 +113,7 @@ describe("connection guide", () => {
       />,
     );
 
-    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(6);
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(7);
     expect(html).toContain("OpenCode");
   });
 
@@ -162,6 +170,19 @@ describe("connection guide", () => {
     expect(html).toContain("Gemini CLI");
     expect(html).toContain("The Gemini app still does not accept custom connectors.");
     // One variant: no selector to switch.
+    expect(html).not.toContain('aria-pressed="true"');
+  });
+
+  it("shows Orca inheriting the server from Claude Code and listing it in its settings", () => {
+    const html = renderGuide("orca", 0);
+
+    expect(html).toContain("Connect Orca");
+    expect(html).toContain("Open Settings → MCP servers.");
+    expect(html).toContain("Claude Code and Codex");
+    expect(html).toContain(`claude mcp add --transport http 027apps ${MCP_URL}`);
+    expect(html).toContain("orca mcp list");
+    // One variant: the settings screen where Orca lists what it inherits.
+    expect(html).toContain("Settings → MCP servers");
     expect(html).not.toContain('aria-pressed="true"');
   });
 

@@ -75,7 +75,7 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
     {
       question: t("What if my client is not on the list?"),
       answer: t(
-        "Any client with MCP and OAuth 2.1 works. These six are the ones we check on each release.",
+        "Any client with MCP and OAuth 2.1 works. These seven are the ones we check on each release.",
       ),
     },
   ];
@@ -179,7 +179,7 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
                   <path d="m3 8.5 3 3 7-7" />
                 </svg>
                 {t(
-                  "A client that speaks MCP: Claude, ChatGPT, Gemini CLI, OpenCode, Cursor or any other.",
+                  "A client that speaks MCP: Claude, ChatGPT, Gemini CLI, OpenCode, Cursor, Orca or any other.",
                 )}{" "}
               </li>
             </ul>
@@ -216,7 +216,7 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
             <span className="note-pill">
               <b>●</b>{" "}
               {t(
-                "Something not on the list? Any client with MCP and OAuth 2.1 works; these six are the ones we test.",
+                "Something not on the list? Any client with MCP and OAuth 2.1 works; these seven are the ones we test.",
               )}
             </span>
           </p>

@@ -40,8 +40,8 @@ módulo, con el techo de la instancia), cómo se desconecta y las preguntas frec
 usuario **no menciona claves API**; al final, un apartado pequeño «Para administradores» remite a
 `/panel/keys`.
 
-La sección «Conectar» son **seis tarjetas por cliente** —Claude, ChatGPT, Gemini, OpenCode, Cursor y
-«Otro cliente MCP»— con icono, una línea de contexto y un chevron. Cada tarjeta abre un diálogo
+La sección «Conectar» son **siete tarjetas por cliente** —Claude, ChatGPT, Gemini, OpenCode, Cursor,
+Orca y «Otro cliente MCP»— con icono, una línea de contexto y un chevron. Cada tarjeta abre un diálogo
 accesible (`components/ui/dialog.tsx`: foco atrapado, ESC, `aria-modal`, cierre al hacer clic fuera y
 apertura por teclado) con los pasos numerados, la dirección `mcpUrl` siempre visible con botón de
 copiar y un enlace a «Ajustes → Conexiones» para desconectar. Los clientes con más de una forma de
@@ -55,6 +55,9 @@ uso llevan un **selector** que cambia el contenido sin cerrar el diálogo:
   personalizados.
 - **OpenCode**: `opencode.json` con `"type": "remote"`; Cursor: `~/.cursor/mcp.json` con `url`; y
   «Otro cliente MCP»: la dirección y la nota de OAuth 2.1 con Protected Resource Metadata.
+- **Orca**: «Ajustes → Servidores MCP», donde Orca lista los servidores que hereda de Claude Code y
+  Codex; se registra con el comando de Claude Code (`claude mcp add --transport http 027apps <url>`)
+  y aparece en `orca mcp list`. Sin logo vectorial propio: la tarjeta usa un glifo neutro.
 
 El diálogo es el único trozo cliente (`ai-clients.tsx`); la página sigue siendo un componente de
 servidor para que el aviso de cookies lea la petición. El catálogo y los textos viven en

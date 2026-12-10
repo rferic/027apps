@@ -4,7 +4,15 @@ import { describe, expect, it } from "vitest";
 import { ClientLogo, clientIconClass } from "./client-logo";
 import type { ClientId } from "./ai-guide";
 
-const CLIENTS: ClientId[] = ["claude", "chatgpt", "gemini", "opencode", "cursor", "other"];
+const CLIENTS: ClientId[] = [
+  "claude",
+  "chatgpt",
+  "gemini",
+  "opencode",
+  "cursor",
+  "orca",
+  "other",
+];
 
 function render(id: ClientId): string {
   return renderToStaticMarkup(<ClientLogo id={id} />);
@@ -32,16 +40,19 @@ describe("client logos", () => {
   });
 
   it("keeps the fallback client a neutral mark, not a brand", () => {
-    const html = render("other");
+    for (const id of ["orca", "other"] as const) {
+      const html = render(id);
 
-    expect(html).toContain("currentColor");
-    expect(html).not.toContain("--brand-claude");
-    expect(html).not.toContain("--brand-gemini-blue");
+      expect(html).toContain("currentColor");
+      expect(html).not.toContain("--brand-claude");
+      expect(html).not.toContain("--brand-gemini-blue");
+    }
   });
 
   it("gives OpenCode the dark tile its white mark is drawn for", () => {
     expect(clientIconClass("opencode")).toContain("client-icon--opencode");
     expect(clientIconClass("claude")).toBe("client-icon");
+    expect(clientIconClass("orca")).toBe("client-icon");
     expect(clientIconClass("other")).toBe("client-icon");
   });
 });
