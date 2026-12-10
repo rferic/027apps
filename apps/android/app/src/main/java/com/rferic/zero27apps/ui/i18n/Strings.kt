@@ -403,6 +403,7 @@ class Strings(private val values: Map<String, String>) {
     val widgetTaskMany: String get() = values.getValue("widgetTaskMany")
     val widgetWithDate: String get() = values.getValue("widgetWithDate")
     val widgetNothingPending: String get() = values.getValue("widgetNothingPending")
+    val widgetNoDueDates: String get() = values.getValue("widgetNoDueDates")
     val confirm: String get() = values.getValue("confirm")
     val settleConfirm: String get() = values.getValue("settleConfirm")
     val changelog: String get() = values.getValue("changelog")
@@ -819,6 +820,7 @@ object AppStrings {
         "widgetTaskMany" to "tasks",
         "widgetWithDate" to "With a date",
         "widgetNothingPending" to "Nothing pending",
+        "widgetNoDueDates" to "No due dates",
         "pushReady" to "Ready: this device receives notifications.",
         "pushNoSession" to "Sign in to receive notifications on this device.",
         "pushUnknown" to "Not registered yet.",
@@ -1433,6 +1435,7 @@ object AppStrings {
         "widgetTaskMany" to "tareas",
         "widgetWithDate" to "Con fecha",
         "widgetNothingPending" to "Nada pendiente",
+        "widgetNoDueDates" to "Sin fecha",
         "pushReady" to "Listo: este dispositivo recibe notificaciones.",
         "pushNoSession" to "Inicia sesión para recibir notificaciones en este dispositivo.",
         "pushUnknown" to "Aún sin registrar.",
@@ -2047,6 +2050,7 @@ object AppStrings {
         "widgetTaskMany" to "tasques",
         "widgetWithDate" to "Amb data",
         "widgetNothingPending" to "Res pendent",
+        "widgetNoDueDates" to "Sense data",
         "pushReady" to "A punt: aquest dispositiu rep notificacions.",
         "pushNoSession" to "Inicia sessió per rebre notificacions en aquest dispositiu.",
         "pushUnknown" to "Encara sense registrar.",
@@ -2661,6 +2665,7 @@ object AppStrings {
         "widgetTaskMany" to "tarefas",
         "widgetWithDate" to "Con data",
         "widgetNothingPending" to "Nada pendente",
+        "widgetNoDueDates" to "Sen data",
         "pushReady" to "Listo: este dispositivo recibe notificacións.",
         "pushNoSession" to "Inicia sesión para recibir notificacións neste dispositivo.",
         "pushUnknown" to "Aínda sen rexistrar.",
@@ -3275,6 +3280,7 @@ object AppStrings {
         "widgetTaskMany" to "zeregin",
         "widgetWithDate" to "Datarekin",
         "widgetNothingPending" to "Ez dago ezer zain",
+        "widgetNoDueDates" to "Datarik gabe",
         "pushReady" to "Prest: gailu honek jakinarazpenak jasotzen ditu.",
         "pushNoSession" to "Hasi saioa gailu honetan jakinarazpenak jasotzeko.",
         "pushUnknown" to "Oraindik erregistratu gabea.",
@@ -3889,6 +3895,7 @@ object AppStrings {
         "widgetTaskMany" to "tâches",
         "widgetWithDate" to "Avec une date",
         "widgetNothingPending" to "Rien en attente",
+        "widgetNoDueDates" to "Sans date",
         "pushReady" to "Prêt : cet appareil reçoit des notifications.",
         "pushNoSession" to "Connectez-vous pour recevoir des notifications sur cet appareil.",
         "pushUnknown" to "Pas encore enregistré.",
@@ -4503,6 +4510,7 @@ object AppStrings {
         "widgetTaskMany" to "Aufgaben",
         "widgetWithDate" to "Mit Datum",
         "widgetNothingPending" to "Nichts offen",
+        "widgetNoDueDates" to "Ohne Datum",
         "pushReady" to "Bereit: Dieses Gerät erhält Benachrichtigungen.",
         "pushNoSession" to "Melde dich an, um Benachrichtigungen auf diesem Gerät zu erhalten.",
         "pushUnknown" to "Noch nicht registriert.",
@@ -5117,6 +5125,7 @@ object AppStrings {
         "widgetTaskMany" to "attività",
         "widgetWithDate" to "Con data",
         "widgetNothingPending" to "Niente in sospeso",
+        "widgetNoDueDates" to "Senza data",
         "pushReady" to "Pronto: questo dispositivo riceve notifiche.",
         "pushNoSession" to "Accedi per ricevere notifiche su questo dispositivo.",
         "pushUnknown" to "Non ancora registrato.",
@@ -5731,6 +5740,7 @@ object AppStrings {
         "widgetTaskMany" to "tarefas",
         "widgetWithDate" to "Com data",
         "widgetNothingPending" to "Nada pendente",
+        "widgetNoDueDates" to "Sem data",
         "pushReady" to "Pronto: este dispositivo recebe notificações.",
         "pushNoSession" to "Inicia sessão para receber notificações neste dispositivo.",
         "pushUnknown" to "Ainda não registado.",

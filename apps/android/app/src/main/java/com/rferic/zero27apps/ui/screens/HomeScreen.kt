@@ -449,7 +449,13 @@ private fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?): WidgetCopy {
                 "1" -> strings.widgetTaskOne
                 else -> strings.widgetTaskMany
             },
-            detail = if (resolved?.value == "0") strings.widgetNothingPending else null,
+            // The server names the case: "Nothing pending" only with zero tasks,
+            // "No due dates" when there are pending tasks and none has a date.
+            detail = when {
+                resolved?.value == "0" -> strings.widgetNothingPending
+                resolved?.detail == "No due dates" -> strings.widgetNoDueDates
+                else -> null
+            },
         )
         key.contains("notes") -> WidgetCopy(
             title = strings.notesTitle,

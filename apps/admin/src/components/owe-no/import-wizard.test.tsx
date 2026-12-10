@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { IMPORT_COPY, MappingStep, OweImportWizard } from "./import-wizard";
+import { IMPORT_COPY, MappingStep, OweImportWizard, describeFailure } from "./import-wizard";
 
 /**
  * The owner could not tell that the import screen was where a file goes, so the
@@ -60,5 +60,16 @@ describe("import wizard", () => {
     expect(html).toContain("Pablo");
     expect(html).toContain("pablo@example.com");
     expect(html).toContain("Tu cuenta no aparece aquí si ya eres miembro");
+  });
+
+  it("explains a file over 2 MB with the limit the screen promises", () => {
+    // The route answers `file_too_large`; the sentence must name the real cap.
+    expect(describeFailure("file_too_large", IMPORT_COPY.es)).toContain("2 MB");
+    expect(describeFailure("file_too_large", IMPORT_COPY.en)).toContain("2 MB");
+  });
+
+  it("explains maintenance and rate limits instead of printing the code", () => {
+    expect(describeFailure("maintenance", IMPORT_COPY.es)).toContain("mantenimiento");
+    expect(describeFailure("rate_limited", IMPORT_COPY.en)).toContain("Too many requests");
   });
 });
