@@ -41,7 +41,7 @@ export interface Fixtures {
   baseURL: string;
 }
 
-function loadEnv(): void {
+export function loadEnv(): void {
   try {
     process.loadEnvFile(join(ROOT, ".env.local"));
   } catch {
