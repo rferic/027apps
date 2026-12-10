@@ -20,7 +20,9 @@ import type { ClientId } from "@/components/landing/ai-guide";
  * black mark on a light one.
  */
 export function clientIconClass(id: ClientId): string {
-  return id === "opencode" ? "client-icon client-icon--opencode" : "client-icon";
+  if (id === "opencode") return "client-icon client-icon--opencode";
+  if (id === "orca") return "client-icon client-icon--orca";
+  return "client-icon";
 }
 
 export function ClientLogo({ id }: { id: ClientId }) {
@@ -47,22 +49,12 @@ export function ClientLogo({ id }: { id: ClientId }) {
   }
 
   if (id === "orca") {
-    // Orca ships no standalone vector mark: its icon is a raster with
-    // gradients, so this card keeps a neutral terminal glyph instead of
-    // redrawing the brand's artwork by hand.
+    // Orca ships only its app icon: a raster mark with gradients, copied from
+    // the installed app. It is drawn on its own dark square, so the tile
+    // carries that background instead of the light one.
     return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
-        <path d="m7 9.5 3 2.5-3 2.5M13 15h4" />
-      </svg>
+      // eslint-disable-next-line @next/next/no-img-element -- a local 36px brand mark, not content
+      <img src="/landing/orca-logo.png" alt="" width={36} height={36} />
     );
   }
 

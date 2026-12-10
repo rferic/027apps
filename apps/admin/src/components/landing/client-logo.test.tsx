@@ -21,7 +21,8 @@ function render(id: ClientId): string {
 describe("client logos", () => {
   it("draws a mark for every client", () => {
     for (const id of CLIENTS) {
-      expect(render(id)).toContain("<svg");
+      // Orca is the one client with no vector: its app icon is a raster.
+      expect(render(id)).toContain(id === "orca" ? "<img" : "<svg");
     }
   });
 
@@ -40,19 +41,24 @@ describe("client logos", () => {
   });
 
   it("keeps the fallback client a neutral mark, not a brand", () => {
-    for (const id of ["orca", "other"] as const) {
-      const html = render(id);
+    const html = render("other");
 
-      expect(html).toContain("currentColor");
-      expect(html).not.toContain("--brand-claude");
-      expect(html).not.toContain("--brand-gemini-blue");
-    }
+    expect(html).toContain("currentColor");
+    expect(html).not.toContain("--brand-claude");
+    expect(html).not.toContain("--brand-gemini-blue");
+  });
+
+  it("draws Orca with its app icon, the only raster mark in the catalogue", () => {
+    const html = render("orca");
+
+    expect(html).toContain('src="/landing/orca-logo.png"');
+    expect(html).toContain('alt=""');
   });
 
   it("gives OpenCode the dark tile its white mark is drawn for", () => {
     expect(clientIconClass("opencode")).toContain("client-icon--opencode");
     expect(clientIconClass("claude")).toBe("client-icon");
-    expect(clientIconClass("orca")).toBe("client-icon");
+    expect(clientIconClass("orca")).toContain("client-icon--orca");
     expect(clientIconClass("other")).toBe("client-icon");
   });
 });

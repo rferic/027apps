@@ -1950,6 +1950,19 @@
   background: var(--brand-opencode);
 }
 
+/* Orca's mark is the app icon itself: a dark rounded square drawn at tile
+   size, so the tile steps aside instead of framing a square inside a square. */
+.lp .client-icon--orca {
+  border-color: transparent;
+  background: transparent;
+}
+
+.lp .client-icon--orca img {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
 .lp .client-text {
   display: flex;
   flex-direction: column;

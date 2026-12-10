@@ -57,7 +57,8 @@ uso llevan un **selector** que cambia el contenido sin cerrar el diálogo:
   «Otro cliente MCP»: la dirección y la nota de OAuth 2.1 con Protected Resource Metadata.
 - **Orca**: «Ajustes → Servidores MCP», donde Orca lista los servidores que hereda de Claude Code y
   Codex; se registra con el comando de Claude Code (`claude mcp add --transport http 027apps <url>`)
-  y aparece en `orca mcp list`. Sin logo vectorial propio: la tarjeta usa un glifo neutro.
+  y aparece en `orca mcp list`. Orca no publica un vector: la tarjeta usa su icono de app
+  (`public/landing/orca-logo.png`, 200×200) dibujado al tamaño de la ficha.
 
 El diálogo es el único trozo cliente (`ai-clients.tsx`); la página sigue siendo un componente de
 servidor para que el aviso de cookies lea la petición. El catálogo y los textos viven en
