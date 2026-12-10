@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { PanelIcon } from "@/components/landing/action-icons";
 import { AiClients } from "@/components/landing/ai-clients";
 import { buildClients } from "@/components/landing/ai-guide";
 import { CookieNotice } from "@/components/cookie-notice";
-import { GitHubIcon } from "@/components/landing/github-icon";
-import { LanguageMenu } from "@/components/landing/language-menu";
 import { LocaleSync } from "@/components/landing/locale-sync";
-import { landingHref, translator } from "@/lib/landing/i18n";
+import { PublicFooter } from "@/components/landing/public-footer";
+import { PublicNav } from "@/components/landing/public-nav";
+import { translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
 
@@ -91,44 +90,7 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
         dismissLabel={t("Got it")}
       />
       <div className="wrap">
-        <nav className="nav">
-          <Link className="brand lockup" href={landingHref(locale, "app")}>
-            <svg
-              className="pulse"
-              viewBox="0 0 48 26"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline
-                points="2,14 9,14 11.5,10 14,14 17,14 18.5,16.5 20.5,1.5 22.5,23 25,14 27,10.5 29.5,14 46,14"
-                transform="translate(0,-1)"
-              />
-            </svg>
-            <img src="/brand/wordmark-bare-dark.svg" alt="027Apps" height="22" />
-          </Link>
-          <div className="links">
-            <Link href={landingHref(locale, "app")}>{t("Family app")}</Link>
-            <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link>
-            <Link href={landingHref(locale, "ai")}>{t("AI integration")}</Link>
-          </div>
-          <div className="actions">
-            <LanguageMenu locale={locale} label={t("Language")} />
-            <a
-              className="btn ghost icon-btn"
-              href="https://github.com/rferic/027apps"
-              aria-label="GitHub"
-            >
-              <GitHubIcon />
-            </a>
-            <Link className="btn primary" href="/panel" prefetch={false}>
-              <PanelIcon />{" "}{t("Open panel")}
-            </Link>
-          </div>
-        </nav>
+        <PublicNav locale={locale} active="ai" />
       </div>
 
       <header className="center-hero">
@@ -397,39 +359,7 @@ export function AiIntegration({ locale, mcpUrl }: AiIntegrationProps) {
         </div>
       </section>
 
-      <footer className="wrap footer">
-        <div className="row">
-          <span className="lockup footer-brand">
-            <svg
-              className="pulse"
-              viewBox="0 0 48 26"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline
-                points="2,14 9,14 11.5,10 14,14 17,14 18.5,16.5 20.5,1.5 22.5,23 25,14 27,10.5 29.5,14 46,14"
-                transform="translate(0,-1)"
-              />
-            </svg>
-            <img src="/brand/wordmark-bare-dark.svg" alt="027Apps" height="17" />
-          </span>
-          <span>
-            <a href="https://github.com/rferic/027apps">GitHub</a> ·{" "}
-            <Link href={landingHref(locale, "selfhost")}>{t("Self-host")}</Link> ·{" "}
-            <Link href={landingHref(locale, "app")}>{t("App")}</Link> ·{" "}
-            <Link href="/panel" prefetch={false}>{t("Open panel")}</Link> ·{" "}
-            <Link href="/cookies">{t("Cookies")}</Link> · MIT
-          </span>
-        </div>
-        <div className="row" style={s("margin-top: 14px; opacity: .8")}>
-          <span>{t("Your group, your apps, your data.")}</span>
-          <span>{t("Made for your family.")}</span>
-        </div>
-      </footer>
+      <PublicFooter locale={locale} />
     </div>
   );
 }
