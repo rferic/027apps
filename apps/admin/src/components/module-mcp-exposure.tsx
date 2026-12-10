@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
@@ -34,6 +35,9 @@ const TOOL_EXPOSURE_LABELS: Record<ModuleMcpToolExposure, string> = {
   default: "Default",
   optional: "Optional",
 };
+
+const adminLinkClasses =
+  "inline-flex min-h-9 w-fit items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function ToolTable({
   tools,
@@ -176,6 +180,10 @@ function ToolGroups({
  * same thing: `read` still hides and blocks the module's write tools, and the
  * manifest still decides what exists. A superadmin is the only role that may
  * change either, and a refusal from the Core is shown, never swallowed.
+ *
+ * It also reads out the administration plane: an administrator sees what the
+ * instance itself publishes over MCP and where to connect, without leaving the
+ * panel. It is a readout, not another action.
  */
 export function ModuleMcpExposurePanel({
   moduleKey,
@@ -183,6 +191,7 @@ export function ModuleMcpExposurePanel({
   optionalEnabled = [],
   canWrite,
   tools,
+  adminUrl,
   messages,
 }: {
   moduleKey: string;
@@ -192,6 +201,8 @@ export function ModuleMcpExposurePanel({
   /** Whether the session is a superadmin, the only role allowed to change this. */
   canWrite: boolean;
   tools: ModuleMcpTool[];
+  /** The administration endpoint of this instance (`https://<host>/mcp/admin`). */
+  adminUrl?: string;
   messages: TranslationMap;
 }) {
   const router = useRouter();
@@ -310,6 +321,43 @@ export function ModuleMcpExposurePanel({
           </p>
         )}
       </div>
+
+      {adminUrl ? (
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <h3 className="text-xs font-semibold text-muted-foreground">
+            {t("Administration over MCP", messages)}
+          </h3>
+          <p className="text-xs text-muted-foreground break-words">
+            {t(
+              "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.",
+              messages,
+              { url: adminUrl },
+            )}
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+            <dt className="font-semibold">{t("Read", messages)}</dt>
+            <dd className="text-muted-foreground">
+              {t(
+                "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.",
+                messages,
+              )}
+            </dd>
+            <dt className="font-semibold">{t("Write", messages)}</dt>
+            <dd className="text-muted-foreground">
+              {t(
+                "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.",
+                messages,
+              )}
+            </dd>
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            {t("Every call, reads included, is recorded in the instance's audit trail.", messages)}
+          </p>
+          <Link href="/panel/keys" className={adminLinkClasses}>
+            {t("Open API keys", messages)}
+          </Link>
+        </div>
+      ) : null}
     </section>
   );
 }

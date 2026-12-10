@@ -42,7 +42,7 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 |---|---|
 | `https://<instance>/mcp` | The **platform** plane: `me`, `list_modules`, `module_tools` and `module_call` |
 | `https://<instance>/mcp/<module_slug>` | That module's curated tools, plus `<slug>_list_tools` |
-| `https://<instance>/mcp/admin` | Administration tools (service key with an admin role; none published yet) |
+| `https://<instance>/mcp/admin` | The 20 administration tools of §12, filtered to what the key role and scopes allow (service key with an admin role only) |
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow` and OweNo at
 `https://<instance>/mcp/oweno`: the segment is the module's public slug, not its technical key
@@ -267,7 +267,7 @@ on a failure:
 | The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated reads and both a direct `tools/call` and `module_call` of a write answer `Tool … not found`; with `read_write` the curated writes appear |
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
 | The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
-| The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role completes `initialize` (no administration tool published yet) |
+| The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role gets the tools its role and scopes allow in `tools/list`, and every call it makes lands in `admin_actions` |
 | A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` |
 | A real write per module | `notnow_create_task` inside a fresh group, `oweno_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
@@ -479,3 +479,97 @@ consent uses the same endpoints but does not click the page.
   carries no permission, and Supabase's own revoke also ends the refresh tokens.
 
 The API-key path is unchanged, and both can be used at once by different clients.
+
+## 12. Administration over MCP
+
+`/mcp/admin` gives an agent the instance's own administration: reading what the instance holds and
+changing a few reversible things, through the same use cases the panel and `/api/v1` call. It is a
+different plane from the modules: an agent that administers is not acting as a person, and it never
+reaches module data this way.
+
+### 12.1 Who can use it
+
+Only an **instance key** (`027_svc_`) whose role is `admin` or `super_admin`:
+
+1. Create it in **API keys** (`/panel/keys`), pick the administration role, and grant the scopes of
+   what it must do: `users:read`, `modules:read`, `modules:manage`, `modules:grant`,
+   `invitations:read`, `invitations:write`, `settings:read`.
+2. Point the client at `https://<instance>/mcp/admin` and send the key as
+   `Authorization: Bearer 027_…`, exactly like §3.
+
+A **delegated key** (`027_usr_`) and an **OAuth client** get the same uniform `404` an unknown
+endpoint does: nobody who is not an administrator learns the plane exists. A panel session token
+presented as `Bearer` answers `403` before it reaches the plane, and there is no
+`/.well-known/oauth-protected-resource/mcp/admin` document to authorize against.
+
+The catalogue is filtered twice. First by role: a `super_admin` key also sees
+`admin_maintenance_status`; an `admin` key does not. Then by the key's scopes: remove
+`modules:manage` and the five module-management tools disappear without a deploy. `tools/list` on
+`/mcp/admin` is the truth; `docs/mcp/admin-catalogue.snapshot.json` is the committed memory of what
+the server advertises, and its test fails when a published tool is renamed or removed.
+
+### 12.2 What the 20 tools do
+
+They are grouped, not one tool per page: nine reads and eleven writes.
+
+**Reads (9)**
+
+| Tools | What they answer |
+|---|---|
+| `admin_instance_status` | Version, whether the instance still needs setup, the public settings and the native auth coordinates |
+| `admin_list_users`, `admin_get_user` | People, filterable by text, role, activation state, category or who invited them; never a credential |
+| `admin_list_modules`, `admin_get_module` | Modules with their lifecycle state, visibility and MCP exposure, resolved for a language |
+| `admin_list_invitations`, `admin_list_invitation_requests` | Invitations with their status and origin, and the seat requests people sent |
+| `admin_list_settings` | Only the settings declared readable over MCP; a secret reports `configured`, never its value |
+| `admin_maintenance_status` | The last run of each maintenance job and the outbox counters (`super_admin` only) |
+
+**Writes (11)**
+
+| Tools | What they change |
+|---|---|
+| `admin_update_module`, `admin_reorder_modules`, `admin_activate_module`, `admin_deactivate_module` | A module's visibility, MCP exposure, delegability and public names, its catalogue order, and whether its users can open it |
+| `admin_install_module` | Installs the module package already shipped with this instance, by key: the manifest is loaded and its digests verified server-side, and a caller never sends one |
+| `admin_grant_module`, `admin_revoke_module` | One person's access to one module |
+| `admin_create_invitation`, `admin_revoke_invitation` | Invite a person by email, or revoke a pending invitation. The invitation link is delivered by email only: the tool never returns the token |
+| `admin_approve_invitation_request`, `admin_reject_invitation_request` | Approve a seat request with the number of seats, or reject it with an optional reason |
+
+Nothing here reimplements a rule: each tool requires the scope of the `/api/v1` operation it
+declares, validates with the same schema and calls the same domain function, so the panel, the app
+and the agent behave the same way. Raising `mcp_exposed` to `read_write`, or inviting a person with
+an administration role, still needs a `super_admin` key inside the use case, whatever the catalogue
+showed.
+
+### 12.3 Every call is audited
+
+Every call to `/mcp/admin` — a read included — lands in `public.admin_actions` before it runs, and
+is closed with its outcome: `succeeded`, `failed` or `denied`. The row records **who** (`actor_id`
+is the key id and `actor_role` its role, never the secret), **what** (`action`, one stable code such
+as `user.list` or `module.update`), **on what** (`target_kind`/`target_id` when the call names a
+person, module or invitation), **through which door** (`via = 'mcp'`) and the `request_id` that
+crosses it with the server log. The payload is not stored, only its sha256.
+
+The panel and the app write the same table when they write, so the record belongs to the instance,
+not to MCP. Retention is **365 days**, the only record that can answer "who turned that module off"
+months later; a row that stays unresolved is evidence, not noise.
+
+### 12.4 Writes are idempotent
+
+Every write tool is wrapped in the same idempotency store as `/api/v1`
+(`public.api_idempotency`), with `endpoint = mcp/admin/<tool>`. Send an `Idempotency-Key` header (or
+`params._meta.idempotency_key`): the same key with the same arguments replays the first answer
+instead of writing twice, and the same key with different arguments answers `conflict`.
+
+### 12.5 What it does not publish
+
+Four tools the design names are deliberately absent:
+
+| Not published | Why |
+|---|---|
+| `admin_upgrade_module`, `admin_uninstall_module` | Both are irreversible and execute only with a `confirm` from a `previewed` row, and the audit store exposes no read of a previewed row, so a confirmation could not be validated |
+| `admin_resend_invitation`, `admin_renew_invitation` | Their cooldown and link-rotation orchestration lives in the invitations route, not in a domain function the tool could reuse |
+
+Administration keeps its other boundaries too: no tool creates or manages API keys, restores a
+backup, changes a person's role or deactivates anyone. An agent can read, invite and adjust a
+module's exposure; it cannot take access away from a person, mint a credential or restore a
+database. `scripts/mcp-smoke.mjs` (§10) exercises the gate and the audit row end to end against a
+local instance.

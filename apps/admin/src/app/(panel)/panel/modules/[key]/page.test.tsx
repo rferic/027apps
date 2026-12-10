@@ -18,6 +18,7 @@ vi.mock("@/lib/module-manifests", () => ({
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
+  headers: async () => ({ get: () => null }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -176,6 +177,9 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain("inventory:read");
     expect(html).toContain("inventory_adjust");
     expect(html).toContain("inventory:write");
+    // The same section reads out the administration plane and where to connect.
+    expect(html).toContain("Administration over MCP");
+    expect(html).toContain("/mcp/admin");
     // The stored exposure is the selected ceiling, not a read-only fact.
     expect(html).toMatch(/<option[^>]*value="read"[^>]*selected=""/);
   });

@@ -222,23 +222,28 @@ export function invitationsRoute(deps: InvitationsRouteDeps) {
     });
 }
 
-/** Sends the email when asked and records the attempt; never throws on failure. */
-async function deliver(
-  deps: InvitationsRouteDeps,
+/**
+ * Sends the invitation email when asked and records the attempt; never throws
+ * on failure. Exported so the administration catalogue sends the same email
+ * with the same port, instead of a second delivery path.
+ */
+export async function deliverInvitation(
+  invitations: InvitationsDeps,
+  mailer: InvitationsMailer | undefined,
   invitation: InvitationView,
   token: string,
   mode: "email" | "link",
 ): Promise<InvitationDelivery> {
   if (mode === "link") return { status: "skipped" };
-  if (!deps.mailer) return { status: "skipped", code: "not_configured" };
+  if (!mailer) return { status: "skipped", code: "not_configured" };
   // Anonymous invitations have no address: the link is shared, never emailed.
   if (!invitation.email) return { status: "skipped", code: "email_no_recipient" };
 
   // The email copy is different when the address already has an account (D16).
-  const accountExists = (await deps.invitations.auth.findUserByEmail(invitation.email)) !== null;
-  const result = await deps.mailer.sendInvitation({ invitation, token, accountExists });
+  const accountExists = (await invitations.auth.findUserByEmail(invitation.email)) !== null;
+  const result = await mailer.sendInvitation({ invitation, token, accountExists });
   if (result.status !== "skipped") {
-    await recordEmailAttempt(deps.invitations, invitation.id, {
+    await recordEmailAttempt(invitations, invitation.id, {
       status: result.status,
       ...(result.code ? { code: result.code } : {}),
     });
@@ -264,7 +269,7 @@ export function createInvitationRoute(deps: InvitationsRouteDeps) {
           delivery?: "email" | "link";
         };
         const created = await createInvitation(deps.invitations, ctx.caller, input);
-        const email = await deliver(deps, created.invitation, created.token, input.delivery ?? "email");
+        const email = await deliverInvitation(deps.invitations, deps.mailer, created.invitation, created.token, input.delivery ?? "email");
         return { status: 201, body: { ...created, email } };
       },
     );
@@ -321,7 +326,7 @@ export function resendInvitationRoute(deps: InvitationsRouteDeps) {
         });
       }
       const rotated = await rotateInvitationToken(deps.invitations, id);
-      const email = await deliver(deps, rotated.invitation, rotated.token, "email");
+      const email = await deliverInvitation(deps.invitations, deps.mailer, rotated.invitation, rotated.token, "email");
       return { token: rotated.token, email };
     });
 }
@@ -340,7 +345,7 @@ export function renewInvitationRoute(deps: InvitationsRouteDeps) {
         });
       }
       const renewed = await renewInvitation(deps.invitations, id);
-      const email = await deliver(deps, renewed.invitation, renewed.token, "email");
+      const email = await deliverInvitation(deps.invitations, deps.mailer, renewed.invitation, renewed.token, "email");
       return { invitation: renewed.invitation, token: renewed.token, email };
     });
 }
