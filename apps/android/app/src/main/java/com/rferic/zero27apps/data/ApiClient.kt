@@ -587,6 +587,29 @@ class ApiClient(
     suspend fun patchMe(patch: PatchMeRequest): UserDto =
         read<MeResponse>(request(HttpMethod.Patch, "/api/v1/me", patch)).user
 
+    // --- Conexiones: los asistentes que este miembro aprobó ------------------
+    /**
+     * The assistants this member approved, named in `locale`. The list is the
+     * instance's own grants: what each client may do, and since when.
+     */
+    suspend fun myConnections(locale: String): List<ConnectionDto> =
+        read<ConnectionsResponse>(
+            request(
+                HttpMethod.Get,
+                "/api/v1/me/oauth-grants?locale=${locale.encodeURLParameter()}",
+            ),
+        ).grants
+
+    /** Disconnects one assistant; a second call is a no-op and still succeeds. */
+    suspend fun revokeConnection(clientId: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/me/oauth-grants/${clientId.encodeURLParameter()}",
+            ),
+        )
+    }
+
     // --- Invitations (sprint 18) --------------------------------------------
 
     /** The caller's quota, their invitations, direct invitees and recent requests. */

@@ -7,6 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -14,6 +15,7 @@ import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +25,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Soporte: the public pages a member can open, all on the instance the app
- * already talks to, including the Connections screen that revokes assistants.
+ * already talks to. Connections is not one of them any more — it is a native
+ * screen in Ajustes, so this list must not offer it a second time.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -56,31 +59,20 @@ class SupportScreenTest {
     }
 
     @Test
-    fun showsTheConnectionsEntryNowThatGrantsExist() {
+    fun noLongerDuplicatesTheConnectionsScreen() {
         render()
 
-        compose.onNodeWithText("Conexiones").assertIsDisplayed()
+        assertTrue(
+            "Soporte must not offer Connections a second time",
+            compose.onAllNodesWithText("Conexiones").fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test
     fun buildsTheLinksOnThisInstance() {
         assertEquals("https://familia.example.com" + SupportLinks.AI_INTEGRATION_PATH, SupportLinks.aiIntegration(instance))
         assertEquals("https://familia.example.com/integrations/ai#faq", SupportLinks.faq(instance))
-        assertEquals(
-            "https://familia.example.com/app/settings/connections",
-            SupportLinks.connections(instance),
-        )
         // A trailing slash in the stored instance never doubles the path.
         assertEquals("https://familia.example.com/integrations/ai", SupportLinks.aiIntegration("$instance/"))
-        assertEquals(
-            "https://familia.example.com/app/settings/connections",
-            SupportLinks.connections("$instance/"),
-        )
-    }
-
-    @Test
-    fun offersConnectionsByDefaultAndCanHideIt() {
-        assertEquals(listOf("ai", "faq", "connections"), SupportLinks.entries())
-        assertEquals(listOf("ai", "faq"), SupportLinks.entries(connectionsReady = false))
     }
 }

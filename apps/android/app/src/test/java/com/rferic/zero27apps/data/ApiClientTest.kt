@@ -63,8 +63,7 @@ class ApiClientTest {
     }
 
     @Test
-    fun `parses me and the modules list`() = runTest {
-        val me = ok(
+    fun `parses me and the modules list`() = runTest {        val me = ok(
             """{"user":{"id":"u1","display_name":"Ana","locale":"es","theme":"dark","role":"user"}}""",
         )
         assertEquals("Ana", client(me).me().displayName)
@@ -934,6 +933,56 @@ class ApiClientTest {
         assertEquals(false, seenBody.contains("category_id"))
         assertEquals(false, seenBody.contains("\"power\""))
     }
+    @Test
+    fun `parses the assistant connections with their modules and access`() = runTest {
+        var seenUrl: String? = null
+        val engine = MockEngine { request ->
+            seenUrl = request.url.toString()
+            respond(
+                """
+                {"grants":[
+                  {"client_id":"claude-desktop","client_name":"Claude Desktop",
+                   "created_at":"2026-12-01T10:00:00.000Z",
+                   "modules":[{"key":"todo","name":"NotNow","access":"read"},
+                              {"key":"owe-no","name":"OweNo","access":"read_write"}]},
+                  {"client_id":"openai-connector","client_name":"ChatGPT",
+                   "created_at":"2026-11-20T09:00:00.000Z","modules":[]}
+                ]}
+                """,
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val grants = client(engine).myConnections("es")
+
+        assertEquals(
+            "https://example.test/api/v1/me/oauth-grants?locale=es",
+            seenUrl,
+        )
+        assertEquals(listOf("claude-desktop", "openai-connector"), grants.map { it.clientId })
+        assertEquals("Claude Desktop", grants[0].clientName)
+        assertEquals("2026-12-01T10:00:00.000Z", grants[0].createdAt)
+        assertEquals(listOf("todo", "owe-no"), grants[0].modules.map { it.key })
+        assertEquals("read_write", grants[0].modules[1].access)
+        assertTrue(grants[1].modules.isEmpty())
+    }
+
+    @Test
+    fun `disconnecting one assistant sends a delete to its grant`() = runTest {
+        var seenMethod: HttpMethod? = null
+        var seenPath: String? = null
+        val engine = MockEngine { request ->
+            seenMethod = request.method
+            seenPath = request.url.encodedPath
+            respond("", HttpStatusCode.NoContent)
+        }
+
+        client(engine).revokeConnection("claude-desktop")
+
+        assertEquals(HttpMethod.Delete, seenMethod)
+        assertEquals("/api/v1/me/oauth-grants/claude-desktop", seenPath)
+    }
 }
 
 /** The debug log must never carry a credential: only ids and tokens are redacted. */
@@ -1018,5 +1067,4 @@ class ApiPathRedactionTest {
         assertNull(vercelProtectionBypass("https://027apps-git-staging-eric-rf.vercel.app", ""))
         assertNull(vercelProtectionBypass("not a url", "bypass-secret"))
     }
-
 }

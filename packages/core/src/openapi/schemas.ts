@@ -689,6 +689,33 @@ export const deviceListSchema = component(
   z.object({ devices: z.array(deviceSchema) }).strict(),
 );
 
+/** The caller's MCP connections: who, since when, and the modules it reaches. */
+export const mcpConnectionListSchema = component(
+  "McpConnectionList",
+  z
+    .object({
+      grants: z.array(
+        z
+          .object({
+            client_id: z.string(),
+            client_name: z.string(),
+            created_at: isoDate,
+            modules: z.array(
+              z
+                .object({
+                  key: z.string(),
+                  name: z.string(),
+                  access: z.enum(["read", "read_write"]),
+                })
+                .strict(),
+            ),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+);
+
 export const deviceResponseSchema = component(
   "DeviceResponse",
   z.object({ device: deviceSchema }).strict(),

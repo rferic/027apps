@@ -96,6 +96,7 @@ import {
   invitationGrantResponseSchema,
   maintenanceRunSchema as maintenanceRunResponseSchema,
   maintenanceStatusSchema,
+  mcpConnectionListSchema,
   moduleDetailResponseSchema,
   moduleGrantsSchema,
   moduleJobDispatchSchema,
@@ -1128,6 +1129,24 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     request: revokeOtherSessionsSchema,
     response: revokeOtherSessionsResponseSchema,
     auth: "session",
+  },
+  {
+    method: "get",
+    path: "/me/oauth-grants",
+    summary:
+      "The assistants this member approved: client, modules and access, and since when.",
+    scopes: ["profile:read"],
+    query: moduleLocaleQuery,
+    response: mcpConnectionListSchema,
+    auth: "session-only",
+  },
+  {
+    method: "delete",
+    path: "/me/oauth-grants/{clientId}",
+    summary: "Disconnect one assistant (idempotent); another member's grant is never touched.",
+    scopes: ["profile:write"],
+    auth: "session-only",
+    status: 204,
   },
   {
     method: "get",
