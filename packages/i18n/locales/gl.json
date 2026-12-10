@@ -1689,5 +1689,10 @@
   "027apps has not verified this client.": "027apps non verificou este cliente.",
   "Client ID": "ID do cliente",
   "Redirect URI": "URI de redirección",
-  "The application asked for a permission that was not shown. Start again from the application.": "A aplicación pediu un permiso que non se mostrou. Vólve comezar desde a aplicación."
+  "The application asked for a permission that was not shown. Start again from the application.": "A aplicación pediu un permiso que non se mostrou. Vólve comezar desde a aplicación.",
+  "Administration over MCP": "Administración por MCP",
+  "Every call, reads included, is recorded in the instance's audit trail.": "Toda chamada, incluídas as lecturas, queda rexistrada na auditoría da instancia.",
+  "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "Estado da instancia e do mantemento, persoas, módulos, invitacións, solicitudes de praza e os axustes marcados como lexibles.",
+  "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Visibilidade dos módulos, exposición MCP, activación, instalación e concesións; invitacións e solicitudes de praza.",
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "A propia instancia adminístrase por MCP en {url}, cunha clave de API de instancia que teña un rol de administración. Unha clave delegada ou un cliente OAuth reciben o mesmo 404 que un endpoint descoñecido."
 }
