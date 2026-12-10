@@ -91,9 +91,8 @@ class ApiClientTest {
         assertEquals("assets/icon.svg", module.branding.icon)
     }
 
-    // A lost in-memory session is restored and the request retried (see the
-    // no-credential tests below): the token-less attempt is never issued.
-
+    // A token that was sent and rejected, with nothing restorable, is a real
+    // rejection: this is the verdict that still ends the session.
     @Test
     fun `without anything to restore the session still ends`() = runTest {
         var ended = false
@@ -217,7 +216,8 @@ class ApiClientTest {
     // A stored token that the server rejects is also a verdict: restoring put a
     // real credential on the wire, so the session ends once.
     @Test
-    fun `a restored token the server rejects still ends the session`() = runTest {        var token: String? = null
+    fun `a restored token the server rejects still ends the session`() = runTest {
+        var token: String? = null
         var ended = 0
         val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
         val error = runCatching {
