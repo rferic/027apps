@@ -327,6 +327,49 @@ describe("proxy app session", () => {
   });
 });
 
+describe("proxy OAuth consent", () => {
+  function client(user: { id: string } | null) {
+    const getUser = vi.fn(async () => ({ data: { user } }));
+    const getSession = vi.fn(async () => ({ data: { session: null } }));
+    createServerClientMock.mockReturnValue({ auth: { getUser, getSession } });
+    return { getUser, getSession };
+  }
+
+  it("answers a real 307 to /login for an anonymous visitor and keeps the authorization", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const { getUser } = client(null);
+
+    const response = await proxy(
+      new NextRequest("http://localhost:3003/oauth/consent?authorization_id=abc123"),
+    );
+
+    // The page can no longer stream a shell and answer 200 with the
+    // NEXT_REDIRECT error: the edge answers before it renders.
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3003/login?redirect=%2Foauth%2Fconsent%3Fauthorization_id%3Dabc123",
+    );
+    expect(getUser).toHaveBeenCalledTimes(1);
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+  });
+
+  it("lets a signed-in user reach the consent screen", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const { getUser } = client({ id: "u1" });
+
+    const response = await proxy(
+      new NextRequest("http://localhost:3003/oauth/consent?authorization_id=abc123"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(getUser).toHaveBeenCalledTimes(1);
+  });
+});
+
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const IPHONE_UA =
