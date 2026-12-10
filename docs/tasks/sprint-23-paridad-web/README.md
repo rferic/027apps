@@ -2,7 +2,7 @@
 id: sprint-23-paridad-web
 titulo: Cerrar la paridad del cliente web con la app Android
 area: web + core
-estado: en curso 2026-12-08 · spec aprobada con el «los tres lotes» del propietario
+estado: cerrada 2026-12-08 · 19 de 19 altas cerradas · medias fuera de alcance listadas en el cierre
 spec: docs/qa/parity-audit-2026-12-08.md
 plan: docs/qa/parity-audit-2026-12-08.md
 ---
@@ -73,3 +73,25 @@ honesto cuando se reutiliza una clave, y los emojis como botones con nombre fuer
 cierran dentro del propio lote 1.
 
 Regla: un lote no se da por cerrado si deja bajos de su área sin decisión escrita.
+
+## Cierre (2026-12-08)
+
+Desplegado en producción y aceptado por el propietario.
+
+| PR | Qué cerró |
+|---|---|
+| #284 y #287 | OweNo utilizable: crear grupo, invitaciones, pagar y liquidar, borrar/editar/paginar; y las correcciones de dinero que encontró la revisión independiente (orden estable, transacción con idempotencia, plan recalculado, cerrojo por grupo, filas viejas al paginar) |
+| #289 | NotNow utilizable: ajustes de lista, powers, alta completa de tarea, reclamar/soltar/borrar, mostrar finalizadas y cuatro bajos |
+| #290 y #294 | Instalación de la PWA en Android, y después la corrección de criterio: **en Android `/app` lleva a la app**, sin web; la PWA es solo iOS |
+| #292 | Inicio con respaldo a la rejilla, FAB al formulario, tarjeta de OweNo con saldos y las medias de Inicio |
+| #295 | Pestaña Resumen del grupo |
+| #296 | Reparto solo con miembros activos, y bloquear, vincular y salir |
+| #297 | Promoción a producción |
+
+**Verificado por mí, no solo reportado:** `tsc` y build de producción antes de cada promoción; en
+producción, UA de Android en `/app` devuelve 307 a `/`, iPhone sin sesión 307 a `/login`, y el
+service worker y el manifiesto responden 200.
+
+**Fuera de alcance, con motivo escrito:** flechas y barra de progreso en las listas, impacto personal
+por movimiento, renombrar y archivar categorías, revocar sin modo fantasma y opt-in para importar
+duplicados. Siguen en la lista del sprint 22 pendientes: push web y consumo del proveedor.
