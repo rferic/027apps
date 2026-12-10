@@ -6,6 +6,7 @@ import {
   firstVisibleSettingsSection,
   settingsSectionByCategory,
   settingsSectionBySlug,
+  settingsSectionLabel,
   visibleSettingsSections,
 } from "./settings-sections";
 
@@ -54,6 +55,14 @@ describe("settings sections", () => {
     ]);
     expect(canSeeSettingsSection(admin, settingsSectionBySlug("security")!)).toBe(false);
     expect(canSeeSettingsSection(root, settingsSectionBySlug("security")!)).toBe(true);
+  });
+
+  it("labels the backups section Backups", () => {
+    const section = settingsSectionBySlug("backups")!;
+
+    expect(section.label).toBe("Backups");
+    expect(settingsSectionLabel(section, {})).toBe("Backups");
+    expect(settingsSectionLabel(section, { Backups: "Backups" })).toBe("Backups");
   });
 
   it("returns the first section the role can see", () => {
