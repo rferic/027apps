@@ -54,7 +54,7 @@ export function ClientLogo({ id }: { id: ClientId }) {
     // carries that background instead of the light one.
     return (
       // eslint-disable-next-line @next/next/no-img-element -- a local 36px brand mark, not content
-      <img src="/landing/orca-logo.png" alt="" width={36} height={36} />
+      <img src="/landing/orca-logo.png" alt="" aria-hidden="true" width={36} height={36} />
     );
   }
 
