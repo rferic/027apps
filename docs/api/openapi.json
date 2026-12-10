@@ -1958,6 +1958,7 @@
                   "validation_failed",
                   "unauthorized",
                   "insufficient_scope",
+                  "forbidden",
                   "not_found",
                   "conflict",
                   "rate_limited",

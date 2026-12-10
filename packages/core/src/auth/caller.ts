@@ -5,10 +5,17 @@
  * `getUser(jwt)` and the profile role is read from `profiles`. No header →
  * anon caller (the door decides whether it is admitted). Invalid token → 401.
  *
+ * An **OAuth client token** is not a session: it carries a `client_id` claim
+ * because a client, not the browser, obtained it. That credential exists for
+ * the MCP surface the user consented to (bounded by `oauth_grants`), so the
+ * REST door refuses it with 403 `forbidden` instead of handing it the user's
+ * full role. Sessions and API keys keep the whole `/api/v1` surface.
+ *
  * The Supabase client and the profiles port are injected so the door can be
  * tested without the real database.
  */
 
+import { decodeJwt } from 'jose';
 import { DomainError } from '../errors';
 import type { Caller } from '../api/types';
 
@@ -95,6 +102,13 @@ export async function resolveCaller(req: Request, deps: CallerResolverDeps): Pro
     throw new DomainError('unauthorized', error?.message ?? 'Invalid session token');
   }
 
+  // `getUser` proved this token; reading the claim it already verified is not a
+  // second verifier. An OAuth client token is MCP-only: `/api/v1` would give it
+  // the user's whole role, beyond the module scopes the consent screen showed.
+  if (isOauthClientToken(token)) {
+    throw new DomainError('forbidden');
+  }
+
   const { id: userId } = data.user;
   const [role, active] = await Promise.all([
     deps.profiles.getRole(userId),
@@ -105,4 +119,20 @@ export async function resolveCaller(req: Request, deps: CallerResolverDeps): Pro
   }
 
   return { kind: 'session', userId, role };
+}
+
+/**
+ * Whether a verified Supabase JWT was issued to an OAuth client. Supabase adds
+ * `client_id` only to a token a registered client obtained; a browser or mobile
+ * session does not carry it. `decodeJwt` reads the payload without verifying:
+ * `getUser` already verified the same bytes, and a token that cannot be decoded
+ * is not one this path admits.
+ */
+function isOauthClientToken(token: string): boolean {
+  try {
+    const claims = decodeJwt(token);
+    return typeof claims.client_id === 'string' && claims.client_id.length > 0;
+  } catch {
+    return false;
+  }
 }
