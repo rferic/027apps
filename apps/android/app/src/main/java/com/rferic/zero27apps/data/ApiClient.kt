@@ -31,6 +31,12 @@ import kotlinx.serialization.json.put
  * once after a 401 by refreshing the session, and maps the Core's error
  * envelope to [ApiException] so the UI can switch on a code instead of text.
  *
+ * An authenticated request with no session in memory is never sent: the Core
+ * only reads a bearer, so it would answer 401 without judging the session, and
+ * that is not a rejection. The stored session is put back and the request
+ * retried once; when it cannot come back the caller gets
+ * [session_missing][ApiException] and the app asks for a login.
+ *
  * The engine is injected: production passes OkHttp, tests pass a MockEngine.
  */
 class ApiClient(
@@ -59,6 +65,13 @@ class ApiClient(
      * when there is a token again and the failed request is worth retrying.
      */
     private val restoreSession: suspend () -> Boolean = { false },
+    /**
+     * Runs when a request found no credential to send and the stored session
+     * could not be put back: the app shows the plain login, with no notice and
+     * without clearing anything, because the server never rejected a session.
+     * A callback failure never hides the [ApiException] the caller still gets.
+     */
+    private val onNeedsLogin: suspend () -> Unit = {},
 ) : Closeable {
     /** A screen can have several requests in flight; the app hears it once. */
     private val sessionEnded = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -111,7 +124,12 @@ class ApiClient(
         sessionEnded.set(false)
     }
 
-    suspend fun instance(): InstanceResponse = read(request(HttpMethod.Get, "/api/v1/instance"))
+    /**
+     * The public instance door: the login screen reads the Supabase coordinates
+     * before there is any session, so it never carries the bearer.
+     */
+    suspend fun instance(): InstanceResponse =
+        read(request(HttpMethod.Get, "/api/v1/instance", authenticated = false))
 
     suspend fun me(): UserDto = read<MeResponse>(request(HttpMethod.Get, "/api/v1/me")).user
 
@@ -477,7 +495,8 @@ class ApiClient(
         )
 
     /** Latest Android build published by this instance (public, no session). */
-    suspend fun androidApp(): AndroidReleaseDto = read(request(HttpMethod.Get, "/api/v1/app/android"))
+    suspend fun androidApp(): AndroidReleaseDto =
+        read(request(HttpMethod.Get, "/api/v1/app/android", authenticated = false))
 
     /** Public invitation redemption; the token travels in the path, never logged. */
     /**
@@ -494,8 +513,19 @@ class ApiClient(
     suspend fun rotateMemberInvitationLink(id: String): CreatedInvitationResponse =
         read(request(HttpMethod.Post, "/api/v1/me/invitations/$id/link"))
 
+    /**
+     * Redeems the link's invitation. Public: the invitee has no session yet, and
+     * an anonymous redemption must not borrow the bearer of another account.
+     */
     suspend fun redeemInvitation(token: String, request: RedeemRequest): RedeemResponse =
-        read(request(HttpMethod.Post, "/api/v1/invitations/$token/redeem", request))
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/invitations/$token/redeem",
+                request,
+                authenticated = false,
+            ),
+        )
 
     /** Old phone: mint a 60-second migration code; the token is returned once. */
     suspend fun createDeviceTransfer(): DeviceTransferCreatedDto =
@@ -509,7 +539,13 @@ class ApiClient(
 
     /** New phone: exchange the code for a Supabase magic-link hash (public). */
     suspend fun exchangeDeviceTransfer(token: String): DeviceTransferExchangeDto =
-        read(request(HttpMethod.Post, "/api/v1/device-transfers/$token/exchange"))
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/device-transfers/$token/exchange",
+                authenticated = false,
+            ),
+        )
 
     /** New phone: revoke every other push device, keeping this one. */
     /**
@@ -828,6 +864,9 @@ class ApiClient(
      * request (`authenticated = false`) never carries the session token and never
      * runs the refresh/retry, so a public endpoint can be called against a host
      * that is not the signed-in instance without leaking the bearer token.
+     *
+     * An authenticated request with no session in memory is not sent at all:
+     * see [retryWithoutCredential].
      */
     private suspend fun request(
         method: HttpMethod,
@@ -837,12 +876,14 @@ class ApiClient(
         headers: Map<String, String> = emptyMap(),
     ): HttpResponse {
         val first = send(method, path, body, authenticated, headers)
+            ?: return retryWithoutCredential(method, path, body, authenticated, headers)
         if (first.status != HttpStatusCode.Unauthorized || !authenticated) return first
         return when (refresh()) {
             RefreshResult.Refreshed -> {
                 // A refresh and retry keep the same headers, including the
                 // Idempotency-Key: the server must see the same request.
                 val second = send(method, path, body, authenticated, headers)
+                    ?: return retryWithoutCredential(method, path, body, authenticated, headers)
                 if (second.status == HttpStatusCode.Unauthorized) sessionRevoked()
                 second
             }
@@ -852,6 +893,7 @@ class ApiClient(
                 // valid session. Put it back and retry once before signing out.
                 if (restoreSession()) {
                     val retried = send(method, path, body, authenticated, headers)
+                        ?: return missingCredential()
                     if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
                     retried
                 } else {
@@ -861,6 +903,46 @@ class ApiClient(
             RefreshResult.Network ->
                 throw ApiException.networkFailure(IOException("network while refreshing the session"))
         }
+    }
+
+    /**
+     * There was no bearer to send, so the request was not issued. The Core never
+     * judged the session, and an unauthenticated 401 must never be read as a
+     * rejection: put the stored session back once and retry with it, and only
+     * when it cannot come back ask for a login, leaving the store untouched.
+     */
+    private suspend fun retryWithoutCredential(
+        method: HttpMethod,
+        path: String,
+        body: Any?,
+        authenticated: Boolean,
+        headers: Map<String, String>,
+    ): HttpResponse {
+        if (restoreSession()) {
+            val retried = send(method, path, body, authenticated, headers)
+                ?: return missingCredential()
+            // The restored token did reach the server: a 401 now is a verdict.
+            if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
+            return retried
+        }
+        return missingCredential()
+    }
+
+    /**
+     * No credential, and none could be restored: the caller gets a code that
+     * means "there is no session to send", and the app shows the plain login.
+     * Nothing is cleared and no revocation is claimed, because no server ever
+     * rejected anything.
+     */
+    private suspend fun missingCredential(): Nothing {
+        try {
+            onNeedsLogin()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // Showing the login must not depend on the callback's health.
+        }
+        throw ApiException("session_missing", 401, "No session to send")
     }
 
     /**
@@ -881,17 +963,25 @@ class ApiClient(
         throw ApiException("unauthorized", 401, "Session revoked")
     }
 
+    /**
+     * One attempt. Null means there is no credential to send: an authenticated
+     * request with no token in memory is not issued at all, because the Core
+     * would answer 401 without ever judging the session.
+     */
     private suspend fun send(
         method: HttpMethod,
         path: String,
         body: Any?,
         authenticated: Boolean,
         headers: Map<String, String> = emptyMap(),
-    ): HttpResponse =
-        try {
+    ): HttpResponse? {
+        // One read: the header must carry exactly the token that was checked.
+        val bearer = if (authenticated) token() else null
+        if (authenticated && bearer == null) return null
+        return try {
             http.request("${baseUrl.trimEnd('/')}$path") {
                 this.method = method
-                if (authenticated) token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+                bearer?.let { header(HttpHeaders.Authorization, "Bearer $it") }
                 bypassToken()?.let { header("x-vercel-protection-bypass", it) }
                 headers.forEach { (name, value) -> header(name, value) }
                 if (body != null) {
@@ -902,6 +992,7 @@ class ApiClient(
         } catch (error: IOException) {
             throw ApiException.networkFailure(error)
         }
+    }
 
     /** The bypass token to send, or null when this request must not carry it. */
     private fun bypassToken(): String? = vercelProtectionBypass(baseUrl, protectionBypass)

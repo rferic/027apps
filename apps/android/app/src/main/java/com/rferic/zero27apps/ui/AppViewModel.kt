@@ -1032,10 +1032,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val me = try {
                 api.me()
             } catch (error: ApiException) {
-                if (error.code == "unauthorized") {
-                    sessionStore.clear()
-                    _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
-                    return
+                when (error.code) {
+                    "unauthorized" -> {
+                        sessionStore.clear()
+                        _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
+                        return
+                    }
+                    // No credential to send and nothing restorable: a plain
+                    // login, without clearing a blob that was never rejected.
+                    "session_missing" -> {
+                        _state.value = AppState.NeedsLogin(base, null)
+                        return
+                    }
                 }
                 throw error
             }
@@ -1066,6 +1074,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // session for everybody (SessionRefresher).
             refresh = { sessionRefresher.ensure() },
             onSessionEnded = { endSession(revoked = true) },
+            // A request with no session to send is not a rejection: the server
+            // never judged it, so the app shows the plain login instead of
+            // clearing a stored session and calling it revoked.
+            onNeedsLogin = { awaitLogin() },
             restoreSession = { restoreStoredSession() },
             protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
         )
