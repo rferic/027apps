@@ -21,6 +21,48 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.4",
+            date = "2026-12-10",
+            notes = mapOf(
+                "en" to listOf(
+                    "Session: the app no longer signs you out of a session that is still valid.",
+                    "Tasks: the widget names the pending tasks that have no date instead of saying nothing is pending.",
+                ),
+                "es" to listOf(
+                    "Sesión: la app ya no te echa de una sesión que sigue siendo válida.",
+                    "Tareas: el widget nombra las tareas pendientes sin fecha en vez de decir que no hay nada pendiente.",
+                ),
+                "ca" to listOf(
+                    "Sessió: l'app ja no et fa fora d'una sessió que continua sent válida.",
+                    "Tasques: el widget anomena les tasques pendents sense data en lloc de dir que no n'hi ha cap.",
+                ),
+                "gl" to listOf(
+                    "Sesión: a app xa non te bota dunha sesión que segue sendo válida.",
+                    "Tarefas: o widget nomea as tarefas pendentes sen data en vez de dicir que non hai nada pendente.",
+                ),
+                "eu" to listOf(
+                    "Saioa: appak jada ez zaitu indarrean dagoen saio batetik botatzen.",
+                    "Zereginak: widgetak datarik ez duten zeregin pendienteak izendatzen ditu, ezer ez dagoela esan beharrean.",
+                ),
+                "pt" to listOf(
+                    "Sessão: a app já não te expulsa de uma sessão que continua válida.",
+                    "Tarefas: o widget nomeia as tarefas pendentes sem data em vez de dizer que não há nada pendente.",
+                ),
+                "fr" to listOf(
+                    "Session : l'app ne vous déconnecte plus d'une session encore valide.",
+                    "Tâches : le widget nomme les tâches en attente sans date au lieu d'annoncer qu'il n'y a rien en attente.",
+                ),
+                "it" to listOf(
+                    "Sessione: l'app non ti disconnette più da una sessione ancora valida.",
+                    "Attività: il widget elenca quelle in sospeso senza data invece di dire che non c'è nulla in sospeso.",
+                ),
+                "de" to listOf(
+                    "Sitzung: Die App meldet dich nicht mehr aus einer Sitzung ab, die noch gültig ist.",
+                    "Aufgaben: Das Widget nennt offene Aufgaben ohne Datum, statt „nichts offen“ zu sagen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.3",
             date = "2026-12-09",
             notes = mapOf(
