@@ -1,7 +1,7 @@
 ---
 id: sprint-24-mcp-plan
 titulo: Plan del catálogo MCP — descubrimiento, curado y contrato para módulos que crecen
-estado: propuesto 2026-12-09
+estado: ejecutado 2026-12-10 (catálogo y OAuth en producción)
 ---
 
 # Plan del catálogo MCP
