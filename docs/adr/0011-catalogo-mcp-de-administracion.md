@@ -106,6 +106,15 @@ sostenido de 500/día. Purga por rango en el claim (patrón de 0047) y en la lis
 mantenimiento; nunca borra `pending` ni `previewed`. El panel gana `/panel/activity` con la etiqueta
 traducida de cada `action` (el servidor guarda el código, no el texto).
 
+**Alcance en `/mcp/admin` (tarea 08).** El plano de administración registra **toda** llamada a una de
+sus tools, lecturas incluidas: quien llama es una credencial de máquina y lo que lee es tan evidencia
+como lo que escribe. El despachador abre la fila antes de ejecutar y la cierra con el resultado
+(`succeeded`, `failed` o `denied`), con el mismo protocolo claim → completar y el mismo `request_id`.
+Una lectura usa el verbo `list`/`get` en su código de acción (`users.list`, `module.get`, …). Las
+otras dos puertas siguen como arriba: una fila por escritura. El coste de la tabla sigue siendo el de
+las escrituras; un agente que haga veinte lecturas al día añade ~7.300 filas y ~3 MB al año, que la
+retención de 365 días acota igual.
+
 ## Alternativas consideradas
 
 - **Tabla `idempotency_keys` propia.** Descartada: duplica 0047, obliga a dos protocolos de claim y
