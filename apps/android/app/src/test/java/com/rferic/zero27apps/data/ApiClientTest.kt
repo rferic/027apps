@@ -29,7 +29,7 @@ class ApiClientTest {
     private fun client(
         engine: MockEngine,
         token: () -> String? = { "token" },
-        refresh: suspend () -> RefreshResult = { RefreshResult.NoSession },
+        refresh: suspend () -> RefreshResult = { RefreshResult.Rejected },
         onSessionEnded: suspend () -> Unit = {},
         baseUrl: String = "https://example.test",
         protectionBypass: String = "",
@@ -98,7 +98,7 @@ class ApiClientTest {
         var ended = false
         val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
         val error = runCatching {
-            client(engine, refresh = { RefreshResult.NoSession }, onSessionEnded = { ended = true }).me()
+            client(engine, refresh = { RefreshResult.Rejected }, onSessionEnded = { ended = true }).me()
         }.exceptionOrNull()
 
         assertTrue(error is ApiException)
@@ -180,7 +180,7 @@ class ApiClientTest {
     fun `a missing token without restore callbacks only reports the login`() = runTest {
         val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
         val error = runCatching {
-            ApiClient("https://example.test", engine, { null }, { RefreshResult.NoSession }).me()
+            ApiClient("https://example.test", engine, { null }, { RefreshResult.Rejected }).me()
         }.exceptionOrNull()
 
         assertTrue(engine.requestHistory.isEmpty())
@@ -485,7 +485,7 @@ class ApiClientTest {
             )
         }
         // Pointed at a foreign host while a session token exists.
-        val api = ApiClient("https://evil.example", engine, { "session-jwt" }, { RefreshResult.NoSession }, {})
+        val api = ApiClient("https://evil.example", engine, { "session-jwt" }, { RefreshResult.Rejected }, {})
 
         val preview = api.invitationPreview("027_inv_abcdefghijklmnop")
 
@@ -505,7 +505,7 @@ class ApiClientTest {
             )
         }
         // Pointed at a different host than the signed-in instance, with a live token.
-        val api = ApiClient("https://evil.example", engine, { "session-jwt" }, { RefreshResult.NoSession }, {})
+        val api = ApiClient("https://evil.example", engine, { "session-jwt" }, { RefreshResult.Rejected }, {})
 
         val exchanged = api.exchangeJoinCode("027_join_abcdefghijklmnop")
 
@@ -621,12 +621,72 @@ class ApiClientTest {
     fun `a revoked refresh reports unauthorized without a network flag`() = runTest {
         val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
         val error = runCatching {
-            client(engine, refresh = { RefreshResult.NoSession }).me()
+            client(engine, refresh = { RefreshResult.Rejected }).me()
         }.exceptionOrNull()
 
         assertTrue(error is ApiException)
         assertEquals("unauthorized", (error as ApiException).code)
         assertEquals(false, (error as ApiException).network)
+    }
+
+    // The SDK losing its session is not the server rejecting it: the blob is
+    // put back, the request retried, and nobody is signed out.
+    @Test
+    fun `a renewal that finds no session restores it and retries instead of ending it`() = runTest {
+        var calls = 0
+        var token: String? = "old"
+        var ended = 0
+        val engine = MockEngine {
+            calls++
+            if (calls == 1) {
+                respondError(HttpStatusCode.Unauthorized)
+            } else {
+                respond(
+                    content = """{"user":{"id":"u1","display_name":"Ana"}}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
+        val api = client(
+            engine,
+            token = { token },
+            refresh = {
+                token = null
+                RefreshResult.Kept
+            },
+            onSessionEnded = { ended++ },
+            restore = {
+                token = "restored"
+                true
+            },
+        )
+
+        assertEquals("Ana", api.me().displayName)
+        assertEquals(2, calls)
+        assertEquals("Bearer restored", engine.requestHistory.last().headers[HttpHeaders.Authorization])
+        assertEquals(0, ended)
+    }
+
+    @Test
+    fun `a renewal that finds no session and cannot restore it asks for a login`() = runTest {
+        var ended = 0
+        var needsLogin = 0
+        val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
+        val error = runCatching {
+            client(
+                engine,
+                token = { "t" },
+                refresh = { RefreshResult.Kept },
+                onSessionEnded = { ended++ },
+                onNeedsLogin = { needsLogin++ },
+            ).me()
+        }.exceptionOrNull()
+
+        assertEquals(1, engine.requestHistory.size)
+        assertEquals(0, ended)
+        assertEquals(1, needsLogin)
+        assertEquals("session_missing", (error as ApiException).code)
     }
 
     @Test
@@ -882,7 +942,7 @@ class ApiPathRedactionTest {
         "https://example.test",
         MockEngine { respond("{}", HttpStatusCode.OK) },
         { "token" },
-        { RefreshResult.NoSession },
+        { RefreshResult.Rejected },
         {},
     )
 
@@ -927,7 +987,7 @@ class ApiPathRedactionTest {
             "https://027apps-git-staging-eric-rf.vercel.app",
             engine,
             { null },
-            { RefreshResult.NoSession },
+            { RefreshResult.Rejected },
             {},
             "bypass-secret",
         ).invitationPreview("027_inv_abcdefghijklmnop")
@@ -938,7 +998,7 @@ class ApiPathRedactionTest {
             "https://027apps.ericrf.com",
             engine,
             { null },
-            { RefreshResult.NoSession },
+            { RefreshResult.Rejected },
             {},
             "bypass-secret",
         ).invitationPreview("027_inv_abcdefghijklmnop")

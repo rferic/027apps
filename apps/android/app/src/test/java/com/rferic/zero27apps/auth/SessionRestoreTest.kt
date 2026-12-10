@@ -166,7 +166,7 @@ class SessionRestoreTest {
             baseUrl = "https://example.test",
             engine = MockEngine { respondError(HttpStatusCode.Unauthorized) },
             token = { null },
-            refresh = { RefreshResult.NoSession },
+            refresh = { RefreshResult.Rejected },
             onSessionEnded = { ended++ },
             restoreSession = {
                 restore(importInto = { _, _ ->

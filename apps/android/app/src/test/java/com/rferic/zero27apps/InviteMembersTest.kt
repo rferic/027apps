@@ -31,7 +31,7 @@ class InviteMembersTest {
     }
 
     private fun client(engine: MockEngine, token: () -> String? = { "token" }) =
-        ApiClient("https://example.test", engine, token, { RefreshResult.NoSession }, {})
+        ApiClient("https://example.test", engine, token, { RefreshResult.Rejected }, {})
 
     // --- Quota bar ---------------------------------------------------------
 

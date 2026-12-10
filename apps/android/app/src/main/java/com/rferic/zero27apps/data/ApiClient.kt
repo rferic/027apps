@@ -887,10 +887,10 @@ class ApiClient(
                 if (second.status == HttpStatusCode.Unauthorized) sessionRevoked()
                 second
             }
-            RefreshResult.NoSession -> {
-                // No session to refresh is not the same as a rejected one: a
-                // resume can leave the SDK empty while the store still holds a
-                // valid session. Put it back and retry once before signing out.
+            RefreshResult.Rejected -> {
+                // The auth server refused a refresh token it was shown: a
+                // verdict. Put the blob back once in case the SDK's copy was
+                // stale, and retry before signing out.
                 if (restoreSession()) {
                     val retried = send(method, path, body, authenticated, headers)
                         ?: return missingCredential()
@@ -900,6 +900,11 @@ class ApiClient(
                     sessionRevoked()
                 }
             }
+            // No session locally: the SDK lost it. Nothing was judged, so the
+            // blob may still be fine: restore it and retry, and ask for a plain
+            // login only when it cannot come back.
+            RefreshResult.Kept ->
+                retryWithoutCredential(method, path, body, authenticated, headers)
             RefreshResult.Network ->
                 throw ApiException.networkFailure(IOException("network while refreshing the session"))
         }

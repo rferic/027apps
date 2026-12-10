@@ -27,11 +27,13 @@ class SessionRefresher(
 
     /**
      * `Refreshed` also means "the session is usable": nothing had to be done.
-     * Only a rejected refresh token ([RefreshResult.NoSession]) ends the session;
-     * a network failure leaves it untouched for the next attempt.
+     * A rejected refresh token ([RefreshResult.Rejected]) ends the session; a
+     * [RefreshResult.Kept] only means the SDK has no session to renew, which is
+     * not a verdict, and a network failure leaves it untouched for the next
+     * attempt.
      */
     suspend fun ensure(nowMillis: Long = System.currentTimeMillis()): RefreshResult = mutex.withLock {
-        val current = session() ?: return@withLock RefreshResult.NoSession
+        val current = session() ?: return@withLock RefreshResult.Kept
         if (!SessionExpiry.needsRefresh(current, nowMillis)) return@withLock RefreshResult.Refreshed
         runCatching { refresh() }.fold(
             onSuccess = { RefreshResult.Refreshed },

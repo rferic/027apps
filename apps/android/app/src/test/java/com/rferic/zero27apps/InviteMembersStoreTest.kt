@@ -39,7 +39,7 @@ class InviteMembersStoreTest {
     ) = InviteMembersStore(
         scope = scope,
         api = {
-            ApiClient("https://example.test", engine, { "token" }, { RefreshResult.NoSession }, {})
+            ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected }, {})
         },
         isAdmin = { isAdmin },
         instanceBase = { "https://example.test" },

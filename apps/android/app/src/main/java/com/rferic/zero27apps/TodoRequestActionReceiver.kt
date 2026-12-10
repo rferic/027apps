@@ -68,7 +68,7 @@ class TodoRequestActionReceiver : BroadcastReceiver() {
             baseUrl = instance,
             engine = OkHttp.create(),
             token = { StoredSession.accessToken(sessionStore) },
-            refresh = { RefreshResult.NoSession },
+            refresh = { RefreshResult.Rejected },
             protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
         )
         try {
