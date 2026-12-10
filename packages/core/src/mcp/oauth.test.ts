@@ -236,12 +236,12 @@ describe("protected resource metadata (RFC 9728)", () => {
       protectedResourceMetadata({
         resource: "https://family.example.com/mcp",
         authorizationServer: ISSUER,
-        scopes: ["todo:read", "todo:read_write"],
+        scopes: ["openid", "email", "profile", "offline_access"],
       }),
     ).toEqual({
       resource: "https://family.example.com/mcp",
       authorization_servers: [ISSUER],
-      scopes_supported: ["todo:read", "todo:read_write"],
+      scopes_supported: ["openid", "email", "profile", "offline_access"],
       bearer_methods_supported: ["header"],
     });
   });
