@@ -16,6 +16,14 @@ import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 const GATED_PATHS = new Set(["/setup", "/login", "/panel"]);
 
 /**
+ * The OAuth consent screen (`[auth.oauth_server] authorization_url_path`).
+ * Supabase sends the browser here mid-authorization, so it needs a session;
+ * the gate must answer at the edge because a `redirect()` inside the page
+ * would stream the static shell first and answer 200 (NEXT_REDIRECT digest).
+ */
+const CONSENT_PATH = "/oauth/consent";
+
+/**
  * The signed-in web client. `/app/manifest.webmanifest`, `/app/sw.js` and
  * `/app/offline` are public and returned earlier, so every path that reaches
  * here must carry a session. Gating here gives an anonymous visitor a real 307
@@ -28,6 +36,11 @@ const GATED_PATHS = new Set(["/setup", "/login", "/panel"]);
 function isAppPage(pathname: string): boolean {
   if (pathname.startsWith("/app/api/")) return false;
   return pathname === "/app" || pathname.startsWith("/app/");
+}
+
+/** Paths whose routing decision needs a verified user, not just a cookie. */
+function needsSession(pathname: string): boolean {
+  return GATED_PATHS.has(pathname) || isAppPage(pathname) || pathname === CONSENT_PATH;
 }
 
 /**
@@ -152,8 +165,9 @@ export async function proxy(request: NextRequest) {
 }
 
 /**
- * Post-refresh routing for a page request: the web client first, then the
- * instance-state entry gate. Kept out of `proxy` so its branch count stays low.
+ * Post-refresh routing for a page request: the OAuth consent gate, the web
+ * client, then the instance-state entry gate. Kept out of `proxy` so its
+ * branch count stays low.
  */
 async function routeAfterSession(
   request: NextRequest,
@@ -161,6 +175,14 @@ async function routeAfterSession(
   hasSession: boolean,
 ): Promise<NextResponse> {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
+  // The OAuth consent screen needs a signed-in user before it renders. The
+  // `redirect` carries the authorization it was serving so signing in returns
+  // to the same request instead of starting the flow over.
+  if (request.nextUrl.pathname === CONSENT_PATH) {
+    if (hasSession) return response;
+    const back = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    return redirectWithSession(request, response, `/login?redirect=${encodeURIComponent(back)}`);
+  }
   // The web client needs a session too, but not the instance state: `/login`
   // already routes to the setup wizard when the instance is not installed.
   if (isAppPage(request.nextUrl.pathname)) {
@@ -212,7 +234,8 @@ type SessionRefresh = { outcome: SessionRefreshOutcome; hasSession: boolean };
  * One verification per request:
  * - `/api/v1`: the door verifies the JWT; the proxy only forwards (and
  *   refreshes) the cookie session.
- * - gated entry pages and `/app`: the gate needs the session, so verify it here.
+ * - gated entry pages, `/app` and the OAuth consent screen: their routing
+ *   needs the session, so verify it here.
  * - any other page: the panel layout verifies it; the proxy only refreshes the
  *   cookie when the token is about to expire.
  */
@@ -227,7 +250,7 @@ async function refreshSession(
       await forwardSessionToken(supabase, headers);
       return { outcome: "ok", hasSession: false };
     }
-    if (GATED_PATHS.has(pathname) || isAppPage(pathname)) {
+    if (needsSession(pathname)) {
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
       return { outcome: "ok", hasSession: data.user !== null };
