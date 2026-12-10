@@ -21,6 +21,48 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.5",
+            date = "2026-12-10",
+            notes = mapOf(
+                "en" to listOf(
+                    "Connections: review and disconnect your assistants from Settings, inside the app.",
+                    "Tabs: the selected tab now highlights its label too.",
+                ),
+                "es" to listOf(
+                    "Conexiones: revisa y desconecta tus asistentes desde Ajustes, dentro de la app.",
+                    "Pestañas: la pestaña seleccionada ahora resalta también su texto.",
+                ),
+                "ca" to listOf(
+                    "Connexions: revisa i desconnecta els teus assistents des dels Ajustos, dins de l'app.",
+                    "Pestanyes: la pestanya seleccionada ara ressalta també el seu text.",
+                ),
+                "gl" to listOf(
+                    "Conexións: revisa e desconecta os teus asistentes desde Axustes, dentro da app.",
+                    "Lapelas: a lapela seleccionada agora resalta tamén o seu texto.",
+                ),
+                "eu" to listOf(
+                    "Konexioak: berrikusi eta deskonektatu zure laguntzaileak Ezarpenetatik, apparen barruan.",
+                    "Fitxak: hautatutako fitxak testua ere nabarmentzen du orain.",
+                ),
+                "pt" to listOf(
+                    "Ligações: revê e desliga os teus assistentes a partir das Definições, dentro da app.",
+                    "Separadores: o separador selecionado destaca agora também o texto.",
+                ),
+                "fr" to listOf(
+                    "Connexions : vérifiez et déconnectez vos assistants depuis les réglages, dans l'app.",
+                    "Onglets : l'onglet sélectionné met aussi son libellé en évidence.",
+                ),
+                "it" to listOf(
+                    "Connessioni: rivedi e scollega i tuoi assistenti dalle Impostazioni, dentro l'app.",
+                    "Schede: la scheda selezionata evidenzia ora anche il testo.",
+                ),
+                "de" to listOf(
+                    "Verbindungen: Prüfe und trenne deine Assistenten in den Einstellungen, in der App.",
+                    "Tabs: Der ausgewählte Tab hebt jetzt auch seine Beschriftung hervor.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.4",
             date = "2026-12-10",
             notes = mapOf(

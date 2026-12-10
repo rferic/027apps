@@ -40,6 +40,29 @@ data class UserDto(
 @Serializable
 data class MeResponse(val user: UserDto)
 
+/** One assistant this member approved (`GET /api/v1/me/oauth-grants`). */
+@Serializable
+data class ConnectionDto(
+    @SerialName("client_id") val clientId: String = "",
+    /** The name the authorization server knows; the id when it cannot say. */
+    @SerialName("client_name") val clientName: String = "",
+    /** ISO instant of the first approval; a re-approval does not rewrite it. */
+    @SerialName("created_at") val createdAt: String = "",
+    val modules: List<ConnectionModuleDto> = emptyList(),
+)
+
+/** One module a connection reaches, with the access it was approved for. */
+@Serializable
+data class ConnectionModuleDto(
+    val key: String = "",
+    val name: String = "",
+    /** `read` or `read_write`. */
+    val access: String = "read",
+)
+
+@Serializable
+data class ConnectionsResponse(val grants: List<ConnectionDto> = emptyList())
+
 @Serializable
 data class ModuleDto(
     val key: String,

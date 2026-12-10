@@ -34,8 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,6 +76,7 @@ fun SettingsScreen(
     pushStatus: String? = null,
     onOpenNotifications: () -> Unit = {},
     onOpenSupport: () -> Unit = {},
+    onOpenConnections: () -> Unit = {},
     lastCheckAt: Long? = null,
     onCheckUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
@@ -90,7 +89,6 @@ fun SettingsScreen(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
-    val context = LocalContext.current
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var showChangelog by rememberSaveable { mutableStateOf(false) }
@@ -304,26 +302,24 @@ fun SettingsScreen(
             Text("›", fontSize = 18.sp, color = palette.mutedForeground)
         }
 
-        // Connections: the assistants this member approved, with their revoke
-        // buttons, in the web app's screen (the grant backend lives there).
+        // Connections: the assistants this member approved, in the app's own
+        // screen. It used to open the PWA page, but the proxy sends every
+        // Android browser away from `/app` to the APK page, so the browser was
+        // never the place.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.surface, RoundedCornerShape(16.dp))
                 .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                .clickable {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.connections(instance))),
-                    )
-                }
+                .clickable { onOpenConnections() }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(strings.supportConnections, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(strings.connections, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(
-                    strings.supportConnectionsNote,
+                    strings.connectionsNote,
                     color = palette.mutedForeground,
                     fontSize = 12.sp,
                 )
