@@ -14,7 +14,7 @@ vi.mock("@/lib/instance-state", () => ({
 }));
 vi.mock("@/lib/app/live-limit", () => ({ checkLiveIp: vi.fn() }));
 
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 import { entryGate } from "@/lib/instance-gate";
 import { readInstanceState } from "@/lib/instance-state";
 import { checkLiveIp } from "@/lib/app/live-limit";
@@ -40,6 +40,61 @@ describe("proxy public help", () => {
     expect(response.headers.get("content-security-policy")).toContain("object-src 'none'");
     expect(response.headers.get("content-security-policy-report-only")).toContain("default-src");
     expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy MCP endpoints", () => {
+  it("never redirects /mcp to /login and never builds a Supabase client", async () => {
+    // No Supabase env: reaching the session client would throw, so a 200 here
+    // proves the edge answered before verifying any cookie.
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(new NextRequest("http://localhost/mcp", { method: "POST" }));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves a module MCP endpoint to its own Bearer key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/mcp/notnow", {
+        method: "POST",
+        headers: { authorization: "Bearer 027_svc_fixture" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("runs the edge for /mcp and /mcp/<module>, and skips static assets", () => {
+    // The proxy test above calls the function directly, so it cannot see a
+    // matcher change. The matcher source is what Next compiles into the edge
+    // filter: if /mcp stopped matching, the edge would never run and the
+    // endpoint would lose its CSP and its pass-through contract silently.
+    const { source } = config.matcher[0];
+    const matches = (path: string) => new RegExp(`^${source}$`).test(path);
+
+    expect(matches("/mcp")).toBe(true);
+    expect(matches("/mcp/notnow")).toBe(true);
+    expect(matches("/_next/static/chunks/main.js")).toBe(false);
+  });
+
+  it("keeps a lookalike path such as /mcpx on the page gate", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    await expect(proxy(new NextRequest("http://localhost/mcpx"))).rejects.toThrow(
+      "Supabase env vars are not configured",
+    );
   });
 });
 

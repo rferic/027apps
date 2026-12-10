@@ -38,15 +38,15 @@ herramientas ni se rompa en silencio con cada cambio.
 
 | Módulo | Curadas |
 |---|---|
-| NotNow | `list_groups`, `list_tasks`, `my_tasks`, `get_task`, `create_task`, `update_task`, `claim_task`, `complete_task`, `list_requests`, `request_task`, `accept_request`, `deny_request` |
-| OweNo | `list_groups`, `get_group`, `list_members`, `list_movements`, `create_movement`, `update_movement`, `delete_movement`, `get_balances`, `get_summary`, `add_member` |
+| NotNow | `list_groups`, `create_group`, `list_tasks`, `my_tasks`, `get_task`, `create_task`, `update_task`, `claim_task`, `complete_task`, `list_requests`, `request_task`, `accept_request`, `deny_request`, `add_member` |
+| OweNo | `list_groups`, `create_group`, `get_group`, `list_members`, `list_movements`, `create_movement`, `update_movement`, `delete_movement`, `get_balances`, `get_summary`, `add_member` |
 
 El resto de tools sigue existiendo, se ve en `module_tools` y se ejecuta con `module_call`. Si se
 quiere fijar en el catálogo, se habilita desde el panel por instancia.
 
 **`instructions` en `initialize`.** El servidor envía el flujo que el modelo debe seguir: «para
-crear un gasto, obtén `groupId` con `owe_no_list_groups`, resuelve participantes con
-`owe_no_list_members`, y pregunta lo que falte». Es el sitio estándar para enseñar el camino.
+crear un gasto, obtén `groupId` con `oweno_list_groups`, resuelve participantes con
+`oweno_list_members`, y pregunta lo que falte». Es el sitio estándar para enseñar el camino.
 
 ## Contrato del manifest
 
@@ -58,11 +58,11 @@ Aditivo sobre `mcp_tools` (sin subir `contract`):
   "questions": ["¿Cuánto me debe alguien en todos los grupos?", "¿Quién pagó qué?"]
 },
 "mcp_tools": [{
-  "name": "owe_no_create_movement",
+  "name": "oweno_create_movement",
   "kind": "write",
   "audience": "user",
   "exposure": "default",
-  "description": "Registra un gasto. Necesita groupId de owe_no_list_groups...",
+  "description": "Registra un gasto. Necesita groupId de oweno_list_groups...",
   "scopes": ["expenses:read_write"],
   "examples": ["Apunta 20 € de cena con Ana y Luis, pagué yo"]
 }]
@@ -81,10 +81,10 @@ Validación estricta en `manifestSchema` con `superRefine`: nombres únicos, sco
 
 «¿Cuánto me debe Javi en todos los grupos?» se resuelve de dos formas, y las dos deben existir:
 
-1. **Composición por el modelo** (base, sin código nuevo): `me` → `owe_no_list_groups` →
-   `owe_no_get_balances` por grupo → suma. Funciona hoy y sirve para preguntas imprevistas.
+1. **Composición por el modelo** (base, sin código nuevo): `me` → `oweno_list_groups` →
+   `oweno_get_balances` por grupo → suma. Funciona hoy y sirve para preguntas imprevistas.
 2. **Tools de consulta declaradas** (para lo frecuente): el módulo puede declarar lecturas
-   agregadas, por ejemplo `owe_no_balance_with_member`, que devuelve el saldo por grupo y el total
+   agregadas, por ejemplo `oweno_balance_with_member`, que devuelve el saldo por grupo y el total
    en una sola llamada. No es magia genérica: es una tool de negocio como cualquier otra, con su
    esquema y su descripción.
 
@@ -122,7 +122,7 @@ Tres piezas, porque una sola no basta:
 | F3 | `/mcp/<slug>` con curadas + `<slug>_list_tools` | Catálogo por endpoint exacto |
 | F4 | Panel: dos listas por módulo y switch de opcionales | Tests de panel |
 | F5 | Estandarización: `AGENTS.md`, `module-system.md`, plantilla de PR, `mcp-contract.test.ts` | CI en verde y un módulo de prueba que falla si se salta |
-| F6 | e2e con cliente real y docs | `/mcp` 4 tools, `/mcp/notnow` 13, listar el resto, `module_call` con schema, admin sin rol no ve nada |
+| F6 | e2e con cliente real y docs | `/mcp` 4 tools, `/mcp/notnow` 15, `/mcp/oweno` 12, listar el resto, `module_call` con schema, una opcional apagada que se ejecuta y otra que el switch sirve, `/mcp/admin` sin rol → 404 |
 
 ## Fuera de alcance, con motivo
 

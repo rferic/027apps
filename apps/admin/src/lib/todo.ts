@@ -46,6 +46,12 @@ export interface TodoHandlerArgs {
   ctx: RequestContext;
 }
 
+/** What a use case needs from the door: the domain deps and the caller. */
+export interface TodoCaseArgs {
+  todo: TodoDeps;
+  caller: Caller;
+}
+
 interface RouteOptions {
   scopes: string[];
   rateLimit: { identity: "user" | "ip" | "key"; limit: number; windowSeconds?: number; bucket?: string };
@@ -88,6 +94,8 @@ function toCaller(caller: RequestContext["caller"]): Caller {
   if (caller.kind === "session") return { userId: caller.userId, role: caller.role };
   // A delegated key carries the role it was capped to.
   if (caller.kind === "delegated") return { userId: caller.userId, role: caller.roleCap };
+  // An OAuth token is its user, never an instance and never an administrator.
+  if (caller.kind === "oauth") return { userId: caller.userId, role: "user" };
   throw new DomainError("insufficient_scope");
 }
 
@@ -103,6 +111,42 @@ export function canonicalRoute(req: Request): string {
   return routeOf(req, pathname);
 }
 
+/**
+ * Builds the domain deps every NotNow use case needs, from the shared infra.
+ * The REST door and the MCP registry both go through here, so a use case sees
+ * the same database, transaction runner, module settings and caller whether it
+ * was called over HTTP or over MCP.
+ */
+export async function todoCaseArgs(
+  caller: RequestContext["caller"],
+  options: { moduleSettings?: boolean } = {},
+): Promise<TodoCaseArgs> {
+  const { settingsDeps } = await getInfra();
+  // Read after the door has authenticated (L1): an anonymous request must never
+  // touch the database, and a failure here stays inside the envelope.
+  const settings = options.moduleSettings ? await moduleSettings(settingsDeps.db) : {};
+  return {
+    todo: { db: settingsDeps.db, withTransaction: runInTransaction, ...settings },
+    caller: toCaller(caller),
+  };
+}
+
+/**
+ * Runs one NotNow use case outside HTTP. The MCP registry reuses the exact
+ * route behaviour: same infra, same module settings, same caller mapping and
+ * the same `TodoDomainError` → `DomainError` translation.
+ */
+export async function runTodoCase<T>(
+  caller: RequestContext["caller"],
+  options: { moduleSettings?: boolean },
+  fn: (args: TodoCaseArgs) => Promise<T>,
+): Promise<T> {
+  const args = await todoCaseArgs(caller, options);
+  return fn(args).catch((error: unknown) => {
+    throw mapError(error);
+  });
+}
+
 /** One route: the door enforces module, scope and rate limit; the domain decides. */
 export function handle(
   req: Request,
@@ -110,7 +154,7 @@ export function handle(
   fn: (args: TodoHandlerArgs) => Promise<JsonValue | { status: number; body: JsonValue }>,
 ): Promise<Response> {
   return (async () => {
-    const { deps, auth, settingsDeps } = await getInfra();
+    const { deps, auth } = await getInfra();
     const { ids, numbers, ...doorOptions } = options;
     return withDoor(
       req,
@@ -123,16 +167,9 @@ export function handle(
       deps,
       async (ctx) => {
         assertParams({ ids, numbers });
-        // Read after the door has authenticated (L1): an anonymous request must
-        // never touch the database, and a failure here stays inside the envelope.
-        const settings = options.moduleSettings ? await moduleSettings(settingsDeps.db) : {};
-        return fn({
-          todo: { db: settingsDeps.db, withTransaction: runInTransaction, ...settings },
-          caller: toCaller(ctx.caller),
-          ctx,
-        }).catch((error: unknown) => {
-          throw mapError(error);
-        });
+        return runTodoCase(ctx.caller, { moduleSettings: options.moduleSettings }, ({ todo, caller }) =>
+          fn({ todo, caller, ctx }),
+        );
       },
     );
   })();
@@ -203,17 +240,24 @@ export function parseQuery<T>(schema: ZodType<T>, req: Request): T {
  * `$1::uuid` by every query, and `22P02` would surface as a 500 (M1). It reads
  * as `not_found`, the same answer an unknown id gets, so a probe learns nothing.
  * A number beyond an `integer` answers the same, instead of a `22003`.
+ *
+ * `todoId` is exported so the MCP registry validates the same path arguments
+ * with the same zod instead of a copy of it.
  */
+export const todoId = z.uuid();
+
+/** A season number as the REST path bounds it: 1 up to int4. */
+export const todoSeasonNumber = z.number().int().min(1).max(2_147_483_647);
+
 function assertParams(params: { ids?: Record<string, string>; numbers?: Record<string, string> }): void {
   for (const value of Object.values(params.ids ?? {})) {
-    if (!z.uuid().safeParse(value).success) {
+    if (!todoId.safeParse(value).success) {
       throw new DomainError("not_found", "malformed id");
     }
   }
   for (const value of Object.values(params.numbers ?? {})) {
-    const number = Number(value);
     // 1 is the first season; int4 is what the column holds.
-    if (!Number.isSafeInteger(number) || number < 1 || number > 2_147_483_647) {
+    if (!todoSeasonNumber.safeParse(Number(value)).success) {
       throw new DomainError("not_found", "malformed number");
     }
   }

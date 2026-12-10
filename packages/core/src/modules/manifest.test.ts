@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  WRITE_SCOPED_READ_EXCEPTIONS,
   assertSafeModuleSql,
   manifestSchema,
   sha256,
@@ -91,6 +92,112 @@ describe("manifest contract", () => {
         }),
       ),
     ).toThrow();
+  });
+
+  it("defaults the MCP audience, exposure and examples (additive contract)", () => {
+    const parsed = manifestSchema.parse(validManifest());
+    expect(parsed.mcp).toBeUndefined();
+    expect(parsed.mcp_tools[0]).toEqual({
+      name: "items_list",
+      kind: "read",
+      description: "List items",
+      scopes: ["demo:read"],
+      audience: "user",
+      exposure: "default",
+      examples: [],
+    });
+  });
+
+  it("accepts the MCP tool fields and the module-level MCP block", () => {
+    const parsed = manifestSchema.parse(
+      validManifest({
+        mcp: { description: "Demo items.", questions: ["Which items are open?"] },
+        mcp_tools: [
+          {
+            name: "items_list",
+            kind: "read",
+            description: "List items",
+            scopes: ["demo:read"],
+            audience: "admin",
+            exposure: "optional",
+            examples: ["What is open?"],
+          },
+        ],
+      }),
+    );
+    expect(parsed.mcp).toEqual({
+      description: "Demo items.",
+      questions: ["Which items are open?"],
+    });
+    expect(parsed.mcp_tools[0].audience).toBe("admin");
+    expect(parsed.mcp_tools[0].exposure).toBe("optional");
+    expect(parsed.mcp_tools[0].examples).toEqual(["What is open?"]);
+  });
+
+  it("rejects unknown MCP values, blank examples and an incomplete module block", () => {
+    const tool = (overrides: Record<string, unknown>) => ({
+      name: "items_list",
+      kind: "read",
+      description: "List items",
+      scopes: ["demo:read"],
+      ...overrides,
+    });
+    expect(() =>
+      manifestSchema.parse(validManifest({ mcp_tools: [tool({ audience: "public" })] })),
+    ).toThrow();
+    expect(() =>
+      manifestSchema.parse(validManifest({ mcp_tools: [tool({ exposure: "always" })] })),
+    ).toThrow();
+    expect(() =>
+      manifestSchema.parse(validManifest({ mcp_tools: [tool({ examples: ["  "] })] })),
+    ).toThrow();
+    expect(() =>
+      manifestSchema.parse(validManifest({ mcp_tools: [tool({ examples: [""] })] })),
+    ).toThrow();
+    expect(() => manifestSchema.parse(validManifest({ mcp: { description: "Demo" } }))).toThrow();
+    expect(() =>
+      manifestSchema.parse(validManifest({ mcp: { description: "", questions: ["Why?"] } })),
+    ).toThrow();
+  });
+
+  it("rejects a read tool that demands a write scope", () => {
+    expect(() =>
+      manifestSchema.parse(
+        validManifest({
+          scopes: ["demo:read", "demo:write"],
+          mcp_tools: [
+            { name: "items_list", kind: "read", description: "List items", scopes: ["demo:write"] },
+          ],
+        }),
+      ),
+    ).toThrow(/read tool cannot require a write scope/);
+  });
+
+  it("keeps the write-scoped read exceptions explicit, justified and accepted", () => {
+    const exceptions = Object.entries(WRITE_SCOPED_READ_EXCEPTIONS);
+    expect(exceptions.length).toBeGreaterThan(0);
+    for (const [key, reason] of exceptions) {
+      expect(reason.trim().length, key).toBeGreaterThan(0);
+      const [moduleKey, toolName] = key.split("/");
+      expect(moduleKey && toolName, key).toBeTruthy();
+      expect(() =>
+        manifestSchema.parse(
+          validManifest({
+            key: moduleKey,
+            settings: [],
+            scopes: ["demo:read_write"],
+            mcp_tools: [
+              {
+                name: toolName,
+                kind: "read",
+                description: "Import listing",
+                scopes: ["demo:read_write"],
+              },
+            ],
+          }),
+        ),
+      ).not.toThrow();
+    }
   });
 
   it("validates the demo hooks as a pair", () => {

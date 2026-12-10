@@ -26,6 +26,7 @@ export function LoginForm({ messages = {}, instanceName = "027Apps" }: LoginForm
   const error = searchParams.get("error");
   const notice = searchParams.get("notice");
   const reason = searchParams.get("reason");
+  const redirect = searchParams.get("redirect");
   const accessRevoked = notice === "access-revoked" || reason === "access_revoked";
 
   return (
@@ -36,6 +37,7 @@ export function LoginForm({ messages = {}, instanceName = "027Apps" }: LoginForm
       <BrandLogo size="lg" className="mx-auto" />
       <p className="text-center text-xs text-muted-foreground">{instanceName}</p>
       <h1 className="text-lg font-semibold">{t("Welcome back", messages)}</h1>
+      {redirect && <input type="hidden" name="redirect" value={redirect} />}
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">{t("Email", messages)}</span>
         <input

@@ -89,6 +89,7 @@ import com.rferic.zero27apps.ui.screens.OweNoScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
 import com.rferic.zero27apps.ui.screens.SettingsScreen
+import com.rferic.zero27apps.ui.screens.SupportScreen
 import androidx.compose.ui.graphics.Color
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -139,6 +140,7 @@ fun AppRoot(
     var showingAdminHome by rememberSaveable { mutableStateOf(false) }
     var showingRequests by rememberSaveable { mutableStateOf(false) }
     var showingBackups by rememberSaveable { mutableStateOf(false) }
+    var showingSupport by rememberSaveable { mutableStateOf(false) }
 
     // Signing out is a clean slate: the next sign-in starts on the shell, not on
     // whatever full screen the previous session left open.
@@ -156,6 +158,7 @@ fun AppRoot(
             showingAdminHome = false
             showingRequests = false
             showingBackups = false
+            showingSupport = false
             showingMigrationQr = false
             scanningMigration = false
         }
@@ -350,6 +353,11 @@ fun AppRoot(
                                 }
                             },
                         )
+                    } else if (showingSupport) {
+                        SupportScreen(
+                            instance = current.instance,
+                            onBack = { showingSupport = false },
+                        )
                     } else if (showingMigrationQr) {
                         MigrationQrScreen(
                             instance = current.instance,
@@ -372,6 +380,7 @@ fun AppRoot(
                             onOpenInviteMembers = { showingInviteMembers = true },
                             onOpenNotifications = { showingNotifications = true },
                             onOpenAdmin = { showingAdmin = true },
+                            onOpenSupport = { showingSupport = true },
                         )
                     }
                     is AppState.Failure -> FailureScreen(
@@ -611,6 +620,7 @@ private fun Shell(
     onOpenInviteMembers: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenAdmin: () -> Unit,
+    onOpenSupport: () -> Unit,
 ) {
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val inviteMembers by viewModel.inviteMembers.collectAsStateWithLifecycle()
@@ -832,6 +842,7 @@ private fun Shell(
                     update = update,
                     pushStatus = pushStatus,
                     onOpenNotifications = onOpenNotifications,
+                    onOpenSupport = onOpenSupport,
                     onCheckUpdates = { viewModel.checkForUpdate(manual = true) },
                     onInstallUpdate = viewModel::installUpdate,
                     lastCheckAt = viewModel.lastUpdateCheckAt(),

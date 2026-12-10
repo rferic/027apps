@@ -44,6 +44,9 @@ export const addMemberSchema = z
   })
   .strict();
 
+/** The creator links a fictitious member to a real account (D31). */
+export const linkMemberSchema = z.object({ user_id: z.uuid() }).strict();
+
 const shareSchema = z
   .object({ member_id: z.uuid(), amount_minor: z.number().int().min(0).optional() })
   .strict();
@@ -88,3 +91,6 @@ export const importCommitSchema = z
       (value.new_members ?? []).length,
     { message: "new members must have distinct names", path: ["new_members"] },
   );
+
+/** The commit body, as the importer options builder reads it. */
+export type ImportCommitBody = z.infer<typeof importCommitSchema>;

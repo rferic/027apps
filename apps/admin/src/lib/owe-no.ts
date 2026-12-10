@@ -1,8 +1,20 @@
-import { withDoor } from "@027apps/core/api/door.js";
+import { routeOf, withDoor } from "@027apps/core/api/door.js";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import type { OweDeps, OweError } from "@027apps/owe-no/domain/service.js";
 import { OweDomainError } from "@027apps/owe-no/domain/service.js";
 import { DomainError } from "@027apps/core/errors.js";
+
+/**
+ * The rewrite in `next.config.ts` is transparent to the client, but the route
+ * handler still sees the URL it asked for. The door keys each route's rate
+ * limit on that path, so `/api/v1/owe-no/...` and `/api/v1/oweno/...` must share
+ * one budget: otherwise alternating the two doubles it. Logs keep the original
+ * path, so the deprecated alias stays visible until it is removed.
+ */
+export function canonicalOweRoute(req: Request): string {
+  const pathname = new URL(req.url).pathname.replace(/^\/api\/v1\/owe-no(?=\/|$)/, "/api/v1/oweno");
+  return routeOf(req, pathname);
+}
 
 /** OweNo speaks through the door with its own module scopes, never Core roles. */
 export async function oweDeps(): Promise<{
@@ -17,7 +29,9 @@ export async function oweDeps(): Promise<{
     auth,
     owe: { db: settingsDeps.db, withTransaction: runInTransaction },
     callerId(caller) {
-      if (caller.kind === "session" || caller.kind === "delegated") return caller.userId!;
+      if (caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth") {
+        return caller.userId!;
+      }
       throw new DomainError("insufficient_scope");
     },
   };

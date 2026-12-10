@@ -12,6 +12,18 @@ export type Caller =
       roleCap: 'user' | 'admin' | 'super_admin';
       userId: string;
     }
+  | {
+      /**
+       * An OAuth 2.1 access token the instance's authorization server (Supabase
+       * Auth) issued to a third-party client with `client_id`. Same reach as a
+       * delegated key: a plain user, bounded by the module scopes the token was
+       * issued with, and never instance administration.
+       */
+      kind: 'oauth';
+      userId: string;
+      clientId: string;
+      scopes: string[];
+    }
   | { kind: 'anon' };
 
 export interface RequestContext {

@@ -4,11 +4,16 @@ import { redirect } from "next/navigation";
 import { isSetupIncomplete } from "@027apps/core/instance/api.js";
 import { getInfra } from "@/lib/api/door";
 import { postLoginPath } from "@/lib/post-login";
+import { safeReturnPath } from "@/lib/return-path";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * Server action: email + password sign-in. Credentials never reach client JS:
  * the SSR client sets the `HttpOnly`/`Secure`/`SameSite` cookies.
+ *
+ * `redirect` is the same-origin path a page asked to come back to (the OAuth
+ * consent screen, for example). It is validated on the server: an origin
+ * escape never wins over the default landing.
  */
 export async function signInAction(formData: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
@@ -22,7 +27,9 @@ export async function signInAction(formData: FormData): Promise<void> {
 
   // Pending setup steps win over the panel: finish the wizard first.
   const { settingsDeps } = await getInfra();
-  redirect(postLoginPath(await isSetupIncomplete(settingsDeps)));
+  const landing = postLoginPath(await isSetupIncomplete(settingsDeps));
+  const returnTo = safeReturnPath(formData.get("redirect"));
+  redirect(landing === "/panel" && returnTo ? returnTo : landing);
 }
 
 /**

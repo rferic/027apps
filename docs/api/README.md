@@ -170,15 +170,19 @@ Limits are applied **per identity** (user or key) on authenticated surfaces, and
 
 On excess: `429` with `Retry-After` (seconds) and `{ "error": { "code": "rate_limited", … } }`. Implement **exponential backoff**; do not retry in a tight loop.
 
-## 7. Idempotency (previsto)
+## 7. Idempotency
 
-> **Not implemented yet.** Current writes are **not** idempotent: repeating a create makes a second resource, and no endpoint reads `Idempotency-Key`. Treat network failures on writes as ambiguous. The target contract is below.
+> **Partially implemented.** The module routes that create something read `Idempotency-Key`
+> today: NotNow's create task, complete task and request task, and OweNo's create movement and
+> CSV import. The Core routes (invitations, API keys, admin writes) and the client-generated `id`
+> below are **not** implemented: repeating those writes makes a second resource, so treat a network
+> failure there as ambiguous. MCP writes follow the same contract (§10.5).
 
 Retries are safe for writes:
 
 - **Creates** accept a **client-generated `id` (UUID)**. The same `id` returns the same resource; the same `id` with different content returns `conflict`.
-- **Repeatable actions** (settle up, send) accept an **`Idempotency-Key`** header (or `idempotency_key` field in MCP). The same key with the **same payload** replays the stored result; a **different payload** returns `conflict`.
-- Keys are remembered for **24 hours** (configurable). If the same key arrives while the first request is still **in flight**, the API answers `conflict` with `Retry-After`. The replay returns the result of *that* operation, not the current state of the resource.
+- **Repeatable actions** (settle up, send) accept an **`Idempotency-Key`** header (or `idempotency_key` in the MCP call's `_meta`). The same key with the **same payload** replays the stored result; a **different payload** returns `conflict`.
+- Keys are remembered for **24 hours** (configurable) and are scoped to the **caller and the endpoint**, not to the route string. If the same key arrives while the first request is still **in flight**, the API answers `conflict` with `Retry-After`. The replay returns the result of *that* operation, not the current state of the resource.
 
 ```bash
 curl -sS -X POST "$INSTANCE_URL/api/v1/invitations" \
@@ -239,7 +243,7 @@ The table reflects the **196 operations currently documented** (the authoritativ
 | Invitations | `POST/GET /invitations`, `GET/DELETE /invitations/{id}`, `POST /invitations/{token}/redeem` | detail adds `created_by` (`null` when a key created it) and **never** the token or its hash; redeem is the public join step (single use) |
 | API keys | `POST/GET /api-keys`, `GET/PATCH/DELETE /api-keys/{id}` | secret returned once; delegated keys act as a plain user; `user_id` optional for a super_admin; list filters `kind`, `user` and `state` (`all|active|revoked|expired`; a revoked key never counts as expired; `user` + `kind=service` → 400, another owner for a non-super_admin → 404); 5 active delegated keys per owner (409 `conflict`, `details.code = "key_limit"`); `PATCH` edits `name`, `scopes` and `expires_at` only (`expires_at: null` removes the expiry; `kind`/`role_cap`/`user_id` → 400), re-scopes inside the stored cap/owner grants and never resurrects a revoked key (409, `details.code = "revoked"`); `/keys` panel is super_admin only |
 | Devices | `POST/GET /devices`, `DELETE /devices/{id}` | push registration and revocation |
-| OweNo (module) | `GET/POST /owe-no/groups`, `GET /owe-no/groups/{id}`, `GET/POST /owe-no/groups/{id}/members`, `POST /owe-no/groups/{id}/members/accept` (also `/{memberId}/link` for admins), `GET/POST /owe-no/groups/{id}/movements`, `DELETE .../movements/{movementId}`, `GET .../balances`, `GET .../settlement`, `POST .../imports/preview`, `POST/GET .../imports` | module endpoints gated by `moduleKey`: the scopes are checked against the module grant, not Core roles; amounts are integer minor units; an `invited` member sees the group without figures, a settlement has one receiver, and only the creator imports or edits members |
+| OweNo (module) | `GET/POST /oweno/groups`, `GET /oweno/groups/{id}`, `GET/POST /oweno/groups/{id}/members`, `POST /oweno/groups/{id}/members/accept` (also `/{memberId}/link` for admins), `GET/POST /oweno/groups/{id}/movements`, `DELETE .../movements/{movementId}`, `GET .../balances`, `GET .../settlement`, `POST .../imports/preview`, `POST/GET .../imports` | module endpoints gated by `moduleKey`: the scopes are checked against the module grant, not Core roles; amounts are integer minor units; an `invited` member sees the group without figures, a settlement has one receiver, and only the creator imports or edits members |
 | Demo data | `GET/POST/DELETE /demo` | sample members, one category and an invitation with `@example.test` addresses; **can only be seeded with `demo.enabled` and never in production** unless `ALLOW_DEMO_DATA=true`; clearing refuses while a module still holds demo rows |
 | Settings & currency | `GET /settings`, `PATCH /settings`, `PATCH /settings/{category}/{key}`, `GET /settings-categories`, `GET /currencies`, `PATCH /currencies`, `PATCH /currencies/{code}` | `security.*`, `instance.public_url` and `cors_allowlist` are **super-admin** only |
 | i18n | `GET /translations?locale=` | ETag-cached (304 on `If-None-Match`) |
@@ -268,8 +272,8 @@ The panel serves 15 `"use server"` files. Each one is a door: if it is the **onl
 | `app/(panel)/panel/modules/order.ts` | Reorder the catalogue | `PATCH /modules/order` | Covered. |
 | `lib/module-settings-actions.ts` | Write one module setting | `PATCH /modules/{key}/settings` | Covered. |
 | `lib/todo-actions.ts` | Delete a pending task as an administrator | **gap** — `DELETE /todo/tasks/{id}` enforces the member rule, not `panelDeleteTask` | Missing admin endpoint. |
-| `lib/owe-no-actions.ts` | Administer OweNo groups: create, archive, delete, add/remove member, settle, edit/delete movement | Partial: `POST /owe-no/groups` and the member-side movement routes exist; the admin variants have none | **Gap**: `adminCreateGroup`, `adminSetArchived`, `adminDeleteGroup`, `adminAddMember`, `adminRemoveMember`, `adminUpdateMovement` and `adminDeleteMovement` have no endpoint. |
-| `lib/owe-no-import-actions.ts` | Splitwise preview, identities and commit | `POST/GET /owe-no/groups/{id}/imports*` | Covered. |
+| `lib/owe-no-actions.ts` | Administer OweNo groups: create, archive, delete, add/remove member, settle, edit/delete movement | Partial: `POST /oweno/groups` and the member-side movement routes exist; the admin variants have none | **Gap**: `adminCreateGroup`, `adminSetArchived`, `adminDeleteGroup`, `adminAddMember`, `adminRemoveMember`, `adminUpdateMovement` and `adminDeleteMovement` have no endpoint. |
+| `lib/owe-no-import-actions.ts` | Splitwise preview, identities and commit | `POST/GET /oweno/groups/{id}/imports*` | Covered. |
 
 **Open gaps.** Two module-admin surfaces have no endpoint: the todo admin delete and the OweNo admin group management. Both already live in the use-case layer (`packages/todo/src/domain/panel.ts`, `packages/owe-no/src/admin.ts`), so nothing has to be extracted. Exposing them is a **module contract** change — new module routes plus the module's `docs/api.md` and, where a scope is added, its manifest — which belongs to the D1 decision and the module tasks (06/07), not to the Core task that produced this audit.
 
@@ -294,129 +298,184 @@ curl -sS -X PATCH "$INSTANCE_URL/api/v1/currencies" \
 
 Module endpoints and tools live in the module's own documentation, not here (the Core does not duplicate them).
 
-## 10. MCP (previsto)
+## 10. MCP
 
-> **Not implemented yet.** This section describes the target integration surface; the current Core exposes **no `/mcp` route** and the 56 documented operations are REST only. It stays here so clients and module authors can see the intended contract.
+The instance exposes its modules to AI agents over the **Model Context Protocol** (MCP): JSON-RPC
+2.0 over HTTP, with its own authentication and its own module gate. Authorization is not relaxed: an
+API key is worth the same over MCP as over `/api/v1`. Client setup lives in
+[`docs/mcp.md`](../mcp.md).
 
-The same data is exposed to **AI agents** over the **Model Context Protocol**. MCP is **JSON-RPC over HTTP**, so it has its own endpoints and error model.
+### 10.1 Endpoints and credential
 
-### 10.1 Endpoints and credentials
-
-| Endpoint | Credential | What it exposes |
-|---|---|---|
-| `/mcp` | Delegated key `027_usr_…` | The **Core, as your user**: your profile, instance metadata, and your module list |
-| `/mcp/admin` | Instance key `027_svc_…` (with `role_cap`) | **Administration**: invitations, users, categories, module access, non-secret settings |
-| `/mcp/<module_key>` | Delegated key `027_usr_…` | **Only that module's tools** |
-
-- Each endpoint **rejects the other credential type** (`403`). An instance key never acts as a user; a delegated key never reaches administration.
-- `/mcp/<module_key>` requires the module to be **active**, **exposed** (`mcp_exposed` = `read` or `read_write`), and **accessible to you**.
-- If a module is not available for any reason (unknown, disabled, not exposed, no access), the answer is a **uniform `404`** — the reason is only in server logs.
-
-### 10.2 Transport and protocol
-
-- **Streamable HTTP**, protocol version **`2026-07-28`**, **stateless** (no sessions, no `initialize` handshake; metadata travels per request).
-- `server/discover` is available and declares the `tools` capability (no resources, no prompts, no sampling).
-- `Origin`/`Host` are validated; only `POST` is used.
-- SDK: `@modelcontextprotocol/server` (pinned version).
-
-### 10.3 Core tools (`/mcp`)
-
-| Tool | Scope | Returns |
-|---|---|---|
-| `profile_get` | `profile:read` | Your profile (`id`, `display_name`, `locale`, `timezone`, `role`) |
-| `profile_update` | `profile:write` | Updates `display_name`, `locale`, `timezone` (**never** `role`) |
-| `instance_get` | — | Non-sensitive instance metadata |
-| `my_modules_list` | — | The modules you can connect to (`active` + exposed + accessible) |
-
-### 10.4 Administration tools (`/mcp/admin`)
-
-| Tool | Scope | Min. `role_cap` | Effect |
-|---|---|---|---|
-| `invitations_create` | `invitations:write` | admin | Creates an invitation (**never** returns the redeem token/link) |
-| `invitations_list` | `invitations:read` | admin | List |
-| `invitations_revoke` | `invitations:write` | admin | Revoke |
-| `users_list` | `users:read` | admin | List (filters `q`, `module`, `category`) — **no email** in output |
-| `users_get` | `users:read` | admin | User detail — **no email** |
-| `users_update` | `users:write` | admin | Profile fields only |
-| `users_assign_role` | `roles:assign` | admin (to `super_admin`: `super_admin`) | `admin` ↔ `user` |
-| `users_deactivate` | `users:deactivate` | **super_admin** | Software deactivation (revokes sessions, modules, keys) |
-| `categories_list` | `user_categories:read` | admin | List categories |
-| `categories_create` | `user_categories:write` | admin | Create |
-| `categories_update` | `user_categories:write` | admin | Rename |
-| `categories_delete` | `user_categories:write` | admin | Delete (does **not** revoke materialized access) |
-| `categories_add_member` | `user_categories:write` | admin | Add a user |
-| `categories_remove_member` | `user_categories:write` | admin | Remove a user |
-| `categories_assign_module` | `user_categories:write` + `modules:grant` | admin | Grant a module to a category (materializes access) |
-| `categories_unassign_module` | `user_categories:write` + `modules:grant` | admin | Remove it from the template (**does not** revoke access) |
-| `modules_list` | `modules:read` | admin | Catalogue (incl. `mcp_exposed`) |
-| `modules_grant` | `modules:grant` | admin | Per-user access |
-| `modules_revoke` | `modules:grant` | admin | Revoke per-user access |
-| `settings_get` | `settings:read` | admin | Only settings marked readable for MCP |
-| `settings_update` | `settings:write` | admin | Only settings marked writable for MCP (`security.*`, `connectivity.*` and `auth.*` are never exposed) |
-| `admin_actions_list` | `admin_actions:read` | **super_admin** | Sensitive mutations log |
-
-**Role invariants (always enforced):** the `/setup` owner (**root**) cannot be demoted, deactivated or purged, and the instance always keeps **at least one active `super_admin`**. Nobody deletes their own account, and physical deletion (`DELETE /users/{id}/purge`) additionally requires the profile to be already deactivated. Violating any rule returns a domain error (`409` for state conflicts).
-
-**Not available over MCP, by design:** module install/uninstall (DDL needs a human reviewing the diff), API key management (secrets are shown once), any `is_secret` setting, and destructive deletion of money data.
-
-### 10.5 Module tools (`/mcp/<module_key>`)
-
-- Only the tools the module declares in its manifest, documented in its `docs/mcp.md`.
-- **Writes are allowed** if the module declares them: they go through the same use cases and validation as REST.
-- A module exposed as `read` hides its write tools entirely; `read_write` exposes them.
-
-### 10.6 Results
-
-- **Input** is validated against the same schema as REST; invalid input returns a tool error with `validation_failed` and field details.
-- **Output** carries `structuredContent` — **the same representation as the REST resource** — plus a `content` text block with the serialized JSON.
-- `outputSchema` is published for every tool, so clients can validate responses.
-
-### 10.7 Errors
-
-Two channels, as the protocol defines:
-
-**Protocol errors** (bad request, unknown tool, version/header mismatch, auth): HTTP status + JSON-RPC error.
-
-| Situation | Response |
+| Endpoint | What it exposes |
 |---|---|
-| Missing/invalid/revoked/expired key | `401` + `WWW-Authenticate` |
-| Wrong key type for the endpoint, or missing scope | `403` |
-| Module not available (any reason) | `404` (uniform) |
-| Rate limited | `429` + `Retry-After` |
-| Unsupported protocol version | `-32022` |
-| Header mismatch | `-32020` |
-| Malformed JSON | `-32700` |
-| Invalid request / unknown tool | `-32600` / `-32601` |
-| Unexpected server failure | `-32603` / HTTP 500 |
+| `/mcp` | The **platform** plane: `me`, `list_modules`, `module_tools` and `module_call` — identity, discovery and dispatch, always registered |
+| `/mcp/<module_slug>` | That module's **curated** tools (`exposure: default`, `audience: user`), plus `<slug>_list_tools` for discovery |
+| `/mcp/admin` | The administration plane. Requires a `027_svc_` key with an administration role; publishes **zero tools** until the administration catalogue exists |
 
-**Tool execution errors** (the tool exists and was authorized): `result.isError: true` with the domain error inside `structuredContent`:
+The path segment is the module's **public slug** (`notnow`, `oweno`), not its technical key
+(`todo`). Both endpoints authenticate with an **API key** in `Authorization: Bearer 027_…` — the
+same one `/api/v1` uses, issued and revoked with `POST /api/v1/api-keys` — or with an **OAuth 2.1
+access token** issued by the instance's authorization server (§10.6). MCP never accepts the panel
+session cookie: an agent always presents a key or a token.
+
+A `027_svc_` key is instance administration: it is **not** bounded by `is_public` or
+`user_modules` (it represents the instance, exactly as the door treats it on a module route), so it
+reaches every active module with every scope that module declares. A delegated key acts as its user
+and is narrowed by its own `<module>:read` / `<module>:read_write`. An OAuth token acts as its user
+too and is narrowed the same way. Either way the module's `mcp_exposed` ceiling still applies.
+
+### 10.2 Protocol
+
+- `POST` only; the body is a JSON-RPC 2.0 message. `GET`/`DELETE` answer `405` with `Allow: POST`.
+- `tools/list` returns the tools visible to that key on that endpoint: `name`, `description`,
+  `inputSchema` and read/write `annotations`. On `/mcp` it always returns the four platform tools,
+  even when the key reaches no module; `initialize` carries brief instructions for the flow.
+- `tools/call` runs a tool with `params.name` and `params.arguments`, validated against the same
+  schema as the equivalent REST route. A validation failure is a tool error, not a protocol error.
+- `module_tools` returns each tool with `name`, `description`, `kind`, `audience`, `exposure`,
+  `scopes` and the `inputSchema` derived from the same zod the tool validates with. `module_call`
+  runs one by name through the same gate, schema, outbox and idempotency as a direct `tools/call`,
+  and costs **one** rate-limit unit.
+- No sessions, resources, prompts or sampling: `tools` is the only primitive. The endpoint is
+  stateless, so a retry is a new request and only §10.5 makes it safe.
+
+### 10.3 Module gate
+
+`/mcp/<module_slug>` only publishes a module that is **active**, **exposed** (`mcp_exposed` other
+than `none`) and **accessible to the key**. `mcp_exposed = read` hides and blocks the `write`
+tools; `read_write` publishes them. `mcp_exposed` is the **ceiling, not the list**: the tools that
+exist are the ones in the manifest's `mcp_tools`. A module endpoint publishes only the curated
+`exposure: default` tools; `exposure: optional` tools stay out of `tools/list` and are discovered
+(and called) through `module_tools` / `module_call`. A tool with `audience: admin` is never served
+on `/mcp` or `/mcp/<module>`. Any reason the module is unavailable (unknown, disabled, not exposed,
+no access) answers the same `404`; the real reason stays in the server logs. The same uniform `404`
+answers `/mcp/admin` to a caller without an administration role.
+
+The catalogue must be complete. A tool the manifest declares without an implementation in the
+module's registry is a **broken deploy**: the endpoint answers `500` instead of advertising a
+shorter tool list, because an agent cannot tell a missing tool from a tool the instance does not
+have.
+
+### 10.4 Errors, limits and maintenance
+
+- Missing, invalid, revoked or expired key: `401` + `WWW-Authenticate`. The challenge names the
+  endpoint's protected resource metadata
+  (`Bearer resource_metadata="https://<instance>/.well-known/oauth-protected-resource/mcp"`), which
+  is how an MCP client discovers where to authorize. The same `401` answers an OAuth token the
+  resource refuses (bad signature, wrong `iss`/`aud`, expired, or a regular session token with no
+  `client_id`). An unreadable key set is a `500`, never a `401`.
+- Module unavailable for any reason, or `/mcp/admin` without an administration role: uniform `404`
+  (§10.3).
+- **There is no `403`.** A tool whose scopes the key does not hold is never advertised, and calling
+  it anyway answers the standard unknown-tool error (`result.isError: true`), never a refusal that
+  confirms it exists.
+- `instance.maintenance_mode` on: `503` with the door's `maintenance` code. Every MCP request is a
+  `POST`, so the whole endpoint is refused while the instance is read-only, reads included — the
+  same rule that refuses every unsafe REST method.
+- Too many requests: `429` + `Retry-After`. The budget is **`rate_limit.api_key_per_min`** (default
+  30), applied **per credential**, never per endpoint or per tool: `/mcp` and every
+  `/mcp/<module>` share one bucket, and a JSON-RPC batch is charged one unit per `tools/call` it
+  carries (a request with no calls costs the minimum of one). An API key owns its bucket by key id;
+  an OAuth token owns one by user, so two clients authorized by the same person share it. The
+  accepted body is capped at **1 MiB**, the same as `/api/v1`. It is **not** shared with `/api/v1`:
+  the door keys every REST route separately, so there is no per-key REST bucket to share.
+- Tool errors travel in `result.isError: true` with the same code catalogue and `request_id` as §4;
+  quote that `request_id` in support.
+- A successful `write` tool publishes the outbox exactly like a REST write, so a task created over
+  MCP notifies and moves widgets immediately.
+
+### 10.5 Idempotency
+
+A `tools/call` that writes accepts an **`Idempotency-Key` header**; clients that cannot set headers
+may send `params._meta.idempotency_key` instead. The contract is §7's, with the same
+caller-and-endpoint scope:
+
+- The same key with the **same arguments** replays the first answer and runs nothing.
+- The same key with **different arguments**, or for another tool, answers `conflict`.
+- A retry that arrives while the first call is still running answers `conflict` (`in_flight`);
+  after a minute a claim left by a crashed process can be taken over.
+- Without a key the write runs again. It is optional, not required: only send it when you may retry.
+
+```bash
+curl -sS https://<instance>/mcp/notnow \
+  -H "Authorization: Bearer $APPS_API_KEY" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 5f0a1c2e-…" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"notnow_create_task","arguments":{…}}}'
+```
+
+### 10.6 OAuth 2.1 (Resource Server)
+
+MCP is a **Resource Server**. The instance's **Authorization Server is Supabase Auth**, the same
+service the panel signs users in with: it already publishes `/oauth/authorize`, `/oauth/token`
+(authorization code with **PKCE**) and `/oauth/clients/register`. The instance issues no token and
+renders no consent screen; it only proves one and accepts it. This is the credential for a
+third-party MCP client whose users sign in with their own account: no manual key to copy.
+
+**Discovery.** `GET /.well-known/oauth-protected-resource` publishes the metadata document
+(RFC 9728):
 
 ```json
 {
-  "isError": true,
-  "content": [{ "type": "text", "text": "{\"error\":{…}}" }],
-  "structuredContent": {
-    "error": {
-      "code": "validation_failed",
-      "message": "Validation failed",
-      "details": [{ "path": "amount_minor", "rule": "int" }],
-      "request_id": "6f1c2a8e-…"
-    }
-  }
+  "resource": "https://<instance>/mcp",
+  "authorization_servers": ["https://<project>.supabase.co/auth/v1"],
+  "scopes_supported": ["todo:read", "todo:read_write", "owe-no:read", "owe-no:read_write"],
+  "bearer_methods_supported": ["header"]
 }
 ```
 
-The `code` values are the same catalogue as REST (§4). **`request_id` is present in every channel** — quote it for support.
+RFC 9728 forms the URL by inserting the well-known suffix between the host and the resource path, so
+every MCP endpoint has its own document and all of them are built from one shape:
 
-### 10.8 Idempotency and safety
+| Resource | Metadata URL |
+|---|---|
+| `/mcp` | `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` |
+| `/mcp/notnow` | `/.well-known/oauth-protected-resource/mcp/notnow` |
+| `/mcp/oweno` | `/.well-known/oauth-protected-resource/mcp/oweno` |
 
-- `create` tools accept a client-generated `id` (UUID); repeatable tools accept `idempotency_key`. Same rules as §7.
-- Tools are annotated with `readOnlyHint`, `destructiveHint`, `idempotentHint`.
-- **Destructive tools require `confirm: true`**; without it the call fails with `validation_failed` (it is an input requirement, not an error code). Whether a human confirms is decided by your MCP client (it should ask). An agent can always send `confirm: true`, so the real control is the **scopes you grant** to the key.
+The root path answers the platform endpoint, which keeps clients that fetch only the host-level
+document working. These routes are **public**: a client fetches them before it has any credential.
+`/mcp/admin` has no document — it is service-key-only and OAuth never reaches it. An unknown slug
+answers `404` instead of inventing a resource.
 
-### 10.9 Limits
+**Flow.** The client registers itself (`/oauth/clients/register`, or pre-registered by the owner),
+sends the user to `/oauth/authorize` with PKCE, and exchanges the code at `/oauth/token`. It then
+sends the access token exactly like a key:
 
-One shared budget per key (30 req/min by default, writes 10 req/min), audited per tool. Do not use MCP for bulk migrations; use REST for that.
+```http
+Authorization: Bearer <access_token>
+```
+
+**What the server verifies.** Signature (the project JWKS, cached per process, or the legacy HS256
+secret), `iss`, `aud`, `exp` and `sub`. It also requires the **`client_id`** claim, which Supabase
+adds only to a session granted to an OAuth client: a regular panel session JWT is valid but has no
+`client_id`, so it is refused against MCP. A token that fails any check answers `401` with the
+challenge from §10.4; a key set that cannot be read answers `500`.
+
+MCP verifies the token itself because the REST door cannot: Supabase rejects an OAuth-client token
+at `/auth/v1/user` (its own middleware does), so `resolveCaller` never sees one and the token is
+accepted with a locally proven signature instead. The API path keeps resolving the session exactly
+as before.
+
+**Configuration.** Nothing is required: the issuer is derived from `NEXT_PUBLIC_SUPABASE_URL`
+(`…/auth/v1`), the audience defaults to `authenticated` and the JWKS is read from
+`<issuer>/.well-known/jwks.json`. Optional overrides exist for a custom domain or a legacy project:
+`MCP_OAUTH_ISSUER`, `MCP_OAUTH_AUDIENCE`, `MCP_OAUTH_JWT_SECRET` (HS256 only; omit it on a project
+with asymmetric signing keys) and `MCP_PUBLIC_URL` (the public base URL behind a proxy). The
+authorization server itself is enabled at Supabase, not here.
+
+**Scopes.** The `scope` claim is space-separated and carries the same module-level scopes a
+delegated key carries (`<module>:read`, `<module>:read_write`). They are used verbatim — there is no
+mapping table — and the module gate applies unchanged: an unknown scope is ignored, a module whose
+scope is absent publishes no tools, `read` hides every write tool, and the instance's `mcp_exposed`
+ceiling still wins. An OAuth token is **never** instance administration: `/mcp/admin` keeps
+requiring a `027_svc_` key.
+
+**Difference from an API key.** A key is created by the instance owner in the panel and identifies
+that account; it is meant for the owner's own agents. An OAuth token is granted by a user through
+the authorization server, so each user connects their own account and revokes the grant at the
+authorization server. Both reach the same modules with the same gate; neither reaches
+administration. The API-key path is unchanged.
 
 ## 11. OpenAPI
 

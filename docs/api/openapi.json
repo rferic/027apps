@@ -6598,6 +6598,12 @@
             ],
             "type": "string"
           },
+          "mcp_tools_optional_enabled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
@@ -6634,6 +6640,7 @@
           "is_public",
           "delegable",
           "mcp_exposed",
+          "mcp_tools_optional_enabled",
           "manifest_digest",
           "installed_at",
           "updated_at",
@@ -6824,6 +6831,12 @@
             ],
             "type": "string"
           },
+          "mcp_tools_optional_enabled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
@@ -6934,6 +6947,7 @@
           "is_public",
           "delegable",
           "mcp_exposed",
+          "mcp_tools_optional_enabled",
           "manifest_digest",
           "installed_at",
           "updated_at",
@@ -7098,6 +7112,12 @@
                 ],
                 "type": "string"
               },
+              "mcp_tools_optional_enabled": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "name": {
                 "type": "string"
               },
@@ -7208,6 +7228,7 @@
               "is_public",
               "delegable",
               "mcp_exposed",
+              "mcp_tools_optional_enabled",
               "manifest_digest",
               "installed_at",
               "updated_at",
@@ -7590,6 +7611,12 @@
                   ],
                   "type": "string"
                 },
+                "mcp_tools_optional_enabled": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -7626,6 +7653,7 @@
                 "is_public",
                 "delegable",
                 "mcp_exposed",
+                "mcp_tools_optional_enabled",
                 "manifest_digest",
                 "installed_at",
                 "updated_at",
@@ -7778,6 +7806,12 @@
                   ],
                   "type": "string"
                 },
+                "mcp_tools_optional_enabled": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -7814,6 +7848,7 @@
                 "is_public",
                 "delegable",
                 "mcp_exposed",
+                "mcp_tools_optional_enabled",
                 "manifest_digest",
                 "installed_at",
                 "updated_at",
@@ -7934,6 +7969,12 @@
                 ],
                 "type": "string"
               },
+              "mcp_tools_optional_enabled": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "name": {
                 "type": "string"
               },
@@ -7970,6 +8011,7 @@
               "is_public",
               "delegable",
               "mcp_exposed",
+              "mcp_tools_optional_enabled",
               "manifest_digest",
               "installed_at",
               "updated_at",
@@ -8344,6 +8386,14 @@
               "read_write"
             ],
             "type": "string"
+          },
+          "mcp_tools_optional_enabled": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
           },
           "public_names": {
             "additionalProperties": {
@@ -18232,7 +18282,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Change is_public, mcp_exposed, delegable and the public names per language.",
+        "summary": "Change is_public, mcp_exposed, delegable, the optional MCP tools and the public names per language.",
         "x-027-scopes": [
           "modules:manage"
         ]
@@ -20397,6 +20447,1844 @@
     },
     "/owe-no/groups": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups to /oweno/groups, so it answers exactly like the canonical route. Migrate to /oweno/groups.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Groups the caller belongs to.",
+        "x-027-alias-of": "/oweno/groups",
+        "x-027-scopes": [
+          "expenses:read"
+        ]
+      },
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups to /oweno/groups, so it answers exactly like the canonical route. Migrate to /oweno/groups.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "currency"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create a group; the creator joins as an active member.",
+        "x-027-alias-of": "/oweno/groups",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id} to /oweno/groups/{id}, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupDetail"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "A group and its members.",
+        "x-027-alias-of": "/oweno/groups/{id}",
+        "x-027-scopes": [
+          "expenses:read"
+        ]
+      },
+      "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id} to /oweno/groups/{id}, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Rename a group; only its creator may.",
+        "x-027-alias-of": "/oweno/groups/{id}",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/balances": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/balances to /oweno/groups/{id}/balances, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/balances.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweBalanceList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Paid minus owed per member.",
+        "x-027-alias-of": "/oweno/groups/{id}/balances",
+        "x-027-scopes": [
+          "balances:read"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/categories": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/categories to /oweno/groups/{id}/categories, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/categories.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweCategoryList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Categories of a group, for the movement form.",
+        "x-027-alias-of": "/oweno/groups/{id}/categories",
+        "x-027-scopes": [
+          "expenses:read"
+        ]
+      },
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/categories to /oweno/groups/{id}/categories, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/categories.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweCategoryResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "File a new category (any active member).",
+        "x-027-alias-of": "/oweno/groups/{id}/categories",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/categories/{categoryId}": {
+      "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/categories/{categoryId} to /oweno/groups/{id}/categories/{categoryId}, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/categories/{categoryId}.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "archived": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweCategoryResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Rename or archive a category; archived ones keep their history.",
+        "x-027-alias-of": "/oweno/groups/{id}/categories/{categoryId}",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/imports": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/imports to /oweno/groups/{id}/imports, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/imports.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweImportList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Import batches of a group (creator).",
+        "x-027-alias-of": "/oweno/groups/{id}/imports",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      },
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/imports to /oweno/groups/{id}/imports, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/imports.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm_duplicates": {
+                    "type": "boolean"
+                  },
+                  "csv": {
+                    "maxLength": 2097152,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mapping": {
+                    "additionalProperties": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "new_members": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "display_name": {
+                          "maxLength": 80,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "user_id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "reset": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "csv"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweImportResult"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Commit a Splitwise CSV in one transaction (creator); duplicates need confirmation; an optional Idempotency-Key replays the stored result.",
+        "x-027-alias-of": "/oweno/groups/{id}/imports",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/imports/identities": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/imports/identities to /oweno/groups/{id}/imports/identities, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/imports/identities.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweIdentityList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Active accounts outside the group, for the importer's mapping (creator).",
+        "x-027-alias-of": "/oweno/groups/{id}/imports/identities",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/imports/mapping": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/imports/mapping to /oweno/groups/{id}/imports/mapping, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/imports/mapping.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweImportMappingList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Members and accounts the creator can map a CSV name to.",
+        "x-027-alias-of": "/oweno/groups/{id}/imports/mapping",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/imports/preview": {
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/imports/preview to /oweno/groups/{id}/imports/preview, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/imports/preview.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csv": {
+                    "maxLength": 2097152,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "csv"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweImportPreview"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Dry-run a Splitwise CSV: counts, errors, unresolved names, duplicates.",
+        "x-027-alias-of": "/oweno/groups/{id}/imports/preview",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/leave": {
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/leave to /oweno/groups/{id}/leave, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/leave.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Leave a group; the balance must be zero (creator hands it over).",
+        "x-027-alias-of": "/oweno/groups/{id}/leave",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/members": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members to /oweno/groups/{id}/members, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweMemberList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Members of a group.",
+        "x-027-alias-of": "/oweno/groups/{id}/members",
+        "x-027-scopes": [
+          "expenses:read"
+        ]
+      },
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members to /oweno/groups/{id}/members, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "display_name": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "invitee_id": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "display_name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweMemberResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Invite a registered user or add a fictitious member (creator).",
+        "x-027-alias-of": "/oweno/groups/{id}/members",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/members/{memberId}": {
+      "delete": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members/{memberId} to /oweno/groups/{id}/members/{memberId}, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members/{memberId}.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Remove a member (creator; zero balance, never the last one).",
+        "x-027-alias-of": "/oweno/groups/{id}/members/{memberId}",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/members/{memberId}/block": {
+      "delete": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members/{memberId}/block to /oweno/groups/{id}/members/{memberId}/block, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members/{memberId}/block.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Lift a block so the account can be invited again.",
+        "x-027-alias-of": "/oweno/groups/{id}/members/{memberId}/block",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      },
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members/{memberId}/block to /oweno/groups/{id}/members/{memberId}/block, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members/{memberId}/block.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Block an account in the group (creator; zero balance).",
+        "x-027-alias-of": "/oweno/groups/{id}/members/{memberId}/block",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/members/{memberId}/link": {
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members/{memberId}/link to /oweno/groups/{id}/members/{memberId}/link, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members/{memberId}/link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "user_id": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "user_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Link a fictitious member to an account (admins).",
+        "x-027-alias-of": "/oweno/groups/{id}/members/{memberId}/link",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/members/accept": {
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members/accept to /oweno/groups/{id}/members/accept, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members/accept.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The invitee accepts the invitation and becomes active.",
+        "x-027-alias-of": "/oweno/groups/{id}/members/accept",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/members/decline": {
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/members/decline to /oweno/groups/{id}/members/decline, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/members/decline.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The invitee declines the invitation.",
+        "x-027-alias-of": "/oweno/groups/{id}/members/decline",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/movements": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/movements to /oweno/groups/{id}/movements, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/movements.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweMovementList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Expenses and settlements of a group, without deleted rows.",
+        "x-027-alias-of": "/oweno/groups/{id}/movements",
+        "x-027-scopes": [
+          "expenses:read"
+        ]
+      },
+      "post": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/movements to /oweno/groups/{id}/movements, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/movements.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount_minor": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer"
+                  },
+                  "category_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "expense",
+                      "settlement"
+                    ],
+                    "type": "string"
+                  },
+                  "occurred_on": {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  "paid_by": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "participants": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amount_minor": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "member_id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "member_id"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "description",
+                  "amount_minor",
+                  "occurred_on",
+                  "paid_by",
+                  "participants"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweMovementResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Record an expense (equal or exact split) or a settlement.",
+        "x-027-alias-of": "/oweno/groups/{id}/movements",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/movements/{movementId}": {
+      "delete": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/movements/{movementId} to /oweno/groups/{id}/movements/{movementId}, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/movements/{movementId}.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "movementId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Soft-delete a movement (author or group creator).",
+        "x-027-alias-of": "/oweno/groups/{id}/movements/{movementId}",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      },
+      "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/movements/{movementId} to /oweno/groups/{id}/movements/{movementId}, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/movements/{movementId}.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "movementId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount_minor": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer"
+                  },
+                  "category_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "expense",
+                      "settlement"
+                    ],
+                    "type": "string"
+                  },
+                  "occurred_on": {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  "paid_by": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "participants": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amount_minor": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "member_id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "member_id"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "description",
+                  "amount_minor",
+                  "occurred_on",
+                  "paid_by",
+                  "participants"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Edit a movement (author or group creator).",
+        "x-027-alias-of": "/oweno/groups/{id}/movements/{movementId}",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/settlement": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/settlement to /oweno/groups/{id}/settlement, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/settlement.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweSettlement"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Who pays whom, exact when the group is small enough.",
+        "x-027-alias-of": "/oweno/groups/{id}/settlement",
+        "x-027-scopes": [
+          "balances:read"
+        ]
+      }
+    },
+    "/owe-no/groups/{id}/summary": {
+      "get": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/{id}/summary to /oweno/groups/{id}/summary, so it answers exactly like the canonical route. Migrate to /oweno/groups/{id}/summary.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Month and history totals, people, categories and six-month evolution.",
+        "x-027-alias-of": "/oweno/groups/{id}/summary",
+        "x-027-scopes": [
+          "expenses:read"
+        ]
+      }
+    },
+    "/owe-no/groups/order": {
+      "patch": {
+        "deprecated": true,
+        "description": "Deprecated on 2026-12-09: OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep. Served by an internal rewrite (no HTTP redirect) from /owe-no/groups/order to /oweno/groups/order, so it answers exactly like the canonical route. Migrate to /oweno/groups/order.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "group_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "group_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OweGroupList"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reorder the caller's own group list (per member).",
+        "x-027-alias-of": "/oweno/groups/order",
+        "x-027-scopes": [
+          "expenses:read_write"
+        ]
+      }
+    },
+    "/oweno/groups": {
+      "get": {
         "responses": {
           "200": {
             "content": {
@@ -20495,7 +22383,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}": {
+    "/oweno/groups/{id}": {
       "get": {
         "parameters": [
           {
@@ -20610,7 +22498,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/balances": {
+    "/oweno/groups/{id}/balances": {
       "get": {
         "parameters": [
           {
@@ -20658,7 +22546,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/categories": {
+    "/oweno/groups/{id}/categories": {
       "get": {
         "parameters": [
           {
@@ -20773,7 +22661,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/categories/{categoryId}": {
+    "/oweno/groups/{id}/categories/{categoryId}": {
       "patch": {
         "parameters": [
           {
@@ -20850,7 +22738,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/imports": {
+    "/oweno/groups/{id}/imports": {
       "get": {
         "parameters": [
           {
@@ -21007,7 +22895,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/imports/identities": {
+    "/oweno/groups/{id}/imports/identities": {
       "get": {
         "parameters": [
           {
@@ -21055,7 +22943,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/imports/mapping": {
+    "/oweno/groups/{id}/imports/mapping": {
       "get": {
         "parameters": [
           {
@@ -21103,7 +22991,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/imports/preview": {
+    "/oweno/groups/{id}/imports/preview": {
       "post": {
         "parameters": [
           {
@@ -21172,7 +23060,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/leave": {
+    "/oweno/groups/{id}/leave": {
       "post": {
         "parameters": [
           {
@@ -21213,7 +23101,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/members": {
+    "/oweno/groups/{id}/members": {
       "get": {
         "parameters": [
           {
@@ -21333,7 +23221,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/members/{memberId}": {
+    "/oweno/groups/{id}/members/{memberId}": {
       "delete": {
         "parameters": [
           {
@@ -21382,7 +23270,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/members/{memberId}/block": {
+    "/oweno/groups/{id}/members/{memberId}/block": {
       "delete": {
         "parameters": [
           {
@@ -21478,7 +23366,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/members/{memberId}/link": {
+    "/oweno/groups/{id}/members/{memberId}/link": {
       "post": {
         "parameters": [
           {
@@ -21548,7 +23436,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/members/accept": {
+    "/oweno/groups/{id}/members/accept": {
       "post": {
         "parameters": [
           {
@@ -21589,7 +23477,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/members/decline": {
+    "/oweno/groups/{id}/members/decline": {
       "post": {
         "parameters": [
           {
@@ -21630,7 +23518,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/movements": {
+    "/oweno/groups/{id}/movements": {
       "get": {
         "parameters": [
           {
@@ -21807,7 +23695,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/movements/{movementId}": {
+    "/oweno/groups/{id}/movements/{movementId}": {
       "delete": {
         "parameters": [
           {
@@ -21986,7 +23874,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/settlement": {
+    "/oweno/groups/{id}/settlement": {
       "get": {
         "parameters": [
           {
@@ -22034,7 +23922,7 @@
         ]
       }
     },
-    "/owe-no/groups/{id}/summary": {
+    "/oweno/groups/{id}/summary": {
       "get": {
         "parameters": [
           {
@@ -22082,7 +23970,7 @@
         ]
       }
     },
-    "/owe-no/groups/order": {
+    "/oweno/groups/order": {
       "patch": {
         "requestBody": {
           "content": {

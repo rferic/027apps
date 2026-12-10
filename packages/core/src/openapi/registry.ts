@@ -218,6 +218,13 @@ export const API_PATH_ALIASES: readonly ApiPathAlias[] = [
     reason:
       "NotNow's public route is /notnow; the Android app in production still calls the module key /todo and cannot be updated in lockstep.",
   },
+  {
+    to: "/oweno",
+    from: "/owe-no",
+    deprecatedOn: "2026-12-09",
+    reason:
+      "OweNo's public route is /oweno (public slug, lowercase without separators); the Android app in production still calls the module key /owe-no and cannot be updated in lockstep.",
+  },
 ];
 
 const userPatch = component("UserPatch", userPatchSchema);
@@ -274,7 +281,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups",
+    path: "/oweno/groups",
     summary: "Groups the caller belongs to.",
     scopes: ["expenses:read"],
     response: oweGroupListSchema,
@@ -282,7 +289,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups",
+    path: "/oweno/groups",
     summary: "Create a group; the creator joins as an active member.",
     scopes: ["expenses:read_write"],
     request: oweCreateGroup,
@@ -292,7 +299,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/owe-no/groups/{id}",
+    path: "/oweno/groups/{id}",
     summary: "Rename a group; only its creator may.",
     scopes: ["expenses:read_write"],
     request: oweRenameGroup,
@@ -301,7 +308,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/owe-no/groups/order",
+    path: "/oweno/groups/order",
     summary: "Reorder the caller's own group list (per member).",
     scopes: ["expenses:read_write"],
     request: oweReorderGroups,
@@ -310,7 +317,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}",
+    path: "/oweno/groups/{id}",
     summary: "A group and its members.",
     scopes: ["expenses:read"],
     response: oweGroupDetailSchema,
@@ -318,7 +325,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/categories",
+    path: "/oweno/groups/{id}/categories",
     summary: "Categories of a group, for the movement form.",
     scopes: ["expenses:read"],
     response: oweCategoryListSchema,
@@ -326,7 +333,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/categories",
+    path: "/oweno/groups/{id}/categories",
     summary: "File a new category (any active member).",
     scopes: ["expenses:read_write"],
     request: z.object({ name: z.string().trim().min(1).max(40) }).strict(),
@@ -336,7 +343,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/owe-no/groups/{id}/categories/{categoryId}",
+    path: "/oweno/groups/{id}/categories/{categoryId}",
     summary: "Rename or archive a category; archived ones keep their history.",
     scopes: ["expenses:read_write"],
     request: z
@@ -350,7 +357,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/members",
+    path: "/oweno/groups/{id}/members",
     summary: "Members of a group.",
     scopes: ["expenses:read"],
     response: oweMemberListSchema,
@@ -358,7 +365,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/members",
+    path: "/oweno/groups/{id}/members",
     summary: "Invite a registered user or add a fictitious member (creator).",
     scopes: ["expenses:read_write"],
     request: oweAddMember,
@@ -368,7 +375,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/leave",
+    path: "/oweno/groups/{id}/leave",
     summary: "Leave a group; the balance must be zero (creator hands it over).",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -376,7 +383,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "delete",
-    path: "/owe-no/groups/{id}/members/{memberId}",
+    path: "/oweno/groups/{id}/members/{memberId}",
     summary: "Remove a member (creator; zero balance, never the last one).",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -384,7 +391,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/members/{memberId}/block",
+    path: "/oweno/groups/{id}/members/{memberId}/block",
     summary: "Block an account in the group (creator; zero balance).",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -392,7 +399,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "delete",
-    path: "/owe-no/groups/{id}/members/{memberId}/block",
+    path: "/oweno/groups/{id}/members/{memberId}/block",
     summary: "Lift a block so the account can be invited again.",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -400,7 +407,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/members/decline",
+    path: "/oweno/groups/{id}/members/decline",
     summary: "The invitee declines the invitation.",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -408,7 +415,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/members/accept",
+    path: "/oweno/groups/{id}/members/accept",
     summary: "The invitee accepts the invitation and becomes active.",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -416,7 +423,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/movements",
+    path: "/oweno/groups/{id}/movements",
     summary: "Expenses and settlements of a group, without deleted rows.",
     scopes: ["expenses:read"],
     response: oweMovementListSchema,
@@ -424,7 +431,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/movements",
+    path: "/oweno/groups/{id}/movements",
     summary: "Record an expense (equal or exact split) or a settlement.",
     scopes: ["expenses:read_write"],
     request: oweCreateMovement,
@@ -434,7 +441,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "patch",
-    path: "/owe-no/groups/{id}/movements/{movementId}",
+    path: "/oweno/groups/{id}/movements/{movementId}",
     summary: "Edit a movement (author or group creator).",
     scopes: ["expenses:read_write"],
     request: oweCreateMovement,
@@ -443,7 +450,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "delete",
-    path: "/owe-no/groups/{id}/movements/{movementId}",
+    path: "/oweno/groups/{id}/movements/{movementId}",
     summary: "Soft-delete a movement (author or group creator).",
     scopes: ["expenses:read_write"],
     auth: "session",
@@ -451,7 +458,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/members/{memberId}/link",
+    path: "/oweno/groups/{id}/members/{memberId}/link",
     summary: "Link a fictitious member to an account (admins).",
     scopes: ["expenses:read_write"],
     request: z.object({ user_id: z.uuid() }).strict(),
@@ -460,7 +467,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/imports/preview",
+    path: "/oweno/groups/{id}/imports/preview",
     summary: "Dry-run a Splitwise CSV: counts, errors, unresolved names, duplicates.",
     scopes: ["expenses:read_write"],
     request: oweImportPreview,
@@ -469,7 +476,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: "/owe-no/groups/{id}/imports",
+    path: "/oweno/groups/{id}/imports",
     summary: "Commit a Splitwise CSV in one transaction (creator); duplicates need confirmation; an optional Idempotency-Key replays the stored result.",
     scopes: ["expenses:read_write"],
     request: oweImportCommit,
@@ -479,7 +486,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/imports/identities",
+    path: "/oweno/groups/{id}/imports/identities",
     summary: "Active accounts outside the group, for the importer's mapping (creator).",
     scopes: ["expenses:read_write"],
     response: oweIdentityListSchema,
@@ -487,7 +494,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/imports/mapping",
+    path: "/oweno/groups/{id}/imports/mapping",
     summary: "Members and accounts the creator can map a CSV name to.",
     scopes: ["expenses:read_write"],
     response: oweImportMappingListSchema,
@@ -495,7 +502,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/imports",
+    path: "/oweno/groups/{id}/imports",
     summary: "Import batches of a group (creator).",
     scopes: ["expenses:read_write"],
     response: oweImportListSchema,
@@ -503,7 +510,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/summary",
+    path: "/oweno/groups/{id}/summary",
     summary: "Month and history totals, people, categories and six-month evolution.",
     scopes: ["expenses:read"],
     response: oweGroupSummaryResponseSchema,
@@ -511,7 +518,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/balances",
+    path: "/oweno/groups/{id}/balances",
     summary: "Paid minus owed per member.",
     scopes: ["balances:read"],
     response: oweBalanceListSchema,
@@ -519,7 +526,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
-    path: "/owe-no/groups/{id}/settlement",
+    path: "/oweno/groups/{id}/settlement",
     summary: "Who pays whom, exact when the group is small enough.",
     scopes: ["balances:read"],
     response: oweSettlementSchema,
@@ -1153,7 +1160,8 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "patch",
     path: "/modules/{key}",
-    summary: "Change is_public, mcp_exposed, delegable and the public names per language.",
+    summary:
+      "Change is_public, mcp_exposed, delegable, the optional MCP tools and the public names per language.",
     scopes: ["modules:manage"],
     query: moduleLocaleQuery,
     request: moduleUpdate,

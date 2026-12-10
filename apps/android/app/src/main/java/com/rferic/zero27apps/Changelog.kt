@@ -21,6 +21,72 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.3",
+            date = "2026-12-09",
+            notes = mapOf(
+                "en" to listOf(
+                    "Connections: Settings and Support now open the assistants you approved, where you can disconnect each one.",
+                ),
+                "es" to listOf(
+                    "Conexiones: Ajustes y Soporte abren los asistentes que has autorizado, con un botón para desconectar cada uno.",
+                ),
+                "ca" to listOf(
+                    "Connexions: Configuració i Suport obren els assistents que has autoritzat, amb un botó per desconnectar-ne cadascun.",
+                ),
+                "gl" to listOf(
+                    "Conexións: Axustes e Soporte abren os asistentes que autorizaches, cun botón para desconectar cada un.",
+                ),
+                "eu" to listOf(
+                    "Konexioak: Ezarpenek eta Laguntzak baimendu dituzun laguntzaileak irekitzen dituzte, bakoitza deskonektatzeko botoiarekin.",
+                ),
+                "pt" to listOf(
+                    "Ligações: Definições e Suporte abrem os assistentes que autorizaste, com um botão para desligar cada um.",
+                ),
+                "fr" to listOf(
+                    "Connexions : Paramètres et Assistance ouvrent les assistants que vous avez autorisés, avec un bouton pour déconnecter chacun.",
+                ),
+                "it" to listOf(
+                    "Connessioni: Impostazioni e Assistenza aprono gli assistenti che hai autorizzato, con un pulsante per disconnetterli.",
+                ),
+                "de" to listOf(
+                    "Verbindungen: Einstellungen und Support öffnen die Assistenten, die du autorisiert hast, mit einem Knopf zum Trennen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.2",
+            date = "2026-12-09",
+            notes = mapOf(
+                "en" to listOf(
+                    "Support reaches the app: Settings → Support opens the AI integration page and the frequently asked questions of your instance, in the browser.",
+                ),
+                "es" to listOf(
+                    "El soporte llega a la app: Ajustes → Soporte abre en el navegador la página de integración con IA y las preguntas frecuentes de tu instancia.",
+                ),
+                "ca" to listOf(
+                    "El suport arriba a l'app: Configuració → Suport obre al navegador la pàgina d'integració amb IA i les preguntes freqüents de la teva instància.",
+                ),
+                "gl" to listOf(
+                    "O soporte chega á app: Axustes → Soporte abre no navegador a páxina de integración con IA e as preguntas frecuentes da túa instancia.",
+                ),
+                "eu" to listOf(
+                    "Laguntza appera iristen da: Ezarpenak → Laguntza atalean zure instantziako IA integrazioaren orria eta ohiko galderak irekitzen dira nabigatzailean.",
+                ),
+                "pt" to listOf(
+                    "O suporte chega à app: Definições → Suporte abre no navegador a página de integração com IA e as perguntas frequentes da tua instância.",
+                ),
+                "fr" to listOf(
+                    "L'assistance arrive dans l'app : Paramètres → Assistance ouvre dans le navigateur la page d'intégration IA et les questions fréquentes de votre instance.",
+                ),
+                "it" to listOf(
+                    "L'assistenza arriva nell'app: Impostazioni → Assistenza apre nel browser la pagina di integrazione IA e le domande frequenti della tua istanza.",
+                ),
+                "de" to listOf(
+                    "Support kommt in die App: Einstellungen → Support öffnet im Browser die KI-Integrationsseite und die häufigen Fragen deiner Instanz.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.1",
             date = "2026-12-07",
             notes = mapOf(

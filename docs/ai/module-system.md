@@ -1,6 +1,6 @@
 # Sistema de módulos — documentación canónica para IA
 
-**Manifest version:** 1.1.0
+**Manifest version:** 1.2.0
 **Estado:** Aprobado (sprint 12, 2026-10-31)
 **Contrato base:** `docs/superpowers/specs/2026-10-26-modulo-system.md` §3
 **Esquema:** `docs/ai/manifest.schema.json`
@@ -128,14 +128,16 @@ Ejemplo completo:
   Un cambio de marca actualiza `name` y las traducciones, nunca la `key`. Por eso NotNow vive en
   `key: "todo"` y su URL de panel es `/panel/todo`, decisión tomada el 2026-11-28: la URL puede
   ser técnica.
-- **La API pública usa el nombre público del módulo**: NotNow se sirve en `/api/v1/notnow`
-  (OweNo ya lo hacía en `/api/v1/owe-no`). `/api/v1/todo` quedó **deprecated** el 2026-12-08 como
-  alias: `apps/admin/next.config.ts` lo reescribe al path canónico, **nunca** con un 30x —un
-  redirect rompería los POST de la app Android, que no sigue redirecciones en métodos no
-  seguros—. Los aliases se declaran en `API_PATH_ALIASES`
+- **La API pública usa el slug público del módulo, no la `key`**: el slug es minúsculas y sin
+  separadores. NotNow se sirve en `/api/v1/notnow` (`key: "todo"`) y OweNo en `/api/v1/oweno`
+  (`key: "owe-no"`). `/api/v1/todo` quedó **deprecated** el 2026-12-08 y `/api/v1/owe-no` el
+  2026-12-09 como alias: `apps/admin/next.config.ts` los reescribe al path canónico, **nunca**
+  con un 30x —un redirect rompería los POST de la app Android, que no sigue redirecciones en
+  métodos no seguros—. Los aliases se declaran en `API_PATH_ALIASES`
   (`packages/core/src/openapi/registry.ts`), se publican en el OpenAPI como `deprecated` con
   `x-027-alias-of`, y `scripts/check-openapi.mjs` rechaza un alias que no apunte a una operación
-  con handler.
+  con handler. El slug público tampoco renombra la `key` técnica: `packages/owe-no`, el esquema
+  `module_owe_no`, los ajustes `owe_no.*` y `/panel/modules/owe-no` siguen en la `key`.
 - **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_names` es un
   mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
   resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`
@@ -171,7 +173,12 @@ Ejemplo completo:
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.
 - Cada tool MCP declara `name`, `kind` (`read`|`write`), `description` en inglés y `scopes`;
-  `mcp_exposed = read` oculta y bloquea las de `write`.
+  opcionalmente `audience` (`user`|`admin`, por defecto `user`), `exposure` (`default` u
+  `optional`, por defecto `default`) y `examples` (preguntas reales; una lista vacía equivale a no
+  declararlas y ninguna entrada puede quedar vacía).
+  `mcp_exposed = read` oculta y bloquea las de `write`. Una tool `read` no puede exigir un scope
+  de escritura: el schema lo rechaza salvo las excepciones auditadas y documentadas en
+  `WRITE_SCOPED_READ_EXCEPTIONS`.
 - Cada setting declara `key`, `type` (`string`|`int`|`bool`|`currency`|`locale`|`url`|`json`),
   `label` en inglés, `is_public`, `is_secret`, `mcp_access`, `sort_order`; `help` es
   opcional. Un setting con `is_secret: true` **no declara `default`** ni puede ser público:
@@ -491,6 +498,187 @@ Todo módulo debe documentar y cumplir:
   tools; la documentación por capacidad las describe. MCP es opt-in y respeta permisos.
 - **Seguridad MCP:** autorización por herramienta, auditoría, sin secretos en respuestas,
   límites de uso.
+
+### 7.1 Cómo declara un módulo sus tools MCP
+
+Un módulo que quiere ofrecer tools a clientes MCP las declara en el manifest, en `mcp_tools`, y
+documenta cada una en el fichero que apunta `docs.mcp` (obligatorio en cuanto `mcp_tools` no está
+vacío). El Core **no** deduce tools de los endpoints REST: publica exactamente lo que el manifest
+declara, así que una capacidad sin entrada en `mcp_tools` no existe para un agente.
+
+```json
+{
+  "mcp": {
+    "description": "Shared expenses between friends and family.",
+    "questions": ["How much does someone owe me across every group?", "Who paid what?"]
+  },
+  "mcp_tools": [
+    {
+      "name": "expenses_list",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "List group expenses",
+      "scopes": ["expenses:read"],
+      "examples": ["What did we spend on the trip?"]
+    }
+  ],
+  "docs": {
+    "mcp": "docs/mcp.md"
+  }
+}
+```
+
+- `mcp`: opcional; `description` (una línea, inglés) y `questions` (no vacías) son lo que la
+  herramienta de descubrimiento devuelve para que el modelo sepa a qué módulo preguntar.
+- `name`: identificador estable de la tool (`snake_case`); es lo que el cliente envía en
+  `tools/call`.
+- `kind`: `read` o `write`. Una `read` solo lee datos que su propia lectura ya expone y no pide
+  permisos de escritura; una `write` cambia estado **o** entrega datos reservados a quien escribe
+  (el buscador de personas de NotNow es `write` aunque no cambie nada), y en ambos casos exige una
+  clave con `<módulo>:read_write`. Es lo que el Core usa para ocultar y bloquear las tools de
+  escritura cuando el módulo está expuesto como `read` (ver abajo), y por eso la anotación
+  `readOnlyHint` de una tool así es `false`: se declara no inocua a propósito.
+- `audience`: `user` (por defecto) o `admin`. El plano de administración se sirve aparte y exige
+  rol; hoy ningún módulo declara tools `admin`.
+- `exposure`: `default` (por defecto) es la lista curada del endpoint del módulo; `optional`
+  declara la tool pero la deja fuera del contexto del modelo, que la descubre con su esquema. Las
+  curadas son una decisión de producto: un test fija el nombre y el número exactos de cada módulo.
+- `examples`: preguntas reales que la tool resuelve. Documentación para `tools/list` y corpus de
+  pruebas; la lista puede ir vacía o no declararse, pero ninguna entrada puede quedar vacía.
+- `description`: inglés, es lo que lee el agente en `tools/list`. `scopes`: los scopes que la tool
+  exige, todos declarados en `scopes` del manifest.
+- `docs.mcp`: entrada, salida, errores y scopes de cada tool. Se publica con el módulo y es lo que
+  lee quien integra.
+
+**Coherencia `kind`/`scopes`.** Una tool `read` no puede exigir un scope de escritura
+(`:write` o `:read_write`): un lector que solo tiene `<módulo>:read` la vería sin poder ejecutarla.
+El schema lo rechaza y solo acepta las excepciones auditadas, con su motivo, en
+`WRITE_SCOPED_READ_EXCEPTIONS` (`packages/core/src/modules/manifest.ts`). Hoy son las tres lecturas
+del flujo de importación de OweNo: su única superficie es importar (detrás de
+`expenses:read_write`), las rutas REST que las respaldan exigen el mismo scope y no revelan nada
+que `expenses:read` no entregue ya. Añadir una excepción es una decisión revisada, no una forma de
+que pase el test.
+
+### Checklist para declarar o cambiar tools MCP
+
+Se sigue sin abrir el código del servidor. Si un paso no se puede responder, falta una decisión del
+propietario, no un detalle de implementación.
+
+1. **Dónde se declara.** En `packages/<módulo>/manifest.json`: el bloque `mcp` (una `description` y
+   las `questions` que responde) y cada tool en `mcp_tools`. El Core no deduce tools de las rutas
+   REST: publica exactamente lo declarado, así que una capacidad sin entrada en `mcp_tools` no
+   existe para un agente.
+2. **Una tool = una operación, un esquema sin uniones.** Cada entrada envuelve un caso de uso con
+   su `zod` real; no hay tools «que hacen varias cosas». El esquema de argumentos no lleva uniones
+   (`anyOf`/`oneOf`): el modelo elige mal entre dos formas y el error llega como validación tardía.
+   Si hay dos formas de invocar, son dos tools.
+3. **Una `read` no exige scope de escritura.** Ni `:write` ni `:read_write`; si hace falta de
+   verdad, se documenta la excepción con su motivo en `WRITE_SCOPED_READ_EXCEPTIONS` (ver abajo).
+4. **`audience` y `exposure` son producto, no adorno.** `audience`: `user` (por defecto) se sirve
+   en el endpoint del módulo; `admin` exige rol y se sirve aparte. `exposure`: `default` entra en
+   la lista curada que el modelo ve por defecto; `optional` se declara y se descubre con su
+   esquema. Marcar todo `default` llena el contexto y es una decisión consciente.
+5. **`description` y `examples` en inglés.** `description` es lo que lee el agente en
+   `tools/list`; `examples` son preguntas reales que la tool resuelve, sin entradas vacías (una
+   lista vacía equivale a no declararlas).
+6. **`docs/mcp.md` del paquete.** `docs.mcp` apunta a ese fichero y cada tool tiene **su** sección
+   `### \`<nombre>\`` con `kind` · scope, argumentos, retorno y errores. Una mención en prosa no
+   documenta: el test del contrato busca la sección.
+7. **Snapshot del catálogo.** `pnpm mcp:catalogue` y commitear
+   `docs/mcp/catalogue.snapshot.json` en el mismo PR. Añadir, renombrar o quitar una tool sin
+   regenerarlo falla en CI; es lo que impide romper el catálogo sin querer. Una tool publicada no
+   se renombra: se añade la nueva y la vieja queda marcada como deprecada en su descripción durante
+   un ciclo.
+8. **Verde antes de entregar.** `pnpm --filter @027apps/core test` (incluye
+   `mcp-contract.test.ts`) y `pnpm --filter admin test`.
+
+### Ejemplo mínimo completo
+
+Un módulo `recipes` con una lectura curada y una opcional. El resto del manifest (branding,
+migraciones, settings) se omite; `docs.readme` y `docs.api` son obligatorios en cuanto hay scopes.
+
+```json
+{
+  "mcp": {
+    "description": "Family recipes with their ingredients and steps.",
+    "questions": ["What can I cook with what is in the fridge?", "How long does the stew take?"]
+  },
+  "mcp_tools": [
+    {
+      "name": "recipes_search",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Search the family recipes by name, tag or ingredient.",
+      "scopes": ["recipes:read"],
+      "examples": ["Which recipes use chickpeas?"]
+    },
+    {
+      "name": "recipes_get",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
+      "description": "Read one recipe with its ingredients and steps.",
+      "scopes": ["recipes:read"],
+      "examples": ["How do I make the lentil stew?"]
+    }
+  ],
+  "docs": {
+    "readme": "docs/readme.md",
+    "api": "docs/api.md",
+    "mcp": "docs/mcp.md"
+  }
+}
+```
+
+Y su `packages/recipes/docs/mcp.md`, una sección por tool:
+
+```md
+### `recipes_search`
+
+Search the family recipes by name, tag or ingredient.
+
+- Kind: `read` · Scope: `recipes:read`
+- Arguments: `query` (1..80), `tag` (optional).
+- Returns: `{ recipes: RecipeSummary[] }` (`GET /recipes`).
+- Errors: `validation_failed`.
+```
+
+### El error que ya nos costó un PR
+
+Una tool `read` declarada con un scope de escritura (`expenses:read_write`). Su `kind` la deja
+fuera de lo que oculta el techo `mcp_exposed = read` — el techo solo esconde `write` — pero al
+exigir `:read_write` una clave con solo `:read` no la ve ni la ejecuta: una lectura invisible para
+quien solo lee, justo lo que el techo promete que no pasa. Se arregla bajando el scope o
+declarando la excepción con su motivo en `WRITE_SCOPED_READ_EXCEPTIONS`; el manifest rechaza
+cualquier otra lectura con scope de escritura. Las únicas tres excepciones son las lecturas del
+flujo de importación de OweNo, explicadas arriba.
+
+**Snapshot del catálogo.** `docs/mcp/catalogue.snapshot.json` es una copia determinista de lo que
+los módulos empaquetados publican (módulo y, por tool, nombre, `kind`, `audience`, `exposure` y
+`scopes`, todo ordenado). Se genera desde los manifests y un test la compara: añadir, renombrar o
+quitar una tool falla hasta regenerarla en el mismo PR, así que el catálogo no cambia por
+accidente. Regenerar con `pnpm mcp:catalogue` (raíz) o
+`pnpm --filter @027apps/core catalogue:generate`.
+
+**`mcp_exposed` es el techo, no la lista.** `mcp_exposed` (`none` | `read` | `read_write`) es el
+máximo que una clave puede hacer con el módulo sobre MCP: no enumera tools ni sustituye
+`mcp_tools`. Un módulo puede declarar tools y estar a `none`; entonces queda fuera de MCP aunque
+las tools existan. Con `read`, las tools `write` no se publican ni se ejecutan: `tools/list` no
+las lista y `tools/call` las rechaza. Con `read_write` se publican las que el manifest declare.
+Cambiar el techo no modifica el manifest, y un módulo no puede ofrecer por MCP una tool que no
+esté en `mcp_tools`. La conexión de clientes (Claude Desktop, Cursor, HTTP) se explica en
+[`docs/mcp.md`](../mcp.md); el contrato de los endpoints, en
+[`docs/api/README.md` §10](../api/README.md#10-mcp).
+
+**El registry tiene que cubrir el manifest.** La implementación de cada tool vive en el registry del
+módulo (`apps/admin/src/lib/mcp/<módulo>.ts`), no en el manifest. Si una tool declarada no tiene
+entrada ahí, el servidor **no** publica una lista más corta: responde `500` y lo registra en el log,
+porque un agente no puede distinguir una tool que falta de una que la instancia no tiene. La
+comprobación es `registryCoversTools` / `unimplementedTools` en
+`packages/core/src/mcp/catalog.ts`, y el test del registry debe cubrir la igualdad completa en
+ambos sentidos (ninguna tool declarada sin implementación, ninguna implementación sin declarar).
 
 ## 8. Regla de actualización
 

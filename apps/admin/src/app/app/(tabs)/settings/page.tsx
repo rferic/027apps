@@ -93,7 +93,29 @@ export default async function AppSettingsPage() {
             <ChevronIcon />
           </span>
         </Link>
+        <Link className="app-settings-link" href={settingsSectionHref("connections")}>
+          <span className="app-settings-row">
+            <span className="app-settings-info">
+              <span className="app-settings-name">{tr("Connections")}</span>
+              <span className="app-settings-muted">{tr("Review and revoke your assistants")}</span>
+            </span>
+            <ChevronIcon />
+          </span>
+        </Link>
       </nav>
+
+      <section className="app-settings-section">
+        <h2 className="app-settings-title">{tr("Support")}</h2>
+        <a className="app-settings-link" href="/integrations/ai">
+          <span className="app-settings-row">
+            <span className="app-settings-info">
+              <span className="app-settings-name">{tr("AI integration")}</span>
+              <span className="app-settings-muted">{tr("Connect your assistant with OAuth")}</span>
+            </span>
+            <ChevronIcon />
+          </span>
+        </a>
+      </section>
 
       <section className="app-settings-section">
         <h2 className="app-settings-title">{tr("Version")}</h2>

@@ -12,6 +12,17 @@
   --soft: #eceef0;
   --warm: #fbf7f2;
   --radius: 14px;
+
+  /* Official marks of the AI clients on /integrations/ai. They are brand art,
+     not interface colours: the same values in both themes. */
+  --brand-claude: #d97757;
+  --brand-openai: #0b0c0d;
+  --brand-opencode: #131010;
+  --brand-opencode-tone: #5a5858;
+  --brand-opencode-frame: #ffffff;
+  --brand-gemini-blue: #4285f4;
+  --brand-gemini-violet: #9b72cb;
+  --brand-gemini-rose: #d96570;
 }
 
 .lp *,
@@ -73,6 +84,10 @@
 }
 .lp .nav .links a:hover {
   color: var(--ink);
+}
+.lp .nav .links a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
 }
 .lp .nav .actions {
   display: flex;
@@ -1870,4 +1885,319 @@
 .lp .ios-entry-action {
   flex: none;
   min-height: 44px;
+}
+
+/* ---- AI integration: client cards and the guide dialog ---- */
+
+.lp .client-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.lp .client-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lp .client-card:hover {
+  border-color: rgba(28, 194, 159, 0.55);
+  background: #111214;
+}
+
+.lp .client-card:focus-visible {
+  outline: 2px solid #1cc29f;
+  outline-offset: 2px;
+}
+
+.lp .client-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  /* A light tile keeps every official mark true to its own art: Claude's
+     orange, Gemini's gradient and the black marks of ChatGPT, Cursor and
+     OpenCode, none of which would read on the dark card. */
+  background: #fdfcfc;
+  color: #5b6472;
+}
+
+.lp .client-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* OpenCode's mark is a white frame on its own dark square: the tile carries
+   that background so the logo keeps the one it is drawn for. */
+.lp .client-icon--opencode {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--brand-opencode);
+}
+
+.lp .client-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lp .client-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lp .client-text span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lp .client-card .chev {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.lp .client-card:hover .chev {
+  color: #1cc29f;
+}
+
+.lp .ai-dialog {
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  max-height: 86vh;
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-y: auto;
+}
+
+.lp .ai-dialog::backdrop {
+  background: rgba(4, 5, 6, 0.68);
+}
+
+.lp .ai-dialog:focus-visible {
+  outline: none;
+}
+
+.lp .ai-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp .ai-dialog-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.lp .ai-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.lp .ai-close:hover {
+  color: var(--ink);
+  border-color: rgba(28, 194, 159, 0.55);
+}
+
+.lp .ai-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lp .ai-close:focus-visible,
+.lp .ai-copy:focus-visible {
+  outline: 2px solid #1cc29f;
+  outline-offset: 2px;
+}
+
+.lp .ai-variants {
+  margin-top: 18px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.lp .ai-url {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0b0c0e;
+}
+
+.lp .ai-url > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.lp .ai-url p {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lp .ai-url code {
+  display: block;
+  color: #1cc29f;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.lp .ai-copy {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lp .ai-copy:hover {
+  border-color: rgba(28, 194, 159, 0.55);
+}
+
+.lp .ai-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ai-step;
+}
+
+.lp .ai-steps li {
+  position: relative;
+  min-width: 0;
+  padding-left: 34px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  counter-increment: ai-step;
+}
+
+.lp .ai-steps li::before {
+  content: counter(ai-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(28, 194, 159, 0.14);
+  color: #1cc29f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lp .ai-code {
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #0b0c0e;
+  overflow-x: auto;
+}
+
+.lp .ai-code code {
+  color: #e7e9ea;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.lp .ai-note {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid #1cc29f;
+  border-radius: 0 8px 8px 0;
+  background: rgba(28, 194, 159, 0.06);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.lp .ai-disconnect {
+  display: inline-block;
+  margin-top: 18px;
+  color: #1cc29f;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.lp .ai-disconnect:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .lp .client-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .lp .client-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lp .ai-dialog {
+    padding: 18px;
+  }
+
+  .lp .ai-variants {
+    display: flex;
+    width: 100%;
+  }
+
+  .lp .ai-variants button {
+    flex: 1;
+    padding: 8px 10px;
+  }
 }

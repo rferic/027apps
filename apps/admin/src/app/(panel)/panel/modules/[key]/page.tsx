@@ -7,6 +7,7 @@ import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { ModuleActions } from "@/components/module-actions";
 import { ModuleAccess } from "@/components/module-access";
 import { ModuleDelegable } from "@/components/module-delegable";
+import { ModuleMcpExposurePanel } from "@/components/module-mcp-exposure";
 import { ModulePublicName } from "@/components/module-public-name";
 import { ModuleDemoCard } from "@/components/module-demo-card";
 import { ModuleJobRunButton } from "@/components/module-job-run-button";
@@ -16,6 +17,7 @@ import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/ui/module-icon";
 import { ModuleSettingsForm, type ModuleSettingItem } from "@/components/ui/module-setting-form";
 import { loadDemoStatus } from "@/lib/demo";
+import { readMcpTools } from "@/lib/module-mcp";
 import { loadModuleManifest } from "@/lib/module-manifests";
 import { compareVersions } from "@027apps/core/modules/service.js";
 import { formatDate } from "@/lib/format-date";
@@ -51,20 +53,6 @@ function stateLabel(state: ModuleDetail["state"], messages: TranslationMap): str
       return t("Disabled", messages);
     default:
       return t("Installed", messages);
-  }
-}
-
-function exposureLabel(
-  exposure: ModuleDetail["mcp_exposed"],
-  messages: TranslationMap,
-): string {
-  switch (exposure) {
-    case "read":
-      return t("Read", messages);
-    case "read_write":
-      return t("Read and write", messages);
-    default:
-      return t("None", messages);
   }
 }
 
@@ -169,9 +157,6 @@ function ModuleDetails({
         </MetaItem>
         <MetaItem label={t("Updated", messages)}>
           {formatDate(module.updated_at, { locale, timeZone })}
-        </MetaItem>
-        <MetaItem label={t("MCP exposure", messages)}>
-          {exposureLabel(module.mcp_exposed, messages)}
         </MetaItem>
       </dl>
     </section>
@@ -611,6 +596,15 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
           messages={messages}
         />
       )}
+
+      <ModuleMcpExposurePanel
+        moduleKey={installedModule.key}
+        exposure={installedModule.mcp_exposed}
+        optionalEnabled={installedModule.mcp_tools_optional_enabled}
+        canWrite={gate.user.role === "super_admin"}
+        tools={readMcpTools(manifest?.mcp_tools)}
+        messages={messages}
+      />
 
       <ModuleActions
         moduleKey={installedModule.key}

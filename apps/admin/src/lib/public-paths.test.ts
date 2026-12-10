@@ -10,6 +10,8 @@ describe("isPublicPath", () => {
     "/sitemap.xml",
     "/cookies",
     "/cookies/",
+    "/integrations/ai",
+    "/integrations/ai/",
     "/help",
     "/help/firebase",
     "/help/firebase/",
@@ -24,6 +26,11 @@ describe("isPublicPath", () => {
     "/app/manifest.webmanifest",
     "/app/sw.js",
     "/app/offline",
+    // The MCP client fetches this before it has any credential (RFC 9728).
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-protected-resource/mcp/notnow",
   ])("allows %s", (pathname) => {
     expect(isPublicPath(pathname)).toBe(true);
   });
@@ -49,6 +56,10 @@ describe("isPublicPath", () => {
     "/join/",
     "/join/a/b",
     "/join/..",
+    // Only the OAuth metadata is public under the well-known tree.
+    "/.well-known/assetlinks.json",
+    "/.well-known/oauth-authorization-server",
+    "/.well-known/oauth-protected-resourcex",
   ])("does not expose %s", (pathname) => {
     expect(isPublicPath(pathname)).toBe(false);
   });
