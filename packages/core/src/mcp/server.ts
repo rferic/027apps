@@ -115,6 +115,20 @@ export interface McpHandlerDeps {
   afterWrite?(): Promise<void> | void;
   /** Shared store that makes a retried `write` tool call replay instead of repeat. */
   idempotency?: IdempotencyStore;
+  /**
+   * Icons the client may show for this server, advertised in `serverInfo`
+   * (MCP 2025-11-25). The handler fills them with the instance's own public
+   * origin, so a self-hosted copy never points at someone else's files.
+   */
+  icons?(): readonly McpServerIcon[];
+}
+
+/** One `serverInfo.icons` entry: an absolute URL the client may fetch. */
+export interface McpServerIcon {
+  src: string;
+  mimeType: string;
+  sizes?: string[];
+  theme?: "light" | "dark";
 }
 
 /** One resolved request: who calls, which endpoint and which modules it may see. */
@@ -253,8 +267,9 @@ export async function handleMcpRequest(
   }
 
   const prepared = prepareTools(context);
+  const icons = deps.icons?.() ?? [];
   const server = new Server(
-    { name: "027apps", version: CORE_VERSION },
+    { name: "027apps", version: CORE_VERSION, ...(icons.length > 0 ? { icons: [...icons] } : {}) },
     { capabilities: { tools: {} }, instructions: instructionsFor(context) },
   );
 
