@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AndroidAppLink } from "@/components/landing/android-app-link";
 import { DownloadButton } from "@/components/landing/download-button";
 import { AiIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
@@ -17,11 +18,11 @@ interface AppLandingProps {
   locale: Locale;
   version?: string | null;
   /**
-   * iOS gets the same public site as everyone else: no fixed app bar and no
-   * download button, only the install path in the hero and in the iPhone
-   * section, so the website reads as a website.
+   * The public site is the same on every platform; only the call to action
+   * changes. Android installs the native app (APK + deep link), iOS opens
+   * `/app` to install the web client, desktop offers the Android app.
    */
-  platform?: "ios" | "desktop";
+  platform?: "android" | "ios" | "desktop";
 }
 
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
@@ -62,7 +63,12 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 {t("Open /app and install it")}
               </Link>
             ) : (
-              <DownloadButton label={t("Download for Android")} version={version} />
+              <>
+                <DownloadButton label={t("Download for Android")} version={version} />
+                {platform === "android" ? (
+                  <AndroidAppLink className="btn ghost">{t("Open the app")}</AndroidAppLink>
+                ) : null}
+              </>
             )}
             <a className="btn ghost" href="https://github.com/rferic/027apps">
               <GitHubIcon />{" "}{t("View on GitHub")}{" "}</a>
@@ -359,9 +365,15 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <p className="lead" style={s("font-size: 16px")}>{t("Available on Android. Download the signed APK from this page; it installs without an account.")}{" "}</p>
             <div className="hero-actions">
               <DownloadButton label={t("Download for Android")} version={version} />
+              {platform === "android" ? (
+                <AndroidAppLink className="btn ghost">{t("Open the app")}</AndroidAppLink>
+              ) : null}
               <a className="btn ghost" href="https://github.com/rferic/027apps">
                 <GitHubIcon />{" "}{t("Code on GitHub")}{" "}</a>
             </div>
+            {platform === "android" ? (
+              <p className="sub">{t("If nothing opens, download the APK below.")}</p>
+            ) : null}
           </div>
           <CaptureFigure
             shot={{

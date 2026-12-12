@@ -6,18 +6,24 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/components/cookie-notice", () => ({ CookieNotice: () => null }));
 vi.mock("@/components/landing/language-menu", () => ({ LanguageMenu: () => null }));
 
+import { ANDROID_APP_DEEP_LINK } from "./android-app-link";
 import { AppLanding } from "./app-landing";
 
-function render(platform: "ios" | "desktop"): string {
+function render(platform: "android" | "ios" | "desktop"): string {
   return renderToStaticMarkup(<AppLanding locale="en" platform={platform} version={null} />);
 }
 
 describe("landing platform entry", () => {
-  it("leaves the desktop landing without an iOS app entry", () => {
+  it("keeps the Android download as the desktop hero action", () => {
     const html = render("desktop");
+    const hero = html.slice(
+      html.indexOf('<div class="hero-actions">'),
+      html.indexOf("</div>", html.indexOf('<div class="hero-actions">')),
+    );
 
-    expect(html).not.toContain("ios-entry");
-    expect(html).not.toContain("has-ios-entry");
+    expect(hero).toContain("Download for Android");
+    expect(hero).not.toContain("Open /app and install it");
+    expect(html).not.toContain(ANDROID_APP_DEEP_LINK);
   });
 
   it("gives iOS the public site with no fixed app bar", () => {
@@ -29,6 +35,7 @@ describe("landing platform entry", () => {
     expect(html).not.toContain("has-ios-entry");
     expect(html).toContain('href="/app"');
     expect(html).toContain("Open /app and install it");
+    expect(html).not.toContain(ANDROID_APP_DEEP_LINK);
   });
 
   it("keeps the full public landing on iOS", () => {
@@ -55,15 +62,20 @@ describe("landing platform entry", () => {
     expect(html).toContain("Installing from this page only adds a shortcut to the site, not the app.");
   });
 
-  it("keeps the Android download as the desktop hero action", () => {
-    const html = render("desktop");
-    const hero = html.slice(
-      html.indexOf('<div class="hero-actions">'),
-      html.indexOf("</div>", html.indexOf('<div class="hero-actions">')),
-    );
+  it("keeps the whole public landing on Android and offers the native app", () => {
+    const html = render("android");
 
-    expect(hero).toContain("Download for Android");
-    expect(hero).not.toContain("Open /app and install it");
+    // No separate screen replaces the site: Android reads the same landing and
+    // installs the native app from its call to action.
+    expect(html).toContain("The app for");
+    expect(html).toContain("your family.");
+    expect(html).toContain("Download for Android");
+    expect(html).toContain(ANDROID_APP_DEEP_LINK);
+    expect(html).toContain("Open the app");
+    expect(html).toContain("If nothing opens, download the APK below.");
+    for (const id of ['id="modulos"', 'id="panel"', 'id="android"', 'id="iphone"', 'id="faq"']) {
+      expect(html, id).toContain(id);
+    }
   });
 
   it("tells the FAQ where the iPhone install happens", () => {

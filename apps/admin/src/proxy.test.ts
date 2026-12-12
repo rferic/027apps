@@ -309,6 +309,24 @@ describe("proxy app session", () => {
     );
   });
 
+  it("sends an anonymous iPhone from /app to login with the destination", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getUser: async () => ({ data: { user: null } }),
+        getSession: async () => ({ data: { session: null } }),
+      },
+    });
+
+    const response = await proxy(
+      new NextRequest("http://localhost/app", { headers: { "user-agent": IPHONE_UA } }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/login?redirect=%2Fapp");
+  });
+
   it("verifies the session for /app instead of trusting the cookie", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
@@ -399,8 +417,8 @@ const IPHONE_UA =
 const DESKTOP_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-describe("proxy Android app entry", () => {
-  it("sends an Android page request on /app to the app entry, without a session round trip", async () => {
+describe("proxy Android app route", () => {
+  it("sends an Android request on /app to the signed APK, never back to /", async () => {
     // No Supabase env: reaching the session client would throw, so a 307 also
     // proves the edge answered before verifying anything.
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
@@ -411,14 +429,13 @@ describe("proxy Android app entry", () => {
     );
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost/");
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/download/android");
+    expect(new URL(response.headers.get("location")!).pathname).not.toBe("/");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(createServerClientMock).not.toHaveBeenCalled();
-    // Android is never offered the web client: the answer carries no /app link.
-    expect(await response.text()).not.toContain("/app");
   });
 
-  it("redirects every page below /app, not only its root", async () => {
+  it("sends every page below /app to the same APK, not to the landing", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
 
@@ -429,7 +446,22 @@ describe("proxy Android app entry", () => {
     );
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost/");
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/download/android");
+  });
+
+  it("does not need a session for Android: the app is the destination", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/app", {
+        headers: { "user-agent": ANDROID_UA, cookie: "sb-project-auth-token=token" },
+      }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/download/android");
+    expect(createServerClientMock).not.toHaveBeenCalled();
   });
 
   it("keeps the PWA static entry points out of the redirect", async () => {
