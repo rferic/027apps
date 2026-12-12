@@ -488,9 +488,9 @@ describe("proxy Android app entry", () => {
 });
 
 describe("proxy landing entry", () => {
-  it("sends iOS with a session straight to /app with an HTTP redirect", async () => {
-    // `/` is public: the answer must come before any Supabase round trip, so a
-    // stale cookie costs one edge redirect, never a 200 shell with a JS redirect.
+  it("serves the landing to iOS with a session, never sending it to /app", async () => {
+    // `/` is the public site: the owner is always signed in on this host and
+    // must still see the landing. `/app` is opened from the hero instead.
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
 
@@ -500,8 +500,9 @@ describe("proxy landing entry", () => {
       }),
     );
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost/app");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(createServerClientMock).not.toHaveBeenCalled();
   });
@@ -520,20 +521,32 @@ describe("proxy landing entry", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("leaves the desktop on the landing with or without a session", async () => {
+  it("serves the landing to the desktop with a session", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
 
-    for (const cookie of ["027_locale=en", "sb-project-auth-token=token"]) {
-      const response = await proxy(
-        new NextRequest("http://localhost/", {
-          headers: { "user-agent": DESKTOP_UA, cookie },
-        }),
-      );
+    const response = await proxy(
+      new NextRequest("http://localhost/", {
+        headers: { "user-agent": DESKTOP_UA, cookie: "sb-project-auth-token=token" },
+      }),
+    );
 
-      expect(response.status, cookie).toBe(200);
-      expect(response.headers.get("location"), cookie).toBeNull();
-    }
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("leaves the desktop on the landing without a session", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/", {
+        headers: { "user-agent": DESKTOP_UA, cookie: "027_locale=en" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
   });
 
   it("keeps Android on its own entry at /, never sending it to /app", async () => {

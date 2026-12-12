@@ -14,12 +14,6 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 
-vi.mock("next/navigation", () => ({
-  redirect: (target: string) => {
-    throw new Error(`NEXT_REDIRECT:${target}`);
-  },
-}));
-
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 
 vi.mock("@/lib/android-release", () => ({
@@ -66,14 +60,16 @@ describe("/ by platform", () => {
     await expect(render()).resolves.toContain("android-entry");
   });
 
-  it("sends iOS with a session straight to /app", async () => {
+  it("keeps the public landing for iOS, signed in or not", async () => {
     request.userAgent = IPHONE;
-    request.cookieNames = ["sb-project-auth-token"];
 
-    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app");
+    await expect(render()).resolves.toContain("landing:ios");
+
+    request.cookieNames = ["sb-project-auth-token"];
+    await expect(render()).resolves.toContain("landing:ios");
   });
 
-  it("keeps the landing and its entry for iOS without a session", async () => {
+  it("keeps the public landing for iOS without a session", async () => {
     request.userAgent = IPHONE;
     request.cookieNames = ["027_locale"];
 

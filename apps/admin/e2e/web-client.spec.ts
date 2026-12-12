@@ -4,10 +4,11 @@ import { E2E_BASE_URL } from "./target";
 
 /**
  * The installable web client on a phone, end to end: the PWA is confined to
- * `/app`, Android never gets the web app, iOS with a session lands inside it,
- * the offline shell loads without a session, and no screen scrolls sideways at
- * 390 px. A unit test can prove the layout contract; only a real browser can
- * prove the redirect, the cookie and the rendered manifest.
+ * `/app`, Android never gets the web app, iOS keeps the public landing and
+ * opens `/app` from it, the offline shell loads without a session, and no
+ * screen scrolls sideways at 390 px. A unit test can prove the layout contract;
+ * only a real browser can prove the redirect, the cookie and the rendered
+ * manifest.
  */
 
 const IPHONE =
@@ -119,7 +120,10 @@ test("Android only sees the app: the deep link and the APK, never /app", async (
   await context.close();
 });
 
-test("iOS with a session lands inside the app", async ({ browser, page }) => {
+test("iOS with a session keeps the public landing and opens /app from it", async ({
+  browser,
+  page,
+}) => {
   await signIn(page);
   const storageState = await page.context().storageState();
 
@@ -130,7 +134,16 @@ test("iOS with a session lands inside the app", async ({ browser, page }) => {
   });
   const iphone = await context.newPage();
   await iphone.goto("/");
-  await iphone.waitForURL(/\/app$/);
+
+  // `/` is the public site for everyone, signed in included: it never sends the
+  // visitor to `/app`. The hero is how a member opens the web client.
+  expect(new URL(iphone.url()).pathname).toBe("/");
+  await expect(iphone.getByRole("heading", { level: 1 })).toContainText("The app for");
+
+  await Promise.all([
+    iphone.waitForURL(/\/app$/),
+    iphone.getByRole("link", { name: "Open /app and install it" }).click(),
+  ]);
   await expect(iphone.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
 
   await context.close();
