@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadOweGroups: vi.fn(),
+  loadAppModules: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
+vi.mock("@/lib/app/modules", () => ({ loadAppModules: mocks.loadAppModules }));
 vi.mock("@/lib/app/owe-no", () => ({ loadOweGroups: mocks.loadOweGroups }));
 vi.mock("@/components/app/owe-no/focus-refresh", () => ({ FocusRefresh: () => null }));
 vi.mock("@/app/app/owe-no/actions", () => ({
@@ -51,6 +53,8 @@ beforeEach(() => {
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.loadOweGroups.mockReset();
   mocks.loadOweGroups.mockResolvedValue([]);
+  mocks.loadAppModules.mockReset();
+  mocks.loadAppModules.mockResolvedValue([]);
 });
 
 describe("/app/owe-no", () => {
@@ -62,6 +66,17 @@ describe("/app/owe-no", () => {
     expect(html).toContain("New group");
     expect(html).not.toContain("app-group-list");
     expect(html).not.toContain("The first one is created from the app.");
+  });
+
+  it("paints the name the instance gave the module, not the factory one", async () => {
+    mocks.loadAppModules.mockResolvedValue([
+      { key: "owe-no", name: "Los gastos", version: "1.4.0", state: "active", actions: [] },
+    ]);
+
+    const html = await render();
+
+    expect(html).toContain('class="app-page-title">Los gastos<');
+    expect(html).not.toContain(">OweNo<");
   });
 
   it("lists an invitation with Accept and Decline, not as a group", async () => {

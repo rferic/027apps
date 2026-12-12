@@ -1,34 +1,23 @@
 import { inviteVariant } from "./invite-variant";
 
-/** Where `/` sends a visitor: the app, the Android app, or the landing. */
-export type LandingRoute = "android" | "app" | "ios" | "desktop";
+/** Which call to action the public landing shows. `/` never routes by platform. */
+export type LandingPlatform = "android" | "ios" | "desktop";
 
 /**
- * Entry decision for `/`. It reuses `inviteVariant`, the platform detection the
- * invitation page already ships, so the landing and the invitation never
- * disagree about a user agent.
+ * Platform of the visitor, for the landing's call to action only.
  *
- * Android never sees the web client. iOS with a session goes straight to
- * `/app`; without one it keeps the landing (with a fixed entry), so a visitor
- * who is not a member can still read what this is. iPadOS reports a desktop
- * Safari user agent and stays on the landing, exactly as `inviteVariant`
- * documents.
+ * `/` is the public website and serves it to everyone, signed in or not, on
+ * every platform; the platform never decides a redirect. It only picks which
+ * action the hero offers: Android installs the native app, iOS opens `/app` to
+ * install the web client, desktop offers the Android app and the repository.
+ *
+ * It reuses `inviteVariant`, the platform detection the invitation page already
+ * ships, so the landing and the invitation never disagree about a user agent.
+ * iPadOS reports a desktop Safari user agent and stays on the desktop variant,
+ * exactly as `inviteVariant` documents.
  */
-export function landingRoute(userAgent: string | null, hasSession: boolean): LandingRoute {
-  const variant = inviteVariant(userAgent);
-  if (variant === "android") return "android";
-  if (variant === "ios") return hasSession ? "app" : "ios";
-  return "desktop";
-}
-
-/**
- * Supabase names its session cookies `sb-<ref>-auth-token`, chunked as
- * `.0`, `.1`… `/` only needs a hint that a session exists: `/app` still
- * verifies it through the proxy and the guard, so a stale cookie costs one
- * redirect to `/login`, never access.
- */
-export function hasSupabaseSessionCookie(cookieNames: readonly string[]): boolean {
-  return cookieNames.some((name) => name.startsWith("sb-"));
+export function landingPlatform(userAgent: string | null): LandingPlatform {
+  return inviteVariant(userAgent);
 }
 
 /**

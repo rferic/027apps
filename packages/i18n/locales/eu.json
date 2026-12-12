@@ -1408,7 +1408,6 @@
   "MCP": "MCP",
   "No backups yet.": "Oraindik ez dago babeskopiarik.",
   "On": "Aktibatuta",
-  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "Androiden, jaitsi sinatutako APK orri honetatik eta ireki telefonoan. iPhonean, ireki 027Apps Safarin, aukeratu Partekatu eta gero Gehitu hasierako pantailan: app bat bezala instalatzen da, App Storerik gabe. Bi kasuetan zure instantziako gonbidapena behar duzu.",
   "Restore": "Berrezarpena",
   "Running": "Martxan",
   "Runs": "Exekuzioak",
@@ -1694,5 +1693,8 @@
   "Every call, reads included, is recorded in the instance's audit trail.": "Dei guztiak, irakurketak barne, instantziaren auditorian erregistratzen dira.",
   "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "Instantziaren eta mantentze-lanen egoera, pertsonak, moduloak, gonbidapenak, plaza-eskaerak eta irakurgarri gisa markatutako ezarpenak.",
   "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Moduloen ikusgaitasuna, MCP esposizioa, aktibazioa, instalazioa eta emakidak; gonbidapenak eta plaza-eskaerak.",
-  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "Instantzia bera MCP bidez administratzen da {url} helbidean, administrazio-rola duen instantziako API gako batekin. Gako delegatuak edo OAuth bezeroak endpoint ezezagun batek beste 404 berbera jasotzen dute."
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "Instantzia bera MCP bidez administratzen da {url} helbidean, administrazio-rola duen instantziako API gako batekin. Gako delegatuak edo OAuth bezeroak endpoint ezezagun batek beste 404 berbera jasotzen dute.",
+  "Open /app and install it": "Ireki /app eta instalatu",
+  "In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.": "Safarin, ireki /app lehenengo eta aukeratu Partekatu → Gehitu hasierako pantailan. Orri honetatik instalatzeak guneko laster-marka bat baino ez du gehitzen, ez aplikazioa.",
+  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "Androiden, deskargatu sinatutako APK-a orri honetatik eta ireki telefonoan. iPhonen, ireki /app Safarin, aukeratu Partekatu eta gero Gehitu hasierako pantailan: aplikazio bat bezala instalatzen da, App Storerik gabe. Bi kasuetan zure instantziako gonbidapena behar duzu."
 }

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { BrandLogo } from "@/components/brand-logo";
+import { IosInstallHint, installHintUseful } from "@/components/app/install-guide";
 import { inputClass } from "@/components/ui/form";
 import { signInAction } from "../actions";
 import { SubmitButton } from "../submit-button";
@@ -13,6 +14,26 @@ interface LoginFormProps {
   messages?: TranslationMap;
   /** `instance.name`; the product name when the setting is missing. */
   instanceName?: string;
+}
+
+/** The install hint, kept out of `LoginForm` so its branch count stays low. */
+function AppInstallHint({
+  redirect,
+  messages,
+}: {
+  redirect: string | null;
+  messages: TranslationMap;
+}) {
+  if (!installHintUseful(redirect)) return null;
+  return (
+    <IosInstallHint
+      labels={{
+        title: t("Install 027Apps", messages),
+        intro: t("In Safari, open the Share menu and choose Add to Home Screen.", messages),
+        dismiss: t("Got it", messages),
+      }}
+    />
+  );
 }
 
 /**
@@ -87,6 +108,9 @@ export function LoginForm({ messages = {}, instanceName = "027Apps" }: LoginForm
       {error === "invalid_credentials" && (
         <p className="text-xs text-destructive">{t("Wrong email or password", messages)}</p>
       )}
+
+      {/* Sent here by the app area: the install steps are why the visitor came. */}
+      <AppInstallHint redirect={redirect} messages={messages} />
 
       <SubmitButton label={t("Sign in", messages)} pendingLabel={t("Signing in…", messages)} />
       <Link

@@ -119,4 +119,19 @@ describe("WidgetCards", () => {
   it("keeps the widget's own letter when its module is not in the catalogue", () => {
     expect(renderOwe(undefined)).toContain(">€<");
   });
+
+  it("paints the instance's module name on the OweNo card", () => {
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[oweWidget()]}
+        modules={new Map([["owe-no", oweModule({ name: "Los gastos" })]])}
+        tr={tr}
+        locale="en"
+        oweHome={{ totals: [], groups: [], last: null }}
+      />,
+    );
+
+    expect(html).toContain(">Los gastos</a>");
+    expect(html).not.toContain(">OweNo</a>");
+  });
 });

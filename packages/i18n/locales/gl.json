@@ -1408,7 +1408,6 @@
   "MCP": "MCP",
   "No backups yet.": "Aínda non hai copias.",
   "On": "Activado",
-  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "En Android, descarga o APK asinado desde esta páxina e ábreo no teléfono. No iPhone, abre 027Apps en Safari, escolle Compartir e despois Engadir á pantalla de inicio: instálase como unha app, sen App Store. En ambos os casos necesitas unha invitación da túa instancia.",
   "Restore": "Restauración",
   "Running": "En curso",
   "Runs": "Execucións",
@@ -1694,5 +1693,8 @@
   "Every call, reads included, is recorded in the instance's audit trail.": "Toda chamada, incluídas as lecturas, queda rexistrada na auditoría da instancia.",
   "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "Estado da instancia e do mantemento, persoas, módulos, invitacións, solicitudes de praza e os axustes marcados como lexibles.",
   "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Visibilidade dos módulos, exposición MCP, activación, instalación e concesións; invitacións e solicitudes de praza.",
-  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "A propia instancia adminístrase por MCP en {url}, cunha clave de API de instancia que teña un rol de administración. Unha clave delegada ou un cliente OAuth reciben o mesmo 404 que un endpoint descoñecido."
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "A propia instancia adminístrase por MCP en {url}, cunha clave de API de instancia que teña un rol de administración. Unha clave delegada ou un cliente OAuth reciben o mesmo 404 que un endpoint descoñecido.",
+  "Open /app and install it": "Abre /app e instálaa",
+  "In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.": "En Safari, abre /app primeiro e escolle Compartir → Engadir á pantalla de inicio. Instalar desde esta páxina só engade un atallo ao sitio, non a app.",
+  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "En Android, descarga o APK asinado desde esta páxina e ábreo no teléfono. En iPhone, abre /app en Safari, escolle Compartir e despois Engadir á pantalla de inicio: instálase como unha app, sen App Store. En ambos os casos necesitas unha invitación da túa instancia."
 }

@@ -1,17 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { devices, expect, test } from "@playwright/test";
 import { fixtures, type Fixtures } from "./global-setup";
 import { E2E_BASE_URL } from "./target";
 
 /**
- * The installable web client on a phone, end to end: the PWA is confined to
- * `/app`, Android never gets the web app, iOS with a session lands inside it,
- * the offline shell loads without a session, and no screen scrolls sideways at
- * 390 px. A unit test can prove the layout contract; only a real browser can
- * prove the redirect, the cookie and the rendered manifest.
+ * The installable web client on a phone, end to end: `/` is the public landing
+ * for every platform and session, `/app` is the app (the PWA on iPhone and
+ * desktop, the signed APK on Android), the offline shell loads without a
+ * session, and no screen scrolls sideways at 390 px. A unit test can prove the
+ * layout contract; only a real browser can prove the redirect, the cookie and
+ * the rendered manifest.
  */
 
-const IPHONE =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const ANDROID =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
@@ -27,6 +28,17 @@ async function signIn(page: import("@playwright/test").Page): Promise<void> {
   await page.getByLabel("Password", { exact: true }).fill(view.admin.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(/\/panel/);
+}
+
+/**
+ * Evidence for the pull request: only written when a directory is configured,
+ * so a CI run never creates files. The route matrix below is the real check.
+ */
+async function capture(page: import("@playwright/test").Page, name: string): Promise<void> {
+  const directory = process.env.E2E_EVIDENCE_DIR;
+  if (!directory) return;
+  mkdirSync(directory, { recursive: true });
+  await page.screenshot({ path: join(directory, `${name}.png`), fullPage: true });
 }
 
 test("the landing and the panel never offer installation", async ({ page }) => {
@@ -94,21 +106,32 @@ test("desktop is offered no install entry: only iOS installs the web client", as
   );
 });
 
-test("Android only sees the app: the deep link and the APK, never /app", async ({ browser }) => {
+const LANDING_SECTIONS = ["modulos", "panel", "android", "iphone", "faq"] as const;
+
+/** The two profiles the owner asked to see, anonymous and signed in. */
+const PROFILES = [
+  { name: "iphone-13", device: devices["iPhone 13"] },
+  { name: "pixel-8", device: devices["Pixel 8"] },
+] as const;
+
+test("Android /app hands the navigation to the signed APK, never back to /", async ({
+  browser,
+}) => {
   const context = await browser.newContext({ userAgent: ANDROID, baseURL: E2E_BASE_URL });
   const page = await context.newPage();
-  await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "027Apps for Android" })).toBeVisible();
-  await expect(page.locator('a[href="zero27apps://open"]')).toBeVisible();
-  expect(await page.locator('a[href*="/app"]').count()).toBe(0);
+  const response = await page.request.get("/app", {
+    headers: { "user-agent": ANDROID },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(307);
+  const target = new URL(response.headers()["location"], E2E_BASE_URL);
+  expect(target.pathname).toBe("/download/android");
+  expect(target.pathname).not.toBe("/");
 
-  // `/app` is not served to Android either: the edge sends the navigation to
-  // this entry before anything renders.
-  await page.goto("/app");
-  await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByRole("heading", { name: "027Apps for Android" })).toBeVisible();
-  expect(await page.locator('a[href*="/app"]').count()).toBe(0);
+  // `/` keeps answering the public landing: the hand-off is not a loop.
+  const landing = await page.request.get("/", { headers: { "user-agent": ANDROID } });
+  expect(landing.status()).toBe(200);
 
   // The worker and the manifest are not pages: they keep answering.
   expect((await page.request.get("/app/sw.js", { maxRedirects: 0 })).status()).toBe(200);
@@ -119,19 +142,113 @@ test("Android only sees the app: the deep link and the APK, never /app", async (
   await context.close();
 });
 
-test("iOS with a session lands inside the app", async ({ browser, page }) => {
+test("iOS without a session asks for one on /app and comes back to /app", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    ...devices["iPhone 13"],
+    baseURL: E2E_BASE_URL,
+  });
+  const iphone = await context.newPage();
+  await iphone.goto("/app");
+
+  const login = new URL(iphone.url());
+  expect(login.pathname).toBe("/login");
+  expect(login.searchParams.get("redirect")).toBe("/app");
+
+  await iphone.getByLabel("Email").fill(view.admin.email);
+  await iphone.getByLabel("Password", { exact: true }).fill(view.admin.password);
+  await iphone.getByRole("button", { name: "Sign in" }).click();
+  await iphone.waitForURL((url) => url.pathname === "/app");
+  await expect(iphone.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+
+  await context.close();
+});
+
+for (const { name, device } of PROFILES) {
+  test(`${name}: / is the public landing for an anonymous visitor`, async ({ browser }) => {
+    const context = await browser.newContext({ ...device, baseURL: E2E_BASE_URL });
+    const page = await context.newPage();
+    await page.goto("/");
+
+    expect(new URL(page.url()).pathname).toBe("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("The app for");
+    for (const id of LANDING_SECTIONS) {
+      await expect(page.locator(`#${id}`), `#${id} is missing`).toBeVisible();
+    }
+    await expect(page.getByText("Made for your family.")).toBeVisible();
+
+    await capture(page, `${name}-anonymous`);
+    await context.close();
+  });
+
+  test(`${name}: / is the public landing for a signed-in member`, async ({ browser, page }) => {
+    await signIn(page);
+    const storageState = await page.context().storageState();
+
+    const context = await browser.newContext({
+      ...device,
+      storageState,
+      baseURL: E2E_BASE_URL,
+    });
+    const member = await context.newPage();
+    await member.goto("/");
+
+    // A member sees the public site too; the session never changes the route.
+    expect(new URL(member.url()).pathname).toBe("/");
+    await expect(member.getByRole("heading", { level: 1 })).toContainText("The app for");
+    for (const id of LANDING_SECTIONS) {
+      await expect(member.locator(`#${id}`), `#${id} is missing`).toBeVisible();
+    }
+    await expect(member.getByText("Made for your family.")).toBeVisible();
+
+    await capture(member, `${name}-signed-in`);
+    await context.close();
+  });
+}
+
+test("from the iPhone landing a member reaches /app", async ({ browser, page }) => {
   await signIn(page);
   const storageState = await page.context().storageState();
 
   const context = await browser.newContext({
-    userAgent: IPHONE,
+    ...devices["iPhone 13"],
     storageState,
     baseURL: E2E_BASE_URL,
   });
   const iphone = await context.newPage();
   await iphone.goto("/");
-  await iphone.waitForURL(/\/app$/);
+
+  await Promise.all([
+    iphone.waitForURL((url) => url.pathname === "/app"),
+    iphone.getByRole("link", { name: "Open /app and install it" }).click(),
+  ]);
   await expect(iphone.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+
+  await context.close();
+});
+
+test("from the Android landing the native app is reachable and never goes back to /", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    ...devices["Pixel 8"],
+    baseURL: E2E_BASE_URL,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+
+  // The landing carries the native app call to action: the signed APK and the
+  // deep link, not the web client.
+  await expect(page.locator('a[href="/download/android"]').first()).toBeVisible();
+  await expect(page.locator('a[href="zero27apps://open"]').first()).toBeVisible();
+
+  const handOff = await page.request.get("/app", {
+    headers: { "user-agent": ANDROID },
+    maxRedirects: 0,
+  });
+  expect(handOff.status()).toBe(307);
+  expect(new URL(handOff.headers()["location"], E2E_BASE_URL).pathname).toBe("/download/android");
 
   await context.close();
 });

@@ -12,11 +12,11 @@ datos ni el estado de la instancia.
 
 | Ruta | Contenido |
 |---|---|
-| `/` | La app para la familia (móvil). |
+| `/` | La app para la familia (móvil). La misma landing en Android, iPhone y escritorio, con sesión o sin ella; solo cambia la llamada a la acción. |
 | `/self-host` | El proyecto: panel de escritorio, API, MCP, tecnologías y montaje. |
 | `/integrations/ai` | Cómo conectar un asistente: OAuth, permisos, desconexión y preguntas. |
 | `/cookies` | Política de cookies, en el idioma de la petición. |
-| `/app` | La app web instalable (PWA) de iPhone, fuera de la landing y fuera del sitemap. |
+| `/app` | La app: la PWA instalable de iPhone y escritorio; en Android, la app nativa (el APK firmado) desde el proxy. |
 
 El idioma **no va en la URL**: estas rutas se renderizan en el idioma de `027_locale`, o el
 del navegador (`Accept-Language`) si no hay cookie, o inglés.
@@ -133,12 +133,14 @@ Cada módulo declara uno:
 
 **La app ya no es solo Android.** En iPhone, el cliente web de `/app` se instala desde Safari
 (Compartir → Añadir a pantalla de inicio) con la misma sesión y los mismos módulos; la landing lo
-presenta en su sección iPhone y `/self-host` lo incluye en la instancia. En **Android** `/` no
-ofrece la web: solo el deep link `zero27apps://open` y la descarga del APK, y `/app` (con sus
-páginas) redirige allí desde el proxy, así que el cliente web no se sirve ni se ofrece instalar en
-Android. En **escritorio** está la landing y `/app` no ofrece instalar nada: la única guía de
-instalación es la de Safari en iOS. Un iPhone con sesión que entra en `/` acaba en `/app`; sin
-sesión ve la landing con la entrada fija a la app.
+presenta en su sección iPhone y `/self-host` lo incluye en la instancia. **`/` es la web pública para
+todos**, también en Android y también con sesión: la misma landing con hero, secciones y pie. En
+**Android** la llamada a la acción instala la app nativa (APK firmado y deep link
+`zero27apps://open`), y `/app` (con sus páginas) redirige al APK desde el proxy, así que el cliente
+web no se sirve ni se ofrece instalar en Android y el visitante nunca vuelve a `/`. En **escritorio**
+está la landing y `/app` no ofrece instalar nada: la única guía de instalación es la de Safari en
+iOS. En iPhone la entrada a la app está en el hero y en la sección iPhone, y la guía de instalación
+vive en `/app` y en `/login`, nunca en una barra fija sobre la landing.
 
 **Push web y consumo del proveedor siguen `planned`** y no se presentan como disponibles. El push
 web depende de instalar la PWA en iPhone y conceder permiso después (iOS 16.4+), y el consumo del

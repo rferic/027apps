@@ -133,6 +133,28 @@ describe("/app home", () => {
     expect(html).not.toContain("Nothing here yet");
   });
 
+  it("paints the instance's module name on the OweNo card too", async () => {
+    loadAppHomeMock.mockResolvedValue({
+      modules: [module({ key: "owe-no", name: "Los gastos" })],
+      widgets: [
+        {
+          key: "owe-no.summary",
+          type: "summary",
+          title: "Your groups",
+          icon: "wallet",
+          order: 20,
+          moduleKey: "owe-no",
+          data: { value: "1", label: "group", detail: null },
+        },
+      ],
+    });
+
+    const html = await render();
+
+    expect(html).toContain(">Los gastos</a>");
+    expect(html).not.toContain(">OweNo</a>");
+  });
+
   it("falls back to the module cards when no active module ships a widget", async () => {
     loadAppHomeMock.mockResolvedValue({
       modules: [

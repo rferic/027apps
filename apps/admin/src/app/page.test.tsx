@@ -14,12 +14,6 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 
-vi.mock("next/navigation", () => ({
-  redirect: (target: string) => {
-    throw new Error(`NEXT_REDIRECT:${target}`);
-  },
-}));
-
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 
 vi.mock("@/lib/android-release", () => ({
@@ -28,10 +22,6 @@ vi.mock("@/lib/android-release", () => ({
 
 vi.mock("@/components/landing/app-landing", () => ({
   AppLanding: ({ platform }: { platform: string }) => <div>landing:{platform}</div>,
-}));
-
-vi.mock("@/components/landing/android-entry", () => ({
-  AndroidEntry: () => <div>android-entry</div>,
 }));
 
 import LandingPage from "./page";
@@ -49,43 +39,34 @@ beforeEach(() => {
   request.cookieNames = [];
 });
 
-describe("/ by platform", () => {
-  it("gives Android the app, never the web", async () => {
+describe("/ is the public landing for every platform and session", () => {
+  for (const [label, userAgent, platform] of [
+    ["Android", ANDROID, "android"],
+    ["iPhone", IPHONE, "ios"],
+    ["desktop", MAC, "desktop"],
+  ] as const) {
+    it(`renders the landing on ${label} without a session`, async () => {
+      request.userAgent = userAgent;
+
+      await expect(render()).resolves.toBe(`<div>landing:${platform}</div>`);
+    });
+
+    it(`renders the landing on ${label} with a session`, async () => {
+      request.userAgent = userAgent;
+      request.cookieNames = ["sb-project-auth-token"];
+
+      // `/` never reads the session: a member sees the site too.
+      await expect(render()).resolves.toBe(`<div>landing:${platform}</div>`);
+    });
+  }
+
+  it("has no dedicated Android screen replacing the site", async () => {
     request.userAgent = ANDROID;
+    request.cookieNames = ["sb-project-auth-token"];
 
     const html = await render();
 
-    expect(html).toContain("android-entry");
-    expect(html).not.toContain("landing:");
-  });
-
-  it("runs Android to the app even with a session", async () => {
-    request.userAgent = ANDROID;
-    request.cookieNames = ["sb-project-auth-token"];
-
-    await expect(render()).resolves.toContain("android-entry");
-  });
-
-  it("sends iOS with a session straight to /app", async () => {
-    request.userAgent = IPHONE;
-    request.cookieNames = ["sb-project-auth-token"];
-
-    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app");
-  });
-
-  it("keeps the landing and its entry for iOS without a session", async () => {
-    request.userAgent = IPHONE;
-    request.cookieNames = ["027_locale"];
-
-    await expect(render()).resolves.toContain("landing:ios");
-  });
-
-  it("leaves the desktop on the landing, session or not", async () => {
-    request.userAgent = MAC;
-
-    await expect(render()).resolves.toContain("landing:desktop");
-
-    request.cookieNames = ["sb-project-auth-token"];
-    await expect(render()).resolves.toContain("landing:desktop");
+    // The platform only chooses the call to action inside the landing.
+    expect(html).toBe('<div>landing:android</div>');
   });
 });

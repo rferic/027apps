@@ -506,6 +506,23 @@ describe("GET /api/v1/me/modules", () => {
     expect(result.body.modules.map((module) => module.name)).toEqual(["Module 1"]);
   });
 
+  it("resolves with ?locale= when the app sends its request language", async () => {
+    // The app renders in the cookie/Accept-Language locale, which can differ
+    // from the profile's: the request language must win, as in `modulesRoute`.
+    const user: Caller = { kind: "session", userId: "user-1", role: "user" };
+    const rowsWithNames = mixedRows().map((row) => ({
+      ...row,
+      public_names: { es: `ES ${row.key}`, fr: `FR ${row.key}` },
+    }));
+    const deps = pagedDeps(rowsWithNames, user, ["active-private"], "fr");
+    const result = await list(myModulesRoute(deps), "/api/v1/me/modules?locale=es");
+
+    expect(result.body.modules.map((module) => module.name).sort()).toEqual([
+      "ES active-private",
+      "ES active-public",
+    ]);
+  });
+
   it("gives an admin every module, including installed and disabled ones", async () => {
     const result = await list(myModulesRoute(pagedDeps(mixedRows())), "/api/v1/me/modules");
     expect(result.status).toBe(200);

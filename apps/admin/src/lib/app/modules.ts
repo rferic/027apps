@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { dashboardRoute, myModulesRoute } from "@027apps/core/modules/api.js";
 import type { ModulesRouteDeps } from "@027apps/core/modules/api.js";
 import { readModuleIcon } from "@027apps/core/modules/service.js";
+import type { Locale } from "@027apps/i18n/types.js";
 import { modulesRouteDeps } from "@/lib/modules-route-deps";
+import { requestLocale } from "@/lib/request-locale";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AppAction, AppModule, AppModuleState, AppWidget, AppWidgetValue } from "./types";
 
@@ -176,8 +178,13 @@ async function callRoute(
 async function readModules(
   deps: ModulesRouteDeps,
   token: string,
+  locale: Locale,
 ): Promise<AppModule[]> {
-  const body = await callRoute(myModulesRoute(deps), MODULES_PATH, token);
+  // The app paints in the request language (cookie/Accept-Language), which can
+  // differ from the profile's: without the parameter the route resolves with
+  // the profile and a renamed module falls back to its manifest name.
+  const path = `${MODULES_PATH}&locale=${encodeURIComponent(locale)}`;
+  const body = await callRoute(myModulesRoute(deps), path, token);
   const modules = parseModules(body);
   if (!modules) throw new Error("app_data_unavailable");
   return withBranding(deps, modules);
@@ -196,15 +203,16 @@ async function readWidgets(
 /** `GET /me/modules` for the signed-in profile, in the panel's order. */
 export async function loadAppModules(): Promise<AppModule[]> {
   const token = await sessionToken();
-  return readModules(await modulesRouteDeps(), token);
+  const [deps, locale] = await Promise.all([modulesRouteDeps(), requestLocale()]);
+  return readModules(deps, token, locale);
 }
 
 /** `GET /me/modules` plus the app dashboard widgets, with one session read. */
 export async function loadAppHome(): Promise<AppHome> {
   const token = await sessionToken();
-  const deps = await modulesRouteDeps();
+  const [deps, locale] = await Promise.all([modulesRouteDeps(), requestLocale()]);
   const [modules, widgets] = await Promise.all([
-    readModules(deps, token),
+    readModules(deps, token, locale),
     readWidgets(deps, token),
   ]);
   return { modules, widgets };

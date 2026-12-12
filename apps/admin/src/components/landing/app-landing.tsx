@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AndroidAppLink } from "@/components/landing/android-app-link";
 import { DownloadButton } from "@/components/landing/download-button";
 import { AiIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
@@ -6,7 +7,6 @@ import { CookieNotice } from "@/components/cookie-notice";
 import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
-import { IosAppEntry } from "@/components/landing/ios-entry";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { PublicFooter } from "@/components/landing/public-footer";
 import { PublicNav } from "@/components/landing/public-nav";
@@ -18,26 +18,19 @@ interface AppLandingProps {
   locale: Locale;
   version?: string | null;
   /**
-   * Desktop keeps the landing exactly as it was. iOS gets the fixed entry to
-   * the installable app: Safari has no automatic prompt, and a member must find
-   * the app without hunting for it.
+   * The public site is the same on every platform; only the call to action
+   * changes. Android installs the native app (APK + deep link), iOS opens
+   * `/app` to install the web client, desktop offers the Android app.
    */
-  platform?: "ios" | "desktop";
+  platform?: "android" | "ios" | "desktop";
 }
 
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
 export function AppLanding({ locale, version, platform = "desktop" }: AppLandingProps) {
   const t = translator(locale);
   return (
-    <div className={`lp dark v2 app-landing${platform === "ios" ? " has-ios-entry" : ""}`}>
+    <div className="lp dark v2 app-landing">
       <LocaleSync locale={locale} />
-      {platform === "ios" ? (
-        <IosAppEntry
-          title={t("027Apps on your iPhone")}
-          body={t("Opens the web app. Add it to your home screen to use it like an app.")}
-          action={t("Open the app")}
-        />
-      ) : null}
       <CookieNotice
         title={t("Cookies")}
         message={t("We only use necessary cookies for the session and preference cookies for language and theme. No analytics or advertising.")}
@@ -63,10 +56,28 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
           </h1>
           <p className="lead">{t("Shared expenses, balances and settlements on your phone. One instance you own, without ads or a closed platform.")}{" "}</p>
           <div className="hero-actions">
-            <DownloadButton label={t("Download for Android")} version={version} />
+            {platform === "ios" ? (
+              // Safari has no install prompt and `/` has no manifest: the app
+              // is installed from `/app`, so that is the primary action.
+              <Link className="btn primary" href="/app" prefetch={false}>
+                {t("Open /app and install it")}
+              </Link>
+            ) : (
+              <>
+                <DownloadButton label={t("Download for Android")} version={version} />
+                {platform === "android" ? (
+                  <AndroidAppLink className="btn ghost">{t("Open the app")}</AndroidAppLink>
+                ) : null}
+              </>
+            )}
             <a className="btn ghost" href="https://github.com/rferic/027apps">
               <GitHubIcon />{" "}{t("View on GitHub")}{" "}</a>
           </div>
+          {platform === "ios" ? (
+            <p className="sub" style={s("margin-top: 14px")}>
+              {t("In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.")}
+            </p>
+          ) : null}
           <p style={s("margin-top: 14px")}>
             <span className="note-pill">
               <b>●</b>{" "}{t("Real captures of the app, with sample data.")}{" "}</span>
@@ -354,9 +365,15 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <p className="lead" style={s("font-size: 16px")}>{t("Available on Android. Download the signed APK from this page; it installs without an account.")}{" "}</p>
             <div className="hero-actions">
               <DownloadButton label={t("Download for Android")} version={version} />
+              {platform === "android" ? (
+                <AndroidAppLink className="btn ghost">{t("Open the app")}</AndroidAppLink>
+              ) : null}
               <a className="btn ghost" href="https://github.com/rferic/027apps">
                 <GitHubIcon />{" "}{t("Code on GitHub")}{" "}</a>
             </div>
+            {platform === "android" ? (
+              <p className="sub">{t("If nothing opens, download the APK below.")}</p>
+            ) : null}
           </div>
           <CaptureFigure
             shot={{
@@ -383,7 +400,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 {t("Open the web app")}
               </Link>
             </div>
-            <p className="sub">{t("In Safari, open the Share menu and choose Add to Home Screen.")}</p>
+            <p className="sub">{t("In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.")}</p>
           </div>
           <CaptureFigure
             shot={{
@@ -418,7 +435,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             </details>
             <details>
               <summary>{t("How do I install the app?")}</summary>
-              <p>{t("On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.")}{" "}</p>
+              <p>{t("On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.")}{" "}</p>
             </details>
             <details>
               <summary>{t("In which languages?")}</summary>

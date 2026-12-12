@@ -81,6 +81,11 @@ function Chevron() {
   );
 }
 
+/** The OweNo card's title: the instance's name, or the factory one as fallback. */
+function oweNoName(appModule: AppModule | undefined): string {
+  return appModule?.name ?? "OweNo";
+}
+
 /** The server's dashboard widgets as cards, never as iOS home-screen widgets. */
 export function WidgetCards({
   widgets,
@@ -109,6 +114,7 @@ export function WidgetCards({
             <li key={widget.key}>
               <OweNoCard
                 summary={oweHome}
+                name={oweNoName(appModule)}
                 href="/app/owe-no"
                 addHref="/app/owe-no?new=expense"
                 locale={locale}

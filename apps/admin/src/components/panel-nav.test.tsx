@@ -15,8 +15,8 @@ const ALL_HREFS = [
   "/panel/categories",
   "/panel/invitations",
   "/panel/modules",
-  "/panel/keys",
   "/panel/backups",
+  "/panel/keys",
   "/panel/settings/instance",
   "/panel/settings/localization",
   "/panel/settings/security",
@@ -30,6 +30,15 @@ const ALL_HREFS = [
 
 function hrefs(html: string): string[] {
   return [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((match) => match[1] ?? "");
+}
+
+function hrefsByGroup(html: string): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const part of html.split(/<h2[^>]*>/).slice(1)) {
+    const label = part.slice(0, part.indexOf("</h2>"));
+    result[label] = hrefs(part);
+  }
+  return result;
 }
 
 function currentHrefs(html: string): string[] {
@@ -60,6 +69,22 @@ describe("PanelNav", () => {
     expect((html.match(/<svg /g) ?? []).length).toBe(ALL_HREFS.length);
     expect(html).toContain(">Dashboard</span>");
     expect(html).toContain(">Members</span>");
+  });
+
+  it("places Backups in Platform, never in Settings, with the short label", () => {
+    const html = renderToStaticMarkup(<PanelNav role="super_admin" messages={{}} />);
+    const groups = hrefsByGroup(html);
+
+    expect(groups.Platform).toContain("/panel/backups");
+    expect(groups.Settings).not.toContain("/panel/backups");
+    // The settings section keeps its own destination inside Settings.
+    expect(groups.Settings).toContain("/panel/settings/backups");
+    expect(groups.Platform?.indexOf("/panel/backups")).toBe(
+      (groups.Platform?.indexOf("/panel/modules") ?? -1) + 1,
+    );
+    // Both the Platform destination and the Settings section read "Backups".
+    expect((html.match(/>Backups<\/span>/g) ?? []).length).toBe(2);
+    expect(html).not.toContain(">Backup history</span>");
   });
 
   it("drops the Settings parent node, its expansion state and the indented children", () => {

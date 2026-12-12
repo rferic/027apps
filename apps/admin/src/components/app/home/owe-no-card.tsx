@@ -29,12 +29,15 @@ function Chevron() {
  */
 export function OweNoCard({
   summary,
+  name,
   href,
   addHref,
   locale,
   tr,
 }: {
   summary: OweHomeSummary;
+  /** The instance's resolved module name; the factory one is the fallback. */
+  name: string;
   href: string;
   addHref: string;
   locale: Locale;
@@ -50,7 +53,7 @@ export function OweNoCard({
           €
         </span>
         <Link className="app-widget-title app-owe-home-title" href={href}>
-          OweNo
+          {name}
         </Link>
         <Link className="app-owe-home-add" href={addHref}>
           + {tr("Add")}

@@ -11,25 +11,28 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * Server action: email + password sign-in. Credentials never reach client JS:
  * the SSR client sets the `HttpOnly`/`Secure`/`SameSite` cookies.
  *
- * `redirect` is the same-origin path a page asked to come back to (the OAuth
- * consent screen, for example). It is validated on the server: an origin
- * escape never wins over the default landing.
+ * `redirect` is the same-origin path a page asked to come back to (the app
+ * client after a session expired, the OAuth consent screen). It is validated on
+ * the server: an origin escape never wins over the default landing.
  */
 export async function signInAction(formData: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
+  const returnTo = safeReturnPath(formData.get("redirect"));
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    redirect(`/login?error=invalid_credentials`);
+    // Keep the destination through a wrong password: the retry must still land
+    // on the page that asked for the session.
+    const back = returnTo ? `&redirect=${encodeURIComponent(returnTo)}` : "";
+    redirect(`/login?error=invalid_credentials${back}`);
   }
 
   // Pending setup steps win over the panel: finish the wizard first.
   const { settingsDeps } = await getInfra();
   const landing = postLoginPath(await isSetupIncomplete(settingsDeps));
-  const returnTo = safeReturnPath(formData.get("redirect"));
-  redirect(landing === "/panel" && returnTo ? returnTo : landing);
+  redirect(landing === "/setup" ? landing : (returnTo ?? landing));
 }
 
 /**

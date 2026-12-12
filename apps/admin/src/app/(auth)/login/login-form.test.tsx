@@ -60,6 +60,15 @@ describe("LoginForm", () => {
     expect(html).toContain("Forgot your password?");
   });
 
+  it("carries the app destination through the form so signing in returns to it", () => {
+    search.current = "redirect=%2Fapp%2Ftodo";
+
+    const html = renderToStaticMarkup(<LoginForm />);
+
+    expect(html).toContain('name="redirect"');
+    expect(html).toContain('value="/app/todo"');
+  });
+
   it("explains a completed password reset and a revoked access", () => {
     search.current = "notice=password-reset";
     expect(renderToStaticMarkup(<LoginForm />)).toContain(

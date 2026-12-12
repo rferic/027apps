@@ -8,6 +8,8 @@ import { Invitations } from "@/components/app/owe-no/invitations";
 import { NewGroup } from "@/components/app/owe-no/new-group";
 import { balanceTone, formatMemberCount, ownBalanceLabel } from "@/lib/app/format";
 import { loadModuleIcon } from "@/lib/app/icons";
+import { appModuleFor } from "@/lib/app/module-name";
+import { loadAppModules } from "@/lib/app/modules";
 import { loadOweGroups } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 import {
@@ -54,13 +56,17 @@ export default async function OweNoPage({
 }) {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [query, locale, groups, icon] = await Promise.all([
+  const [query, locale, groups, icon, modules] = await Promise.all([
     searchParams,
     requestLocale(),
     loadOweGroups(user.id),
     loadModuleIcon("owe-no"),
+    loadAppModules(),
   ]);
   const tr = pwaTranslator(locale);
+  // The instance may rename the module: paint the name `/me/modules` resolved.
+  const oweModule = appModuleFor(modules, "owe-no");
+  const title = oweModule?.name ?? "OweNo";
   // "Add expense" from Inicio arrives here first: an expense needs a group.
   const requested = Array.isArray(query.new) ? query.new[0] : query.new;
 
@@ -97,11 +103,11 @@ export default async function OweNoPage({
           {icon.svg ? (
             <ModuleGlyph svg={icon.svg} size={18} />
           ) : (
-            moduleFallback({ key: "owe-no", name: "OweNo" })
+            moduleFallback(oweModule ?? { key: "owe-no", name: "OweNo" })
           )}
         </span>
         <div className="app-page-head-text">
-          <h1 className="app-page-title">OweNo</h1>
+          <h1 className="app-page-title">{title}</h1>
         </div>
       </header>
 

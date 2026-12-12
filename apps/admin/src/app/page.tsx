@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { AndroidEntry } from "@/components/landing/android-entry";
+import { headers } from "next/headers";
 import { AppLanding } from "@/components/landing/app-landing";
 import { landingMetadata } from "@/lib/landing/metadata";
 import { latestAndroidRelease } from "@/lib/android-release";
-import { hasSupabaseSessionCookie, landingRoute } from "@/lib/platform";
+import { landingPlatform } from "@/lib/platform";
 import { requestLocale } from "@/lib/request-locale";
 import "./landing.css";
 
-/** The language and the platform come from the request, so this route is not static. */
+/** The language and the user agent decide the copy, so this route is not static. */
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,25 +17,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The entry point, chosen by platform:
- * - Android: the app (deep link + APK); the web client is never offered.
- * - iOS with a session: `/app`, so a member is inside without searching.
- * - iOS without a session, and every desktop: the landing, with the fixed app
- *   entry on iOS so a member can still find it.
+ * `/` is the public website for everyone, signed in or not, on every platform:
+ * Android, iPhone and desktop all read the same landing. The platform only
+ * chooses the call to action (the native app, `/app` or the repository); it
+ * never redirects, so a member always sees the site and opens `/app` when they
+ * want the app.
  */
 export default async function LandingPage() {
   // Request-time, not prerender: the release lookup keeps a five-minute cache
   // with `Date.now()`, and Next refuses that value while generating the static
   // shell (production returned an error page and the landing went blank).
   await connection();
-  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
-  // Only the cookie name is read: `/app` verifies the session through the proxy
-  // and the guard, so `/` never needs a Supabase round trip to route.
-  const route = landingRoute(
-    headerStore.get("user-agent"),
-    hasSupabaseSessionCookie(cookieStore.getAll().map(({ name }) => name)),
-  );
-  if (route === "app") redirect("/app");
+  const headerStore = await headers();
+  const platform = landingPlatform(headerStore.get("user-agent"));
 
   const locale = await requestLocale();
   // The version under the download button is the one the button actually
@@ -45,6 +37,5 @@ export default async function LandingPage() {
   const release = await latestAndroidRelease().catch(() => null);
   const version = release?.versionName ?? null;
 
-  if (route === "android") return <AndroidEntry locale={locale} version={version} />;
-  return <AppLanding locale={locale} version={version} platform={route} />;
+  return <AppLanding locale={locale} version={version} platform={platform} />;
 }
