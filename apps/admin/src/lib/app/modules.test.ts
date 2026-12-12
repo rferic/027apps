@@ -22,6 +22,10 @@ vi.mock("@/lib/modules-route-deps", () => ({
   modulesRouteDeps: async () => ({ door: {}, auth: {}, modules: {} }),
 }));
 
+vi.mock("@/lib/request-locale", () => ({
+  requestLocale: async () => "es",
+}));
+
 vi.mock("@027apps/core/modules/api.js", () => ({
   myModulesRoute: () => modulesHandlerMock,
   dashboardRoute: () => dashboardHandlerMock,
@@ -84,8 +88,19 @@ describe("loadAppModules", () => {
       { key: "add_expense", label: "Add expense", icon: "plus", screen: "owe_expense", moduleKey: "todo" },
     ]);
     const request = modulesHandlerMock.mock.calls[0]?.[0] as Request;
-    expect(request.url).toBe("http://app.internal/api/v1/me/modules?limit=100");
+    expect(request.url).toBe("http://app.internal/api/v1/me/modules?limit=100&locale=es");
     expect(request.headers.get("authorization")).toBe("Bearer token-123");
+  });
+
+  it("sends the request language so names match the language the app paints", async () => {
+    // The app renders in the cookie/Accept-Language locale; `/me/modules`
+    // resolves with the profile's when no `locale` is sent.
+    modulesHandlerMock.mockResolvedValue(json({ modules: [moduleRow()], total: 1 }));
+
+    await loadAppModules();
+
+    const request = modulesHandlerMock.mock.calls[0]?.[0] as Request;
+    expect(new URL(request.url).searchParams.get("locale")).toBe("es");
   });
 
   it("attaches each module's own icon and colour, read server-side from its package", async () => {

@@ -8,6 +8,8 @@ import { taskEmojiLabels } from "@/lib/app/todo-form-labels";
 import { EmptyState } from "@/components/app/states";
 import { formatMemberCount } from "@/lib/app/format";
 import { loadModuleIcon } from "@/lib/app/icons";
+import { appModuleFor } from "@/lib/app/module-name";
+import { loadAppModules } from "@/lib/app/modules";
 import { loadMyTasks, loadTodoLists, loadTodoRequests } from "@/lib/app/todo";
 import { requireAppSession } from "@/lib/app/session";
 import type { Translator } from "@/lib/app/types";
@@ -36,14 +38,18 @@ function pendingText(count: number, tr: Translator): string {
 export default async function TodoListsPage() {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
   const user = await requireAppSession();
-  const [locale, lists, mine, incoming, icon] = await Promise.all([
+  const [locale, lists, mine, incoming, icon, modules] = await Promise.all([
     requestLocale(),
     loadTodoLists(user),
     loadMyTasks(user),
     loadTodoRequests(user, "incoming"),
     loadModuleIcon("todo"),
+    loadAppModules(),
   ]);
   const tr = pwaTranslator(locale);
+  // The instance may rename the module: paint the name `/me/modules` resolved.
+  const todoModule = appModuleFor(modules, "todo");
+  const title = todoModule?.name ?? "NotNow";
   const pendingMine = mine.filter((task) => task.state === "pending").length;
   const pendingRequests = incoming.filter((request) => request.state === "pending").length;
 
@@ -58,11 +64,11 @@ export default async function TodoListsPage() {
           {icon.svg ? (
             <ModuleGlyph svg={icon.svg} size={18} />
           ) : (
-            moduleFallback({ key: "todo", name: "NotNow" })
+            moduleFallback(todoModule ?? { key: "todo", name: "NotNow" })
           )}
         </span>
         <div className="app-page-head-text app-page-head-text--grow">
-          <h1 className="app-page-title">NotNow</h1>
+          <h1 className="app-page-title">{title}</h1>
         </div>
         <Link
           className="app-icon-button app-icon-button--trailing"
