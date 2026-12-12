@@ -21,7 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The entry point, chosen by platform:
  * - Android: the app (deep link + APK); the web client is never offered.
- * - iOS with a session: `/app`, so a member is inside without searching.
+ * - iOS with a session: `/app`, so a member is inside without searching. The
+ *   proxy answers this one with a real 307 before the page renders; the
+ *   redirect here is the fallback if the edge ever skips `/`.
  * - iOS without a session, and every desktop: the landing, with the fixed app
  *   entry on iOS so a member can still find it.
  */

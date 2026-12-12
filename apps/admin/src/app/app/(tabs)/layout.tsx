@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import { AppProviders } from "@/components/app/providers";
 import { AppTabs } from "@/components/app/tabs";
-import { IosInstallGuide } from "@/components/app/install-guide";
 import { PwaSessionCacheGuard } from "@/components/pwa/session-cache-guard";
-import { installGuideLabels } from "@/lib/app/install-labels";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -35,7 +33,6 @@ export default async function TabsLayout({ children }: { children: ReactNode }) 
       >
         <div className="app-tabs-layout">
           <main id="content" className="app-content">
-            <IosInstallGuide labels={installGuideLabels(locale)} />
             {children}
           </main>
           <AppTabs

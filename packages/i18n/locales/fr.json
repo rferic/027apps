@@ -1408,7 +1408,6 @@
   "MCP": "MCP",
   "No backups yet.": "Aucune sauvegarde pour l'instant.",
   "On": "Activé",
-  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "Sur Android, téléchargez l'APK signé depuis cette page et ouvrez-le sur le téléphone. Sur iPhone, ouvrez 027Apps dans Safari, choisissez Partager puis Sur l'écran d'accueil : elle s'installe comme une app, sans App Store. Dans les deux cas, il vous faut une invitation de votre instance.",
   "Restore": "Restauration",
   "Running": "En cours",
   "Runs": "Exécutions",
@@ -1694,5 +1693,8 @@
   "Every call, reads included, is recorded in the instance's audit trail.": "Chaque appel, lectures comprises, est enregistré dans le journal d'audit de l'instance.",
   "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "État de l'instance et de la maintenance, personnes, modules, invitations, demandes de place et les réglages marqués comme lisibles.",
   "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Visibilité des modules, exposition MCP, activation, installation et attributions ; invitations et demandes de place.",
-  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "L'instance elle-même s'administre via MCP à l'adresse {url}, avec une clé d'API d'instance dotée d'un rôle d'administration. Une clé déléguée ou un client OAuth reçoivent le même 404 qu'un point de terminaison inconnu."
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "L'instance elle-même s'administre via MCP à l'adresse {url}, avec une clé d'API d'instance dotée d'un rôle d'administration. Une clé déléguée ou un client OAuth reçoivent le même 404 qu'un point de terminaison inconnu.",
+  "Open /app and install it": "Ouvrez /app et installez-la",
+  "In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.": "Dans Safari, ouvrez d'abord /app, puis choisissez Partager → Sur l'écran d'accueil. Installer depuis cette page n'ajoute qu'un raccourci vers le site, pas l'application.",
+  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "Sur Android, téléchargez l'APK signé depuis cette page et ouvrez-le sur le téléphone. Sur iPhone, ouvrez /app dans Safari, choisissez Partager puis Sur l'écran d'accueil : elle s'installe comme une application, sans App Store. Dans les deux cas, il vous faut une invitation de votre instance."
 }

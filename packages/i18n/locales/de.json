@@ -1408,7 +1408,6 @@
   "MCP": "MCP",
   "No backups yet.": "Noch keine Backups.",
   "On": "Aktiviert",
-  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "Lade unter Android das signierte APK von dieser Seite herunter und öffne es auf dem Telefon. Öffne auf dem iPhone 027Apps in Safari, wähle Teilen und dann Zum Home-Bildschirm: Es installiert sich wie eine App, ohne App Store. In beiden Fällen brauchst du eine Einladung deiner Instanz.",
   "Restore": "Wiederherstellung",
   "Running": "Läuft",
   "Runs": "Läufe",
@@ -1694,5 +1693,8 @@
   "Every call, reads included, is recorded in the instance's audit trail.": "Jeder Aufruf, auch Lesen, wird im Audit-Protokoll der Instanz festgehalten.",
   "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "Status der Instanz und der Wartung, Personen, Module, Einladungen, Platzanfragen und die als lesbar markierten Einstellungen.",
   "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Sichtbarkeit der Module, MCP-Exposition, Aktivierung, Installation und Zuweisungen; Einladungen und Platzanfragen.",
-  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "Die Instanz selbst wird über MCP unter {url} verwaltet, mit einem Instanz-API-Schlüssel mit einer Verwaltungsrolle. Ein delegierter Schlüssel oder ein OAuth-Client erhält dieselbe 404 wie ein unbekannter Endpunkt."
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "Die Instanz selbst wird über MCP unter {url} verwaltet, mit einem Instanz-API-Schlüssel mit einer Verwaltungsrolle. Ein delegierter Schlüssel oder ein OAuth-Client erhält dieselbe 404 wie ein unbekannter Endpunkt.",
+  "Open /app and install it": "Öffnen Sie /app und installieren Sie sie",
+  "In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.": "Öffnen Sie in Safari zuerst /app und wählen Sie dann Teilen → Zum Home-Bildschirm. Wenn Sie von dieser Seite aus installieren, wird nur eine Verknüpfung zur Website hinzugefügt, nicht die App.",
+  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "Unter Android laden Sie die signierte APK von dieser Seite herunter und öffnen sie auf dem Telefon. Unter iPhone öffnen Sie /app in Safari, wählen Teilen und dann Zum Home-Bildschirm: Sie wird wie eine App installiert, ohne App Store. In beiden Fällen benötigen Sie eine Einladung Ihrer Instanz."
 }

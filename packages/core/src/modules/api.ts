@@ -245,8 +245,9 @@ export function moduleJobRunRoute(deps: ModulesRouteDeps) {
  * GET /api/v1/me/modules — the modules this caller can open. Derived from the
  * same query as the catalogue: admins see every module, a user sees the active
  * public ones plus the active grants. `profile:read` is the closest thing to
- * "signed in": anon gets 401 and a service key 403. Names resolve with the
- * caller's profile language, which is also the app's.
+ * "signed in": anon gets 401 and a service key 403. Names resolve with `?locale=`
+ * when the client paints in one (the app sends its request language); without
+ * it, with the caller's profile language, so a mobile caller needs no change.
  */
 export function myModulesRoute(deps: ModulesRouteDeps) {
   return (req: Request): Promise<Response> =>
@@ -257,7 +258,7 @@ export function myModulesRoute(deps: ModulesRouteDeps) {
         ctx.caller,
         page,
         {},
-        await callerLocale(deps.modules, ctx.caller),
+        await requestLocale(deps, ctx),
       );
       return { ...result, limit: page.limit, offset: page.offset };
     });

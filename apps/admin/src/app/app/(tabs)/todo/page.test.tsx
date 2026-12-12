@@ -6,10 +6,12 @@ const mocks = vi.hoisted(() => ({
   loadTodoLists: vi.fn(),
   loadMyTasks: vi.fn(),
   loadTodoRequests: vi.fn(),
+  loadAppModules: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
+vi.mock("@/lib/app/modules", () => ({ loadAppModules: mocks.loadAppModules }));
 vi.mock("@/lib/app/todo", () => ({
   loadTodoLists: mocks.loadTodoLists,
   loadMyTasks: mocks.loadMyTasks,
@@ -62,6 +64,7 @@ beforeEach(() => {
   mocks.loadTodoLists.mockResolvedValue([]);
   mocks.loadMyTasks.mockResolvedValue([]);
   mocks.loadTodoRequests.mockResolvedValue([]);
+  mocks.loadAppModules.mockResolvedValue([]);
 });
 
 describe("/app/todo", () => {
@@ -74,6 +77,18 @@ describe("/app/todo", () => {
     expect(html).toContain("Create the first list to add tasks.");
     expect(html).not.toContain("app-todo-lists");
     expect(html).not.toContain('href="/app/todo/new"');
+  });
+
+  it("paints the name the instance gave the module, not the factory one", async () => {
+    // A renamed instance must read the same everywhere: the grid already does.
+    mocks.loadAppModules.mockResolvedValue([
+      { key: "todo", name: "Tareas de casa", version: "1.11.0", state: "active", actions: [] },
+    ]);
+
+    const html = renderToStaticMarkup(await TodoListsPage());
+
+    expect(html).toContain('class="app-page-title">Tareas de casa<');
+    expect(html).not.toContain(">NotNow<");
   });
 
   it("renders one row per list with its members, pending count and ring", async () => {

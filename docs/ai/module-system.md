@@ -142,8 +142,10 @@ Ejemplo completo:
   mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
   resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`
   del manifest; **nunca** cae al nombre de otro idioma, así que lo no rellenado se ve de fábrica.
-  La app resuelve con el idioma de su perfil (`/api/v1/me/modules`); el panel pasa `?locale=` con
-  el suyo (sin parámetro, el idioma del perfil del llamante). El manifest sigue siendo la fuente
+  La app resuelve con el idioma de la petición (`/api/v1/me/modules?locale=`, el mismo con el que
+  pinta la interfaz: cookie o `Accept-Language`) y, sin parámetro, con el del perfil —así la app
+  Android no cambia—; el panel pasa `?locale=` con el suyo. Un `public_names` sin entrada para ese
+  idioma vuelve al `name` del manifest, nunca al nombre de otro idioma. El manifest sigue siendo la fuente
   del nombre de fábrica (`default_name`), que es el placeholder del panel y al que vuelve un
   idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia.
 - `is_public` e `i18n` son obligatorios; `i18n` usa los locales soportados

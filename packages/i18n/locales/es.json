@@ -1408,7 +1408,6 @@
   "MCP": "MCP",
   "No backups yet.": "Aún no hay copias.",
   "On": "Activado",
-  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "En Android, descarga el APK firmado desde esta página y ábrelo en el teléfono. En iPhone, abre 027Apps en Safari, elige Compartir y luego Añadir a pantalla de inicio: se instala como una app, sin App Store. En ambos casos necesitas una invitación de tu instancia.",
   "Restore": "Restauración",
   "Running": "En curso",
   "Runs": "Ejecuciones",
@@ -1694,5 +1693,8 @@
   "Every call, reads included, is recorded in the instance's audit trail.": "Toda llamada, incluidas las lecturas, queda registrada en la auditoría de la instancia.",
   "Instance and maintenance status, people, modules, invitations, seat requests and the settings marked readable.": "Estado de la instancia y del mantenimiento, personas, módulos, invitaciones, solicitudes de plaza y los ajustes marcados como legibles.",
   "Module visibility, MCP exposure, activation, install and grants; invitations and seat requests.": "Visibilidad de los módulos, exposición MCP, activación, instalación y concesiones; invitaciones y solicitudes de plaza.",
-  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "La propia instancia se administra por MCP en {url}, con una clave de API de instancia que tenga un rol de administración. Una clave delegada o un cliente OAuth reciben el mismo 404 que un endpoint desconocido."
+  "The instance itself is administered over MCP at {url}, with an instance API key that has an administration role. A delegated key or an OAuth client gets the same 404 as an unknown endpoint.": "La propia instancia se administra por MCP en {url}, con una clave de API de instancia que tenga un rol de administración. Una clave delegada o un cliente OAuth reciben el mismo 404 que un endpoint desconocido.",
+  "Open /app and install it": "Abre /app e instálala",
+  "In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.": "En Safari, abre /app primero y elige Compartir → Añadir a pantalla de inicio. Instalar desde esta página solo añade un acceso directo al sitio, no la app.",
+  "On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.": "En Android, descarga el APK firmado desde esta página y ábrelo en el teléfono. En iPhone, abre /app en Safari, elige Compartir y luego Añadir a pantalla de inicio: se instala como una app, sin App Store. En ambos casos necesitas una invitación de tu instancia."
 }

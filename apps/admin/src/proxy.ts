@@ -7,6 +7,7 @@ import { checkLiveIp } from "@/lib/app/live-limit";
 import { entryGate } from "@/lib/instance-gate";
 import { proxyDatabase, readInstanceState } from "@/lib/instance-state";
 import { inviteVariant } from "@/lib/invite-variant";
+import { hasSupabaseSessionCookie, landingRoute } from "@/lib/platform";
 import { isPublicPath } from "@/lib/public-paths";
 import { isSameOriginMutation } from "@/lib/same-origin";
 import { classifyRefreshError, type SessionRefreshOutcome } from "@/lib/session-refresh";
@@ -85,6 +86,48 @@ function aheadOfSession(
 }
 
 /**
+ * `/` hands iOS with a session to the app from the edge. The landing is public,
+ * so this answers before any Supabase round trip; and because it is a real 307
+ * instead of a page-level `redirect()`, the visitor gets one deterministic
+ * response instead of a cached 200 shell whose RSC payload carries the jump.
+ *
+ * Only the `app` branch moves: Android keeps its own entry at `/`, and the
+ * landing stays for iOS without a session and for every desktop.
+ */
+function landingEntryRedirect(
+  request: NextRequest,
+  contentSecurityPolicy: string,
+  reportOnlyPolicy: string,
+): NextResponse | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  if (request.nextUrl.pathname !== "/") return null;
+  const route = landingRoute(
+    request.headers.get("user-agent"),
+    hasSupabaseSessionCookie(request.cookies.getAll().map(({ name }) => name)),
+  );
+  if (route !== "app") return null;
+  const redirect = NextResponse.redirect(new URL("/app", request.url));
+  applyContentSecurityPolicies(redirect, contentSecurityPolicy, reportOnlyPolicy);
+  return redirect;
+}
+
+/**
+ * Answers that must not pay for a session: the landing's app hand-off, and the
+ * public pages (plus MCP) that never touch Supabase.
+ */
+function beforeSession(
+  request: NextRequest,
+  requestHeaders: Headers,
+  contentSecurityPolicy: string,
+  reportOnlyPolicy: string,
+): NextResponse | null {
+  return (
+    landingEntryRedirect(request, contentSecurityPolicy, reportOnlyPolicy) ??
+    aheadOfSession(request, requestHeaders, contentSecurityPolicy, reportOnlyPolicy)
+  );
+}
+
+/**
  * Session refresh at the edge (Next.js 16 proxy file — `middleware.ts` is
  * deprecated). Runs before every page render and every `/api/v1` call: verifies
  * the Supabase session and refreshes the access token (JWT expiry = 900 s).
@@ -111,7 +154,13 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", contentSecurityPolicy);
 
-  const ahead = aheadOfSession(request, requestHeaders, contentSecurityPolicy, reportOnlyPolicy);
+  // `/` is public, so the iOS app hand-off answers before the session client.
+  const ahead = beforeSession(
+    request,
+    requestHeaders,
+    contentSecurityPolicy,
+    reportOnlyPolicy,
+  );
   if (ahead) return ahead;
 
   // The PWA's own entry points (`/app/manifest.webmanifest`, `/app/sw.js`,
@@ -185,8 +234,12 @@ async function routeAfterSession(
   }
   // The web client needs a session too, but not the instance state: `/login`
   // already routes to the setup wizard when the instance is not installed.
+  // The destination travels with the redirect: signing in must land on the app
+  // page that asked for it, never on the panel (a member gets a 403 there).
   if (isAppPage(request.nextUrl.pathname)) {
-    return hasSession ? response : redirectWithSession(request, response, "/login");
+    if (hasSession) return response;
+    const back = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    return redirectWithSession(request, response, `/login?redirect=${encodeURIComponent(back)}`);
   }
   // Only the three entry pages need the instance state: avoid a DB round trip
   // on every other GET (API routes, pages behind the panel).
