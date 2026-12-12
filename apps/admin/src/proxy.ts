@@ -45,13 +45,14 @@ function needsSession(pathname: string): boolean {
 
 /**
  * Android has the native app, so `/app` and every page below it belong to it:
- * the visitor is sent to `/`, whose Android entry carries the deep link and the
- * APK. `/` never sends Android back to `/app`, so the hop ends there.
+ * the browser is sent to the signed APK the instance already serves. `/` stays
+ * the public website and never redirects Android to `/app`, so this is the only
+ * hand-off in the chain.
  *
  * It runs before the session is verified and before anything renders: no shell
  * is streamed, nothing flashes, and no Supabase round trip is paid for a page
  * that will not be served. Only page requests are redirected: a non-GET is not
- * a navigation, and a 307 would carry its method to `/`, which has no handler.
+ * a navigation, and a 307 would carry its method to the download route.
  */
 function isAndroidAppEntry(request: NextRequest): boolean {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
@@ -118,7 +119,7 @@ export async function proxy(request: NextRequest) {
   // `/app/offline`) are public and already returned, and `/app/api/*` is not a
   // page: `isAppPage` leaves it out, so its route handler keeps answering.
   if (isAndroidAppEntry(request)) {
-    const redirect = NextResponse.redirect(new URL("/", request.url));
+    const redirect = NextResponse.redirect(new URL("/download/android", request.url));
     applyContentSecurityPolicies(redirect, contentSecurityPolicy, reportOnlyPolicy);
     return redirect;
   }
