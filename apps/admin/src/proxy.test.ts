@@ -284,7 +284,29 @@ describe("proxy app session", () => {
     const response = await proxy(new NextRequest("http://localhost/app/modules"));
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost/login");
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/login?redirect=%2Fapp%2Fmodules",
+    );
+  });
+
+  it("keeps the destination and its query on the anonymous app redirect", async () => {
+    // Without it a member signs in and lands on /panel (or PanelForbidden),
+    // never back on the app page that asked for the session.
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getUser: async () => ({ data: { user: null } }),
+        getSession: async () => ({ data: { session: null } }),
+      },
+    });
+
+    const response = await proxy(new NextRequest("http://localhost/app/owe-no?new=expense"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/login?redirect=%2Fapp%2Fowe-no%3Fnew%3Dexpense",
+    );
   });
 
   it("verifies the session for /app instead of trusting the cookie", async () => {
@@ -462,6 +484,70 @@ describe("proxy Android app entry", () => {
       expect(response.status, userAgent).toBe(200);
       expect(response.headers.get("location"), userAgent).toBeNull();
     }
+  });
+});
+
+describe("proxy landing entry", () => {
+  it("sends iOS with a session straight to /app with an HTTP redirect", async () => {
+    // `/` is public: the answer must come before any Supabase round trip, so a
+    // stale cookie costs one edge redirect, never a 200 shell with a JS redirect.
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/", {
+        headers: { "user-agent": IPHONE_UA, cookie: "sb-project-auth-token=token" },
+      }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/app");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves the landing to iOS without a session", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/", {
+        headers: { "user-agent": IPHONE_UA, cookie: "027_locale=en" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("leaves the desktop on the landing with or without a session", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    for (const cookie of ["027_locale=en", "sb-project-auth-token=token"]) {
+      const response = await proxy(
+        new NextRequest("http://localhost/", {
+          headers: { "user-agent": DESKTOP_UA, cookie },
+        }),
+      );
+
+      expect(response.status, cookie).toBe(200);
+      expect(response.headers.get("location"), cookie).toBeNull();
+    }
+  });
+
+  it("keeps Android on its own entry at /, never sending it to /app", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+
+    const response = await proxy(
+      new NextRequest("http://localhost/", {
+        headers: { "user-agent": ANDROID_UA, cookie: "sb-project-auth-token=token" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
   });
 });
 

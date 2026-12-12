@@ -63,10 +63,23 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
           </h1>
           <p className="lead">{t("Shared expenses, balances and settlements on your phone. One instance you own, without ads or a closed platform.")}{" "}</p>
           <div className="hero-actions">
-            <DownloadButton label={t("Download for Android")} version={version} />
+            {platform === "ios" ? (
+              // Safari has no install prompt and `/` has no manifest: the app
+              // is installed from `/app`, so that is the primary action.
+              <Link className="btn primary" href="/app" prefetch={false}>
+                {t("Open /app and install it")}
+              </Link>
+            ) : (
+              <DownloadButton label={t("Download for Android")} version={version} />
+            )}
             <a className="btn ghost" href="https://github.com/rferic/027apps">
               <GitHubIcon />{" "}{t("View on GitHub")}{" "}</a>
           </div>
+          {platform === "ios" ? (
+            <p className="sub" style={s("margin-top: 14px")}>
+              {t("In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.")}
+            </p>
+          ) : null}
           <p style={s("margin-top: 14px")}>
             <span className="note-pill">
               <b>●</b>{" "}{t("Real captures of the app, with sample data.")}{" "}</span>
@@ -383,7 +396,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 {t("Open the web app")}
               </Link>
             </div>
-            <p className="sub">{t("In Safari, open the Share menu and choose Add to Home Screen.")}</p>
+            <p className="sub">{t("In Safari, open /app first, then choose Share → Add to Home Screen. Installing from this page only adds a shortcut to the site, not the app.")}</p>
           </div>
           <CaptureFigure
             shot={{
@@ -418,7 +431,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             </details>
             <details>
               <summary>{t("How do I install the app?")}</summary>
-              <p>{t("On Android, download the signed APK from this page and open it on the phone. On iPhone, open 027Apps in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.")}{" "}</p>
+              <p>{t("On Android, download the signed APK from this page and open it on the phone. On iPhone, open /app in Safari, choose Share and then Add to Home Screen: it installs like an app, without an App Store. Either way you need an invitation from your instance.")}{" "}</p>
             </details>
             <details>
               <summary>{t("In which languages?")}</summary>

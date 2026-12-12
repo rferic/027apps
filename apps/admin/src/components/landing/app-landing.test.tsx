@@ -33,7 +33,40 @@ describe("landing platform entry", () => {
     const html = render("ios");
 
     expect(html).toContain("The app for");
-    expect(html).toContain("Download for Android");
+    expect(html).toContain("027Apps on your iPhone");
+  });
+
+  it("makes the install path the hero action on iOS, not the Android download", () => {
+    const html = render("ios");
+    const hero = html.slice(
+      html.indexOf('<div class="hero-actions">'),
+      html.indexOf("</div>", html.indexOf('<div class="hero-actions">')),
+    );
+
+    expect(hero).toContain('href="/app"');
+    expect(hero).toContain("Open /app and install it");
+    expect(hero).not.toContain("Download for Android");
+    // Installing from `/` would add a shortcut to the landing, not the app.
+    expect(html).toContain("Installing from this page only adds a shortcut to the site, not the app.");
+  });
+
+  it("keeps the Android download as the desktop hero action", () => {
+    const html = render("desktop");
+    const hero = html.slice(
+      html.indexOf('<div class="hero-actions">'),
+      html.indexOf("</div>", html.indexOf('<div class="hero-actions">')),
+    );
+
+    expect(hero).toContain("Download for Android");
+    expect(hero).not.toContain("Open /app and install it");
+  });
+
+  it("tells the FAQ where the iPhone install happens", () => {
+    const html = render("ios");
+
+    expect(html).toContain(
+      "On iPhone, open /app in Safari, choose Share and then Add to Home Screen",
+    );
   });
 
   it("links the home to the AI integration page", () => {
