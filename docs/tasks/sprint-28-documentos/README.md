@@ -55,7 +55,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 01 | Puerto `EventLinkPort` en `packages/core` | `available()`, `create`, `update`, `remove` sobre `source`; tipos `EventLinkInput` y `EventLinkSource`; registro con implementación nula; doble en memoria | Sin implementación registrada, `available()` es `false` y las tres operaciones son no-op; el doble pasa la suite del contrato; ningún módulo importa otro módulo |
+| 01 | Puerto `EventLinkPort` y `EventLinkError` en `packages/core` | `available()`, `create`, `update`, `get`, `remove` sobre `source`; tipos `EventLinkInput`, `EventLinkSource` y `EventLinkView`; códigos `unavailable`, `no_access`, `invalid_input`, `source_mismatch`; registro con implementación nula que **rechaza**; doble en memoria | Sin implementación registrada, `available()` es `false`, `get` es `null` y las tres escrituras rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort()` nunca devuelve `null`; el doble pasa la suite del contrato; ningún módulo importa otro módulo |
 
 ### Lote 1 — Módulo: documentos, números y caducidad visible
 

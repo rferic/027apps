@@ -513,39 +513,65 @@ export interface EventLinkView {
   reminders: { value: number; unit: "hours" | "days" }[];
 }
 
+export type EventLinkErrorCode = "unavailable" | "no_access" | "invalid_input" | "source_mismatch";
+
+export class EventLinkError extends Error {
+  readonly code: EventLinkErrorCode;
+  constructor(code: EventLinkErrorCode) {
+    super(code);
+    this.name = "EventLinkError";
+    this.code = code;
+  }
+}
+
 export interface EventLinkPort {
-  /** ¿Puede este llamante enlazar eventos ahora mismo? Instalado, activo y con acceso. */
   available(): Promise<boolean>;
   create(source: EventLinkSource, input: EventLinkInput): Promise<void>;
+  /** Escribe solo `startsAt` y `title`; ignora `reminders`. */
   update(source: EventLinkSource, input: EventLinkInput): Promise<void>;
-  /** La proyección viva, o `null` si el evento ya no existe. */
   get(source: EventLinkSource): Promise<EventLinkView | null>;
   remove(source: EventLinkSource): Promise<void>;
 }
+
+/** La implementación registrada o la nula; nunca null. La nula rechaza toda escritura. */
+export function resolveEventLinkPort(): EventLinkPort;
 ```
 
-Reglas del contrato, que **ambos** sprints cumplen:
+Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
 
 - **`source` es la identidad del vínculo**: `{ moduleKey, recordId, field }`. `moduleKey` y
-  `recordId` se repiten dentro de `EventLinkInput` porque la forma está fijada; el módulo de eventos
-  valida que coincidan y rechaza con `event_link_source_mismatch` si no.
-- **`create` es idempotente por `source`**: dos `create` con el mismo `source` dejan **un** evento.
-  Es lo que hace segura la reconciliación (§7.7) y el reintento de un alta que ya se aplicó.
-- **`update` reescribe solo lo proyectado: `startsAt` y `title`.** Nunca toca los recordatorios;
-  esos son del módulo de eventos y se editan en su interfaz. Un `update` que intentara reescribirlos
-  borraría la decisión del dueño del evento cada vez que se edita un documento.
+  `recordId` se repiten dentro de `EventLinkInput` porque la forma está fijada; si no coinciden con
+  los de `source`, la operación rechaza con `EventLinkError("source_mismatch")`.
+- **`create` es idempotente por `source`** y aplica `input.reminders` como **lista inicial** de
+  recordatorios. Dos `create` con el mismo `source` dejan **un** evento.
+- **`update` reescribe solo lo proyectado: `startsAt` y `title`.** Ignora `input.reminders` por
+  completo (no los aplica ni los valida): esos son del módulo de eventos y se editan en su interfaz.
+  Un `update` que los reescribiera borraría la decisión del dueño del evento cada vez que se edita un
+  documento.
 - **`get` devuelve la proyección viva o `null`**: es la lectura que permite saber si el evento sigue
   existiendo y si la fecha que tiene es la nuestra. No crea, no corrige y no avisa.
-- **`update` y `remove` son idempotentes**: actualizar un vínculo que no existe equivale a crearlo;
-  borrar uno que no existe es un éxito silencioso. Sin esa tolerancia, un reintento tras un timeout
-  se convierte en un error que nadie puede resolver.
+- **`remove` es idempotente**: borrar un vínculo que no existe es un éxito silencioso. Sin esa
+  tolerancia, un reintento tras un timeout se convierte en un error que nadie puede resolver.
+- **Los códigos de error son exactamente cuatro**: `unavailable` (no hay módulo registrado o no está
+  disponible para el llamante), `no_access` (está instalado y activo, pero este llamante no tiene
+  acceso), `invalid_input` (la entrada no cumple la forma: `title` vacío, `startsAt` que no es un
+  instante ISO 8601, o `reminders` con unidad o valor inválidos) y `source_mismatch` (§ arriba). Un
+  error que no sea `EventLinkError` es un fallo del proveedor y el consumidor lo trata como
+  `unavailable`.
+- **La implementación nula no hace no-op: rechaza.** Con el módulo de eventos no registrado,
+  `resolveEventLinkPort()` devuelve la nula, `available()` responde `false`, `get` responde `null` y
+  `create`, `update` y `remove` **lanzan `EventLinkError("unavailable")`**. Un no-op silencioso es un
+  fallo que nadie ve: el consumidor debe enterarse.
+- **`resolveEventLinkPort()` nunca devuelve `null`** y su firma no cambia: o la implementación
+  registrada o la nula. Ningún caso de uso pregunta «¿existe el módulo de eventos?»: pregunta
+  `available()` y trata el error.
+- **Obligación del consumidor**: comprobar `available()` antes de ofrecer la acción y, cuando llame
+  igualmente (guardado, borrado, reconciliación), **capturar `EventLinkError`** y anotar su `code`
+  en `last_error` sin romper la escritura del documento (§7.7). Nadie propaga el error de un módulo
+  ajeno al guardado del propio.
 - **Sin `security definer`, sin SQL cruzado, sin FK**: el puerto es una llamada de aplicación.
 - **Nada de datos personales en el puerto**: viaja un título, una fecha y recordatorios; nunca el
   número ni el emisor.
-- El Core registra la implementación al arrancar; si no hay ninguna registrada (módulo de eventos
-  no instalado), el Core inyecta una **implementación nula** con `available() === false`, `get`
-  devolviendo `null` y las tres operaciones de escritura como no-op. Ningún caso de uso pregunta
-  «¿existe el módulo de eventos?»: pregunta al puerto.
 
 ### 7.2 Sin `requires`, y por qué
 
@@ -614,6 +640,9 @@ caso de uso de documentos. Si algo falla:
 - La lectura del **detalle** comprueba el vínculo con `get(source)` y reconcilia en perezoso lo que
   haga falta; la **lista** solo lo hace con las filas desincronizadas. No hay ningún proceso en
   segundo plano que lo haga por ti (§7.7).
+- La sonda y la escritura no son atómicas: si el módulo se desactiva entre las dos, la llamada
+  rechaza con `EventLinkError("unavailable")` o `EventLinkError("no_access")` y el consumidor lo
+  trata igual que una sonda en falso —no rompe el guardado— (§7.1).
 
 ### 7.6 Un solo notificador
 
@@ -638,10 +667,12 @@ No hay máquina de intenciones, ni barrido SQL, ni drenaje por estados: **un sol
 momentos**.
 
 1. **Empuje en la ruta de guardado.** Toda escritura del documento (alta con evento, cambio de
-   caducidad, renovación, cambio de título) llama a `create` o `update` **antes de responder**. Si
-   el puerto falla, el documento **se guarda igual** —el dato no depende del calendario—, el vínculo
-   anota `last_error` y la respuesta marca el vínculo como «sin sincronizar». No se pierde la
-   escritura ni se bloquea al usuario por un módulo ajeno.
+   caducidad, renovación, cambio de título) llama a `create` o `update` **antes de responder**. La
+   llamada va dentro de un `try`: un `EventLinkError` se captura y su `code` (`unavailable`,
+   `no_access`, `invalid_input`, `source_mismatch`) se anota en `last_error`; el documento **se
+   guarda igual** —el dato no depende del calendario— y la respuesta marca el vínculo como «sin
+   sincronizar». No se pierde la escritura ni se bloquea al usuario por un módulo ajeno, y el fallo
+   **no se traga en silencio**: queda escrito con su código y se ve en el detalle.
 2. **Reconciliación perezosa en la lectura, en TypeScript.** Al abrir el **detalle** de un documento
    con vínculo, y al listar solo las filas donde `updated_at > linked_synced_at` (o
    `linked_synced_at` es null), se pregunta `get(source)`: si devuelve `null`, el evento ya no existe
@@ -834,8 +865,14 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
 - Rate limits: revelado de número 60/hora por usuario; lectura 120/minuto; escritura 60/minuto
   (heredan el límite de la instancia).
 - Códigos nuevos del dominio: `holder_has_documents`, `expiry_not_advanced`,
-  `invalid_renewal_transition`, `event_link_unavailable`, `event_link_sync_failed`,
+  `invalid_renewal_transition`, `event_link_unavailable`, `event_link_no_access`,
+  `event_link_invalid_input`, `event_link_source_mismatch`, `event_link_sync_failed`,
   `document_archived`, `private_requires_holder_user`.
+- Los cuatro códigos de `EventLinkError` se traducen uno a uno cuando el fallo **es la respuesta** de
+  `POST /documents/{id}/event`: `unavailable` → `503 event_link_unavailable`, `no_access` →
+  `403 event_link_no_access`, `invalid_input` → `422 event_link_invalid_input`, `source_mismatch` →
+  `422 event_link_source_mismatch`. En las rutas de guardado y borrado el error se captura (§7.7):
+  guardar sigue y borrar se rechaza con `409 event_link_sync_failed`.
 
 ### 10.2 MCP — **decisión abierta (D2)**
 
@@ -1045,7 +1082,7 @@ eventos en cada idioma lo pone su propio catálogo, no este.
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; sin el puerto disponible, ninguna cadena de la interfaz de documentos nombra el módulo de eventos ni los avisos (test estructural de los locales y de la respuesta) |
-| Puente | Doble en memoria del puerto: matriz de aceptación completa, `get` devolviendo `null` borra el vínculo en vez de resucitarlo, `update` no toca los recordatorios y `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
+| Puente | Doble en memoria del puerto: matriz de aceptación completa, `get` devolviendo `null` borra el vínculo en vez de resucitarlo, `create` aplica los recordatorios iniciales, `update` no los toca, `source` que no coincide rechaza con `source_mismatch`, la implementación nula rechaza toda escritura con `unavailable` y el alta del documento se guarda con su `last_error`; `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
 | Sincronización | Editar un documento empuja `update` antes de responder; un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `updated_at > linked_synced_at` empuja y sella; abrir dos veces seguidas no empuja la segunda |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
 | E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
@@ -1080,7 +1117,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
-| 01 | Core: puerto `EventLinkPort` y registro nulo | — | — | El doble en memoria pasa la suite del contrato; sin implementación registrada `available()` es `false` y las operaciones son no-op; ningún módulo importa otro módulo |
+| 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort()` nunca devuelve `null`; ningún módulo importa otro módulo |
 | 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D1, D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/<key>` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
@@ -1163,3 +1200,11 @@ Vinculantes para el 28 y compartidas con el 27:
    Documentos»; los recordatorios se editan allí. Es una obligación del 27, no una duda.
 5. **La desinstalación de documentos borra sus proyecciones** en la pasada TypeScript posterior al
    commit; el ocultado por `source` en eventos queda como red de seguridad.
+6. **La implementación nula rechaza, no hace no-op**: `available()` es `false`, `get` es `null` y
+   `create`/`update`/`remove` lanzan `EventLinkError("unavailable")`; el consumidor comprueba
+   `available()` y captura el error para anotar `last_error` sin romper el guardado del documento.
+7. **`create` aplica `input.reminders` como lista inicial; `update` los ignora.** `input.moduleKey` y
+   `recordId` deben coincidir con `source` (`source_mismatch`), y los códigos son exactamente
+   `unavailable | no_access | invalid_input | source_mismatch`. `resolveEventLinkPort()` mantiene su
+   firma y **nunca** devuelve `null`. El bloque del puerto es **idéntico** en las specs del 27 y del
+   28.
