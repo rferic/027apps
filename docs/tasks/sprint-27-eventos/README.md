@@ -77,7 +77,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 04 | Dominio temporal: ocurrencia anual y offsets | Cálculo de la próxima ocurrencia, 29 de febrero, horas/días con cambio de hora | Tabla de casos en verde: cumpleaños que rueda de año, 29/02 en año no bisiesto, «2 días antes» conserva la hora local en `Europe/Madrid` |
 | 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices` por destinatario, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso por destinatario; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado; no hay tabla de intenciones ni cron en TS |
 | 06 | Migración 1.1.0: proyección de origen | Columnas de origen, unicidad de la terna y `event_link_ops` | Dos proyecciones de la misma terna no caben; `down` limpio; la traza sobrevive al borrado del evento |
-| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `create`/`remove` idempotentes, `update` solo de fecha y título, `get`, `remove` en la desinstalación del origen y registro del host; `available()` lo pone Core | Los seis casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; la fecha de un evento enlazado no se edita desde eventos; el título y los recordatorios sí (el título puede ser reescrito por el origen) |
+| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `create`/`remove` idempotentes, `update` solo de fecha, `get`, `remove` en la desinstalación del origen y registro del host; `available()` lo pone Core | Los seis casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; la fecha de un evento enlazado no se edita desde eventos; el título y los recordatorios sí, y el origen no los pisa |
 
 ### Lote 2 — Superficies
 
@@ -105,15 +105,15 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   `EventLinkInput` con `{ moduleKey, recordId, title, startsAt, reminders }`, operaciones
   `available`/`create`/`update`/`get`/`remove` sobre `{ moduleKey, recordId, field }`, con
   `get(source): { eventId, startsAt, title, reminders } | null`. `create` y `remove` son
-  idempotentes; `update` solo reescribe fecha y título; `resolveEventLinkPort` **nunca** devuelve
+  idempotentes; `update` solo reescribe la fecha; `resolveEventLinkPort` **nunca** devuelve
   `null` (implementación nula si no está disponible); los errores son `EventLinkError` con
   `unavailable | no_access | invalid_input | source_mismatch`. No se añaden campos de entrada ni
   operaciones.
-- **Dos dueños, cada uno de su campo.** El módulo de origen es el único que escribe la **fecha** y el
-  **título** de la proyección: `update` los reescribe y nunca toca los recordatorios. El módulo de
-  eventos es el único que escribe los **recordatorios** y el único que notifica. La UI de eventos
-  enseña la **fecha** de un evento con origen como solo lectura («gestionado por Documentos») y deja
-  editar el título (con aviso de que el origen lo reescribe) y los recordatorios.
+- **Dos dueños, cada uno de su campo.** El módulo de origen es el único que escribe la **fecha**:
+  `update` la reescribe y nunca toca el título ni los recordatorios. El módulo de eventos es el único
+  que escribe el **título** (fijado al crear) y los **recordatorios**, y el único que notifica. La UI
+  de eventos enseña la **fecha** de un evento con origen como solo lectura («gestionado por
+  Documentos») y deja editar el título y los recordatorios sin asteriscos.
 - **Propiedad del evento.** El evento es de quien lo crea (`created_by`) y se comparte añadiendo
   participantes (con `user_id` o nombre libre). Solo se añaden personas **con acceso al módulo**; el
   selector solo las ofrece y la validación rechaza al resto. La audiencia son el creador y los
