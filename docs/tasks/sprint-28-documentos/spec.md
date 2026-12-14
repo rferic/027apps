@@ -166,8 +166,9 @@ Eventos»), sin ofrecer la acción ni prometer un aviso que el producto no va a 
   migración y no se renombra sin migración nueva (§17).
 - **DDL versionado en semver** dentro del manifest y del paquete:
   - `1.0.0` — titulares, documentos, tipos, estados, visibilidad, RLS y números de documento.
-  - `1.1.0` — historial de ciclos (`document_renewals`) y las funciones del barrido de retención.
-  - `1.2.0` — vínculo con eventos (`document_event_links`) y las funciones del barrido del puente.
+  - `1.1.0` — historial de ciclos (`document_renewals`) y la función del job de retención.
+  - `1.2.0` — vínculo con eventos (`document_event_links`). **Solo la tabla**: el vínculo no tiene
+    job ni barrido (§7.7).
   Los ficheros son `packages/<key>/sql/001-init.sql` … con su `001-init.down.sql`, `digest` y
   `down_digest` calculados al implementar.
 - **Cinco tablas, ninguna de avisos.** No hay `document_notices` porque no hay motor de
@@ -265,18 +266,19 @@ que se guarda aparte, se lee solo por su ruta (§10) y se purga antes (§8.2).
 | `id` | uuid | pk |
 | `document_id` | uuid | not null, `unique`, `references documents on delete cascade` |
 | `source_field` | text | not null default `'expires_on'`, `check in ('expires_on')` |
-| `state` | text | not null, `check in ('linked','pending_create','pending_update','pending_remove','unavailable')` |
-| `synced_expires_on` | date | null; la última caducidad empujada con éxito |
-| `synced_title` | text | null; el último título empujado (para detectar un cambio de idioma o de nombre) |
-| `attempts` | int | not null default 0, `between 0 and 5` |
-| `last_attempt_at` | timestamptz | null |
-| `last_error` | text | null, 1..120, **sin datos personales** (código, no mensaje del proveedor) |
+| `linked_synced_at` | timestamptz | null; la última vez que el evento se empujó o se leyó con éxito |
+| `last_error` | text | null, 1..120, código del último fallo, **sin datos personales** |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
 
 `unique (document_id)` = **un solo vínculo vivo por documento**. Un documento no puede tener dos
 eventos de renovación: dos fechas que dicen cosas distintas sobre el mismo documento se convierten
 en dos recordatorios que se contradicen.
+
+**El vínculo no tiene máquina de estados.** Existe o no existe; «sin sincronizar» se deriva de
+`updated_at > linked_synced_at` (o `linked_synced_at is null`) y no se guarda en ninguna columna.
+No hay `pending_*`, ni `attempts`, ni `unavailable`: el estado de disponibilidad se pregunta al
+puerto al leer (§7.5) y el fallo de un empuje se queda en `last_error` hasta el siguiente intento.
 
 ### 4.3 Invariantes
 
@@ -287,7 +289,8 @@ en dos recordatorios que se contradicen.
 3. El número completo solo existe en `document_numbers`; **ninguna** consulta de listado la toca y
    `number_last4` se calcula al escribir, nunca al leer.
 4. Como mucho un vínculo por documento y un solo evento vivo por vínculo (`create` es idempotente
-   por `source`, §7.1).
+   por `source`, §7.1). El vínculo **no tiene job propio**: se empuja en la ruta de guardado y se
+   reconcilia perezosamente al leer (§7.7).
 5. **El módulo no notifica.** No declara `events`, no devuelve `notices` desde ningún job, no
    escribe en `public.event_outbox` (no puede) y no tiene una tabla de avisos. Una prueba
    estructural lo comprueba: el manifest no tiene `events` y el paquete no menciona `notify` (§14.1).
@@ -307,7 +310,6 @@ en dos recordatorios que se contradicen.
 | `documents (expires_on) where archived_at is null and expires_on is not null` | bloque «por vencer» y orden de la lista |
 | `documents (holder_id, kind) where archived_at is null` | detalle del titular y duplicados por tipo |
 | `documents (state) where state = 'in_progress'` | «en trámite», el panel y el widget |
-| `document_event_links (state) where state <> 'linked'` | drenaje de pendientes |
 | `document_renewals (document_id, started_on desc)` | historial de ciclos |
 
 ### 4.5 RLS y audiencia
@@ -457,8 +459,7 @@ de avisos dentro de documentos» sin perder la información que el usuario neces
 
 No hay barrido nocturno, ni tabla de avisos, ni rearme automático, ni tipo de notificación nuevo en
 el Core. Este módulo **no necesita** un job para saber que un documento está por vencer: lo sabe
-cualquier lectura del día. Los dos jobs del manifest (§12) son del puente y de la retención, no de
-avisos.
+cualquier lectura del día. El único job del manifest (§12) es el de retención, no de avisos.
 
 ### 6.4 Cuando falta el módulo de eventos
 
@@ -500,11 +501,20 @@ export interface EventLinkSource {
   field: string;
 }
 
+export interface EventLinkView {
+  eventId: string;
+  startsAt: string;
+  title: string;
+  reminders: { value: number; unit: "hours" | "days" }[];
+}
+
 export interface EventLinkPort {
   /** ¿Puede este llamante enlazar eventos ahora mismo? Instalado, activo y con acceso. */
   available(): Promise<boolean>;
   create(source: EventLinkSource, input: EventLinkInput): Promise<void>;
   update(source: EventLinkSource, input: EventLinkInput): Promise<void>;
+  /** La proyección viva, o `null` si el evento ya no existe. */
+  get(source: EventLinkSource): Promise<EventLinkView | null>;
   remove(source: EventLinkSource): Promise<void>;
 }
 ```
@@ -516,6 +526,11 @@ Reglas del contrato, que **ambos** sprints cumplen:
   valida que coincidan y rechaza con `event_link_source_mismatch` si no.
 - **`create` es idempotente por `source`**: dos `create` con el mismo `source` dejan **un** evento.
   Es lo que hace segura la reconciliación (§7.7) y el reintento de un alta que ya se aplicó.
+- **`update` reescribe solo lo proyectado: `startsAt` y `title`.** Nunca toca los recordatorios;
+  esos son del módulo de eventos y se editan en su interfaz. Un `update` que intentara reescribirlos
+  borraría la decisión del dueño del evento cada vez que se edita un documento.
+- **`get` devuelve la proyección viva o `null`**: es la lectura que permite saber si el evento sigue
+  existiendo y si la fecha que tiene es la nuestra. No crea, no corrige y no avisa.
 - **`update` y `remove` son idempotentes**: actualizar un vínculo que no existe equivale a crearlo;
   borrar uno que no existe es un éxito silencioso. Sin esa tolerancia, un reintento tras un timeout
   se convierte en un error que nadie puede resolver.
@@ -523,9 +538,9 @@ Reglas del contrato, que **ambos** sprints cumplen:
 - **Nada de datos personales en el puerto**: viaja un título, una fecha y recordatorios; nunca el
   número ni el emisor.
 - El Core registra la implementación al arrancar; si no hay ninguna registrada (módulo de eventos
-  no instalado), el Core inyecta una **implementación nula** con `available() === false` y las tres
-  operaciones como no-op. Ningún caso de uso pregunta «¿existe el módulo de eventos?»: pregunta al
-  puerto.
+  no instalado), el Core inyecta una **implementación nula** con `available() === false`, `get`
+  devolviendo `null` y las tres operaciones de escritura como no-op. Ningún caso de uso pregunta
+  «¿existe el módulo de eventos?»: pregunta al puerto.
 
 ### 7.2 Sin `requires`, y por qué
 
@@ -544,15 +559,14 @@ es una segunda fuente de verdad.
 
 - Alta de documento con evento pedido: `create(source, input)`.
 - Cambio de caducidad (edición, renovación, adelanto): `update(source, input)` con el nuevo
-  `startsAt`.
+  `startsAt` y el título vigente. **Solo esos dos campos**: `update` no toca los recordatorios (§7.1).
 - Borrado del documento: `remove(source)` **antes** de borrar la fila.
 - Renombrar el documento o cambiar el titular con vínculo: `update` con el título nuevo (el título
   se compone en el idioma de quien edita; el evento guarda el texto que recibe).
 - El módulo de eventos **no reinterpreta** ni recalcula la fecha: pinta lo que la proyección dice y
-  la identifica como «proyección de Documentos». Este sprint declara esa obligación; su
-  implementación y su test son del 27.
-- **Ninguna escritura del evento cambia `documents.expires_on`.** Editar la fecha del evento a mano
-  no mueve el documento: el puerto no tiene dirección de vuelta.
+  la identifica como «proyección de Documentos» (§7.4).
+- **Ninguna escritura del evento cambia `documents.expires_on`.** La fecha proyectada es de solo
+  lectura en la interfaz de eventos; el puerto no tiene dirección de vuelta para la fecha.
 
 ### 7.4 Propiedad y participantes del evento
 
@@ -568,6 +582,11 @@ Decisión del propietario (§3.5), que se cumple en el lado de eventos **sin cam
   vinculado: son dos cosas distintas y confundirlas daría avisos a quien no los pidió.
 - Si el creador borra su cuenta (D16), el evento sigue siendo del módulo de eventos y su diseño
   decide qué pasa; documentos no guarda el propietario del evento, solo el vínculo.
+
+**Obligación del lado de eventos (sprint 27, no una duda):** en un evento con proyección, la
+**fecha es de solo lectura** en su interfaz, con una nota «gestionado por Documentos» junto al
+campo, y **los recordatorios sí se editan allí**. Sin eso, el usuario cambiaría una fecha que
+documentos volvería a pisar en el siguiente guardado, y creería que el cambio vale.
 
 ### 7.5 Disponibilidad: cuándo se ofrece y cuándo no
 
@@ -587,6 +606,9 @@ caso de uso de documentos. Si algo falla:
 - Si el usuario ya tenía un vínculo y el módulo deja de estar disponible, el detalle lo dice
   («enlace sin conexión con Eventos») y ofrece quitar el vínculo o reintentar; **no** se borra nada.
   Ese aviso es de estado de datos, no una invitación a generar un evento.
+- La lectura del **detalle** comprueba el vínculo con `get(source)` y reconcilia en perezoso lo que
+  haga falta; la **lista** solo lo hace con las filas desincronizadas. No hay ningún proceso en
+  segundo plano que lo haga por ti (§7.7).
 
 ### 7.6 Un solo notificador
 
@@ -605,42 +627,64 @@ Consecuencias que se aceptan y se prueban:
 - Un documento `private` puede vincularse a un evento igual que uno `household`: la visibilidad del
   documento no restringe la del evento, que tiene su propia audiencia (participantes).
 
-### 7.7 Reconciliación y el límite real de la plataforma
+### 7.7 Sincronización: empuje al guardar y reconciliación perezosa al leer
 
-La plataforma **no tiene cron en TypeScript**: los `jobs` del manifest ejecutan funciones SQL del
-esquema del módulo, sin usuario, y ese SQL no puede llamar al puerto (el instalador prohíbe
-referenciar `public` o el esquema de otro módulo, `assertSafeModuleSql`). Por eso la reconciliación
-tiene tres piezas y una consecuencia que se dice en voz alta:
+No hay máquina de intenciones, ni barrido SQL, ni drenaje por estados: **un solo escritor y dos
+momentos**.
 
-1. **Intención primero.** Toda escritura deja el vínculo en `pending_create`, `pending_update` o
-   `pending_remove` **antes** de llamar al puerto, y solo lo cierra en `linked` (o borra la fila)
-   cuando el puerto responde. Un fallo deja el intento, `attempts + 1` y `last_error` con el código.
-2. **Barrido SQL.** `bridge_sweep`, cada hora (`15 * * * *`), compara `documents.expires_on` con
-   `synced_expires_on` y marca `pending_update` lo que derive; reintenta `pending_remove`. No llama
-   a nada: deja la intención lista.
-3. **Drenaje en sesión.** `reconcileLinks()` corre al abrir el módulo (lista, detalle, panel, API) y
-   al guardar: pregunta `available()`, drena los pendientes y actualiza el estado del vínculo. Es
-   barato (unas pocas filas) y hace que el sistema se cure la próxima vez que alguien lo mire. A los
-   cinco intentos fallidos deja de reintentar solo: el vínculo se queda en su estado, con
-   `last_error`, y el detalle ofrece «reintentar» a mano.
+1. **Empuje en la ruta de guardado.** Toda escritura del documento (alta con evento, cambio de
+   caducidad, renovación, cambio de título) llama a `create` o `update` **antes de responder**. Si
+   el puerto falla, el documento **se guarda igual** —el dato no depende del calendario—, el vínculo
+   anota `last_error` y la respuesta marca el vínculo como «sin sincronizar». No se pierde la
+   escritura ni se bloquea al usuario por un módulo ajeno.
+2. **Reconciliación perezosa en la lectura, en TypeScript.** Al abrir el **detalle** de un documento
+   con vínculo, y al listar solo las filas donde `updated_at > linked_synced_at` (o
+   `linked_synced_at` es null), se pregunta `get(source)`: si devuelve `null`, el evento ya no existe
+   y el vínculo se borra en vez de resucitarlo; si devuelve una proyección, se compara con la
+   nuestra y, cuando toca, se llama a `update` con la fecha y el título vigentes y se sella
+   `linked_synced_at`. Un fallo deja `last_error` y no rompe la lectura: el documento se pinta con
+   «evento sin sincronizar» y un botón que repite esa misma reconciliación, sin ruta nueva.
 
-**Consecuencia aceptada:** si el módulo de eventos está caído y nadie abre documentos, un cambio de
-caducidad puede tardar en reflejarse en el evento hasta la siguiente apertura. La lista lo dice
-(«evento sin sincronizar») y el detalle ofrece «reintentar». Se prefiere una deriva **visible** a un
-cron inventado. Si el propietario quiere reconciliación sin sesión, hace falta una operación de
-lectura/empuje en un cron de TypeScript del Core: no existe hoy y este sprint **no la inventa** (se
-reporta como hueco de contrato, §17.1).
+**Consecuencias, aceptadas y probadas:**
+
+- **Documentos no gana ningún job por el vínculo.** El manifest declara un solo job, el de retención
+  (§12); no hay `bridge_sweep`.
+- Si el módulo de eventos está caído y nadie abre documentos, la fecha del evento se queda atrás
+  hasta la siguiente lectura; el dato de documentos nunca se pierde y la deriva **se ve** en cuanto
+  alguien mira.
+- Un empuje de más es inofensivo: `update` es idempotente y solo reescribe fecha y título, así que
+  reconciliar dos veces no duplica nada ni pisa los recordatorios.
+- El título se compone en el idioma de quien provoca la sincronización (el que edita o el que abre);
+  un cambio de idioma de otro miembro puede retitular el evento en la siguiente lectura. El título
+  es una proyección, no un dato del documento.
+- La ventana de inconsistencia es una lectura, no una noche entera: se compara
+  `documents.updated_at` con `linked_synced_at`, ambos del mismo esquema.
 
 ### 7.8 Desinstalar y desactivar
 
 | Hecho | Qué pasa en documentos | Qué se prueba |
 |---|---|---|
-| **Desactivar** eventos | La opción deja de ofrecerse y de mencionarse; los documentos y sus vínculos se conservan; el drenaje marca los vínculos `unavailable`. **Ningún aviso se pierde: no había aviso propio que perder** | Desactivar: mismos documentos, sin botón, sin mención, con la línea informativa; al reactivar, el vínculo se re-crea idempotente |
-| **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan `unavailable` y el detalle los señala; los recordatorios cesan porque su motor era del módulo desinstalado | Desinstalar, listar y abrir: mismos documentos, mismos titulares, estado de vínculo `unavailable`, línea informativa visible |
-| **Desinstalar** documentos | Su `down` borra las cinco tablas. Las proyecciones del evento quedan huérfanas y **las retira el módulo de eventos**, que para eso guarda `source`: al no encontrar `moduleKey` instalado, borra la proyección | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: <key>}` |
+| **Desactivar** eventos | La opción deja de ofrecerse y de mencionarse; los documentos y sus vínculos se conservan; el detalle marca el vínculo «sin conexión» al no poder leerlo. **Ningún aviso se pierde: no había aviso propio que perder** | Desactivar: mismos documentos, sin botón, sin mención, con la línea informativa; al reactivar, la reconciliación de la primera lectura re-sella el vínculo |
+| **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan ilegibles y el detalle los señala; los recordatorios cesan porque su motor era del módulo desinstalado | Desinstalar, listar y abrir: mismos documentos, mismos titulares, línea informativa visible |
+| **Desinstalar** documentos | **Documentos llama `remove(source)` por cada vínculo antes de soltar su esquema** (§7.8.1) | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: <key>}` |
 
-El `down` de documentos **no puede** llamar al puerto: es SQL. Por eso la limpieza de las
-proyecciones es del lado de eventos, y por eso este contrato se declara aquí y se implementa allí.
+#### 7.8.1 Quién borra las proyecciones
+
+El `down` de las migraciones es SQL y no puede llamar al puerto, pero **la desinstalación no es solo
+`down`**: el contrato dice que los efectos externos se ejecutan **después del commit**
+([`module-system.md` §4](../../ai/module-system.md)), y el desinstalador es TypeScript. Por eso el
+orden es:
+
+1. Se **leen** los vínculos del módulo (mientras las tablas aún existen).
+2. Se aplican las migraciones `down` en orden inverso y se confirma la transacción.
+3. **Después del commit**, por cada vínculo leído, se llama `remove(source)`. Si el puerto no está
+   disponible o falla, el fallo se registra y la desinstalación **no se bloquea**: el módulo de
+   eventos oculta una proyección cuyo `moduleKey` ya no está instalado, y esa es la red de
+   seguridad, no el plan A.
+
+El mecanismo concreto que invoca esa pasada (el instalador del Core) no es un campo del manifest y
+se resuelve al implementar; lo que este diseño fija es que **ocurre**, que va después del commit y
+que no hay job ni barrido que lo sustituya.
 
 ### 7.9 Cómo se rellena el input
 
@@ -656,8 +700,9 @@ proyecciones es del lado de eventos, y por eso este contrato se declara aquí y 
 La hora (09:00 local) es una constante del módulo, no un ajuste: una renovación es un asunto de día
 completo y las 09:00 evitan que un recordatorio de «7 días antes» caiga la noche anterior en una
 casa con miembros en husos distintos. Es la única decisión que este sprint toma sobre `startsAt`,
-porque `expires_on` es una fecha y el puerto pide un instante. Los recordatorios son una
-**propuesta**: el dueño del evento los cambia en eventos y esa decisión es suya, no de documentos.
+porque `expires_on` es una fecha y el puerto pide un instante. Los recordatorios se mandan **solo en
+el `create`**: son una propuesta inicial que el dueño del evento cambia en eventos, y `update` no los
+vuelve a tocar nunca (§7.1).
 
 ## 8. Datos personales, retención y borrado
 
@@ -743,9 +788,10 @@ recordatorios que el usuario ve es del evento y lo guarda el módulo de eventos.
    los documentos, los titulares y las vistas; el instalador limpia ajustes, traducciones y registro.
 2. **Nada de `public`:** el módulo no escribe en el Core, así que desinstalar no deja restos fuera
    de su esquema salvo los que el instalador ya limpia. Tampoco deja outbox: no encola nada.
-3. **Proyecciones huérfanas:** las retira el módulo de eventos (§7.8). Este sprint lo declara como
-   obligación del puente y lo prueba en la tarea 06 con el doble: un `remove` pendiente no puede
-   quedar como evento vivo.
+3. **Proyecciones:** documentos llama `remove(source)` por cada vínculo **antes de soltar su
+   esquema**, en la pasada TypeScript posterior al commit (§7.8.1); el ocultado por `source` en el
+   módulo de eventos queda solo como red de seguridad. La tarea 06 lo prueba con el doble: al
+   terminar, no queda ningún evento vivo de origen `{moduleKey: <key>}`.
 4. **Reinstalar:** el esquema se crea de cero y los datos no vuelven (el `down` los borró). El
    instalador es idempotente en ajustes y traducciones.
 5. **Desactivar no desinstala:** el esquema y los datos se conservan; el módulo no se sirve y sus
@@ -901,7 +947,6 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
   "scopes": ["<key>:read", "<key>:write"],
   "jobs": [
-    { "key": "bridge_sweep", "schedule": "15 * * * *", "fn": "job_bridge_sweep", "timeout_seconds": 60 },
     { "key": "retention", "schedule": "30 3 * * *", "fn": "job_retention", "timeout_seconds": 60 }
   ],
   "admin_pages": [
@@ -933,8 +978,9 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 - `demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre con tres documentos ficticios, como el
   resto de módulos de la instancia.
 - `app: { "visible": true }` es el defecto y no se escribe; el módulo tiene pantallas móviles.
-- Los dos jobs son del puente y de la retención. **No hay `notice_sweep`** porque no hay avisos
-  (§6.3).
+- **Un solo job**, el de retención. No hay `notice_sweep` porque no hay avisos (§6.3) y no hay
+  `bridge_sweep` porque el vínculo se sincroniza al guardar y al leer, sin proceso en segundo plano
+  (§7.7).
 
 ## 13. i18n
 
@@ -995,7 +1041,8 @@ eventos en cada idioma lo pone su propio catálogo, no este.
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices` (test estructural) |
-| Puente | Doble en memoria del puerto: matriz de aceptación completa y `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
+| Puente | Doble en memoria del puerto: matriz de aceptación completa, `get` devolviendo `null` borra el vínculo en vez de resucitarlo, `update` no toca los recordatorios y `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
+| Sincronización | Editar un documento empuja `update` antes de responder; un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `updated_at > linked_synced_at` empuja y sella; abrir dos veces seguidas no empuja la segunda |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
 | E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
 
@@ -1034,7 +1081,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin eventos la línea informativa aparece y ningún otro texto promete avisos |
-| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, barrido y drenaje | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update`, borrar→`remove`, desinstalar→nada perdido, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento; el evento queda del creador y admite participantes |
+| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje al guardar y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update`, borrar→`remove`, desinstalar→nada perdido y `remove` por vínculo antes de soltar el esquema, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento; `update` no pisa recordatorios; el evento queda del creador y admite participantes |
 | 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar deja cero filas y cero proyecciones; `down` limpio de cinco tablas |
 | 08 | API `/<slug>`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» y la línea informativa se pintan donde toca |
@@ -1081,17 +1128,32 @@ decisión del módulo de eventos, no de este.
   excepción de la línea «Sin avisos: instala Eventos» junto a los documentos por vencer (§6.4).
 - **El evento pertenece a quien lo genera y admite participantes** (§3.5, §7.4).
 
-### 17.1 Huecos de contrato encontrados al escribir este diseño
+### 17.1 Notas de contrato (no bloquean el diseño)
 
-Se reportan en vez de inventar:
+1. **El puerto gana `get`.** La forma final es `available()`, `create`, `update`, `get` y `remove`;
+   el sprint 27 implementa la lectura y marca la fecha proyectada como de solo lectura en su
+   interfaz (§7.4). Sin `get`, documentos no puede saber si el evento sigue existiendo ni reconciliar
+   en la lectura, y por eso la operación entra en la forma común.
+2. **La pasada de desinstalación la invoca el instalador.** Que documentos llame `remove(source)` por
+   vínculo antes de soltar su esquema es parte de la desinstalación TypeScript, no del `down`; el
+   contrato no tiene un campo de manifest para eso y el mecanismo se resuelve al implementar
+   (§7.8.1). Lo que fija el diseño es el orden: leer vínculos, aplicar `down`, y después del commit
+   borrar las proyecciones.
+3. **Un job de módulo sí puede notificar.** El SQL de un módulo no puede llamar al puerto, pero sí
+   devolver `{ "notices": [...] }` y que el despachador las encole en la misma transacción
+   ([`module-system.md` §jobs](../../ai/module-system.md)). Este módulo no lleva job de avisos porque
+   **no tiene avisos**, no porque un job no pudiera darlos.
 
-1. **El puerto no tiene lectura.** Sin una operación de consulta no se puede detectar deriva
-   *dentro* del módulo de eventos (alguien edita la fecha del evento a mano). Se mitiga con la
-   obligación de que el evento trate la fecha proyectada como de solo lectura y con el reempuje de
-   nuestra propia intención; si el 27 no puede garantizarlo, hace falta una operación de lectura y es
-   una decisión nueva de los dos sprints (§7.7).
-2. **No hay cron en TypeScript para módulos.** Los `jobs` son SQL y no alcanzan el puerto, así que la
-   reconciliación sin sesión no existe; se sustituye por intención + barrido SQL + drenaje en sesión
-   (§7.7).
-3. **La desinstalación no puede llamar al puerto.** La limpieza de proyecciones es del lado de
-   eventos, por obligación del puente (§7.8).
+### 17.2 Decisiones del coordinador aplicadas a este diseño
+
+Vinculantes para el 28 y compartidas con el 27:
+
+1. **Lectura en el puerto:** `get(source)` devuelve `{ eventId, startsAt, title, reminders } | null`.
+2. **`update` reescribe solo la fecha y el título**; los recordatorios son del módulo de eventos y se
+   editan en su interfaz.
+3. **Sin intenciones, barridos ni drenaje:** empuje en la ruta de guardado y reconciliación perezosa
+   en la lectura (`updated_at > linked_synced_at`). El módulo **no gana ningún job** por el vínculo.
+4. **La fecha proyectada es de solo lectura en la interfaz de eventos**, con la nota «gestionado por
+   Documentos»; los recordatorios se editan allí. Es una obligación del 27, no una duda.
+5. **La desinstalación de documentos borra sus proyecciones** en la pasada TypeScript posterior al
+   commit; el ocultado por `source` en eventos queda como red de seguridad.
