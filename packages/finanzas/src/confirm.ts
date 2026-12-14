@@ -8,9 +8,9 @@ import {
   type IdempotencyStore,
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { dedupeConcept, dedupeKey } from "./dedupe.js";
-import { deriveReviewKey, verifyReviewToken } from "./extraction/token.js";
-import { ruleFromRow } from "./rule-row.js";
+import { dedupeConcept, dedupeKey } from "./dedupe";
+import { deriveReviewKey, verifyReviewToken } from "./extraction/token";
+import { ruleFromRow } from "./rule-row";
 import {
   NORMALIZATION_VERSION,
   learnRulesFromConfirmations,
@@ -18,7 +18,7 @@ import {
   type ConfirmedMovement,
   type MovementInput,
   type Rule,
-} from "./rules.js";
+} from "./rules";
 
 /**
  * Confirmation use case (spec §6.3, task 07).

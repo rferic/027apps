@@ -1,7 +1,7 @@
 import { DomainError } from "@027apps/core/errors.js";
-import { parseCsvStatement } from "./csv.js";
-import { parseXlsxStatement } from "./xlsx.js";
-import type { ImportProfile, ParsedStatement } from "./types.js";
+import { parseCsvStatement } from "./csv";
+import { parseXlsxStatement } from "./xlsx";
+import type { ImportProfile, ParsedStatement } from "./types";
 
 export interface StatementFile {
   bytes: Uint8Array;

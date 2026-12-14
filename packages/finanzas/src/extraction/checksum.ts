@@ -1,6 +1,6 @@
-import type { ChecksumCheck, ChecksumResult, ParsedRow, StatementMetadata } from "./types.js";
+import type { ChecksumCheck, ChecksumResult, ParsedRow, StatementMetadata } from "./types";
 
-export type { ChecksumResult } from "./types.js";
+export type { ChecksumResult } from "./types";
 
 function sum(rows: ParsedRow[]): number {
   return rows.reduce((total, row) => total + row.amount_minor, 0);

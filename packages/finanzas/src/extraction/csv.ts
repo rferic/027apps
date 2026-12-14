@@ -1,8 +1,8 @@
 import { DomainError } from "@027apps/core/errors.js";
-import type { CellValue } from "./cells.js";
-import { parseMatrix } from "./matrix.js";
-import { locateHeader, type HeaderLocation } from "./profile.js";
-import type { ImportProfile, ParsedStatement } from "./types.js";
+import type { CellValue } from "./cells";
+import { parseMatrix } from "./matrix";
+import { locateHeader, type HeaderLocation } from "./profile";
+import type { ImportProfile, ParsedStatement } from "./types";
 
 const DELIMITERS = [";", ",", "\t"] as const;
 type CsvDelimiter = (typeof DELIMITERS)[number];

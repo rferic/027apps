@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computeConfidence } from "./confidence.js";
-import type { ChecksumResult } from "./checksum.js";
+import { computeConfidence } from "./confidence";
+import type { ChecksumResult } from "./checksum";
 
 function checksum(overrides: Partial<ChecksumResult> = {}): ChecksumResult {
   return {

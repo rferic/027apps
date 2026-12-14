@@ -112,12 +112,55 @@ describe("Finances member routes", () => {
       params({ id: ACCOUNT }),
     );
     expect(badEmail.status).toBe(400);
+    await expect(badEmail.json()).resolves.toMatchObject({
+      error: { code: "validation_failed", details: { fieldErrors: { email: expect.any(Array) } } },
+    });
     const badRole = await inviteMember(
       request(`/accounts/${ACCOUNT}/members`, "POST", { email: "a@b.c", role: "admin" }),
       params({ id: ACCOUNT }),
     );
     expect(badRole.status).toBe(400);
+    await expect(badRole.json()).resolves.toMatchObject({
+      error: { code: "validation_failed", details: { fieldErrors: { role: expect.any(Array) } } },
+    });
     expect(service.inviteMember).not.toHaveBeenCalled();
+  });
+
+  it("requires finanzas:read_write for role changes, removals and leave", async () => {
+    infra.scopes = ["finanzas:read"];
+    expect(
+      (
+        await changeRole(
+          request(`/accounts/${ACCOUNT}/members/${MEMBER}`, "PATCH", { role: "owner" }),
+          params({ id: ACCOUNT, memberId: MEMBER }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await removeMember(
+          request(`/accounts/${ACCOUNT}/members/${MEMBER}`, "DELETE"),
+          params({ id: ACCOUNT, memberId: MEMBER }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (await leaveAccount(request(`/accounts/${ACCOUNT}/leave`, "POST"), params({ id: ACCOUNT })))
+        .status,
+    ).toBe(403);
+    expect(service.changeMemberRole).not.toHaveBeenCalled();
+    expect(service.removeMember).not.toHaveBeenCalled();
+    expect(service.leaveAccount).not.toHaveBeenCalled();
+
+    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    const malformed = await changeRole(
+      request(`/accounts/${ACCOUNT}/members/${MEMBER}`, "PATCH", { role: "admin" }),
+      params({ id: ACCOUNT, memberId: MEMBER }),
+    );
+    expect(malformed.status).toBe(400);
+    await expect(malformed.json()).resolves.toMatchObject({
+      error: { code: "validation_failed", details: { fieldErrors: { role: expect.any(Array) } } },
+    });
   });
 
   it("changes role, removes and leaves under read_write", async () => {

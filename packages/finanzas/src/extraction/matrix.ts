@@ -9,13 +9,13 @@ import {
   parseDateText,
   parseDateValue,
   type CellValue,
-} from "./cells.js";
+} from "./cells";
 import {
   locateHeader,
   normalizeHeader,
   type ColumnMap,
   type HeaderLocation,
-} from "./profile.js";
+} from "./profile";
 import type {
   ImportProfile,
   ParsedRow,
@@ -23,7 +23,7 @@ import type {
   ParsedStatement,
   RowErrorReason,
   StatementMetadata,
-} from "./types.js";
+} from "./types";
 
 export interface MatrixSource {
   matrix: CellValue[][];

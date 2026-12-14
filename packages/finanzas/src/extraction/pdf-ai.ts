@@ -1,15 +1,15 @@
 import { z } from "zod";
 import type { AiGateway } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
-import { FINANZAS_CATEGORIES } from "../catalogue.generated.js";
-import type { CostType, Nature, Recurring, Rule } from "../rules.js";
-import { parseDateText } from "./cells.js";
+import { FINANZAS_CATEGORIES } from "../catalogue.generated";
+import type { CostType, Nature, Recurring, Rule } from "../rules";
+import { parseDateText } from "./cells";
 import type {
   AiRowProposal,
   ParsedRow,
   ParsedStatement,
   StatementMetadata,
-} from "./types.js";
+} from "./types";
 
 /**
  * Scanned/image PDF path (spec §8): the module owns the prompt, the exact

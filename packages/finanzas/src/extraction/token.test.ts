@@ -6,7 +6,7 @@ import {
   signReviewToken,
   verifyReviewToken,
   type ReviewTokenMetadata,
-} from "./token.js";
+} from "./token";
 
 const MASTER_KEY = Buffer.alloc(32, 7).toString("base64");
 const NOW = new Date("2026-11-08T10:00:00.000Z");

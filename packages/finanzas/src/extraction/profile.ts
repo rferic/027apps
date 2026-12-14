@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "@027apps/core/errors.js";
-import type { CellValue } from "./cells.js";
-import type { ImportProfile } from "./types.js";
+import type { CellValue } from "./cells";
+import type { ImportProfile } from "./types";
 
 export type ColumnKey = "date" | "concept" | "amount" | "debit" | "credit" | "balance" | "currency";
 
