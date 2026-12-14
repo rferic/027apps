@@ -1,0 +1,2153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090a">
+<title>Finanzas · prototipo clicable</title>
+<style>
+  /* ===== Tokens copied from apps/admin/src/design-tokens.css + globals.css ===== */
+  :root {
+    color-scheme: light;
+    --background: #f6f7f8;
+    --surface: #ffffff;
+    --muted: #eceef0;
+    --muted-foreground: #5b6472;
+    --foreground: #17191c;
+    --primary: #17191c;
+    --primary-foreground: #ffffff;
+    --accent: #09795f;
+    --accent-foreground: #ffffff;
+    --brand: #0f9b7d;
+    --border: #e3e5e8;
+    --destructive: #be123c;
+    --destructive-foreground: #ffffff;
+    --success: #15803d;
+    --success-subtle: rgba(34, 197, 94, 0.12);
+    --warning: #b93815;
+    --module-graphite: #334155;
+    --module-graphite-base: #334155;
+    --module-emerald: #047857;
+    --module-indigo: #4f46e5;
+    --card-radius: 12px;
+    --control-radius: 8px;
+    --font-sans: Inter, ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .ico { width: 20px; height: 20px; flex: none; }
+  .mobile-only { display: none !important; }
+
+  /* ===== Prototype ribbon ===== */
+  .proto-strip {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    min-height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--module-graphite) 12%, var(--surface));
+    color: var(--muted-foreground);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .proto-strip strong { color: var(--foreground); }
+  @media (max-width: 999px) { .proto-extra { display: none; } }
+
+  /* ===== Panel shell (desktop) ===== */
+  .panel-app {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    min-height: calc(100vh - 27px);
+  }
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--muted);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-title {
+    margin: 0 0 2px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    text-align: left;
+  }
+  .nav-item.active {
+    border-left-color: var(--accent);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .nav-item .ico { width: 20px; height: 20px; }
+  .mod-glyph { width: 20px; height: 20px; flex: none; }
+  .mod-glyph.g { color: var(--module-graphite); }
+  .mod-glyph.emerald { color: var(--module-emerald); }
+  .mod-glyph.indigo { color: var(--module-indigo); }
+
+  .shell { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 64px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-name { font-size: 14px; font-weight: 600; }
+  .brand-mark { width: 36px; height: 20px; color: var(--brand); }
+  .user-pill {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .main {
+    flex: 1;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .screen { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .screen-content { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* ===== Shared panel controls ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 14px;
+    min-width: 0;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border-radius: var(--control-radius);
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn.primary:hover:not(:disabled) { opacity: 0.9; }
+  .btn.secondary { background: var(--muted); border-color: var(--border); color: var(--foreground); }
+  .btn.secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
+  .btn.ghost { background: transparent; color: var(--accent); }
+  .btn.ghost:hover:not(:disabled) { text-decoration: underline; }
+  .btn:disabled, .btn.disabled { opacity: 0.5; cursor: not-allowed; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .badge.success { background: var(--success-subtle); color: var(--success); }
+  .badge.warning { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+  .badge.destructive { background: color-mix(in srgb, var(--destructive) 12%, transparent); color: var(--destructive); }
+  .badge.neutral { background: var(--muted); color: var(--muted-foreground); }
+  .badge.outline { border: 1px solid var(--border); color: var(--muted-foreground); }
+  .badge.graphite { background: color-mix(in srgb, var(--module-graphite) 14%, transparent); color: var(--module-graphite); }
+
+  .select-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+  .select-wrap select {
+    appearance: none;
+    min-height: 34px;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    color: var(--foreground);
+    padding: 0 28px 0 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 1.6px solid var(--muted-foreground);
+    border-bottom: 1.6px solid var(--muted-foreground);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  /* ===== Page heads ===== */
+  .module-head, .page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .module-head { align-items: center; }
+  .ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .module-tile {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--module-graphite) 14%, transparent);
+    color: var(--module-graphite);
+  }
+  .module-tile svg { width: 22px; height: 22px; }
+  h1 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  .module-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .crumbs { margin: 2px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .head-meta { display: flex; gap: 10px; flex: none; }
+  .meta-box {
+    min-width: 196px;
+    padding: 8px 12px;
+    border-radius: var(--card-radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .meta-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+  .meta-value { margin-top: 1px; font-size: 13px; font-weight: 600; }
+  .meta-sub { margin-top: 1px; font-size: 11.5px; color: var(--muted-foreground); font-family: var(--font-mono); }
+  .month-switch {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .month-switch .arrow {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .month-switch .label { padding: 0 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .month-switch .divider { width: 1px; height: 18px; background: var(--border); }
+
+  .tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); margin-top: -2px; overflow-x: auto; }
+  .tab {
+    padding: 8px 10px 7px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tab.active { color: var(--foreground); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* ===== Notices ===== */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--card-radius);
+    border: 1px solid color-mix(in srgb, var(--warning) 34%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+  }
+  .notice .ico { width: 18px; height: 18px; color: var(--warning); margin-top: 1px; }
+  .notice-title { font-size: 13px; font-weight: 600; color: var(--foreground); }
+  .notice-text { font-size: 12px; color: var(--muted-foreground); margin-top: 1px; line-height: 1.4; }
+
+  /* ===== Checksum ===== */
+  .checksum {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 16px;
+    padding: 12px 14px;
+    border-radius: var(--card-radius);
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+    background: color-mix(in srgb, var(--warning) 7%, var(--surface));
+  }
+  .checksum-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .checksum-title { font-size: 14px; font-weight: 600; }
+  .checksum-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .check {
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: color-mix(in srgb, var(--background) 70%, transparent);
+    padding: 8px 10px;
+  }
+  .check-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+  .check-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted-foreground); }
+  .check-row b { color: var(--foreground); font-weight: 600; font-family: var(--font-mono); font-size: 12px; }
+  .check.mismatch { border-color: color-mix(in srgb, var(--warning) 38%, transparent); }
+  .check .ok { color: var(--success); font-weight: 700; }
+  .check .diff { color: var(--warning); font-weight: 700; }
+  .ack {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding-left: 16px;
+    border-left: 1px solid var(--border);
+  }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin: 2px 0 0;
+    accent-color: var(--warning);
+  }
+  .ack-hint { font-size: 11.5px; color: var(--muted-foreground); line-height: 1.4; }
+  .ack-reason { font-size: 11px; color: var(--muted-foreground); }
+  .ack-reason code { font-family: var(--font-mono); color: var(--foreground); }
+
+  /* ===== Filters ===== */
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 170px)) minmax(120px, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; min-width: 0; }
+  .filter-field > span:first-child { color: var(--foreground); }
+  .filters .select-wrap select { height: 32px; min-height: 32px; background: var(--background); font-size: 12px; }
+  .filter-note { align-self: center; font-size: 11.5px; color: var(--muted-foreground); margin-right: 2px; }
+  .filters .btn { height: 32px; min-height: 32px; }
+  .filters .btn .ico { width: 14px; height: 14px; }
+
+  /* ===== Review table (desktop) ===== */
+  .review-card { overflow: hidden; padding: 0; }
+  .review-table-wrap { overflow-x: auto; }
+  .grid-row {
+    display: grid;
+    grid-template-columns: 58px minmax(136px, 0.85fr) 98px 78px minmax(154px, 1.08fr) minmax(250px, 1.35fr) 102px 100px 28px;
+    column-gap: 8px;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .thead {
+    min-height: 34px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .thead .right { text-align: right; }
+  .row { padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); row-gap: 5px; }
+  .row:last-child { border-bottom: 0; }
+  .row.warned { background: color-mix(in srgb, var(--warning) 4%, transparent); }
+  .cell { min-width: 0; }
+  .date { font-size: 12px; color: var(--muted-foreground); font-family: var(--font-mono); }
+  .concept { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .concept-sub { margin-top: 1px; font-size: 10.5px; font-weight: 400; color: var(--muted-foreground); }
+  .row-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  .row-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 14px;
+    white-space: nowrap;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+  .row-tag.warning { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+  .row-tag.graphite { background: color-mix(in srgb, var(--module-graphite) 14%, transparent); color: var(--module-graphite); }
+  .row-tag.success { background: var(--success-subtle); color: var(--success); }
+  .amount { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .amount.pos { color: var(--success); }
+  .conf { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .conf small { font-size: 9.5px; color: var(--muted-foreground); line-height: 1.2; }
+  .cat-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-align: left;
+    line-height: 1.25;
+  }
+  .cat-btn:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .cat-btn svg { width: 12px; height: 12px; color: var(--muted-foreground); flex: none; }
+  .row .select-wrap select { height: 30px; min-height: 30px; font-size: 11.5px; padding-left: 8px; padding-right: 24px; background: var(--surface); }
+  .row .select-wrap { width: 100%; }
+  .row .select-wrap::after { right: 8px; width: 6px; height: 6px; }
+  .attrs { display: flex; flex-wrap: wrap; gap: 3px; }
+  .attrs .select-wrap { width: auto; }
+  .attrs .select-wrap select {
+    height: 22px;
+    min-height: 22px;
+    width: auto;
+    padding: 0 14px 0 5px;
+    border-radius: 6px;
+    font-size: 10px;
+    background: var(--background);
+    color: var(--muted-foreground);
+  }
+  .attrs .select-wrap::after { right: 4px; width: 4px; height: 4px; border-width: 1.2px; }
+  .learn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 28px;
+    height: 16px;
+    padding: 0;
+    border-radius: 999px;
+    border: 0;
+    flex: none;
+  }
+  .switch.on { background: var(--accent); }
+  .switch.off { background: var(--muted); border: 1px solid var(--border); }
+  .switch:disabled { opacity: 0.65; cursor: not-allowed; }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+  }
+  .switch.on::after { right: 2px; background: var(--accent-foreground); }
+  .switch.off::after { left: 2px; background: var(--muted-foreground); }
+  .learn small { font-size: 9px; color: var(--muted-foreground); line-height: 1.15; white-space: nowrap; }
+  .remove {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  .remove:hover { background: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); }
+  .remove svg { width: 15px; height: 15px; }
+  .row-warn {
+    grid-column: 2 / 7;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+    color: var(--warning);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .row-warn svg { width: 13px; height: 13px; flex: none; }
+  .row-warn .warn-text { color: var(--foreground); }
+  .row-warn .btn-remove {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .empty-rows { padding: 24px 16px; text-align: center; color: var(--muted-foreground); font-size: 13px; }
+
+  /* ===== Footer ===== */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+  }
+  .counts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted-foreground); }
+  .counts b { color: var(--foreground); font-weight: 600; }
+  .footer-right { display: flex; align-items: center; gap: 12px; }
+  .footer-hint { font-size: 11.5px; color: var(--warning); max-width: 220px; text-align: right; line-height: 1.35; }
+  .footer-hint.ready { color: var(--success); }
+  .footer .btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
+
+  /* ===== Dashboard / Inicio ===== */
+  .total-card { padding: 16px; }
+  .total-label { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+  .total-value { margin-top: 2px; font-family: var(--font-mono); font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; }
+  .total-note { margin: 2px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .apart-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .apart { padding: 0 12px; border-left: 1px solid var(--border); min-width: 0; }
+  .apart:first-child { padding-left: 0; border-left: 0; }
+  .apart-label { font-size: 10.5px; color: var(--muted-foreground); }
+  .apart-value { margin-top: 1px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .card-title { margin: 0; font-size: 14px; font-weight: 700; }
+  .card-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--muted-foreground); }
+  .card-total { font-size: 12px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+  .card-total b { color: var(--foreground); font-family: var(--font-mono); }
+  .card-note { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+  .link-btn { border: 0; background: transparent; padding: 0; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .link-btn:hover { text-decoration: underline; }
+
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  .cat-row { padding: 6px 0; }
+  .cat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .cat-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .cat-detail { font-size: 11px; color: var(--muted-foreground); font-weight: 400; margin-left: 6px; }
+  .cat-value { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .track { height: 5px; margin-top: 4px; border-radius: 999px; background: var(--muted); overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; background: var(--module-graphite); }
+  .cat-total { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 600; }
+  .cat-total b { font-family: var(--font-mono); }
+  .banca-row {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px dashed color-mix(in srgb, var(--module-graphite) 45%, var(--border));
+    border-radius: var(--control-radius);
+    background: color-mix(in srgb, var(--module-graphite) 6%, transparent);
+  }
+  .cat-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 14px;
+    background: color-mix(in srgb, var(--module-graphite) 16%, transparent);
+    color: var(--module-graphite);
+    white-space: nowrap;
+  }
+
+  .env-row { display: grid; grid-template-columns: minmax(120px, 182px) minmax(0, 1fr); gap: 14px; align-items: end; padding: 10px 0; border-top: 1px solid var(--border); }
+  .env-row:first-of-type { border-top: 0; padding-top: 2px; }
+  .env-name { font-size: 13px; font-weight: 700; }
+  .env-month { margin-top: 1px; font-size: 11.5px; color: var(--muted-foreground); }
+  .env-month b { font-family: var(--font-mono); color: var(--foreground); font-weight: 600; white-space: nowrap; }
+  .env-year { margin-top: 7px; font-size: 10.5px; color: var(--muted-foreground); }
+  .env-year b { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--foreground); margin-top: 1px; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 58px; padding-bottom: 0; }
+  .spark-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; min-width: 0; }
+  .spark-track { display: flex; align-items: flex-end; width: 100%; height: 44px; }
+  .spark-bar { width: 100%; border-radius: 3px 3px 2px 2px; background: color-mix(in srgb, var(--module-graphite) 38%, transparent); }
+  .spark-col.current .spark-bar { background: var(--module-graphite); }
+  .spark-label { font-size: 9px; line-height: 10px; color: var(--muted-foreground); }
+  .spark-col.current .spark-label { color: var(--foreground); font-weight: 700; }
+  .env-eq { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+  .env-eq .mono { color: var(--foreground); font-weight: 600; }
+  .env-eq svg { width: 13px; height: 13px; color: var(--success); flex: none; }
+
+  .work-line { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 12.5px; }
+  .work-line .mono { font-weight: 600; }
+  .work-line.total { margin-top: 5px; padding-top: 8px; border-top: 1px solid var(--border); font-weight: 700; }
+  .subhead { margin: 12px 0 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; color: var(--muted-foreground); }
+  .work-note { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+
+  /* ===== Imports ===== */
+  .imports-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .imports-table th { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; font-size: 10px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; color: var(--muted-foreground); white-space: nowrap; }
+  .imports-table td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .imports-table tr:last-child td { border-bottom: 0; }
+  .imports-table th:first-child, .imports-table td:first-child { padding-left: 0; }
+  .imports-table th:last-child, .imports-table td:last-child { padding-right: 0; text-align: right; }
+  .imports-table .num { font-family: var(--font-mono); }
+  .imports-table .r { text-align: right; }
+  .imports-table tr.new-import td { background: color-mix(in srgb, var(--success) 6%, transparent); }
+  .imports-table tr.new-import td:first-child { box-shadow: inset 2px 0 0 var(--success); padding-left: 8px; }
+  .import-chip-diff { font-size: 10.5px; color: var(--muted-foreground); margin-left: 4px; }
+  .import-mobile-list { display: flex; flex-direction: column; gap: 8px; }
+  .import-mobile-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 3px; }
+  .import-mobile-card.new-import { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
+  .import-mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .import-mobile-period { font-size: 13.5px; font-weight: 600; }
+  .import-mobile-sub { font-size: 11.5px; color: var(--muted-foreground); }
+  .import-mobile-foot { font-size: 11px; color: var(--muted-foreground); display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ===== Success ===== */
+  .success-card { max-width: 720px; margin: 0 auto; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .success-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--success-subtle);
+    color: var(--success);
+  }
+  .success-icon svg { width: 24px; height: 24px; }
+  .success-card h2 { margin: 0; font-size: 20px; line-height: 26px; }
+  .success-sub { margin: -6px 0 0; font-size: 13px; color: var(--muted-foreground); }
+  .success-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .success-stat { border: 1px solid var(--border); border-radius: var(--control-radius); padding: 9px 10px; background: color-mix(in srgb, var(--background) 70%, transparent); min-width: 0; }
+  .success-stat span { display: block; font-size: 10px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  .success-stat b { display: block; margin-top: 2px; font-size: 13px; }
+  .success-detail { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--control-radius); }
+  .success-detail div { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+  .success-detail span { color: var(--muted-foreground); }
+  .success-detail b { text-align: right; }
+  .success-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--control-radius); border: 1px solid color-mix(in srgb, var(--module-graphite) 35%, var(--border)); background: color-mix(in srgb, var(--module-graphite) 8%, transparent); font-size: 12px; color: var(--muted-foreground); line-height: 1.45; }
+  .success-note svg { width: 16px; height: 16px; color: var(--module-graphite); flex: none; margin-top: 1px; }
+  .success-note strong { color: var(--foreground); }
+  .success-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+
+  /* ===== Mobile app layout ===== */
+  @media (max-width: 999px) {
+    :root {
+      color-scheme: dark;
+      --background: #08090a;
+      --surface: #0e0f11;
+      --muted: #1a1b1e;
+      --muted-foreground: #8a8f98;
+      --foreground: #f7f8f8;
+      --primary: #f7f8f8;
+      --primary-foreground: #08090a;
+      --accent: #94a3b8;
+      --accent-foreground: #08090a;
+      --brand: #1cc29f;
+      --border: #1e1f20;
+      --destructive: #fb7185;
+      --destructive-foreground: #2a0a10;
+      --success: #4ade80;
+      --success-subtle: #102318;
+      --warning: #ff8a5c;
+      --module-graphite: #94a3b8;
+      --module-graphite-base: #334155;
+      --module-emerald: #34d399;
+      --module-indigo: #818cf8;
+      --card-radius: 16px;
+      --control-radius: 10px;
+    }
+    .desktop-only { display: none !important; }
+    .mobile-only { display: block !important; }
+    .mobile-only.account-line { display: flex !important; }
+    .mobile-only.primary-btn { display: flex !important; }
+    .mobile-only.review-list,
+    .mobile-only.import-mobile-list { display: flex !important; flex-direction: column; }
+    .main { padding: 0; }
+    .panel-app { display: block; min-height: calc(100vh - 27px); padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .sidebar, .topbar { display: none !important; }
+    .screen { gap: 0; }
+    .screen-content { padding: 6px 20px 28px; gap: 12px; }
+    .screen-revision .screen-content.review-pending { padding-bottom: 118px; }
+    .proto-strip { font-size: 9px; letter-spacing: 0.03em; padding: 4px 8px; }
+
+    /* App top bar: 48dp back, 28dp module logo, 20sp title */
+    .appbar {
+      position: sticky;
+      top: 27px;
+      z-index: 30;
+      flex: none;
+      display: flex !important;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 16px 6px 8px;
+      min-height: 54px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--module-graphite-base) 30%, var(--background)) 0%, var(--background) 100%);
+    }
+    .iconbtn {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex: none;
+      border: 0;
+      background: transparent;
+      color: var(--foreground);
+    }
+    .iconbtn svg { width: 22px; height: 22px; }
+    .mod-logo {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      flex: none;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
+    }
+    .mod-logo svg { width: 17px; height: 17px; }
+    .appbar-titles { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-left: 4px; }
+    .apptitle { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .appbar-sub { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+
+    .account-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); padding: 0 2px; }
+    .card { padding: 14px; }
+    .total-card { padding: 16px; }
+    .total-value { font-size: 34px; line-height: 38px; }
+    .total-note { font-size: 12px; }
+    .apart-strip { margin-top: 12px; padding-top: 10px; }
+    .apart-label { font-size: 10px; line-height: 13px; }
+    .apart-value { font-size: 11.5px; margin-top: 2px; }
+    .apart { padding: 0 8px; }
+    .primary-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--accent);
+      color: var(--accent-foreground);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .primary-btn svg { width: 18px; height: 18px; }
+    .card-title { font-size: 14px; }
+    .card-sub { font-size: 11px; }
+    .dash-grid { display: flex; flex-direction: column; gap: 12px; }
+    .col { gap: 12px; }
+    .screen-content .card-head { margin-bottom: 8px; }
+    .cat-name { font-size: 12.5px; }
+    .cat-detail { font-size: 10.5px; }
+    .env-row { grid-template-columns: 106px minmax(0, 1fr); gap: 10px; padding: 9px 0; }
+    .env-year b { font-size: 14px; }
+    .spark { height: 54px; gap: 3px; }
+    .spark-track { height: 40px; }
+    .env-eq { font-size: 11px; align-items: flex-start; }
+    .work-line { font-size: 12px; }
+    .work-note { font-size: 11px; }
+    .proto-footnote { margin: 2px 2px 0; font-size: 11px; line-height: 15px; color: var(--muted-foreground); }
+
+    /* Review mobile */
+    .notice { padding: 8px 10px; border-radius: 12px; gap: 8px; }
+    .notice .ico { width: 14px; height: 14px; }
+    .notice-title { font-size: 11.5px; line-height: 15px; }
+    .notice-text { font-size: 11px; line-height: 15px; }
+    .checksum { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 12px; }
+    .checksum-title { font-size: 12.5px; }
+    .checksum-sub { font-size: 11px; line-height: 15px; }
+    .checks { grid-template-columns: 1fr; gap: 6px; margin-top: 8px; }
+    .check { padding: 7px 8px; }
+    .check-head { font-size: 10px; }
+    .check-row { margin-top: 2px; font-size: 10.5px; }
+    .check-row b { font-size: 11px; }
+    .ack { padding: 0; border-left: 0; border-top: 1px solid var(--border); padding-top: 9px; gap: 5px; }
+    .checkbox-row { font-size: 11.5px; line-height: 15px; }
+    .ack-hint, .ack-reason { font-size: 10.5px; }
+    .filters { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; border-radius: 12px; }
+    .filter-field { gap: 3px; font-size: 10.5px; }
+    .filters .select-wrap select { height: 36px; min-height: 36px; font-size: 12px; }
+    .filter-note { font-size: 10.5px; text-align: left; margin: 2px 0 0; }
+    .filters .btn { width: 100%; min-height: 40px; height: 40px; white-space: normal; text-align: center; }
+    .review-card { padding: 0; }
+    .review-list { display: flex; flex-direction: column; gap: 8px; }
+    .m-card { padding: 10px 12px 11px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .m-card.warned { background: color-mix(in srgb, var(--warning) 4%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 24%, var(--border)); }
+    .m-card.accepted { border-color: color-mix(in srgb, var(--success) 30%, var(--border)); }
+    .m-card-head { border: 0; background: transparent; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 3px; width: 100%; }
+    .m-row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .m-left { min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+    .m-date { font-family: var(--font-mono); font-size: 10.5px; line-height: 14px; color: var(--muted-foreground); flex: none; }
+    .m-concept { font-size: 13.5px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-amount { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; flex: none; }
+    .m-amount.pos { color: var(--success); }
+    .m-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .m-meta { min-width: 0; font-size: 11px; line-height: 15px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .m-warn { margin-top: 4px; display: flex; align-items: flex-start; gap: 6px; padding: 4px 7px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); background: color-mix(in srgb, var(--warning) 8%, transparent); font-size: 10px; line-height: 13px; color: var(--foreground); }
+    .m-warn svg { width: 12px; height: 12px; flex: none; color: var(--warning); margin-top: 1px; }
+    .m-warn .txt { flex: 1; }
+    .m-warn button { flex: none; border: 0; background: transparent; color: var(--accent); font-size: 10px; font-weight: 600; padding: 0; cursor: pointer; }
+    .expanded-card { padding: 11px 12px 12px; border-radius: 16px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); display: flex; flex-direction: column; gap: 8px; }
+    .exp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .exp-title { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+    .exp-title .line1 { display: flex; align-items: baseline; gap: 6px; }
+    .exp-title .m-concept { font-size: 14px; line-height: 18px; }
+    .exp-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+    .field-lbl { font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 3px; }
+    .select-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 38px; padding: 0 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--background); color: var(--foreground); font-size: 13px; font-weight: 500; text-align: left; }
+    .select-btn svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mini-select {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      min-height: 34px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      font-size: 12px;
+      color: var(--foreground);
+      appearance: none;
+    }
+    .chips-row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .mini-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      font-size: 10.5px;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+      appearance: none;
+    }
+    .exp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .switch-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--foreground); border: 0; background: transparent; padding: 0; text-align: left; }
+    .switch-row .switch { width: 30px; height: 17px; }
+    .switch-note { font-size: 10px; color: var(--muted-foreground); }
+    .remove-link { border: 0; background: transparent; color: var(--destructive); font-size: 11.5px; font-weight: 600; padding: 0; cursor: pointer; white-space: nowrap; }
+    .m-confirmbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(62px + env(safe-area-inset-bottom));
+      z-index: 35;
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--background);
+    }
+    .confirm-count { display: flex; flex-direction: column; font-size: 10px; line-height: 14px; color: var(--muted-foreground); min-width: 0; }
+    .confirm-count b { color: var(--foreground); font-weight: 600; }
+    .confirm-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--accent);
+      color: var(--accent-foreground);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .confirm-btn:disabled { background: var(--muted); color: var(--muted-foreground); cursor: not-allowed; }
+
+    /* Bottom tabs */
+    .bottom-tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      display: flex !important;
+      align-items: stretch;
+      gap: 4px;
+      padding: 6px 8px calc(7px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .bb-item {
+      flex: 1;
+      min-height: 49px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 9.5px;
+      line-height: 12px;
+      white-space: nowrap;
+      padding: 4px 2px;
+    }
+    .bb-item svg { width: 20px; height: 20px; flex: none; }
+    .bb-item.selected { background: var(--muted); color: var(--accent); font-weight: 600; }
+
+    /* Success mobile */
+    .success-card { padding: 16px; border-radius: 16px; }
+    .success-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .success-detail div { flex-direction: column; gap: 0; }
+    .success-detail b { text-align: left; }
+    .success-actions .btn { flex: 1 1 auto; min-height: 42px; }
+  }
+
+  /* ===== Category sheet / dialog ===== */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: color-mix(in srgb, var(--background) 68%, transparent);
+    backdrop-filter: blur(2px);
+  }
+  .sheet-panel {
+    width: min(580px, 92vw);
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+  .sheet-handle { display: none; }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); flex: none; }
+  .sheet-title { font-size: 17px; line-height: 22px; font-weight: 700; }
+  .sheet-sub { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+  .sheet-close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); font-size: 20px; line-height: 1; flex: none; }
+  .sheet-body { overflow-y: auto; padding: 8px 16px 4px; flex: 1; min-height: 0; }
+  .sheet-group { margin-top: 8px; }
+  .sheet-group:first-child { margin-top: 2px; }
+  .sheet-group-title { margin: 0 0 2px; font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted-foreground); }
+  .sheet-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); background: transparent; color: var(--foreground); font-size: 14px; line-height: 20px; text-align: left; }
+  .sheet-option:last-child { border-bottom: 0; }
+  .sheet-option.selected { color: var(--accent); font-weight: 600; }
+  .sheet-option svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+  .sheet-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 14px; border-top: 1px solid var(--border); flex: none; }
+  .sheet-current { font-size: 11.5px; color: var(--muted-foreground); min-width: 0; }
+  .sheet-current b { color: var(--foreground); display: block; font-size: 12px; margin-top: 1px; }
+  .sheet-primary { min-height: 44px; padding: 0 22px; border: 0; border-radius: var(--control-radius); background: var(--accent); color: var(--accent-foreground); font-size: 14px; font-weight: 600; flex: none; }
+
+  @media (max-width: 999px) {
+    .sheet-backdrop { align-items: flex-end; justify-content: stretch; padding: 0; }
+    .sheet-panel { width: 100%; max-height: 84vh; border-radius: 28px 28px 0 0; border-left: 0; border-right: 0; border-bottom: 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5); }
+    .sheet-handle { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 10px auto 2px; flex: none; }
+    .sheet-head { padding: 4px 20px 10px; border-bottom: 0; }
+    .sheet-body { padding: 0 20px 4px; }
+    .sheet-footer { padding: 10px 20px calc(16px + env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; gap: 8px; }
+    .sheet-primary { width: 100%; min-height: 48px; border-radius: 14px; }
+  }
+
+  /* Small toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 86px;
+    z-index: 100;
+    transform: translate(-50%, 8px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    transition: opacity 0.18s, transform 0.18s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.2"/><path d="m8 9 1.6 1.6L12 8.2"/><path d="M14.5 9.2H17"/><path d="m8 15 1.6 1.6L12 14.2"/><path d="M14.5 15.2H17"/></symbol>
+  <symbol id="i-imports" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M9 12h6M9 15.5h6"/></symbol>
+  <symbol id="i-envelope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="m4.5 7.5 7.5 6 7.5-6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19"/><path d="M16 5.3a3 3 0 0 1 0 5.4"/><path d="M17.5 14.7c1.6.6 2.6 2 3 4.3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 12.2V4.5h7.7l8.2 8.2-7.3 7.3z"/><circle cx="8.2" cy="8.7" r="1.3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 8 4v9l-8 4-8-4v-9z"/><path d="m4 7.5 8 4 8-4"/><path d="M12 11.5v9"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.5 2.5 3.6 5.4 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.4-3.6-8.5s1.1-6 3.6-8.5z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 6v6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17.5V11a6 6 0 0 1 12 0v6.5"/><path d="M4.5 17.5h15"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 3.5-4.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h6.5a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-6.5a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2H20z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M9 6H5v13h13v-4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 19H3z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.3" r="0.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2h9.2L17.5 7"/><path d="M10 10.5v5.5M14 10.5v5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+  <symbol id="i-finanzas" viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></symbol>
+  <symbol id="i-oweno" viewBox="0 0 24 24" fill="currentColor"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></symbol>
+  <symbol id="i-notnow" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5.3 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H5.3a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM12.7 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></symbol>
+</svg>
+
+<div class="proto-strip" role="note">
+  <strong>Prototipo</strong> · datos ficticios, no es la app<span class="proto-extra"> · el estado vive solo en memoria</span>
+</div>
+
+<div class="panel-app" id="app">
+  <aside class="sidebar" aria-label="Navegación del panel">
+    <div class="nav-group">
+      <div class="nav-title">Home</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-home"/></svg>Dashboard</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Modules</div>
+      <div class="nav-item"><svg class="ico" style="color:var(--module-emerald)"><use href="#i-oweno"/></svg>OweNo</div>
+      <div class="nav-item"><svg class="ico" style="color:var(--module-indigo)"><use href="#i-notnow"/></svg>NotNow</div>
+      <button type="button" class="nav-item active" data-action="tab" data-screen="inicio"><svg class="mod-glyph g"><use href="#i-finanzas"/></svg>Finanzas</button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Users</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-users"/></svg>Members</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-tag"/></svg>Categories</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-mail"/></svg>Invitations</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Platform</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-box"/></svg>Modules</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-db"/></svg>Backups</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Settings</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-sliders"/></svg>Instance</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-globe"/></svg>Localization</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-shield"/></svg>Security</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-bell"/></svg>Notifications</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-gauge"/></svg>Rate limits</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-mail"/></svg>Invitations</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-db"/></svg>Backups</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Documentation</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-book"/></svg>API</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-external"/></svg>Firebase guide</div>
+    </div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar desktop-only">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2,13 9,13 11.5,9 14,13 17,13 18.5,15.5 20.5,0.5 22.5,22 25,13 27,9.5 29.5,13 46,13"/></svg>
+        <span class="brand-name">Casa Rojas</span>
+      </div>
+      <div class="user-pill">Eric Rojas</div>
+    </header>
+
+    <header class="appbar mobile-only" id="appbar">
+      <button type="button" class="iconbtn" id="appbar-back" data-action="tab" data-screen="inicio" aria-label="Volver a Inicio"><svg><use href="#i-back"/></svg></button>
+      <span class="mod-logo"><svg viewBox="0 0 24 24" fill="currentColor"><use href="#i-finanzas"/></svg></span>
+      <div class="appbar-titles">
+        <span class="apptitle" id="appbar-title">Finanzas</span>
+        <span class="appbar-sub" id="appbar-sub"></span>
+      </div>
+    </header>
+
+    <main class="main">
+      <div id="screen-root"></div>
+    </main>
+  </div>
+
+  <nav class="bottom-tabs mobile-only" aria-label="Secciones de Finanzas">
+    <button type="button" class="bb-item selected" data-action="tab" data-screen="inicio"><svg><use href="#i-home"/></svg>Inicio</button>
+    <button type="button" class="bb-item" data-action="tab" data-screen="revision"><svg><use href="#i-review"/></svg>Revisión</button>
+    <button type="button" class="bb-item" data-action="tab" data-screen="importaciones"><svg><use href="#i-imports"/></svg>Importaciones</button>
+    <button type="button" class="bb-item" data-action="tab" data-screen="sobres"><svg><use href="#i-envelope"/></svg>Sobres</button>
+  </nav>
+</div>
+
+<div id="overlay-root"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== Catalog (spec §5.1, 14 groups × 60 leaves, including banca) ===== */
+  var CATALOG = [
+    { key: "home", label: "Hogar", leaves: [["rent", "Alquiler"], ["mortgage", "Hipoteca"], ["community", "Comunidad de vecinos"], ["insurance", "Seguro del hogar"], ["repairs", "Reparaciones y mantenimiento"], ["goods", "Muebles y menaje"]] },
+    { key: "utilities", label: "Suministros", leaves: [["electricity", "Luz"], ["gas", "Gas"], ["water", "Agua"], ["internet", "Internet"], ["mobile", "Móvil"]] },
+    { key: "food", label: "Alimentación", leaves: [["groceries", "Supermercado"], ["restaurants", "Restaurantes y bares"], ["cafes", "Cafeterías"]] },
+    { key: "vehicle", label: "Vehículo", leaves: [["fuel", "Combustible"], ["maintenance", "Taller y mantenimiento"], ["insurance", "Seguro del vehículo"], ["taxes", "Impuestos e ITV"], ["parking", "Aparcamiento y peajes"], ["public", "Transporte público"]] },
+    { key: "health", label: "Salud", leaves: [["pharmacy", "Farmacia"], ["doctor", "Médicos y especialistas"], ["dental", "Dental"], ["insurance", "Seguro de salud"], ["physiotherapy", "Fisioterapia"]] },
+    { key: "family", label: "Familia y educación", leaves: [["education", "Educación"], ["childcare", "Cuidados infantiles"], ["extracurriculars", "Actividades extraescolares"], ["pets", "Mascotas"], ["care", "Cuidados a dependientes"]] },
+    { key: "leisure", label: "Ocio", leaves: [["subscriptions", "Streaming y suscripciones"], ["travel", "Viajes y vacaciones"], ["events", "Cine y eventos"], ["sport", "Deporte y gimnasio"]] },
+    { key: "shopping", label: "Compras", leaves: [["clothing", "Ropa y calzado"], ["electronics", "Electrónica"], ["personal_care", "Cuidado personal"]] },
+    { key: "finance", label: "Finanzas", leaves: [["fees", "Comisiones bancarias"], ["interest", "Intereses"], ["taxes", "Impuestos"]] },
+    { key: "banca", label: "Ahorro e inversión", leaves: [["savings", "Ahorro"], ["pots", "Huchas"], ["investment", "Inversión"], ["pensions", "Pensiones"]] },
+    { key: "internal", label: "Internos", leaves: [["transfer", "Traspaso entre cuentas"], ["cash", "Retirada de efectivo"], ["adjustment", "Ajuste de saldo"]] },
+    { key: "income", label: "Ingresos", leaves: [["salary", "Nómina"], ["pension", "Pensión"], ["benefits", "Prestaciones"], ["refund", "Devoluciones y reembolsos"]] },
+    { key: "otros", label: "Otros", leaves: [["donaciones", "Donaciones"], ["varios", "Varios"]] },
+    { key: "trabajo", label: "Trabajo", leaves: [["travel", "Desplazamientos"], ["trips", "Viajes de trabajo"], ["meals", "Comidas"], ["equipment", "Equipamiento"], ["training", "Formación"], ["software", "Software"], ["other", "Otros gastos de trabajo"]] }
+  ];
+
+  var GROUP_BY_KEY = {};
+  var LEAF_LABEL = {};
+  CATALOG.forEach(function (group) {
+    GROUP_BY_KEY[group.key] = group;
+    group.leaves.forEach(function (leaf) { LEAF_LABEL[group.key + "." + leaf[0]] = leaf[1]; });
+  });
+
+  var ATTR_OPTIONS = {
+    nature: ["Puntual", "Suscripción", "Reembolso", "Comisión", "Traspaso"],
+    recurring: ["Recurrente", "No recurrente"],
+    costType: ["Fijo", "Variable"],
+    beneficiary: ["Hogar", "Yo", "Pareja", "Hijos", "Otros"],
+    reimbursable: ["No reemb.", "Reemb. sí", "Pendiente"]
+  };
+  var ATTR_LABELS = {
+    nature: "Naturaleza",
+    recurring: "Recurrencia",
+    costType: "Coste",
+    beneficiary: "Beneficiario",
+    reimbursable: "Reembolsable"
+  };
+  var ATTR_ORDER = ["nature", "recurring", "costType", "beneficiary", "reimbursable"];
+  var ENVELOPES = ["Sin sobre", "Casa", "Coche"];
+
+  var MONTH_LABELS = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  var MONTH_NAMES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+  /* ===== Fake but consistent data ===== */
+  var DASH = {
+    total: 137232,
+    income: 248000,
+    savings: 30000,
+    work: 40370,
+    categories: [
+      { name: "Alimentación", detail: "Supermercado · Restaurantes y bares · Cafeterías", amount: 52693 },
+      { name: "Vehículo", detail: "Combustible · Seguro del vehículo · Aparcamiento y peajes", amount: 18270 },
+      { name: "Suministros", detail: "Luz · Gas · Agua · Internet", amount: 17116 },
+      { name: "Hogar", detail: "Comunidad de vecinos · Reparaciones y mantenimiento", amount: 14700 },
+      { name: "Compras", detail: "Ropa y calzado · Electrónica", amount: 11449 },
+      { name: "Salud", detail: "Farmacia · Fisioterapia", amount: 7915 },
+      { name: "Familia y educación", detail: "Actividades extraescolares", amount: 7500 },
+      { name: "Ocio", detail: "Streaming y suscripciones · Deporte y gimnasio", amount: 6989 },
+      { name: "Finanzas", detail: "Comisiones bancarias", amount: 600 }
+    ],
+    envelopes: [
+      { key: "coche", name: "Coche", month: 18270, year: 218460, months: [16520, 15350, 16520, 17710, 17710, 21250, 20070, 17710, 16520, 16520, 18270, 24310] },
+      { key: "casa", name: "Casa", month: 118962, year: 984020, months: [73840, 71450, 79780, 80970, 76210, 79780, 88120, 86930, 76210, 78590, 118962, 73178] }
+    ],
+    workLines: [
+      ["Desplazamientos", 8620],
+      ["Viajes de trabajo", 24000],
+      ["Comidas", 4850],
+      ["Software", 2900]
+    ],
+    workReimbursable: [
+      ["Reembolsable sí · adelanto", 24000],
+      ["Pendiente de cobro", 4850],
+      ["No reembolsable · coste real", 11520]
+    ]
+  };
+  var MAX_MONTH = 118962;
+
+  var CHECKSUM = {
+    opening: 124050,
+    closingDeclared: 309478,
+    closingCalculated: 309118,
+    inDeclared: 248000,
+    inCalculated: 248000,
+    outDeclared: -62572,
+    outCalculated: -62932
+  };
+
+  function initialImports() {
+    return [
+      { id: "imp-oct", period: "1–31 oct 2026", bank: "CaixaBank ····4821", created: 38, skipped: 2, checksum: "ok", checksumLabel: "OK", diffLabel: "", confirmed: "30 oct 2026", source: "CSV determinista", isNew: false },
+      { id: "imp-sep", period: "1–30 sep 2026", bank: "CaixaBank ····4821", created: 41, skipped: 0, checksum: "ack", checksumLabel: "Con acuse", diffLabel: "diferencia", confirmed: "30 sep 2026", source: "PDF · IA", isNew: false },
+      { id: "imp-aug", period: "1–31 ago 2026", bank: "CaixaBank ····4821", created: 36, skipped: 1, checksum: "ok", checksumLabel: "OK", diffLabel: "", confirmed: "31 ago 2026", source: "CSV determinista", isNew: false },
+      { id: "imp-jul", period: "1–31 jul 2026", bank: "CaixaBank ····4821", created: 29, skipped: 3, checksum: "ok", checksumLabel: "OK", diffLabel: "", confirmed: "31 jul 2026", source: "PDF · IA", isNew: false }
+    ];
+  }
+
+  function baseAttrs(overrides) {
+    var attrs = { nature: "Puntual", recurring: "No recurrente", costType: "Variable", beneficiary: "Hogar", reimbursable: "No reemb." };
+    Object.keys(overrides || {}).forEach(function (key) { attrs[key] = overrides[key]; });
+    return attrs;
+  }
+
+  function initialRows() {
+    return [
+      { id: "r1", dateShort: "02 nov", dateLong: "2 nov 2026", concept: "Nómina noviembre", sub: "Transferencia nómina", amount: 248000, conf: "high", confNote: "", category: { group: "income", leaf: "salary" }, attrs: baseAttrs({ nature: "Puntual", recurring: "Recurrente", costType: "Fijo" }), envelope: "Sin sobre", hasRule: true, learnRule: false, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r2", dateShort: "02 nov", dateLong: "2 nov 2026", concept: "Transferencia a ahorro", sub: "Cuenta ahorro ····9033", amount: -30000, conf: "high", confNote: "", category: { group: "banca", leaf: "savings" }, attrs: baseAttrs({ nature: "Traspaso" }), envelope: "Sin sobre", hasRule: true, learnRule: false, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r3", dateShort: "04 nov", dateLong: "4 nov 2026", concept: "Mercadona S.A.", sub: "", amount: -8437, conf: "high", confNote: "", category: { group: "food", leaf: "groceries" }, attrs: baseAttrs(), envelope: "Casa", hasRule: true, learnRule: false, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r4", dateShort: "05 nov", dateLong: "5 nov 2026", concept: "Iberdrola Clientes", sub: "", amount: -6341, conf: "high", confNote: "", category: { group: "utilities", leaf: "electricity" }, attrs: baseAttrs({ nature: "Suscripción", recurring: "Recurrente", costType: "Fijo" }), envelope: "Casa", hasRule: true, learnRule: false, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r5", dateShort: "07 nov", dateLong: "7 nov 2026", concept: "AMZN Mktp ES", sub: "Concepto genérico", amount: -4999, conf: "medium", confNote: "varias categorías", category: { group: "shopping", leaf: "electronics" }, attrs: baseAttrs(), envelope: "Casa", hasRule: false, learnRule: true, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r6", dateShort: "10 nov", dateLong: "10 nov 2026", concept: "Cafetería La Plaza", sub: "", amount: -420, conf: "medium", confNote: "", category: { group: "food", leaf: "cafes" }, attrs: baseAttrs(), envelope: "Casa", hasRule: false, learnRule: true, generic: false, identicalKey: "cafeteria-10nov", accepted: false, removed: false },
+      { id: "r7", dateShort: "10 nov", dateLong: "10 nov 2026", concept: "Cafetería La Plaza", sub: "", amount: -420, conf: "medium", confNote: "", category: { group: "food", leaf: "cafes" }, attrs: baseAttrs(), envelope: "Casa", hasRule: false, learnRule: true, generic: false, identicalKey: "cafeteria-10nov", accepted: false, removed: false },
+      { id: "r8", dateShort: "12 nov", dateLong: "12 nov 2026", concept: "Restaurante El Puerto", sub: "Sin regla · concepto genérico", amount: -5260, conf: "low", confNote: "", category: { group: "food", leaf: "restaurants" }, attrs: baseAttrs({ beneficiary: "Pareja" }), envelope: "Casa", hasRule: false, learnRule: true, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r9", dateShort: "15 nov", dateLong: "15 nov 2026", concept: "Gasolinera Repsol", sub: "", amount: -5820, conf: "high", confNote: "", category: { group: "vehicle", leaf: "fuel" }, attrs: baseAttrs(), envelope: "Coche", hasRule: true, learnRule: false, generic: false, identicalKey: null, accepted: false, removed: false },
+      { id: "r10", dateShort: "17 nov", dateLong: "17 nov 2026", concept: "BIZUM A MARÍA GARCÍA", sub: "Concepto genérico · la categoría no se recordará", amount: -1235, conf: "medium", confNote: "concepto genérico", category: { group: "otros", leaf: "varios" }, attrs: baseAttrs(), envelope: "Sin sobre", hasRule: false, learnRule: false, generic: true, identicalKey: null, accepted: false, removed: false }
+    ];
+  }
+
+  var state = {
+    screen: "inicio",
+    rows: initialRows(),
+    imports: initialImports(),
+    filters: { confidence: "all", identical: "all", category: "all" },
+    checksumAck: false,
+    expandedRow: null,
+    sheet: null,
+    confirmed: null
+  };
+
+  /* ===== Helpers ===== */
+  function euro(cents, opts) {
+    opts = opts || {};
+    var abs = Math.abs(cents);
+    var whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    var frac = String(abs % 100).padStart(2, "0");
+    var sign = cents < 0 ? "−" : (opts.plus && cents > 0 ? "+" : "");
+    return sign + whole + "," + frac + " €";
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function icon(name, cls) {
+    return '<svg class="' + (cls || "ico") + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  }
+
+  function moduleGlyph() {
+    return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#i-finanzas"/></svg>';
+  }
+
+  function catLabel(cat) {
+    var group = GROUP_BY_KEY[cat.group];
+    return (group ? group.label : cat.group) + " › " + (LEAF_LABEL[cat.group + "." + cat.leaf] || cat.leaf);
+  }
+
+  function confLabel(conf) {
+    return conf === "high" ? "Alta" : conf === "medium" ? "Media" : "Baja";
+  }
+  function confClass(conf) {
+    return conf === "high" ? "success" : conf === "medium" ? "warning" : "destructive";
+  }
+
+  function rowAmountHtml(row) {
+    var positive = row.amount > 0;
+    return euro(row.amount, { plus: positive });
+  }
+
+  function getActiveRows() {
+    return state.rows.filter(function (row) { return !row.removed; });
+  }
+
+  function computeCounts(rows) {
+    var keys = {};
+    rows.forEach(function (row) {
+      if (row.identicalKey) keys[row.identicalKey] = (keys[row.identicalKey] || 0) + 1;
+    });
+    var result = {
+      total: rows.length,
+      high: 0,
+      medium: 0,
+      low: 0,
+      identical: 0,
+      unclassified: rows.filter(function (row) { return !row.category; }).length,
+      pending: rows.filter(function (row) { return !row.accepted; }).length,
+      pendingHigh: rows.filter(function (row) { return row.conf === "high" && !row.accepted; }).length,
+      identicalKeys: keys
+    };
+    rows.forEach(function (row) {
+      if (row.conf === "high") result.high += 1;
+      else if (row.conf === "medium") result.medium += 1;
+      else result.low += 1;
+      if (isIdentical(row, keys)) result.identical += 1;
+    });
+    return result;
+  }
+
+  function isIdentical(row, keys) {
+    keys = keys || state._counts.identicalKeys;
+    return Boolean(row.identicalKey && keys[row.identicalKey] > 1);
+  }
+
+  function getVisibleRows(rows, counts) {
+    return rows.filter(function (row) {
+      if (state.filters.confidence !== "all" && row.conf !== state.filters.confidence) return false;
+      var identical = isIdentical(row, counts.identicalKeys);
+      if (state.filters.identical === "only" && !identical) return false;
+      if (state.filters.identical === "none" && identical) return false;
+      if (state.filters.category !== "all" && row.category.group !== state.filters.category) return false;
+      return true;
+    });
+  }
+
+  function rowTags(row) {
+    var tags = [];
+    if (row.generic) tags.push({ label: "categoría variable", cls: "warning" });
+    if (row.category.group === "banca") tags.push({ label: "Ahorro e inversión · no es gasto", cls: "graphite" });
+    if (row.category.group === "trabajo") tags.push({ label: "Trabajo", cls: "graphite" });
+    if (row.accepted) tags.push({ label: "Aceptada", cls: "success" });
+    return tags;
+  }
+
+  function renderTags(row, cls) {
+    var tags = rowTags(row);
+    if (!tags.length) return "";
+    return '<div class="' + (cls || "row-tags") + '">' + tags.map(function (tag) {
+      return '<span class="row-tag ' + tag.cls + '">' + escapeHtml(tag.label) + '</span>';
+    }).join("") + '</div>';
+  }
+
+  function learnNote(row) {
+    if (row.generic) return "no se recordará";
+    if (row.learnRule) return "se aprenderá";
+    return row.hasRule ? "regla existente" : "sin regla";
+  }
+
+  function renderSelectOptions(options, current) {
+    return options.map(function (option) {
+      return '<option value="' + escapeHtml(option) + '"' + (option === current ? " selected" : "") + '>' + escapeHtml(option) + '</option>';
+    }).join("");
+  }
+
+  /* ===== Desktop chrome ===== */
+  function monthSwitch() {
+    return '<div class="month-switch" aria-label="Selector de mes">' +
+      '<button type="button" class="arrow" aria-label="Mes anterior" data-action="month-hint">‹</button>' +
+      '<div class="divider"></div><span class="label">Noviembre 2026</span><div class="divider"></div>' +
+      '<button type="button" class="arrow" aria-label="Mes siguiente" data-action="month-hint">›</button>' +
+      '</div>';
+  }
+
+  function renderDesktopHead(screen) {
+    if (screen === "inicio") {
+      return '<div class="module-head desktop-only">' +
+        '<div class="ident"><span class="module-tile">' + moduleGlyph() + '</span><div>' +
+        '<h1>Finanzas</h1><p class="module-sub">Cuenta familiar · CaixaBank · Cuenta nómina ····4821 · 3 miembros</p>' +
+        '</div></div>' +
+        '<div class="head-actions">' +
+        '<span class="select-wrap"><select aria-label="Cuenta"><option>Cuenta familiar</option></select></span>' +
+        monthSwitch() +
+        '<button type="button" class="btn primary" data-action="start-import">' + icon("plus", "") + 'Importar extracto</button>' +
+        '</div></div>';
+    }
+    if (screen === "revision") {
+      var active = getActiveRows();
+      return '<div class="page-head desktop-only">' +
+        '<div class="ident"><span class="module-tile">' + moduleGlyph() + '</span><div>' +
+        '<h1>Revisar importación</h1><p class="crumbs">Finanzas · Importar extracto · Revisión en memoria</p>' +
+        '</div></div>' +
+        '<div class="head-meta">' +
+        '<div class="meta-box"><div class="meta-label">Cuenta</div><div class="meta-value">Cuenta familiar</div><div class="meta-sub">CaixaBank · Cuenta nómina ····4821</div></div>' +
+        '<div class="meta-box"><div class="meta-label">Periodo</div><div class="meta-value">1–30 nov 2026</div><div class="meta-sub">EUR · ' + active.length + ' movimientos</div></div>' +
+        '</div></div>';
+    }
+    if (screen === "importaciones") {
+      return '<div class="module-head desktop-only">' +
+        '<div class="ident"><span class="module-tile">' + moduleGlyph() + '</span><div>' +
+        '<h1>Importaciones</h1><p class="module-sub">Registros confirmados de esta cuenta · sin fichero ni detalle de extracción</p>' +
+        '</div></div>' +
+        '<div class="head-actions"><button type="button" class="btn primary" data-action="start-import">' + icon("plus", "") + 'Importar extracto</button></div>' +
+        '</div>';
+    }
+    return '<div class="module-head desktop-only">' +
+      '<div class="ident"><span class="module-tile">' + moduleGlyph() + '</span><div>' +
+      '<h1>Sobres</h1><p class="module-sub">Coste anual por sobre · noviembre 2026 · Coche y Casa</p>' +
+      '</div></div>' +
+      '<div class="head-actions">' + monthSwitch() + '</div>' +
+      '</div>';
+  }
+
+  function renderDesktopTabs(screen) {
+    var tabs = [
+      ["inicio", "Inicio"],
+      ["revision", "Revisión"],
+      ["importaciones", "Importaciones"],
+      ["sobres", "Sobres"]
+    ];
+    return '<div class="tabs desktop-only" role="tablist" aria-label="Pantallas de Finanzas">' + tabs.map(function (tab) {
+      var active = tab[0] === screen;
+      return '<button type="button" class="tab' + (active ? " active" : "") + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" data-action="tab" data-screen="' + tab[0] + '">' + tab[1] + '</button>';
+    }).join("") + '</div>';
+  }
+
+  /* ===== Inicio / Dashboard ===== */
+  function renderTotalCard() {
+    return '<section class="card total-card">' +
+      '<div class="total-label">Gasto personal · noviembre 2026</div>' +
+      '<div class="total-value mono">' + euro(DASH.total) + '</div>' +
+      '<p class="total-note">Excluye traspasos internos, ahorro e inversión y gasto de trabajo. Los ingresos se informan aparte.</p>' +
+      '<div class="apart-strip">' +
+      '<div class="apart"><div class="apart-label">Ingresos · aparte</div><div class="apart-value">' + euro(DASH.income) + '</div></div>' +
+      '<div class="apart"><div class="apart-label">Ahorro · aparte</div><div class="apart-value">' + euro(DASH.savings) + '</div></div>' +
+      '<div class="apart"><div class="apart-label">Trabajo · aparte</div><div class="apart-value">' + euro(DASH.work) + '</div></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  function renderCategoriesCard() {
+    var rowsHtml = DASH.categories.map(function (cat) {
+      var pct = Math.max(0.4, (cat.amount / DASH.total) * 100).toFixed(1);
+      return '<div class="cat-row">' +
+        '<div class="cat-top"><div><span class="cat-name">' + cat.name + '</span><span class="cat-detail">' + cat.detail + '</span></div><div class="cat-value">' + euro(cat.amount) + '</div></div>' +
+        '<div class="track"><div class="fill" style="width:' + pct + '%"></div></div>' +
+        '</div>';
+    }).join("");
+    return '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Por categoría</h2><p class="card-sub">Gasto personal por grupo · 9 de los 14 grupos del catálogo con gasto en noviembre</p></div><div class="card-total">Total <b>' + euro(DASH.total) + '</b></div></div>' +
+      rowsHtml +
+      '<div class="cat-row banca-row">' +
+      '<div class="cat-top"><div><span class="cat-name">Ahorro e inversión</span><span class="cat-badge">banca · no es gasto</span><span class="cat-detail">Ahorro</span></div><div class="cat-value">' + euro(DASH.savings) + '</div></div>' +
+      '</div>' +
+      '<div class="cat-total"><span>Total consumo</span><b>' + euro(DASH.total) + '</b></div>' +
+      '<p class="card-note">El grupo <b>banca</b> (Ahorro e inversión) sale de la cuenta pero no es consumo: no suma al total de ' + euro(DASH.total) + '. Las comisiones bancarias siguen en Finanzas.</p>' +
+      '</section>';
+  }
+
+  function renderSpark(env) {
+    return '<div class="spark" role="img" aria-label="Gasto mensual de ' + env.name + ' en 2026">' + env.months.map(function (amount, index) {
+      var height = Math.max(2, (amount / MAX_MONTH) * 100);
+      return '<div class="spark-col' + (index === 10 ? " current" : "") + '" title="' + MONTH_NAMES[index] + ' ' + escapeHtml(euro(amount)) + '">' +
+        '<div class="spark-track"><div class="spark-bar" style="height:' + height.toFixed(2) + '%"></div></div>' +
+        '<span class="spark-label">' + MONTH_LABELS[index] + '</span></div>';
+    }).join("") + '</div>';
+  }
+
+  function renderEnvRow(env) {
+    return '<div class="env-row">' +
+      '<div><div class="env-name">' + env.name + '</div>' +
+      '<div class="env-month">Este mes <b>' + euro(env.month) + '</b></div>' +
+      '<div class="env-year">Coste anual 2026<b>' + euro(env.year) + '</b></div></div>' +
+      renderSpark(env) +
+      '</div>';
+  }
+
+  function renderEnvEquation() {
+    return '<div class="env-eq">' + icon("check", "") +
+      '<span><span class="mono">' + euro(18270) + '</span> (Coche) + <span class="mono">' + euro(118962) + '</span> (Casa) = <span class="mono">' + euro(DASH.total) + '</span> · coincide con el gasto personal</span>' +
+      '</div>';
+  }
+
+  function renderEnvelopesCard() {
+    return '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Por sobre</h2><p class="card-sub">Lo gastado este mes y el coste anual 2026 · 12 meses naturales · barras en la misma escala</p></div><div class="card-total">Total <b>' + euro(DASH.total) + '</b></div></div>' +
+      DASH.envelopes.map(renderEnvRow).join("") +
+      renderEnvEquation() +
+      '</section>';
+  }
+
+  function renderWorkCard() {
+    return '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Trabajo</h2><p class="card-sub">Bloque separado · noviembre 2026</p></div><span class="badge outline">Fuera del gasto personal</span></div>' +
+      DASH.workLines.map(function (line) { return '<div class="work-line"><span>' + line[0] + '</span><span class="mono">' + euro(line[1]) + '</span></div>'; }).join("") +
+      '<div class="work-line total"><span>Total trabajo</span><span class="mono">' + euro(DASH.work) + '</span></div>' +
+      '<div class="subhead">Por reembolsable</div>' +
+      DASH.workReimbursable.map(function (line) { return '<div class="work-line"><span>' + line[0] + '</span><span class="mono">' + euro(line[1]) + '</span></div>'; }).join("") +
+      '<p class="work-note">No suma al gasto personal de ' + euro(DASH.total) + '. La devolución llega como <span class="mono">Ingresos › Devoluciones y reembolsos</span>.</p>' +
+      '</section>';
+  }
+
+  function renderBancaCard() {
+    return '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Banca</h2><p class="card-sub">Ahorro e inversión · noviembre 2026</p></div><span class="badge outline">No es consumo</span></div>' +
+      '<div class="work-line"><span>Ahorro</span><span class="mono">' + euro(DASH.savings) + '</span></div>' +
+      '<div class="work-line total"><span>Total banca</span><span class="mono">' + euro(DASH.savings) + '</span></div>' +
+      '<p class="work-note">Son salidas de la cuenta que no son gasto: no suman al consumo de ' + euro(DASH.total) + '. Va en su bloque, junto al trabajo y por encima de Internos.</p>' +
+      '</section>';
+  }
+
+  function checksumBadgeHtml(record) {
+    if (record.checksum === "ok") return '<span class="badge success">' + record.checksumLabel + '</span>';
+    return '<span class="badge warning">' + record.checksumLabel + '</span>' + (record.diffLabel ? '<span class="import-chip-diff">' + record.diffLabel + '</span>' : '');
+  }
+
+  function renderImportsTable(list, includeSource) {
+    return '<table class="imports-table"><thead><tr>' +
+      '<th>Periodo</th><th>Cuenta bancaria</th><th class="r">Creados</th><th class="r">Omitidos</th><th>Checksum</th>' +
+      (includeSource ? '<th>Conector / modelo</th>' : '') +
+      '<th>Confirmada</th></tr></thead><tbody>' +
+      list.map(function (record) {
+        return '<tr class="' + (record.isNew ? "new-import" : "") + '">' +
+          '<td>' + record.period + (record.isNew ? ' <span class="badge success">Nueva</span>' : '') + '</td>' +
+          '<td>' + record.bank + '</td>' +
+          '<td class="r num">' + record.created + '</td>' +
+          '<td class="r num">' + record.skipped + '</td>' +
+          '<td>' + checksumBadgeHtml(record) + '</td>' +
+          (includeSource ? '<td>' + record.source + '</td>' : '') +
+          '<td class="num">' + record.confirmed + '</td>' +
+          '</tr>';
+      }).join("") +
+      '</tbody></table>';
+  }
+
+  function renderImportMobileCard(record, includeSource) {
+    return '<div class="import-mobile-card' + (record.isNew ? " new-import" : "") + '">' +
+      '<div class="import-mobile-top"><span class="import-mobile-period">' + record.period + '</span>' + checksumBadgeHtml(record) + '</div>' +
+      '<div class="import-mobile-sub">' + record.created + ' creados · ' + record.skipped + ' omitidos · ' + record.bank + '</div>' +
+      '<div class="import-mobile-foot">' +
+      (includeSource ? '<span>' + record.source + '</span>' : '') +
+      (record.isNew ? '<span class="badge success">Nueva</span>' : '') +
+      '<span>Confirmada ' + record.confirmed + '</span></div>' +
+      '</div>';
+  }
+
+  function renderLastImportsCard(list) {
+    return '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Últimas importaciones</h2><p class="card-sub">Registros confirmados de esta cuenta · sin fichero ni detalle de extracción</p></div><button type="button" class="link-btn" data-action="tab" data-screen="importaciones">Ver todas</button></div>' +
+      '<div class="desktop-only">' + renderImportsTable(list, false) + '</div>' +
+      '<div class="mobile-only import-mobile-list">' + list.map(function (record) { return renderImportMobileCard(record, false); }).join("") + '</div>' +
+      '</section>';
+  }
+
+  function renderInicio() {
+    var latest = state.imports.slice(0, 2);
+    return '<div class="screen screen-inicio">' +
+      renderDesktopHead("inicio") +
+      renderDesktopTabs("inicio") +
+      '<div class="screen-content">' +
+      '<div class="account-line mobile-only"><span>Cuenta familiar · CaixaBank ····4821</span><span>3 miembros</span></div>' +
+      renderTotalCard() +
+      '<button type="button" class="primary-btn mobile-only" data-action="start-import">' + icon("plus", "") + 'Importar extracto</button>' +
+      '<div class="dash-grid">' +
+      '<div class="col">' +
+      renderCategoriesCard() +
+      renderLastImportsCard(latest) +
+      '</div>' +
+      '<div class="col">' +
+      renderEnvelopesCard() +
+      renderWorkCard() +
+      renderBancaCard() +
+      '</div>' +
+      '</div>' +
+      '<p class="proto-footnote mobile-only">Los extractos no se guardan; solo los movimientos confirmados. Prototipo con datos ficticios: no es la app.</p>' +
+      '</div></div>';
+  }
+
+  /* ===== Revisión ===== */
+  function renderChecksum() {
+    var diff = CHECKSUM.closingDeclared - CHECKSUM.closingCalculated;
+    return '<section class="checksum" aria-label="Resultado del checksum">' +
+      '<div class="checksum-main">' +
+      '<div class="checksum-head"><span class="checksum-title">El checksum no cuadra</span><span class="badge warning">Diferencia de ' + euro(diff) + '</span><span class="badge neutral desktop-only">Cuadre de saldo y salidas</span></div>' +
+      '<p class="checksum-sub">Los totales que declara el banco no coinciden con la suma de los movimientos extraídos (saldo inicial ' + euro(CHECKSUM.opening) + '). Revisa la diferencia y marca el acuse para poder confirmar.</p>' +
+      '<div class="checks">' +
+      '<div class="check mismatch"><div class="check-head">Cuadre de saldo <span class="diff">' + euro(diff) + '</span></div>' +
+      '<div class="check-row"><span>Declarado</span><b>' + euro(CHECKSUM.closingDeclared) + '</b></div>' +
+      '<div class="check-row"><span>Calculado</span><b>' + euro(CHECKSUM.closingCalculated) + '</b></div>' +
+      '<div class="check-row"><span>Diferencia</span><b>' + euro(diff, { plus: true }) + '</b></div></div>' +
+      '<div class="check"><div class="check-head">Entradas <span class="ok">✓ 0,00 €</span></div>' +
+      '<div class="check-row"><span>Declarado</span><b>' + euro(CHECKSUM.inDeclared) + '</b></div>' +
+      '<div class="check-row"><span>Calculado</span><b>' + euro(CHECKSUM.inCalculated) + '</b></div>' +
+      '<div class="check-row"><span>Diferencia</span><b>' + euro(CHECKSUM.inDeclared - CHECKSUM.inCalculated) + '</b></div></div>' +
+      '<div class="check mismatch"><div class="check-head">Salidas <span class="diff">' + euro(diff) + '</span></div>' +
+      '<div class="check-row"><span>Declarado</span><b>' + euro(CHECKSUM.outDeclared) + '</b></div>' +
+      '<div class="check-row"><span>Calculado</span><b>' + euro(CHECKSUM.outCalculated) + '</b></div>' +
+      '<div class="check-row"><span>Diferencia</span><b>' + euro(CHECKSUM.outDeclared - CHECKSUM.outCalculated, { plus: true }) + '</b></div></div>' +
+      '</div></div>' +
+      '<div class="ack">' +
+      '<label class="checkbox-row" for="ack-checkbox"><input type="checkbox" id="ack-checkbox" data-action="ack"' + (state.checksumAck ? " checked" : "") + '><span>He revisado la diferencia y quiero confirmar igualmente</span></label>' +
+      '<div class="ack-hint">' + (state.checksumAck ? "Acuse marcado. Confirmar se habilita si no queda ninguna fila sin clasificar." : "Confirmar sigue deshabilitado hasta marcar este acuse.") + '</div>' +
+      '<div class="ack-reason">Motivo que se registrará en la importación: <code>mismatch</code></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  function renderFilters(counts) {
+    var confOptions = [["all", "Todas"], ["high", "Alta"], ["medium", "Media"], ["low", "Baja"]];
+    var identicalOptions = [
+      ["all", "Todas"],
+      ["only", "Solo las idénticas (" + counts.identical + ")"],
+      ["none", "Sin idénticas"]
+    ];
+    var categoryOptions = [["all", "Todas las categorías"]].concat(CATALOG.map(function (group) {
+      return [group.key, group.label + (group.key === "banca" ? " (banca)" : "")];
+    }));
+    var highPending = counts.pendingHigh;
+    return '<section class="card filters" aria-label="Filtros de la revisión">' +
+      '<label class="filter-field"><span>Confianza</span><span class="select-wrap"><select data-action="filter-confidence" aria-label="Filtrar por confianza">' +
+      confOptions.map(function (pair) { return '<option value="' + pair[0] + '"' + (state.filters.confidence === pair[0] ? " selected" : "") + '>' + pair[1] + '</option>'; }).join("") +
+      '</select></span></label>' +
+      '<label class="filter-field"><span>Idénticas</span><span class="select-wrap"><select data-action="filter-identical" aria-label="Filtrar por idénticas">' +
+      identicalOptions.map(function (pair) { return '<option value="' + pair[0] + '"' + (state.filters.identical === pair[0] ? " selected" : "") + '>' + pair[1] + '</option>'; }).join("") +
+      '</select></span></label>' +
+      '<label class="filter-field"><span>Categoría</span><span class="select-wrap"><select data-action="filter-category" aria-label="Filtrar por categoría">' +
+      categoryOptions.map(function (pair) { return '<option value="' + pair[0] + '"' + (state.filters.category === pair[0] ? " selected" : "") + '>' + escapeHtml(pair[1]) + '</option>'; }).join("") +
+      '</select></span></label>' +
+      '<div class="filter-note">Los filtros solo ocultan filas: Confirmar envía la revisión completa.</div>' +
+      '<button type="button" class="btn secondary" data-action="bulk-accept"' + (highPending === 0 ? " disabled" : "") + '>' + icon("check", "") +
+      (highPending > 0 ? 'Aceptar todas las de confianza alta (' + highPending + ')' : 'Todas las de confianza alta aceptadas') + '</button>' +
+      '</section>';
+  }
+
+  function renderDesktopRow(row, identical) {
+    var attrsHtml = ATTR_ORDER.map(function (attr) {
+      return '<span class="select-wrap" title="' + ATTR_LABELS[attr] + '"><select data-action="row-attr" data-row="' + row.id + '" data-attr="' + attr + '" aria-label="' + ATTR_LABELS[attr] + ' de ' + escapeHtml(row.concept) + '">' +
+        renderSelectOptions(ATTR_OPTIONS[attr], row.attrs[attr]) + '</select></span>';
+    }).join("");
+    var learnDisabled = row.generic ? " disabled" : "";
+    var confNote = row.confNote ? '<small>' + row.confNote + '</small>' : '';
+    return '<div class="grid-row row' + (identical ? " warned" : "") + '" data-row-row="' + row.id + '">' +
+      '<div class="cell date">' + row.dateShort + '</div>' +
+      '<div class="cell"><div class="concept">' + escapeHtml(row.concept) + '</div>' +
+      (row.sub ? '<div class="concept-sub">' + escapeHtml(row.sub) + '</div>' : '') +
+      renderTags(row) + '</div>' +
+      '<div class="cell amount' + (row.amount > 0 ? " pos" : "") + '">' + rowAmountHtml(row) + '</div>' +
+      '<div class="cell conf"><span class="badge ' + confClass(row.conf) + '">' + confLabel(row.conf) + '</span>' + confNote + '</div>' +
+      '<div class="cell"><button type="button" class="cat-btn" data-action="open-category" data-row="' + row.id + '" aria-label="Cambiar categoría de ' + escapeHtml(row.concept) + '"><span>' + escapeHtml(catLabel(row.category)) + '</span>' + icon("down", "") + '</button></div>' +
+      '<div class="cell attrs">' + attrsHtml + '</div>' +
+      '<div class="cell"><span class="select-wrap"><select data-action="row-envelope" data-row="' + row.id + '" aria-label="Sobre de ' + escapeHtml(row.concept) + '">' +
+      renderSelectOptions(ENVELOPES, row.envelope) + '</select></span></div>' +
+      '<div class="cell learn"><button type="button" class="switch ' + (row.learnRule ? "on" : "off") + '" data-action="row-learn" data-row="' + row.id + '" aria-pressed="' + (row.learnRule ? "true" : "false") + '" aria-label="Aprender regla para ' + escapeHtml(row.concept) + '"' + learnDisabled + '></button><small>' + learnNote(row) + '</small></div>' +
+      '<div class="cell"><button type="button" class="remove" data-action="remove-row" data-row="' + row.id + '" aria-label="Quitar ' + escapeHtml(row.concept) + '">' + icon("trash", "") + '</button></div>' +
+      (identical ? '<div class="row-warn">' + icon("warn", "") + '<span class="warn-text">Dos movimientos idénticos en este extracto, ¿son correctos?</span><button type="button" class="btn-remove" data-action="remove-row" data-row="' + row.id + '">Quitar este</button></div>' : '') +
+      '</div>';
+  }
+
+  function renderReviewTable(visibleRows, counts) {
+    var header = '<div class="grid-row thead"><span>Fecha</span><span>Concepto</span><span class="right">Importe</span><span>Confianza</span><span>Categoría</span><span>Atributos</span><span>Sobre</span><span>Aprender regla</span><span></span></div>';
+    var body = visibleRows.length ? visibleRows.map(function (row) {
+      return renderDesktopRow(row, isIdentical(row, counts.identicalKeys));
+    }).join("") : '<div class="empty-rows">Ningún movimiento coincide con los filtros.</div>';
+    return '<section class="card review-card desktop-only" aria-label="Movimientos extraídos"><div class="review-table-wrap">' + header + body + '</div></section>';
+  }
+
+  function mobileAttrsSelects(row) {
+    return ["nature", "recurring", "costType", "reimbursable"].map(function (attr) {
+      return '<select class="mini-chip" data-action="row-attr" data-row="' + row.id + '" data-attr="' + attr + '" aria-label="' + ATTR_LABELS[attr] + ' de ' + escapeHtml(row.concept) + '">' +
+        renderSelectOptions(ATTR_OPTIONS[attr], row.attrs[attr]) + '</select>';
+    }).join("");
+  }
+
+  function renderMobileRow(row, identical) {
+    var expanded = state.expandedRow === row.id;
+    var tags = rowTags(row);
+    if (!expanded) {
+      return '<div class="m-card' + (identical ? " warned" : "") + (row.accepted ? " accepted" : "") + '" data-row-card="' + row.id + '">' +
+        '<button type="button" class="m-card-head" data-action="toggle-row" data-row="' + row.id + '" aria-expanded="false">' +
+        '<div class="m-row1"><div class="m-left"><span class="m-date">' + row.dateShort + '</span><span class="m-concept">' + escapeHtml(row.concept) + '</span></div><span class="m-amount' + (row.amount > 0 ? " pos" : "") + '">' + rowAmountHtml(row) + '</span></div>' +
+        '<div class="m-row2"><span class="m-meta">' + escapeHtml(catLabel(row.category)) + ' · ' + row.envelope + '</span><span class="badge ' + confClass(row.conf) + '">' + confLabel(row.conf) + '</span></div>' +
+        '</button>' +
+        (tags.length ? renderTags(row, "m-tags") : "") +
+        (identical ? '<div class="m-warn">' + icon("warn", "") + '<span class="txt">Dos movimientos idénticos en este extracto, ¿son correctos?</span><button type="button" data-action="remove-row" data-row="' + row.id + '">Quitar este</button></div>' : "") +
+        '</div>';
+    }
+    return '<div class="expanded-card' + (identical ? " warned" : "") + '" data-row-card="' + row.id + '">' +
+      '<button type="button" class="m-card-head" data-action="toggle-row" data-row="' + row.id + '" aria-expanded="true">' +
+      '<div class="exp-head"><div class="exp-title"><div class="line1"><span class="m-date">' + row.dateShort + '</span><span class="m-concept">' + escapeHtml(row.concept) + '</span></div><span class="m-meta">' + escapeHtml(catLabel(row.category)) + ' · ' + row.envelope + '</span></div>' +
+      '<div class="exp-right"><span class="m-amount' + (row.amount > 0 ? " pos" : "") + '">' + rowAmountHtml(row) + '</span><span class="badge ' + confClass(row.conf) + '">' + confLabel(row.conf) + '</span></div></div>' +
+      '</button>' +
+      (row.sub || tags.length ? '<div>' + (row.sub ? '<div class="m-meta">' + escapeHtml(row.sub) + '</div>' : '') + renderTags(row, "m-tags") + '</div>' : '') +
+      '<div><div class="field-lbl">Categoría</div><button type="button" class="select-btn" data-action="open-category" data-row="' + row.id + '"><span>' + escapeHtml(catLabel(row.category)) + '</span>' + icon("down", "") + '</button></div>' +
+      '<div class="field-grid">' +
+      '<div><div class="field-lbl">Sobre</div><select class="mini-select" data-action="row-envelope" data-row="' + row.id + '" aria-label="Sobre de ' + escapeHtml(row.concept) + '">' + renderSelectOptions(ENVELOPES, row.envelope) + '</select></div>' +
+      '<div><div class="field-lbl">Beneficiario</div><select class="mini-select" data-action="row-attr" data-row="' + row.id + '" data-attr="beneficiary" aria-label="Beneficiario de ' + escapeHtml(row.concept) + '">' + renderSelectOptions(ATTR_OPTIONS.beneficiary, row.attrs.beneficiary) + '</select></div>' +
+      '</div>' +
+      '<div><div class="field-lbl">Atributos</div><div class="chips-row">' + mobileAttrsSelects(row) + '</div></div>' +
+      '<div class="exp-foot">' +
+      '<button type="button" class="switch-row" data-action="row-learn" data-row="' + row.id + '" aria-pressed="' + (row.learnRule ? "true" : "false") + '"' + (row.generic ? " disabled" : "") + '><span class="switch ' + (row.learnRule ? "on" : "off") + '"></span><span>Aprender regla</span><span class="switch-note">' + learnNote(row) + '</span></button>' +
+      '<button type="button" class="remove-link" data-action="remove-row" data-row="' + row.id + '">Quitar fila</button>' +
+      '</div>' +
+      (identical ? '<div class="m-warn">' + icon("warn", "") + '<span class="txt">Dos movimientos idénticos en este extracto, ¿son correctos?</span><button type="button" data-action="remove-row" data-row="' + row.id + '">Quitar este</button></div>' : "") +
+      '</div>';
+  }
+
+  function renderReviewFooter(counts, isMobile) {
+    var canConfirm = state.checksumAck && !counts.unclassified && counts.total > 0;
+    var hint = state.checksumAck ? "Acuse marcado: se confirmará con motivo mismatch" : "Marca el acuse del checksum para habilitar Confirmar";
+    if (isMobile) {
+      return '<div class="m-confirmbar mobile-only">' +
+        '<div class="confirm-count"><span><b>' + counts.total + ' movimientos</b> · ' + counts.identical + ' idénticos · <b>' + counts.pending + '</b> pendientes</span><span>' + counts.high + ' altas · ' + counts.medium + ' medias · ' + counts.low + ' baja' + (counts.low === 1 ? '' : 's') + ' · ' + counts.unclassified + ' sin clasificar</span></div>' +
+        '<button type="button" class="confirm-btn" data-action="confirm"' + (canConfirm ? "" : " disabled") + '>Confirmar ' + counts.total + '</button>' +
+        '</div>';
+    }
+    return '<footer class="card footer desktop-only">' +
+      '<div class="counts">' +
+      '<span><b>' + counts.total + '</b> movimientos</span>' +
+      '<span class="badge success">' + counts.high + ' altas</span>' +
+      '<span class="badge warning">' + counts.medium + ' medias</span>' +
+      '<span class="badge destructive">' + counts.low + ' baja' + (counts.low === 1 ? "" : "s") + '</span>' +
+      '<span class="badge warning">' + counts.identical + ' idéntica' + (counts.identical === 1 ? "" : "s") + '</span>' +
+      '<span>' + counts.unclassified + ' sin clasificar</span>' +
+      '<span class="badge neutral"><b>' + counts.pending + '</b> pendientes</span>' +
+      '</div>' +
+      '<div class="footer-right">' +
+      '<div class="footer-hint' + (state.checksumAck ? " ready" : "") + '">' + hint + '</div>' +
+      '<button type="button" class="btn primary' + (canConfirm ? "" : " disabled") + '" data-action="confirm"' + (canConfirm ? "" : " disabled") + '>Confirmar ' + counts.total + ' movimientos</button>' +
+      '</div></footer>';
+  }
+
+  function renderSuccess() {
+    var c = state.confirmed;
+    return '<div class="screen screen-revision">' +
+      renderDesktopHead("revision") +
+      renderDesktopTabs("revision") +
+      '<div class="screen-content">' +
+      '<section class="card success-card">' +
+      '<div class="success-icon">' + icon("check", "") + '</div>' +
+      '<h2>Importación confirmada</h2>' +
+      '<p class="success-sub">Se crearon ' + c.created + ' movimiento' + (c.created === 1 ? "" : "s") + ' en una sola transacción. La revisión en memoria se ha vaciado.</p>' +
+      '<div class="success-grid">' +
+      '<div class="success-stat"><span>Movimientos creados</span><b class="mono">' + c.created + '</b></div>' +
+      '<div class="success-stat"><span>Omitidos</span><b class="mono">' + c.skipped + '</b></div>' +
+      '<div class="success-stat"><span>Reglas aprendidas</span><b class="mono">' + c.rules + '</b></div>' +
+      '<div class="success-stat"><span>Checksum</span><b>Con acuse · mismatch</b></div>' +
+      '</div>' +
+      '<div class="success-detail">' +
+      '<div><span>Periodo</span><b>1–30 nov 2026</b></div>' +
+      '<div><span>Cuenta bancaria</span><b>CaixaBank · Cuenta nómina ····4821</b></div>' +
+      '<div><span>Registro de importación</span><b class="mono">#' + c.importId + '</b></div>' +
+      '<div><span>Conteo confirmado</span><b>' + c.high + ' altas · ' + c.medium + ' medias · ' + c.low + ' baja' + (c.low === 1 ? "" : "s") + (c.identical ? ' · ' + c.identical + ' idénticas se crean como dos movimientos' : '') + '</b></div>' +
+      '</div>' +
+      '<div class="success-note">' + icon("warn", "") + '<span><strong>En la app real</strong> estos ' + c.created + ' movimientos ya existirían y aparecerían en Inicio, en Importaciones y en el informe por sobre. Este prototipo no guarda nada: si recargas la página, la revisión vuelve a empezar.</span></div>' +
+      '<div class="success-actions">' +
+      '<button type="button" class="btn primary" data-action="tab" data-screen="importaciones">Ver importaciones</button>' +
+      '<button type="button" class="btn secondary" data-action="tab" data-screen="inicio">Volver a Inicio</button>' +
+      '<button type="button" class="btn ghost" data-action="reset-prototype">Reiniciar prototipo</button>' +
+      '</div>' +
+      '</section>' +
+      '</div></div>';
+  }
+
+  function renderRevision() {
+    if (state.confirmed) return renderSuccess();
+    var activeRows = getActiveRows();
+    var counts = computeCounts(activeRows);
+    state._counts = counts;
+    var visibleRows = getVisibleRows(activeRows, counts);
+    var rowsHtml = visibleRows.length ? visibleRows.map(function (row) {
+      return renderMobileRow(row, isIdentical(row, counts.identicalKeys));
+    }).join("") : '<div class="card empty-rows">Ningún movimiento coincide con los filtros.</div>';
+    return '<div class="screen screen-revision">' +
+      renderDesktopHead("revision") +
+      renderDesktopTabs("revision") +
+      '<div class="screen-content review-pending">' +
+      '<div class="notice" role="status">' + icon("warn", "") + '<div>' +
+      '<div class="notice-title">La revisión vive solo en esta pestaña. No se guarda en el servidor.</div>' +
+      '<div class="notice-text">Si recargas o cierras la página, se pierde: tendrás que volver a subir el extracto y hacer otra extracción (otra llamada de IA). No cierres esta pestaña hasta confirmar.</div>' +
+      '</div></div>' +
+      renderChecksum() +
+      renderFilters(counts) +
+      renderReviewTable(visibleRows, counts) +
+      '<div class="mobile-only review-list" aria-label="Movimientos extraídos">' + rowsHtml + '</div>' +
+      renderReviewFooter(counts, false) +
+      renderReviewFooter(counts, true) +
+      '</div></div>';
+  }
+
+  /* ===== Importaciones ===== */
+  function renderImportaciones() {
+    return '<div class="screen screen-importaciones">' +
+      renderDesktopHead("importaciones") +
+      renderDesktopTabs("importaciones") +
+      '<div class="screen-content">' +
+      '<button type="button" class="primary-btn mobile-only" data-action="start-import">' + icon("plus", "") + 'Importar extracto</button>' +
+      '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Historial de importaciones</h2><p class="card-sub">Registros confirmados de esta cuenta · sin fichero ni detalle de extracción</p></div><div class="card-total"><b>' + state.imports.length + '</b> importaciones</div></div>' +
+      '<div class="desktop-only">' + renderImportsTable(state.imports, true) + '</div>' +
+      '<div class="mobile-only import-mobile-list">' + state.imports.map(function (record) { return renderImportMobileCard(record, true); }).join("") + '</div>' +
+      '</section>' +
+      '<p class="card-note">Los extractos no se guardan; solo los movimientos confirmados.</p>' +
+      '</div></div>';
+  }
+
+  /* ===== Sobres ===== */
+  function renderSobres() {
+    var totalYear = DASH.envelopes.reduce(function (sum, env) { return sum + env.year; }, 0);
+    return '<div class="screen screen-sobres">' +
+      renderDesktopHead("sobres") +
+      renderDesktopTabs("sobres") +
+      '<div class="screen-content">' +
+      '<section class="card total-card">' +
+      '<div class="total-label">Coste anual por sobre · 2026</div>' +
+      '<div class="total-value mono">' + euro(totalYear) + '</div>' +
+      '<p class="total-note">Coche y Casa: 12 meses naturales. El gasto de noviembre (' + euro(DASH.total) + ') es la suma de este mes de los dos sobres.</p>' +
+      '<div class="apart-strip">' +
+      DASH.envelopes.map(function (env) {
+        return '<div class="apart"><div class="apart-label">' + env.name + ' · coste anual</div><div class="apart-value">' + euro(env.year) + '</div></div>';
+      }).join("") +
+      '<div class="apart"><div class="apart-label">Noviembre · este mes</div><div class="apart-value">' + euro(DASH.total) + '</div></div>' +
+      '</div>' +
+      '</section>' +
+      renderEnvelopesCard() +
+      '<section class="card">' +
+      '<div class="card-head"><div><h2 class="card-title">Cómo leer las barras</h2><p class="card-sub">Coste anual 2026 · doce cubos mensuales del año natural</p></div></div>' +
+      '<div class="work-line"><span>Coche · 12 meses suman</span><span class="mono">' + euro(218460) + '</span></div>' +
+      '<div class="work-line"><span>Casa · 12 meses suman</span><span class="mono">' + euro(984020) + '</span></div>' +
+      '<div class="work-line total"><span>Coche + Casa</span><span class="mono">' + euro(totalYear) + '</span></div>' +
+      '<p class="card-note">Barras en la misma escala entre los dos sobres; noviembre resaltado. Pasa el puntero sobre una barra para ver su importe.</p>' +
+      '</section>' +
+      '</div></div>';
+  }
+
+  /* ===== Category sheet ===== */
+  function renderOverlay() {
+    if (!state.sheet) return "";
+    var row = state.rows.find(function (item) { return item.id === state.sheet.rowId; });
+    if (!row) return "";
+    var pending = state.sheet.pending;
+    return '<div class="sheet-backdrop" data-action="close-sheet">' +
+      '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Categoría">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><div class="sheet-title">Categoría</div><div class="sheet-sub">' + escapeHtml(row.concept) + ' · ' + row.dateLong + ' · ' + euro(row.amount, { plus: row.amount > 0 }) + '</div></div>' +
+      '<button type="button" class="sheet-close" data-action="close-sheet" aria-label="Cerrar">×</button></div>' +
+      '<div class="sheet-body">' +
+      CATALOG.map(function (group) {
+        return '<div class="sheet-group"><div class="sheet-group-title">' + escapeHtml(group.label) + (group.key === "banca" ? " · banca" : "") + '</div>' +
+          group.leaves.map(function (leaf) {
+            var selected = pending.group === group.key && pending.leaf === leaf[0];
+            return '<button type="button" class="sheet-option' + (selected ? " selected" : "") + '" data-action="pick-category" data-group="' + group.key + '" data-leaf="' + leaf[0] + '">' +
+              '<span>' + escapeHtml(leaf[1]) + '</span>' + (selected ? icon("check", "") : "") + '</button>';
+          }).join("") +
+          '</div>';
+      }).join("") +
+      '</div>' +
+      '<div class="sheet-footer"><div class="sheet-current">Selección actual<b>' + escapeHtml(catLabel(pending)) + '</b></div>' +
+      '<button type="button" class="sheet-primary" data-action="apply-category">Aplicar</button></div>' +
+      '</div></div>';
+  }
+
+  /* ===== Render ===== */
+  var SCREEN_META = {
+    inicio: { title: "Finanzas", sub: "" },
+    revision: { title: "Revisión", sub: "En memoria" },
+    importaciones: { title: "Importaciones", sub: "" },
+    sobres: { title: "Sobres", sub: "" }
+  };
+
+  function render() {
+    var activeRows = getActiveRows();
+    state._counts = computeCounts(activeRows);
+    var meta = SCREEN_META[state.screen] || SCREEN_META.inicio;
+    var titleEl = document.getElementById("appbar-title");
+    var subEl = document.getElementById("appbar-sub");
+    var backEl = document.getElementById("appbar-back");
+    if (titleEl) titleEl.textContent = meta.title;
+    if (subEl) subEl.textContent = meta.sub;
+    if (backEl) backEl.hidden = state.screen === "inicio";
+    document.querySelectorAll(".bottom-tabs .bb-item").forEach(function (button) {
+      var selected = button.dataset.screen === state.screen;
+      button.classList.toggle("selected", selected);
+      if (selected) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+    var html;
+    if (state.screen === "revision") html = renderRevision();
+    else if (state.screen === "importaciones") html = renderImportaciones();
+    else if (state.screen === "sobres") html = renderSobres();
+    else html = renderInicio();
+    document.getElementById("screen-root").innerHTML = html;
+    document.getElementById("overlay-root").innerHTML = renderOverlay();
+  }
+
+  function renderOverlayOnly() {
+    var body = document.querySelector(".sheet-body");
+    var scrollTop = body ? body.scrollTop : 0;
+    document.getElementById("overlay-root").innerHTML = renderOverlay();
+    var nextBody = document.querySelector(".sheet-body");
+    if (nextBody) nextBody.scrollTop = scrollTop;
+  }
+
+  /* ===== Actions ===== */
+  function startImport() {
+    state.rows = initialRows();
+    state.filters = { confidence: "all", identical: "all", category: "all" };
+    state.checksumAck = false;
+    state.expandedRow = null;
+    state.sheet = null;
+    state.confirmed = null;
+    state.screen = "revision";
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function resetPrototype() {
+    state.rows = initialRows();
+    state.imports = initialImports();
+    state.filters = { confidence: "all", identical: "all", category: "all" };
+    state.checksumAck = false;
+    state.expandedRow = null;
+    state.sheet = null;
+    state.confirmed = null;
+    state.screen = "inicio";
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function confirmImport() {
+    var activeRows = getActiveRows();
+    if (!state.checksumAck || !activeRows.length) return;
+    if (activeRows.some(function (row) { return !row.category; })) return;
+    var counts = computeCounts(activeRows);
+    var rules = activeRows.filter(function (row) { return row.learnRule && !row.generic; }).length;
+    var importId = String(400 + state.imports.length + 1);
+    state.imports.unshift({
+      id: "imp-nov",
+      period: "1–30 nov 2026",
+      bank: "CaixaBank ····4821",
+      created: activeRows.length,
+      skipped: 0,
+      checksum: "ack",
+      checksumLabel: "Con acuse",
+      diffLabel: "diferencia",
+      confirmed: "30 nov 2026",
+      source: "PDF · IA",
+      isNew: true
+    });
+    state.confirmed = {
+      created: activeRows.length,
+      skipped: 0,
+      rules: rules,
+      high: counts.high,
+      medium: counts.medium,
+      low: counts.low,
+      identical: counts.identical,
+      importId: importId
+    };
+    state.expandedRow = null;
+    state.sheet = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function removeRow(id) {
+    var row = state.rows.find(function (item) { return item.id === id; });
+    if (!row) return;
+    row.removed = true;
+    if (state.expandedRow === id) state.expandedRow = null;
+    if (state.sheet && state.sheet.rowId === id) state.sheet = null;
+    render();
+  }
+
+  function bulkAccept() {
+    var activeRows = getActiveRows();
+    activeRows.forEach(function (row) {
+      if (row.conf === "high" && !row.accepted) row.accepted = true;
+    });
+    render();
+  }
+
+  var toastTimer = null;
+  function showToast(message) {
+    var toast = document.getElementById("proto-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "proto-toast";
+      toast.className = "toast";
+      toast.setAttribute("role", "status");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  }
+
+  /* ===== Events ===== */
+  document.addEventListener("click", function (event) {
+    var actionEl = event.target.closest("[data-action]");
+    if (!actionEl) return;
+    var action = actionEl.dataset.action;
+
+    if (action === "close-sheet") {
+      var isCloseButton = actionEl.classList.contains("sheet-close");
+      if (event.target !== actionEl && !isCloseButton) return;
+      state.sheet = null;
+      render();
+      return;
+    }
+    if (action === "tab") {
+      var targetScreen = actionEl.dataset.screen;
+      state.screen = targetScreen;
+      state.expandedRow = null;
+      state.sheet = null;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (action === "start-import") {
+      startImport();
+      return;
+    }
+    if (action === "reset-prototype") {
+      resetPrototype();
+      return;
+    }
+    if (action === "month-hint") {
+      showToast("Prototipo: solo noviembre 2026");
+      return;
+    }
+    if (action === "toggle-row") {
+      var toggleId = actionEl.dataset.row;
+      state.expandedRow = state.expandedRow === toggleId ? null : toggleId;
+      render();
+      return;
+    }
+    if (action === "open-category") {
+      var openId = actionEl.dataset.row;
+      var openRow = state.rows.find(function (item) { return item.id === openId; });
+      if (!openRow) return;
+      state.sheet = { rowId: openId, pending: { group: openRow.category.group, leaf: openRow.category.leaf } };
+      renderOverlayOnly();
+      var sheetBody = document.querySelector(".sheet-body");
+      var selectedOption = document.querySelector(".sheet-option.selected");
+      if (sheetBody && selectedOption) {
+        sheetBody.scrollTop = Math.max(0, selectedOption.offsetTop - sheetBody.offsetTop - 48);
+      }
+      return;
+    }
+    if (action === "pick-category") {
+      if (!state.sheet) return;
+      state.sheet.pending = { group: actionEl.dataset.group, leaf: actionEl.dataset.leaf };
+      renderOverlayOnly();
+      return;
+    }
+    if (action === "apply-category") {
+      if (!state.sheet) return;
+      var applyRow = state.rows.find(function (item) { return item.id === state.sheet.rowId; });
+      if (applyRow) applyRow.category = { group: state.sheet.pending.group, leaf: state.sheet.pending.leaf };
+      state.sheet = null;
+      render();
+      return;
+    }
+    if (action === "remove-row") {
+      removeRow(actionEl.dataset.row);
+      return;
+    }
+    if (action === "bulk-accept") {
+      bulkAccept();
+      return;
+    }
+    if (action === "row-learn") {
+      var learnId = actionEl.dataset.row;
+      var learnRow = state.rows.find(function (item) { return item.id === learnId; });
+      if (!learnRow || learnRow.generic) return;
+      learnRow.learnRule = !learnRow.learnRule;
+      render();
+      return;
+    }
+    if (action === "confirm") {
+      confirmImport();
+      return;
+    }
+  });
+
+  document.addEventListener("change", function (event) {
+    var actionEl = event.target.closest("[data-action]");
+    if (!actionEl) return;
+    var action = actionEl.dataset.action;
+
+    if (action === "ack") {
+      state.checksumAck = Boolean(actionEl.checked);
+      render();
+      return;
+    }
+    if (action === "filter-confidence") {
+      state.filters.confidence = actionEl.value;
+      render();
+      return;
+    }
+    if (action === "filter-identical") {
+      state.filters.identical = actionEl.value;
+      render();
+      return;
+    }
+    if (action === "filter-category") {
+      state.filters.category = actionEl.value;
+      render();
+      return;
+    }
+    if (action === "row-envelope") {
+      var envRow = state.rows.find(function (item) { return item.id === actionEl.dataset.row; });
+      if (envRow) envRow.envelope = actionEl.value;
+      render();
+      return;
+    }
+    if (action === "row-attr") {
+      var attrRow = state.rows.find(function (item) { return item.id === actionEl.dataset.row; });
+      if (attrRow) attrRow.attrs[actionEl.dataset.attr] = actionEl.value;
+      render();
+      return;
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && state.sheet) {
+      state.sheet = null;
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

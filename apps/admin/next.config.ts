@@ -85,6 +85,17 @@ const nextConfig: NextConfig = {
           source: "/api/v1/owe-no/:path*",
           destination: "/api/v1/oweno/:path*",
         },
+        // Static mockup pages live as `public/<dir>/index.html`; Next only
+        // resolves the file path directly, so rewrite the directory URL the
+        // owner opens (`/mockups/finanzas/`) to its index.
+        {
+          source: "/mockups/finanzas",
+          destination: "/mockups/finanzas/index.html",
+        },
+        {
+          source: "/mockups/finanzas/",
+          destination: "/mockups/finanzas/index.html",
+        },
       ],
     };
   },

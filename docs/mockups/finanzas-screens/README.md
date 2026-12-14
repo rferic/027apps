@@ -22,6 +22,16 @@ Los datos son inventados pero realistas; no hay IBAN, secretos ni nada de un ext
 `app-390.png` contiene tres marcos de **390 × 844** (Inicio del módulo, Revisión, Fila expandida con
 hoja de categoría) en una misma imagen; el ancho total es 1320, no 390.
 
+## Prototipo clicable
+
+[`apps/admin/public/mockups/finanzas/index.html`](../../../apps/admin/public/mockups/finanzas/index.html)
+es un prototipo de una sola página servido por el panel en **`/mockups/finanzas/`** (estático, sin
+build ni dependencias de red). Muestra las mismas pantallas y datos ficticios en dos layouts — app a
+390 px con pestañas inferiores, tarjetas y hojas; panel con barra lateral en escritorio — y navega
+Inicio, Revisión, Importaciones y Sobres con estado solo en memoria: recargar reinicia la revisión.
+Incluye el grupo `banca` en el catálogo y el dashboard y una fila Bizum marcada «categoría
+variable». Los PNG y las fuentes HTML de este directorio se conservan como referencia del diseño.
+
 Para regenerar los PNG (desde la raíz del repo):
 
 ```bash

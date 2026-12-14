@@ -153,3 +153,13 @@ describe("next.config module tracing", () => {
     );
   });
 });
+
+describe("next.config static prototype route", () => {
+  it("serves the clickable finances prototype at its directory URL", async () => {
+    const rewrites = await config.rewrites?.();
+    const beforeFiles = Array.isArray(rewrites) ? [] : (rewrites?.beforeFiles ?? []);
+    const rule = beforeFiles.find((entry) => entry.source === "/mockups/finanzas");
+
+    expect(rule?.destination).toBe("/mockups/finanzas/index.html");
+  });
+});
