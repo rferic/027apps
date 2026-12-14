@@ -115,10 +115,10 @@ diseño.
 | Funcionar sin el otro módulo | **Sí**: muestra, no avisa | **Sí**: su propio calendario |
 
 La consecuencia se dice sin rodeos: **sin el módulo de eventos instalado, documentos no avisa de
-nada; solo enseña la caducidad.** El propietario lo ha confirmado y este spec lo trata como decisión
-tomada y reversible (§17), no como pregunta abierta. Lo que sí se hace para que la ausencia no pase
-inadvertida es una **línea informativa** junto a los documentos por vencer («Sin avisos: instala
-Eventos»), sin ofrecer la acción ni prometer un aviso que el producto no va a dar (§6.4).
+nada; solo enseña la caducidad, y no lo menciona.** El propietario lo ha confirmado y este spec lo
+trata como decisión tomada y reversible (§17), no como pregunta abierta. No hay botón, ni campo, ni
+texto de ayuda, ni **ninguna** línea que nombre el módulo de eventos cuando el puerto no está
+disponible (§6.4): la etiqueta de caducidad y el bloque «por vencer» se sostienen solos.
 
 ## 3. Decisiones del propietario (cerradas, no se reabren)
 
@@ -131,16 +131,17 @@ Eventos»), sin ofrecer la acción ni prometer un aviso que el producto no va a 
    > los eventos sea de la persona que lo crea y luego puedas añadir personas tambien»
    Documentos **no** tiene motor de recordatorios ni notificaciones propias. En su lugar pinta el
    estado de caducidad y los avisos llegan por el evento vinculado.
-3. **Sin el módulo de eventos no sale nada de «generar evento». Literal:**
+3. **Sin el módulo de eventos no sale nada de «generar evento», y tampoco se le nombra. Literal:**
    > «Si el modulo de eventos no esta instalado no debe de salir nada de generar evento asociado en
    > el modulo de documentos no?»
-   Sin eventos instalado, la interfaz de documentos **no ofrece ni menciona la acción**: ni botón, ni
-   campo, ni texto de ayuda en el formulario. La única mención permitida es la línea informativa
-   «Sin avisos: instala Eventos» que el propietario pide junto a los documentos por vencer (§6.4).
+   Sin eventos instalado, la interfaz de documentos **no ofrece ni menciona la capacidad ni el
+   módulo**: ni botón, ni campo, ni texto de ayuda en el formulario, y **ni una línea informativa**
+   que diga «instala Eventos»: el propietario lo ha cerrado así (§17). Ni siquiera cuando hay
+   documentos por vencer se nombra el módulo ausente (§6.4).
 4. **Sin motor propio y sin aviso de reserva: decisión tomada y reversible.** No hay «avisos
-   propios» que se apaguen al vincular ni un motor de reserva cuando falta eventos. La única salida
-   es la visibilidad (§6) y la línea informativa. Revertirla sería añadir un motor de recordatorios
-   al módulo, con su propia decisión escrita.
+   propios» que se apaguen al vincular ni un motor de reserva cuando falta eventos, y tampoco una
+   invitación a instalarlo. La única salida es la visibilidad (§6). Revertirla sería añadir un motor
+   de recordatorios al módulo, con su propia decisión escrita.
 5. **El evento generado desde un documento pertenece a quien lo genera** (`created_by`) y **puede
    añadir participantes**. Es una obligación del lado de eventos (§7.4); el puerto no cambia.
 6. **Solo metadatos en v1.** Sin fichero adjunto; la dependencia de storage se declara y no se
@@ -461,19 +462,23 @@ No hay barrido nocturno, ni tabla de avisos, ni rearme automático, ni tipo de n
 el Core. Este módulo **no necesita** un job para saber que un documento está por vencer: lo sabe
 cualquier lectura del día. El único job del manifest (§12) es el de retención, no de avisos.
 
-### 6.4 Cuando falta el módulo de eventos
+### 6.4 Cuando falta el módulo de eventos: silencio, no invitación
 
-Regla de producto, tomada por el propietario y reversible (§3.4):
+Regla de producto, tomada por el propietario y reversible (§3.3, §17):
 
 1. **La acción no aparece y no se menciona.** Sin el módulo instalado y activo (o sin acceso), no
-   hay botón «generar evento», ni campo oculto, ni texto de ayuda en el formulario, ni chip de
-   evento en la lista. El formulario se comporta como si la capacidad no existiera (§7.5).
-2. **La única mención es una línea informativa** junto al bloque de documentos por vencer:
-   «Sin avisos: instala Eventos», con un enlace a la ficha de módulos del panel **solo** si el
-   llamante puede administrarlos. No se pinta en el formulario ni en cada fila: se pinta una vez,
-   donde el usuario está mirando lo que caduca.
-3. **Sin la línea tampoco hay promesa.** El módulo no dice «te avisaremos» en ningún texto: no hay
-   motor de avisos detrás y prometerlo sería el defecto que este sprint evita.
+   hay botón «generar evento», ni campo oculto, ni texto de ayuda, ni chip, ni una línea que diga
+   «instala Eventos». La interfaz de documentos se comporta como si la capacidad no existiera.
+2. **Ni siquiera el bloque «por vencer» nombra el módulo.** Los documentos con etiqueta de caducidad
+   se listan igual; lo único que se dice es lo que el dato dice («caduca en 12 días», «caducado hace
+   3 días»). Una línea que ofreciera instalar otro módulo sería una mención que el propietario ha
+   descartado y una promesa de aviso que este módulo no puede cumplir.
+3. **El módulo no promete avisos en ningún texto.** No hay «te avisaremos» en el formulario, ni en la
+   ficha, ni en el widget: sin motor de avisos detrás, prometerlo sería el defecto que este sprint
+   evita. La landing dice «registra y consulta»; los recordatorios, si existen, son de Eventos.
+
+El silencio es deliberado y tiene su prueba: sin el puerto disponible, ninguna cadena de la interfaz
+de documentos nombra `Eventos` ni `avisos` (§14.1).
 
 ## 7. El enganche con el módulo de eventos
 
@@ -664,8 +669,8 @@ momentos**.
 
 | Hecho | Qué pasa en documentos | Qué se prueba |
 |---|---|---|
-| **Desactivar** eventos | La opción deja de ofrecerse y de mencionarse; los documentos y sus vínculos se conservan; el detalle marca el vínculo «sin conexión» al no poder leerlo. **Ningún aviso se pierde: no había aviso propio que perder** | Desactivar: mismos documentos, sin botón, sin mención, con la línea informativa; al reactivar, la reconciliación de la primera lectura re-sella el vínculo |
-| **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan ilegibles y el detalle los señala; los recordatorios cesan porque su motor era del módulo desinstalado | Desinstalar, listar y abrir: mismos documentos, mismos titulares, línea informativa visible |
+| **Desactivar** eventos | La opción deja de ofrecerse y de mencionarse; los documentos y sus vínculos se conservan; el detalle marca el vínculo «sin conexión» al no poder leerlo. **Ningún aviso se pierde: no había aviso propio que perder, y tampoco se nombra el módulo ausente** | Desactivar: mismos documentos, sin botón y sin una sola mención a eventos; al reactivar, la reconciliación de la primera lectura re-sella el vínculo |
+| **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan ilegibles y el detalle los señala; los recordatorios cesan porque su motor era del módulo desinstalado | Desinstalar, listar y abrir: mismos documentos, mismos titulares y ninguna mención a eventos |
 | **Desinstalar** documentos | **Documentos llama `remove(source)` por cada vínculo antes de soltar su esquema** (§7.8.1) | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: <key>}` |
 
 #### 7.8.1 Quién borra las proyecciones
@@ -778,7 +783,7 @@ recordatorios que el usuario ve es del evento y lo guarda el módulo de eventos.
 | El número se filtra en un listado, un log o el evento | Tabla aparte, proyección sin número, test del logger y título del evento acotado |
 | Un cliente MCP lee números | El MCP no tiene ruta al revelado (§10.2) |
 | Una URL revelada queda en caché o en el historial | `no-store`, revelado bajo demanda con un botón (no se pide al abrir la ficha), rate limit |
-| La familia cree que hay avisos y no los hay | La línea informativa «Sin avisos: instala Eventos» y ningún texto que prometa avisos (§6.4) |
+| La familia cree que hay avisos y no los hay | Ningún texto promete avisos y ninguna cadena nombra el módulo ausente (§6.4); la landing afirma «registra y consulta» |
 | Dos fechas distintas del mismo documento | Un vínculo vivo por documento y documentos como único escritor (§4.3, §7.3) |
 | Copia de seguridad con números | Cifrado en reposo del proveedor y retención de copias ([`docs/infrastructure.md`](../../infrastructure.md)); el número de un archivado se purga también en la copia cuando la política de copias lo permita — límite declarado, no resuelto en v1 |
 
@@ -870,7 +875,7 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Resumen** (`/panel/<key>`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y tipo; la línea «Sin avisos: instala Eventos» cuando toca (§6.4) |
+| **Resumen** (`/panel/<key>`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y tipo. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
 | **Documentos** (`/panel/<key>/documents`) | Listado con filtros (titular, tipo, estado, banda), número enmascarado, `days_left`, chip de evento solo si hay vínculo |
 | **Detalle** (`/panel/<key>/documents?document=<id>`) | Ficha, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
 | **Alta y edición** | Formulario con la pregunta del evento cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5) |
@@ -988,7 +993,7 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 - Etiquetas de tipo, estado, banda de caducidad y título del evento: `packages/<key>/locales/<locale>.json`,
   con el texto inglés como clave; el instalador las copia a `public.translations` con
   `source = 'module:<key>'`.
-- Textos de interfaz (formulario, lista, estados del vínculo, línea informativa, errores): catálogo
+- Textos de interfaz (formulario, lista, estados del vínculo, errores): catálogo
   general `packages/i18n/catalog.en.json` y sus ocho traducciones; `pnpm i18n:scan` y
   `pnpm i18n:check` son la puerta. Ningún literal inglés en JSX.
 - **No hay cadena de notificación nueva**: el módulo no registra un tipo en el catálogo de
@@ -1023,7 +1028,6 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 | `Up to date` | Up to date | Al día | Al dia | In regola | À jour | Aktuell | Em dia | Ao día | Eguneratuta |
 | `No expiry date` | No expiry date | Sin caducidad | Sense caducitat | Senza scadenza | Sans expiration | Ohne Ablaufdatum | Sem validade | Sen caducidade | Caducidadarik gabe |
 | `Expiring soon` | Expiring soon | Por vencer | Per vèncer | In scadenza | Bientôt expiré | Bald ablaufend | A vencer | Por vencer | Laster iraungitzen |
-| `No reminders: install Events` | No reminders: install Events | Sin avisos: instala Eventos | Sense avisos: instal·la Esdeveniments | Nessun avviso: installa Eventi | Sans rappels : installez Événements | Keine Erinnerungen: Events installieren | Sem avisos: instala Eventos | Sen avisos: instala Eventos | Abisurik ez: instalatu Ekitaldiak |
 | `Renew: {document} ({holder})` | `Renew: {document} ({holder})` | `Renovar: {document} ({holder})` | `Renovar: {document} ({holder})` | `Rinnovare: {document} ({holder})` | `Renouveler : {document} ({holder})` | `Erneuern: {document} ({holder})` | `Renovar: {document} ({holder})` | `Renovar: {document} ({holder})` | `Berritu: {document} ({holder})` |
 
 La última es el **título del evento** cuando se enlaza (§7.9); el nombre público del módulo de
@@ -1040,7 +1044,7 @@ eventos en cada idioma lo pone su propio catálogo, no este.
 | RLS | Suite por tabla: un documento `private` no se ve desde otro usuario; las tres tablas hijas heredan la visibilidad |
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
-| Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices` (test estructural) |
+| Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; sin el puerto disponible, ninguna cadena de la interfaz de documentos nombra el módulo de eventos ni los avisos (test estructural de los locales y de la respuesta) |
 | Puente | Doble en memoria del puerto: matriz de aceptación completa, `get` devolviendo `null` borra el vínculo en vez de resucitarlo, `update` no toca los recordatorios y `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
 | Sincronización | Editar un documento empuja `update` antes de responder; un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `updated_at > linked_synced_at` empuja y sella; abrir dos veces seguidas no empuja la segunda |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
@@ -1054,8 +1058,8 @@ eventos en cada idioma lo pone su propio catálogo, no este.
    cambiar la caducidad actualiza el evento, borrar el documento borra el evento, desinstalar
    eventos no pierde ningún documento y desactivar eventos deja de ofrecer la opción.
 3. Sin el módulo de eventos instalado o activo, la interfaz de documentos **no ofrece ni menciona**
-   la acción de generar un evento; la única mención es la línea «Sin avisos: instala Eventos» junto a
-   los documentos por vencer, y el módulo no promete avisos en ningún otro texto.
+   la acción de generar un evento **ni nombra el módulo**: ninguna cadena de la interfaz dice
+   `Eventos` ni `avisos`, y el módulo no promete avisos en ningún texto.
 4. El número completo no aparece en ningún listado, log, título de evento ni respuesta de MCP; el
    revelado es la única ruta y no se cachea.
 5. Una renovación mueve la caducidad y deja historial; una caducidad que no avanza se rechaza.
@@ -1080,11 +1084,11 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D1, D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/<key>` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
-| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin eventos la línea informativa aparece y ningún otro texto promete avisos |
+| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
 | 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje al guardar y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update`, borrar→`remove`, desinstalar→nada perdido y `remove` por vínculo antes de soltar el esquema, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento; `update` no pisa recordatorios; el evento queda del creador y admite participantes |
 | 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar deja cero filas y cero proyecciones; `down` limpio de cinco tablas |
 | 08 | API `/<slug>`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
-| 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» y la línea informativa se pintan donde toca |
+| 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento solo si está; sin acceso no aparece la opción ni una etiqueta de notificación nueva |
 | 11 | PWA: lista, detalle, alta y enlace | 08 | PWA | Mismo flujo que la app sin widgets ni FCM |
 | 12 | MCP de solo lectura (solo si D2 dice sí): `<key>_list_documents`, `<key>_get_document`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `<key>:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
@@ -1123,9 +1127,11 @@ decisión del módulo de eventos, no de este.
 
 - **Sin motor de recordatorios en documentos** (§2.2, §3.2). Revertirla sería añadir un motor con su
   propia decisión escrita.
-- **Sin aviso de reserva cuando falta eventos** (§3.4): solo visibilidad y la línea informativa.
-- **La acción de generar evento no se menciona cuando el módulo no está** (§3.3, §7.5), con la única
-  excepción de la línea «Sin avisos: instala Eventos» junto a los documentos por vencer (§6.4).
+- **Sin aviso de reserva cuando falta eventos** (§3.4): solo visibilidad.
+- **Ninguna mención al módulo de eventos cuando no está** (§3.3, §6.4, §7.5). El dueño lo dijo así:
+  «Si el modulo de eventos no esta instalado no debe de salir nada de generar evento asociado en el
+  modulo de documentos no?». Se retiró incluso la línea informativa «Sin avisos: instala Eventos»:
+  nombraba el módulo y era una invitación a instalarlo.
 - **El evento pertenece a quien lo genera y admite participantes** (§3.5, §7.4).
 
 ### 17.1 Notas de contrato (no bloquean el diseño)
