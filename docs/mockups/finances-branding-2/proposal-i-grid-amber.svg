@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Finanzas">
+  <!-- I · cuadrícula 2×2 con una celda maciza y tres contornos. Una sola tinta. -->
+  <rect x="3" y="3" width="7.8" height="7.8" rx="2" />
+  <rect x="14.1" y="3.9" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+  <rect x="3.9" y="14.1" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+  <rect x="14.1" y="14.1" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Finanzas">
+  <!-- E · etiqueta de precio girada, con agujero y una línea corta. Una sola tinta. -->
+  <path transform="rotate(-40 12 12)" fill-rule="evenodd" d="M6.4 6.2h8.5l5.7 5.2q.6.6 0 1.2l-5.7 5.2H6.4a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 2.2-2.2Z
+    M8 10.55a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9Z
+    M12 11.05h3.8a.95.95 0 0 1 0 1.9H12a.95.95 0 0 1 0-1.9Z" />
+</svg>
