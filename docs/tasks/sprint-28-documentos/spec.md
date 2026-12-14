@@ -484,33 +484,33 @@ de documentos nombra `Eventos` ni `avisos` (§14.1).
 
 ### 7.1 El puerto (forma fijada, común a los dos sprints)
 
-Vive en `packages/core` y **lo implementa el módulo de eventos**; se enciende en el sprint 27. Este
-módulo lo recibe inyectado y **nunca importa** `packages/events`. El precedente de forma es
-`packages/core/src/api/admin-actions.ts`: un puerto con operaciones mínimas y dos implementaciones,
-la de Postgres (o la del módulo) y un doble en memoria para tests.
+Vive en `packages/core/src/api/event-links.ts`, junto al puerto precedente
+(`packages/core/src/api/admin-actions.ts`), y **lo implementa el módulo de eventos**; se enciende en
+el sprint 27. Este módulo lo recibe inyectado y **nunca importa** `packages/events`: el precedente
+fija la forma, un puerto con operaciones mínimas y dos implementaciones, la del módulo y un doble en
+memoria para tests.
 
 ```ts
-// packages/core/src/events/link-port.ts
+// packages/core/src/api/event-links.ts
+export type EventReminderUnit = "hours" | "days";
+
+export interface EventReminderSpec { value: number; unit: EventReminderUnit }
+
+export interface EventLinkSource { moduleKey: string; recordId: string; field: string }
 
 export interface EventLinkInput {
   moduleKey: string;
   recordId: string;
   title: string;
   startsAt: string;
-  reminders: { value: number; unit: "hours" | "days" }[];
-}
-
-export interface EventLinkSource {
-  moduleKey: string;
-  recordId: string;
-  field: string;
+  reminders: EventReminderSpec[];
 }
 
 export interface EventLinkView {
   eventId: string;
   startsAt: string;
   title: string;
-  reminders: { value: number; unit: "hours" | "days" }[];
+  reminders: EventReminderSpec[];
 }
 
 export type EventLinkErrorCode = "unavailable" | "no_access" | "invalid_input" | "source_mismatch";
@@ -527,23 +527,19 @@ export class EventLinkError extends Error {
 export interface EventLinkPort {
   available(): Promise<boolean>;
   create(source: EventLinkSource, input: EventLinkInput): Promise<void>;
-  /** Escribe solo `startsAt` y `title`; ignora `reminders`. */
   update(source: EventLinkSource, input: EventLinkInput): Promise<void>;
   get(source: EventLinkSource): Promise<EventLinkView | null>;
   remove(source: EventLinkSource): Promise<void>;
 }
 
-/** La implementación registrada o la nula; nunca null. La nula rechaza toda escritura. */
-export function resolveEventLinkPort(options: {
-  caller: Caller;
-  db: QueryClient;
-}): Promise<EventLinkPort>;
+export function resolveEventLinkPort(options: { caller: Caller; db: QueryClient }): Promise<EventLinkPort>;
 ```
 
 `Caller` es el de `packages/core/src/api/types.ts` y `QueryClient` el de
-`packages/core/src/api/rate-limit-storage.ts`, como en el resto de puertos del Core. El puerto
-trabaja **con la sesión del llamante** —que es su `created_by` y el destinatario del recordatorio— y
-con **su conexión**, no con una credencial de servicio.
+`packages/core/src/api/rate-limit-storage.ts`, como en el resto de puertos del Core. Los
+recordatorios usan `EventReminderSpec` y `EventReminderUnit` con nombre propio, nunca un literal
+repetido. El puerto trabaja **con la sesión del llamante** —que es su `created_by` y el destinatario
+del recordatorio— y con **su conexión**, no con una credencial de servicio.
 
 Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
 
