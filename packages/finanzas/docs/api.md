@@ -33,8 +33,15 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
 The rest of the v1 surface (accounts, bank accounts, extraction, imports,
 catalogue, rules, envelopes and report) lands in its own sprint task.
 
-The deterministic CSV/XLSX extraction use case is already available to the
-module (`@027apps/finanzas/extraction.js`, `extractStatement`): it parses one
-statement in memory, applies the account rules, computes the checksum and
-confidence, returns the review with a signed two-hour metadata-only token, and
-writes nothing. Its `POST /extract` route lands with the API task.
+The statement extraction use case is available to the module
+(`@027apps/finanzas/extraction.js`, `extractStatement`): one entry point
+detects the format and routes it. CSV, XLSX and PDFs with a visible text layer
+are parsed locally (the text PDF through the same tabular profile pipeline);
+a scanned/image PDF without a text layer goes to the configured AI connector
+through the Core gateway with the PDF attached and the answer validated by
+zod. Every path parses in memory, applies the account rules, computes the
+checksum and confidence, returns the review with a signed two-hour
+metadata-only token (connector id and model included when AI ran), and writes
+nothing to the module tables; only the Core gateway records `ai_usage` on the
+vision path. The file bytes and the raw model answer are discarded with the
+request. Its `POST /extract` route lands with the API task.

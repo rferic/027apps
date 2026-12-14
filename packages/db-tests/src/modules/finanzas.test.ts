@@ -578,9 +578,121 @@ describe("finanzas package", () => {
       expect(review.rows[0]).toMatchObject({ category_key: "food.groceries", confidence: "high" });
       expect(review.rows[1]).toMatchObject({ category_key: null, confidence: "medium" });
       expect(review.checksum.status).toBe("ok");
-      expect(review.profile.amount_decimal).toBe(",");
+      expect(review.profile!.amount_decimal).toBe(",");
       // Movements and imports arrive with migration 1.2.0 (task 07); every
       // module table that exists today, and ai_usage, stay untouched.
+      expect(await counts()).toEqual(before);
+    });
+  });
+
+  it("extracts PDF statements with a text layer and through the vision fake without writing module tables", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const { rows: banks } = await query(
+        c,
+        `insert into module_finanzas.bank_accounts (account_id, name, kind, currency)
+         values ($1, 'Cuenta PDF', 'checking', 'EUR') returning id`,
+        [accountId],
+      );
+      const bankAccountId = String(banks[0]!.id);
+      const counts = async () => {
+        const { rows } = await query(
+          c,
+          `select
+             (select count(*)::int from module_finanzas.accounts) as accounts,
+             (select count(*)::int from module_finanzas.members) as members,
+             (select count(*)::int from module_finanzas.member_events) as member_events,
+             (select count(*)::int from module_finanzas.bank_accounts) as bank_accounts,
+             (select count(*)::int from module_finanzas.envelopes) as envelopes,
+             (select count(*)::int from module_finanzas.rules) as rules,
+             (select count(*)::int from module_finanzas.category_groups) as category_groups,
+             (select count(*)::int from module_finanzas.categories) as categories,
+             (select count(*)::int from public.ai_usage) as ai_usage`,
+        );
+        return rows[0];
+      };
+      const before = await counts();
+      const deps = {
+        db: serviceDeps(c).db,
+        settingsEncryptionKey: Buffer.alloc(32, 3).toString("base64"),
+        now: () => new Date("2026-11-08T10:00:00.000Z"),
+      };
+
+      const textBytes = await readFile(resolve(ROOT, "src/extraction/fixtures/statement-text.pdf"));
+      const textReview = await extractStatement(deps, {
+        accountId,
+        bankAccountId,
+        userId: owner.userId,
+        file: { bytes: textBytes, name: "statement-text.pdf", mime: "application/pdf" },
+      });
+      expect(textReview.format).toBe("pdf");
+      expect(textReview.row_count).toBe(3);
+      expect(textReview.checksum.status).toBe("ok");
+      expect(await counts()).toEqual(before);
+
+      const answer = {
+        statement: {
+          period_start: "2026-11-01",
+          period_end: "2026-11-30",
+          currency: "EUR",
+          opening_balance_minor: 100000,
+          closing_balance_minor: 103750,
+          total_in_minor: 5000,
+          total_out_minor: -1250,
+          bank_name: "Banco",
+          account_last4: "1234",
+        },
+        movements: [
+          {
+            occurred_on: "2026-11-02",
+            amount_minor: -1250,
+            balance_after_minor: 98750,
+            concept: "PANADERIA",
+            category_key: "food.groceries",
+            nature: "one_off",
+            recurring: "no",
+            cost_type: "variable",
+            model_estimate: 0.91,
+          },
+          {
+            occurred_on: "2026-11-04",
+            amount_minor: 5000,
+            balance_after_minor: 103750,
+            concept: "TRANSFERENCIA RECIBIDA",
+            category_key: null,
+            nature: "transfer",
+            recurring: "no",
+            cost_type: "variable",
+            model_estimate: null,
+          },
+        ],
+        warnings: [],
+      };
+      const scanBytes = await readFile(resolve(ROOT, "src/extraction/fixtures/statement-scanned.pdf"));
+      const scanReview = await extractStatement(
+        {
+          ...deps,
+          gateway: {
+            complete: async () => ({
+              json: answer,
+              connectorId: "66666666-6666-4666-8666-111111111111",
+              model: "gpt-4.1-mini",
+              usage: { inputTokens: 500, outputTokens: 120, costMicros: 440 },
+            }),
+          },
+          connectors: { primary: "66666666-6666-4666-8666-111111111111", fallbacks: [] },
+        },
+        {
+          accountId,
+          bankAccountId,
+          userId: owner.userId,
+          file: { bytes: scanBytes, name: "statement-scanned.pdf", mime: "application/pdf" },
+        },
+      );
+      expect(scanReview.format).toBe("pdf");
+      expect(scanReview.row_count).toBe(2);
+      expect(scanReview.rows[0]).toMatchObject({ category_key: "food.groceries" });
+      expect(scanReview.checksum.status).toBe("ok");
       expect(await counts()).toEqual(before);
     });
   });

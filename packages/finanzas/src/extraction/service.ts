@@ -1,27 +1,39 @@
 import { randomUUID } from "node:crypto";
+import type { AiGateway } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { resolveMovement, type Rule } from "../rules.js";
 import { computeChecksum } from "./checksum.js";
 import { computeConfidence } from "./confidence.js";
+import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf.js";
+import { extractScannedPdf } from "./pdf-ai.js";
 import { parseImportProfile } from "./profile.js";
+import { parseMatrix } from "./matrix.js";
 import { parseStatementFile } from "./tabular.js";
 import { deriveReviewKey, signReviewToken } from "./token.js";
-import type { ReviewRow, StatementMetadata, StatementReview } from "./types.js";
+import type {
+  ParsedStatement,
+  ReviewRow,
+  StatementMetadata,
+  StatementReview,
+} from "./types.js";
 
 /**
- * Extraction use case (spec §6.2, task 05).
+ * Extraction use case (spec §6.2, tasks 05 and 06).
  *
- * Receives one uploaded tabular statement for one bank account, parses it in
- * memory, applies the account's rules, computes the checksum and each row's
- * confidence, and returns the review plus a signed metadata-only token. It
- * writes nothing at all: deterministic CSV/XLSX extraction makes no AI call,
- * so there is no `ai_usage` row either. The statements, rows and raw content
- * are discarded when the request returns.
+ * One entry point for every statement format. CSV/XLSX and PDFs with a real
+ * text layer are parsed locally and deterministically; a scanned/image PDF
+ * without a text layer goes to the configured AI connector through the Core
+ * gateway. Every path parses in memory, applies the account's rules, computes
+ * the checksum and each row's confidence, and returns the review plus a signed
+ * metadata-only token. The module writes nothing to its tables: only the Core
+ * gateway records `ai_usage` when the vision path runs. The file bytes, rows
+ * and raw model answer are discarded when the request returns.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_MAX_FILE_BYTES = 10 * 1024 * 1024;
+const DEFAULT_MAX_PAGES = 60;
 
 export interface ExtractionDeps {
   db: QueryClient;
@@ -30,6 +42,15 @@ export interface ExtractionDeps {
   settingsEncryptionKey?: string;
   /** Tests inject a deterministic id generator for `row_id`. */
   createRowId?: () => string;
+  /** Core gateway used only when a PDF has no text layer (scanned/image). */
+  gateway?: Pick<AiGateway, "complete">;
+  /** `finanzas.ai_connectors`: primary and ordered fallbacks for the vision path. */
+  connectors?: { primary: string; fallbacks: string[] };
+  /** `finanzas.ocr_enabled`; false refuses scanned PDFs with `pdf_requires_vision`. */
+  ocrEnabled?: boolean;
+  /** Language included in the extraction prompt. */
+  locale?: string;
+  maxOutputTokens?: number;
 }
 
 export interface ExtractStatementInput {
@@ -42,6 +63,7 @@ export interface ExtractStatementInput {
     mime?: string | null;
   };
   maxFileBytes?: number;
+  maxPages?: number;
 }
 
 function requireId(value: string, name: string): string {
@@ -168,10 +190,70 @@ export async function extractStatement(
   const currency = String(bankRows[0].currency);
   const storedProfile = parseImportProfile(bankRows[0].import_profile);
 
-  const parsed = parseStatementFile(
-    { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime },
-    { profile: storedProfile },
+  const { rows: ruleRows } = await deps.db.query(
+    `select id, account_id, bank_account_id, origin, pattern, match, amount_minor,
+            category_key, nature, recurring, cost_type, beneficiary, reimbursable,
+            envelope_id, active, precedence, normalization_version, hits, last_hit_at,
+            learned_from, created_by, created_at, updated_at
+       from module_finanzas.rules
+      where account_id = $1 and (bank_account_id is null or bank_account_id = $2)`,
+    [accountId, bankAccountId],
   );
+  const rules = ruleRows.map(toRule);
+
+  let parsed: ParsedStatement;
+  const pdfSignature = isPdfSignature(input.file.bytes);
+  const declaredPdf = pdfSignature || isPdfMime(input.file.mime);
+  if (declaredPdf) {
+    if (!pdfSignature) {
+      throw new DomainError("validation_failed", "The statement file is not a readable PDF", {
+        reason: "file_corrupt",
+      });
+    }
+    const extracted = await extractPdfText(input.file.bytes, {
+      maxPages: input.maxPages ?? DEFAULT_MAX_PAGES,
+    });
+    if (extracted.has_text_layer) {
+      parsed = parseMatrix({
+        matrix: extracted.matrix,
+        format: "pdf",
+        delimiter: null,
+        encoding: null,
+        storedProfile,
+      });
+    } else {
+      if (
+        deps.ocrEnabled === false ||
+        !deps.gateway ||
+        !deps.connectors ||
+        deps.connectors.primary === ""
+      ) {
+        throw new DomainError(
+          "validation_failed",
+          "This PDF has no text layer and no AI connector is configured",
+          {
+            reason: "pdf_requires_vision",
+            hint:
+              "Configure an AI connector that can read PDFs or export the statement with a text layer.",
+          },
+        );
+      }
+      parsed = await extractScannedPdf({
+        file: input.file,
+        currency,
+        rules,
+        locale: deps.locale ?? "es",
+        gateway: deps.gateway,
+        connectors: deps.connectors,
+        maxOutputTokens: deps.maxOutputTokens,
+      });
+    }
+  } else {
+    parsed = parseStatementFile(
+      { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime },
+      { profile: storedProfile },
+    );
+  }
 
   if (parsed.rows.length === 0) {
     throw new DomainError("validation_failed", "The statement has no movements", {
@@ -186,17 +268,6 @@ export async function extractStatement(
       expected_currency: currency,
     });
   }
-
-  const { rows: ruleRows } = await deps.db.query(
-    `select id, account_id, bank_account_id, origin, pattern, match, amount_minor,
-            category_key, nature, recurring, cost_type, beneficiary, reimbursable,
-            envelope_id, active, precedence, normalization_version, hits, last_hit_at,
-            learned_from, created_by, created_at, updated_at
-       from module_finanzas.rules
-      where account_id = $1 and (bank_account_id is null or bank_account_id = $2)`,
-    [accountId, bankAccountId],
-  );
-  const rules = ruleRows.map(toRule);
 
   const periodRange = period(
     parsed.metadata,
@@ -231,6 +302,23 @@ export async function extractStatement(
       rules,
     );
     const classification = resolution.classification;
+    let categoryKey = classification?.category_key ?? null;
+    let nature = classification?.nature ?? null;
+    let recurring = classification?.recurring ?? null;
+    let costType = classification?.cost_type ?? null;
+    let beneficiary = classification?.beneficiary ?? null;
+    let reimbursable = classification?.reimbursable ?? null;
+    let envelopeId = classification?.envelope_id ?? null;
+    if (!classification && row.proposal?.category_key) {
+      // The model may propose a category and the three attributes it knows;
+      // beneficiary and reimbursable keep their neutral defaults (spec §8.3).
+      categoryKey = row.proposal.category_key;
+      nature = row.proposal.nature;
+      recurring = row.proposal.recurring;
+      costType = row.proposal.cost_type;
+      beneficiary = "household";
+      reimbursable = "no";
+    }
     const confidence = computeConfidence({
       resolution: {
         matched: resolution.matched,
@@ -244,6 +332,9 @@ export async function extractStatement(
       period_end: periodRange.end,
       concept: row.concept,
       parse_ambiguous: parsed.parse_ambiguous,
+      ocr: parsed.ocr_used,
+      unknown_category: row.unknown_category === true && classification === null,
+      missing_concept: row.empty_concept === true,
     });
     const key = reviewKey({
       accountId,
@@ -260,19 +351,19 @@ export async function extractStatement(
       concept: row.concept,
       normalized_concept: resolution.normalized_concept,
       normalization_version: resolution.normalization_version,
-      category_key: classification?.category_key ?? null,
-      nature: classification?.nature ?? null,
-      recurring: classification?.recurring ?? null,
-      cost_type: classification?.cost_type ?? null,
-      beneficiary: classification?.beneficiary ?? null,
-      reimbursable: classification?.reimbursable ?? null,
-      envelope_id: classification?.envelope_id ?? null,
+      category_key: categoryKey,
+      nature,
+      recurring,
+      cost_type: costType,
+      beneficiary,
+      reimbursable,
+      envelope_id: envelopeId,
       matched_rule_id: resolution.rule?.id ?? null,
       rule_source: resolution.source === "exception" ? "rule" : resolution.source,
       confidence: confidence.level,
       confidence_reasons: confidence.reasons,
       identical_in_batch: (counts.get(key) ?? 0) > 1,
-      model_estimate: null,
+      model_estimate: row.model_estimate ?? null,
       balance_after_minor: row.balance_after_minor,
     };
   });
@@ -294,9 +385,9 @@ export async function extractStatement(
       account_id: accountId,
       bank_account_id: bankAccountId,
       user_id: userId,
-      connector_id: null,
-      model: null,
-      prompt_version: null,
+      connector_id: parsed.ai?.connector_id ?? null,
+      model: parsed.ai?.model ?? null,
+      prompt_version: parsed.ai?.prompt_version ?? null,
       period_start: periodRange.start,
       period_end: periodRange.end,
       currency,
@@ -323,6 +414,7 @@ export async function extractStatement(
     profile: parsed.profile,
     profile_detected: parsed.profile_detected,
     warnings: parsed.warnings,
+    dropped_rows: parsed.dropped_rows,
     review_token: signed.token,
     token_expires_at: signed.expires_at,
   };

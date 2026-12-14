@@ -271,6 +271,74 @@ describe("AI gateway providers", () => {
     expect(openai.calls).toHaveLength(1);
   });
 
+  it("forwards a PDF attachment to the fixed OpenAI host as a base64 file part", async () => {
+    const openai = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(openai.transport);
+    const primary = await connector(store);
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+
+    const result = await gateway.complete({
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      connectors: { primary: primary.id, fallbacks: [] },
+      system: "Extract bank movements as JSON.",
+      user: "Read the attached statement.",
+      jsonSchema: { type: "object" },
+      maxOutputTokens: 100,
+      file: { bytes, mime: "application/pdf", name: "statement.pdf" },
+    });
+
+    expect(result.json).toEqual(ROWS);
+    expect(openai.calls).toHaveLength(1);
+    expect(openai.calls[0]?.url).toBe(`https://${AI_PROVIDER_HOSTS.openai}/v1/chat/completions`);
+    const body = openai.calls[0]?.body as {
+      messages: Array<{ role: string; content: unknown }>;
+    };
+    expect(body.messages[1]?.content).toEqual([
+      { type: "text", text: "Read the attached statement." },
+      {
+        type: "file",
+        file: {
+          filename: "statement.pdf",
+          file_data: `data:application/pdf;base64,${Buffer.from(bytes).toString("base64")}`,
+        },
+      },
+    ]);
+  });
+
+  it("forwards a PDF attachment to Gemini as an inlineData part", async () => {
+    const gemini = fakeTransport(() => geminiCompletion(ROWS));
+    const { store, gateway } = harness(gemini.transport);
+    const primary = await connector(store, {
+      name: "Gemini primary",
+      provider: "gemini",
+      model: "gemini-2.5-flash",
+    });
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+
+    await gateway.complete({
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      connectors: { primary: primary.id, fallbacks: [] },
+      system: "Extract bank movements as JSON.",
+      user: "Read the attached statement.",
+      jsonSchema: { type: "object" },
+      maxOutputTokens: 100,
+      file: { bytes, mime: "application/pdf", name: "statement.pdf" },
+    });
+
+    expect(gemini.calls).toHaveLength(1);
+    const body = gemini.calls[0]?.body as {
+      contents: Array<{ parts: Array<Record<string, unknown>> }>;
+    };
+    expect(body.contents[0]?.parts).toEqual([
+      { text: "Read the attached statement." },
+      {
+        inlineData: { mimeType: "application/pdf", data: Buffer.from(bytes).toString("base64") },
+      },
+    ]);
+  });
+
   it("fails closed with ai_invalid_output when the provider answers non-JSON", async () => {
     const openai = fakeTransport(() => chatCompletion("not json at all"));
     const { store, usage, gateway } = harness(openai.transport);

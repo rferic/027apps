@@ -35,13 +35,26 @@ Uninstalling reverses the migrations and drops the schema.
   per-movement exceptions anchored to account + bank account + normalised
   concept + amount + date, and confirmation feedback that creates or updates
   rules without rewriting confirmed movements.
-- Deterministic CSV/XLSX extraction (`@027apps/finanzas/extraction.js`): parses
-  one uploaded statement in memory with a stored or detected bank profile
-  (delimiter, encoding, date and decimal formats, signed amount or
-  debit/credit columns), applies the account rules, verifies the statement
-  checksum (`ok` / `mismatch` / `unverifiable`), computes per-row confidence
-  and marks `identical_in_batch` rows without dropping them, and returns the
-  review plus an HMAC-SHA256 token (2 h) carrying metadata only. It writes
-  nothing: tabular extraction makes no AI call, so it creates no `ai_usage`
-  row either. The XLSX reader is built on Node's `zlib` and has no third-party
-  dependency.
+- Deterministic CSV/XLSX/PDF extraction (`@027apps/finanzas/extraction.js`):
+  parses one uploaded statement in memory. CSV and XLSX use a stored or
+  detected bank profile (delimiter, encoding, date and decimal formats, signed
+  amount or debit/credit columns); a PDF with a visible text layer is read
+  locally with `unpdf` and goes through the same tabular pipeline and per-bank
+  profile, so it costs no AI tokens. A PDF without a real text layer
+  (scanned/image or only hidden text) is sent through the Core AI gateway with
+  the PDF attached; the model's answer is validated with zod against the spec
+  §8.3 schema, invalid rows are dropped and counted (`dropped_rows` +
+  `ai_rows_dropped:N` warning), and an unknown category becomes `null` (never
+  guessed). Encrypted PDFs fail with `pdf_encrypted` and a scanned PDF without
+  a configured connector fails with `pdf_requires_vision`. Every path applies
+  the account rules, verifies the statement checksum (`ok` / `mismatch` /
+  `unverifiable`), computes per-row confidence (including `ocr` on the vision
+  path) and marks `identical_in_batch` rows without dropping them, and returns
+  the review plus an HMAC-SHA256 token (2 h) carrying metadata only (connector
+  id, model and prompt version included when AI ran). The module writes
+  nothing: only the Core gateway records `ai_usage` on the vision path, and
+  the document bytes, rows and raw model answer are discarded with the
+  request. The XLSX reader is built on Node's `zlib`; the PDF text-layer
+  reader is `unpdf` 3.1.0 (MIT, with its bundled serverless PDF.js build under
+  Apache-2.0 and its sub-licences in the package), with no native binary and no
+  network access of its own.
