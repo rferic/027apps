@@ -34,6 +34,10 @@ jobs:
   backup:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # The DB URL, the restic key and the S3 token live in this environment, not
+    # in the repository: only main reaches them, so a stale branch with Actions
+    # write cannot read them by running this workflow.
+    environment: backup-production
     env:
       AWS_DEFAULT_REGION: ${{ vars.BACKUP_S3_REGION || 'auto' }}
     steps:
