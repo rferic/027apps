@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Finanzas">
+  <!-- L · puerta de caja fuerte: cuadrado con dial central, una aguja y dos marcas de bisagra. Una sola tinta. -->
+  <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="2.2" />
+  <circle cx="12" cy="12" r="4" />
+  <path d="M12 12 14.8 9.2" stroke-width="1.8" />
+  <rect x="1.4" y="6.8" width="3" height="2.6" rx="0.8" fill="currentColor" stroke="none" />
+  <rect x="1.4" y="14.6" width="3" height="2.6" rx="0.8" fill="currentColor" stroke="none" />
+</svg>
