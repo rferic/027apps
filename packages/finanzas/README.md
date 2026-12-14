@@ -71,6 +71,20 @@ schema.
   reader is `unpdf` 3.1.0 (MIT, with its bundled serverless PDF.js build under
   Apache-2.0 and its sub-licences in the package), with no native binary and no
   network access of its own.
+- Panel import review (`admin/import`): the module page loads the caller's
+  accounts, bank accounts, envelopes, localized catalogue and latest confirmed
+  movements, and the panel wrapper injects the client review screen and the
+  movements list. Extraction calls `POST /api/v1/finances/extract`, the review
+  lives only in React memory (a banner warns that closing or reloading loses
+  it; no storage API, cookie or URL carries the rows), the table edits
+  category, the five attributes, envelope, row selection, per-row
+  `learn_rule` and drops rows, identical rows warn with a shortcut to drop one,
+  and a `mismatch`/`unverifiable` checksum shows the declared versus calculated
+  values and requires explicit acknowledgement before confirming. One action
+  confirms the selected batch with a fresh `Idempotency-Key`, then reports
+  created rows, skipped rows with their reason and a link to the movements. The
+  movements list on the same screen opens a correction dialog that calls
+  `PATCH /api/v1/finances/movements/{id}`.
 - Import confirmation (`@027apps/finanzas/confirm.js`, `confirmImport`): the
   only writer of confirmed movements. It verifies the signed review token
   (signature, expiry, user, account and bank account), validates the edited
@@ -83,7 +97,15 @@ schema.
   `finances/imports`, so the same `Idempotency-Key` replays the previous answer
   without duplicating the import. `learn_rule = false` skips rule learning and
   changing a category updates the rule for future imports without rewriting
-  earlier movements. Variable-category concepts never create a concept rule on
-  confirmation unless the review unmarks them (`category_variable: false`) and
-  asks to remember the category; explicit rules anchored to an amount or a
-  counterparty still apply.
+  earlier movements.
+- Variable-category concepts never create a concept rule on confirmation unless
+  the review unmarks them (`category_variable: false`) and asks to remember the
+  category; explicit rules anchored to an amount or a counterparty still apply.
+- Movement correction (`@027apps/finanzas/movements.js`, `correctMovement`):
+  patches only the classification of a confirmed movement (category, the five
+  closed attributes and envelope), checks active membership and rejects a
+  `viewer`, validates the catalogue and cross-field invariants, records an
+  audited `override` decision with before/after classification and replays a
+  repeated `Idempotency-Key` without writing a second decision. `listMovements`
+  and `listImportOptions` feed the panel's movements list and import selectors
+  through active membership.

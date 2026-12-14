@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
-import FinanzasImport from "@027apps/finanzas/admin/import/page";
 import FinanzasImports from "@027apps/finanzas/admin/imports/page";
 import FinanzasMembers from "@027apps/finanzas/admin/members/page";
 import FinanzasOverview from "@027apps/finanzas/admin/overview/page";
 import FinanzasReport from "@027apps/finanzas/admin/report/page";
 import FinanzasRules from "@027apps/finanzas/admin/rules/page";
+import FinanzasImportPage from "@/components/finanzas/import-page";
 import OweNoGroups from "@/components/owe-no/groups-page";
 import OweNoOverview from "@027apps/owe-no/admin/overview/page";
 import TodoOverviewPage from "@/components/todo/overview-page";
@@ -25,7 +25,7 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "finanzas/overview": FinanzasOverview,
   "finanzas/members": FinanzasMembers,
   "finanzas/imports": FinanzasImports,
-  "finanzas/import": FinanzasImport,
+  "finanzas/import": FinanzasImportPage,
   "finanzas/rules": FinanzasRules,
   "finanzas/report": FinanzasReport,
   "owe-no/overview": OweNoOverview,

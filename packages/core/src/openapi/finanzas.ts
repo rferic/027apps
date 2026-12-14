@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { OpenApiOperation } from "./registry";
-import { component } from "./schemas";
+import { component, overrideComponent } from "./schemas";
 
 /**
  * Finances' published contract (spec §11.1, task 11): members, statement
@@ -272,6 +272,55 @@ export const financeImportResponseSchema = component(
   z.object({ import: financeImportSchema }).strict(),
 );
 
+export const financeMovementSchema = component(
+  "FinanceMovement",
+  z
+    .object({
+      id: uuid,
+      import_id: uuid.nullable(),
+      account_id: uuid,
+      bank_account_id: uuid,
+      occurred_on: isoDate,
+      amount_minor: z.number().int(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      concept: z.string(),
+      normalized_concept: z.string(),
+      category_key: z.string(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]),
+      recurring: z.enum(["yes", "no"]),
+      cost_type: z.enum(["fixed", "variable"]),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]),
+      reimbursable: z.enum(["yes", "no", "pending"]),
+      envelope_id: uuid.nullable(),
+      matched_rule_id: uuid.nullable(),
+      occurrence: z.number().int(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeMovementResponseSchema = component(
+  "FinanceMovementResponse",
+  z.object({ movement: financeMovementSchema }).strict(),
+);
+
+export const financeMovementCorrectionSchema = component(
+  "FinanceMovementCorrection",
+  z
+    .object({
+      category_key: z.string().min(1).max(64).optional(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+      recurring: z.enum(["yes", "no"]).optional(),
+      cost_type: z.enum(["fixed", "variable"]).optional(),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+      reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+      envelope_id: uuid.nullable().optional(),
+    })
+    .strict(),
+);
+overrideComponent("FinanceMovementCorrection", { minProperties: 1 });
+
 const financeCatalogueLocale = z.enum(["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"]);
 
 export const financeCatalogueGroupSchema = component(
@@ -433,6 +482,16 @@ export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "One confirmed import with its movement counts.",
     scopes: ["finanzas:read"],
     response: financeImportResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/movements/{id}",
+    summary:
+      "Correct the classification of a confirmed movement (category, attributes and envelope only); records an audited override decision.",
+    scopes: ["finanzas:read_write"],
+    request: financeMovementCorrectionSchema,
+    response: financeMovementResponseSchema,
     auth: "session",
   },
   {

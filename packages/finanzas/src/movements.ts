@@ -1,0 +1,499 @@
+import { z } from "zod";
+import { DomainError } from "@027apps/core/errors.js";
+import {
+  createPostgresIdempotencyStore,
+  parseIdempotencyKey,
+  withIdempotency,
+  type IdempotencyStore,
+} from "@027apps/core/api/idempotency.js";
+import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import type { FinanzasDeps, MemberRole } from "./members.js";
+import type {
+  Beneficiary,
+  CostType,
+  Nature,
+  Recurring,
+  Reimbursable,
+} from "./rules.js";
+
+/**
+ * Confirmed movement reads and post-confirmation corrections (spec §7.5,
+ * §11.1). A correction only touches classification (category, the five closed
+ * attributes and the envelope): the amount, date and concept belong to the
+ * statement and never change. Every real change leaves a `movement_decisions`
+ * row with `action = 'override'` and the before/after classification, and
+ * never rewrites a rule or an earlier movement.
+ */
+
+const natureSchema = z.enum(["one_off", "subscription", "refund", "fee", "transfer"]);
+const recurringSchema = z.enum(["yes", "no"]);
+const costTypeSchema = z.enum(["fixed", "variable"]);
+const beneficiarySchema = z.enum(["me", "partner", "children", "household", "others"]);
+const reimbursableSchema = z.enum(["yes", "no", "pending"]);
+
+const correctionFields = {
+  category_key: z.string().min(1).max(64).optional(),
+  nature: natureSchema.optional(),
+  recurring: recurringSchema.optional(),
+  cost_type: costTypeSchema.optional(),
+  beneficiary: beneficiarySchema.optional(),
+  reimbursable: reimbursableSchema.optional(),
+  envelope_id: z.uuid().nullable().optional(),
+};
+
+/** PATCH /movements/{id}: classification fields only, and at least one. */
+export const movementCorrectionSchema = z
+  .object(correctionFields)
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one classification field is required",
+  });
+
+export type MovementCorrectionInput = z.input<typeof movementCorrectionSchema>;
+type CheckedCorrection = z.output<typeof movementCorrectionSchema>;
+
+export interface MovementView {
+  id: string;
+  import_id: string | null;
+  account_id: string;
+  bank_account_id: string;
+  occurred_on: string;
+  amount_minor: number;
+  currency: string;
+  concept: string;
+  normalized_concept: string;
+  category_key: string;
+  nature: Nature;
+  recurring: Recurring;
+  cost_type: CostType;
+  beneficiary: Beneficiary;
+  reimbursable: Reimbursable;
+  envelope_id: string | null;
+  matched_rule_id: string | null;
+  occurrence: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MovementCorrectionDeps extends FinanzasDeps {
+  /** Defaults to the Core adapter over `public.api_idempotency`. */
+  idempotencyStore?: IdempotencyStore;
+}
+
+export interface MovementQuery {
+  accountId?: string | null;
+  bankAccountId?: string | null;
+  importId?: string | null;
+  limit?: number;
+  offset?: number;
+}
+
+export interface MovementListResult {
+  movements: MovementView[];
+  total: number;
+}
+
+export interface ImportBankAccountOption {
+  id: string;
+  name: string;
+  institution: string | null;
+  kind: string;
+  currency: string;
+  iban_last4: string | null;
+}
+
+export interface ImportAccountOption {
+  id: string;
+  name: string;
+  base_currency: string;
+  role: MemberRole;
+  bank_accounts: ImportBankAccountOption[];
+}
+
+export interface EnvelopeOption {
+  id: string;
+  account_id: string;
+  name: string;
+  color_slot: string;
+}
+
+export interface ImportOptions {
+  accounts: ImportAccountOption[];
+  envelopes: EnvelopeOption[];
+}
+
+interface Classification {
+  category_key: string;
+  nature: Nature;
+  recurring: Recurring;
+  cost_type: CostType;
+  beneficiary: Beneficiary;
+  reimbursable: Reimbursable;
+  envelope_id: string | null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function requireId(value: string, name: string, code: "validation_failed" | "not_found" = "validation_failed"): string {
+  if (!UUID.test(value)) throw new DomainError(code, `invalid ${name}`);
+  return value;
+}
+
+function optionalId(value: string | null | undefined, name: string): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  return requireId(value, name);
+}
+
+function toIso(value: unknown): string {
+  return value instanceof Date ? value.toISOString() : String(value ?? "");
+}
+
+function toDateOnly(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  const text = String(value ?? "");
+  return DATE.test(text) ? text : text.slice(0, 10);
+}
+
+function nullableString(value: unknown): string | null {
+  return value === null || value === undefined ? null : String(value);
+}
+
+function toMovementView(row: Record<string, unknown>): MovementView {
+  return {
+    id: String(row.id),
+    import_id: nullableString(row.import_id),
+    account_id: String(row.account_id),
+    bank_account_id: String(row.bank_account_id),
+    occurred_on: toDateOnly(row.occurred_on),
+    amount_minor: Number(row.amount_minor),
+    currency: String(row.currency).trim(),
+    concept: String(row.concept),
+    normalized_concept: String(row.normalized_concept ?? ""),
+    category_key: String(row.category_key),
+    nature: String(row.nature) as Nature,
+    recurring: String(row.recurring) as Recurring,
+    cost_type: String(row.cost_type) as CostType,
+    beneficiary: String(row.beneficiary) as Beneficiary,
+    reimbursable: String(row.reimbursable) as Reimbursable,
+    envelope_id: nullableString(row.envelope_id),
+    matched_rule_id: nullableString(row.matched_rule_id),
+    occurrence: Number(row.occurrence ?? 1),
+    created_at: toIso(row.created_at),
+    updated_at: toIso(row.updated_at),
+  };
+}
+
+function classificationOf(row: Record<string, unknown>): Classification {
+  return {
+    category_key: String(row.category_key),
+    nature: String(row.nature) as Nature,
+    recurring: String(row.recurring) as Recurring,
+    cost_type: String(row.cost_type) as CostType,
+    beneficiary: String(row.beneficiary) as Beneficiary,
+    reimbursable: String(row.reimbursable) as Reimbursable,
+    envelope_id: nullableString(row.envelope_id),
+  };
+}
+
+function mergeClassification(current: Classification, patch: CheckedCorrection): Classification {
+  const next: Classification = { ...current };
+  if (patch.category_key !== undefined) next.category_key = patch.category_key;
+  if (patch.nature !== undefined) next.nature = patch.nature;
+  if (patch.recurring !== undefined) next.recurring = patch.recurring;
+  if (patch.cost_type !== undefined) next.cost_type = patch.cost_type;
+  if (patch.beneficiary !== undefined) next.beneficiary = patch.beneficiary;
+  if (patch.reimbursable !== undefined) next.reimbursable = patch.reimbursable;
+  if (patch.envelope_id !== undefined) next.envelope_id = patch.envelope_id;
+  return next;
+}
+
+function sameClassification(left: Classification, right: Classification): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function validationError(message: string, details: Record<string, unknown>): DomainError {
+  return new DomainError("validation_failed", message, details);
+}
+
+async function validateClassification(
+  db: QueryClient,
+  accountId: string,
+  next: Classification,
+  categoryChanged: boolean,
+): Promise<void> {
+  if (categoryChanged) {
+    const { rows } = await db.query(
+      "select key from module_finanzas.categories where key = $1 limit 1",
+      [next.category_key],
+    );
+    if (!rows[0]) {
+      throw validationError("The category is not in the closed catalogue", {
+        reason: "invalid_category",
+        category_key: next.category_key,
+      });
+    }
+  }
+  if (next.category_key === "internal.transfer" && next.nature !== "transfer") {
+    throw validationError("An internal transfer must have the transfer nature", {
+      reason: "invalid_nature_for_category",
+    });
+  }
+  if (
+    (next.reimbursable === "yes" || next.reimbursable === "pending") &&
+    !next.category_key.startsWith("trabajo.")
+  ) {
+    throw validationError("Reimbursable or pending only applies to work categories", {
+      reason: "reimbursable_requires_work_category",
+    });
+  }
+  if (next.envelope_id !== null) {
+    const { rows } = await db.query(
+      "select id from module_finanzas.envelopes where account_id = $1 and id = $2 limit 1",
+      [accountId, next.envelope_id],
+    );
+    if (!rows[0]) {
+      throw validationError("The envelope does not belong to this account", {
+        reason: "invalid_envelope",
+      });
+    }
+  }
+}
+
+async function run<T>(deps: FinanzasDeps, fn: (db: QueryClient) => Promise<T>): Promise<T> {
+  return deps.withTransaction ? deps.withTransaction(fn) : fn(deps.db);
+}
+
+async function saveCorrection(
+  deps: MovementCorrectionDeps,
+  actorId: string,
+  movementId: string,
+  patch: CheckedCorrection,
+): Promise<MovementView> {
+  return run(deps, async (db) => {
+    const { rows } = await db.query(
+      `select mv.id, mv.import_id, mv.account_id, mv.bank_account_id, mv.occurred_on,
+              mv.amount_minor, mv.currency, mv.concept, mv.normalized_concept,
+              mv.dedupe_concept, mv.normalization_version, mv.category_key, mv.nature,
+              mv.recurring, mv.cost_type, mv.beneficiary, mv.reimbursable, mv.envelope_id,
+              mv.matched_rule_id, mv.dedupe_key, mv.occurrence, mv.created_by,
+              mv.created_at, mv.updated_at, m.role
+         from module_finanzas.movements mv
+         join module_finanzas.members m
+           on m.account_id = mv.account_id
+          and m.user_id = $2
+          and m.state = 'active'
+        where mv.id = $1
+        for update of mv`,
+      [movementId, actorId],
+    );
+    const row = rows[0];
+    if (!row) throw new DomainError("not_found");
+    if (String(row.role) === "viewer") throw new DomainError("forbidden");
+
+    const before = classificationOf(row);
+    const after = mergeClassification(before, patch);
+    await validateClassification(db, String(row.account_id), after, patch.category_key !== undefined);
+    if (sameClassification(before, after)) return toMovementView(row);
+
+    const nowIso = deps.now ? deps.now().toISOString() : new Date().toISOString();
+    const { rows: updated } = await db.query(
+      `update module_finanzas.movements
+          set category_key = $2, nature = $3, recurring = $4, cost_type = $5,
+              beneficiary = $6, reimbursable = $7, envelope_id = $8,
+              updated_at = $9
+        where id = $1 and account_id = $10
+        returning updated_at`,
+      [
+        movementId,
+        after.category_key,
+        after.nature,
+        after.recurring,
+        after.cost_type,
+        after.beneficiary,
+        after.reimbursable,
+        after.envelope_id,
+        nowIso,
+        String(row.account_id),
+      ],
+    );
+    const updatedAt = updated[0]?.updated_at ?? nowIso;
+    await db.query(
+      `insert into module_finanzas.movement_decisions
+         (movement_id, account_id, actor_id, action, overrode_rule_id, before, after, created_at)
+       values ($1, $2, $3, 'override', $4, $5::jsonb, $6::jsonb, $7)`,
+      [
+        movementId,
+        String(row.account_id),
+        actorId,
+        nullableString(row.matched_rule_id),
+        JSON.stringify(before),
+        JSON.stringify(after),
+        toIso(updatedAt),
+      ],
+    );
+    return toMovementView({
+      ...row,
+      ...after,
+      updated_at: updatedAt,
+    });
+  });
+}
+
+/**
+ * Corrects the classification of an already confirmed movement. Access is
+ * checked through active membership (a `viewer` never writes), and the same
+ * Idempotency-Key replays the stored answer without a second decision.
+ */
+export async function correctMovement(
+  deps: MovementCorrectionDeps,
+  actorId: string,
+  rawMovementId: string,
+  input: unknown,
+  options: { idempotencyKey?: string | null } = {},
+): Promise<MovementView> {
+  const normalizedActor = requireId(actorId, "user id");
+  const movementId = requireId(rawMovementId, "movement id");
+  const parsed = movementCorrectionSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new DomainError("validation_failed", "Invalid movement correction", parsed.error.flatten());
+  }
+  const patch = parsed.data;
+  const idempotencyKey = parseIdempotencyKey(options.idempotencyKey);
+  if (!idempotencyKey) {
+    return saveCorrection(deps, normalizedActor, movementId, patch);
+  }
+  const store = deps.idempotencyStore ?? createPostgresIdempotencyStore(deps.db);
+  return withIdempotency(
+    store,
+    {
+      callerKind: "delegated",
+      callerId: normalizedActor,
+      endpoint: `finances/movements/${movementId}`,
+      key: idempotencyKey,
+    },
+    { movement_id: movementId, ...patch },
+    () => saveCorrection(deps, normalizedActor, movementId, patch),
+  );
+}
+
+function boundedLimit(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 25;
+  return Math.min(100, Math.max(1, Math.floor(value)));
+}
+
+function boundedOffset(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.floor(value));
+}
+
+/** Confirmed movements visible to the caller, newest first, paginated. */
+export async function listMovements(
+  deps: FinanzasDeps,
+  userId: string,
+  query: MovementQuery = {},
+): Promise<MovementListResult> {
+  const normalizedUser = requireId(userId, "user id");
+  const accountId = optionalId(query.accountId, "account id");
+  const bankAccountId = optionalId(query.bankAccountId, "bank account id");
+  const importId = optionalId(query.importId, "import id");
+  const limit = boundedLimit(query.limit);
+  const offset = boundedOffset(query.offset);
+  const filters = `
+    join module_finanzas.members m
+      on m.account_id = mv.account_id
+     and m.user_id = $1
+     and m.state = 'active'
+   where ($2::uuid is null or mv.account_id = $2)
+     and ($3::uuid is null or mv.bank_account_id = $3)
+     and ($4::uuid is null or mv.import_id = $4)
+  `;
+  const { rows: countRows } = await deps.db.query(
+    `select count(*)::int as total
+       from module_finanzas.movements mv
+       ${filters}`,
+    [normalizedUser, accountId, bankAccountId, importId],
+  );
+  const { rows } = await deps.db.query(
+    `select mv.id, mv.import_id, mv.account_id, mv.bank_account_id, mv.occurred_on,
+            mv.amount_minor, mv.currency, mv.concept, mv.normalized_concept,
+            mv.dedupe_concept, mv.normalization_version, mv.category_key, mv.nature,
+            mv.recurring, mv.cost_type, mv.beneficiary, mv.reimbursable, mv.envelope_id,
+            mv.matched_rule_id, mv.dedupe_key, mv.occurrence, mv.created_by,
+            mv.created_at, mv.updated_at
+       from module_finanzas.movements mv
+       ${filters}
+      order by mv.occurred_on desc, mv.created_at desc, mv.id desc
+      limit $5 offset $6`,
+    [normalizedUser, accountId, bankAccountId, importId, limit, offset],
+  );
+  return {
+    total: Number(countRows[0]?.total ?? 0),
+    movements: rows.map(toMovementView),
+  };
+}
+
+/**
+ * Accounts, bank accounts and envelopes the caller can import into. A viewer
+ * still sees the accounts (marked with their role) so the page can explain
+ * why extracting is disabled instead of hiding the module.
+ */
+export async function listImportOptions(
+  deps: FinanzasDeps,
+  userId: string,
+): Promise<ImportOptions> {
+  const normalizedUser = requireId(userId, "user id");
+  const { rows: accountRows } = await deps.db.query(
+    `select a.id, a.name, a.base_currency, m.role
+       from module_finanzas.accounts a
+       join module_finanzas.members m
+         on m.account_id = a.id
+        and m.user_id = $1
+        and m.state = 'active'
+      where a.archived_at is null
+      order by a.name asc, a.id asc`,
+    [normalizedUser],
+  );
+  if (accountRows.length === 0) return { accounts: [], envelopes: [] };
+  const accountIds = accountRows.map((row) => String(row.id));
+  const { rows: bankRows } = await deps.db.query(
+    `select id, account_id, name, institution, kind, currency, iban_last4
+       from module_finanzas.bank_accounts
+      where account_id = any($1::uuid[]) and archived_at is null
+      order by name asc, id asc`,
+    [accountIds],
+  );
+  const { rows: envelopeRows } = await deps.db.query(
+    `select id, account_id, name, color_slot
+       from module_finanzas.envelopes
+      where account_id = any($1::uuid[]) and archived_at is null
+      order by name asc, id asc`,
+    [accountIds],
+  );
+  const bankAccounts = bankRows.map((row) => ({
+    id: String(row.id),
+    account_id: String(row.account_id),
+    name: String(row.name),
+    institution: nullableString(row.institution),
+    kind: String(row.kind ?? "checking"),
+    currency: String(row.currency).trim(),
+    iban_last4: nullableString(row.iban_last4),
+  }));
+  return {
+    accounts: accountRows.map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      base_currency: String(row.base_currency).trim(),
+      role: String(row.role) as MemberRole,
+      bank_accounts: bankAccounts
+        .filter((bank) => bank.account_id === String(row.id))
+        .map(({ account_id: _accountId, ...bank }) => bank),
+    })),
+    envelopes: envelopeRows.map((row) => ({
+      id: String(row.id),
+      account_id: String(row.account_id),
+      name: String(row.name),
+      color_slot: String(row.color_slot ?? "teal"),
+    })),
+  };
+}

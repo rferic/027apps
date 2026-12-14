@@ -1,0 +1,49 @@
+import { t } from "@027apps/i18n/t.js";
+import type { TranslationMap } from "@027apps/i18n/types.js";
+import type { FinanzasFailure } from "@/lib/finanzas-client";
+
+/** Provider and server reasons as one translated sentence, plus its closed code. */
+const REASON_LABELS: Record<string, string> = {
+  pdf_encrypted: "The PDF is password protected. Export it without a password.",
+  pdf_requires_vision: "This PDF has no readable text and no AI connector is configured.",
+  ocr_failed: "The scanned PDF could not be read.",
+  parser_error: "The statement could not be parsed. Check the columns and try again.",
+  unsupported_format: "That file format is not supported. Upload a PDF, CSV or XLSX statement.",
+  file_corrupt: "The file is damaged or is not what its extension says.",
+  file_too_large: "The statement is larger than the allowed size.",
+  currency_mismatch: "The statement currency does not match the bank account.",
+  no_movements: "The statement has no movements to import.",
+  ai_unavailable: "The AI provider is unavailable. Wait a moment and try again.",
+  ai_key_unavailable: "The configured AI connector has no usable key.",
+  ai_cap_exceeded: "The AI connector reached its monthly spending cap.",
+  ai_invalid_output: "The AI provider returned an answer that could not be read.",
+  statement_too_large_for_connector: "The statement is too large for the configured AI connector.",
+  review_expired: "The review expired. Upload the statement again.",
+  forbidden: "You do not have permission to do that.",
+  uncategorised_movements: "Some selected rows have no category.",
+  checksum_ack_required: "Review and acknowledge the statement checksum first.",
+  invalid_rows: "Some rows are not valid. Check their category and attributes.",
+  review_token_unavailable: "The review signing key is not configured.",
+};
+
+const CODE_LABELS: Record<string, string> = {
+  validation_failed: "Check the values and try again.",
+  conflict: "The state changed while you were working. Review and try again.",
+  insufficient_scope: "You do not have permission to do that.",
+  not_found: "We could not find what you asked for.",
+  rate_limited: "Too many requests. Wait a moment and try again.",
+  maintenance: "Maintenance mode is on: writes are blocked until it is turned off.",
+  payload_too_large: "The file is larger than the allowed size.",
+  network: "The connection failed. Keep this review open and try again.",
+  internal: "Something went wrong on the server. Try again.",
+};
+
+/** The provider or server reason as one sentence, plus its closed code. */
+export function failureLabel(failure: FinanzasFailure, messages: TranslationMap): string {
+  const key =
+    (failure.reason ? REASON_LABELS[failure.reason] : undefined) ??
+    CODE_LABELS[failure.code] ??
+    "Something went wrong. Try again.";
+  return t(key, messages);
+}
+
