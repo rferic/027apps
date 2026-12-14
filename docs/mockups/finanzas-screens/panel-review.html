@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+<meta charset="utf-8">
+<title>Finanzas · Revisar importación (panel, oscuro)</title>
+<style>
+  /* Tokens from apps/admin/src/design-tokens.css (dark) and globals.css (module-graphite). */
+  :root {
+    color-scheme: dark;
+    --background: #08090a;
+    --surface: #0e0f11;
+    --muted: #1a1b1e;
+    --muted-foreground: #8a8f98;
+    --foreground: #f7f8f8;
+    --primary: #f7f8f8;
+    --primary-foreground: #08090a;
+    --accent: #1cc29f;
+    --accent-foreground: #05231c;
+    --brand: #1cc29f;
+    --border: rgba(255, 255, 255, 0.09);
+    --destructive: #fb7185;
+    --destructive-foreground: #2a0a10;
+    --success: #4ade80;
+    --success-subtle: rgba(74, 222, 128, 0.12);
+    --warning: #ff8a5c;
+    --module-graphite: #94a3b8;
+    --module-emerald: #34d399;
+    --module-indigo: #818cf8;
+    --card-radius: 12px;
+    --control-radius: 8px;
+    --font-sans: Inter, ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1600px;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .ico { width: 20px; height: 20px; flex: none; }
+
+  /* ===== Panel shell (apps/admin/src/app/(panel)/layout.tsx + PanelNav + PanelHeader) ===== */
+  .panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--muted);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-title {
+    margin: 0 0 2px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-left: 2px solid transparent;
+    border-radius: var(--control-radius);
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+  .nav-item.active {
+    border-left-color: var(--accent);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .nav-item .ico { width: 20px; height: 20px; }
+  .mod-glyph { width: 20px; height: 20px; flex: none; }
+  .mod-glyph.g { color: var(--module-graphite); }
+  .mod-glyph.emerald { color: var(--module-emerald); }
+  .mod-glyph.indigo { color: var(--module-indigo); }
+
+  .shell { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 64px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-name { font-size: 14px; font-weight: 600; }
+  .brand-mark { width: 36px; height: 20px; color: var(--brand); }
+  .user-pill {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* ===== Shared panel controls ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: var(--control-radius);
+    border: 1px solid transparent;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn.secondary { background: var(--muted); border-color: var(--border); color: var(--foreground); }
+  .btn.ghost { background: transparent; color: var(--accent); }
+  .btn.disabled, .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .badge.success { background: var(--success-subtle); color: var(--success); }
+  .badge.warning { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+  .badge.destructive { background: color-mix(in srgb, var(--destructive) 12%, transparent); color: var(--destructive); }
+  .badge.neutral { background: var(--muted); color: var(--muted-foreground); }
+
+  /* ===== Page head ===== */
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+  .ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .module-tile {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--module-graphite) 14%, transparent);
+    color: var(--module-graphite);
+  }
+  .module-tile svg { width: 22px; height: 22px; }
+  h1 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  .crumbs { margin: 2px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .head-meta { display: flex; gap: 10px; flex: none; }
+  .meta-box {
+    min-width: 196px;
+    padding: 8px 12px;
+    border-radius: var(--card-radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .meta-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+  .meta-value { margin-top: 1px; font-size: 13px; font-weight: 600; }
+  .meta-sub { margin-top: 1px; font-size: 11.5px; color: var(--muted-foreground); font-family: var(--font-mono); }
+
+  .tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); margin-top: -2px; }
+  .tab {
+    padding: 8px 10px 7px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tab.active { color: var(--foreground); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* ===== Notices ===== */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--card-radius);
+    border: 1px solid color-mix(in srgb, var(--warning) 34%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+  }
+  .notice .ico { width: 18px; height: 18px; color: var(--warning); margin-top: 1px; }
+  .notice-title { font-size: 13px; font-weight: 600; color: var(--foreground); }
+  .notice-text { font-size: 12px; color: var(--muted-foreground); margin-top: 1px; line-height: 1.4; }
+
+  .checksum {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 16px;
+    padding: 12px 14px;
+    border-radius: var(--card-radius);
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+    background: color-mix(in srgb, var(--warning) 7%, var(--surface));
+  }
+  .checksum-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .checksum-title { font-size: 14px; font-weight: 600; }
+  .checksum-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .check {
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: color-mix(in srgb, var(--background) 70%, transparent);
+    padding: 8px 10px;
+  }
+  .check-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+  .check-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted-foreground); }
+  .check-row b { color: var(--foreground); font-weight: 600; font-family: var(--font-mono); font-size: 12px; }
+  .check.mismatch { border-color: color-mix(in srgb, var(--warning) 38%, transparent); }
+  .check .ok { color: var(--success); font-weight: 700; }
+  .check .diff { color: var(--warning); font-weight: 700; }
+  .ack {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding-left: 16px;
+    border-left: 1px solid var(--border);
+  }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; font-weight: 600; }
+  .checkbox {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin-top: 2px;
+    border: 1.5px solid var(--muted-foreground);
+    border-radius: 4px;
+    background: var(--background);
+  }
+  .ack-hint { font-size: 11.5px; color: var(--muted-foreground); line-height: 1.4; }
+  .ack-reason { font-size: 11px; color: var(--muted-foreground); }
+  .ack-reason code { font-family: var(--font-mono); color: var(--foreground); }
+
+  /* ===== Filter bar ===== */
+  .filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; }
+  .filter-field span { color: var(--foreground); }
+  .select-wrap { position: relative; display: inline-flex; min-width: 0; }
+  .select-wrap select {
+    appearance: none;
+    height: 32px;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--background);
+    color: var(--foreground);
+    padding: 0 28px 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 1.6px solid var(--muted-foreground);
+    border-bottom: 1.6px solid var(--muted-foreground);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
+  .f-spacer { flex: 1; }
+  .filters .btn { height: 32px; }
+  .filter-note { align-self: center; font-size: 11.5px; color: var(--muted-foreground); margin-right: 2px; }
+
+  /* ===== Review table ===== */
+  .review-card { overflow: hidden; }
+  .grid-row {
+    display: grid;
+    grid-template-columns: 62px minmax(150px, 0.8fr) 104px 86px minmax(200px, 1.2fr) 330px 108px 104px 28px;
+    column-gap: 10px;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .thead {
+    min-height: 34px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .thead .right { text-align: right; }
+  .row { padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); row-gap: 5px; }
+  .row:last-child { border-bottom: 0; }
+  .row.warned { background: color-mix(in srgb, var(--warning) 4%, transparent); }
+  .cell { min-width: 0; }
+  .date { font-size: 12px; color: var(--muted-foreground); font-family: var(--font-mono); }
+  .concept { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .concept-sub { margin-top: 1px; font-size: 10.5px; font-weight: 400; color: var(--muted-foreground); }
+  .amount { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .amount.pos { color: var(--success); }
+  .conf { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .conf small { font-size: 9.5px; color: var(--muted-foreground); line-height: 1.2; }
+  .row .select-wrap select { height: 30px; font-size: 11.5px; padding-left: 8px; padding-right: 24px; background: var(--surface); }
+  .row .select-wrap { width: 100%; }
+  .attrs .select-wrap { width: auto; }
+  .row .select-wrap::after { right: 8px; width: 6px; height: 6px; }
+  .cat-select select { font-weight: 500; }
+  .attrs { display: flex; flex-wrap: wrap; gap: 3px; }
+  .attrs .select-wrap select {
+    height: 21px;
+    width: auto;
+    padding: 0 13px 0 5px;
+    border-radius: 6px;
+    font-size: 10px;
+    line-height: 19px;
+    background: var(--background);
+    color: var(--muted-foreground);
+  }
+  .attrs .select-wrap::after { right: 4px; width: 4px; height: 4px; border-width: 1.2px; }
+  .learn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .switch { position: relative; display: inline-block; width: 28px; height: 16px; border-radius: 999px; }
+  .switch.on { background: var(--accent); }
+  .switch.off { background: var(--muted); border: 1px solid var(--border); }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+  }
+  .switch.on::after { right: 2px; background: var(--accent-foreground); }
+  .switch.off::after { left: 2px; background: var(--muted-foreground); }
+  .learn small { font-size: 9px; color: var(--muted-foreground); line-height: 1.15; white-space: nowrap; }
+  .remove {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  .remove svg { width: 15px; height: 15px; }
+  .row-warn {
+    grid-column: 2 / 6;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+    color: var(--warning);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .row-warn svg { width: 13px; height: 13px; flex: none; }
+  .row-warn .warn-text { color: var(--foreground); }
+  .row-warn .btn-remove {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* ===== Footer ===== */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+  }
+  .counts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted-foreground); }
+  .counts b { color: var(--foreground); font-weight: 600; }
+  .footer-right { display: flex; align-items: center; gap: 12px; }
+  .footer-hint { font-size: 11.5px; color: var(--warning); max-width: 220px; text-align: right; line-height: 1.35; }
+  .footer .btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19"/><path d="M16 5.3a3 3 0 0 1 0 5.4"/><path d="M17.5 14.7c1.6.6 2.6 2 3 4.3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 12.2V4.5h7.7l8.2 8.2-7.3 7.3z"/><circle cx="8.2" cy="8.7" r="1.3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 8 4v9l-8 4-8-4v-9z"/><path d="m4 7.5 8 4 8-4"/><path d="M12 11.5v9"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.5 2.5 3.6 5.4 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.4-3.6-8.5s1.1-6 3.6-8.5z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 6v6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17.5V11a6 6 0 0 1 12 0v6.5"/><path d="M4.5 17.5h15"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 3.5-4.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h6.5a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-6.5a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2H20z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M9 6H5v13h13v-4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 19H3z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.3" r="0.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2h9.2L17.5 7"/><path d="M10 10.5v5.5M14 10.5v5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+</svg>
+
+<div class="panel">
+  <aside class="sidebar">
+    <div class="nav-group">
+      <div class="nav-title">Home</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-home"/></svg>Dashboard</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Modules</div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" style="color:var(--module-emerald)"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg>OweNo</div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" style="color:var(--module-indigo)"><path fill-rule="evenodd" d="M5.3 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H5.3a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM12.7 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></svg>NotNow</div>
+      <div class="nav-item active"><svg class="mod-glyph g" viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg>Finanzas</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Users</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-users"/></svg>Members</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-tag"/></svg>Categories</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-mail"/></svg>Invitations</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Platform</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-box"/></svg>Modules</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-db"/></svg>Backups</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Settings</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-sliders"/></svg>Instance</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-globe"/></svg>Localization</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-shield"/></svg>Security</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-bell"/></svg>Notifications</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-gauge"/></svg>Rate limits</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-mail"/></svg>Invitations</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-db"/></svg>Backups</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Documentation</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-book"/></svg>API</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-external"/></svg>Firebase guide</div>
+    </div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2,13 9,13 11.5,9 14,13 17,13 18.5,15.5 20.5,0.5 22.5,22 25,13 27,9.5 29.5,13 46,13"/></svg>
+        <span class="brand-name">Casa Rojas</span>
+      </div>
+      <div class="user-pill">Eric Rojas</div>
+    </header>
+
+    <main class="main">
+      <div class="page-head">
+        <div class="ident">
+          <span class="module-tile"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span>
+          <div>
+            <h1>Revisar importación</h1>
+            <p class="crumbs">Finanzas · Importar extracto · Revisión en memoria</p>
+          </div>
+        </div>
+        <div class="head-meta">
+          <div class="meta-box">
+            <div class="meta-label">Cuenta</div>
+            <div class="meta-value">Cuenta familiar</div>
+            <div class="meta-sub">CaixaBank · Cuenta nómina ····4821</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Periodo</div>
+            <div class="meta-value">1–30 nov 2026</div>
+            <div class="meta-sub">EUR · 10 movimientos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <span class="tab">Resumen</span>
+        <span class="tab">Importaciones</span>
+        <span class="tab active">Importar</span>
+        <span class="tab">Reglas</span>
+        <span class="tab">Informe</span>
+        <span class="tab">Miembros</span>
+      </div>
+
+      <div class="notice" role="status">
+        <svg class="ico"><use href="#i-warn"/></svg>
+        <div>
+          <div class="notice-title">La revisión vive solo en esta pestaña. No se guarda en el servidor.</div>
+          <div class="notice-text">Si recargas o cierras la página, se pierde: tendrás que volver a subir el extracto y hacer otra extracción (otra llamada de IA). No cierres esta pestaña hasta confirmar.</div>
+        </div>
+      </div>
+
+      <section class="checksum" aria-label="Resultado del checksum">
+        <div>
+          <div class="checksum-head">
+            <span class="checksum-title">El checksum no cuadra</span>
+            <span class="badge warning">Diferencia de 3,60 €</span>
+            <span class="badge neutral">Cuadre de saldo y salidas</span>
+          </div>
+          <p class="checksum-sub">Los totales que declara el banco no coinciden con la suma de los movimientos extraídos (saldo inicial 1.240,50 €). Revisa la diferencia y marca el acuse para poder confirmar.</p>
+          <div class="checks">
+            <div class="check mismatch">
+              <div class="check-head">Cuadre de saldo <span class="diff">3,60 €</span></div>
+              <div class="check-row"><span>Declarado</span><b>3.094,78 €</b></div>
+              <div class="check-row"><span>Calculado</span><b>3.091,18 €</b></div>
+              <div class="check-row"><span>Diferencia</span><b>+3,60 €</b></div>
+            </div>
+            <div class="check">
+              <div class="check-head">Entradas <span class="ok">✓ 0,00 €</span></div>
+              <div class="check-row"><span>Declarado</span><b>2.480,00 €</b></div>
+              <div class="check-row"><span>Calculado</span><b>2.480,00 €</b></div>
+              <div class="check-row"><span>Diferencia</span><b>0,00 €</b></div>
+            </div>
+            <div class="check mismatch">
+              <div class="check-head">Salidas <span class="diff">3,60 €</span></div>
+              <div class="check-row"><span>Declarado</span><b>−625,72 €</b></div>
+              <div class="check-row"><span>Calculado</span><b>−629,32 €</b></div>
+              <div class="check-row"><span>Diferencia</span><b>+3,60 €</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="ack">
+          <div class="checkbox-row">
+            <span class="checkbox" aria-hidden="true"></span>
+            <span>He revisado la diferencia y quiero confirmar igualmente</span>
+          </div>
+          <div class="ack-hint">Confirmar sigue deshabilitado hasta marcar este acuse.</div>
+          <div class="ack-reason">Motivo que se registrará en la importación: <code>mismatch</code></div>
+        </div>
+      </section>
+
+      <section class="card filters" aria-label="Filtros de la revisión">
+        <label class="filter-field">
+          <span>Confianza</span>
+          <span class="select-wrap"><select><option>Todas</option><option>Alta</option><option>Media</option><option>Baja</option></select></span>
+        </label>
+        <label class="filter-field">
+          <span>Idénticas</span>
+          <span class="select-wrap"><select><option>Todas</option><option>Solo las idénticas (2)</option><option>Sin idénticas</option></select></span>
+        </label>
+        <label class="filter-field">
+          <span>Categoría</span>
+          <span class="select-wrap"><select><option>Todas las categorías</option><option>Alimentación</option><option>Suministros</option><option>Vehículo</option><option>Compras</option><option>Salud</option><option>Ingresos</option><option>Internos</option></select></span>
+        </label>
+        <div class="f-spacer"></div>
+        <div class="filter-note">Los filtros solo ocultan filas: Confirmar envía la revisión completa.</div>
+        <button class="btn secondary"><svg class="ico" style="width:14px;height:14px"><use href="#i-check"/></svg>Aceptar todas las de confianza alta (5)</button>
+      </section>
+
+      <section class="card review-card" aria-label="Movimientos extraídos">
+        <div class="grid-row thead">
+          <span>Fecha</span>
+          <span>Concepto</span>
+          <span class="right">Importe</span>
+          <span>Confianza</span>
+          <span>Categoría</span>
+          <span>Atributos</span>
+          <span>Sobre</span>
+          <span>Aprender regla</span>
+          <span></span>
+        </div>
+
+        <!-- 1 -->
+        <div class="grid-row row">
+          <div class="cell date">02 nov</div>
+          <div class="cell concept">Nómina noviembre<div class="concept-sub">Transferencia nómina</div></div>
+          <div class="cell amount pos">+2.480,00 €</div>
+          <div class="cell conf"><span class="badge success">Alta</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Ingresos › Nómina</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>Recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Fijo</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Sin sobre</option></select></span></div>
+          <div class="cell learn"><span class="switch off"></span><small>regla existente</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 2 -->
+        <div class="grid-row row">
+          <div class="cell date">02 nov</div>
+          <div class="cell concept">Transferencia a ahorro<div class="concept-sub">Cuenta ahorro ····9033</div></div>
+          <div class="cell amount">−300,00 €</div>
+          <div class="cell conf"><span class="badge success">Alta</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Internos › Traspaso entre cuentas</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Traspaso</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Sin sobre</option></select></span></div>
+          <div class="cell learn"><span class="switch off"></span><small>regla existente</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 3 -->
+        <div class="grid-row row">
+          <div class="cell date">04 nov</div>
+          <div class="cell concept">Mercadona S.A.</div>
+          <div class="cell amount">−84,37 €</div>
+          <div class="cell conf"><span class="badge success">Alta</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Alimentación › Supermercado</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch off"></span><small>regla existente</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 4 -->
+        <div class="grid-row row">
+          <div class="cell date">05 nov</div>
+          <div class="cell concept">Iberdrola Clientes</div>
+          <div class="cell amount">−63,41 €</div>
+          <div class="cell conf"><span class="badge success">Alta</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Suministros › Luz</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Suscripción</option></select></span>
+            <span class="select-wrap"><select><option>Recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Fijo</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch off"></span><small>regla existente</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 5 -->
+        <div class="grid-row row">
+          <div class="cell date">07 nov</div>
+          <div class="cell concept">AMZN Mktp ES<div class="concept-sub">Concepto genérico</div></div>
+          <div class="cell amount">−49,99 €</div>
+          <div class="cell conf"><span class="badge warning">Media</span><small>varias categorías</small></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Compras › Electrónica</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch on"></span><small>se aprenderá</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 6 -->
+        <div class="grid-row row warned">
+          <div class="cell date">10 nov</div>
+          <div class="cell concept">Cafetería La Plaza</div>
+          <div class="cell amount">−4,20 €</div>
+          <div class="cell conf"><span class="badge warning">Media</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Alimentación › Cafeterías</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch on"></span><small>se aprenderá</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+          <div class="row-warn">
+            <svg><use href="#i-warn"/></svg>
+            <span class="warn-text">Dos movimientos idénticos en este extracto, ¿son correctos?</span>
+            <button class="btn-remove">Quitar este</button>
+          </div>
+        </div>
+
+        <!-- 7 -->
+        <div class="grid-row row warned">
+          <div class="cell date">10 nov</div>
+          <div class="cell concept">Cafetería La Plaza</div>
+          <div class="cell amount">−4,20 €</div>
+          <div class="cell conf"><span class="badge warning">Media</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Alimentación › Cafeterías</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch on"></span><small>se aprenderá</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+          <div class="row-warn">
+            <svg><use href="#i-warn"/></svg>
+            <span class="warn-text">Dos movimientos idénticos en este extracto, ¿son correctos?</span>
+            <button class="btn-remove">Quitar este</button>
+          </div>
+        </div>
+
+        <!-- 8 -->
+        <div class="grid-row row">
+          <div class="cell date">12 nov</div>
+          <div class="cell concept">Restaurante El Puerto<div class="concept-sub">Sin regla · concepto genérico</div></div>
+          <div class="cell amount">−52,60 €</div>
+          <div class="cell conf"><span class="badge destructive">Baja</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Alimentación › Restaurantes y bares</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Pareja</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch on"></span><small>se aprenderá</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 9 -->
+        <div class="grid-row row">
+          <div class="cell date">15 nov</div>
+          <div class="cell concept">Gasolinera Repsol</div>
+          <div class="cell amount">−58,20 €</div>
+          <div class="cell conf"><span class="badge success">Alta</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Vehículo › Combustible</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Coche</option></select></span></div>
+          <div class="cell learn"><span class="switch off"></span><small>regla existente</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+
+        <!-- 10 -->
+        <div class="grid-row row">
+          <div class="cell date">17 nov</div>
+          <div class="cell concept">Farmacia Ruiz</div>
+          <div class="cell amount">−12,35 €</div>
+          <div class="cell conf"><span class="badge warning">Media</span></div>
+          <div class="cell"><span class="select-wrap cat-select"><select><option>Salud › Farmacia</option></select></span></div>
+          <div class="cell attrs">
+            <span class="select-wrap"><select><option>Puntual</option></select></span>
+            <span class="select-wrap"><select><option>No recurrente</option></select></span>
+            <span class="select-wrap"><select><option>Variable</option></select></span>
+            <span class="select-wrap"><select><option>Hogar</option></select></span>
+            <span class="select-wrap"><select><option>No reemb.</option></select></span>
+          </div>
+          <div class="cell"><span class="select-wrap"><select><option>Casa</option></select></span></div>
+          <div class="cell learn"><span class="switch on"></span><small>se aprenderá</small></div>
+          <div class="cell"><button class="remove" aria-label="Quitar fila"><svg><use href="#i-trash"/></svg></button></div>
+        </div>
+      </section>
+
+      <footer class="card footer">
+        <div class="counts">
+          <span><b>10</b> movimientos</span>
+          <span class="badge success">5 altas</span>
+          <span class="badge warning">4 medias</span>
+          <span class="badge destructive">1 baja</span>
+          <span class="badge warning">2 idénticas</span>
+          <span>0 sin clasificar</span>
+        </div>
+        <div class="footer-right">
+          <div class="footer-hint">Marca el acuse del checksum para habilitar Confirmar</div>
+          <button class="btn primary disabled" disabled>Confirmar 10 movimientos</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+</body>
+</html>

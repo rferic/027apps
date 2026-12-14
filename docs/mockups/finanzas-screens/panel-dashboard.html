@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="es" class="light">
+<head>
+<meta charset="utf-8">
+<title>Finanzas · Dashboard de cuenta (panel, claro)</title>
+<style>
+  /* Tokens from apps/admin/src/design-tokens.css (light) and globals.css (module-graphite). */
+  :root {
+    color-scheme: light;
+    --background: #f6f7f8;
+    --surface: #ffffff;
+    --muted: #eceef0;
+    --muted-foreground: #5b6472;
+    --foreground: #17191c;
+    --primary: #17191c;
+    --primary-foreground: #ffffff;
+    --accent: #09795f;
+    --accent-foreground: #ffffff;
+    --brand: #0f9b7d;
+    --border: #e3e5e8;
+    --destructive: #be123c;
+    --destructive-foreground: #ffffff;
+    --success: #15803d;
+    --success-subtle: rgba(34, 197, 94, 0.12);
+    --warning: #b93815;
+    --module-graphite: #334155;
+    --module-emerald: #047857;
+    --module-indigo: #4f46e5;
+    --card-radius: 12px;
+    --control-radius: 8px;
+    --font-sans: Inter, ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1600px;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select { font: inherit; color: inherit; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .ico { width: 20px; height: 20px; flex: none; }
+
+  /* ===== Panel shell ===== */
+  .panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--muted);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-title {
+    margin: 0 0 2px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-left: 2px solid transparent;
+    border-radius: var(--control-radius);
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+  .nav-item.active {
+    border-left-color: var(--accent);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .nav-item .ico { width: 20px; height: 20px; }
+  .mod-glyph { width: 20px; height: 20px; flex: none; }
+  .mod-glyph.g { color: var(--module-graphite); }
+  .mod-glyph.emerald { color: var(--module-emerald); }
+  .mod-glyph.indigo { color: var(--module-indigo); }
+
+  .shell { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 64px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-name { font-size: 14px; font-weight: 600; }
+  .brand-mark { width: 36px; height: 20px; color: var(--brand); }
+  .user-pill {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* ===== Shared ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 14px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--control-radius);
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn.secondary { background: var(--muted); border-color: var(--border); color: var(--foreground); }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .badge.success { background: var(--success-subtle); color: var(--success); }
+  .badge.warning { background: color-mix(in srgb, var(--warning) 10%, transparent); color: var(--warning); }
+  .badge.outline { border: 1px solid var(--border); color: var(--muted-foreground); }
+  .select-wrap { position: relative; display: inline-flex; align-items: center; }
+  .select-wrap select {
+    appearance: none;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    color: var(--foreground);
+    padding: 0 30px 0 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 1.6px solid var(--muted-foreground);
+    border-bottom: 1.6px solid var(--muted-foreground);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  /* ===== Module head ===== */
+  .module-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .module-tile {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--module-graphite) 14%, transparent);
+    color: var(--module-graphite);
+  }
+  .module-tile svg { width: 24px; height: 24px; }
+  h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; }
+  .module-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted-foreground); }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .month-switch {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .month-switch .arrow {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .month-switch .label { padding: 0 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .month-switch .divider { width: 1px; height: 18px; background: var(--border); }
+
+  .tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 8px 10px 7px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tab.active { color: var(--foreground); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* ===== Grid ===== */
+  .grid { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .card-title { margin: 0; font-size: 14px; font-weight: 700; }
+  .card-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--muted-foreground); }
+  .card-total { font-size: 12px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+  .card-total b { color: var(--foreground); font-family: var(--font-mono); }
+
+  /* Total card */
+  .total-card { padding: 16px; }
+  .total-label { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+  .total-value { margin-top: 2px; font-family: var(--font-mono); font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; }
+  .total-note { margin: 2px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .apart-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .apart { padding: 0 12px; border-left: 1px solid var(--border); min-width: 0; }
+  .apart:first-child { padding-left: 0; border-left: 0; }
+  .apart-label { font-size: 10.5px; color: var(--muted-foreground); }
+  .apart-value { margin-top: 1px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+
+  /* Categories */
+  .cat-row { padding: 6px 0; }
+  .cat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .cat-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .cat-detail { font-size: 11px; color: var(--muted-foreground); font-weight: 400; margin-left: 6px; }
+  .cat-value { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .track { height: 5px; margin-top: 4px; border-radius: 999px; background: var(--muted); overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; background: var(--module-graphite); }
+  .cat-total { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 600; }
+  .cat-total b { font-family: var(--font-mono); }
+
+  /* Envelopes */
+  .env-row { display: grid; grid-template-columns: 182px minmax(0, 1fr); gap: 14px; align-items: end; padding: 10px 0; border-top: 1px solid var(--border); }
+  .env-row:first-of-type { border-top: 0; padding-top: 2px; }
+  .env-name { font-size: 13px; font-weight: 700; }
+  .env-month { margin-top: 1px; font-size: 11.5px; color: var(--muted-foreground); }
+  .env-month b { font-family: var(--font-mono); color: var(--foreground); font-weight: 600; }
+  .env-year { margin-top: 7px; font-size: 10.5px; color: var(--muted-foreground); }
+  .env-year b { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--foreground); margin-top: 1px; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 58px; padding-bottom: 0; }
+  .spark-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; min-width: 0; }
+  .spark-track { display: flex; align-items: flex-end; width: 100%; height: 44px; }
+  .spark-bar { width: 100%; border-radius: 3px 3px 2px 2px; background: color-mix(in srgb, var(--module-graphite) 38%, transparent); }
+  .spark-col.current .spark-bar { background: var(--module-graphite); }
+  .spark-label { font-size: 9px; line-height: 10px; color: var(--muted-foreground); }
+  .spark-col.current .spark-label { color: var(--foreground); font-weight: 700; }
+  .env-eq { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+  .env-eq .mono { color: var(--foreground); font-weight: 600; }
+  .env-eq svg { width: 13px; height: 13px; color: var(--success); flex: none; }
+
+  /* Work */
+  .work-badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .work-line { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 12.5px; }
+  .work-line .mono { font-weight: 600; }
+  .work-line.total { margin-top: 5px; padding-top: 8px; border-top: 1px solid var(--border); font-weight: 700; }
+  .subhead { margin: 12px 0 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; color: var(--muted-foreground); }
+  .work-note { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+
+  /* Latest imports */
+  .imports-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .imports-table th { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; font-size: 10px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; color: var(--muted-foreground); }
+  .imports-table td { padding: 8px 8px; border-bottom: 1px solid var(--border); }
+  .imports-table tr:last-child td { border-bottom: 0; }
+  .imports-table th:first-child, .imports-table td:first-child { padding-left: 0; }
+  .imports-table th:last-child, .imports-table td:last-child { padding-right: 0; text-align: right; }
+  .imports-table .num { font-family: var(--font-mono); }
+  .imports-table .r { text-align: right; }
+  .link { color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19"/><path d="M16 5.3a3 3 0 0 1 0 5.4"/><path d="M17.5 14.7c1.6.6 2.6 2 3 4.3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 12.2V4.5h7.7l8.2 8.2-7.3 7.3z"/><circle cx="8.2" cy="8.7" r="1.3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 8 4v9l-8 4-8-4v-9z"/><path d="m4 7.5 8 4 8-4"/><path d="M12 11.5v9"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.5 2.5 3.6 5.4 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.4-3.6-8.5s1.1-6 3.6-8.5z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 6v6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17.5V11a6 6 0 0 1 12 0v6.5"/><path d="M4.5 17.5h15"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 3.5-4.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h6.5a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-6.5a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2H20z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M9 6H5v13h13v-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<div class="panel">
+  <aside class="sidebar">
+    <div class="nav-group">
+      <div class="nav-title">Home</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-home"/></svg>Dashboard</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Modules</div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" style="color:var(--module-emerald)"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg>OweNo</div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" style="color:var(--module-indigo)"><path fill-rule="evenodd" d="M5.3 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H5.3a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM12.7 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></svg>NotNow</div>
+      <div class="nav-item active"><svg class="mod-glyph g" viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg>Finanzas</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Users</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-users"/></svg>Members</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-tag"/></svg>Categories</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-mail"/></svg>Invitations</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Platform</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-box"/></svg>Modules</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-db"/></svg>Backups</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Settings</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-sliders"/></svg>Instance</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-globe"/></svg>Localization</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-shield"/></svg>Security</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-bell"/></svg>Notifications</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-gauge"/></svg>Rate limits</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-mail"/></svg>Invitations</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-db"/></svg>Backups</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Documentation</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-book"/></svg>API</div>
+      <div class="nav-item"><svg class="ico"><use href="#i-external"/></svg>Firebase guide</div>
+    </div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2,13 9,13 11.5,9 14,13 17,13 18.5,15.5 20.5,0.5 22.5,22 25,13 27,9.5 29.5,13 46,13"/></svg>
+        <span class="brand-name">Casa Rojas</span>
+      </div>
+      <div class="user-pill">Eric Rojas</div>
+    </header>
+
+    <main class="main">
+      <div class="module-head">
+        <div class="ident">
+          <span class="module-tile"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span>
+          <div>
+            <h1>Finanzas</h1>
+            <p class="module-sub">Cuenta familiar · CaixaBank · Cuenta nómina ····4821 · 3 miembros</p>
+          </div>
+        </div>
+        <div class="head-actions">
+          <span class="select-wrap"><select><option>Cuenta familiar</option></select></span>
+          <div class="month-switch" aria-label="Selector de mes">
+            <button class="arrow" aria-label="Mes anterior">‹</button>
+            <div class="divider"></div>
+            <span class="label">Noviembre 2026</span>
+            <div class="divider"></div>
+            <button class="arrow" aria-label="Mes siguiente">›</button>
+          </div>
+          <button class="btn primary"><svg class="ico" style="width:15px;height:15px"><use href="#i-plus"/></svg>Importar extracto</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <span class="tab active">Resumen</span>
+        <span class="tab">Importaciones</span>
+        <span class="tab">Importar</span>
+        <span class="tab">Reglas</span>
+        <span class="tab">Informe</span>
+        <span class="tab">Miembros</span>
+      </div>
+
+      <div class="grid">
+        <div class="col">
+          <section class="card total-card">
+            <div class="total-label">Gasto personal · noviembre 2026</div>
+            <div class="total-value">1.372,32 €</div>
+            <p class="total-note">Excluye traspasos internos y gasto de trabajo. Los ingresos se informan aparte.</p>
+            <div class="apart-strip">
+              <div class="apart">
+                <div class="apart-label">Ingresos · aparte</div>
+                <div class="apart-value">2.480,00 €</div>
+              </div>
+              <div class="apart">
+                <div class="apart-label">Traspasos internos · aparte</div>
+                <div class="apart-value">300,00 €</div>
+              </div>
+              <div class="apart">
+                <div class="apart-label">Trabajo · aparte</div>
+                <div class="apart-value">403,70 €</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Por categoría</h2>
+                <p class="card-sub">Gasto personal por grupo · 9 de los 13 grupos del catálogo con gasto en noviembre</p>
+              </div>
+              <div class="card-total">Total <b>1.372,32 €</b></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Alimentación</span><span class="cat-detail">Supermercado · Restaurantes y bares · Cafeterías</span></div><div class="cat-value">526,93 €</div></div>
+              <div class="track"><div class="fill" style="width:38.4%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Vehículo</span><span class="cat-detail">Combustible · Seguro del vehículo · Aparcamiento y peajes</span></div><div class="cat-value">182,70 €</div></div>
+              <div class="track"><div class="fill" style="width:13.3%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Suministros</span><span class="cat-detail">Luz · Gas · Agua · Internet</span></div><div class="cat-value">171,16 €</div></div>
+              <div class="track"><div class="fill" style="width:12.5%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Hogar</span><span class="cat-detail">Comunidad de vecinos · Reparaciones y mantenimiento</span></div><div class="cat-value">147,00 €</div></div>
+              <div class="track"><div class="fill" style="width:10.7%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Compras</span><span class="cat-detail">Ropa y calzado · Electrónica</span></div><div class="cat-value">114,49 €</div></div>
+              <div class="track"><div class="fill" style="width:8.3%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Salud</span><span class="cat-detail">Farmacia · Fisioterapia</span></div><div class="cat-value">79,15 €</div></div>
+              <div class="track"><div class="fill" style="width:5.8%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Familia y educación</span><span class="cat-detail">Actividades extraescolares</span></div><div class="cat-value">75,00 €</div></div>
+              <div class="track"><div class="fill" style="width:5.5%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Ocio</span><span class="cat-detail">Streaming y suscripciones · Deporte y gimnasio</span></div><div class="cat-value">69,89 €</div></div>
+              <div class="track"><div class="fill" style="width:5.1%"></div></div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-top"><div><span class="cat-name">Finanzas</span><span class="cat-detail">Comisiones bancarias</span></div><div class="cat-value">6,00 €</div></div>
+              <div class="track"><div class="fill" style="width:0.4%"></div></div>
+            </div>
+            <div class="cat-total"><span>Total gasto personal</span><b>1.372,32 €</b></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Últimas importaciones</h2>
+                <p class="card-sub">Registros confirmados de esta cuenta · sin fichero ni detalle de extracción</p>
+              </div>
+              <span class="link">Ver todas</span>
+            </div>
+            <table class="imports-table">
+              <thead>
+                <tr><th>Periodo</th><th>Cuenta bancaria</th><th class="r">Creados</th><th class="r">Omitidos</th><th>Checksum</th><th>Confirmada</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1–31 oct 2026</td>
+                  <td>CaixaBank ····4821</td>
+                  <td class="r num">38</td>
+                  <td class="r num">2</td>
+                  <td><span class="badge success">OK</span></td>
+                  <td class="num">30 oct 2026</td>
+                </tr>
+                <tr>
+                  <td>1–30 sep 2026</td>
+                  <td>CaixaBank ····4821</td>
+                  <td class="r num">41</td>
+                  <td class="r num">0</td>
+                  <td><span class="badge warning">Con acuse</span> <span style="font-size:10.5px;color:var(--muted-foreground)">diferencia</span></td>
+                  <td class="num">30 sep 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Por sobre</h2>
+                <p class="card-sub">Lo gastado este mes y el coste anual 2026 · 12 meses naturales · barras en la misma escala</p>
+              </div>
+              <div class="card-total">Total <b>1.372,32 €</b></div>
+            </div>
+
+            <div class="env-row">
+              <div>
+                <div class="env-name">Coche</div>
+                <div class="env-month">Este mes <b>182,70 €</b></div>
+                <div class="env-year">Coste anual 2026<b>2.184,60 €</b></div>
+              </div>
+              <div class="spark">
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:14%"></div></div><span class="spark-label">E</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:13%"></div></div><span class="spark-label">F</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:14%"></div></div><span class="spark-label">M</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:15%"></div></div><span class="spark-label">A</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:15%"></div></div><span class="spark-label">M</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:18%"></div></div><span class="spark-label">J</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:17%"></div></div><span class="spark-label">J</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:15%"></div></div><span class="spark-label">A</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:14%"></div></div><span class="spark-label">S</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:14%"></div></div><span class="spark-label">O</span></div>
+                <div class="spark-col current"><div class="spark-track"><div class="spark-bar" style="height:15%"></div></div><span class="spark-label">N</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:21%"></div></div><span class="spark-label">D</span></div>
+              </div>
+            </div>
+
+            <div class="env-row">
+              <div>
+                <div class="env-name">Casa</div>
+                <div class="env-month">Este mes <b>1.189,62 €</b></div>
+                <div class="env-year">Coste anual 2026<b>9.840,20 €</b></div>
+              </div>
+              <div class="spark">
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:62%"></div></div><span class="spark-label">E</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:60%"></div></div><span class="spark-label">F</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:67%"></div></div><span class="spark-label">M</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:68%"></div></div><span class="spark-label">A</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:64%"></div></div><span class="spark-label">M</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:67%"></div></div><span class="spark-label">J</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:74%"></div></div><span class="spark-label">J</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:73%"></div></div><span class="spark-label">A</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:64%"></div></div><span class="spark-label">S</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:66%"></div></div><span class="spark-label">O</span></div>
+                <div class="spark-col current"><div class="spark-track"><div class="spark-bar" style="height:100%"></div></div><span class="spark-label">N</span></div>
+                <div class="spark-col"><div class="spark-track"><div class="spark-bar" style="height:61%"></div></div><span class="spark-label">D</span></div>
+              </div>
+            </div>
+
+            <div class="env-eq">
+              <svg><use href="#i-check"/></svg>
+              <span><span class="mono">182,70 €</span> (Coche) + <span class="mono">1.189,62 €</span> (Casa) = <span class="mono">1.372,32 €</span> · coincide con el gasto personal</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Trabajo</h2>
+                <p class="card-sub">Bloque separado · noviembre 2026</p>
+              </div>
+              <span class="badge outline">Fuera del gasto personal</span>
+            </div>
+            <div class="work-line"><span>Desplazamientos</span><span class="mono">86,20 €</span></div>
+            <div class="work-line"><span>Viajes de trabajo</span><span class="mono">240,00 €</span></div>
+            <div class="work-line"><span>Comidas</span><span class="mono">48,50 €</span></div>
+            <div class="work-line"><span>Software</span><span class="mono">29,00 €</span></div>
+            <div class="work-line total"><span>Total trabajo</span><span class="mono">403,70 €</span></div>
+            <div class="subhead">Por reembolsable</div>
+            <div class="work-line"><span>Reembolsable sí · adelanto</span><span class="mono">240,00 €</span></div>
+            <div class="work-line"><span>Pendiente de cobro</span><span class="mono">48,50 €</span></div>
+            <div class="work-line"><span>No reembolsable · coste real</span><span class="mono">115,20 €</span></div>
+            <p class="work-note">No suma al gasto personal de 1.372,32 €. La devolución llega como <span class="mono">Ingresos › Devoluciones y reembolsos</span>.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
