@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Finanzas">
+  <!-- O · moneda con ranura: círculo, ranura rectangular fina y dos arcos concéntricos de canto. Una sola tinta. -->
+  <circle cx="9.4" cy="12" r="5.4" />
+  <rect x="8.5" y="9.4" width="1.8" height="5.2" rx="0.8" fill="currentColor" stroke="none" />
+  <path d="M14.22 5.12A8.4 8.4 0 0 1 14.22 18.88" stroke-width="1.5" />
+  <path d="M15.77 2.91A11.1 11.1 0 0 1 15.77 21.09" stroke-width="1.5" />
+</svg>
