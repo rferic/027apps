@@ -1,0 +1,169 @@
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/manifest.js";
+
+/**
+ * The Finances package contract: valid manifest, exact digests, safe SQL,
+ * documented capabilities, the nine locales and the chosen G icon copied byte
+ * for byte from the branding proposal.
+ */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPO = resolve(ROOT, "../..");
+const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
+const ICON_SOURCE = resolve(
+  REPO,
+  "docs/mockups/finances-branding-3/proposal-g-monogram-f-amber.svg",
+);
+
+type Manifest = {
+  key: string;
+  name: string;
+  version: string;
+  contract: number;
+  is_public: boolean;
+  branding: { color: string; icon: string; description: string };
+  migrations: { version: string; up: string; down: string; digest: string; down_digest: string }[];
+  settings: { category: string; settings: { key: string }[] }[];
+  scopes: string[];
+  mcp: { description: string; questions: string[] };
+  mcp_tools: {
+    name: string;
+    kind: string;
+    audience: string;
+    exposure: string;
+    scopes: string[];
+  }[];
+  admin_pages: { route: string; label: string }[];
+  admin_screens?: unknown;
+  i18n: string[];
+  docs: Record<string, string>;
+};
+
+let raw: string;
+let manifest: Manifest;
+
+beforeAll(async () => {
+  raw = await readFile(resolve(ROOT, "manifest.json"), "utf8");
+  manifest = JSON.parse(raw) as Manifest;
+});
+
+const sha = (file: string) =>
+  `sha256:${createHash("sha256").update(readFileSync(resolve(ROOT, file))).digest("hex")}`;
+
+describe("finanzas manifest", () => {
+  it("validates against the Core contract with the expected identity", () => {
+    const parsed = validateManifest(JSON.parse(raw));
+    expect(parsed.key).toBe("finanzas");
+    expect(parsed.name).toBe("Finances");
+    expect(parsed.version).toBe("1.2.0");
+    expect(parsed.contract).toBe(1);
+    expect(parsed.is_public).toBe(false);
+    expect(parsed.branding.color).toBe("graphite");
+    expect(parsed.scopes).toEqual(["finanzas:read", "finanzas:read_write"]);
+    expect(parsed.admin_screens).toEqual([]);
+  });
+
+  it("points at the G icon and keeps it byte-identical to the proposal", () => {
+    expect(manifest.branding.color).toBe("graphite");
+    expect(manifest.branding.icon).toBe("assets/icon.svg");
+    const iconPath = resolve(ROOT, manifest.branding.icon);
+    expect(existsSync(iconPath)).toBe(true);
+    expect(readFileSync(iconPath, "utf8")).toBe(readFileSync(ICON_SOURCE, "utf8"));
+    const svg = readFileSync(iconPath, "utf8");
+    expect(svg).toContain('fill="currentColor"');
+    expect(svg.match(/fill=/g)).toHaveLength(1);
+  });
+
+  it("declares the 1.0.0 migration with matching up and down digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0"]);
+    for (const migration of manifest.migrations) {
+      expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
+      expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
+    }
+  });
+
+  it("keeps every SQL file within what the installer allows", async () => {
+    for (const migration of manifest.migrations) {
+      for (const file of [migration.up, migration.down]) {
+        const sql = await readFile(resolve(ROOT, file), "utf8");
+        expect(() => assertSafeModuleSql(sql, manifest.key), file).not.toThrow();
+        const audited = sql
+          .replace(/public\s*\.\s*core_current_user_id\s*\(/gi, "core_current_user_id(")
+          .replace(/references\s+public\s*\.\s*profiles\s*\(/gi, "references profiles(");
+        expect(audited).not.toMatch(/\bpublic\s*\./i);
+      }
+    }
+  });
+
+  it("declares the settings block and pages the spec lists, with their files", () => {
+    expect(manifest.settings.map((group) => group.category)).toEqual(["finanzas"]);
+    expect(manifest.settings[0]!.settings.map((setting) => setting.key)).toEqual([
+      "default_currency",
+      "ai_connectors",
+      "ocr_enabled",
+      "max_file_mb",
+      "max_pages",
+    ]);
+    expect(manifest.admin_pages.map((page) => page.route)).toEqual([
+      "overview",
+      "members",
+      "imports",
+      "import",
+      "rules",
+      "report",
+    ]);
+    for (const page of manifest.admin_pages) {
+      const file = resolve(ROOT, "admin", page.route, "page.tsx");
+      expect(existsSync(file), file).toBe(true);
+      expect(statSync(file).size).toBeGreaterThan(0);
+    }
+  });
+
+  it("declares the three read-only finances_ MCP tools with finanzas:read", () => {
+    expect(manifest.mcp_tools.map((tool) => tool.name)).toEqual([
+      "finances_list_accounts",
+      "finances_list_movements",
+      "finances_report",
+    ]);
+    for (const tool of manifest.mcp_tools) {
+      expect(tool.kind).toBe("read");
+      expect(tool.audience).toBe("user");
+      expect(tool.exposure).toBe("default");
+      expect(tool.scopes).toEqual(["finanzas:read"]);
+    }
+    expect(manifest.mcp.questions).toHaveLength(5);
+  });
+
+  it("documents every capability in its file", async () => {
+    for (const [capability, file] of Object.entries(manifest.docs)) {
+      const path = resolve(ROOT, file);
+      expect(existsSync(path), `${capability}: ${file}`).toBe(true);
+      expect(statSync(path).size).toBeGreaterThan(0);
+    }
+    const api = await readFile(resolve(ROOT, manifest.docs.api!), "utf8");
+    for (const scope of manifest.scopes) expect(api).toContain(scope);
+    const mcp = await readFile(resolve(ROOT, manifest.docs.mcp!), "utf8");
+    for (const tool of manifest.mcp_tools) expect(mcp).toContain(tool.name);
+    const settings = await readFile(resolve(ROOT, manifest.docs.settings!), "utf8");
+    for (const group of manifest.settings) {
+      for (const setting of group.settings) expect(settings).toContain(setting.key);
+    }
+  });
+
+  it("ships the nine locales with the module name translated", () => {
+    expect([...manifest.i18n].sort()).toEqual([...LOCALES].sort());
+    for (const locale of manifest.i18n) {
+      const path = resolve(ROOT, "locales", `${locale}.json`);
+      expect(existsSync(path), locale).toBe(true);
+      const copy = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+      for (const value of Object.values(copy)) expect(typeof value).toBe("string");
+      expect(typeof copy.Finances).toBe("string");
+    }
+    const files = readdirSync(resolve(ROOT, "locales")).filter((name) => name.endsWith(".json"));
+    expect(files.sort()).toEqual([...LOCALES].map((locale) => `${locale}.json`).sort());
+  });
+});

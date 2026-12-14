@@ -88,7 +88,7 @@
         "icon": { "type": "string", "pattern": "^assets/.+\\.svg$" },
         "color": {
           "type": "string",
-          "enum": ["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"]
+          "enum": ["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate", "graphite"]
         }
       }
     },

@@ -2,6 +2,39 @@
   "version": 1,
   "modules": [
     {
+      "key": "finanzas",
+      "name": "Finances",
+      "tools": [
+        {
+          "name": "finances_list_accounts",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "finanzas:read"
+          ]
+        },
+        {
+          "name": "finances_list_movements",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "finanzas:read"
+          ]
+        },
+        {
+          "name": "finances_report",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "finanzas:read"
+          ]
+        }
+      ]
+    },
+    {
       "key": "owe-no",
       "name": "OweNo",
       "tools": [

@@ -1,0 +1,41 @@
+{
+  "name": "@027apps/finanzas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "tsc": "tsc --noEmit",
+    "generate:catalogue": "node scripts/generate-catalogue.mjs"
+  },
+  "exports": {
+    "./admin/overview/page": "./admin/overview/page.tsx",
+    "./admin/members/page": "./admin/members/page.tsx",
+    "./admin/imports/page": "./admin/imports/page.tsx",
+    "./admin/import/page": "./admin/import/page.tsx",
+    "./admin/rules/page": "./admin/rules/page.tsx",
+    "./admin/report/page": "./admin/report/page.tsx",
+    "./service.js": "./src/members.ts",
+    "./members.js": "./src/members.ts",
+    "./catalogue.js": "./src/catalogue.generated.ts",
+    "./domain/*.js": "./src/*.ts"
+  },
+  "dependencies": {
+    "@027apps/core": "workspace:*",
+    "@027apps/i18n": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "^5",
+    "vitest": "^5"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

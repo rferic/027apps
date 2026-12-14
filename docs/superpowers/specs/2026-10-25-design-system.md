@@ -39,7 +39,7 @@ Formalizar los componentes y patrones de UI (v1) en base a la identidad D. El si
 
 ## 4bis. Acentos de módulo (delta 2026-10-27, task-03)
 
-Los módulos aportan su acento propio sin romper la coherencia (anti-objetivo: "módulos estéticamente dispares"): el manifest declara **`branding.color` ∈ 8 slots** y **nunca hex libre**. Cada slot define `--module-accent` y su tinte en claro/oscuro (derivado del teal de identidad D como base):
+Los módulos aportan su acento propio sin romper la coherencia (anti-objetivo: "módulos estéticamente dispares"): el manifest declara **`branding.color` ∈ 9 slots** y **nunca hex libre**. Cada slot define `--module-accent` y su tinte en claro/oscuro (derivado del teal de identidad D como base):
 
 | Slot | Claro | Oscuro |
 |---|---|---|
@@ -51,6 +51,9 @@ Los módulos aportan su acento propio sin romper la coherencia (anti-objetivo: "
 | `amber` | `#B45309` | `#FBBF24` |
 | `rose` | `#BE123C` | `#FB7185` |
 | `slate` | `#475569` | `#94A3B8` |
+| `graphite` (delta sprint 26, tarea 03) | `#334155` | `#94A3B8` |
+
+`graphite` es el noveno slot, añadido para Finanzas (`--module-graphite` en `globals.css`); los ocho anteriores no cambian.
 
 Reglas: un módulo = **un** slot; el slot se aplica como `--module-accent` en su UI (badges, iconos, KPIs), **no** a botones primarios (el `--primary` del sistema manda); el contraste AA se verifica en ambos modos; el icono del módulo se renderiza con `currentColor`.
 

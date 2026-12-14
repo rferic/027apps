@@ -1,0 +1,237 @@
+{
+  "key": "finanzas",
+  "name": "Finances",
+  "branding": {
+    "description": "Shared bank accounts, statement imports, learned rules and yearly cost per envelope.",
+    "icon": "assets/icon.svg",
+    "color": "graphite"
+  },
+  "version": "1.2.0",
+  "contract": 1,
+  "is_public": false,
+  "migrations": [
+    {
+      "version": "1.0.0",
+      "up": "./sql/001-init.sql",
+      "down": "./sql/001-init.down.sql",
+      "digest": "sha256:5cbd8df60307eeb01bf7bfd7df80ebabd6b6074cfca1aa79a79eb1b832d7a801",
+      "down_digest": "sha256:5661a1ec12671ae49c376d307228827625884cc8ab77bf5f71275dedca1aa8d4"
+    }
+  ],
+  "settings": [
+    {
+      "category": "finanzas",
+      "label": "Finances",
+      "icon": "wallet",
+      "sort_order": 100,
+      "settings": [
+        {
+          "key": "default_currency",
+          "type": "currency",
+          "default": "EUR",
+          "label": "Default currency",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 10
+        },
+        {
+          "key": "ai_connectors",
+          "type": "json",
+          "default": {
+            "primary": "",
+            "fallbacks": []
+          },
+          "label": "AI connectors",
+          "help": "Primary connector and ordered fallbacks. Rendered by a custom picker, not the generic editor.",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 20
+        },
+        {
+          "key": "ocr_enabled",
+          "type": "bool",
+          "default": true,
+          "label": "OCR for scanned PDFs",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 40
+        },
+        {
+          "key": "max_file_mb",
+          "type": "int",
+          "min": 1,
+          "max": 25,
+          "default": 10,
+          "label": "Maximum file size (MB)",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 50
+        },
+        {
+          "key": "max_pages",
+          "type": "int",
+          "min": 1,
+          "max": 200,
+          "default": 60,
+          "label": "Maximum pages per statement",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 60
+        }
+      ]
+    }
+  ],
+  "i18n": [
+    "en",
+    "es",
+    "ca",
+    "it",
+    "fr",
+    "de",
+    "pt",
+    "gl",
+    "eu"
+  ],
+  "scopes": [
+    "finanzas:read",
+    "finanzas:read_write"
+  ],
+  "mcp": {
+    "description": "Shared accounts, confirmed bank movements and spending reports.",
+    "questions": [
+      "How much did we spend on fuel this year?",
+      "What does the car cost us per year?",
+      "Which category grew the most between two dates?",
+      "How much did we spend per envelope last year?",
+      "How much went to the children this year?"
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "finances_list_accounts",
+      "kind": "read",
+      "description": "List the shared accounts and bank accounts the caller can see.",
+      "scopes": [
+        "finanzas:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Which shared accounts can I see?",
+        "What bank accounts do we have?"
+      ]
+    },
+    {
+      "name": "finances_list_movements",
+      "kind": "read",
+      "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
+      "scopes": [
+        "finanzas:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "How much did we spend on fuel this year?",
+        "Show the supermarket movements from last month."
+      ]
+    },
+    {
+      "name": "finances_report",
+      "kind": "read",
+      "description": "Totals by category, envelope or beneficiary for a period; the personal total excludes internal transfers and work spending, which is reported separately.",
+      "scopes": [
+        "finanzas:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "What does the car cost us per year?",
+        "How much did we spend per envelope last year?",
+        "How much went to the children this year?"
+      ]
+    }
+  ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Finances overview",
+      "icon": "wallet",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "members",
+      "label": "Members",
+      "icon": "users",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "imports",
+      "label": "Imports",
+      "icon": "box",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "import",
+      "label": "Import statement",
+      "icon": "add",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "rules",
+      "label": "Rules",
+      "icon": "tag",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "report",
+      "label": "Report",
+      "icon": "chart",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "dashboard_widgets": [
+    {
+      "key": "finanzas.summary",
+      "type": "summary",
+      "surface": "app",
+      "title": "Spending",
+      "icon": "wallet",
+      "order": 10,
+      "data_fn": "widget_summary"
+    },
+    {
+      "key": "finanzas.metric",
+      "type": "metric",
+      "surface": "panel",
+      "title": "Imports this month",
+      "icon": "box",
+      "order": 10,
+      "data_fn": "widget_imports"
+    }
+  ],
+  "app_actions": [
+    {
+      "key": "finanzas_import",
+      "label": "Import statement",
+      "icon": "add",
+      "screen": "finanzas_import"
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
+    "settings": "docs/settings.md"
+  }
+}

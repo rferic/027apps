@@ -147,7 +147,9 @@ Ejemplo completo:
   Android no cambia—; el panel pasa `?locale=` con el suyo. Un `public_names` sin entrada para ese
   idioma vuelve al `name` del manifest, nunca al nombre de otro idioma. El manifest sigue siendo la fuente
   del nombre de fábrica (`default_name`), que es el placeholder del panel y al que vuelve un
-  idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia.
+  idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia. Al instalar, el
+  instalador siembra `public_names` con la traducción del `name` del manifest en los
+  `locales/<locale>.json` del paquete (Finanzas lo hace con los nueve valores de su spec).
 - `is_public` e `i18n` son obligatorios; `i18n` usa los locales soportados
   (`en`, `es`, `ca`, `it`, `fr`, `de`, `pt`, `gl`, `eu`) e **incluye `en` siempre**.
 - Cada migración declara `up` y `down`, con `digest` y `down_digest`; cada
@@ -169,8 +171,10 @@ Ejemplo completo:
 - Cada evento declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y
   opcionalmente `notify`; un target de canal exige un `channels[].pattern`.
 - `branding`: `description` en inglés no vacía; `icon` SVG monocromo con `currentColor` y
-  safe-zone 24/48 px; `color` entre los 8 slots del DS (`teal`, `indigo`, `violet`, `amber`,
-  `rose`, `emerald`, `sky`, `slate`), nunca hex libre. El icono se sirve en
+  safe-zone 24/48 px; `color` entre los 9 slots del DS (`teal`, `indigo`, `violet`, `amber`,
+  `rose`, `emerald`, `sky`, `slate`, `graphite` — este último añadido en la tarea 03 del
+  sprint 26; `--module-graphite` usa `#334155` en claro y `#94A3B8` en oscuro), nunca hex
+  libre. El icono se sirve en
   `GET /api/v1/modules/{key}/icon` (público y cacheable) y el listado de módulos expone
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.

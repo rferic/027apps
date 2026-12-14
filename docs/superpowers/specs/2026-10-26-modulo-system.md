@@ -34,7 +34,7 @@ Cada módulo es un **paquete del monorepo** en `packages/<key>/` (decisión 1 de
   "branding": {                         // presentación en catálogo/panel/app (task-03 §3bis)
     "description": "Shared family expenses with balances and settlement",
     "icon": "assets/icon.svg",          // SVG monocromo en el paquete (currentColor)
-    "color": "teal"                     // slot de acento del DS (8 slots, sin hex libre)
+    "color": "teal"                     // slot de acento del DS (9 slots, sin hex libre)
   },
   "version": "1.0.0",                   // semver de la versión instalable actual
   "is_public": false,                   // default del manifest; override por super_admin en el panel (task-02 PATCH /modules/{key})
@@ -99,7 +99,7 @@ Cada módulo es un **paquete del monorepo** en `packages/<key>/` (decisión 1 de
 - `scopes` siguen la convención `recurso:acción` de task-02; **viven en código** (ADR 0004 §2, token-model §5), el manifest solo los declara para validación mecánica (CI) y el guard — no se "siembran" en BD (no existe tabla de scopes, decisión H6).
 - Las tools MCP referencian un scope declarado.
 - Cada **evento** declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y opcionalmente `notify` (task-04 §2.3/§6.3); un `target` de canal exige un `channels[].pattern` declarado.
-- **`branding`** (task-03 §3bis): `description` (inglés, no vacía), `icon` (ruta a un **SVG monocromo** en el paquete que usa `currentColor`, con safe-zone para 24/48 px) y `color` ∈ los **8 slots de acento del DS** (`teal`, `indigo`, `violet`, `amber`, `rose`, `emerald`, `sky`, `slate`) — **nunca hex libre** (anti-objetivo: módulos estéticamente dispares). Se sirve como metadata pública en `/modules` y `/modules/{key}`, y el icono como `GET /api/v1/modules/{key}/icon.svg` (`Content-Type: image/svg+xml`, para renderizar con `<img>`, nunca inline).
+- **`branding`** (task-03 §3bis): `description` (inglés, no vacía), `icon` (ruta a un **SVG monocromo** en el paquete que usa `currentColor`, con safe-zone para 24/48 px) y `color` ∈ los **9 slots de acento del DS** (`teal`, `indigo`, `violet`, `amber`, `rose`, `emerald`, `sky`, `slate`, `graphite`) — **nunca hex libre** (anti-objetivo: módulos estéticamente dispares). Se sirve como metadata pública en `/modules` y `/modules/{key}`, y el icono como `GET /api/v1/modules/{key}/icon.svg` (`Content-Type: image/svg+xml`, para renderizar con `<img>`, nunca inline).
 - Cada **tool MCP** declara `name`, **`kind` (`read`|`write`)**, `description` (inglés) y `scopes`; `mcp_exposed = read` oculta y bloquea las de `write` (task-05).
 - Cada **setting** del manifest declara la forma completa de `settings` (task-06 §8): `key`, `type`, `default`, `label`/`help` en inglés, `is_public`, `is_secret` (⇒ `value_encrypted`), `mcp_access`, `sort_order`.
 - Cada **canal** declara `pattern` y `members_fn` (función SQL security definer del módulo que devuelve los `user_id` con acceso; la usan la RLS de realtime y la resolución de push — task-04 §2.2).

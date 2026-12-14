@@ -557,6 +557,33 @@ async function verifyModuleFiles(
 }
 
 /**
+ * The module's public names in the nine languages, read from its own locale
+ * files: the key is the manifest's factory name and the value its translation
+ * for that locale. A module without locale files (or without a translation for
+ * its name) keeps an empty map and falls back to the manifest's `name`.
+ */
+async function readPackagedPublicNames(
+  deps: ModulesDeps,
+  manifest: ModuleManifest,
+): Promise<Record<string, string>> {
+  if (!deps.readFile || !deps.moduleRoot) return {};
+  const names: Record<string, string> = {};
+  for (const locale of manifest.i18n) {
+    try {
+      const raw = JSON.parse(
+        await deps.readFile(`${deps.moduleRoot(manifest.key)}/locales/${locale}.json`),
+      ) as unknown;
+      if (typeof raw !== "object" || raw === null || Array.isArray(raw)) continue;
+      const value = (raw as Record<string, unknown>)[manifest.name];
+      if (typeof value === "string" && value.trim() !== "") names[locale] = value.trim();
+    } catch {
+      // A language without a locale file simply keeps the manifest's name.
+    }
+  }
+  return names;
+}
+
+/**
  * Mirrors the module's `locales/<locale>.json` files into `translations`. Each
  * file is a flat `{ "English text": "translated text" }` map; a missing or
  * malformed file only means the panel keeps the English text. Module rows never
@@ -799,6 +826,8 @@ export async function installModule(
   const digest = manifestDigest(manifest);
   const schema = schemaFor(manifest.key);
 
+  const publicNames = await readPackagedPublicNames(deps, manifest);
+
   await withTx(deps, async (db) => {
     const { rows: existing } = await db.query(
       "select state from public.module_registry where key = $1",
@@ -813,8 +842,9 @@ export async function installModule(
     await db.query(
       `insert into public.module_registry
          (key, name, version, state, is_public, mcp_exposed, manifest_digest, scopes,
-          app_visible, requires, jobs, app_actions, dashboard_widgets, demo, sort_order)
-       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb,
+          app_visible, requires, jobs, app_actions, dashboard_widgets, demo, public_names,
+          sort_order)
+       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13::jsonb,
                coalesce((select max(sort_order) + 1 from public.module_registry), 0))`,
       [
         manifest.key,
@@ -829,6 +859,7 @@ export async function installModule(
         JSON.stringify(manifest.app_actions),
         JSON.stringify(manifest.dashboard_widgets),
         JSON.stringify(manifest.demo ?? null),
+        JSON.stringify(publicNames),
       ],
     );
     await syncModuleTranslations(deps, db, manifest);
