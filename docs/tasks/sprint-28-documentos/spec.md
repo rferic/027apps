@@ -308,6 +308,7 @@ que se guarda aparte, se lee solo por su ruta (§10) y se purga antes (§8.2).
 | `source_field` | text | not null default `'expires_on'`, `check in ('expires_on')` |
 | `synced_expires_on` | date | null; la caducidad que se empujó con éxito. **La señal de reconciliación es esta**, no `updated_at` (C6) |
 | `removal_requested_at` | timestamptz | null; **baja pendiente**: el documento se borró con el puente caído y hay que llamar a `remove` cuando vuelva |
+| `dismissed_at` | timestamptz | null; **evento descartado**: el usuario borró el evento en eventos y el 27 recuerda ese descarte por `source`, así que este vínculo ya no se recrea solo (§7.7) |
 | `last_error` | text | null, 1..120, código del último fallo, **sin datos personales** |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
@@ -342,6 +343,9 @@ dispararía reconciliaciones inútiles (C6).
 5. Un vínculo con `removal_requested_at` es una **baja pendiente**: el documento ya no existe, nadie
    puede ofrecerlo y la reconciliación llama a `remove` en cuanto `available()` vuelve; la fila
    desaparece cuando el puerto responde. No hay proyecciones huérfanas sin dueño.
+5bis. Un vínculo con `dismissed_at` está **descartado**: el evento lo borró el usuario y el 27
+   recuerda el descarte por `source`. Las lecturas **no llaman a `create`** mientras siga descartado;
+   solo la acción explícita «volver a generar» lo recrea.
 6. **El módulo no notifica.** No declara `events`, no devuelve `notices` desde ningún job, no
    escribe en `public.event_outbox` (no puede) y no tiene una tabla de avisos. Una prueba
    estructural lo comprueba: el manifest no tiene `events` y el paquete no menciona `notify` (§14.1).
@@ -854,11 +858,22 @@ momentos**.
    desinstalado o sin acceso se conserva el vínculo y se pinta «sin sincronizar»; no se toca nada.
    Para cada vínculo, en este orden:
    - `get(source)`: si el adaptador rechaza, se trata como no disponible y el vínculo se conserva.
-   - `get` devuelve **`null`** → el módulo está disponible y el evento ya no existe (se borró en
-     eventos). **No se borra el vínculo**: se vuelve a crear la proyección con `create`
-     (idempotente) y se sella.
+   - `get` devuelve **`null`** y el vínculo **no está descartado** (`dismissed_at is null`) → el
+     módulo está disponible y el evento ya no existe (se borró en eventos). **No se borra el
+     vínculo**: se intenta `create` **una vez** (idempotente) y, acto seguido, se pregunta `get`
+     otra vez. Si `get` ya devuelve la proyección, se sella `synced_expires_on`. Si `get` **sigue
+     siendo `null`**, el usuario **descartó** el evento: el 27 recuerda ese descarte por `source`, y
+     un `create` posterior es un éxito idempotente que no crea nada. Entonces se marca
+     `dismissed_at = now()` y se deja de reintentar.
+   - `get` devuelve **`null`** y el vínculo ya está descartado (`dismissed_at` no nulo) → no se
+     llama a `create`: el detalle lo enseña como **«evento descartado»** y ofrece **«volver a
+     generar»**, que es el único camino que lo recrea (abajo).
    - `get` devuelve una proyección → se compara su `startsAt` con el nuestro y, si difiere, se llama
      a `update`; después se sella `synced_expires_on` con la caducidad vigente.
+   - **«Volver a generar»** es una acción explícita del usuario sobre un vínculo descartado: borra
+     `dismissed_at`, llama a `remove(source)` para que el 27 olvide el descarte de ese origen y
+     luego a `create(source, input)` con la fecha y los recordatorios vigentes (§7.9); si responde,
+     sella `synced_expires_on`. Las lecturas nunca hacen esto solas.
    Un fallo deja `last_error` y no rompe la lectura: el documento se pinta con «sin sincronizar» y
    un botón que repite esa misma reconciliación, sin ruta nueva.
 3. **Desenlazar y borrar documento.** `DELETE /documents/{id}/event` (C3) llama a `remove(source)` y,
@@ -886,8 +901,13 @@ momentos**.
 - **Desactivar, desinstalar y reinstalar** (B4, K6): desactivar conserva eventos y vínculos; la
   lectura deja de reconciliar y el vínculo queda «sin sincronizar». Desinstalar eventos conserva
   documentos y vínculos, pero no se puede reconciliar. Al reinstalar, la primera lectura con
-  `available()` verdadero encuentra `get` con `null` y **re-crea** la proyección; el vínculo nunca se
-  perdió porque nunca se borró.
+  `available()` verdadero encuentra `get` con `null`, intenta `create` una vez y comprueba con
+  `get`: si el módulo no recuerda descarte (esquema nuevo) lo recrea; si el 27 conserva el descarte
+  de ese origen, el vínculo queda «evento descartado» y se ofrece «volver a generar».
+- **El usuario borra el evento en eventos**: el 27 lo recuerda por `source`. Al abrir el documento,
+  la lectura ve `get` `null`, intenta `create` una vez, vuelve a preguntar `get` y, al seguir
+  `null`, marca el vínculo `dismissed_at` y para. Las siguientes lecturas no llaman a `create`; el
+  detalle dice «evento descartado» con «volver a generar», que es lo único que lo recrea.
 - **Borrar un documento con el puente no disponible** no bloquea el borrado y **no deja una
   proyección huérfana**: la baja queda apuntada en el propio vínculo (`removal_requested_at`) y se
   drena en la primera lectura con `available()` verdadero, con un solo `remove` idempotente. El
@@ -1059,7 +1079,7 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
 | GET | `/documents/{id}/number` | `documents:read` | **Único camino al número completo**; `no-store`; 60/hora |
 | POST | `/documents/{id}/renewal` | `documents:read_write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
 | POST | `/documents/{id}/archive` | `documents:read_write` | Archiva (`{ archived: true\|false }`) |
-| POST | `/documents/{id}/event` | `documents:read_write` | Crea el vínculo; exige `available()`; idempotente por `source` |
+| POST | `/documents/{id}/event` | `documents:read_write` | Crea el vínculo; exige `available()`; idempotente por `source`. Sobre un vínculo **descartado** es la acción «volver a generar»: limpia `dismissed_at`, llama a `remove(source)` y recrea con `create` (§7.7) |
 | DELETE | `/documents/{id}/event` | `documents:read_write` | **Desenlaza** (C3): llama a `remove(source)` y, si responde, borra el vínculo; si falla, el vínculo se conserva y responde `409 event_link_sync_failed` |
 | GET | `/categories` | `documents:read` | Catálogo cerrado con `key`, `group_key`, `sort_order` y `label` traducida al idioma de la petición |
 | GET | `/holders` | `documents:read` | Titulares con recuento de documentos |
@@ -1141,7 +1161,7 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 |---|---|
 | **Resumen** (`/panel/documents`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y categoría. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
 | **Documentos** (`/panel/documents/documents`) | Listado con filtros (titular, categoría, grupo, estado, banda), orden por caducidad o categoría, número enmascarado, `days_left`, chip de evento solo si hay vínculo |
-| **Detalle** (`/panel/documents/documents?document=<id>`) | Ficha con categoría, grupo y sujeto, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
+| **Detalle** (`/panel/documents/documents?document=<id>`) | Ficha con categoría, grupo y sujeto, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento (y «evento descartado» con «volver a generar» si el usuario lo borró en eventos), renovar, archivar, borrar |
 | **Alta y edición** | Formulario con **categoría obligatoria** (selector agrupado por los cinco grupos), titular, sujeto opcional y la pregunta del evento cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5) |
 | **Titulares** (`/panel/documents/holders`) | Alta, renombrado, vinculación a un usuario, archivo |
 | **Ajustes** (`/panel/modules/documents`) | Visibilidad por defecto. **Sin línea de estado del puente cuando no hay puente** (C2): si el módulo de eventos no está, la página no lo nombra ni informa de una disponibilidad que no existe |
@@ -1156,7 +1176,7 @@ es presentacional y recibe las acciones por props, como manda el contrato de pá
 | Pantalla | Qué ofrece |
 |---|---|
 | Módulo (`DocumentsScreen`) | Lista por caducidad con etiqueta y banda, **filtros por categoría, grupo, titular y estado**, orden por caducidad o categoría, chip de evento si hay vínculo |
-| Detalle | Ficha con categoría, grupo y sujeto, bloque «por vencer» del documento, revelado del número bajo demanda, renovar, archivar, enlace de evento |
+| Detalle | Ficha con categoría, grupo y sujeto, bloque «por vencer» del documento, revelado del número bajo demanda, renovar, archivar, enlace de evento (y «evento descartado» con «volver a generar») |
 | Alta y edición | Formulario con **categoría obligatoria** (selector agrupado), sujeto opcional, fecha de caducidad y la pregunta del evento, solo con `available()` |
 | Titulares | Selección al crear; alta rápida |
 | Widget de portada | `documents.summary`: la próxima renovación y los días que quedan |
@@ -1327,7 +1347,7 @@ del módulo de eventos en cada idioma lo pone su propio catálogo, no este.
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; **la interfaz renderizada sin puente** no nombra el módulo de eventos ni los avisos (B3: el test estructural mira la interfaz y la respuesta, no todos los locales del catálogo) |
 | Puente | Doble en memoria del puerto: matriz de aceptación completa; `create` aplica título, fecha y recordatorios futuros; `update` con un título y unos recordatorios distintos cambia **solo** la fecha; `source_mismatch`; la implementación nula rechaza **todas** las operaciones con `unavailable`, incluido `get`; con `available()` en falso no se ofrece nada, no se menciona nada y el alta se guarda con su `last_error`; **un miembro con acceso al módulo que no es creador ni participante actualiza y borra la proyección**; el puerto no devuelve `no_access` en v1; el `SAVEPOINT` deja la transacción viva tras un fallo |
-| Sincronización | Editar la caducidad empuja `update` antes de responder; cambiar la visibilidad **no** empuja (C6); un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `synced_expires_on is distinct from expires_on` empuja y sella; la segunda lectura no empuja; con `available()` falso no se toca el vínculo; con `available()` verdadero y `get` `null` se **re-crea** la proyección (B4); desenlazar con el puerto caído conserva el vínculo (C3); borrar un documento con el puente caído deja la baja pendiente y la vuelta del puente llama `remove` **una sola vez** |
+| Sincronización | Editar la caducidad empuja `update` antes de responder; cambiar la visibilidad **no** empuja (C6); un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `synced_expires_on is distinct from expires_on` empuja y sella; la segunda lectura no empuja; con `available()` falso no se toca el vínculo; con `available()` verdadero y `get` `null` se **re-crea** la proyección (B4); desenlazar con el puerto caído conserva el vínculo (C3); borrar un documento con el puente caído deja la baja pendiente y la vuelta del puente llama `remove` **una sola vez**; borrar el evento en eventos y abrir el documento dos veces llama `create` una vez, deja el vínculo descartado y la segunda apertura no llama a `create`; «volver a generar» lo recrea |
 | MCP | Las cinco tools responden con su scope; `documents_delete` es `optional`; una `write` sin `documents:read_write` se rechaza y con la instancia en `read` no se lista; con la instancia en `read` las `read` funcionan; `documents_get` no devuelve el número; el registry cubre las cinco y el snapshot del catálogo coincide |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
 | E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
@@ -1379,7 +1399,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo, orden y búsqueda | 04 | Las tres: etiqueta, bloque, filtros y orden | Tabla de bandas en verde; la etiqueta no se persiste; filtro por categoría y grupo y búsqueda por nombre de categoría en verde; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
-| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje con `SAVEPOINT` y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update` (solo `startsAt`), borrar→`remove`, desinstalar→no llama a nadie y nada se pierde, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento, `get` `null`→re-crear, recordatorios vencidos→se omiten (B1), borrar con el puente caído→baja pendiente y un `remove` al volver; el evento queda del creador y admite participantes |
+| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje con `SAVEPOINT` y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update` (solo `startsAt`), borrar→`remove`, desinstalar→no llama a nadie y nada se pierde, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento, `get` `null`→un `create` y, si sigue `null`, vínculo descartado sin reintentos hasta «volver a generar», recordatorios vencidos→se omiten (B1), borrar con el puente caído→baja pendiente y un `remove` al volver; el evento queda del creador y admite participantes |
 | 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar con el puente disponible llama `remove`, y con el puente caído deja la baja pendiente en el vínculo y la drena al volver; `down` limpio de cinco tablas y **sin llamar a nadie** (K5) |
 | 08 | API `/api/v1/documents`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
