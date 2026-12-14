@@ -76,7 +76,7 @@ sin leer el esquema de eventos ni declararlo como dependencia.
 - Avisos de «evento creado» o «fecha cambiada»: v1 solo notifica recordatorios.
 - Un `birthdate` en `profiles` o una migración de Core por el cumpleaños: el modelo de participantes
   es el de §5.2.
-- Escritura por MCP: D2 está abierta y la recomendación es solo lectura.
+- Escritura por MCP: no en v1; D2 está cerrada con una única tool de solo lectura.
 
 ## 3. Decisiones del propietario (cerradas, no se reabren)
 
@@ -937,9 +937,9 @@ marcador). `moduleKey: "events"`. **Dos scopes**: `events:read` y `events:write`
 - El rango de `GET /api/v1/events` incluye los eventos anuales por su `(month, day)` de `starts_on`
   proyectado al año pedido, no solo por `starts_at`; el detalle devuelve ambas cosas.
 - **Toda lectura filtra por la audiencia** (creador o participante con `user_id`); la API no expone
-  eventos de otros. El creador es el único que escribe (`POST`/`PATCH`/`DELETE`); un participante
-  recibe `403` en las rutas de escritura. El recurso del evento incluye `tz` para que el cliente
-  sitúe la fecha en la zona del evento.
+  eventos de otros. El creador escribe los eventos locales; un participante recibe `403` en las rutas
+  de escritura salvo el borrado de un `source`, que la API permite a cualquier miembro con acceso al
+  módulo. El recurso del evento incluye `tz` para que el cliente sitúe la fecha en la zona del evento.
 - Escrituras idempotentes con `withIdempotency` (0047). Crear un evento con la misma clave no
   duplica.
 - Rate limits: lectura 120/minuto; escritura 60/minuto (heredan el límite de la instancia).
@@ -947,32 +947,31 @@ marcador). `moduleKey: "events"`. **Dos scopes**: `events:read` y `events:write`
   devuelve `409 source_managed`; el **título** y los recordatorios se editan por la API. Un `DELETE`
   de un `source` lo puede hacer cualquiera con acceso al módulo; `remove` sigue siendo idempotente.
 
-### 9.2 MCP — decisión abierta (D2)
+### 9.2 MCP — decidido por el propietario
 
-**El propietario no ha respondido.** Este documento no elige; recomienda, para que la respuesta sea
-una confirmación o una corrección:
+**El propietario respondió el 2026-12-14: sí, MCP.** v1 es **solo lectura** con **una única tool**,
+`kind: read`, `audience: user`, `exposure: default`, scope `events:read` y `mcp_exposed = read`.
 
-- **Solo lectura en v1**, dos tools `kind: read`, `audience: user`, `exposure: default`, scope
-  `events:read`, `mcp_exposed = read`:
-  - `events_list_upcoming` — «What is coming up in my calendar?».
-  - `events_get` — «When is the next birthday I share?».
+| Tool | Argumentos | Qué responde |
+|---|---|---|
+| `events_list_upcoming` | `days?` (1..365, por defecto 30) | Lista los próximos eventos del llamante; responde «qué hay este mes», «cuándo es el próximo cumpleaños que comparto» y «qué recordatorios tengo esta semana» |
+
+- **`events_get` no entra**: la lista de próximos ya responde «cuándo es el próximo cumpleaños» y una
+  tool más es superficie sin uso. Si más adelante hace falta el detalle, es aditivo.
 - Ninguna tool de escritura: un evento familiar se crea en el calendario, no por un asistente.
 - `mcp.description`: «Personal and shared family events: birthdays, anniversaries and upcoming
   reminders.»
 - `mcp.questions`: «What is coming up this month?», «When is the next birthday I share?», «Which
   reminders do I have in the next week?».
-
-**Bloqueante:** D2 condiciona el bloque `mcp`/`mcp_tools` del manifest (tarea 03) y la tarea 13. Si
-el propietario responde «sin MCP», el manifest no declara tools, se borra `docs/mcp.md` del paquete y
-la tarea 13 se cierra como no aplica. Si responde «lectura», se implementan las dos tools y el
-snapshot del catálogo. No se escribe ninguna tool antes de la respuesta.
+- `docs/mcp.md` del paquete documenta **una** sección, `events_list_upcoming`;
+  `pnpm mcp:catalogue` congela el snapshot con **una** tool.
 
 ## 10. Manifest (borrador)
 
 La `key` es **`events`** (D1 cerrada). El `name` es provisional, **`Events`**; el nombre público,
 el color y el icono los fija la tarea de branding (14). La API canónica es `/api/v1/events` desde el
-principio (el branding puede añadir alias, no un marcador). El bloque `mcp`/`mcp_tools` se añade
-solo cuando D2 responda.
+principio (el branding puede añadir alias, no un marcador). El bloque `mcp`/`mcp_tools` está decidido
+por el propietario: una tool de lectura.
 
 ```jsonc
 {
@@ -1006,6 +1005,25 @@ solo cuando D2 responda.
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
   "scopes": ["events:read", "events:write"],
+  "mcp": {
+    "description": "Personal and shared family events: birthdays, anniversaries and upcoming reminders.",
+    "questions": [
+      "What is coming up this month?",
+      "When is the next birthday I share?",
+      "Which reminders do I have in the next week?"
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "events_list_upcoming",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "List the caller's upcoming family events in the next N days.",
+      "scopes": ["events:read"],
+      "examples": ["What is coming up this month?", "When is the next birthday I share?", "Which reminders do I have in the next week?"]
+    }
+  ],
   "events": [
     { "type": "events.reminder", "target": "user", "notify": ["push"] }
   ],
@@ -1030,6 +1048,7 @@ solo cuando D2 responda.
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
     "settings": "docs/settings.md",
     "events": "docs/events.md"
   }
@@ -1041,7 +1060,10 @@ solo cuando D2 responda.
 - **No hay ajuste de hora para los eventos de todo el día.** Las 09:00 son de la zona `tz` del
   evento; la zona es `localization.timezone` en el momento de crear y se guarda en `tz`, porque el
   job no lee `public.settings`. Cambiar la zona de la instancia no mueve los eventos existentes.
-- `docs.mcp` se añade solo con D2. `demo` se añade en la tarea 14 si el módulo entra en la demo.
+- `docs.mcp` documenta la única tool `events_list_upcoming`; la tarea 13 crea la sección y el
+  snapshot con una tool. `demo` se añade en la tarea 14 si el módulo entra en la demo.
+- **`mcp_exposed = read`** es el techo de la instancia; el manifest declara una tool `read`, ninguna
+  de escritura.
 - **Secuencia del manifest:** el borrador es el estado **final**. La tarea 03 declara solo lo que ya
   existe (1.0.0, scopes, settings, i18n, evento y jobs); la migración `1.1.0` entra en la 06, las
   `admin_pages`/`admin_screens` en la 09, los `dashboard_widgets` en la 10, las `app_actions` en la
@@ -1149,8 +1171,9 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
   translations, registry).
 - **Acceso revocado**: la entrega de avisos de Core (tarea 02b) descarta a los destinatarios que ya
   no tienen acceso al módulo; no se envía un push que no pueda abrirse.
-- **MCP (si D2 lo abre)**: solo lectura, filtra por la audiencia y no devuelve notas ni participantes.
-  Desconectar la concesión corta el acceso en la siguiente petición.
+- **MCP (decidido por el propietario)**: una tool de solo lectura, `events_list_upcoming`, con
+  `events:read`; filtra por la audiencia y no devuelve notas ni participantes. Desconectar la
+  concesión corta el acceso en la siguiente petición.
 
 ## 14. Pruebas y criterios de aceptación
 
@@ -1164,6 +1187,7 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
 | Jobs | Doble ejecución = un aviso por destinatario; rollback deja `scheduled`; sin destinatarios = `skipped/no_recipients`; aviso de más de una hora = `skipped/late`; avance anual; sin tabla de intenciones; 200 filas × 3 destinatarios se parten en lotes de ≤400 avisos sin revertir |
 | RLS / aislamiento | Creador ve; participante con `user_id` ve; otro no ve; participante no escribe; `authenticated` no escribe; API sin acceso = `403`; un usuario sin acceso al módulo no se puede añadir como participante |
 | Notificaciones | Tipo en el catálogo, etiqueta en las tres superficies (panel, app y PWA), silencio efectivo, sin clave cruda, un aviso por destinatario; `notify: ["push"]`; `publishPending` mapea `event_id`/`title`/`value`/`unit`/`starts_at`; el destinatario sin acceso al módulo se descarta |
+| MCP | `events_list_upcoming` `kind: read`, `audience: user`, `exposure: default`, scope `events:read`; una sola tool; `docs/mcp.md` y snapshot con una sección |
 | i18n | Las nueve locales con las mismas claves; `i18n:check` y `i18n:scan` |
 | Migraciones | `up` y `down` de `1.0.0` y `1.1.0`, digests, instalación/desinstalación, vista y políticas |
 | E2E | Crear cumpleaños con «1 día antes» → un aviso por destinatario; enlazar un documento falso, cambiar la fecha → el recordatorio se mueve y los offsets no cambian; editar recordatorios desde eventos → `get` los refleja; desinstalar → sin avisos |
@@ -1191,8 +1215,9 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
 10. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
 11. La desinstalación es limpia: ni filas, ni jobs, ni avisos posteriores; reinstalar empieza vacío y
     vuelve a ofrecer el enlace.
-12. D2 resuelta antes de cerrar las tareas 03 y 13; D1 cerrada con `key: "events"`; el manifest
-    cuenta la misma historia que `docs/mcp.md` y el snapshot (o no declara MCP, si D2 dice que no).
+12. El manifest declara `mcp`/`mcp_tools` con **una** tool `events_list_upcoming` (`read`,
+    `events:read`, `mcp_exposed = read`); `docs/mcp.md` y el snapshot tienen una sola sección; D1
+    cerrada con `key: "events"`.
 13. El push de `events.reminder` lleva `event_id` y título (nunca el nombre del titular), no se
     entrega a quien perdió acceso al módulo, y un lote de 200 recordatorios × 3 destinatarios se
     parte en ticks sin revertir el job.
@@ -1208,7 +1233,7 @@ tabla.
 | 01 | Core: puerto `EventLinkPort` (`available`/`create`/`update`/`get`/`remove`), resolución, implementación nula y doble en memoria | — | — | La forma es §8.2, incluidas `get`, la implementación nula y la semántica de `update`; sin módulo/activación/concesión `available()` es `false`; pruebas de tipos y del consumidor falso |
 | 02 | Core: notificación `events.reminder` y sus etiquetas | — | Panel: silencio · App: silencio · PWA: silencio | El tipo aparece en las tres superficies, silencia y no enseña la clave cruda; nueve idiomas; catálogo en verde |
 | 02b | Core: entrega de `events.reminder` (data del push y acceso del destinatario) | 02 | — | `publishPending` mapea `resource_id` ← `event_id`, `title`, `value`, `unit`, `starts_at`; `target: user` descarta a quien no tiene acceso al `module_key`; pruebas de ambos |
-| 03 | Manifest, paquete y migración 1.0.0 (tablas, vista y RLS de audiencia, locales, jobs base) | 01, 02, D2 | — (sin UI en esta tarea) | Manifest con `key: events`; instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; la vista `events_my_events` y sus políticas; nueve locales. **Sin D2 no cierra** |
+| 03 | Manifest, paquete y migración 1.0.0 (tablas, vista y RLS de audiencia, locales, jobs base) | 01, 02 | — (sin UI en esta tarea) | Manifest con `key: events`; instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; la vista `events_my_events` y sus políticas; nueve locales |
 | 04 | Dominio temporal: ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; `armReminders`; un cambio de fecha no cambia la especificación |
 | 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso por destinatario con `notify: ["push"]`; `{notices}` en la misma transacción; sin intenciones ni cron TS; lote ≤400 avisos (200×3 se parte en ticks); sin destinatarios = `skipped/no_recipients`; avance anual; poda |
 | 06 | Migración 1.1.0: proyección, unicidad y `event_link_ops` | 03 | — | Terna única; `down` limpio; la traza sobrevive al borrado; el manifest sube a `1.1.0` (si no, el Core rechaza «is not newer») |
@@ -1218,33 +1243,35 @@ tabla.
 | 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan los eventos del llamante en su ventana (7 días); no prometen equivalencia exacta con el mes del calendario porque la ventana es otra; un fallo de la función no rompe el dashboard |
 | 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 02b, 10 | App | APK con changelog; el push abre el evento; el tipo se silencia; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes usa el endpoint 08 |
 | 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; el aviso se ve en la lista de la PWA al abrirla; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes usa el endpoint 08 |
-| 13 | MCP de solo lectura (condicional a D2) | 08, D2 | — (MCP) | Solo si D2 dice sí; tools con `events:read`; `docs/mcp.md` y snapshot |
+| 13 | MCP de solo lectura: `events_list_upcoming` | — | — (MCP) | Una tool `read` con `events:read`, `audience: user`, `exposure: default`; `docs/mcp.md` con una sección; snapshot con una tool; `mcp_exposed = read` |
 | 14 | Branding, landing, docs del paquete, demo y auditoría | todas | Panel: docs · App/PWA: — · landing | Nombre público, color e icono decididos y aplicados; alias opcional; la landing solo afirma lo entregado; auditoría sin altos; `verify-local.sh` |
 
-## 16. Decisiones abiertas y cerradas
+## 16. Decisiones cerradas y recomendaciones
 
-**D2 es la única decisión de contrato abierta y bloquea la 03 y la 13.** D1 está cerrada por el
-coordinador: `key: "events"`; el `name` provisional es `Events`; el nombre público, el color y el
-icono los fija la tarea de branding (14); la API canónica es `/api/v1/events`. Ninguna otra decisión impide aprobar el diseño; D7–D8
-son recomendaciones, no bloqueos. La columna «Recomendación» es una propuesta.
+**No quedan decisiones de contrato abiertas.** D1, D2, D6 y D9 están cerradas. La única tarea
+pendiente de decisión es el **branding** (tarea 14: nombre público, color e icono). D7–D8 son
+recomendaciones no bloqueantes, con valores por defecto.
 
 **Cerradas (no se reabren):** D1: `key: "events"` en el 27 (y `documents` en el 28), fijada en la
 primera migración; el nombre público/color/icono son branding, la API canónica es `/api/v1/events` y
-la instancia puede renombrar con `module_registry.public_names`. **D6:** la zona es la de la instancia
-en el momento de crear (`localization.timezone`, por defecto `UTC`) y se guarda en `tz`; no hay
-constante `Europe/Madrid`. Por corrección del propietario, el módulo de eventos es el único
+la instancia puede renombrar con `module_registry.public_names`. **D2 (propietario, 2026-12-14): sí,
+MCP**, solo lectura, **una** tool `events_list_upcoming` (`read`, `events:read`, `audience: user`,
+`exposure: default`, `mcp_exposed = read`); `events_get` no entra. **D6:** la zona es la de la
+instancia en el momento de crear (`localization.timezone`, por defecto `UTC`) y se guarda en `tz`;
+no hay constante `Europe/Madrid`. Por corrección del propietario, el módulo de eventos es el único
 dueño de recordatorios y notificaciones; el evento es del creador y se comparte con participantes con
 `user_id` o nombre libre; la audiencia (y los destinatarios) son el creador y los participantes con
 `user_id`; la fecha de una proyección es del origen, y el título (fijado al crear) y los recordatorios
 del evento (§3). Por decisión de producto, **D9 queda cerrada**: para añadir un participante hace
 falta que tenga acceso al módulo; el selector solo ofrece personas con acceso y no hay recordatorio
 para quien no puede abrir el evento (la entrega de Core, tarea 02b, filtra los accesos revocados).
-Las recomendaciones anteriores de destinatario único, modelo de
-personas y calendario de toda la instancia quedan sustituidas por esas frases.
+Las recomendaciones anteriores de destinatario único, modelo de personas y calendario de toda la
+instancia quedan sustituidas por esas frases.
 
-| # | Decisión | Recomendación |
+**Recomendaciones de producto (no bloquean):**
+
+| # | Tema | Recomendación |
 |---|---|---|
-| **D2** | ¿MCP en v1? ¿Solo lectura? | Solo lectura, dos tools (`events_list_upcoming`, `events_get`) con `events:read`, `audience: user`, `exposure: default`; sin escritura. Hasta la respuesta, el manifest no declara MCP |
 | **D7** | Retención | Archivados 30 días; historial de recordatorios y trazas 365. Constantes, no ajustes; cambiarlas es migración |
 | **D8** | Recurrencia | Solo `yearly` para cumpleaños y aniversarios. Semanal/mensual o «cada N» es otra decisión y otro modelo |
 

@@ -74,7 +74,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest, paquete y migración 1.0.0 | Manifest con `key: events`; eventos, participantes, `reminder_spec`, recordatorios, ajustes, RLS de creador+participantes y locales | Instalar, activar y desinstalar limpio; `up`/`down` con digest; FK a `profiles` con `on delete set null`; la vista de audiencia y sus políticas; las nueve locales existen. **Bloqueada por D2** |
+| 03 | Manifest, paquete y migración 1.0.0 | Manifest con `key: events`; eventos, participantes, `reminder_spec`, recordatorios, ajustes, RLS de creador+participantes y locales | Instalar, activar y desinstalar limpio; `up`/`down` con digest; FK a `profiles` con `on delete set null`; la vista de audiencia y sus políticas; las nueve locales existen |
 | 04 | Dominio temporal: ocurrencia anual y offsets | Cálculo de la próxima ocurrencia, 29 de febrero, horas/días con cambio de hora | Tabla de casos en verde: cumpleaños que rueda de año, 29/02 en año no bisiesto, «2 días antes» conserva la hora local en la zona `tz` del evento |
 | 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices` con `notify: ["push"]` por destinatario, lote de ≤400 avisos, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso por destinatario; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado; 200 filas × 3 destinatarios se parten en ticks sin revertir; no hay tabla de intenciones ni cron en TS |
 | 06 | Migración 1.1.0: proyección de origen | Columnas de origen, unicidad de la terna y `event_link_ops`; manifest a `1.1.0` | Dos proyecciones de la misma terna no caben; `down` limpio; la traza sobrevive al borrado del evento; el Core acepta la actualización (no «is not newer») |
@@ -94,7 +94,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 13 | MCP de solo lectura (condicional a D2) | Tools de lectura, `docs/mcp.md` y snapshot del catálogo | Solo si D2 responde; las tools exigen `events:read`; el snapshot pasa. **Bloqueada por D2** |
+| 13 | MCP de solo lectura: `events_list_upcoming` | Tool `read`, `docs/mcp.md` con una sección y snapshot del catálogo con una tool | `events:read`, `audience: user`, `exposure: default`, `mcp_exposed = read`; una sola tool; el snapshot pasa |
 | 14 | Branding, landing, documentación, demo y auditoría | Nombre público, color e icono; alias opcional; catálogo de `docs/ai/landing.md`, docs del paquete, demo, auditoría, `verify-local.sh` | Branding decidido y aplicado; la landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
@@ -143,8 +143,9 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   sembrar el vínculo.
 - **Tres superficies y nueve idiomas** (`en, es, ca, it, fr, de, pt, gl, eu`) en cada tarea. Olvidar
   un cliente es un defecto, no una decisión.
-- **El MCP es D2 (abierta).** El diseño recomienda solo lectura con `events:read`, pero no la
-  decide: el bloque `mcp`/`mcp_tools` del manifest no se escribe hasta que el propietario responda.
+- **El MCP está decidido por el propietario.** Solo lectura con una única tool,
+  `events_list_upcoming` (`read`, `events:read`, `audience: user`, `exposure: default`,
+  `mcp_exposed = read`); `events_get` no entra. `docs/mcp.md` y el snapshot tienen una sola tool.
 - **D1 cerrada: `key: "events"`.** Se fija en la primera migración y arrastra esquema, paquete,
   scopes, ajustes y tipo de aviso; no se renombra sin migración. El `name` es provisional
   (`"Events"`) y el nombre público/color/icono los fija la tarea de branding; la instancia puede
@@ -154,9 +155,5 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 ## Antes de arrancar
 
 1. Aprobación de la [spec](spec.md) por el propietario.
-2. **D2**: si el módulo expone MCP y con qué tools. Bloquea la tarea 03 por su bloque `mcp_tools` y
-   la tarea 13.
-3. **Branding** (tarea 14): nombre público, color e icono (y alias opcional). La `key` ya es
+2. **Branding** (tarea 14): nombre público, color e icono (y alias opcional). La `key` ya es
    `events` y la API canónica `/api/v1/events`.
-4. Confirmar el recordatorio por defecto (1 día antes); la zona es la de la instancia en el momento
-   de crear (`localization.timezone`, por defecto UTC), guardada en `tz` (D6 cerrada).
