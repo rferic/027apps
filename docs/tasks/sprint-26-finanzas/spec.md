@@ -1454,7 +1454,7 @@ archivado.
   "branding": {
     "description": "Shared bank accounts, statement imports, learned rules and yearly cost per envelope.",
     "icon": "assets/icon.svg",
-    "color": "rose"
+    "color": "graphite"
   },
   "version": "1.2.0",
   "contract": 1,
@@ -1559,16 +1559,18 @@ archivado.
 |---|---|---|---|---|---|---|---|---|
 | Finances | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak |
 
-- **Color:** `branding.color: "rose"` (slot del DS), con los valores de token **#BE123C en claro** y
-  **#FB7185 en oscuro**; nunca hex libre en el manifest. El token destructivo comparte este matiz, así
-  que el `rose` del módulo se usa **solo como acento del módulo** (tinte de la ficha, marca lateral,
-  serie de gráfica), nunca para botones ni texto de error.
+- **Color:** `branding.color: "graphite"` (slot del DS), con los valores de token **#334155 en claro**
+  y **#94A3B8 en oscuro**; nunca hex libre en el manifest. **`graphite` es un noveno slot**: hoy
+  `MODULE_COLORS` y el enum de `docs/ai/manifest.schema.json` tienen ocho; la tarea 03 añade
+  `graphite` al manifiesto y al DS (`MODULE_COLORS`, enum del esquema, lista de slots de
+  `module-system.md` de 8 a 9, token `--module-graphite` en `globals.css` y la spec del design
+  system) y el borrador de este manifest no valida contra el enum de ocho hasta entonces.
 - **Icono:** la **G** (monograma F con dos barras redondeadas y un punto), elegida por el propietario.
   El SVG de origen es `docs/mockups/finances-branding-3/proposal-g-monogram-f-amber.svg` (rama
   `design/finances-branding-3`, que se mergea aparte); el manifest apunta a la ruta propia del módulo,
   `assets/icon.svg`, y la tarea 03 copia el SVG **sin cambios** (una sola tinta, `fill="currentColor"`).
   Las tres rondas de propuestas (`finances-branding-1` a `-3`) y la hoja de comparación de color
-  (`docs/mockups/finances-colours`, PR #391) quedaron cerradas con la G y el color **rose**; no se
+  (`docs/mockups/finances-colours`, PR #391) quedaron cerradas con la G y el color **graphite**; no se
   reabren.
 
 Las tres `mcp_tools` son `read`, llevan el prefijo del slug público (`finances_`) y comparten
@@ -1655,7 +1657,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3), auditoría en `admin_actions` y runbook de rotación | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; clave cifrada y `last4`; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
 | 02 | Core: gateway de IA, hosts fijos, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; el tope se comprueba con `estimated_micros` y no se rebasa |
-| 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales e icono | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 13 grupos/56 hojas × 9 idiomas; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `rose`; alta por email sin filtrar existencia y último owner protegido |
+| 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 13 grupos/56 hojas × 9 idiomas; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; alta por email sin filtrar existencia y último owner protegido |
 | 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; la extracción propone por regla y la confirmación crea/actualiza reglas |
 | 05 | Extracción CSV/XLSX: parser, checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; dos filas idénticas llegan marcadas; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
 | 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; la respuesta cruda no se guarda; dependencia justificada |
