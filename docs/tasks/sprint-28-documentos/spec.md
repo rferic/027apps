@@ -534,8 +534,16 @@ export interface EventLinkPort {
 }
 
 /** La implementación registrada o la nula; nunca null. La nula rechaza toda escritura. */
-export function resolveEventLinkPort(): EventLinkPort;
+export function resolveEventLinkPort(options: {
+  caller: Caller;
+  db: QueryClient;
+}): Promise<EventLinkPort>;
 ```
+
+`Caller` es el de `packages/core/src/api/types.ts` y `QueryClient` el de
+`packages/core/src/api/rate-limit-storage.ts`, como en el resto de puertos del Core. El puerto
+trabaja **con la sesión del llamante** —que es su `created_by` y el destinatario del recordatorio— y
+con **su conexión**, no con una credencial de servicio.
 
 Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
 
@@ -559,12 +567,13 @@ Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
   error que no sea `EventLinkError` es un fallo del proveedor y el consumidor lo trata como
   `unavailable`.
 - **La implementación nula no hace no-op: rechaza.** Con el módulo de eventos no registrado,
-  `resolveEventLinkPort()` devuelve la nula, `available()` responde `false`, `get` responde `null` y
-  `create`, `update` y `remove` **lanzan `EventLinkError("unavailable")`**. Un no-op silencioso es un
-  fallo que nadie ve: el consumidor debe enterarse.
-- **`resolveEventLinkPort()` nunca devuelve `null`** y su firma no cambia: o la implementación
-  registrada o la nula. Ningún caso de uso pregunta «¿existe el módulo de eventos?»: pregunta
-  `available()` y trata el error.
+  `resolveEventLinkPort({ caller, db })` resuelve la nula, `available()` responde `false`, `get`
+  responde `null` y `create`, `update` y `remove` **lanzan `EventLinkError("unavailable")`**. Un
+  no-op silencioso es un fallo que nadie ve: el consumidor debe enterarse.
+- **`resolveEventLinkPort({ caller, db })` devuelve siempre un puerto, nunca `null`**, y su firma es
+  la del bloque: recibe el llamante y su conexión, y devuelve `Promise<EventLinkPort>`. Ningún caso
+  de uso pregunta «¿existe el módulo de eventos?»: resuelve el puerto, pregunta `available()` y trata
+  el error.
 - **Obligación del consumidor**: comprobar `available()` antes de ofrecer la acción y, cuando llame
   igualmente (guardado, borrado, reconciliación), **capturar `EventLinkError`** y anotar su `code`
   en `last_error` sin romper la escritura del documento (§7.7). Nadie propaga el error de un módulo
@@ -604,8 +613,9 @@ es una segunda fuente de verdad.
 Decisión del propietario (§3.5), que se cumple en el lado de eventos **sin cambiar el puerto**:
 
 - El evento **pertenece a quien lo genera**: el módulo de eventos atribuye `created_by` al llamante
-  de `create`. Por eso `EventLinkInput` no lleva un campo de propietario: la sesión ya dice quién
-  es. Un documento `household` enlazado por una persona pertenece a esa persona, no a toda la casa.
+  de `create`, que llega en el `caller` de `resolveEventLinkPort({ caller, db })` (§7.1). Por eso
+  `EventLinkInput` no lleva un campo de propietario: la sesión ya dice quién es. Un documento
+  `household` enlazado por una persona pertenece a esa persona, no a toda la casa.
 - **El creador puede añadir participantes** y son ellos quienes reciben o silencian los
   recordatorios, con el interruptor por dispositivo del Core. El evento nace **sin participantes**:
   añadir a alguien es un acto explícito de su dueño, no una herencia del titular del documento.
@@ -1117,7 +1127,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
-| 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort()` nunca devuelve `null`; ningún módulo importa otro módulo |
+| 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; ningún módulo importa otro módulo |
 | 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D1, D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/<key>` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
@@ -1205,6 +1215,8 @@ Vinculantes para el 28 y compartidas con el 27:
    `available()` y captura el error para anotar `last_error` sin romper el guardado del documento.
 7. **`create` aplica `input.reminders` como lista inicial; `update` los ignora.** `input.moduleKey` y
    `recordId` deben coincidir con `source` (`source_mismatch`), y los códigos son exactamente
-   `unavailable | no_access | invalid_input | source_mismatch`. `resolveEventLinkPort()` mantiene su
-   firma y **nunca** devuelve `null`. El bloque del puerto es **idéntico** en las specs del 27 y del
-   28.
+   `unavailable | no_access | invalid_input | source_mismatch`.
+8. **`resolveEventLinkPort(options: { caller: Caller; db: QueryClient }): Promise<EventLinkPort>`**,
+   nunca `null`: trabaja con la sesión del llamante —su `created_by` y el destinatario del
+   recordatorio— y con su conexión, como el resto de puertos del Core. El bloque del puerto es
+   **idéntico** en las specs del 27 y del 28.
