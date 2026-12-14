@@ -74,7 +74,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 14 | MCP del módulo | Tools, `docs/mcp.md`, catálogo | Bloqueada hasta que el propietario responda las cuatro preguntas de MCP (spec §16, D2) |
+| 14 | MCP del módulo | Tres tools `read`: `finance_list_accounts`, `finance_list_movements` y `finance_report`; `docs/mcp.md` y catálogo | Las tres responden con `finance:read`; ninguna `write`; el snapshot del catálogo pasa |
 | 15 | Landing, documentación y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, auditoría de seguridad, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos |
 
 ## Reglas del sprint
@@ -87,11 +87,14 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   la primera migración y no se renombra sin migración (spec §16, D1).
 - La privacidad no es un ajuste opcional: PDF no guardado por defecto, IBAN truncado, extracción
   cruda con caducidad y proveedores de retención cero (spec §9).
+- El MCP de v1 es **solo lectura**: tres tools con `finance:read`. Abrir escritura por MCP necesita
+  la bandeja y una decisión aparte (spec §11.2).
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
 
 ## Antes de arrancar
 
 1. Aprobación de la [spec](spec.md) por el propietario.
-2. Respuesta a las cuatro preguntas de MCP de `AGENTS.md` (§16, D2): si expone MCP, qué tools, con
-   qué audiencia/exposición y qué preguntas responde.
-3. Nombre público y slug (§16, D1), y confirmación de los ajustes de privacidad recomendados.
+2. Nombre público y slug (§16, D1), y confirmación de los ajustes de privacidad recomendados.
+
+D2 (MCP) ya está respondida: solo lectura, tres tools (`finance_list_accounts`,
+`finance_list_movements`, `finance_report`) con `finance:read` y ninguna de escritura.

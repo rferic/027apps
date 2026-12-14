@@ -48,11 +48,13 @@ cuánto cuesta cada sobre al año.
   categoría no reescribe el pasado.
 - Conectores de IA en Ajustes, con clave cifrada, estado, prueba, tope mensual y respaldos.
 - Bandeja de revisión, panel de cuentas y extractos, informe por sobre y año con exportación.
+- Tres tools MCP de **solo lectura**: cuentas, movimientos filtrados e informe por categoría/sobre.
 - Panel, app Android y PWA; nueve idiomas.
 
 **Fuera de v1**
 
 - Conexión bancaria directa (PSD2/open banking). Se importan ficheros, no se sincroniza.
+- Escritura por MCP: un movimiento nace de una importación, no de un asistente (§11.2).
 - Presupuestos y alertas de gasto; multi-divisa real (una moneda por cuenta) y conversión.
 - Facturas o recibos: solo extractos.
 - Edición masiva del pasado por cambio de regla (v2 si se pide).
@@ -962,7 +964,7 @@ a quién. El diseño lo trata así.
    descarta. Guardarlo es una decisión del usuario, con bucket privado y URL firmada de 60 s.
 3. **IBAN truncado**: solo `iban_last4`, y nunca se envía al proveedor si la extracción no lo
    necesita; el prompt pide omitirlo. Un IBAN completo no se persiste.
-4. **Extracción cruda con caducidad fija de 30 días**: el job `purge-raw` pone
+4. **Extracción cruda con caducidad fija de 30 días**: el job `purge_raw` pone
    `raw_extraction = null` y `raw_purged_at`. No es un ajuste: un job de módulo corre sin sesión y
    no puede leer `public.settings`; cambiarlo es una migración con su constante. Los movimientos
    confirmados no dependen de la extracción cruda.
@@ -983,6 +985,9 @@ a quién. El diseño lo trata así.
 10. **Borrado.** Desinstalar el módulo borra su esquema; los objetos del bucket se borran con el
     `down` o el job (no se dejan huérfanos). El borrado de un usuario deja `uploaded_by` y
     `confirmed_by` a `null` en extractos y movimientos, como exige D16 del Core.
+11. **MCP de solo lectura.** Las tres tools leen por el caso de uso con `finance:read`, filtran por
+    pertenencia y no devuelven IBAN, clave de conector ni extracción cruda. El cliente OAuth ve solo
+    lo que el usuario concede, y desconectar la concesión corta el acceso en la siguiente petición.
 
 ## 10. Superficies
 
@@ -1033,30 +1038,33 @@ ajustes) enlaza al panel; no se duplica.
 
 ### 11.1 API
 
-Ruta canónica `/api/v1/ledger` (slug público del módulo), `moduleKey: "finance"`, scopes
-`accounts:read`, `statements:read`, `statements:write`, `movements:read`, `movements:write`,
-`report:read`. Envelope de error del ADR 0007; ids en la URL; paginación por cursor donde hay listas.
+Ruta canónica `/api/v1/ledger` (slug público del módulo), `moduleKey: "finance"`. **Cinco scopes**:
+uno de lectura, `finance:read`, para todas las lecturas de la API y las tres tools MCP, y cuatro de
+escritura por recurso: `accounts:write`, `statements:write`, `movements:write`, `envelopes:write`.
+Así una clave o una concesión MCP de solo lectura se expresa con un único scope y ninguna tool
+`read` exige uno de escritura. Envelope de error del ADR 0007; ids en la URL; paginación por cursor
+donde hay listas.
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
-| GET | `/accounts` | `accounts:read` | Cuentas del llamante y rol |
-| POST | `/accounts` | `statements:write` | Crea cuenta; el llamante es `owner` |
-| GET | `/accounts/{id}/bank-accounts` | `accounts:read` | Cuentas bancarias |
-| POST | `/accounts/{id}/bank-accounts` | `statements:write` | Alta de cuenta bancaria |
+| GET | `/accounts` | `finance:read` | Cuentas del llamante y rol |
+| POST | `/accounts` | `accounts:write` | Crea cuenta; el llamante es `owner` |
+| GET | `/accounts/{id}/bank-accounts` | `finance:read` | Cuentas bancarias |
+| POST | `/accounts/{id}/bank-accounts` | `accounts:write` | Alta de cuenta bancaria |
 | POST | `/statements` | `statements:write` | Subida multipart; `Idempotency-Key` |
-| GET | `/statements` | `statements:read` | Listado con estado y checksum |
-| GET | `/statements/{id}` | `statements:read` | Detalle: propuestas, checksum, conector |
+| GET | `/statements` | `finance:read` | Listado con estado y checksum |
+| GET | `/statements/{id}` | `finance:read` | Detalle: propuestas, checksum, conector |
 | POST | `/statements/{id}/retry` | `statements:write` | Reintento manual (multipart, mismo hash) |
 | POST | `/statements/{id}/discard` | `statements:write` | Descarte |
 | POST | `/statements/{id}/confirm` | `statements:write` | Confirmar (exige acuse si checksum mal) |
-| GET | `/statements/{id}/movements` | `movements:read` | Movimientos del extracto |
+| GET | `/statements/{id}/movements` | `finance:read` | Movimientos del extracto |
 | PATCH | `/movements/{id}` | `movements:write` | Clasificación con decisión auditada |
-| GET | `/rules` | `movements:read` | Reglas de la cuenta |
+| GET | `/rules` | `finance:read` | Reglas de la cuenta |
 | POST | `/rules` | `movements:write` | Alta manual |
 | PATCH/DELETE | `/rules/{id}` | `movements:write` | Edición y borrado (solo manuales) |
-| GET | `/report` | `report:read` | `?from&to&group_by=envelope\|category` |
-| GET | `/envelopes` | `accounts:read` | Sobres de la cuenta |
-| POST/PATCH | `/envelopes` | `movements:write` | Alta y edición de sobres |
+| GET | `/report` | `finance:read` | `?from&to&group_by=envelope\|category` |
+| GET | `/envelopes` | `finance:read` | Sobres de la cuenta |
+| POST/PATCH | `/envelopes` | `envelopes:write` | Alta y edición de sobres |
 
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de
   la app.
@@ -1067,18 +1075,29 @@ Ruta canónica `/api/v1/ledger` (slug público del módulo), `moduleKey: "financ
 
 ### 11.2 MCP
 
-Bloqueado hasta que el propietario responda las cuatro preguntas de `AGENTS.md` (D2 de §16).
-Recomendación para v1, **solo lectura** (subir un fichero por MCP no es una tool razonable):
+Decidido por el propietario el 2026-12-14 (D2, §16): **solo lectura en v1**. Tres tools, todas
+`kind: read`, `audience: user`, `exposure: default` y scope `finance:read`; el techo de instancia es
+`mcp_exposed = read`. En el manifest no existe un valor `read` para `exposure` (enum
+`default|optional`): el «solo lectura» se declara con `kind: read`, con que ninguna tool exija un
+scope de escritura y con la política de instancia.
 
-| Tool | kind | Scopes | Pregunta que responde |
-|---|---|---|---|
-| `finance_accounts` | read | `accounts:read` | «¿Qué cuentas tengo y cuánto hay pendiente de revisar?» |
-| `finance_statements` | read | `statements:read` | «¿Qué extractos he importado y cuadran?» |
-| `finance_movements` | read | `movements:read` | «¿Qué he gastado en combustible este año?» |
-| `finance_report` | read | `report:read` | «¿Cuánto me cuesta el coche al año?» |
+| Tool | Entrada | Qué responde |
+|---|---|---|
+| `finance_list_accounts` | — | Las cuentas compartidas y sus cuentas bancarias que el llamante puede ver |
+| `finance_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
+| `finance_report` | `from`, `to`, `group_by: category\|envelope` | Totales por categoría y por sobre del periodo: el informe que el propietario quiere preguntarle a un asistente |
 
-`mcp.description`: «Bank statements, confirmed movements and yearly cost per envelope.»
-`audience: user`, `exposure: default` para las cuatro. Ninguna tool de escritura en v1.
+- **Sin tools de escritura en v1**: un movimiento nace de una importación, no de un asistente, y el
+  banco es el último sitio donde abrir una ruta de escritura antes de que exista la bandeja de
+  revisión. Volverá, si se pide, con la bandeja y las reglas ya en producción y con su propia
+  decisión escrita.
+- Las tres leen por el caso de uso (no por SQL), filtran por pertenencia a la cuenta y no devuelven
+  IBAN, clave de conector ni extracción cruda.
+- `mcp.description`: «Shared accounts, confirmed bank movements and spending reports.»
+  `mcp.questions`: «How much did we spend on fuel this year?», «What does the car cost us per
+  year?», «Which category grew the most between two dates?», «How much did we spend per envelope
+  last year?».
+- `docs/mcp.md` documenta las tres y `pnpm mcp:catalogue:check` congela el catálogo.
 
 ## 12. Manifest (borrador)
 
@@ -1095,9 +1114,9 @@ Recomendación para v1, **solo lectura** (subir un fichero por MCP no es una too
   "contract": 1,
   "is_public": false,
   "migrations": [
-    { "version": "1.0.0", "up": "./sql/001-init.sql", "down": "./sql/001-init.down.sql" },
-    { "version": "1.1.0", "up": "./sql/002-statements.sql", "down": "./sql/002-statements.down.sql" },
-    { "version": "1.2.0", "up": "./sql/003-rules.sql", "down": "./sql/003-rules.down.sql" }
+    { "version": "1.0.0", "up": "./sql/001-init.sql", "down": "./sql/001-init.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    { "version": "1.1.0", "up": "./sql/002-statements.sql", "down": "./sql/002-statements.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    { "version": "1.2.0", "up": "./sql/003-rules.sql", "down": "./sql/003-rules.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
   ],
   "settings": [
     {
@@ -1117,8 +1136,45 @@ Recomendación para v1, **solo lectura** (subir un fichero por MCP no es una too
     }
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
-  "scopes": ["accounts:read", "statements:read", "statements:write", "movements:read", "movements:write", "report:read"],
-  "mcp_tools": [],
+  "scopes": ["finance:read", "accounts:write", "statements:write", "movements:write", "envelopes:write"],
+  "mcp": {
+    "description": "Shared accounts, confirmed bank movements and spending reports.",
+    "questions": [
+      "How much did we spend on fuel this year?",
+      "What does the car cost us per year?",
+      "Which category grew the most between two dates?",
+      "How much did we spend per envelope last year?"
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "finance_list_accounts",
+      "kind": "read",
+      "description": "List the shared accounts and bank accounts the caller can see.",
+      "scopes": ["finance:read"],
+      "audience": "user",
+      "exposure": "default",
+      "examples": ["Which shared accounts can I see?", "What bank accounts do we have?"]
+    },
+    {
+      "name": "finance_list_movements",
+      "kind": "read",
+      "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
+      "scopes": ["finance:read"],
+      "audience": "user",
+      "exposure": "default",
+      "examples": ["How much did we spend on fuel this year?", "Show the supermarket movements from last month."]
+    },
+    {
+      "name": "finance_report",
+      "kind": "read",
+      "description": "Totals by category and by envelope for a period, to answer yearly cost questions.",
+      "scopes": ["finance:read"],
+      "audience": "user",
+      "exposure": "default",
+      "examples": ["What does the car cost us per year?", "How much did we spend per envelope last year?"]
+    }
+  ],
   "admin_pages": [
     { "route": "overview", "label": "Finance overview", "icon": "wallet", "group": "module", "role": "admin" },
     { "route": "statements", "label": "Statements", "icon": "box", "group": "module", "role": "admin" },
@@ -1140,7 +1196,7 @@ Recomendación para v1, **solo lectura** (subir un fichero por MCP no es una too
     { "type": "finance.statement_ready", "target": "user", "notify": ["push"] }
   ],
   "jobs": [
-    { "key": "purge-raw", "schedule": "10 3 * * *", "fn": "job_purge_raw", "timeout_seconds": 60 }
+    { "key": "purge_raw", "schedule": "10 3 * * *", "fn": "job_purge_raw", "timeout_seconds": 60 }
   ],
   "docs": {
     "readme": "README.md",
@@ -1152,10 +1208,11 @@ Recomendación para v1, **solo lectura** (subir un fichero por MCP no es una too
 }
 ```
 
-`mcp_tools` vacío hasta la decisión del propietario. `contract: 1` y los `digest`/`down_digest` de
-cada migración se rellenan al implementar. `finance.default_currency` es el valor inicial de una
-cuenta nueva, no una conversión. `demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre si el
-módulo entra en la demo de la instancia.
+Las tres `mcp_tools` son `read` y comparten `finance:read` (D2, §16): ninguna exige un scope de
+escritura ni toca datos. `contract: 1` y los `digest`/`down_digest` de cada migración se rellenan al
+implementar. `finance.default_currency` es el valor inicial de una cuenta nueva, no una conversión.
+`demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre si el módulo entra en la demo de la
+instancia.
 
 ## 13. i18n
 
@@ -1197,6 +1254,8 @@ módulo entra en la demo de la instancia.
 8. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
 9. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
+10. El manifest declara **cinco scopes** y **tres tools MCP `read`** con `finance:read`; ninguna
+    tool exige un scope de escritura y el snapshot del catálogo pasa.
 
 ## 15. Desglose de tareas
 
@@ -1218,18 +1277,19 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 11 | API `/api/v1/ledger`, scopes, idempotencia y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007 |
 | 12 | App Android: módulo, subida, revisión, informe y widget | 11 | App | APK con changelog; subir un PDF deja el extracto en `review` |
 | 13 | PWA: subida, revisión e informe | 11 | PWA | Mismo flujo que la app sin widgets ni FCM |
-| 14 | MCP de solo lectura + `docs/mcp.md` + catálogo | 11, D2 | — | Bloqueada hasta la respuesta del propietario; el snapshot del catálogo pasa |
+| 14 | MCP de solo lectura: `finance_list_accounts`, `finance_list_movements` y `finance_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres responden con `finance:read`; ninguna tool `write`; el snapshot del catálogo pasa |
 | 15 | Landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | La landing solo afirma lo entregado; auditoría sin altos abiertos; `verify-local.sh` |
 
 ## 16. Decisiones abiertas para el propietario
 
-Cada una con recomendación. Ninguna bloquea la aprobación del diseño; **D1 y D2 sí bloquean la
-tarea 03 y la 14** respectivamente.
+Queda **D1** abierta. **D2 ya está resuelta por el propietario** (2026-12-14) y no se vuelve a
+abrir: MCP solo lectura, tres tools, `audience: user`, `kind: read`, scope `finance:read` y sin
+escritura en v1 (§11.2). Ninguna decisión abierta bloquea la aprobación del diseño; **D1 sí bloquea
+la tarea 03**, porque la `key` se fija en la primera migración.
 
 | # | Decisión | Recomendación |
 |---|---|---|
 | **D1** | Nombre público, `key` y slug de API del módulo | `key: "finance"` (técnica, ya usada aquí), nombre público **Ledger**, slug `/api/v1/ledger`, panel `/panel/finance`, ajustes `finance.*`. Se decide antes de la primera migración: la `key` no se renombra sin migración |
-| **D2** | MCP: si expone, qué tools, `audience`/`exposure` y `mcp.questions` (obligatorio por `AGENTS.md`) | Solo lectura en v1: `finance_accounts`, `finance_statements`, `finance_movements`, `finance_report`; `audience: user`, `exposure: default`; escritura por MCP, fuera |
 | **D3** | OCR de PDF escaneados | Sin OCR local en v1: si no hay capa de texto y el conector no lee PDF, `pdf_requires_vision` con un mensaje claro. Añadir OCR cuando aparezca un extracto escaneado real |
 | **D4** | Quién puede importar en una cuenta | Cualquier `owner` o `member`; `viewer` solo lee. El extracto es de la cuenta, no de quien lo sube |
 | **D5** | Sobres anidados | Planos en v1; el catálogo ya da los dos niveles. Anidar sobres duplica la clasificación |
