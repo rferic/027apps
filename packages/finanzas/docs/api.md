@@ -33,6 +33,22 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
 The rest of the v1 surface (accounts, bank accounts, extraction, imports,
 catalogue, rules, envelopes and report) lands in its own sprint task.
 
+The import confirmation use case is available to the module
+(`@027apps/finanzas/confirm.js`, `confirmImport`): it takes the signed review
+token, the edited rows and the checksum acknowledgement, validates them with
+zod, verifies the token (signature, expiry, user, account and bank account),
+deduplicates against stored movements keeping identical rows of a batch as
+distinct occurrences, and writes the import record, its movements and the
+learned rules in one transaction. A missing acknowledgement for `mismatch` or
+`unverifiable` is `conflict` (`details.reason = "checksum_ack_required"`); a
+row without category is `conflict` with `uncategorised_movements` and its
+`row_ids`; an expired or foreign review token is `conflict` with `review_expired`
+or `forbidden`. `Idempotency-Key` is wired through the Core `withIdempotency`
+contract over `public.api_idempotency` with endpoint `finances/imports`; the
+same key with the same payload replays the stored answer and never creates a
+second import, while a different payload is `conflict`. Its `POST /imports`
+route lands with the API task.
+
 The statement extraction use case is available to the module
 (`@027apps/finanzas/extraction.js`, `extractStatement`): one entry point
 detects the format and routes it. CSV, XLSX and PDFs with a visible text layer

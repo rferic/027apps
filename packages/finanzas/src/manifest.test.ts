@@ -78,12 +78,20 @@ describe("finanzas manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation and 1.1.0 rules migrations with matching digests", () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0", "1.1.0"]);
+  it("declares the 1.0.0 foundation, 1.1.0 rules and 1.2.0 imports migrations with matching digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual([
+      "1.0.0",
+      "1.1.0",
+      "1.2.0",
+    ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
     expect(rules?.up).toBe("./sql/002-rules.sql");
     expect(rules?.down).toBe("./sql/002-rules.down.sql");
+    const imports = manifest.migrations.find((migration) => migration.version === "1.2.0");
+    expect(imports).toBeDefined();
+    expect(imports?.up).toBe("./sql/003-imports.sql");
+    expect(imports?.down).toBe("./sql/003-imports.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);

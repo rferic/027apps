@@ -126,8 +126,11 @@ describe("finanzas package", () => {
         "categories",
         "category_groups",
         "envelopes",
+        "imports",
         "member_events",
         "members",
+        "movement_decisions",
+        "movements",
         "rules",
       ]);
 
@@ -141,7 +144,7 @@ describe("finanzas package", () => {
           where t.table_schema = 'module_finanzas' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(8);
+      expect(rls).toHaveLength(11);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -191,7 +194,7 @@ describe("finanzas package", () => {
           where module_key = 'finanzas' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0"]);
+      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0"]);
       expect(registry[0]!.public_names).toEqual({
         en: "Finances",
         es: "Finanzas",
@@ -550,6 +553,9 @@ describe("finanzas package", () => {
              (select count(*)::int from module_finanzas.bank_accounts) as bank_accounts,
              (select count(*)::int from module_finanzas.envelopes) as envelopes,
              (select count(*)::int from module_finanzas.rules) as rules,
+             (select count(*)::int from module_finanzas.imports) as imports,
+             (select count(*)::int from module_finanzas.movements) as movements,
+             (select count(*)::int from module_finanzas.movement_decisions) as movement_decisions,
              (select count(*)::int from module_finanzas.category_groups) as category_groups,
              (select count(*)::int from module_finanzas.categories) as categories,
              (select count(*)::int from public.ai_usage) as ai_usage`,
@@ -579,8 +585,8 @@ describe("finanzas package", () => {
       expect(review.rows[1]).toMatchObject({ category_key: null, confidence: "medium" });
       expect(review.checksum.status).toBe("ok");
       expect(review.profile!.amount_decimal).toBe(",");
-      // Movements and imports arrive with migration 1.2.0 (task 07); every
-      // module table that exists today, and ai_usage, stay untouched.
+      // Every module table, including the 1.2.0 imports/movements/decisions,
+      // and ai_usage stay untouched: extraction writes nothing.
       expect(await counts()).toEqual(before);
     });
   });
@@ -605,6 +611,9 @@ describe("finanzas package", () => {
              (select count(*)::int from module_finanzas.bank_accounts) as bank_accounts,
              (select count(*)::int from module_finanzas.envelopes) as envelopes,
              (select count(*)::int from module_finanzas.rules) as rules,
+             (select count(*)::int from module_finanzas.imports) as imports,
+             (select count(*)::int from module_finanzas.movements) as movements,
+             (select count(*)::int from module_finanzas.movement_decisions) as movement_decisions,
              (select count(*)::int from module_finanzas.category_groups) as category_groups,
              (select count(*)::int from module_finanzas.categories) as categories,
              (select count(*)::int from public.ai_usage) as ai_usage`,
