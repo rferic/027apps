@@ -906,13 +906,15 @@ es parte del manifest y el catálogo congelado (`docs/mcp/catalogue.snapshot.jso
 - Nunca hay tool de escritura en v1: crear un documento desde un asistente es exactamente la ruta
   que este sprint no abre sin una bandeja de revisión, igual que el 26 con los movimientos.
 
-El nombre de cada tool usa la `key` con guiones bajos (`^[a-z][a-z0-9_]{0,62}$`, el mismo patrón que
-exige el manifest).
+El nombre de cada tool es **`<key>_<verbo>`**: el prefijo dice el módulo y el verbo, qué hace
+(`^[a-z][a-z0-9_]{0,62}$`, el mismo patrón que exige el manifest), como `expenses_list` y
+`recipes_get` en el resto del repo. Los dos nombres de abajo son **propuesta pendiente de D2**: si el
+propietario decide que no hay MCP, no existen y no se renombran como si estuvieran aprobadas.
 
-| Tool | Entrada | Qué responde |
+| Tool (pendiente de D2) | Entrada | Qué responde |
 |---|---|---|
-| `documents_list_documents` | `holder_id?`, `kind?`, `state?`, `expiring_within_days?`, `cursor?` | Documentos visibles con tipo, titular, caducidad, días que quedan y si tienen evento. **Sin número.** |
-| `documents_get_document` | `document_id` | Un documento con su estado, historial de ciclos y estado del vínculo. **Sin número, sin ruta al revelado.** |
+| `documents_list` | `holder_id?`, `kind?`, `state?`, `expiring_within_days?`, `cursor?` | Documentos visibles con tipo, titular, caducidad, días que quedan y si tienen evento. **Sin número.** |
+| `documents_get` | `document_id` | Un documento con su estado, historial de ciclos y estado del vínculo. **Sin número, sin ruta al revelado.** |
 
 - `mcp.description`: «Family documents, their holders and when each one expires.»
 - `mcp.questions`: «Which documents expire in the next three months?», «When does my passport
@@ -1152,7 +1154,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento solo si está; sin acceso no aparece la opción ni una etiqueta de notificación nueva |
 | 11 | PWA: lista, detalle, alta y enlace | 08 | PWA | Mismo flujo que la app sin widgets ni FCM |
-| 12 | MCP de solo lectura (solo si D2 dice sí): `documents_list_documents`, `documents_get_document`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `documents:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
+| 12 | MCP de solo lectura (solo si D2 dice sí; nombres **pendientes de D2**): `documents_list`, `documents_get`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `documents:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
 | 13 | Branding (nombre público, color, icono, slug), landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | El branding sustituye el `name`, el color y el icono provisionales del manifest y la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin altos abiertos; `verify-local.sh` |
 
 **Orden y dependencias.** 02 no arranca sin D2; 12 no existe si D2 es «no». 06 es la tarea
