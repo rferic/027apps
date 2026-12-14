@@ -51,6 +51,20 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   `movements_created`, `movements_skipped` and `movements_count`; an unknown or
   hidden id is `not_found`.
 
+## Movement correction
+
+- `PATCH /movements/{id}` (`finanzas:read_write`): corrects the classification
+  of an already confirmed movement. The body accepts only `category_key`,
+  `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable` and
+  `envelope_id` (at least one); amount, date and concept are immutable. The
+  `Idempotency-Key` header is mandatory and the same key and payload replay the
+  stored result. An active `owner`/`member` writes; a `viewer` is `forbidden`,
+  and a movement outside the caller's accounts is `not_found`. Every real
+  change updates the movement and inserts a `movement_decisions` row
+  (`action = "override"`, `before`/`after` classification, `overrode_rule_id`
+  when a rule matched) in one transaction; it never rewrites a rule or an
+  earlier movement, and it does not reopen the import or the accepted checksum.
+
 The import confirmation use case (`@027apps/finanzas/confirm.js`,
 `confirmImport`) validates the rows with zod, verifies the token (signature,
 expiry, user, account and bank account), deduplicates against stored movements
