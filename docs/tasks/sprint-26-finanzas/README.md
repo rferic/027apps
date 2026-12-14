@@ -51,20 +51,20 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 |---|---|---|---|
 | 03 | Manifest (1.2.0, dos scopes), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (13 × 56), cinco atributos, API de miembros, RLS y `MODULE_PAGES` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; alta por email sin filtrar existencia; último owner protegido |
 | 04 | Motor de reglas y migración 1.1.0 | Normalización versionada, prioridad, excepciones ancladas a cuenta e importe | Tabla de casos en verde; la extracción propone por regla y la confirmación crea/actualiza reglas |
-| 05 | Extracción CSV/XLSX | Parser determinista, checksum, confianza, revisión y token firmado; **no escribe nada** | Un CSV de fixture extrae y revisa; antes de confirmar la base sigue vacía (salvo `ai_usage`); el token caduca |
+| 05 | Extracción CSV/XLSX | Parser determinista, checksum, confianza, `identical_in_batch`, revisión y token firmado; **no escribe nada** | Un CSV de fixture extrae y revisa; dos filas idénticas llegan marcadas; antes de confirmar la base sigue vacía (salvo `ai_usage`); el token caduca |
 | 06 | Extracción PDF/OCR | Capa de texto, OCR, IA, esquema zod y dependencias con licencia; no se retiene la respuesta | Un PDF de fixture extrae; categoría desconocida queda sin categoría; la respuesta cruda no se guarda |
 
 ### Lote 2 — Confirmación
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 07 | Confirmar (migración 1.2.0) | Validación, deduplicación, transacción única (`imports` + `movements` + reglas), idempotencia y acuse de checksum | Reimportar el mismo mes crea 0 y lista los omitidos; una fila inválida no deja nada; doble confirm con la misma clave no duplica |
+| 07 | Confirmar (migración 1.2.0) | Validación, deduplicación contra existentes con ordinal de lote, transacción única (`imports` + `movements` + reglas), idempotencia y acuse de checksum | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; una fila inválida no deja nada; doble confirm con la misma clave no duplica |
 
 ### Lote 3 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | Revisión en cliente (panel) y corrección | Editar/quitar filas, `learn_rule`, acuse de checksum, confirmar; `PATCH /movements` después | 20 filas se confirman en una acción; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
+| 08 | Revisión en cliente (panel) y corrección | Editar/quitar filas, aviso de idénticas, `learn_rule`, acuse de checksum, confirmar; `PATCH /movements` después | 20 filas se confirman en una acción; el aviso permite quitar una idéntica; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
 | 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, selector de conectores, ajustes, widget | Cada ruta abre con sesión; miembros y roles funcionan; el picker guarda ids válidos |
 | 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, agrupación por beneficiario, CSV | El informe cuadra con los movimientos y excluye los internos y el trabajo del total personal |
 | 11 | API `/api/v1/ledger` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, idempotencia, envelope | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
@@ -90,6 +90,8 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - La privacidad no es un ajuste opcional: **el extracto no se guarda nunca** (ni fichero, ni copia
   temporal, ni respuesta cruda), el IBAN no se persiste y se prefieren proveedores de retención cero
   (spec §4.8 y §9). Cerrar la revisión antes de confirmar la pierde: es el precio aceptado.
+  `ai_usage` (conector, tokens, coste; **sin contenido**) es la única escritura antes de confirmar y
+  no es un extracto guardado: es la contabilidad que sostiene el tope mensual.
 - El MCP de v1 es **solo lectura**: tres tools con `finance:read`. Abrir escritura por MCP necesita
   la confirmación y las reglas en producción y una decisión aparte (spec §11.2).
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.

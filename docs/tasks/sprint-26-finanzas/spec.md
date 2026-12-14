@@ -79,7 +79,9 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 3. **Checksum del extracto.** Saldo inicial/cierre y totales declarados se comparan con la suma de
    lo extraído; una diferencia marca el importe incompleto y se ve.
 4. **Deduplicación** por cuenta, cuenta bancaria, fecha, importe y concepto estable (sin el hash de
-   un fichero que ya no se guarda): reimportar un mes no crea nada.
+   un fichero que ya no se guarda): reimportar un mes no crea nada. **Dos filas idénticas del mismo
+   lote son dos movimientos distintos** (ordinal); la revisión avisa y el usuario decide si una era
+   un error de parseo.
 5. **Dos dimensiones más sobres.** Una categoría por movimiento de un catálogo cerrado de dos
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
@@ -246,7 +248,9 @@ instalador (service) lo siembra.
 
 **No hay** nombre de fichero, hash, tamaño, ruta, texto, `raw_extraction` ni una fila por movimiento
 extraído: solo el resumen de lo confirmado. La respuesta cruda del modelo no se guarda en ninguna
-tabla; se usa para construir la revisión y se descarta.
+tabla; se usa para construir la revisión y se descarta. Los campos añadidos al resumen
+(`movements_skipped`, `currency`, `created_by`, `created_at`, `ai_prompt_version`) son **metadatos de
+la importación**, no contenido del extracto.
 
 **`movements`** — el movimiento confirmado; se crea ya confirmado desde la revisión.
 
@@ -272,10 +276,11 @@ tabla; se usa para construir la revisión y se descarta.
 | `envelope_id` | uuid | null, `references envelopes on delete set null` |
 | `matched_rule_id` | uuid | null, `references rules on delete set null`; nace con la tabla en `1.2.0` (§4.1) |
 | `dedupe_key` | char(64) | not null |
+| `occurrence` | int | not null default 1, `>= 1`; ordinal de las filas idénticas de un mismo lote (§6.3.1) |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
 
-`unique (bank_account_id, dedupe_key)`; `check (category_key is distinct from 'internal.transfer' or nature = 'transfer')`;
+`unique (bank_account_id, dedupe_key, occurrence)`; `check (category_key is distinct from 'internal.transfer' or nature = 'transfer')`;
 `check (reimbursable not in ('yes','pending') or category_key like 'trabajo.%')`.
 
 Sin `state`, sin `confidence`, sin `model_estimate`, sin `source_row`, sin `balance_after_minor` y
@@ -759,7 +764,8 @@ categoría se pinta así y no se puede confirmar; el grupo `otros` (`otros.vario
    media, baja) con sus motivos.
 5. Devuelve la **revisión**: periodo, moneda, filas con `row_id` (UUID generado por el servidor),
    fecha, importe, concepto, categoría y atributos propuestos, sobre sugerido, confianza, motivos,
-   estimación del modelo, checksum y avisos; más un **token de revisión** firmado.
+   estimación del modelo, `identical_in_batch` (verdadero si otra fila del mismo lote comparte su
+   clave de deduplicación), checksum y avisos; más un **token de revisión** firmado.
 6. Se descarta el fichero y la respuesta cruda. La única fila escrita es `ai_usage` (coste, sin
    contenido), necesaria para el tope (§4.8).
 
@@ -780,8 +786,10 @@ y da una caducidad explícita.
 
 **Paso 2 — revisión.** El cliente permite editar categoría, atributos, sobre, eliminar filas y
 elegir si cada fila crea regla (`learn_rule`, por defecto sí cuando no había regla). El checksum se
-muestra con su aviso; si no es `true`, la pantalla exige el acuse antes de habilitar Confirmar. La
-lista no se escribe en el servidor en ningún momento.
+muestra con su aviso; si no es `true`, la pantalla exige el acuse antes de habilitar Confirmar. Las
+filas con `identical_in_batch: true` se marcan con «Dos movimientos idénticos en este extracto,
+¿son correctos?» y el usuario puede quitar una si fue un error de parseo; si las deja, se crean
+ambas (§6.3.1). La lista no se escribe en el servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 
@@ -795,34 +803,47 @@ revisadas (`row_id`, fecha, importe, concepto, categoría, atributos, sobre, `le
    catálogo, atributos del dominio. Una fila inválida → `validation_failed` y **nada** se escribe.
    Una fila sin categoría → `conflict` con `details.reason = 'uncategorised_movements'` y la lista
    de `row_id`.
-3. **Deduplica**: calcula la clave de cada fila (cuenta + cuenta bancaria + fecha + importe +
-   `dedupe_concept` versionless, §6.3.1), la compara con los movimientos existentes **y con las
-   filas ya aceptadas de este mismo lote**. Las duplicadas se omiten; se cuentan y se devuelven con
-   su `row_id`, nunca se insertan.
+3. **Deduplica solo contra lo que ya existe**: agrupa las filas por clave (cuenta + cuenta bancaria
+   + fecha + importe + `dedupe_concept` versionless, §6.3.1). Para cada clave, cuenta cuántos
+   movimientos hay ya en la base (`existing`); las **primeras `existing` filas** del lote con esa
+   clave se consideran ya importadas y se omiten (con su `row_id`); el resto son nuevas y reciben
+   `occurrence = existing + 1, existing + 2, …` en el orden del lote. **Dentro del lote, dos filas
+   idénticas son dos movimientos distintos**: no se descarta ninguna por parecerse a otra del mismo
+   lote.
 4. En **una transacción**: inserta el registro `imports` (cuenta, banco, periodo, creados,
-   omitidos, conector, modelo, checksum) y los movimientos no duplicados; recalcula en servidor
-   `normalized_concept` y `matched_rule_id` (no se confía en el cliente para la clasificación) y
-   crea o actualiza las reglas de las filas con `learn_rule`; si algo falla, rollback completo.
-5. Devuelve `{ import_id, created, skipped: [{ row_id, reason }] }`. Repetir la misma petición con
-   la misma `Idempotency-Key` devuelve la misma respuesta; sin clave, las filas ya creadas se
-   omiten y se crearía otro registro de importación (por eso la cabecera es obligatoria).
+   omitidos, conector, modelo, checksum) y los movimientos nuevos con su `occurrence`; recalcula en
+   servidor `normalized_concept` y `matched_rule_id` (no se confía en el cliente para la
+   clasificación) y crea o actualiza las reglas de las filas con `learn_rule`; si algo falla,
+   rollback completo.
+5. Devuelve `{ import_id, created, skipped: [{ row_id, reason: 'already_imported' }] }`. Repetir la
+   misma petición con la misma `Idempotency-Key` devuelve la misma respuesta; sin clave, las filas
+   ya creadas se omiten y se crearía otro registro de importación (por eso la cabecera es
+   obligatoria). El `skipped` **solo** nombra filas que ya estaban en la base, nunca filas nuevas
+   que se parecían a otra del lote.
 
 **La confirmación es el `insert`**: no hay un estado "confirmado" que transitar. O se escribe el
 lote entero, o no se escribe nada.
 
-#### 6.3.1 Clave de deduplicación
+#### 6.3.1 Clave de deduplicación y ordinal del lote
 
 `dedupe_key = sha256("<account_id>|<bank_account_id>|<occurred_on>|<amount_minor>|<dedupe_concept>")`,
 sin versión y sin hash de fichero (no hay fichero guardado). `dedupe_concept` es una normalización
 **estable**: recorta, minúsculas y colapsa espacios sobre el concepto original; **no** es el token
 del motor de reglas (`normalized_concept` + `normalization_version`), para que subir el normalizador
-no duplique solapados. `unique (bank_account_id, dedupe_key)`.
+no duplique solapados. `unique (bank_account_id, dedupe_key, occurrence)`.
 
-Dos importaciones del mismo mes: la segunda calcula las mismas claves, las encuentra en
-`movements`, omite todas y responde «0 creados, N omitidos» con sus `row_id`. **Limitación
-conocida**: dos compras reales idénticas el mismo día, misma cuenta y mismo importe comparten clave;
-la segunda se omite. Es la consecuencia de la clave sin ordinal que fijó el propietario (ver el
-informe de la tarea); si aparece en la práctica, un ordinal por fila del lote lo resuelve.
+- **Dos cafés idénticos el mismo día son dos gastos reales.** Si la base no tiene ninguno, el lote
+  crea `occurrence` 1 y 2; si ya tenía uno, la primera fila del lote se omite y la segunda se crea
+  como `occurrence` 2. Nunca se pierde una fila nueva por parecerse a otra del mismo lote.
+- **Reimportar el mismo mes**: la base tiene `existing = N` para cada clave y el lote trae N filas
+  idénticas; las N se omiten y se responde «0 creados, N omitidos» con sus `row_id`.
+- **Aviso en la revisión**: el paso 1 marca con `identical_in_batch: true` las filas que comparten
+  clave con otra del mismo lote; el cliente muestra «Dos movimientos idénticos en este extracto,
+  ¿son correctos?» y deja quitar una si fue un error de parseo. Si el usuario la quita, no llega al
+  confirm y no se crea.
+- **Límite asumido**: una fila nueva idéntica a una ya existente (misma cuenta, banco, fecha,
+  importe y concepto) se considera ya importada; sin un ordinal de origen del banco no hay forma de
+  distinguirlas. Es el precio de deduplicar sin fichero guardado.
 
 ### 6.4 Checksum (decisión 3)
 
@@ -1248,7 +1269,10 @@ a quién. El diseño lo trata así.
    se cierra la app o caduca, la revisión se pierde y hay que volver a extraer: cuesta unos céntimos
    y es la consecuencia aceptada de no guardar el documento (§6.5).
 6. **Retención de uso de IA**: `ai_usage` guarda conector, tokens e importe, **nunca** el contenido;
-   se conserva 13 meses y solo lo lee el servidor. Es la única escritura antes de confirmar.
+   se conserva 13 meses y solo lo lee el servidor. **No es un extracto guardado**: no tiene filas, ni
+   periodo, ni cuenta, ni concepto, ni nombre de fichero; es la contabilidad de la llamada y la única
+   escritura antes de confirmar. Sin ella el tope mensual no se puede sostener (decisión aceptada por
+   el propietario); se dice aquí para que nadie la confunda con persistir el documento.
 7. **Proveedores.** Se prefieren de retención cero (la familia OpenCode Console es la recomendada) y
    el conector exige una casilla de confirmación con fecha y actor
    (`zero_retention_confirmed_at/by`). La afirmación «no entrena con los datos» se verifica contra
@@ -1560,13 +1584,16 @@ la tarea de cierre si el módulo entra en la demo.
 | IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado; clave que no descifra falla cerrada; el host del proveedor es fijo (sin SSRF) |
 | Coste/tope | Dobles de proveedor: 402 cae al respaldo; la cota superior bloquea antes de llamar; sin bucles |
 | Sin persistencia | Antes de confirmar, `imports` y `movements` están vacíos; no se escribe fichero, ni `/tmp`, ni Storage, ni `raw`; solo `ai_usage`; el token caduca y el confirm lo rechaza |
-| Confirmación | Una transacción: fila inválida o sin categoría no deja nada; duplicados se omiten y se listan; reimportar el mismo mes crea 0; doble confirm con la misma clave no duplica |
+| Confirmación | Una transacción: fila inválida o sin categoría no deja nada; dos filas idénticas del lote crean dos movimientos (ordinal 1 y 2); reimportar el mismo mes crea 0 y omite ambas; una fila nueva idéntica a una existente se omite; doble confirm con la misma clave no duplica |
+| Lote idéntico | La revisión marca `identical_in_batch` y el cliente avisa «Dos movimientos idénticos en este extracto, ¿son correctos?»; quitar una antes de confirmar deja un solo movimiento |
 | E2E | Extraer → revisar en cliente → confirmar → informe; recargar la revisión la pierde y volver a extraer funciona |
 | Migraciones | `up` y `down`, instalación/desinstalación y digests |
 
 ### 14.2 Criterios de aceptación del sprint
 
-1. Reimportar el mismo mes crea **0 movimientos** y responde con los `row_id` omitidos.
+1. Reimportar el mismo mes crea **0 movimientos** y responde con los `row_id` omitidos; un lote con
+   dos filas idénticas crea **dos** movimientos (ordinal 1 y 2) y la revisión avisa de que son
+   idénticas.
 2. Antes de confirmar no hay `imports`, ni `movements`, ni fichero, ni extracción cruda; solo
    `ai_usage`; el test lo comprueba en base y en Storage.
 3. Un checksum `false` o `null` no se confirma sin acuse (`mismatch` / `unverifiable`).
@@ -1602,10 +1629,10 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 02 | Core: gateway de IA, hosts fijos, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; el tope se comprueba con `estimated_micros` y no se rebasa |
 | 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES` y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 13 grupos/56 hojas × 9 idiomas; alta por email sin filtrar existencia y último owner protegido |
 | 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; la extracción propone por regla y la confirmación crea/actualiza reglas |
-| 05 | Extracción CSV/XLSX: parser, checksum, confianza, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
+| 05 | Extracción CSV/XLSX: parser, checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; dos filas idénticas llegan marcadas; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
 | 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; la respuesta cruda no se guarda; dependencia justificada |
-| 07 | Confirmar: validación, deduplicación, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones) e idempotencia | 06 | Las tres: revisión y confirmar | Reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas |
-| 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
+| 07 | Confirmar: validación, deduplicación contra existentes con ordinal de lote, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones) e idempotencia | 06 | Las tres: revisión y confirmar | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas |
+| 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, aviso de idénticas, `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; el aviso de idénticas permite quitar una; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
 | 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes del módulo con selector de conectores y widget | 08 | Panel | Cada ruta abre con sesión; altas/roles/bajas; el picker guarda ids válidos; las importaciones listan periodo/creados/omitidos/checksum |
 | 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo y CSV | 09 | Panel; app y PWA consumo | Cuadra con los movimientos; excluye internos y trabajo del total personal; CSV con las mismas cifras |
 | 11 | API `/api/v1/ledger` (dos scopes, extracción, confirmación, miembros, categorías localizadas, idempotencia) y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
