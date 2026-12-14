@@ -84,7 +84,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 08 | API `/api/v1/<slug>/events` + OpenAPI | Endpoints, scopes, zod, idempotencia, envelope y filtro creador+participantes | `pnpm check:openapi` en verde; crear dos veces con la misma clave no duplica; un `source` no se crea por API; una proyección de un módulo inactivo se oculta en la lectura TS |
-| 09 | Panel: calendario, próximos, detalle y ajustes | Mes, lista, alta/edición, participantes, editor de recordatorios, enlace de solo lectura al origen, ocultación de orígenes inactivos | Cada ruta abre con sesión; un evento enlazado enseña la fecha bloqueada y deja editar título y recordatorios; los ajustes se guardan |
+| 09 | Panel: calendario, próximos, detalle y ajustes | Mes, lista, alta/edición, participantes (selector solo con acceso), editor de recordatorios, enlace de solo lectura al origen, ocultación de orígenes inactivos | Cada ruta abre con sesión; un evento enlazado enseña la fecha bloqueada y deja editar título y recordatorios; el selector solo ofrece personas con acceso; los ajustes se guardan |
 | 10 | Widgets de panel y app | `upcoming` en panel y `next` en app, con `data_fn` por usuario | El widget cuenta lo que el calendario enseña para el llamante y no rompe el dashboard si la función falla; no intenta ocultar orígenes inactivos (lo hace la lectura TS) |
 | 11 | App Android | Pantalla, calendario, detalle, alta/edición, recordatorios, widget y push | APK con `versionName`/`versionCode` y `Changelog.kt`; el push abre el evento correcto; `source` con fecha bloqueada, título y recordatorios editables |
 | 12 | PWA (`/app`) | Calendario, lista, alta/edición y recordatorios | Mismo flujo que la app sin widgets ni FCM; el aviso aparece en la lista de la PWA; `source` con fecha bloqueada, título y recordatorios editables |
@@ -115,8 +115,10 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   enseña la **fecha** de un evento con origen como solo lectura («gestionado por Documentos») y deja
   editar el título (con aviso de que el origen lo reescribe) y los recordatorios.
 - **Propiedad del evento.** El evento es de quien lo crea (`created_by`) y se comparte añadiendo
-  participantes (con `user_id` o nombre libre). La audiencia son el creador y los participantes con
-  `user_id`; la RLS y la API se declaran sobre eso. Los participantes leen; el creador escribe.
+  participantes (con `user_id` o nombre libre). Solo se añaden personas **con acceso al módulo**; el
+  selector solo las ofrece y la validación rechaza al resto. La audiencia son el creador y los
+  participantes con `user_id`; la RLS y la API se declaran sobre eso. Los participantes leen; el
+  creador escribe.
 - **Los recordatorios los dispara el job del módulo.** La función SQL devuelve
   `{ "notices": [...] }` y el despachador las encola en la misma transacción; no hay tablas de
   intenciones ni un cron en TypeScript.

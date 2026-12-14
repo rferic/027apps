@@ -98,6 +98,10 @@ sin leer el esquema de eventos ni declararlo como dependencia.
    notifica. La fecha no la escribe nadie más; el título se puede editar en eventos, pero el origen
    lo reescribe en su siguiente `update`.
 
+**Decisión de producto cerrada (coordinador, 2026-12-14):** un participante debe tener **acceso al
+módulo de eventos**. El selector solo ofrece personas con acceso; añadir a alguien sin acceso se
+rechaza y no se emite un recordatorio para quien no puede abrir el evento.
+
 Las frases literales del propietario, que mandan sobre cualquier interpretación:
 
 > "mi idea es que el modulo de documentos te pregunte si queires generar un evento en el modulo de
@@ -211,8 +215,10 @@ texto libre con un identificador opcional.
 
 Sin `unique (event_id, display_name)`: dos personas pueden llamarse igual y el nombre no identifica
 a nadie. Un participante **con `user_id`** es audiencia y destinatario: ve el evento y recibe sus
-recordatorios. Uno **sin `user_id`** es solo información y no concede visibilidad (§5.5). El creador
-es siempre audiencia, aunque no esté en esta tabla. Índice `(event_id, sort_order)` y
+recordatorios. Uno **sin `user_id`** es solo información y no concede visibilidad (§5.5). El caso de
+uso exige que un participante con `user_id` **tenga acceso al módulo de eventos**; el selector solo
+ofrece personas con acceso y no se añade a quien no puede abrir el evento. El creador es siempre
+audiencia, aunque no esté en esta tabla. Índice `(event_id, sort_order)` y
 `(user_id) where user_id is not null`.
 
 **`event_reminders`** — la materialización de `reminder_spec` por ocurrencia.
@@ -320,8 +326,9 @@ tabla que aún no existe en `1.0.0`.
 
 **La audiencia es el creador y los participantes con `user_id`.** El evento es de quien lo crea y se
 comparte añadiendo personas (decisión del propietario). Un participante con `user_id` ve el evento y
-recibe sus recordatorios; uno con solo nombre no concede acceso. El creador es siempre audiencia,
-aunque no esté en `event_participants`.
+recibe sus recordatorios; uno con solo nombre no concede acceso. Solo se añaden participantes con
+**acceso al módulo de eventos** (decisión cerrada): el selector solo los ofrece y el caso de uso lo
+valida. El creador es siempre audiencia, aunque no esté en `event_participants`.
 
 La RLS lo expresa con el patrón de vista de OweNo: la política no puede consultar la tabla que
 protege sin recursión, así que una **vista del esquema, propiedad del instalador** (no sujeta a RLS),
@@ -415,8 +422,9 @@ El calendario es **del llamante**: sus eventos (creador) y los que le comparten 
   recordatorios se editan aquí; el título puede ser reescrito por el origen, y la UI lo advierte. Si
   el módulo de origen no está activo, la lectura lo oculta y no se ofrece editar.
 - **Alta/edición**: tipo, título, fecha (calendario para anuales, fecha y hora opcional para
-  recordatorios), participantes y recordatorios. La UI valida el máximo de 5 y los offsets
-  repetidos antes de llamar a la API. Solo el creador edita; el participante ve en modo lectura.
+  recordatorios), participantes y recordatorios. El selector de participantes solo ofrece personas
+  con acceso al módulo; la API lo valida. La UI valida el máximo de 5 y los offsets repetidos antes
+  de llamar a la API. Solo el creador edita; el participante ve en modo lectura.
 
 ### 6.3 Widgets
 
@@ -499,8 +507,10 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
 
 - **Garantía de base**: el índice único parcial `(event_id, value, unit, occurrence_at)
   where state <> 'cancelled'` (§5.2).
-- **Destinatarios**: el creador y los participantes con `user_id`, deduplicados. Un participante con
-  solo nombre no recibe nada. Si no hay ningún destinatario, el recordatorio no se envía.
+- **Destinatarios**: el creador y los participantes con `user_id`, deduplicados. Todos tienen acceso
+  al módulo porque el caso de uso lo exige al añadirlos, así que no hay aviso para quien no puede
+  abrir el evento. Un participante con solo nombre no recibe nada. Si no hay ningún destinatario, el
+  recordatorio no se envía.
 - **Reclamo del job** (una transacción; primero se descartan los que ya no pueden avisar):
 
   ```sql
@@ -643,15 +653,39 @@ en Core; la implementación concreta, en quien la ofrece.
 ### 8.2 Forma exacta (fijada, común al 27 y al 28)
 
 ```ts
+// packages/core/src/api/event-links.ts
+export type EventReminderUnit = "hours" | "days";
+
+export interface EventReminderSpec { value: number; unit: EventReminderUnit }
+
 export interface EventLinkSource { moduleKey: string; recordId: string; field: string }
+
 export interface EventLinkInput {
-  moduleKey: string; recordId: string; title: string; startsAt: string;
-  reminders: { value: number; unit: "hours" | "days" }[];
+  moduleKey: string;
+  recordId: string;
+  title: string;
+  startsAt: string;
+  reminders: EventReminderSpec[];
 }
+
 export interface EventLinkView {
-  eventId: string; startsAt: string; title: string;
-  reminders: { value: number; unit: "hours" | "days" }[];
+  eventId: string;
+  startsAt: string;
+  title: string;
+  reminders: EventReminderSpec[];
 }
+
+export type EventLinkErrorCode = "unavailable" | "no_access" | "invalid_input" | "source_mismatch";
+
+export class EventLinkError extends Error {
+  readonly code: EventLinkErrorCode;
+  constructor(code: EventLinkErrorCode) {
+    super(code);
+    this.name = "EventLinkError";
+    this.code = code;
+  }
+}
+
 export interface EventLinkPort {
   available(): Promise<boolean>;
   create(source: EventLinkSource, input: EventLinkInput): Promise<void>;
@@ -659,16 +693,8 @@ export interface EventLinkPort {
   get(source: EventLinkSource): Promise<EventLinkView | null>;
   remove(source: EventLinkSource): Promise<void>;
 }
+
 export function resolveEventLinkPort(options: { caller: Caller; db: QueryClient }): Promise<EventLinkPort>;
-```
-
-Errores tipados, sin uniones de resultado:
-
-```ts
-export type EventLinkErrorCode = "unavailable" | "no_access" | "invalid_input" | "source_mismatch";
-export class EventLinkError extends Error {
-  constructor(public readonly code: EventLinkErrorCode) { super(code); this.name = "EventLinkError"; }
-}
 ```
 
 Reglas, idénticas en las dos specs:
@@ -979,7 +1005,7 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 |---|---|
 | **Calendario** (`/panel/<key>`) | Mes natural del llamante (sus eventos y los compartidos con él), navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios |
 | **Próximos** (`/panel/<key>/upcoming`) | Lista de 30 días del llamante, filtro por tipo, edición y archivo |
-| **Detalle** (`?event=<id>`) | Título, fecha, participantes, recordatorios, notas; si es `source`, fecha bloqueada («gestionado por Documentos»), referencia y enlace al módulo de origen; título y recordatorios editables (el título puede ser reescrito por el origen); si el origen no está activo, la lectura la oculta |
+| **Detalle** (`?event=<id>`) | Título, fecha, participantes (selector solo con acceso al módulo), recordatorios, notas; si es `source`, fecha bloqueada («gestionado por Documentos»), referencia y enlace al módulo de origen; título y recordatorios editables (el título puede ser reescrito por el origen); si el origen no está activo, la lectura la oculta |
 | **Ajustes** (`/panel/modules/<key>`) | Recordatorio por defecto y máximo de recordatorios; concesiones y demo, como todo módulo. La hora de los eventos de todo el día es una constante de la migración (D6), no un ajuste |
 | **Dashboard** | Widget `upcoming`: eventos del llamante en los próximos 7 días y el siguiente |
 
@@ -1050,7 +1076,7 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
 | Puertas (85/75) | zod de alta/edición, autorización por scope, envelope sin fugas, `409 source_managed`, idempotencia |
 | Puente | Los seis casos P1–P6 de §8.6 con `packages/fixture`; forma exacta del tipo (test de tipos) |
 | Jobs | Doble ejecución = un aviso por destinatario; rollback deja `scheduled`; sin destinatarios = `skipped/no_recipients`; aviso de más de una hora = `skipped/late`; avance anual; sin tabla de intenciones |
-| RLS / aislamiento | Creador ve; participante con `user_id` ve; otro no ve; participante no escribe; `authenticated` no escribe; API sin acceso = `403` |
+| RLS / aislamiento | Creador ve; participante con `user_id` ve; otro no ve; participante no escribe; `authenticated` no escribe; API sin acceso = `403`; un usuario sin acceso al módulo no se puede añadir como participante |
 | Notificaciones | Tipo en el catálogo, etiqueta en las tres superficies, silencio efectivo, sin clave cruda, un aviso por destinatario |
 | i18n | Las nueve locales con las mismas claves; `i18n:check` y `i18n:scan` |
 | Migraciones | `up` y `down` de `1.0.0` y `1.1.0`, digests, instalación/desinstalación, vista y políticas |
@@ -1069,8 +1095,9 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
    opción del consumidor; los recordatorios se editan desde eventos.
 5. Un evento con documento de origen **no** produce dos avisos: el evento emite, el origen no.
 6. El módulo no declara `requires` ni lee otro esquema; el instalador acepta su DDL sin excepciones.
-7. El evento es del creador y se comparte con participantes; la RLS prueba creador/participante/otro
-   y el panel no enseña eventos ajenos.
+7. El evento es del creador y se comparte con participantes **con acceso al módulo**; la RLS prueba
+   creador/participante/otro, el selector rechaza a quien no tiene acceso y el panel no enseña eventos
+   ajenos.
 8. Panel, app y PWA ofrecen calendario, alta y detalle; las tres cadenas existen en los nueve
    idiomas; el APK sube versión y changelog.
 9. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
@@ -1097,7 +1124,7 @@ tabla.
 | 06 | Migración 1.1.0: proyección, unicidad y `event_link_ops` | 03 | — | Terna única; `down` limpio; la traza sobrevive al borrado; sin tablas ni columnas de huérfano |
 | 07 | Adaptador `create`/`update`/`get`/`remove` y registro del host | 01, 04, 06 | — | P1–P6 en verde con `packages/fixture`; `create`/`remove` idempotentes; `update` no toca recordatorios; `get` los devuelve; la desinstalación del origen llama a `remove`; `409 source_managed` |
 | 08 | API `/api/v1/<slug>/events`, scopes, zod, idempotencia y filtro de audiencia | 05, 07 | — (API; app y PWA la consumen) | `check:openapi` verde; doble alta no duplica; `source` no se crea por API; lectura por creador/participante; proyección de módulo inactivo oculta en TS |
-| 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; `source` con fecha bloqueada, título y recordatorios editables; ocultación de orígenes inactivos; ajustes guardados |
+| 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes solo ofrece personas con acceso; ocultación de orígenes inactivos; ajustes guardados |
 | 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan lo que el calendario enseña para el llamante; un fallo de la función no rompe el dashboard; no intentan ocultar orígenes inactivos |
 | 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 10 | App | APK con changelog; el push abre el evento; el tipo se silencia; `source` con fecha bloqueada, título y recordatorios editables |
 | 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; el aviso se ve en la lista de la PWA al abrirla; `source` con fecha bloqueada, título y recordatorios editables |
@@ -1111,12 +1138,14 @@ migración y en el nombre del tipo de notificación (`<key_snake>.reminder`); D2
 declara `mcp_tools`. Ninguna otra decisión impide aprobar el diseño. La columna «Recomendación» es
 una propuesta, no una decisión tomada.
 
-**Cerradas por la corrección del propietario (no se reabren):** el módulo de eventos es el único
-dueño de recordatorios y notificaciones; el evento es del creador y se comparte con participantes
-con `user_id` o nombre libre; la audiencia (y los destinatarios) son el creador y los participantes
-con `user_id`; la fecha y el título de una proyección son del origen y los recordatorios del evento
-(§3). Las recomendaciones anteriores de destinatario único, modelo de personas y calendario de toda
-la instancia quedan sustituidas por esas frases.
+**Cerradas (no se reabren):** por corrección del propietario, el módulo de eventos es el único dueño
+de recordatorios y notificaciones; el evento es del creador y se comparte con participantes con
+`user_id` o nombre libre; la audiencia (y los destinatarios) son el creador y los participantes con
+`user_id`; la fecha y el título de una proyección son del origen y los recordatorios del evento
+(§3). Por decisión de producto, **D9 queda cerrada**: para añadir un participante hace falta que
+tenga acceso al módulo; el selector solo ofrece personas con acceso y no hay recordatorio para quien
+no puede abrir el evento. Las recomendaciones anteriores de destinatario único, modelo de personas y
+calendario de toda la instancia quedan sustituidas por esas frases.
 
 | # | Decisión | Recomendación |
 |---|---|---|
@@ -1125,7 +1154,6 @@ la instancia quedan sustituidas por esas frases.
 | **D6** | Hora de los eventos de todo el día y zona | `Europe/Madrid` y 09:00 locales, constantes de la migración. Una zona por evento o un ajuste que el job pueda leer es una decisión nueva (el job no lee `public.settings`) |
 | **D7** | Retención | Archivados 30 días; historial de recordatorios y trazas 365. Constantes, no ajustes; cambiarlas es migración |
 | **D8** | Recurrencia | Solo `yearly` para cumpleaños y aniversarios. Semanal/mensual o «cada N» es otra decisión y otro modelo |
-| **D9** | Participante sin concesión del módulo | El selector de participantes solo ofrece usuarios activos **con acceso al módulo** (concesión o módulo público); añadir a alguien sin acceso se rechaza en la validación. Si se permitiera, el aviso podría llegar y la API daría `403` hasta la concesión; no se crea una concesión automática desde el evento |
 
 ## 17. Riesgos y lo que se descarta
 
@@ -1149,9 +1177,6 @@ la instancia quedan sustituidas por esas frases.
 - **El origen no limpia al desinstalarse.** Si no llama a `remove`, la lectura en TypeScript oculta
   las proyecciones (el módulo no está activo), pero el widget SQL no puede leer `module_registry` y
   puede enseñar una residual. Se documenta; la solución real es que el 28 llame a `remove`.
-- **Un participante sin concesión.** La RLS le dejaría ver el evento si consultara la base, pero la
-  API exige módulo activo y concesión; el selector no debería ofrecerlo y la validación lo rechaza
-  (D9). Si se colara, el push podría llegar y la API daría `403` hasta la concesión.
 - **El puente acopla los sprints.** El 27 no puede esperar al 28 ni al revés: la forma está fijada y
   el consumidor falso la prueba hoy. Cambiarla después es una versión nueva del puerto, no un ajuste
   silencioso.
