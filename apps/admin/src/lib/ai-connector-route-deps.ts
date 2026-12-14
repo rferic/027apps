@@ -5,6 +5,7 @@ import {
   createPostgresAiConnectorStore,
 } from "@027apps/core/ai/connectors.js";
 import { createPostgresAiUsageStore } from "@027apps/core/ai/usage.js";
+import { createAiGateway } from "@027apps/core/ai/gateway.js";
 import type { AiConnectorRouteDeps } from "@027apps/core/ai/api.js";
 
 /**
@@ -16,15 +17,19 @@ import type { AiConnectorRouteDeps } from "@027apps/core/ai/api.js";
 export async function aiConnectorRouteDeps(): Promise<AiConnectorRouteDeps> {
   const { deps, auth, settingsDeps } = await getInfra();
   const db = settingsDeps.db;
+  const usage = createPostgresAiUsageStore(db);
+  const connectors = {
+    store: createPostgresAiConnectorStore(db),
+    encryption: settingsDeps.encryption,
+    references: connectorReferencesFromSettings(db),
+    usage,
+  };
+  const gateway = createAiGateway({ connectors, usage });
   return {
     door: deps,
     auth,
-    connectors: {
-      store: createPostgresAiConnectorStore(db),
-      encryption: settingsDeps.encryption,
-      references: connectorReferencesFromSettings(db),
-      usage: createPostgresAiUsageStore(db),
-    },
+    connectors,
     actions: createPostgresAdminActionStore(db),
+    probe: gateway.probe,
   };
 }

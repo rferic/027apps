@@ -1,0 +1,667 @@
+import { describe, expect, it } from "vitest";
+import type { Caller, DoorDeps } from "../api/types";
+import type { RateLimitStorage } from "../api/rate-limit-storage";
+import { createInMemoryAdminActionStore } from "../api/admin-actions";
+import { createSettingsEncryption, type EncryptionKeyPort } from "../crypto";
+import {
+  createAiConnector,
+  createInMemoryAiConnectorStore,
+  type AiConnectorDeps,
+  type AiConnectorStore,
+  type AiConnectorView,
+} from "./connectors";
+import { aiUsageCallCostMicros, createInMemoryAiUsageStore } from "./usage";
+import {
+  AI_PROVIDER_HOSTS,
+  createAiGateway,
+  type AiTransport,
+} from "./gateway";
+import { testAiConnectorRoute, type AiConnectorRouteDeps } from "./api";
+
+const KEY = "sk-live-0123456789abcdefwxyz";
+const MASTER = Buffer.alloc(32, 7).toString("base64");
+const OTHER_MASTER = Buffer.alloc(32, 9).toString("base64");
+const NOW = new Date("2026-12-14T10:00:00.000Z");
+
+const ROWS = {
+  statement: { period_start: "2026-11-01", period_end: "2026-11-30", currency: "EUR" },
+  movements: [{ occurred_on: "2026-11-03", amount_minor: -1250, concept: "MERCADONA" }],
+  warnings: [],
+};
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function chatCompletion(content: unknown, options: { model?: string; prompt?: number; completion?: number } = {}) {
+  return jsonResponse(200, {
+    model: options.model ?? "gpt-5",
+    choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }],
+    usage: {
+      prompt_tokens: options.prompt ?? 40,
+      completion_tokens: options.completion ?? 20,
+    },
+  });
+}
+
+function geminiCompletion(content: unknown, options: { model?: string; prompt?: number; completion?: number } = {}) {
+  return jsonResponse(200, {
+    modelVersion: options.model ?? "gemini-2.5-flash",
+    candidates: [{ content: { parts: [{ text: JSON.stringify(content) }] } }],
+    usageMetadata: {
+      promptTokenCount: options.prompt ?? 40,
+      candidatesTokenCount: options.completion ?? 20,
+    },
+  });
+}
+
+interface Call {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: unknown;
+}
+
+function fakeTransport(handler: (call: Call) => Response | Promise<Response>): {
+  transport: AiTransport;
+  calls: Call[];
+} {
+  const calls: Call[] = [];
+  const transport: AiTransport = async (input, init = {}) => {
+    const headers: Record<string, string> = {};
+    new Headers(init.headers).forEach((value, key) => {
+      headers[key.toLowerCase()] = value;
+    });
+    const call: Call = {
+      url: String(input),
+      method: init.method ?? "GET",
+      headers,
+      body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
+    };
+    calls.push(call);
+    return handler(call);
+  };
+  return { transport, calls };
+}
+
+async function connector(
+  store: AiConnectorStore,
+  overrides: Record<string, unknown> = {},
+): Promise<AiConnectorView> {
+  const { view } = await createAiConnector(
+    {
+      store,
+      encryption: createSettingsEncryption(MASTER),
+      now: () => NOW,
+    },
+    {
+      name: "OpenAI primary",
+      provider: "openai" as const,
+      model: "gpt-5",
+      apiKey: KEY,
+      inputPriceMicrosPerMtok: 1_000_000,
+      outputPriceMicrosPerMtok: 1_000_000,
+      maxInputTokens: 1000,
+      maxOutputTokens: 100,
+      ...overrides,
+    },
+  );
+  return view;
+}
+
+function harness(transport: AiTransport, options: { encryption?: EncryptionKeyPort | null; now?: () => Date } = {}) {
+  const store = createInMemoryAiConnectorStore({ now: () => NOW });
+  const usage = createInMemoryAiUsageStore();
+  const connectors: AiConnectorDeps = {
+    store,
+    encryption:
+      options.encryption === undefined ? createSettingsEncryption(MASTER) : options.encryption,
+    now: options.now ?? (() => NOW),
+  };
+  const gateway = createAiGateway({
+    connectors,
+    usage,
+    now: options.now ?? (() => NOW),
+    transport,
+  });
+  return { store, usage, connectors, gateway };
+}
+
+function extractInput(primary: string, fallbacks: string[] = []) {
+  return {
+    moduleKey: "finanzas",
+    operation: "extract_statement",
+    connectors: { primary, fallbacks },
+    document: { system: "Extract bank movements as JSON.", user: "statement text" },
+    schema: {
+      type: "object",
+      properties: { movements: { type: "array" } },
+    },
+    maxOutputTokens: 100,
+  };
+}
+
+describe("aiUsageCallCostMicros", () => {
+  it("bills real tokens with the connector prices, rounding each term up", () => {
+    expect(
+      aiUsageCallCostMicros(
+        { inputPriceMicrosPerMtok: 3_000_000, outputPriceMicrosPerMtok: 15_000_000 },
+        { inputTokens: 1234, outputTokens: 567 },
+      ),
+    ).toBe(Math.ceil((1234 * 3_000_000) / 1_000_000) + Math.ceil((567 * 15_000_000) / 1_000_000));
+  });
+});
+
+describe("AI gateway providers", () => {
+  it("uses the OpenAI fixed host with its chat completions payload and returns validated rows", async () => {
+    const openai = fakeTransport(() => chatCompletion(ROWS));
+    const { store, usage, gateway } = harness(openai.transport);
+    const primary = await connector(store);
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(openai.calls).toHaveLength(1);
+    expect(openai.calls[0]?.url).toBe(`https://${AI_PROVIDER_HOSTS.openai}/v1/chat/completions`);
+    expect(openai.calls[0]?.headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(openai.calls[0]?.body).toMatchObject({
+      model: "gpt-5",
+      temperature: 0,
+      max_completion_tokens: 100,
+      messages: [
+        { role: "system", content: "Extract bank movements as JSON." },
+        { role: "user", content: "statement text" },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "response", strict: true, schema: { type: "object" } },
+      },
+    });
+    expect(result).toMatchObject({
+      json: ROWS,
+      connectorId: primary.id,
+      model: "gpt-5",
+      usage: { inputTokens: 40, outputTokens: 20, costMicros: 60 },
+    });
+    expect(usage.rows()).toHaveLength(1);
+    expect(usage.rows()[0]).toMatchObject({
+      connectorId: primary.id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 40,
+      outputTokens: 20,
+      estimatedMicros: 1100,
+      costMicros: 60,
+      outcome: "ok",
+    });
+  });
+
+  it("uses Gemini's generateContent payload shape with its fixed host and header key", async () => {
+    const gemini = fakeTransport(() => geminiCompletion(ROWS));
+    const { store, gateway } = harness(gemini.transport);
+    const primary = await connector(store, {
+      name: "Gemini primary",
+      provider: "gemini",
+      model: "gemini-2.5-flash",
+    });
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(gemini.calls).toHaveLength(1);
+    expect(gemini.calls[0]?.url).toBe(
+      `https://${AI_PROVIDER_HOSTS.gemini}/v1beta/models/gemini-2.5-flash:generateContent`,
+    );
+    expect(gemini.calls[0]?.headers["x-goog-api-key"]).toBe(KEY);
+    expect(gemini.calls[0]?.headers.authorization).toBeUndefined();
+    expect(gemini.calls[0]?.body).toMatchObject({
+      systemInstruction: { parts: [{ text: "Extract bank movements as JSON." }] },
+      contents: [{ role: "user", parts: [{ text: "statement text" }] }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 100,
+        responseMimeType: "application/json",
+        responseSchema: { type: "object" },
+      },
+    });
+    expect(result).toMatchObject({
+      json: ROWS,
+      connectorId: primary.id,
+      model: "gemini-2.5-flash",
+    });
+  });
+
+  it("uses OpenCode Console's fixed OpenAI-compatible host", async () => {
+    const console_ = fakeTransport(() => chatCompletion(ROWS, { model: "deepseek-v4.1-flash" }));
+    const { store, gateway } = harness(console_.transport);
+    const primary = await connector(store, {
+      name: "OpenCode Console",
+      provider: "opencode_console",
+      model: "deepseek-v4.1-flash",
+    });
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(console_.calls).toHaveLength(1);
+    expect(console_.calls[0]?.url).toBe(
+      `https://${AI_PROVIDER_HOSTS.opencode_console}/inference/openai/v1/chat/completions`,
+    );
+    expect(console_.calls[0]?.headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(result.connectorId).toBe(primary.id);
+    expect(result.json).toEqual(ROWS);
+  });
+
+  it("accepts the spec's complete shape as the same port", async () => {
+    const openai = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(openai.transport);
+    const primary = await connector(store);
+
+    const result = await gateway.complete({
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      connectors: { primary: primary.id, fallbacks: [] },
+      system: "Extract bank movements as JSON.",
+      user: "statement text",
+      jsonSchema: { type: "object" },
+      maxOutputTokens: 100,
+    });
+
+    expect(result.json).toEqual(ROWS);
+    expect(openai.calls).toHaveLength(1);
+  });
+
+  it("fails closed with ai_invalid_output when the provider answers non-JSON", async () => {
+    const openai = fakeTransport(() => chatCompletion("not json at all"));
+    const { store, usage, gateway } = harness(openai.transport);
+    const primary = await connector(store);
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_unavailable", last_code: "ai_invalid_output" },
+    });
+    expect(usage.rows().at(-1)).toMatchObject({ outcome: "error", costMicros: 0 });
+  });
+});
+
+describe("AI gateway fallback and status", () => {
+  it("falls back to the second connector on a 402 and reports which one answered", async () => {
+    const transport = fakeTransport((call) => {
+      if (call.url.includes("api.openai.com")) {
+        return jsonResponse(402, { error: { message: "Insufficient balance", type: "billing_error" } });
+      }
+      return jsonResponse(200, {
+        model: "gemini-2.5-flash",
+        choices: [{ message: { content: JSON.stringify(ROWS) } }],
+        usage: { prompt_tokens: 40, completion_tokens: 20 },
+      });
+    });
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const fallback = await connector(store, {
+      name: "OpenCode fallback",
+      provider: "opencode_console",
+      model: "deepseek-v4.1-flash",
+    });
+
+    const result = await gateway.extract(extractInput(primary.id, [fallback.id]));
+
+    expect(transport.calls).toHaveLength(2);
+    expect(result.connectorId).toBe(fallback.id);
+    expect(result.model).toBe("deepseek-v4.1-flash");
+    expect(result.json).toEqual(ROWS);
+
+    const rawPrimary = store.raw().find((row) => row.id === primary.id);
+    expect(rawPrimary?.status).toBe("no_balance");
+    expect(rawPrimary?.statusChangedAt).toBe(NOW.toISOString());
+    expect(store.raw().find((row) => row.id === fallback.id)?.status).toBe("active");
+
+    expect(usage.rows()).toHaveLength(2);
+    expect(usage.rows()[0]).toMatchObject({
+      connectorId: primary.id,
+      outcome: "quota",
+      costMicros: 0,
+      estimatedMicros: 1100,
+    });
+    expect(usage.rows()[1]).toMatchObject({
+      connectorId: fallback.id,
+      outcome: "ok",
+      costMicros: 60,
+    });
+  });
+
+  it("does not repeat a request that already produced rows", async () => {
+    const openai = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(openai.transport);
+    const primary = await connector(store);
+    const fallback = await connector(store, { name: "Fallback", model: "gpt-5.1" });
+
+    await gateway.extract(extractInput(primary.id, [fallback.id]));
+
+    expect(openai.calls).toHaveLength(1);
+  });
+
+  it("skips a connector already marked no_balance or error", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS, { model: "second-model" }));
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const fallback = await connector(store, { name: "Fallback", model: "second-model" });
+    await store.setStatus(primary.id, "no_balance", NOW.toISOString());
+
+    const result = await gateway.extract(extractInput(primary.id, [fallback.id]));
+
+    expect(transport.calls).toHaveLength(1);
+    expect(result.connectorId).toBe(fallback.id);
+  });
+
+  it("marks a 401 connector as error and falls through", async () => {
+    const transport = fakeTransport((call) => {
+      if (call.url.includes("api.openai.com")) {
+        return jsonResponse(401, { error: { message: "Invalid API key" } });
+      }
+      return chatCompletion(ROWS, { model: "second-model" });
+    });
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const fallback = await connector(store, {
+      name: "Fallback",
+      provider: "opencode_console",
+      model: "second-model",
+    });
+
+    const result = await gateway.extract(extractInput(primary.id, [fallback.id]));
+
+    expect(result.connectorId).toBe(fallback.id);
+    expect(store.raw().find((row) => row.id === primary.id)).toMatchObject({
+      status: "error",
+      statusChangedAt: NOW.toISOString(),
+    });
+    expect(usage.rows()[0]).toMatchObject({ outcome: "error", costMicros: 0 });
+  });
+
+  it("marks a temporary 429 as error with the date and does not retry", async () => {
+    const transport = fakeTransport(() =>
+      jsonResponse(429, { error: { message: "Rate limit reached, try again later" } }),
+    );
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_unavailable", last_code: "rate_limited" },
+    });
+
+    expect(transport.calls).toHaveLength(1);
+    expect(store.raw()[0]).toMatchObject({
+      status: "error",
+      statusChangedAt: NOW.toISOString(),
+    });
+    expect(usage.rows().at(-1)).toMatchObject({ outcome: "rate_limited", costMicros: 0 });
+  });
+
+  it("marks a quota-shaped 429 as no_balance with the date", async () => {
+    const transport = fakeTransport(() =>
+      jsonResponse(429, { error: { message: "You exceeded your current quota", code: "insufficient_quota" } }),
+    );
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      details: { reason: "ai_unavailable", last_code: "quota_exhausted" },
+    });
+
+    expect(store.raw()[0]).toMatchObject({
+      status: "no_balance",
+      statusChangedAt: NOW.toISOString(),
+    });
+    expect(usage.rows().at(-1)).toMatchObject({ outcome: "quota" });
+  });
+
+  it("surfaces ai_unavailable with the last code when every connector fails", async () => {
+    const transport = fakeTransport(() => jsonResponse(500, { error: { message: "upstream exploded" } }));
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const fallback = await connector(store, { name: "Fallback", model: "gpt-5.1" });
+
+    await expect(gateway.extract(extractInput(primary.id, [fallback.id]))).rejects.toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_unavailable", last_code: "http_500" },
+    });
+    expect(transport.calls).toHaveLength(2);
+  });
+});
+
+describe("AI gateway cap before calling", () => {
+  it("refuses a call whose maximum does not fit the cap and makes no request", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store, { monthlyCapMicros: 100 });
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_cap_exceeded", estimated_micros: 1100 },
+    });
+
+    expect(transport.calls).toHaveLength(0);
+    expect(usage.rows()).toHaveLength(1);
+    expect(usage.rows()[0]).toMatchObject({
+      outcome: "cap_blocked",
+      estimatedMicros: 1100,
+      costMicros: 0,
+    });
+  });
+
+  it("refuses a zero cap before any request", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store, { monthlyCapMicros: 0 });
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      details: { reason: "ai_cap_exceeded" },
+    });
+    expect(transport.calls).toHaveLength(0);
+  });
+
+  it("consumes the real cost after the call, releasing the reserved difference", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS, { prompt: 10, completion: 5 }));
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store, { monthlyCapMicros: 1150 });
+
+    await gateway.extract(extractInput(primary.id));
+
+    expect(usage.rows()[0]).toMatchObject({
+      estimatedMicros: 1100,
+      costMicros: 15,
+      outcome: "ok",
+    });
+    expect(usage.rows()[0]?.costMicros).toBeLessThan(usage.rows()[0]?.estimatedMicros ?? 0);
+
+    // The second call only fits because the cheap real cost released the
+    // 1,085 micros difference between the reservation and what was consumed.
+    await gateway.extract(extractInput(primary.id));
+    expect(transport.calls).toHaveLength(2);
+  });
+});
+
+describe("AI gateway key handling", () => {
+  it("fails closed when the key cannot be decrypted: no request, unreadable status, no key leak", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(transport.transport, {
+      encryption: createSettingsEncryption(OTHER_MASTER),
+    });
+    const primary = await connector(store);
+
+    let caught: unknown;
+    try {
+      await gateway.extract(extractInput(primary.id));
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(transport.calls).toHaveLength(0);
+    expect(store.raw()[0]?.keyStatus).toBe("unreadable");
+    expect(caught).toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_key_unavailable" },
+    });
+    expect(JSON.stringify(caught)).not.toContain(KEY);
+  });
+
+  it("fails closed when the master key is absent", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(transport.transport, { encryption: null });
+    const primary = await connector(store);
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      details: { reason: "ai_key_unavailable" },
+    });
+    expect(transport.calls).toHaveLength(0);
+    expect(store.raw()[0]?.keyStatus).toBe("unreadable");
+  });
+
+  it("skips an unreadable primary and uses the fallback", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS, { model: "second-model" }));
+    const { store, gateway } = harness(transport.transport);
+    const broken = await createAiConnector(
+      { store, encryption: createSettingsEncryption(OTHER_MASTER), now: () => NOW },
+      {
+        name: "Unreadable primary",
+        provider: "openai",
+        model: "gpt-5",
+        apiKey: KEY,
+        inputPriceMicrosPerMtok: 1_000_000,
+        outputPriceMicrosPerMtok: 1_000_000,
+        maxInputTokens: 1000,
+        maxOutputTokens: 100,
+      },
+    );
+    const fallback = await connector(store, {
+      name: "Fallback",
+      provider: "opencode_console",
+      model: "second-model",
+    });
+
+    const result = await gateway.extract(extractInput(broken.view.id, [fallback.id]));
+
+    expect(transport.calls).toHaveLength(1);
+    expect(result.connectorId).toBe(fallback.id);
+    expect(store.raw().find((row) => row.id === broken.view.id)?.keyStatus).toBe("unreadable");
+  });
+});
+
+describe("POST /settings/ai/connectors/{id}/test wired to the gateway", () => {
+  const ADMIN: Caller = { kind: "session", userId: "admin-1", role: "admin" };
+
+  function counting(): RateLimitStorage {
+    const counts = new Map<string, number>();
+    return {
+      async increment(key) {
+        const count = (counts.get(key) ?? 0) + 1;
+        counts.set(key, count);
+        return { count };
+      },
+    };
+  }
+
+  function request(payload?: unknown): Request {
+    return new Request("http://local/api/v1/settings/ai/connectors/any/test", {
+      method: "POST",
+      headers: payload === undefined ? {} : { "content-type": "application/json" },
+      ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+    });
+  }
+
+  async function routeHarness(transport: AiTransport) {
+    const store = createInMemoryAiConnectorStore({ now: () => NOW });
+    const usage = createInMemoryAiUsageStore();
+    const actions = createInMemoryAdminActionStore();
+    const connectors: AiConnectorDeps = {
+      store,
+      encryption: createSettingsEncryption(MASTER),
+      now: () => NOW,
+    };
+    const gateway = createAiGateway({ connectors, usage, now: () => NOW, transport });
+    const deps: AiConnectorRouteDeps = {
+      door: { rateLimitStorage: counting(), logger: () => {} } satisfies DoorDeps,
+      auth: async () => ADMIN,
+      connectors,
+      actions,
+      probe: gateway.probe,
+    };
+    return { store, usage, actions, deps };
+  }
+
+  it("returns a real ok probe with latency and model", async () => {
+    const transport = fakeTransport(() => chatCompletion({ ok: true }, { model: "gpt-5" }));
+    const { store, actions, deps } = await routeHarness(transport.transport);
+    const created = await connector(store);
+
+    const response = await testAiConnectorRoute(deps)(request(), created.id);
+    const body = (await response.json()) as {
+      connector: { lastTestOk: boolean | null; lastTestError: string | null };
+      test: { ok: boolean; error: string | null; latencyMs?: number; model?: string };
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.test).toMatchObject({ ok: true, error: null, model: "gpt-5" });
+    expect(typeof body.test.latencyMs).toBe("number");
+    expect(body.test.error).not.toBe("probe_unavailable");
+    expect(body.connector.lastTestOk).toBe(true);
+    expect(transport.calls).toHaveLength(1);
+    expect(JSON.stringify(body)).not.toContain(KEY);
+    expect(actions.rows().at(-1)).toMatchObject({ action: "ai_connector.test", outcome: "succeeded" });
+  });
+
+  it("returns an honest failed probe with a short reason and model", async () => {
+    const transport = fakeTransport(() =>
+      jsonResponse(401, { error: { message: "Incorrect API key provided sk-live-secret" } }),
+    );
+    const { store, actions, deps } = await routeHarness(transport.transport);
+    const created = await connector(store);
+
+    const response = await testAiConnectorRoute(deps)(request(), created.id);
+    const body = (await response.json()) as {
+      connector: { lastTestOk: boolean | null; lastTestError: string | null };
+      test: { ok: boolean; error: string | null; latencyMs?: number; model?: string };
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.test).toMatchObject({ ok: false, error: "unauthorized", model: "gpt-5" });
+    expect(typeof body.test.latencyMs).toBe("number");
+    expect(body.connector.lastTestOk).toBe(false);
+    expect(body.connector.lastTestError).toBe("unauthorized");
+    expect(JSON.stringify(body)).not.toContain("sk-live-secret");
+    expect(actions.rows().at(-1)).toMatchObject({ action: "ai_connector.test", outcome: "failed" });
+  });
+
+  it("keeps the probe honest when the key cannot be decrypted", async () => {
+    const transport = fakeTransport(() => chatCompletion({ ok: true }));
+    const store = createInMemoryAiConnectorStore({ now: () => NOW });
+    const created = await connector(store);
+    const connectors: AiConnectorDeps = {
+      store,
+      encryption: createSettingsEncryption(OTHER_MASTER),
+      now: () => NOW,
+    };
+    const gateway = createAiGateway({
+      connectors,
+      usage: createInMemoryAiUsageStore(),
+      now: () => NOW,
+      transport: transport.transport,
+    });
+    const actions = createInMemoryAdminActionStore();
+    const deps: AiConnectorRouteDeps = {
+      door: { rateLimitStorage: counting(), logger: () => {} } satisfies DoorDeps,
+      auth: async () => ADMIN,
+      connectors,
+      actions,
+      probe: gateway.probe,
+    };
+
+    const response = await testAiConnectorRoute(deps)(request(), created.id);
+
+    expect(response.status).toBe(409);
+    expect(transport.calls).toHaveLength(0);
+    expect(actions.rows().at(-1)).toMatchObject({ action: "ai_connector.test", outcome: "failed" });
+  });
+});

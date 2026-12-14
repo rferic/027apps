@@ -73,6 +73,23 @@ function currentMonthStart(now: Date): Date {
 }
 
 /**
+ * The cost of a call with the connector's prices, in micros of its billing
+ * currency. Each term rounds up, so it is an upper bound for its token counts.
+ */
+export function aiUsageCallCostMicros(
+  connector: {
+    inputPriceMicrosPerMtok: number;
+    outputPriceMicrosPerMtok: number;
+  },
+  tokens: { inputTokens: number; outputTokens: number },
+): number {
+  return (
+    Math.ceil((tokens.inputTokens * connector.inputPriceMicrosPerMtok) / 1_000_000) +
+    Math.ceil((tokens.outputTokens * connector.outputPriceMicrosPerMtok) / 1_000_000)
+  );
+}
+
+/**
  * The maximum a call may cost, in micros of the connector's billing currency.
  * Each term rounds up, so the reservation can never understate the cost.
  */
@@ -82,10 +99,10 @@ export function aiUsageMaxCallCostMicros(connector: {
   maxInputTokens: number;
   maxOutputTokens: number;
 }): number {
-  return (
-    Math.ceil((connector.maxInputTokens * connector.inputPriceMicrosPerMtok) / 1_000_000) +
-    Math.ceil((connector.maxOutputTokens * connector.outputPriceMicrosPerMtok) / 1_000_000)
-  );
+  return aiUsageCallCostMicros(connector, {
+    inputTokens: connector.maxInputTokens,
+    outputTokens: connector.maxOutputTokens,
+  });
 }
 
 function nowOf(deps: AiUsageDeps): Date {

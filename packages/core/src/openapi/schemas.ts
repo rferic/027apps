@@ -949,7 +949,14 @@ export const aiConnectorTestSchema = component(
   z
     .object({
       connector: aiConnectorSchema,
-      test: z.object({ ok: z.boolean(), error: z.string().nullable() }).strict(),
+      test: z
+        .object({
+          ok: z.boolean(),
+          error: z.string().nullable(),
+          latencyMs: z.number().int().nonnegative().optional(),
+          model: z.string().optional(),
+        })
+        .strict(),
     })
     .strict(),
 );

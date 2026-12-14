@@ -1195,6 +1195,14 @@
                   "null"
                 ]
               },
+              "latencyMs": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "model": {
+                "type": "string"
+              },
               "ok": {
                 "type": "boolean"
               }

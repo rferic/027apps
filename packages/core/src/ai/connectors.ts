@@ -95,7 +95,18 @@ export interface AiConnectorTestResult {
   ok: boolean;
   /** Bounded, provider-body-free code or message; never the raw response. */
   error?: string | null;
+  /** Round-trip time of the minimal probe, when the caller measured it. */
+  latencyMs?: number;
+  /** Model that answered, when the caller knows it. */
+  model?: string;
 }
+
+export type AiConnectorTestRecord = {
+  ok: boolean;
+  error: string | null;
+  latencyMs?: number;
+  model?: string;
+};
 
 /** A minimal provider call: one prompt, one answer, no streaming. */
 export type AiConnectorProbe = (input: {
@@ -457,12 +468,20 @@ export async function recordAiConnectorTest(
   deps: AiConnectorDeps,
   id: string,
   result: AiConnectorTestResult,
-): Promise<{ connector: AiConnectorView; test: { ok: boolean; error: string | null } }> {
+): Promise<{ connector: AiConnectorView; test: AiConnectorTestRecord }> {
   const at = nowIso(deps);
   const error = result.ok ? null : boundedTestError(result.error ?? "test_failed");
   const updated = await deps.store.recordTest(id, { at, ok: result.ok, error });
   if (!updated) throw new DomainError("not_found");
-  return { connector: aiConnectorView(updated), test: { ok: result.ok, error } };
+  return {
+    connector: aiConnectorView(updated),
+    test: {
+      ok: result.ok,
+      error,
+      ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
+      ...(result.model !== undefined ? { model: result.model } : {}),
+    },
+  };
 }
 
 /**
@@ -474,7 +493,7 @@ export async function probeAiConnector(
   deps: AiConnectorDeps,
   id: string,
   probe: AiConnectorProbe,
-): Promise<{ connector: AiConnectorView; test: { ok: boolean; error: string | null } }> {
+): Promise<{ connector: AiConnectorView; test: AiConnectorTestRecord }> {
   let decrypted: { connector: AiConnectorView; apiKey: string };
   try {
     decrypted = await readAiConnectorKey(deps, id);
