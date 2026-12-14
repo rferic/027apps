@@ -1,0 +1,421 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { ClientBase } from "pg";
+import { createTestUser, impersonate, query, withClient } from "../pg.js";
+import {
+  activateModule,
+  installModule,
+  uninstallModule,
+  type ModulesDeps,
+} from "@027apps/core/modules/service.js";
+import {
+  changeMemberRole,
+  inviteMember,
+  leaveAccount,
+  listMembers,
+  removeMember,
+  INVITE_RESPONSE_MESSAGE,
+} from "@027apps/finanzas/service.js";
+import type { Caller } from "@027apps/core/api/types.js";
+
+/** The real Finances package: manifest, digests, DDL, RLS and seed as shipped. */
+const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../finanzas");
+const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
+const email = (name: string) => `finanzas-${name}-${Date.now()}-${Math.random()}@test.local`;
+
+async function inRollback(fn: (c: ClientBase) => Promise<void>): Promise<void> {
+  await withClient(async (c) => {
+    await c.query("BEGIN");
+    try {
+      await fn(c);
+    } finally {
+      await c.query("ROLLBACK");
+    }
+  });
+}
+
+function moduleDeps(c: ClientBase): ModulesDeps {
+  const db = { query: (sql: string, params: unknown[] = []) => query(c, sql, params) };
+  return {
+    db,
+    withTransaction: async <T,>(fn: (tx: typeof db) => Promise<T>): Promise<T> => {
+      await c.query("savepoint module_op");
+      try {
+        const result = await fn(db);
+        await c.query("release savepoint module_op");
+        return result;
+      } catch (error) {
+        await c.query("rollback to savepoint module_op");
+        throw error;
+      }
+    },
+    moduleRoot: () => ROOT,
+    readFile: (path) => readFile(path, "utf8"),
+  };
+}
+
+function serviceDeps(c: ClientBase) {
+  const db = { query: (sql: string, params: unknown[] = []) => query(c, sql, params) };
+  return { db, withTransaction: async <T,>(fn: (tx: typeof db) => Promise<T>): Promise<T> => fn(db) };
+}
+
+async function session(
+  c: ClientBase,
+  role: "super_admin" | "admin" | "user",
+  name: string = role,
+): Promise<Caller & { kind: "session"; email: string }> {
+  const address = email(name);
+  const { id } = await createTestUser(c, { email: address, role });
+  return { kind: "session", userId: id, role, email: address };
+}
+
+async function setup(c: ClientBase) {
+  const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
+  const admin = await session(c, "admin", "root");
+  const superAdmin = await session(c, "super_admin", "super");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'finanzas'",
+  );
+  if (installed[0]) {
+    await uninstallModule(moduleDeps(c), { ...superAdmin }, "finanzas", manifest, true);
+  }
+  await installModule(moduleDeps(c), admin, manifest);
+  await activateModule(moduleDeps(c), admin, "finanzas");
+  const owner = await session(c, "user", "owner");
+  const { rows } = await query(
+    c,
+    `insert into module_finanzas.accounts (name, base_currency, created_by)
+     values ('Familia', 'EUR', $1) returning id`,
+    [owner.userId],
+  );
+  const accountId = String(rows[0]!.id);
+  const { rows: membership } = await query(
+    c,
+    `insert into module_finanzas.members (account_id, user_id, role, state, joined_at)
+     values ($1, $2, 'owner', 'active', now()) returning id`,
+    [accountId, owner.userId],
+  );
+  return {
+    manifest,
+    accountId,
+    owner,
+    ownerMemberId: String(membership[0]!.id),
+    admin,
+    superAdmin,
+  };
+}
+
+describe("finanzas package", () => {
+  it("installs, seeds the closed catalogue and RLS, and uninstalls cleanly", async () => {
+    await inRollback(async (c) => {
+      const { manifest, admin, superAdmin } = await setup(c);
+
+      const { rows: tables } = await query(
+        c,
+        `select table_name from information_schema.tables
+          where table_schema = 'module_finanzas' and table_type = 'BASE TABLE'
+          order by table_name`,
+      );
+      expect(tables.map((row) => row.table_name)).toEqual([
+        "accounts",
+        "bank_accounts",
+        "categories",
+        "category_groups",
+        "envelopes",
+        "member_events",
+        "members",
+      ]);
+
+      const { rows: rls } = await query(
+        c,
+        `select t.table_name,
+                c.relrowsecurity as enabled
+           from information_schema.tables t
+           join pg_class c on c.relname = t.table_name
+           join pg_namespace n on n.oid = c.relnamespace and n.nspname = t.table_schema
+          where t.table_schema = 'module_finanzas' and t.table_type = 'BASE TABLE'
+          order by t.table_name`,
+      );
+      expect(rls).toHaveLength(7);
+      expect(rls.every((row) => row.enabled === true)).toBe(true);
+
+      const { rows: groups } = await query(
+        c,
+        "select count(*)::int as total from module_finanzas.category_groups",
+      );
+      const { rows: categories } = await query(
+        c,
+        "select count(*)::int as total from module_finanzas.categories",
+      );
+      expect(groups[0]!.total).toBe(13);
+      expect(categories[0]!.total).toBe(56);
+
+      const { rows: seed } = await query(
+        c,
+        `select g.key as group_key, g.label as group_label, cat.key, cat.label, cat.direction
+           from module_finanzas.categories cat
+           join module_finanzas.category_groups g on g.key = cat.group_key
+          where cat.key in ('food.groceries', 'internal.transfer', 'income.salary', 'trabajo.travel')
+          order by cat.key`,
+      );
+      expect(seed).toEqual([
+        { group_key: "food", group_label: "Food", key: "food.groceries", label: "Groceries", direction: "expense" },
+        { group_key: "income", group_label: "Income", key: "income.salary", label: "Salary", direction: "income" },
+        { group_key: "internal", group_label: "Internal", key: "internal.transfer", label: "Transfer between accounts", direction: "internal" },
+        { group_key: "trabajo", group_label: "Work", key: "trabajo.travel", label: "Travel", direction: "expense" },
+      ]);
+
+      const { rows: localeRows } = await query(
+        c,
+        `select locale, count(*)::int as total
+           from public.translations
+          where source = 'module:finanzas'
+          group by locale order by locale`,
+      );
+      expect(localeRows.map((row) => row.locale).sort()).toEqual([...LOCALES].sort());
+      expect(localeRows.every((row) => Number(row.total) >= 69)).toBe(true);
+
+      const { rows: registry } = await query(
+        c,
+        "select public_names, version from public.module_registry where key = 'finanzas'",
+      );
+      expect(registry[0]!.version).toBe("1.2.0");
+      expect(registry[0]!.public_names).toEqual({
+        en: "Finances",
+        es: "Finanzas",
+        ca: "Finances",
+        it: "Finanze",
+        fr: "Finances",
+        de: "Finanzen",
+        pt: "Finanças",
+        gl: "Finanzas",
+        eu: "Finantzak",
+      });
+
+      // The five closed attribute domains exist and reject values outside them.
+      const { rows: domains } = await query(
+        c,
+        `select domain_name from information_schema.domains
+          where domain_schema = 'module_finanzas' order by domain_name`,
+      );
+      expect(domains.map((row) => row.domain_name)).toEqual([
+        "beneficiary_domain",
+        "cost_type_domain",
+        "nature_domain",
+        "recurring_domain",
+        "reimbursable_domain",
+      ]);
+      await c.query("savepoint domain_check");
+      await expect(
+        query(c, "select 'monthly'::module_finanzas.recurring_domain"),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint domain_check");
+
+      // No profile FK can block purging a user: every FK to profiles is set null.
+      const { rows: fks } = await query(
+        c,
+        `select c.conname
+           from pg_constraint c
+           join pg_class t on t.oid = c.conrelid
+           join pg_namespace n on n.oid = t.relnamespace
+          where c.contype = 'f' and n.nspname = 'module_finanzas'
+            and c.confrelid = 'public.profiles'::regclass and c.confdeltype <> 'n'`,
+      );
+      expect(fks).toHaveLength(0);
+
+      await uninstallModule(moduleDeps(c), superAdmin, "finanzas", manifest, true);
+      const { rows: gone } = await query(
+        c,
+        "select 1 from pg_namespace where nspname = 'module_finanzas'",
+      );
+      expect(gone).toHaveLength(0);
+      const { rows: copy } = await query(
+        c,
+        "select 1 from public.translations where source = 'module:finanzas'",
+      );
+      expect(copy).toHaveLength(0);
+      const { rows: row } = await query(
+        c,
+        "select 1 from public.module_registry where key = 'finanzas'",
+      );
+      expect(row).toHaveLength(0);
+    });
+  });
+
+  it("lets a member read the account and the category catalogue, and hides another family", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner, ownerMemberId } = await setup(c);
+      const outsider = await session(c, "user", "outsider");
+      await query(
+        c,
+        `insert into module_finanzas.bank_accounts (account_id, name, kind, currency)
+         values ($1, 'Cuenta nómina', 'checking', 'EUR')`,
+        [accountId],
+      );
+      await query(
+        c,
+        `insert into module_finanzas.envelopes (account_id, name, created_by)
+         values ($1, 'Coche', $2)`,
+        [accountId, owner.userId],
+      );
+      await query(
+        c,
+        `insert into module_finanzas.member_events (account_id, member_id, action, actor_id)
+         values ($1, $2, 'added', $3)`,
+        [accountId, ownerMemberId, owner.userId],
+      );
+
+      await impersonate(c, owner.userId);
+      expect((await query(c, "select id from module_finanzas.accounts")).rows).toHaveLength(1);
+      expect(
+        (await query(c, "select id from module_finanzas.members")).rows.map((row) => String(row.id)),
+      ).toEqual([ownerMemberId]);
+      expect((await query(c, "select id from module_finanzas.bank_accounts")).rows).toHaveLength(1);
+      expect((await query(c, "select id from module_finanzas.envelopes")).rows).toHaveLength(1);
+      expect((await query(c, "select id from module_finanzas.member_events")).rows).toHaveLength(1);
+      // The global catalogue is readable by any authenticated caller.
+      expect(
+        Number((await query(c, "select count(*)::int as total from module_finanzas.categories")).rows[0]!.total),
+      ).toBe(56);
+      // Writes do not go through authenticated: RLS has no write policy.
+      const updated = await c.query(
+        "update module_finanzas.accounts set name = 'Hacked' where id = $1",
+        [accountId],
+      );
+      expect(updated.rowCount).toBe(0);
+
+      await c.query("reset role");
+      await impersonate(c, outsider.userId);
+      expect((await query(c, "select id from module_finanzas.accounts")).rows).toHaveLength(0);
+      expect((await query(c, "select id from module_finanzas.members")).rows).toHaveLength(0);
+      expect((await query(c, "select id from module_finanzas.bank_accounts")).rows).toHaveLength(0);
+      expect((await query(c, "select id from module_finanzas.envelopes")).rows).toHaveLength(0);
+      expect((await query(c, "select id from module_finanzas.member_events")).rows).toHaveLength(0);
+      await expect(
+        c.query(
+          "insert into module_finanzas.envelopes (account_id, name) values ($1, 'Coche')",
+          [accountId],
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
+  it("enforces the member rules and audits every write", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner, ownerMemberId } = await setup(c);
+      const other = await session(c, "user", "other");
+      const viewer = await session(c, "user", "viewer");
+      await query(
+        c,
+        `insert into module_finanzas.members (account_id, user_id, role, state, joined_at)
+         values ($1, $2, 'viewer', 'active', now())`,
+        [accountId, viewer.userId],
+      );
+
+      // Invite by email adds an active member with the chosen role.
+      await inviteMember(serviceDeps(c), owner.userId, accountId, {
+        email: other.email,
+        role: "member",
+      });
+      const listed = await listMembers(serviceDeps(c), owner.userId, accountId);
+      expect(listed.map((row) => row.role).sort()).toEqual(["member", "owner", "viewer"]);
+      const otherMember = listed.find((row) => row.user_id === other.userId)!;
+
+      // A viewer can read but not write.
+      await expect(
+        inviteMember(serviceDeps(c), viewer.userId, accountId, { email: viewer.email }),
+      ).rejects.toMatchObject({ code: "forbidden" });
+      await expect(
+        changeMemberRole(serviceDeps(c), other.userId, accountId, ownerMemberId, "viewer"),
+      ).rejects.toMatchObject({ code: "forbidden" });
+
+      // The last owner cannot be demoted, removed or leave.
+      await expect(
+        changeMemberRole(serviceDeps(c), owner.userId, accountId, ownerMemberId, "member"),
+      ).rejects.toMatchObject({ code: "conflict", details: { reason: "last_owner" } });
+      await expect(
+        removeMember(serviceDeps(c), owner.userId, accountId, ownerMemberId),
+      ).rejects.toMatchObject({ code: "conflict", details: { reason: "last_owner" } });
+      await expect(leaveAccount(serviceDeps(c), owner.userId, accountId)).rejects.toMatchObject({
+        code: "conflict",
+        details: { reason: "last_owner" },
+      });
+
+      // Promote another owner, then the first can be demoted and leave.
+      const promoted = await changeMemberRole(
+        serviceDeps(c),
+        owner.userId,
+        accountId,
+        otherMember.id,
+        "owner",
+      );
+      expect(promoted.role).toBe("owner");
+      const demoted = await changeMemberRole(
+        serviceDeps(c),
+        owner.userId,
+        accountId,
+        ownerMemberId,
+        "member",
+      );
+      expect(demoted.role).toBe("member");
+      await leaveAccount(serviceDeps(c), owner.userId, accountId);
+
+      // Remove the remaining non-owner member.
+      await removeMember(serviceDeps(c), other.userId, accountId, String(listed.find((row) => row.role === "viewer")!.id));
+
+      const { rows: events } = await query(
+        c,
+        `select action, member_id, actor_id, detail
+           from module_finanzas.member_events
+          where account_id = $1 order by created_at asc, id asc`,
+        [accountId],
+      );
+      expect(events.map((row) => row.action).sort()).toEqual([
+        "added",
+        "left",
+        "removed",
+        "role_changed",
+        "role_changed",
+      ]);
+      expect(events.every((row) => row.actor_id !== null)).toBe(true);
+      const details = events.map((row) => row.detail);
+      expect(details).toContainEqual({ role_before: "member", role_after: "owner" });
+      expect(details).toContainEqual({ role_before: "owner", role_after: "member" });
+    });
+  });
+
+  it("invites by email without revealing whether the account exists", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const known = await session(c, "user", "known");
+      const unknown = email("missing");
+
+      const existing = await inviteMember(serviceDeps(c), owner.userId, accountId, {
+        email: known.email,
+      });
+      const missing = await inviteMember(serviceDeps(c), owner.userId, accountId, {
+        email: unknown,
+      });
+
+      expect(existing).toEqual({ message: INVITE_RESPONSE_MESSAGE });
+      expect(missing).toEqual({ message: INVITE_RESPONSE_MESSAGE });
+      expect(existing).toEqual(missing);
+
+      const { rows: members } = await query(
+        c,
+        "select user_id from module_finanzas.members where account_id = $1 order by created_at",
+        [accountId],
+      );
+      expect(members.map((row) => String(row.user_id))).toEqual([owner.userId, known.userId]);
+      const { rows: events } = await query(
+        c,
+        "select count(*)::int as total from module_finanzas.member_events where account_id = $1 and action = 'added'",
+        [accountId],
+      );
+      expect(events[0]!.total).toBe(1);
+    });
+  });
+});

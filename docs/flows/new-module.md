@@ -133,7 +133,7 @@ debatir.
 
 - Pregunta nombre, icono/logo y las propiedades requeridas del manifest.
 - Propón valores por defecto con motivo: `key` kebab-case, `name` en inglés, `branding`
-  (descripción, icono SVG monocromo y color de los 8 slots del DS), `is_public`, `version`.
+  (descripción, icono SVG monocromo y color de los 9 slots del DS), `is_public`, `version`.
 - Valida el borrador contra [`docs/ai/manifest.schema.json`](../ai/manifest.schema.json) y el
   contrato de [`docs/ai/module-system.md`](../ai/module-system.md).
 - No rellenes capacidades que el módulo no use; cada capacidad declarada exige su documento.
