@@ -13,10 +13,13 @@ ADR [0004](../../adr/0004-bordes-y-capa-de-aplicacion.md), [0007](../../adr/0007
 NotNow (`packages/todo`) para jobs y avisos · `packages/core/src/api/admin-actions.ts` para la forma
 de un puerto del Core.
 
-> **Nota de lectura.** La `key` técnica del módulo, su nombre público y su slug de API son la
-> **decisión abierta D1** (§17) y no los elige este documento. Donde aparecen, se escriben como
-> `<key>` (clave técnica), `<Name>` (nombre público) y `/<slug>` (slug de API). Todo lo demás está
-> fijado aquí y ninguna tarea puede contradecirlo sin una decisión nueva escrita.
+> **Nota de lectura.** La **`key` técnica está cerrada por el coordinador: `documents`** (§17). Nombra
+> el esquema (`module_documents`), el paquete (`packages/documents`), los ajustes (`documents.*`), los
+> scopes (`documents:read`/`documents:write`) y las rutas `/panel/documents` y `/app/documents`; se
+> fija en la primera migración y renombrarla es una migración. El `name` `Documents` es **provisional**
+> y el **branding** del sprint (nombre público, color, icono y slug de API, que aquí se escribe
+> `/<slug>`) es una tarea suya (§15, tarea 13). Todo lo demás está fijado aquí y ninguna tarea puede
+> contradecirlo sin una decisión nueva escrita.
 >
 > **El recordatorio no es de este módulo.** Documentos registra y muestra; **quien avisa es el
 > módulo de eventos** (§2.2, §3.2). Este documento no diseña ningún motor de avisos propio y esa
@@ -99,7 +102,7 @@ plataforma, no de producto:
 
 Cuando esas cinco piezas existan, el adjunto es un cambio aditivo: una tabla
 `document_files` con `document_id`, ruta, MIME, tamaño y hash, un bucket privado
-`<key>-documents` y una ruta `GET /documents/{id}/file` que firma. **Este sprint no lo escribe, no
+`documents-documents` y una ruta `GET /documents/{id}/file` que firma. **Este sprint no lo escribe, no
 crea el bucket y no reserva su nombre**: reservar un bucket que no se crea es deuda disfrazada de
 diseño.
 
@@ -162,15 +165,16 @@ disponible (§6.4): la etiqueta de caducidad y el bloque «por vencer» se sosti
 
 ### 4.1 Esquema, nombres y migraciones
 
-- **Esquema `module_<key>`**, paquete `packages/<key>`, ajustes `<key>.*`, páginas
-  `/panel/<key>/...`. La `key` la fija D1 **antes** de la tarea 02: se escribe en la primera
-  migración y no se renombra sin migración nueva (§17).
+- **Esquema `module_documents`**, paquete `packages/documents`, ajustes `documents.*`, páginas
+  `/panel/documents/...`. La `key` es **`documents`**, cerrada por el coordinador (§17): se escribe en
+  la primera migración y no se renombra sin migración nueva. El nombre público, el color, el icono y
+  el slug de API son del **branding** del sprint, no de la `key`.
 - **DDL versionado en semver** dentro del manifest y del paquete:
   - `1.0.0` — titulares, documentos, tipos, estados, visibilidad, RLS y números de documento.
   - `1.1.0` — historial de ciclos (`document_renewals`) y la función del job de retención.
   - `1.2.0` — vínculo con eventos (`document_event_links`). **Solo la tabla**: el vínculo no tiene
     job ni barrido (§7.7).
-  Los ficheros son `packages/<key>/sql/001-init.sql` … con su `001-init.down.sql`, `digest` y
+  Los ficheros son `packages/documents/sql/001-init.sql` … con su `001-init.down.sql`, `digest` y
   `down_digest` calculados al implementar.
 - **Cinco tablas, ninguna de avisos.** No hay `document_notices` porque no hay motor de
   recordatorios (§2.2). El módulo no declara `events` ni `channels` en el manifest.
@@ -347,11 +351,11 @@ create view my_documents as
   scope de escritura. **`private`**: lo ve y lo edita solo el usuario vinculado al titular. El panel
   de administración lee todo (servicio) y escribe con su propia traza (§8.4).
 - **El panel no reimplementa la regla**: la visibilidad la resuelve el servicio del módulo
-  (`packages/<key>/src/service.ts`), que es el mismo que usa la API.
+  (`packages/documents/src/service.ts`), que es el mismo que usa la API.
 - Sin `security definer`; el instalador no lo permite. Las vistas son del rol instalador y solo
   devuelven filas del llamante, así que no hay escalada.
 - Un `viewer` no existe en este módulo: el acceso lo concede el Core (módulo privado con concesión,
-  o público) y dentro del módulo quien tiene acceso lee; escribir exige `<key>:write`.
+  o público) y dentro del módulo quien tiene acceso lee; escribir exige `documents:write`.
 
 > **Límite conocido y aceptado.** «Cualquier autenticado» es «cualquier miembro de la instancia»,
 > porque una instancia es una familia. Una instancia multi-familia necesitaría una pertenencia
@@ -372,7 +376,7 @@ create view my_documents as
 
 | Ajuste | Tipo | Defecto | Qué hace |
 |---|---|---|---|
-| `<key>.default_visibility` | string | `household` | Visibilidad de un documento nuevo; el usuario la cambia por documento |
+| `documents.default_visibility` | string | `household` | Visibilidad de un documento nuevo; el usuario la cambia por documento |
 
 No hay ajuste de avisos, porque no hay avisos que apagar: el interruptor por dispositivo existe en
 el módulo de eventos y este módulo no duplica esa decisión. Los umbrales 60/30/7 **tampoco son un
@@ -450,10 +454,10 @@ de avisos dentro de documentos» sin perder la información que el usuario neces
 
 - **Lista de documentos**: cada fila lleva su etiqueta y su `days_left`; el orden por defecto es
   caducidad ascendente, con los caducados arriba y los sin caducidad al final.
-- **Bloque «Por vencer»**: en el panel (`/panel/<key>`, primeras 90 días) y en el detalle del
+- **Bloque «Por vencer»**: en el panel (`/panel/documents`, primeras 90 días) y en el detalle del
   documento (su ciclo y su fecha). En la app y en la PWA, una sección con el mismo criterio.
-- **Widget de panel** `<key>.metric`: documentos en ventana de 60 días, en trámite y caducados.
-  **Widget de app** `<key>.summary`: la próxima renovación y los días que quedan.
+- **Widget de panel** `documents.metric`: documentos en ventana de 60 días, en trámite y caducados.
+  **Widget de app** `documents.summary`: la próxima renovación y los días que quedan.
 - **`days_left` viaja en la API** (§10.1), calculado en el borde con la zona de la instancia.
 
 ### 6.3 No hay job de caducidad
@@ -717,7 +721,7 @@ momentos**.
 |---|---|---|
 | **Desactivar** eventos | La opción deja de ofrecerse y de mencionarse; los documentos y sus vínculos se conservan; el detalle marca el vínculo «sin conexión» al no poder leerlo. **Ningún aviso se pierde: no había aviso propio que perder, y tampoco se nombra el módulo ausente** | Desactivar: mismos documentos, sin botón y sin una sola mención a eventos; al reactivar, la reconciliación de la primera lectura re-sella el vínculo |
 | **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan ilegibles y el detalle los señala; los recordatorios cesan porque su motor era del módulo desinstalado | Desinstalar, listar y abrir: mismos documentos, mismos titulares y ninguna mención a eventos |
-| **Desinstalar** documentos | **Documentos llama `remove(source)` por cada vínculo antes de soltar su esquema** (§7.8.1) | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: <key>}` |
+| **Desinstalar** documentos | **Documentos llama `remove(source)` por cada vínculo antes de soltar su esquema** (§7.8.1) | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: documents}` |
 
 #### 7.8.1 Quién borra las proyecciones
 
@@ -741,7 +745,7 @@ que no hay job ni barrido que lo sustituya.
 
 | Campo | Valor en este módulo |
 |---|---|
-| `moduleKey` | La `key` del módulo (D1) |
+| `moduleKey` | `documents`, la `key` del módulo |
 | `recordId` | `documents.id` |
 | `title` | `Renew: {document} ({holder})` compuesto en el idioma de quien crea el vínculo (§13.1). **Solo en `create`**: `update` no lo envía ni lo pisa |
 | `startsAt` | **`expires_on` a las 09:00 de la zona de la instancia**, en ISO 8601 UTC |
@@ -842,7 +846,7 @@ recordatorios que el usuario ve es del evento y lo guarda el módulo de eventos.
 3. **Proyecciones:** documentos llama `remove(source)` por cada vínculo **antes de soltar su
    esquema**, en la pasada TypeScript posterior al commit (§7.8.1); el ocultado por `source` en el
    módulo de eventos queda solo como red de seguridad. La tarea 06 lo prueba con el doble: al
-   terminar, no queda ningún evento vivo de origen `{moduleKey: <key>}`.
+   terminar, no queda ningún evento vivo de origen `{moduleKey: documents}`.
 4. **Reinstalar:** el esquema se crea de cero y los datos no vuelven (el `down` los borró). El
    instalador es idempotente en ajustes y traducciones.
 5. **Desactivar no desinstala:** el esquema y los datos se conservan; el módulo no se sirve y sus
@@ -853,25 +857,25 @@ recordatorios que el usuario ve es del evento y lo guarda el módulo de eventos.
 
 ### 10.1 API
 
-Ruta canónica `/<slug>` (slug de D1), `moduleKey: "<key>"`. **Dos scopes**: `<key>:read` y
-`<key>:write`. Envelope de error del ADR 0007; ids en la URL; paginación por cursor en los listados;
+Ruta canónica `/<slug>` (el slug lo fija el branding del sprint), `moduleKey: "documents"`. **Dos scopes**: `documents:read` y
+`documents:write`. Envelope de error del ADR 0007; ids en la URL; paginación por cursor en los listados;
 escrituras idempotentes con `withIdempotency` (migración 0047).
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
-| GET | `/documents` | `<key>:read` | Listado por titular, tipo, estado y banda de caducidad; incluye `days_left`, `expiry_status` y `number_last4` |
-| POST | `/documents` | `<key>:write` | Alta; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
-| GET | `/documents/{id}` | `<key>:read` | Detalle sin número; estado del vínculo cuando existe |
-| PATCH | `/documents/{id}` | `<key>:write` | Edición; si cambia `expires_on`, `update` al evento |
-| DELETE | `/documents/{id}` | `<key>:write` | Borrado; `remove` al evento antes (§8.3) |
-| GET | `/documents/{id}/number` | `<key>:read` | **Único camino al número completo**; `no-store`; 60/hora |
-| POST | `/documents/{id}/renewal` | `<key>:write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
-| POST | `/documents/{id}/archive` | `<key>:write` | Archiva (`{ archived: true\|false }`) |
-| POST | `/documents/{id}/event` | `<key>:write` | Crea el vínculo; exige `available()`; idempotente por `source` |
-| DELETE | `/documents/{id}/event` | `<key>:write` | Quita el vínculo |
-| GET | `/holders` | `<key>:read` | Titulares con recuento de documentos |
-| POST | `/holders` | `<key>:write` | Alta de titular |
-| PATCH | `/holders/{id}` | `<key>:write` | Nombre, `user_id`; archivar |
+| GET | `/documents` | `documents:read` | Listado por titular, tipo, estado y banda de caducidad; incluye `days_left`, `expiry_status` y `number_last4` |
+| POST | `/documents` | `documents:write` | Alta; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
+| GET | `/documents/{id}` | `documents:read` | Detalle sin número; estado del vínculo cuando existe |
+| PATCH | `/documents/{id}` | `documents:write` | Edición; si cambia `expires_on`, `update` al evento |
+| DELETE | `/documents/{id}` | `documents:write` | Borrado; `remove` al evento antes (§8.3) |
+| GET | `/documents/{id}/number` | `documents:read` | **Único camino al número completo**; `no-store`; 60/hora |
+| POST | `/documents/{id}/renewal` | `documents:write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
+| POST | `/documents/{id}/archive` | `documents:write` | Archiva (`{ archived: true\|false }`) |
+| POST | `/documents/{id}/event` | `documents:write` | Crea el vínculo; exige `available()`; idempotente por `source` |
+| DELETE | `/documents/{id}/event` | `documents:write` | Quita el vínculo |
+| GET | `/holders` | `documents:read` | Titulares con recuento de documentos |
+| POST | `/holders` | `documents:write` | Alta de titular |
+| PATCH | `/holders/{id}` | `documents:write` | Nombre, `user_id`; archivar |
 
 - `event_link: null` significa «eventos no disponible» y los clientes **no pintan nada**: ni chip, ni
   aviso, ni texto. La información suficiente para decidir sin mencionar el módulo ausente.
@@ -898,7 +902,7 @@ es parte del manifest y el catálogo congelado (`docs/mcp/catalogue.snapshot.jso
 **Recomendación (a confirmar por el propietario):**
 
 - **Solo lectura.** Dos tools, ambas `kind: read`, `audience: user`, `exposure: default`, scope
-  `<key>:read` (nunca uno de escritura: el schema lo rechaza).
+  `documents:read` (nunca uno de escritura: el schema lo rechaza).
 - Nunca hay tool de escritura en v1: crear un documento desde un asistente es exactamente la ruta
   que este sprint no abre sin una bandeja de revisión, igual que el 26 con los movimientos.
 
@@ -907,8 +911,8 @@ exige el manifest).
 
 | Tool | Entrada | Qué responde |
 |---|---|---|
-| `<key>_list_documents` | `holder_id?`, `kind?`, `state?`, `expiring_within_days?`, `cursor?` | Documentos visibles con tipo, titular, caducidad, días que quedan y si tienen evento. **Sin número.** |
-| `<key>_get_document` | `document_id` | Un documento con su estado, historial de ciclos y estado del vínculo. **Sin número, sin ruta al revelado.** |
+| `documents_list_documents` | `holder_id?`, `kind?`, `state?`, `expiring_within_days?`, `cursor?` | Documentos visibles con tipo, titular, caducidad, días que quedan y si tienen evento. **Sin número.** |
+| `documents_get_document` | `document_id` | Un documento con su estado, historial de ciclos y estado del vínculo. **Sin número, sin ruta al revelado.** |
 
 - `mcp.description`: «Family documents, their holders and when each one expires.»
 - `mcp.questions`: «Which documents expire in the next three months?», «When does my passport
@@ -927,13 +931,13 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Resumen** (`/panel/<key>`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y tipo. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
-| **Documentos** (`/panel/<key>/documents`) | Listado con filtros (titular, tipo, estado, banda), número enmascarado, `days_left`, chip de evento solo si hay vínculo |
-| **Detalle** (`/panel/<key>/documents?document=<id>`) | Ficha, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
+| **Resumen** (`/panel/documents`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y tipo. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
+| **Documentos** (`/panel/documents/documents`) | Listado con filtros (titular, tipo, estado, banda), número enmascarado, `days_left`, chip de evento solo si hay vínculo |
+| **Detalle** (`/panel/documents/documents?document=<id>`) | Ficha, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
 | **Alta y edición** | Formulario con la pregunta del evento cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5) |
-| **Titulares** (`/panel/<key>/holders`) | Alta, renombrado, vinculación a un usuario, archivo |
-| **Ajustes** (`/panel/modules/<key>`) | Visibilidad por defecto; el estado del puente (disponible o no) en solo lectura |
-| **Dashboard** | Widget `<key>.metric`: documentos en ventana, en trámite y caducados |
+| **Titulares** (`/panel/documents/holders`) | Alta, renombrado, vinculación a un usuario, archivo |
+| **Ajustes** (`/panel/modules/documents`) | Visibilidad por defecto; el estado del puente (disponible o no) en solo lectura |
+| **Dashboard** | Widget `documents.metric`: documentos en ventana, en trámite y caducados |
 
 El panel es de administración: lee todo y escribe con la traza del módulo (§8.4). La página es
 presentacional y recibe las acciones por props, como manda el contrato de páginas de módulo.
@@ -946,7 +950,7 @@ presentacional y recibe las acciones por props, como manda el contrato de págin
 | Detalle | Ficha, bloque «por vencer» del documento, revelado del número bajo demanda, renovar, archivar, enlace de evento |
 | Alta y edición | Formulario con fecha de caducidad y la pregunta del evento, solo con `available()` |
 | Titulares | Selección al crear; alta rápida |
-| Widget de portada | `<key>.summary`: la próxima renovación y los días que quedan |
+| Widget de portada | `documents.summary`: la próxima renovación y los días que quedan |
 
 - **Sin aviso propio y sin etiqueta de notificación**: el módulo no añade un tipo al catálogo del
   Core ni una entrada en `notificationTypeLabel`. Los recordatorios de un documento llegan por el
@@ -960,23 +964,24 @@ presentacional y recibe las acciones por props, como manda el contrato de págin
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/<key>` | Lista por caducidad y estado, con la banda y el bloque «por vencer» |
-| `/app/<key>/document` | Detalle, revelado, renovar, enlace de evento |
-| `/app/<key>/new` | Alta y edición |
+| `/app/documents` | Lista por caducidad y estado, con la banda y el bloque «por vencer» |
+| `/app/documents/document` | Detalle, revelado, renovar, enlace de evento |
+| `/app/documents/new` | Alta y edición |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Tampoco hay push de documentos: el recordatorio
 es del evento y el push del navegador sigue fuera del producto.
 
 ## 12. Manifest (borrador)
 
-Todos los `<key>` y `<slug>` los resuelve D1 antes de la tarea 02. `requires` **no aparece**: no hay
+La `key` es **`documents`**; el `name` provisional (`Documents`), el `<slug>` de API, el color y el
+icono los fija el trabajo de branding del sprint (§15, tarea 13). `requires` **no aparece**: no hay
 dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este módulo no notifica
 (§7.6). `mcp` y `mcp_tools` se incluyen **solo si D2 dice sí** (§10.2):
 
 ```jsonc
 {
-  "key": "<key>",
-  "name": "<Name>",
+  "key": "documents",
+  "name": "Documents",
   "branding": {
     "description": "Family documents, their holders and when each one expires.",
     "icon": "assets/icon.svg",
@@ -992,8 +997,8 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
   ],
   "settings": [
     {
-      "category": "<snake_case_key>",
-      "label": "<Name>",
+      "category": "documents",
+      "label": "Documents",
       "icon": "file",
       "sort_order": 95,
       "settings": [
@@ -1002,7 +1007,7 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
     }
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
-  "scopes": ["<key>:read", "<key>:write"],
+  "scopes": ["documents:read", "documents:write"],
   "jobs": [
     { "key": "retention", "schedule": "30 3 * * *", "fn": "job_retention", "timeout_seconds": 60 }
   ],
@@ -1015,8 +1020,8 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
     { "key": "documents", "title": "Documents", "api_route": "/api/v1/<slug>/documents" }
   ],
   "dashboard_widgets": [
-    { "key": "<key>.summary", "type": "summary", "surface": "app", "title": "Next renewal", "icon": "file", "order": 40, "data_fn": "widget_summary" },
-    { "key": "<key>.metric", "type": "metric", "surface": "panel", "title": "Renewals in window", "icon": "file", "order": 95, "data_fn": "widget_metric" }
+    { "key": "documents.summary", "type": "summary", "surface": "app", "title": "Next renewal", "icon": "file", "order": 40, "data_fn": "widget_summary" },
+    { "key": "documents.metric", "type": "metric", "surface": "panel", "title": "Renewals in window", "icon": "file", "order": 95, "data_fn": "widget_metric" }
   ],
   "app_actions": [
     { "key": "new_document", "label": "New document", "icon": "add", "screen": "new_document" }
@@ -1030,6 +1035,9 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 ```
 
 - `contract: 1` y los `digest`/`down_digest` se rellenan al implementar.
+- `name: "Documents"`, `branding.color: "amber"` y `branding.icon` quedan **provisionales**: el
+  trabajo de branding del sprint decide nombre público, color e icono y actualiza la landing en el
+  mismo PR. La instancia puede renombrar sin tocar el paquete con `module_registry.public_names`.
 - `docs.mcp` se añade solo con D2 afirmativa. `docs.events` **no existe**: el módulo no declara
   eventos ni canales.
 - `demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre con tres documentos ficticios, como el
@@ -1042,9 +1050,9 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 ## 13. i18n
 
 - **Nueve locales** (`en, es, ca, it, fr, de, pt, gl, eu`); `en` siempre.
-- Etiquetas de tipo, estado, banda de caducidad y título del evento: `packages/<key>/locales/<locale>.json`,
+- Etiquetas de tipo, estado, banda de caducidad y título del evento: `packages/documents/locales/<locale>.json`,
   con el texto inglés como clave; el instalador las copia a `public.translations` con
-  `source = 'module:<key>'`.
+  `source = 'module:documents'`.
 - Textos de interfaz (formulario, lista, estados del vínculo, errores): catálogo
   general `packages/i18n/catalog.en.json` y sus ocho traducciones; `pnpm i18n:scan` y
   `pnpm i18n:check` son la puerta. Ningún literal inglés en JSX.
@@ -1122,7 +1130,7 @@ eventos en cada idioma lo pone su propio catálogo, no este.
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
 8. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
 9. El manifest no declara `requires`; el módulo instala, activa y desinstala solo, sin el de eventos.
-10. D1 cerrada antes de la tarea 02; D2 cerrada antes de la tarea 02 (bloquea `mcp_tools`).
+10. La `key` está cerrada (`documents`) y D2 cerrada antes de la tarea 02 (bloquea `mcp_tools`).
 11. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
     deja el esquema sin restos.
 
@@ -1134,7 +1142,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; ningún módulo importa otro módulo |
-| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D1, D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/<key>` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
+| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
@@ -1144,10 +1152,10 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento solo si está; sin acceso no aparece la opción ni una etiqueta de notificación nueva |
 | 11 | PWA: lista, detalle, alta y enlace | 08 | PWA | Mismo flujo que la app sin widgets ni FCM |
-| 12 | MCP de solo lectura (solo si D2 dice sí): `<key>_list_documents`, `<key>_get_document`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `<key>:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
-| 13 | Landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | La landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin altos abiertos; `verify-local.sh` |
+| 12 | MCP de solo lectura (solo si D2 dice sí): `documents_list_documents`, `documents_get_document`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `documents:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
+| 13 | Branding (nombre público, color, icono, slug), landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | El branding sustituye el `name`, el color y el icono provisionales del manifest y la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin altos abiertos; `verify-local.sh` |
 
-**Orden y dependencias.** 02 no arranca sin D1 y D2; 12 no existe si D2 es «no». 06 es la tarea
+**Orden y dependencias.** 02 no arranca sin D2; 12 no existe si D2 es «no». 06 es la tarea
 grande del sprint y la única que toca el puerto por los dos lados: si el sprint 27 aterriza el puerto
 primero, 01 se reduce a reutilizarlo y solo se añade el lado de documentos (se comprueba al empezar,
 no se asume).
@@ -1163,13 +1171,13 @@ decisión del módulo de eventos, no de este.
 
 ## 17. Decisiones abiertas y recomendaciones
 
-**D1 y D2 están abiertas. Las dos bloquean la tarea 02** (la `key` se fija en la primera migración;
-`mcp_tools` es parte del manifest). Ninguna otra bloquea la aprobación del diseño.
+**D2 es la única decisión de contrato que queda abierta y bloquea la tarea 02** (`mcp_tools` es parte
+del manifest). D1 está **cerrada** (§17, decisiones tomadas). Ninguna otra bloquea la aprobación del
+diseño.
 
 | # | Decisión | Estado | Recomendación |
 |---|---|---|---|
-| **D1** | `key` técnica, nombre público y slug de API | **Abierta** | La fija el propietario antes de la tarea 02. La `key` no se renombra sin migración: nombra el esquema, el paquete, los ajustes, `/panel/<key>` y el `openModule` de la app. El nombre es solo marca y se traduce |
-| **D2** | ¿Expone MCP? | **Abierta** | **Sí, solo lectura**: dos tools con `<key>:read`, `audience: user`, `exposure: default`, sin ruta al número y sin escritura en v1 (§10.2). Si es «no», el manifest queda sin `mcp` ni `mcp_tools` y no hay tarea 12 |
+| **D2** | ¿Expone MCP? | **Abierta** | **Sí, solo lectura**: dos tools con `documents:read`, `audience: user`, `exposure: default`, sin ruta al número y sin escritura en v1 (§10.2). Si es «no», el manifest queda sin `mcp` ni `mcp_tools` y no hay tarea 12 |
 | **D3** | Visibilidad por defecto y audiencia | Recomendación | `household` por defecto, `private` por documento; «cualquier autenticado» = la familia de la instancia. Multi-familia es otro diseño |
 | **D4** | Adjunto con fichero | Recomendación | Fuera de v1. Depende de storage (§2.1); no se reserva bucket |
 | **D5** | Qué hace el módulo de eventos con proyecciones de un módulo desinstalado | Recomendación | Las retira él, por `source` (§7.8). Su diseño lo implementa y lo prueba |
@@ -1186,6 +1194,12 @@ decisión del módulo de eventos, no de este.
   modulo de documentos no?». Se retiró incluso la línea informativa «Sin avisos: instala Eventos»:
   nombraba el módulo y era una invitación a instalarlo.
 - **El evento pertenece a quien lo genera y admite participantes** (§3.5, §7.4).
+- **D1 cerrada por el coordinador: `key: "documents"`.** Nombra el esquema `module_documents`, el
+  paquete `packages/documents`, los ajustes `documents.*`, los scopes `documents:read` y
+  `documents:write`, y las rutas `/panel/documents` y `/app/documents`; se fija en la primera
+  migración y renombrarla es una migración. El `name` `Documents` es provisional: el **branding del
+  sprint** decide el nombre público, el color, el icono y el slug de API en la tarea 13, y la
+  instancia puede renombrar sin tocar el paquete con `module_registry.public_names`.
 
 ### 17.1 Notas de contrato (no bloquean el diseño)
 
