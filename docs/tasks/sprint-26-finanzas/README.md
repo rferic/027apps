@@ -12,8 +12,9 @@ plan: docs/tasks/sprint-26-finanzas/spec.md
 El propietario quiere saber **dónde se va el dinero** sin llevar una hoja de cálculo. La familia
 tiene una o varias cuentas compartidas, dentro de ellas cuentas bancarias, y cada mes llegan
 extractos en PDF o en CSV. Hoy eso se lee a mano. Este sprint diseña un módulo que sube el
-extracto, extrae cada movimiento, lo propone clasificado, deja que el usuario lo confirme y
-aprende de cada confirmación para que el mes siguiente se clasifique solo.
+extracto, extrae cada movimiento **en la petición**, devuelve la revisión al cliente y solo escribe
+cuando el usuario confirma; de cada confirmación aprende para que el mes siguiente se clasifique
+solo. Nada del extracto se guarda: ni el fichero, ni la respuesta del modelo.
 
 **Este sprint es de diseño.** No hay código, ni migraciones aplicadas, ni pantallas: el entregable
 es la [spec](spec.md) aprobable y el desglose de tareas. El número 26 se asigna con este
@@ -44,31 +45,31 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 01 | `ai_connectors` y `ai_usage`: migración 0051 | Tablas, RLS cerrada y revoke, clave cifrada, `key_status`, estados, tope, archivo, API de administración y auditoría | La clave no sale nunca en claro; `revoke all` + RLS sin política; archivar un conector en uso avisa; cada escritura deja `admin_actions` |
 | 02 | Gateway de IA: hosts fijos, fallback, sin-saldo y tope | Una interfaz interna; 401/402/429 detectados, estado «sin saldo» con fecha, sin bucles; tope con cota superior antes de llamar; clave que no descifra falla cerrada | Con dos conectores falsos, un 402 cae al segundo; sin tope no hay llamada; sin clave no hay petición |
 
-### Lote 1 — Módulo: cuentas, catálogo e importación
+### Lote 1 — Módulo, reglas y extracción
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 03 | Manifest (1.2.0, dos scopes), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (13 × 56), cinco atributos, API de miembros, RLS y `MODULE_PAGES` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; alta por email sin filtrar existencia; último owner protegido |
-| 04 | Máquina de estados de importación (1.1.0) | Subida con reclamo, hash, transacción única, deduplicación estable, estados, checksum, reintento, descarte y re-subida, parser CSV/XLSX | Reimportar el mismo mes crea 0 movimientos y `skipped_movements`; un CSV corrupto acaba `failed`; descartar y volver a subir funciona |
-| 05 | PDF, OCR y extracción por IA | Capa de texto, OCR si escaneado, esquema zod, `statement_extractions`, dependencias con licencia y retención | Un PDF de fixture extrae; una categoría desconocida queda sin categoría; el job borra la extracción cruda a los 30 días |
+| 04 | Motor de reglas y migración 1.1.0 | Normalización versionada, prioridad, excepciones ancladas a cuenta e importe | Tabla de casos en verde; la extracción propone por regla y la confirmación crea/actualiza reglas |
+| 05 | Extracción CSV/XLSX | Parser determinista, checksum, confianza, revisión y token firmado; **no escribe nada** | Un CSV de fixture extrae y revisa; antes de confirmar la base sigue vacía (salvo `ai_usage`); el token caduca |
+| 06 | Extracción PDF/OCR | Capa de texto, OCR, IA, esquema zod y dependencias con licencia; no se retiene la respuesta | Un PDF de fixture extrae; categoría desconocida queda sin categoría; la respuesta cruda no se guarda |
 
-### Lote 2 — Clasificación
+### Lote 2 — Confirmación
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 06 | Motor de reglas y normalización (1.2.0) | Normalización versionada, prioridad, excepciones ancladas a importe | Tabla de casos en verde; la segunda importación clasifica sin llamar a la IA |
-| 07 | Confirmación, excepción y cambio de categoría | Confirmar crea regla; «solo este» no la toca; auditoría de cada decisión | Confirmar un comercio nuevo crea regla y el siguiente import la usa; una excepción no altera la regla |
+| 07 | Confirmar (migración 1.2.0) | Validación, deduplicación, transacción única (`imports` + `movements` + reglas), idempotencia y acuse de checksum | Reimportar el mismo mes crea 0 y lista los omitidos; una fila inválida no deja nada; doble confirm con la misma clave no duplica |
 
 ### Lote 3 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | Bandeja de revisión (panel) | Propuestas, confirmar en bloque, cambiar categoría/atributos/sobre, descartar | 20 propuestas se confirman en una acción; un descarte no crea regla |
-| 09 | Panel: cuentas, miembros, extractos, reglas, ajustes y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, selector de conectores, ajustes en `/panel/modules/finance`, widget | Cada ruta abre con sesión; miembros y roles funcionan; el picker guarda ids válidos |
-| 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, agrupación por beneficiario, CSV | El informe cuadra con los movimientos confirmados y excluye los internos y el trabajo del total personal |
-| 11 | API `/api/v1/ledger` + OpenAPI | Endpoints, dos scopes, miembros, catálogo localizado, idempotencia, envelope | `pnpm check:openapi` en verde; toda escritura exige `Idempotency-Key`; el catálogo llega traducido |
-| 12 | App Android | Pantalla del módulo, miembros (owner), subida, revisión, informe, widget y kind de notificación | APK con `versionName` y `Changelog.kt`; subir un PDF deja el extracto en `review`; `finance.statement` en Notificaciones |
-| 13 | PWA (`/app`) | Subida, revisión, informe y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
+| 08 | Revisión en cliente (panel) y corrección | Editar/quitar filas, `learn_rule`, acuse de checksum, confirmar; `PATCH /movements` después | 20 filas se confirman en una acción; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
+| 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, selector de conectores, ajustes, widget | Cada ruta abre con sesión; miembros y roles funcionan; el picker guarda ids válidos |
+| 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, agrupación por beneficiario, CSV | El informe cuadra con los movimientos y excluye los internos y el trabajo del total personal |
+| 11 | API `/api/v1/ledger` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, idempotencia, envelope | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
+| 12 | App Android | Pantalla del módulo, miembros (owner), extracción, revisión en ViewModel, informe y widget | APK con `versionName` y `Changelog.kt`; extraer un PDF deja la revisión en memoria; recargar la pierde |
+| 13 | PWA (`/app`) | Extracción, revisión en memoria, informe y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
 
 ### Lote 4 — Cierre
 
@@ -86,10 +87,11 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   `staging → main`, no un cherry-pick (AGENTS.md, ADR 0010).
 - La `key` del módulo y su nombre público se deciden **antes** de la tarea 03: la `key` se fija en
   la primera migración y no se renombra sin migración (spec §16, D1).
-- La privacidad no es un ajuste opcional: PDF no guardado por defecto, IBAN truncado, extracción
-  cruda con caducidad y proveedores de retención cero (spec §9).
+- La privacidad no es un ajuste opcional: **el extracto no se guarda nunca** (ni fichero, ni copia
+  temporal, ni respuesta cruda), el IBAN no se persiste y se prefieren proveedores de retención cero
+  (spec §4.8 y §9). Cerrar la revisión antes de confirmar la pierde: es el precio aceptado.
 - El MCP de v1 es **solo lectura**: tres tools con `finance:read`. Abrir escritura por MCP necesita
-  la bandeja y una decisión aparte (spec §11.2).
+  la confirmación y las reglas en producción y una decisión aparte (spec §11.2).
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
 
 ## Antes de arrancar
