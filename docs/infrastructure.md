@@ -313,6 +313,12 @@ reciente:
   `restic unlock`. El workflow no lo hace solo para no tapar una ejecución concurrente.
 - **Migraciones**: el backup diario no sustituye a un backup previo en cambios destructivos;
   lanza `workflow_dispatch` antes del merge.
+- **Rotación de `SETTINGS_ENCRYPTION_KEY`**: ventana de mantenimiento, porque no hay descifrado con
+  dos claves a la vez. Leer y re-cifrar con la clave nueva `settings.value_encrypted` y
+  `ai_connectors.api_key_encrypted` (AES-256-GCM `v1:`, AAD por ranura), desplegar solo la clave
+  nueva, y verificar que cada conector descifra con Probar (`key_status = 'ok'`). Solo entonces
+  retirar la clave vieja. Un conector que no descifre queda `key_status = 'unreadable'` y falla
+  cerrado con `ai_key_unavailable`: no se llama a ningún proveedor con una clave vacía.
 - **Bajas**: si se abandona una instancia, borrar bucket y secrets, y destruir las copias
   en papel de la contraseña.
 

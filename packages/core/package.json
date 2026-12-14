@@ -21,6 +21,7 @@
     "./crypto.js": "./src/crypto.ts",
     "./version.js": "./src/version.ts",
     "./api/*.js": "./src/api/*.ts",
+    "./ai/*.js": "./src/ai/*.ts",
     "./auth/*.js": "./src/auth/*.ts",
     "./settings/*.js": "./src/settings/*.ts",
     "./currencies/*.js": "./src/currencies/*.ts",

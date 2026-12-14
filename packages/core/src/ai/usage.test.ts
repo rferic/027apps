@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import { createAiConnector, createInMemoryAiConnectorStore, type AiConnectorStore } from "./connectors";
+import { createSettingsEncryption } from "../crypto";
+import {
+  aiUsageMaxCallCostMicros,
+  consumeAiUsage,
+  createInMemoryAiUsageStore,
+  reserveAiUsage,
+  type AiUsageStore,
+} from "./usage";
+
+const MASTER = Buffer.alloc(32, 5).toString("base64");
+const MONTH_START = new Date("2026-12-01T00:00:00.000Z");
+const NOW = new Date("2026-12-14T10:00:00.000Z");
+
+/** A connector at 3 €/Mtok in and 15 €/Mtok out with the default maximums. */
+const PRICES = {
+  inputPriceMicrosPerMtok: 3_000_000,
+  outputPriceMicrosPerMtok: 15_000_000,
+};
+
+async function connector(
+  store: AiConnectorStore,
+  overrides: Record<string, unknown> = {},
+): Promise<string> {
+  const { view } = await createAiConnector(
+    {
+      store,
+      encryption: createSettingsEncryption(MASTER),
+      now: () => NOW,
+    },
+    {
+      name: "OpenAI",
+      provider: "openai",
+      model: "gpt-5",
+      apiKey: "sk-live-0123456789abcdefwxyz",
+      ...PRICES,
+      ...overrides,
+    },
+  );
+  return view.id;
+}
+
+function usageDeps(connectors: AiConnectorStore, usage: AiUsageStore) {
+  return { connectors: { store: connectors }, usage, now: () => NOW, monthStart: () => MONTH_START };
+}
+
+describe("aiUsageMaxCallCostMicros", () => {
+  it("reserves the connector maximums, not an average", () => {
+    expect(
+      aiUsageMaxCallCostMicros({
+        inputPriceMicrosPerMtok: 3_000_000,
+        outputPriceMicrosPerMtok: 15_000_000,
+        maxInputTokens: 32000,
+        maxOutputTokens: 8000,
+      }),
+    ).toBe(216000);
+  });
+
+  it("rounds each term up, so the reservation is always an upper bound", () => {
+    expect(
+      aiUsageMaxCallCostMicros({
+        inputPriceMicrosPerMtok: 1,
+        outputPriceMicrosPerMtok: 1,
+        maxInputTokens: 1000,
+        maxOutputTokens: 101,
+      }),
+    ).toBe(2);
+  });
+});
+
+describe("reserveAiUsage", () => {
+  it("allows a call whose maximum fits under the monthly cap", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors, { monthlyCapMicros: 500000 });
+
+    const reservation = await reserveAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+    });
+
+    expect(reservation).toMatchObject({
+      connectorId: id,
+      estimatedMicros: 216000,
+      spentMicros: 0,
+      remainingMicros: 500000,
+    });
+    expect(usage.rows()).toHaveLength(0);
+  });
+
+  it("refuses a call over the cap before it happens and records cap_blocked", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors, { monthlyCapMicros: 400000 });
+    await consumeAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 30000,
+      outputTokens: 7000,
+      estimatedMicros: 216000,
+      costMicros: 200000,
+      outcome: "ok",
+    });
+
+    let called = false;
+    await expect(
+      (async () => {
+        await reserveAiUsage(usageDeps(connectors, usage), {
+          connectorId: id,
+          moduleKey: "finanzas",
+          operation: "extract_statement",
+        });
+        called = true;
+      })(),
+    ).rejects.toMatchObject({ code: "conflict", details: { reason: "ai_cap_exceeded" } });
+
+    expect(called).toBe(false);
+    const last = usage.rows().at(-1);
+    expect(last).toMatchObject({ outcome: "cap_blocked", estimatedMicros: 216000, costMicros: 0 });
+  });
+
+  it("leaves an uncapped connector unlimited but still returns the reservation bound", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors);
+
+    const reservation = await reserveAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+    });
+
+    expect(reservation).toMatchObject({ estimatedMicros: 216000, spentMicros: 0, remainingMicros: null });
+  });
+
+  it("counts only the current month's spend", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors, { monthlyCapMicros: 500000 });
+    usage.seed({
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 216000,
+      costMicros: 400000,
+      outcome: "ok",
+      createdAt: new Date("2026-11-30T23:59:59.000Z"),
+    });
+    await consumeAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 216000,
+      costMicros: 100000,
+      outcome: "ok",
+    });
+
+    const reservation = await reserveAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+    });
+
+    expect(reservation.spentMicros).toBe(100000);
+    expect(reservation.remainingMicros).toBe(400000);
+  });
+});
+
+describe("consumeAiUsage", () => {
+  it("records the real cost of the call with its tokens and outcome", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors);
+
+    const row = await consumeAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 1234,
+      outputTokens: 567,
+      estimatedMicros: 216000,
+      costMicros: 180000,
+      outcome: "ok",
+    });
+
+    expect(row).toMatchObject({
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 1234,
+      outputTokens: 567,
+      estimatedMicros: 216000,
+      costMicros: 180000,
+      outcome: "ok",
+    });
+    expect(usage.rows()).toHaveLength(1);
+  });
+
+  it("prunes spend rows past thirteen months lazily on insert", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors);
+    usage.seed({
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 0,
+      costMicros: 1,
+      outcome: "ok",
+      createdAt: new Date("2025-10-01T00:00:00.000Z"),
+    });
+
+    await consumeAiUsage(usageDeps(connectors, usage), {
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 1,
+      outputTokens: 1,
+      estimatedMicros: 216000,
+      costMicros: 1,
+      outcome: "ok",
+    });
+
+    expect(usage.rows()).toHaveLength(1);
+  });
+});

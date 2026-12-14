@@ -42,6 +42,7 @@ import {
   reorderModulesSchema,
 } from "../modules/api";
 import { patchSettingBodySchema, patchSettingsBodySchema } from "../settings/api";
+import { createAiConnectorSchema, updateAiConnectorSchema } from "../ai/api";
 import { setupSuperAdminSchema } from "../setup/api";
 import { mePatchSchema } from "../users/api";
 import {
@@ -54,6 +55,10 @@ import {
   apiKeyCreatedSchema,
   apiKeyListSchema,
   apiKeyResponseSchema,
+  aiConnectorArchiveSchema,
+  aiConnectorListSchema,
+  aiConnectorResponseSchema,
+  aiConnectorTestSchema,
   categoryDetailResponseSchema,
   categoryListSchema,
   categoryModulesResponseSchema,
@@ -257,6 +262,10 @@ const moduleSettingWrite = component("ModuleSettingWrite", moduleSettingSchema);
 const moduleReorder = component("ModuleReorder", reorderModulesSchema);
 const settingsPatch = component("SettingsPatch", patchSettingBodySchema);
 const settingsBatchPatch = component("SettingsBatchPatch", patchSettingsBodySchema);
+const aiConnectorCreate = component("AiConnectorCreate", createAiConnectorSchema);
+const aiConnectorUpdate = component("AiConnectorUpdate", updateAiConnectorSchema);
+// The refine requires one field; publish the equivalent `minProperties`.
+overrideComponent("AiConnectorUpdate", { minProperties: 1 });
 const currencyPatch = component("CurrencyPatch", patchCurrencyBodySchema);
 const currenciesPatch = component("CurrenciesPatch", patchCurrenciesBodySchema);
 const maintenanceRun = component("MaintenanceRunInput", maintenanceRunSchema);
@@ -1344,6 +1353,48 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Settings grouped by category and sort order.",
     scopes: ["settings:read"],
     response: settingsCategoriesSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/settings/ai/connectors",
+    summary: "AI connectors; keys are masked as their last four characters.",
+    scopes: ["settings:read"],
+    response: aiConnectorListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/settings/ai/connectors",
+    summary: "Create an AI connector; the key is encrypted and never returned.",
+    scopes: ["settings:write"],
+    request: aiConnectorCreate,
+    response: aiConnectorResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/settings/ai/connectors/{id}",
+    summary: "Edit an AI connector, its prices, cap or key.",
+    scopes: ["settings:write"],
+    request: aiConnectorUpdate,
+    response: aiConnectorResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/settings/ai/connectors/{id}/test",
+    summary: "Probar: a minimal call that records the last test result.",
+    scopes: ["settings:write"],
+    response: aiConnectorTestSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/settings/ai/connectors/{id}",
+    summary: "Archive a connector; never deletes and reports if it is in use.",
+    scopes: ["settings:write"],
+    response: aiConnectorArchiveSchema,
     auth: "session",
   },
   {
