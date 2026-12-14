@@ -142,6 +142,7 @@ describe("statement extraction use case", () => {
       nature: "one_off",
       confidence: "high",
       identical_in_batch: false,
+      generic_concept: false,
       model_estimate: null,
     });
     expect(salary).toMatchObject({
@@ -201,9 +202,46 @@ describe("statement extraction use case", () => {
 
     expect(review.rows).toHaveLength(2);
     expect(review.rows.every((row) => row.identical_in_batch)).toBe(true);
+    expect(review.rows.every((row) => row.generic_concept === false)).toBe(true);
     expect(review.rows[0]!.row_id).not.toBe(review.rows[1]!.row_id);
     expect(review.checksum.status).toBe("unverifiable");
     expect(review.checksum_ack_required).toBe(true);
+  });
+
+  it("flags a generic concept and never proposes high, even with an amount-anchored rule", async () => {
+    const { db } = fakeDb({
+      rules: [
+        rule({
+          pattern: "enviado a",
+          amount_minor: -2500,
+          category_key: "food.cafes",
+        }),
+      ],
+    });
+    const csv = [
+      "Saldo inicial;1.000,00",
+      "Fecha;Concepto;Importe;Saldo",
+      "17/11/2026;BIZUM ENVIADO A;-25,00;975,00",
+      "Saldo final;975,00",
+      "",
+    ].join("\n");
+    const review = await extractStatement(deps(db), {
+      ...baseInput,
+      file: { bytes: Buffer.from(csv, "utf8"), name: "bizum.csv" },
+    });
+
+    expect(review.rows[0]).toMatchObject({
+      concept: "BIZUM ENVIADO A",
+      category_key: "food.cafes",
+      rule_source: "rule",
+      confidence: "medium",
+      generic_concept: true,
+    });
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "rule_matched",
+      "checksum_ok",
+      "generic_concept",
+    ]);
   });
 
   it("keeps every row of a mismatched statement and marks it for acknowledgement", async () => {

@@ -69,16 +69,21 @@ to the configured AI connector through the Core gateway with the PDF attached
 and the answer validated by zod. Every path parses in memory, applies the
 account rules, computes the checksum and confidence, returns the review with a
 signed two-hour metadata-only token (connector id and model included when AI
-ran), and writes nothing to the module tables. The file bytes and the raw model
-answer are discarded with the request.
+ran), and writes nothing to the module tables. A generic concept (Bizum,
+transfer, card settlement, direct debit...) is flagged `generic_concept` and
+its confidence never goes above `medium`, even when an amount-anchored rule
+matches. The file bytes and the raw model answer are discarded with the
+request.
 
 ## Catalogue
 
-- `GET /catalogue` (`finanzas:read`): the closed catalogue with 13 groups and
-  56 leaves localized in the request locale (`Accept-Language` or `?locale=`),
-  plus the five closed attribute domains (`attribute_domains`: `nature`,
-  `recurring`, `cost_type`, `beneficiary`, `reimbursable`). The response carries
-  the leaves under both `leaves` and `categories` for client compatibility.
+- `GET /catalogue` (`finanzas:read`): the closed catalogue with 14 groups and
+  60 leaves localized in the request locale (`Accept-Language` or `?locale=`),
+  including the `banca` savings/investment root and leaving `finance.fees` in
+  `finance`, plus the five closed attribute domains (`attribute_domains`:
+  `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable`). The
+  response carries the leaves under both `leaves` and `categories` for client
+  compatibility.
 - `GET /categories` (`finanzas:read`): alias of the same catalogue response.
 
 The rest of the v1 surface (accounts, bank accounts, rules, envelopes and

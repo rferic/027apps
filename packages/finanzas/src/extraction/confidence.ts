@@ -1,3 +1,4 @@
+import { isGenericConcept } from "../rules";
 import type { ChecksumResult } from "./checksum";
 import type { ConfidenceLevel, ConfidenceReason } from "./types";
 
@@ -13,6 +14,8 @@ export interface ConfidenceInput {
   period_start: string;
   period_end: string;
   concept: string;
+  /** Overrides the concept-based generic detection when already computed. */
+  generic_concept?: boolean;
   parse_ambiguous: boolean;
   /** The provider vision path read a scanned/image PDF (spec §8.4). */
   ocr?: boolean;
@@ -41,6 +44,7 @@ function isOpaqueConcept(concept: string): boolean {
 export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   const reasons: ConfidenceReason[] = [];
   const ruleMatched = input.resolution.matched && input.resolution.source !== "silenced";
+  const genericConcept = input.generic_concept ?? isGenericConcept(input.concept);
   reasons.push(ruleMatched ? "rule_matched" : "no_rule");
   if (input.checksum.status === "ok") reasons.push("checksum_ok");
   else if (input.checksum.status === "mismatch") reasons.push("checksum_failed");
@@ -57,12 +61,14 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.ocr) lowReasons.push("ocr");
   if (input.unknown_category) lowReasons.push("unknown_category");
   if (input.missing_concept) lowReasons.push("missing_concept");
+  if (genericConcept) reasons.push("generic_concept");
 
   for (const reason of lowReasons) {
     if (!reasons.includes(reason)) reasons.push(reason);
   }
 
   if (lowReasons.length > 0) return { level: "low", reasons };
+  if (genericConcept) return { level: "medium", reasons };
   if (ruleMatched && input.checksum.status === "ok") return { level: "high", reasons };
   return { level: "medium", reasons };
 }

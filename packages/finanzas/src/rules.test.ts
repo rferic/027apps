@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   NORMALIZATION_VERSION,
+  GENERIC_CONCEPT_PATTERNS,
   createMovementException,
   exceptionAnchor,
   findMovementException,
+  isGenericConcept,
   learnRuleFromConfirmation,
   learnRulesFromConfirmations,
   matchRule,
@@ -130,6 +132,84 @@ describe("concept normalisation", () => {
     expect(long.length).toBeLessThanOrEqual(160);
     expect(long.length).toBe(160);
     expect(long.endsWith(" ")).toBe(false);
+  });
+
+  it("keeps a canonical generic token when noise removal would leave nothing", () => {
+    expect(normalizeConcept("BIZUM")).toBe("bizum");
+    expect(normalizeConcept("COMPRA TARJETA")).toBe("compra");
+    expect(normalizeConcept("TRANSFER")).toBe("transfer");
+    expect(normalizeConcept("LIQUIDACION")).toBe("liquidacion");
+  });
+});
+
+describe("generic concepts", () => {
+  it("recognises the closed generic pattern list and its obvious variants", () => {
+    expect(GENERIC_CONCEPT_PATTERNS).toEqual([
+      "BIZUM",
+      "TRANSFERENCIA",
+      "TRANSFER",
+      "PAGO",
+      "COMPRA",
+      "RECIBO",
+      "DOMICILIACION",
+      "CARGO",
+      "LIQUIDACION",
+    ]);
+    const generic: string[] = [
+      "BIZUM",
+      "BIZUM ENVIADO A",
+      "BIZUM RECIBIDO DE",
+      "BIZUM 12345",
+      "TRANSFERENCIA",
+      "TRANSFERENCIA REALIZADA",
+      "TRANSFER",
+      "TRANSFER A FAVOR",
+      "TRF A FAVOR",
+      "PAGO",
+      "PAGO CON TARJETA",
+      "COMPRA TARJETA",
+      "RECIBO",
+      "RECIBO DOMICILIADO",
+      "DOMICILIACION",
+      "DOMICILIACION BANCARIA",
+      "ADEUDO DOMICILIACION",
+      "CARGO",
+      "CARGO EN CUENTA",
+      "LIQUIDACION",
+      "LIQUIDACION TARJETA",
+      "BIZUM A MARÍA GARCÍA 50,00 EUR",
+      "TRANSFERENCIA A JUAN",
+    ];
+    for (const concept of generic) {
+      expect(isGenericConcept(concept), concept).toBe(true);
+    }
+    const specific: string[] = [
+      "COMPRA TARJETA MERCADONA 03/11/2026",
+      "DOMICILIACION IBERDROLA 12345678",
+      "RECIBO COMUNIDAD",
+      "ADEUDO SEGURO MAPFRE POLIZA 88213",
+      "PAGO NOMINA EMPRESA SL",
+      "1234 5678",
+    ];
+    for (const concept of specific) {
+      expect(isGenericConcept(concept), concept).toBe(false);
+    }
+  });
+
+  it("applies an explicit amount-anchored rule to a generic concept", () => {
+    const anchored = rule({
+      id: "explicit-bizum-amount",
+      origin: "manual",
+      pattern: "enviado a",
+      amount_minor: -2500,
+      category_key: "food.cafes",
+    });
+    const bizum = movement({ concept: "BIZUM ENVIADO A", amount_minor: -2500 });
+    const matched = matchRule(bizum, [anchored]);
+    expect(matched.matched).toBe(true);
+    expect(matched.rule?.id).toBe("explicit-bizum-amount");
+    expect(matched.explanation?.amount_anchored).toBe(true);
+    expect(matchRule({ ...bizum, amount_minor: -3000 }, [anchored]).matched).toBe(false);
   });
 });
 
@@ -579,5 +659,72 @@ describe("confirmation feedback", () => {
     expect(batch.rules[0]?.learned_from?.movement_id).toBe("row-2");
     expect(batch.results[0]?.rule?.id).toBe("rule-1");
     expect(batch.results[1]?.rule?.id).toBe("rule-1");
+  });
+
+  it("does not learn from two Bizums confirmed with different categories; the second does not inherit the first", () => {
+    const rows: ConfirmedMovement[] = [
+      confirmed({
+        id: "bizum-1",
+        concept: "BIZUM A MARÍA GARCÍA 50,00 EUR",
+        occurred_on: "2026-11-03",
+        amount_minor: -2500,
+        category_key: "food.groceries",
+        learn_rule: true,
+      }),
+      confirmed({
+        id: "bizum-2",
+        concept: "BIZUM A MARÍA GARCÍA 50,00 EUR",
+        occurred_on: "2026-11-04",
+        amount_minor: -4000,
+        category_key: "food.restaurants",
+        learn_rule: true,
+      }),
+    ];
+    const batch = learnRulesFromConfirmations(rows, [], {
+      now: "2026-12-14T10:00:00.000Z",
+    });
+
+    expect(batch.results.map((result) => result.action)).toEqual(["none", "none"]);
+    expect(batch.results.every((result) => result.rule === null)).toBe(true);
+    expect(batch.rules).toEqual([]);
+    expect(batch.results[0]?.reason).toMatch(/generic/i);
+
+    const second = matchRule(
+      movement({
+        concept: "BIZUM A MARÍA GARCÍA 50,00 EUR",
+        occurred_on: "2026-11-04",
+        amount_minor: -4000,
+      }),
+      batch.rules,
+    );
+    expect(second.matched).toBe(false);
+    expect(second.rule).toBeNull();
+  });
+
+  it("still applies and keeps an explicit amount-anchored rule for a generic concept", () => {
+    const explicit = rule({
+      id: "explicit-bizum",
+      origin: "manual",
+      pattern: "enviado a",
+      amount_minor: -2500,
+      category_key: "food.cafes",
+    });
+    const result = learnRuleFromConfirmation(
+      confirmed({
+        id: "bizum-explicit",
+        concept: "BIZUM ENVIADO A",
+        amount_minor: -2500,
+        category_key: "food.cafes",
+        matched_rule_id: "explicit-bizum",
+      }),
+      [explicit],
+      { now: "2026-12-14T10:00:00.000Z" },
+    );
+    expect(result.action).toBe("none");
+    expect(result.rule).toBeNull();
+    expect(explicit.category_key).toBe("food.cafes");
+    expect(matchRule(movement({ concept: "BIZUM ENVIADO A", amount_minor: -2500 }), [explicit]).rule?.id).toBe(
+      "explicit-bizum",
+    );
   });
 });

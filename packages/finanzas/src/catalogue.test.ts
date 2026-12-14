@@ -13,7 +13,7 @@ import {
 } from "./catalogue";
 
 /**
- * The closed catalogue is content from the spec (§5.1): 13 groups and 56 leaves
+ * The closed catalogue is content from the spec (§5.1): 14 groups and 60 leaves
  * with their keys, directions and nine-locale labels. The generated files are
  * compared against the spec table itself so a typo or a missing leaf fails here,
  * and the SQL seed must carry every key exactly once.
@@ -51,18 +51,18 @@ function specTable(heading: string): { key: string; labels: Record<string, strin
 }
 
 describe("finanzas category catalogue", () => {
-  it("seeds exactly 13 groups and 56 leaves with unique keys", () => {
-    expect(FINANZAS_GROUPS).toHaveLength(13);
-    expect(FINANZAS_CATEGORIES).toHaveLength(56);
-    expect(new Set(FINANZAS_GROUPS.map((row) => row.key)).size).toBe(13);
-    expect(new Set(FINANZAS_CATEGORIES.map((row) => row.key)).size).toBe(56);
+  it("seeds exactly 14 groups and 60 leaves with unique keys", () => {
+    expect(FINANZAS_GROUPS).toHaveLength(14);
+    expect(FINANZAS_CATEGORIES).toHaveLength(60);
+    expect(new Set(FINANZAS_GROUPS.map((row) => row.key)).size).toBe(14);
+    expect(new Set(FINANZAS_CATEGORIES.map((row) => row.key)).size).toBe(60);
   });
 
   it("matches the spec table key by key and label by label in the nine locales", () => {
-    const groups = specTable("**Grupos (13).**");
-    const categories = specTable("**Hojas (56).**");
-    expect(groups).toHaveLength(13);
-    expect(categories).toHaveLength(56);
+    const groups = specTable("**Grupos (14).**");
+    const categories = specTable("**Hojas (60).**");
+    expect(groups).toHaveLength(14);
+    expect(categories).toHaveLength(60);
     expect(FINANZAS_GROUPS.map((row) => ({ key: row.key, labels: row.labels }))).toEqual(groups);
     expect(FINANZAS_CATEGORIES.map((row) => ({ key: row.key, labels: row.labels }))).toEqual(
       categories,
@@ -106,8 +106,8 @@ describe("finanzas category catalogue", () => {
   it("serves the catalogue localized in the request locale with the five domains", () => {
     const spanish = localizedCatalogue("es-ES");
     expect(spanish.locale).toBe("es");
-    expect(spanish.groups).toHaveLength(13);
-    expect(spanish.leaves).toHaveLength(56);
+    expect(spanish.groups).toHaveLength(14);
+    expect(spanish.leaves).toHaveLength(60);
     expect(spanish.categories).toBe(spanish.leaves);
     expect(spanish.groups[0]).toEqual({ key: "home", label: "Hogar", sort_order: 1 });
     expect(spanish.leaves.find((leaf) => leaf.key === "food.groceries")).toEqual({
@@ -117,6 +117,18 @@ describe("finanzas category catalogue", () => {
       label: "Supermercado",
       sort_order: 12,
     });
+    expect(spanish.groups.find((group) => group.key === "banca")).toEqual({
+      key: "banca",
+      label: "Ahorro e inversión",
+      sort_order: 10,
+    });
+    expect(spanish.leaves.filter((leaf) => leaf.group_key === "banca")).toMatchObject([
+      { key: "banca.savings", direction: "expense", label: "Ahorro" },
+      { key: "banca.pots", direction: "expense", label: "Huchas" },
+      { key: "banca.investment", direction: "expense", label: "Inversión" },
+      { key: "banca.pensions", direction: "expense", label: "Pensiones" },
+    ]);
+    expect(spanish.leaves.find((leaf) => leaf.key === "finance.fees")?.group_key).toBe("finance");
     expect(spanish.attribute_domains).toEqual({
       nature: ["one_off", "subscription", "refund", "fee", "transfer"],
       recurring: ["yes", "no"],
@@ -152,7 +164,7 @@ describe("finanzas category catalogue", () => {
     }
     const groupTuples = groupsBlock.match(/^\s+\(/gm) ?? [];
     const categoryTuples = categoriesBlock.match(/^\s+\(/gm) ?? [];
-    expect(groupTuples).toHaveLength(13);
-    expect(categoryTuples).toHaveLength(56);
+    expect(groupTuples).toHaveLength(14);
+    expect(categoryTuples).toHaveLength(60);
   });
 });

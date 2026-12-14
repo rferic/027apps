@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AiGateway } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { resolveMovement } from "../rules";
+import { isGenericConcept, resolveMovement } from "../rules";
 import { dedupeMaterial } from "../dedupe";
 import { ruleFromRow } from "../rule-row";
 import { computeChecksum } from "./checksum";
@@ -277,6 +277,7 @@ export async function extractStatement(
       beneficiary = "household";
       reimbursable = "no";
     }
+    const genericConcept = isGenericConcept(row.concept);
     const confidence = computeConfidence({
       resolution: {
         matched: resolution.matched,
@@ -289,6 +290,7 @@ export async function extractStatement(
       period_start: periodRange.start,
       period_end: periodRange.end,
       concept: row.concept,
+      generic_concept: genericConcept,
       parse_ambiguous: parsed.parse_ambiguous,
       ocr: parsed.ocr_used,
       unknown_category: row.unknown_category === true && classification === null,
@@ -321,6 +323,7 @@ export async function extractStatement(
       confidence: confidence.level,
       confidence_reasons: confidence.reasons,
       identical_in_batch: (counts.get(key) ?? 0) > 1,
+      generic_concept: genericConcept,
       model_estimate: row.model_estimate ?? null,
       balance_after_minor: row.balance_after_minor,
     };

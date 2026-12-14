@@ -163,9 +163,25 @@ export const FINANZAS_GROUPS: readonly FinanzasGroup[] = [
     }
   },
   {
+    "key": "banca",
+    "label": "Savings and investment",
+    "sort_order": 10,
+    "labels": {
+      "en": "Savings and investment",
+      "es": "Ahorro e inversión",
+      "ca": "Estalvi i inversió",
+      "it": "Risparmio e investimento",
+      "fr": "Épargne et investissement",
+      "de": "Sparen und Investieren",
+      "pt": "Poupança e investimento",
+      "gl": "Aforro e investimento",
+      "eu": "Aurrezki eta inbertsioa"
+    }
+  },
+  {
     "key": "internal",
     "label": "Internal",
-    "sort_order": 10,
+    "sort_order": 11,
     "labels": {
       "en": "Internal",
       "es": "Internos",
@@ -181,7 +197,7 @@ export const FINANZAS_GROUPS: readonly FinanzasGroup[] = [
   {
     "key": "income",
     "label": "Income",
-    "sort_order": 11,
+    "sort_order": 12,
     "labels": {
       "en": "Income",
       "es": "Ingresos",
@@ -197,7 +213,7 @@ export const FINANZAS_GROUPS: readonly FinanzasGroup[] = [
   {
     "key": "otros",
     "label": "Other",
-    "sort_order": 12,
+    "sort_order": 13,
     "labels": {
       "en": "Other",
       "es": "Otros",
@@ -213,7 +229,7 @@ export const FINANZAS_GROUPS: readonly FinanzasGroup[] = [
   {
     "key": "trabajo",
     "label": "Work",
-    "sort_order": 13,
+    "sort_order": 14,
     "labels": {
       "en": "Work",
       "es": "Trabajo",
@@ -949,10 +965,82 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     }
   },
   {
+    "key": "banca.savings",
+    "group_key": "banca",
+    "direction": "expense",
+    "sort_order": 41,
+    "label": "Savings",
+    "labels": {
+      "en": "Savings",
+      "es": "Ahorro",
+      "ca": "Estalvi",
+      "it": "Risparmio",
+      "fr": "Épargne",
+      "de": "Ersparnisse",
+      "pt": "Poupança",
+      "gl": "Aforro",
+      "eu": "Aurrezkiak"
+    }
+  },
+  {
+    "key": "banca.pots",
+    "group_key": "banca",
+    "direction": "expense",
+    "sort_order": 42,
+    "label": "Savings pots",
+    "labels": {
+      "en": "Savings pots",
+      "es": "Huchas",
+      "ca": "Guardioles",
+      "it": "Salvadanai",
+      "fr": "Tirelires",
+      "de": "Spartöpfe",
+      "pt": "Mealheiros",
+      "gl": "Potes de aforro",
+      "eu": "Itsulapikoak"
+    }
+  },
+  {
+    "key": "banca.investment",
+    "group_key": "banca",
+    "direction": "expense",
+    "sort_order": 43,
+    "label": "Investments",
+    "labels": {
+      "en": "Investments",
+      "es": "Inversión",
+      "ca": "Inversió",
+      "it": "Investimenti",
+      "fr": "Investissement",
+      "de": "Investitionen",
+      "pt": "Investimento",
+      "gl": "Investimento",
+      "eu": "Inbertsioak"
+    }
+  },
+  {
+    "key": "banca.pensions",
+    "group_key": "banca",
+    "direction": "expense",
+    "sort_order": 44,
+    "label": "Pensions",
+    "labels": {
+      "en": "Pensions",
+      "es": "Pensiones",
+      "ca": "Pensions",
+      "it": "Pensioni",
+      "fr": "Retraite",
+      "de": "Altersvorsorge",
+      "pt": "Pensões",
+      "gl": "Pensións",
+      "eu": "Pentsioak"
+    }
+  },
+  {
     "key": "internal.transfer",
     "group_key": "internal",
     "direction": "internal",
-    "sort_order": 41,
+    "sort_order": 45,
     "label": "Transfer between accounts",
     "labels": {
       "en": "Transfer between accounts",
@@ -970,7 +1058,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "internal.cash",
     "group_key": "internal",
     "direction": "internal",
-    "sort_order": 42,
+    "sort_order": 46,
     "label": "Cash withdrawal",
     "labels": {
       "en": "Cash withdrawal",
@@ -988,7 +1076,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "internal.adjustment",
     "group_key": "internal",
     "direction": "internal",
-    "sort_order": 43,
+    "sort_order": 47,
     "label": "Balance adjustment",
     "labels": {
       "en": "Balance adjustment",
@@ -1006,7 +1094,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "income.salary",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 44,
+    "sort_order": 48,
     "label": "Salary",
     "labels": {
       "en": "Salary",
@@ -1024,7 +1112,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "income.pension",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 45,
+    "sort_order": 49,
     "label": "Pension",
     "labels": {
       "en": "Pension",
@@ -1042,7 +1130,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "income.benefits",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 46,
+    "sort_order": 50,
     "label": "Benefits",
     "labels": {
       "en": "Benefits",
@@ -1060,7 +1148,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "income.refund",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 47,
+    "sort_order": 51,
     "label": "Refunds and reimbursements",
     "labels": {
       "en": "Refunds and reimbursements",
@@ -1078,7 +1166,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "otros.donaciones",
     "group_key": "otros",
     "direction": "expense",
-    "sort_order": 48,
+    "sort_order": 52,
     "label": "Donations",
     "labels": {
       "en": "Donations",
@@ -1096,7 +1184,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "otros.varios",
     "group_key": "otros",
     "direction": "expense",
-    "sort_order": 49,
+    "sort_order": 53,
     "label": "Various",
     "labels": {
       "en": "Various",
@@ -1114,7 +1202,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.travel",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 50,
+    "sort_order": 54,
     "label": "Travel",
     "labels": {
       "en": "Travel",
@@ -1132,7 +1220,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.trips",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 51,
+    "sort_order": 55,
     "label": "Business trips",
     "labels": {
       "en": "Business trips",
@@ -1150,7 +1238,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.meals",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 52,
+    "sort_order": 56,
     "label": "Meals",
     "labels": {
       "en": "Meals",
@@ -1168,7 +1256,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.equipment",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 53,
+    "sort_order": 57,
     "label": "Equipment",
     "labels": {
       "en": "Equipment",
@@ -1186,7 +1274,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.training",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 54,
+    "sort_order": 58,
     "label": "Training",
     "labels": {
       "en": "Training",
@@ -1204,7 +1292,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.software",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 55,
+    "sort_order": 59,
     "label": "Software",
     "labels": {
       "en": "Software",
@@ -1222,7 +1310,7 @@ export const FINANZAS_CATEGORIES: readonly FinanzasCategory[] = [
     "key": "trabajo.other",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 56,
+    "sort_order": 60,
     "label": "Other work",
     "labels": {
       "en": "Other work",

@@ -1,6 +1,6 @@
 -- Finanzas 1.0.0 (spec 2026-12-14 §4.2, §4.5, §5): shared accounts, their
 -- members and membership audit, bank accounts, report envelopes and the closed
--- two-level category catalogue (13 groups, 56 leaves).
+-- two-level category catalogue (14 groups, 60 leaves).
 --
 -- Every table lives in `module_finanzas` without a module prefix. Client writes
 -- never come through PostgREST: the API uses service_role after checking module,
@@ -116,10 +116,11 @@ insert into category_groups (key, label, sort_order) values
   ('leisure', 'Leisure', 7),
   ('shopping', 'Shopping', 8),
   ('finance', 'Finance', 9),
-  ('internal', 'Internal', 10),
-  ('income', 'Income', 11),
-  ('otros', 'Other', 12),
-  ('trabajo', 'Work', 13);
+  ('banca', 'Savings and investment', 10),
+  ('internal', 'Internal', 11),
+  ('income', 'Income', 12),
+  ('otros', 'Other', 13),
+  ('trabajo', 'Work', 14);
 
 insert into categories (key, group_key, label, direction, sort_order) values
   ('home.rent', 'home', 'Rent', 'expense', 1),
@@ -162,22 +163,26 @@ insert into categories (key, group_key, label, direction, sort_order) values
   ('finance.fees', 'finance', 'Bank fees and commissions', 'expense', 38),
   ('finance.interest', 'finance', 'Interest', 'expense', 39),
   ('finance.taxes', 'finance', 'Taxes', 'expense', 40),
-  ('internal.transfer', 'internal', 'Transfer between accounts', 'internal', 41),
-  ('internal.cash', 'internal', 'Cash withdrawal', 'internal', 42),
-  ('internal.adjustment', 'internal', 'Balance adjustment', 'internal', 43),
-  ('income.salary', 'income', 'Salary', 'income', 44),
-  ('income.pension', 'income', 'Pension', 'income', 45),
-  ('income.benefits', 'income', 'Benefits', 'income', 46),
-  ('income.refund', 'income', 'Refunds and reimbursements', 'income', 47),
-  ('otros.donaciones', 'otros', 'Donations', 'expense', 48),
-  ('otros.varios', 'otros', 'Various', 'expense', 49),
-  ('trabajo.travel', 'trabajo', 'Travel', 'expense', 50),
-  ('trabajo.trips', 'trabajo', 'Business trips', 'expense', 51),
-  ('trabajo.meals', 'trabajo', 'Meals', 'expense', 52),
-  ('trabajo.equipment', 'trabajo', 'Equipment', 'expense', 53),
-  ('trabajo.training', 'trabajo', 'Training', 'expense', 54),
-  ('trabajo.software', 'trabajo', 'Software', 'expense', 55),
-  ('trabajo.other', 'trabajo', 'Other work', 'expense', 56);
+  ('banca.savings', 'banca', 'Savings', 'expense', 41),
+  ('banca.pots', 'banca', 'Savings pots', 'expense', 42),
+  ('banca.investment', 'banca', 'Investments', 'expense', 43),
+  ('banca.pensions', 'banca', 'Pensions', 'expense', 44),
+  ('internal.transfer', 'internal', 'Transfer between accounts', 'internal', 45),
+  ('internal.cash', 'internal', 'Cash withdrawal', 'internal', 46),
+  ('internal.adjustment', 'internal', 'Balance adjustment', 'internal', 47),
+  ('income.salary', 'income', 'Salary', 'income', 48),
+  ('income.pension', 'income', 'Pension', 'income', 49),
+  ('income.benefits', 'income', 'Benefits', 'income', 50),
+  ('income.refund', 'income', 'Refunds and reimbursements', 'income', 51),
+  ('otros.donaciones', 'otros', 'Donations', 'expense', 52),
+  ('otros.varios', 'otros', 'Various', 'expense', 53),
+  ('trabajo.travel', 'trabajo', 'Travel', 'expense', 54),
+  ('trabajo.trips', 'trabajo', 'Business trips', 'expense', 55),
+  ('trabajo.meals', 'trabajo', 'Meals', 'expense', 56),
+  ('trabajo.equipment', 'trabajo', 'Equipment', 'expense', 57),
+  ('trabajo.training', 'trabajo', 'Training', 'expense', 58),
+  ('trabajo.software', 'trabajo', 'Software', 'expense', 59),
+  ('trabajo.other', 'trabajo', 'Other work', 'expense', 60);
 -- END GENERATED CATALOGUE SEED
 
 alter table accounts enable row level security;

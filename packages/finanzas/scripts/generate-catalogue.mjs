@@ -16,8 +16,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SPEC = resolve(ROOT, "docs/tasks/sprint-26-finanzas/spec.md");
 const PACKAGE = resolve(ROOT, "packages/finanzas");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
-const EXPECTED_GROUPS = 13;
-const EXPECTED_CATEGORIES = 56;
+const EXPECTED_GROUPS = 14;
+const EXPECTED_CATEGORIES = 60;
 
 /** Reads one markdown table whose first column is a backticked key. */
 function parseTable(markdown, heading) {
@@ -61,8 +61,8 @@ function directionFor(key) {
 }
 
 const markdown = readFileSync(SPEC, "utf8");
-const groupRows = parseTable(markdown, "**Grupos (13).**");
-const categoryRows = parseTable(markdown, "**Hojas (56).**");
+const groupRows = parseTable(markdown, "**Grupos (14).**");
+const categoryRows = parseTable(markdown, "**Hojas (60).**");
 
 if (groupRows.length !== EXPECTED_GROUPS) {
   throw new Error(`expected ${EXPECTED_GROUPS} groups, parsed ${groupRows.length}`);

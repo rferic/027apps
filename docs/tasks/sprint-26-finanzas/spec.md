@@ -68,7 +68,7 @@ confirmación.**
 
 ## 3. Decisiones del propietario (cerradas, no se reabren)
 
-Estas diez decisiones están acordadas con el propietario. El documento las desarrolla; ninguna
+Estas doce decisiones están acordadas con el propietario. El documento las desarrolla; ninguna
 tarea puede contradecirlas sin una decisión nueva escrita.
 
 1. **CSV/XLSX primero, PDF como respaldo.** Parser determinista cuando el fichero es tabular; IA
@@ -85,10 +85,11 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 5. **Dos dimensiones más sobres.** Una categoría por movimiento de un catálogo cerrado de dos
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
-   rechazadas a propósito. El catálogo cerrado tiene **56 hojas en 13 grupos** (§5.1).
-6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien), media
-   (comercio nuevo, fila consistente), baja (parseo ambiguo, descuadre, concepto opaco). El número
-   del modelo se muestra en la revisión como «estimación del modelo» y **no se guarda**.
+   rechazadas a propósito. El catálogo cerrado tiene **60 hojas en 14 grupos** (§5.1).
+6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien y concepto no
+   genérico), media (comercio nuevo, concepto genérico, fila consistente o checksum no verificable),
+   baja (parseo ambiguo, descuadre, concepto opaco). El número del modelo se muestra en la revisión
+   como «estimación del modelo» y **no se guarda**.
 7. **Conectores de IA en Ajustes → IA**: lista con proveedor, modelo, clave cifrada, estado y última
    prueba; varios activos a la vez; botón Probar; tope de gasto mensual por conector. La
    configuración del módulo elige un primario y una lista ordenada de respaldos.
@@ -100,6 +101,20 @@ tarea puede contradecirlas sin una decisión nueva escrita.
     copia, ni la respuesta cruda del modelo. El fichero se procesa en la petición y se descarta; la
     revisión vive en el cliente hasta que el usuario confirma. Claves con el cifrado de ajustes
     existente; se prefieren proveedores de retención cero.
+11. **`banca` es dinero que no es consumo.** Un grupo de gasto `banca` para ahorro e inversión, con
+    cuatro hojas: Ahorro, Huchas, Inversión y Pensiones. Sus movimientos salen de la cuenta como
+    cualquier otro, pero el informe excluye todo `banca.*` del total de consumo y lo muestra en su
+    propio bloque, junto al bloque de trabajo y por encima de `internal` (que sigue sin contar en
+    ninguno). Las comisiones (`finance.fees`, «Comisiones bancarias») se quedan en `finance` porque
+    una comisión es un coste real.
+12. **Los conceptos genéricos no aprenden una regla.** Los patrones genéricos (`BIZUM`,
+    `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`, `RECIBO`, `DOMICILIACION`, `CARGO`,
+    `LIQUIDACION` y sus variantes evidentes) no crean una regla de concepto al confirmar: una
+    Bizum, una transferencia, una liquidación de tarjeta o un adeudo son el mismo concepto
+    normalizado para compras muy distintas. La revisión marca la fila «concepto genérico: la
+    categoría no se recordará», su confianza nunca supera `medium` aunque haya coincidido una regla
+    con ancla de importe y la extracción nunca propone `high` para ella. Una regla explícita con
+    ancla de importe o de contraparte sí se aplica (§7.6).
 
 ## 4. Modelo de datos
 
@@ -186,7 +201,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 
 `unique (account_id, name)`.
 
-**`category_groups`** — los 13 grupos del catálogo, sembrados por migración.
+**`category_groups`** — los 14 grupos del catálogo, sembrados por migración.
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -194,7 +209,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `label` | text | not null; **texto inglés**, clave del i18n del módulo |
 | `sort_order` | int | not null, único |
 
-**`categories`** — las 56 hojas del catálogo, sembradas por migración (no editables).
+**`categories`** — las 60 hojas del catálogo, sembradas por migración (no editables).
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -342,7 +357,9 @@ movimiento, y la revisión ocurre antes.
    comprueba y el modelo lo denormaliza para que RLS no necesite un join. La importación es el
    registro de trazabilidad.
 3. `internal.*` nunca suma en gasto ni en ingreso; el informe lo muestra aparte. `trabajo.*`
-   tampoco entra en el informe personal: se muestra en su bloque de trabajo (§6.7).
+   tampoco entra en el informe personal: se muestra en su bloque de trabajo. `banca.*` sale de la
+   cuenta pero tampoco es consumo: se excluye del total de consumo y se muestra en su bloque de
+   banca, junto al de trabajo y por encima de `internal` (§6.7).
 4. **Sin categoría no es una categoría**: en la revisión, una fila sin categoría es «sin clasificar»
    y no se puede confirmar; el grupo `otros` (`otros.varios` y `otros.donaciones`) son categorías
    elegidas a propósito y nunca significan «pendiente».
@@ -582,15 +599,15 @@ Reglas:
 
 ## 5. Catálogo de categorías y atributos
 
-### 5.1 Catálogo cerrado de dos niveles (56 hojas)
+### 5.1 Catálogo cerrado de dos niveles (60 hojas)
 
 La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`) y las hojas
 (`categories`: `key`, `group_key`, `direction`, `sort_order`, `label`) con el **texto inglés** como
 clave del i18n del módulo. Las etiquetas de los nueve idiomas viven en
 `packages/finanzas/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
-de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **13 grupos y 56 hojas**.
+de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **14 grupos y 60 hojas**.
 
-**Grupos (13).**
+**Grupos (14).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
@@ -603,12 +620,13 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **1
 | `leisure` | Leisure | Ocio | Oci | Tempo libero | Loisirs | Freizeit | Lazer | Lecer | Ostia |
 | `shopping` | Shopping | Compras | Compres | Acquisti | Achats | Einkaufen | Compras | Compras | Erosketak |
 | `finance` | Finance | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak |
+| `banca` | Savings and investment | Ahorro e inversión | Estalvi i inversió | Risparmio e investimento | Épargne et investissement | Sparen und Investieren | Poupança e investimento | Aforro e investimento | Aurrezki eta inbertsioa |
 | `internal` | Internal | Internos | Interns | Interni | Internes | Intern | Internos | Internos | Barnekoak |
 | `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak |
 | `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
 | `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana |
 
-**Hojas (56).**
+**Hojas (60).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
@@ -652,6 +670,10 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **1
 | `finance.fees` | Bank fees and commissions | Comisiones bancarias | Comissions bancàries | Commissioni bancarie | Frais bancaires | Bankgebühren | Comissões bancárias | Comisións bancarias | Banku komisioak |
 | `finance.interest` | Interest | Intereses | Interessos | Interessi | Intérêts | Zinsen | Juros | Xuros | Interesak |
 | `finance.taxes` | Taxes | Impuestos | Impostos | Tasse | Impôts | Steuern | Impostos | Impostos | Zergak |
+| `banca.savings` | Savings | Ahorro | Estalvi | Risparmio | Épargne | Ersparnisse | Poupança | Aforro | Aurrezkiak |
+| `banca.pots` | Savings pots | Huchas | Guardioles | Salvadanai | Tirelires | Spartöpfe | Mealheiros | Potes de aforro | Itsulapikoak |
+| `banca.investment` | Investments | Inversión | Inversió | Investimenti | Investissement | Investitionen | Investimento | Investimento | Inbertsioak |
+| `banca.pensions` | Pensions | Pensiones | Pensions | Pensioni | Retraite | Altersvorsorge | Pensões | Pensións | Pentsioak |
 | `internal.transfer` | Transfer between accounts | Traspaso entre cuentas | Transferència entre comptes | Trasferimento tra conti | Virement entre comptes | Übertrag zwischen Konten | Transferência entre contas | Transferencia entre contas | Kontuen arteko transferentzia |
 | `internal.cash` | Cash withdrawal | Retirada de efectivo | Retirada d'efectiu | Prelievo di contante | Retrait d'espèces | Bargeldabhebung | Levantamento de numerário | Retirada de efectivo | Diru ateratzea |
 | `internal.adjustment` | Balance adjustment | Ajuste de saldo | Ajust de saldo | Rettifica del saldo | Ajustement de solde | Saldoanpassung | Ajuste de saldo | Axuste de saldo | Saldoaren doikuntza |
@@ -673,7 +695,7 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **1
 `vehicle.fuel`, `vehicle.maintenance`, `vehicle.insurance` y `vehicle.taxes`. El informe por sobre
 responde el coste anual sin tocar el catálogo.
 
-**Tres aclaraciones del catálogo:**
+**Cuatro aclaraciones del catálogo:**
 
 - **Deporte y fisioterapia.** El deporte (gimnasio, material, entradas) es `leisure.sport`; la
   fisioterapia es `health.physiotherapy`. La salud no recoge el deporte y el ocio no recoge la
@@ -687,11 +709,16 @@ responde el coste anual sin tocar el catálogo.
   personal y estar listo para un asesor: se informa en su propio bloque, junto con lo reembolsable
   (§6.7). Un gasto de trabajo adelantado se marca `reembolsable = yes` y su devolución llega como
   `income.refund`.
+- **`banca.*` es ahorro e inversión, no consumo.** Sus cuatro hojas (`banca.savings`,
+  `banca.pots`, `banca.investment` y `banca.pensions`, con `direction = 'expense'` porque el dinero
+  sale de la cuenta) salen del total de consumo del informe y se muestran en su propio bloque
+  (§6.7). Las comisiones (`finance.fees`, «Comisiones bancarias») se quedan en `finance` porque una
+  comisión es un coste real, no ahorro: no se mueven a `banca`.
 
-**Semillas y tests que cuentan.** La migración `1.0.0` siembra **13 filas en `category_groups` y
-56 en `categories`**; el test del catálogo (en el paquete y en la suite de base de datos, al
-implementar) cuenta 13 y 56 y falla si una clave falta, sobra o no tiene etiqueta en los nueve
-locales. `locales/<locale>.json` tendrá 56 claves de hoja y 13 de grupo.
+**Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas en `category_groups` y
+60 en `categories`**; el test del catálogo (en el paquete y en la suite de base de datos, al
+implementar) cuenta 14 y 60 y falla si una clave falta, sobra o no tiene etiqueta en los nueve
+locales. `locales/<locale>.json` tendrá 60 claves de hoja y 14 de grupo.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -766,7 +793,8 @@ categoría se pinta así y no se puede confirmar; el grupo `otros` (`otros.vario
 5. Devuelve la **revisión**: periodo, moneda, filas con `row_id` (UUID generado por el servidor),
    fecha, importe, concepto, categoría y atributos propuestos, sobre sugerido, confianza, motivos,
    estimación del modelo, `identical_in_batch` (verdadero si otra fila del mismo lote comparte su
-   clave de deduplicación), checksum y avisos; más un **token de revisión** firmado.
+   clave de deduplicación), `generic_concept` (verdadero si el concepto es genérico, §7.6), checksum
+   y avisos; más un **token de revisión** firmado.
 6. Se descarta el fichero y la respuesta cruda. La única fila escrita es `ai_usage` (coste, sin
    contenido), necesaria para el tope (§4.8).
 
@@ -790,7 +818,11 @@ elegir si cada fila crea regla (`learn_rule`, por defecto sí cuando no había r
 muestra con su aviso; si no es `true`, la pantalla exige el acuse antes de habilitar Confirmar. Las
 filas con `identical_in_batch: true` se marcan con «Dos movimientos idénticos en este extracto,
 ¿son correctos?» y el usuario puede quitar una si fue un error de parseo; si las deja, se crean
-ambas (§6.3.1). La lista no se escribe en el servidor en ningún momento.
+ambas (§6.3.1). Las filas con `generic_concept: true` muestran «concepto genérico: la categoría no
+se recordará» y su `learn_rule` queda desactivado por defecto: no crean regla de concepto (§7.6).
+Cada fila pinta una pastilla con el grupo de su categoría; las de `banca.*` llevan una pastilla
+propia («no es gasto») para que ahorro e inversión no se lean como consumo, y las de `trabajo.*`
+otra de trabajo. La lista no se escribe en el servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 
@@ -938,18 +970,25 @@ se informa.
 
 ### 6.7 Informe por sobre y año
 
-- Cuentan todos los movimientos (todos se crean confirmados) cuya categoría no sea `internal.*` ni
-  `trabajo.*`. Los traspasos se muestran en una línea aparte y **no** suman al gasto personal; el
-  gasto de trabajo se muestra en su **bloque de trabajo**, separado, para que el informe personal sea
-  el de la casa.
+- Cuentan todos los movimientos (todos se crean confirmados) cuya categoría no sea `internal.*`,
+  `trabajo.*` ni `banca.*`. Ese es el **total de consumo**. Los traspasos se muestran en una línea
+  aparte y **no** suman al gasto personal; el gasto de trabajo se muestra en su **bloque de
+  trabajo**, separado, y el ahorro e inversión en su **bloque de banca**, también separado, para que
+  el informe personal sea el de la casa. El orden de bloques es: consumo, trabajo, banca e
+  `internal`; banca va junto al bloque de trabajo y por encima de `internal`, que sigue sin contar
+  ni en consumo ni en trabajo ni en banca.
+- **Bloque de banca**: total por categoría `banca.*` (Ahorro, Huchas, Inversión, Pensiones), con la
+  misma agrupación que el consumo pero fuera de su total: son salidas de la cuenta que no son
+  gasto. Las comisiones (`finance.fees`) siguen en `finance` y cuentan como coste real.
 - **Bloque de trabajo**: total por categoría `trabajo.*` y por `reimbursable` (`yes` es un
   adelanto, `pending` está por cobrar y `no` es coste real del trabajo), más su enlace con
   `income.refund`. Es la vista que un día se lleva al asesor.
 - **Por beneficiario**: cualquier informe acepta `group_by=beneficiary`; responde «cuánto fue a los
   hijos este año» sumando los movimientos con `beneficiary = 'children'`, sin categorías nuevas.
 - Gasto de un sobre en un rango: `sum(-amount_minor)` de los negativos **menos** `sum(amount_minor)`
-  de los positivos con `nature = 'refund'` del mismo sobre; un reembolso devuelve dinero al sobre,
-  no crea ingreso. Los ingresos se informan en su propio bloque, nunca mezclados.
+  de los positivos con `nature = 'refund'` del mismo sobre, contando solo las categorías de consumo
+  (fuera `internal.*`, `trabajo.*` y `banca.*`); un reembolso devuelve dinero al sobre, no crea
+  ingreso. Los ingresos se informan en su propio bloque, nunca mezclados.
 - «Coste anual por sobre» = doce cubos mensuales del año natural y su total, con el huso de la
   instancia solo para decidir a qué mes cae un `occurred_on`. El rango libre (`from`/`to`) usa la
   misma suma sobre los días pedidos.
@@ -970,7 +1009,10 @@ se informa.
 3. Se quitan los tokens de ruido del banco: `compra`, `pago`, `recibo`, `tarjeta`, `visa`,
    `mastercard`, `tpv`, `bizum`, `transferencia`, `adeudo`, `domiciliacion`, `s l`, `s a`,
    `sl`, `sa`, `de`, `en`, `the`.
-4. Se colapsan espacios y se recorta a 160 caracteres.
+4. Se colapsan espacios y se recorta a 160 caracteres. Si tras quitar el ruido no queda ningún
+   token y el concepto contiene un patrón genérico (§7.6), se conserva ese patrón en minúsculas como
+   `normalized_concept` (por ejemplo `BIZUM` → `bizum`) para que el movimiento tenga un token no
+   vacío; eso no lo convierte en una regla de concepto.
 
 Ejemplo: `COMPRA TARJETA MERCADONA 03/11/2026` → `mercadona`.
 `ADEUDO SEGURO MAPFRE POLIZA 88213` → `seguro mapfre poliza` (se quitan `adeudo` y el número;
@@ -1014,6 +1056,9 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
   confirmación crea o actualiza reglas, nunca reescribe movimientos ya confirmados.
 - El usuario puede desmarcar **`learn_rule`** en una fila: no hay regla para ese comercio y la
   siguiente extracción lo propondrá otra vez. Útil para un movimiento raro de un comercio habitual.
+- **Un concepto genérico no crea regla de concepto** (§7.6), aunque `learn_rule` venga marcado.
+  La confirmación aplica la categoría al movimiento pero no la recuerda; una regla explícita con
+  ancla de importe o de contraparte sí puede existir y aplicarse.
 
 ### 7.4 Excepciones
 
@@ -1047,6 +1092,35 @@ dos reglas idénticas.
   informe de impacto (backlog).
 - **Reabrir un movimiento descartado**: ya no existe. Una fila se descarta **antes** de confirmar, en
   la revisión del cliente; una vez creada, solo se corrige con decisión.
+
+### 7.6 Conceptos genéricos: no aprenden una regla de concepto
+
+La lista cerrada de patrones genéricos es `BIZUM`, `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`,
+`RECIBO`, `DOMICILIACION`, `CARGO`, `LIQUIDACION` y sus variantes evidentes (acentos, plurales,
+`TRF`, `ADEUDO`, `DOMICILIADO`, etc.). Un concepto es **genérico** cuando sus tokens significativos,
+después de quitar fechas, importes, máscaras de tarjeta, moneda y ruido bancario, son solo esos
+patrones y palabras de enlace o estado (`A`, `DE`, `ENVIADO`, `RECIBIDO`, `FAVOR`, ...): no queda ni
+comercio ni contraparte. **Bizum y transferencia son genéricos siempre**, aunque nombren a la
+contraparte (`BIZUM A MARÍA GARCÍA`, `TRANSFERENCIA A JUAN`): la contraparte no convierte un Bizum
+en otra cosa. En el resto, si queda un comercio (`DOMICILIACION IBERDROLA`, `RECIBO COMUNIDAD`,
+`COMPRA TARJETA MERCADONA`), no es genérico.
+
+Reglas:
+
+1. **La confirmación no crea una regla de concepto.** Para un concepto genérico, confirmar no crea
+   ni actualiza una regla automática (`learnRuleFromConfirmation` devuelve `action = 'none'`),
+   aunque `learn_rule` esté marcado: la categoría se aplica al movimiento, pero no se recuerda. La
+   confirmación sí puede crear o mantener una regla **explícita** si el usuario la pidió con un
+   **ancla de importe** (`amount_minor`) o de **contraparte** (un patrón con la contraparte); esas
+   reglas explícitas siguen clasificando.
+2. **La revisión lo marca.** La fila lleva `generic_concept: true` y el texto «concepto genérico: la
+   categoría no se recordará»; `confidence_reasons` incluye `generic_concept`.
+3. **La confianza nunca supera `medium`.** Aunque haya coincidido una regla con ancla de importe y
+   el checksum sea `ok`, la fila genérica se queda en `medium` (o en `low` si hay otro motivo de
+   baja); la extracción nunca propone `high` para un concepto genérico.
+4. **Pruebas.** La tabla de casos incluye dos Bizum confirmados con categorías distintas: ninguno
+   crea regla y el segundo no hereda la categoría del primero; y una regla explícita con ancla de
+   importe sí se aplica al concepto genérico.
 
 ## 8. Contrato de IA
 
@@ -1175,12 +1249,14 @@ guarda** en ninguna tabla. Se usa para construir la revisión y se descarta con 
 
 | Nivel | Condición (todas) |
 |---|---|
-| `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) |
-| `medium` | Sin regla (propuesta del modelo o sin categoría) **o** checksum `null`, con fila consistente |
+| `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no genérico (`generic_concept = false`) |
+| `medium` | Sin regla (propuesta del modelo o sin categoría), **o** checksum `null`, **o** concepto genérico (§7.6), con fila consistente |
 | `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, OCR usado, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
 
 `confidence_reasons` lleva los códigos (`rule_matched`, `no_rule`, `checksum_ok`, `checksum_null`,
-`checksum_failed`, `ocr`, `date_outside_period`, `opaque_concept`, `rule_ambiguous`). El número del
+`checksum_failed`, `ocr`, `date_outside_period`, `opaque_concept`, `rule_ambiguous`,
+`generic_concept`). Un concepto genérico lleva `generic_concept` y tiene techo `medium`: nunca se
+propone `high` para él, ni siquiera con una regla con ancla de importe (§7.6). El número del
 modelo se pinta como «estimación del modelo», **nunca** como la confianza. **Ni la confianza ni la
 estimación se guardan**: son propiedades de la revisión en el cliente; el movimiento creado al
 confirmar no las conserva (§4.2). Una importación de CSV determinista no puede ser `low` por parseo
@@ -1310,9 +1386,9 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | **Miembros** (`/panel/finanzas/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
 | **Resumen** (`/panel/finanzas`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar |
 | **Importaciones** (`/panel/finanzas/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción |
-| **Importar** (`/panel/finanzas/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); aviso de checksum y Confirmar. Avisa de que no se cierre la pestaña |
+| **Importar** (`/panel/finanzas/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de concepto genérico y de checksum, y Confirmar. Avisa de que no se cierre la pestaña |
 | **Reglas** (`/panel/finanzas/rules`) | Listado, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito |
-| **Informe** (`/panel/finanzas/report`) | Rango de fechas, gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), exportación CSV |
+| **Informe** (`/panel/finanzas/report`) | Rango de fechas, gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV |
 | **Dashboard** | Widget de panel (`finanzas.metric`): importaciones del mes y gasto del mes |
 
 ### 10.2 App Android (`apps/android`)
@@ -1322,12 +1398,12 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | Módulo (`FinancesScreen`) | Cuentas y cuentas bancarias, últimas importaciones, miembros y rol |
 | Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
 | Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
-| Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, aviso de checksum y Confirmar; aviso de no cerrar la app |
-| Informe | Rango de fechas, coste por sobre, bloque de trabajo, filtro por beneficiario y agrupación por beneficiario, solo lectura |
+| Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de concepto genérico, aviso de checksum y Confirmar; aviso de no cerrar la app |
+| Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtro por beneficiario y agrupación por beneficiario, solo lectura |
 | Widget de portada | `finanzas.summary`: gasto del mes e importaciones recientes |
 
 Las etiquetas de categoría y grupo llegan **ya resueltas** del `GET /api/v1/finances/categories` en el
-idioma de la petición; la app no bundlea las 56 etiquetas ni las resuelve por su cuenta. No hay
+idioma de la petición; la app no bundlea las 60 etiquetas ni las resuelve por su cuenta. No hay
 aviso push de extracción: la extracción es síncrona y el usuario está mirando.
 
 No lleva en v1: administración de conectores, edición de reglas, gestión de miembros ni ajustes de
@@ -1378,11 +1454,11 @@ paginación por cursor donde hay listas.
 | GET | `/imports/{id}` | `finanzas:read` | Un registro y su recuento; sin fichero ni detalle de extracción |
 | GET | `/imports/{id}/movements` | `finanzas:read` | Movimientos creados por esa importación |
 | PATCH | `/movements/{id}` | `finanzas:read_write` | Corrección con decisión auditada |
-| GET | `/categories` | `finanzas:read` | Catálogo (13 grupos y 56 hojas) con etiquetas en el idioma de la petición |
+| GET | `/categories` | `finanzas:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición |
 | GET | `/rules` | `finanzas:read` | Reglas de la cuenta |
 | POST | `/rules` | `finanzas:read_write` | Alta manual |
 | PATCH/DELETE | `/rules/{id}` | `finanzas:read_write` | Edición y borrado (solo manuales) |
-| GET | `/report` | `finanzas:read` | `?from&to&group_by=envelope\|category\|beneficiary`; excluye `internal.*` y `trabajo.*` del total personal y devuelve el bloque de trabajo |
+| GET | `/report` | `finanzas:read` | `?from&to&group_by=envelope\|category\|beneficiary`; excluye `internal.*`, `trabajo.*` y `banca.*` del total de consumo y devuelve los bloques de trabajo y banca (banca junto a trabajo, por encima de `internal`) |
 | GET | `/envelopes` | `finanzas:read` | Sobres de la cuenta |
 | POST/PATCH | `/envelopes` | `finanzas:read_write` | Alta y edición de sobres |
 
@@ -1414,7 +1490,7 @@ scope de escritura y con la política de instancia.
 |---|---|---|
 | `finances_list_accounts` | — | Las cuentas compartidas y sus cuentas bancarias que el llamante puede ver |
 | `finances_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
-| `finances_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo; el total personal **excluye `internal.*` y `trabajo.*`** y el trabajo va en su bloque. Es el informe que el propietario quiere preguntarle a un asistente |
+| `finances_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo; el total de consumo **excluye `internal.*`, `trabajo.*` y `banca.*`** y trabajo y banca van en sus bloques. Es el informe que el propietario quiere preguntarle a un asistente |
 
 - **Los nombres llevan el slug público `finances_`, no la `key` `finanzas`**: `mcp-tools.test.ts`
   exige que toda tool empiece por el prefijo del slug (`notnow_`, `oweno_`, y aquí `finances_`). Es
@@ -1516,7 +1592,7 @@ archivado.
     {
       "name": "finances_report",
       "kind": "read",
-      "description": "Totals by category, envelope or beneficiary for a period; the personal total excludes internal transfers and work spending, which is reported separately.",
+      "description": "Totals by category, envelope or beneficiary for a period; the consumption total excludes internal transfers, work spending and banking savings/investment, which are reported in their own blocks.",
       "scopes": ["finanzas:read"],
       "audience": "user",
       "exposure": "default",
@@ -1594,9 +1670,9 @@ la tarea de cierre si el módulo entra en la demo.
 - Las etiquetas del catálogo (§5.1) son contenido del módulo: `packages/finanzas/locales/<locale>.json`
   con el texto inglés como clave. El instalador las copia a `public.translations` con
   `source = 'module:finanzas'`.
-- Los textos de interfaz (revisión, errores, ajustes) van al catálogo general
-  `packages/i18n/catalog.en.json` y a sus ocho traducciones; `pnpm i18n:scan` y `pnpm i18n:check` son
-  la puerta. Ningún literal inglés en JSX.
+- Los textos de interfaz (revisión, errores, ajustes, pastillas de grupo y avisos de concepto
+  genérico y de lote idéntico) van al catálogo general `packages/i18n/catalog.en.json` y a sus ocho
+  traducciones; `pnpm i18n:scan` y `pnpm i18n:check` son la puerta. Ningún literal inglés en JSX.
 - Los mensajes de error nuevos usan `code` + mensaje inglés por defecto (ADR 0007) y traducción en
   los nueve.
 - Los importes y fechas se formatean con los helpers de ADR 0008 en el idioma de la petición.
@@ -1610,7 +1686,8 @@ la tarea de cierre si el módulo entra en la demo.
 | Dominio (90/80) | Normalización, prioridad de reglas, confianza de la revisión, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la extracción y del confirm, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
-| Catálogo | 13 grupos × 56 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden |
+| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas |
+| Conceptos genéricos | Lista cerrada (`BIZUM`, `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`, `RECIBO`, `DOMICILIACION`, `CARGO`, `LIQUIDACION` y variantes): dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; una regla explícita con ancla de importe sí se aplica; la revisión marca `generic_concept` con su aviso, la confianza nunca pasa de `medium` y la extracción nunca propone `high` |
 | Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), XLSX y PDF con capa de texto |
 | IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado; clave que no descifra falla cerrada; el host del proveedor es fijo (sin SSRF) |
@@ -1629,10 +1706,12 @@ la tarea de cierre si el módulo entra en la demo.
 2. Antes de confirmar no hay `imports`, ni `movements`, ni fichero, ni extracción cruda; solo
    `ai_usage`; el test lo comprueba en base y en Storage.
 3. Un checksum `false` o `null` no se confirma sin acuse (`mismatch` / `unverifiable`).
-4. Confirmar un comercio nuevo crea una regla y la siguiente extracción no llama a la IA.
+4. Confirmar un comercio nuevo crea una regla y la siguiente extracción no llama a la IA; un
+   concepto genérico no crea regla de concepto (§7.6).
 5. Un conector sin saldo cae al siguiente y queda marcado con fecha; el gasto del mes respeta el tope.
-6. El informe por sobre cuadra con los movimientos, excluye `internal.*` y `trabajo.*` del total
-   personal y muestra el trabajo aparte; agrupado por `beneficiary` responde «cuánto fue a los hijos».
+6. El informe por sobre cuadra con los movimientos, excluye `internal.*`, `trabajo.*` y `banca.*`
+   del total de consumo y muestra el trabajo y la banca en sus bloques (banca junto a trabajo y por
+   encima de `internal`); agrupado por `beneficiary` responde «cuánto fue a los hijos».
 7. La clave del conector no aparece en ninguna respuesta, log ni volcado.
 8. Panel, app y PWA extraen y revisan en memoria y confirman; las tres cadenas existen en los nueve
    idiomas; cerrar la revisión la pierde y el aviso lo dice.
@@ -1643,13 +1722,18 @@ la tarea de cierre si el módulo entra en la demo.
     `read`** — `finances_list_accounts`, `finances_list_movements`, `finances_report` — con
     `finanzas:read`; ninguna tool exige un scope de escritura, la API vive en `/api/v1/finances` y el
     snapshot del catálogo pasa.
-12. El catálogo siembra **13 grupos y 56 hojas**; el informe personal excluye `trabajo.*` y se puede
-    agrupar por `beneficiary`; el grupo `otros` (`varios` y `donaciones`) no se confunde con «sin
-    clasificar».
+12. El catálogo siembra **14 grupos y 60 hojas**; el informe personal excluye `trabajo.*` y
+    `banca.*` del total de consumo (banca en su bloque, por encima de `internal`) y se puede agrupar
+    por `beneficiary`; `finance.fees` sigue en `finance`; el grupo `otros` (`varios` y `donaciones`)
+    no se confunde con «sin clasificar».
 13. Un miembro puede entrar por email, cambiar de rol y salir; nunca se queda una cuenta sin owner
     efectivo por la API, y una huérfana se ve y se reasigna.
 14. Un token de revisión caducado o de otro usuario se rechaza con `review_expired`/`forbidden` y no
     escribe nada; el cliente ofrece volver a extraer.
+15. Un concepto genérico (Bizum, transferencia, liquidación, domiciliación…) no crea regla de
+    concepto al confirmar: dos Bizum con categorías distintas no se heredan; la revisión muestra
+    «concepto genérico: la categoría no se recordará», su confianza nunca supera `medium` y la
+    extracción nunca propone `high`; una regla explícita con ancla de importe sí se aplica (§7.6).
 
 ## 15. Desglose de tareas
 
@@ -1660,14 +1744,14 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3), auditoría en `admin_actions` y runbook de rotación | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; clave cifrada y `last4`; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
 | 02 | Core: gateway de IA, hosts fijos, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; el tope se comprueba con `estimated_micros` y no se rebasa |
-| 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 13 grupos/56 hojas × 9 idiomas; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; alta por email sin filtrar existencia y último owner protegido |
-| 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; la extracción propone por regla y la confirmación crea/actualiza reglas |
-| 05 | Extracción CSV/XLSX: parser, checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; dos filas idénticas llegan marcadas; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
-| 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; la respuesta cruda no se guarda; dependencia justificada |
-| 07 | Confirmar: validación, deduplicación contra existentes con ordinal de lote, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones) e idempotencia | 06 | Las tres: revisión y confirmar | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas |
-| 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, aviso de idénticas, `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; el aviso de idénticas permite quitar una; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
+| 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; alta por email sin filtrar existencia y último owner protegido |
+| 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe, conceptos genéricos sin regla de concepto y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; una regla explícita con ancla de importe sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos genéricos |
+| 05 | Extracción CSV/XLSX: parser, checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; dos filas idénticas llegan marcadas; un concepto genérico lleva `generic_concept`, nunca sale `high` y su confianza no pasa de `medium`; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
+| 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; un concepto genérico nunca sale `high`; la respuesta cruda no se guarda; dependencia justificada |
+| 07 | Confirmar: validación, deduplicación contra existentes con ordinal de lote, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones) e idempotencia | 06 | Las tres: revisión y confirmar | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas salvo concepto genérico |
+| 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, aviso de idénticas, aviso de concepto genérico, pastillas de grupo (con la de «no es gasto» en `banca.*`), `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; el aviso de idénticas permite quitar una; la fila genérica muestra «concepto genérico: la categoría no se recordará»; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
 | 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes del módulo con selector de conectores y widget | 08 | Panel | Cada ruta abre con sesión; altas/roles/bajas; el picker guarda ids válidos; las importaciones listan periodo/creados/omitidos/checksum |
-| 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo y CSV | 09 | Panel; app y PWA consumo | Cuadra con los movimientos; excluye internos y trabajo del total personal; CSV con las mismas cifras |
+| 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo, bloque de banca y CSV | 09 | Panel; app y PWA consumo | Cuadra con los movimientos; excluye internos, trabajo y banca del total de consumo; muestra trabajo y banca en sus bloques (banca junto a trabajo y encima de internos); CSV con las mismas cifras |
 | 11 | API `/api/v1/finances` (dos scopes, extracción, confirmación, miembros, categorías localizadas, idempotencia) y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
 | 12 | App Android: módulo, miembros (owner), extracción, revisión en ViewModel, informe y widget | 11 | App | APK con changelog; extraer un PDF deja la revisión en memoria; el owner echa y cambia roles; recargar la pierde |
 | 13 | PWA: extracción, revisión en memoria, informe y miembros (owner) | 11 | PWA | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
@@ -1679,8 +1763,10 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 **D1, D2 y D13 ya están resueltas por el propietario** (2026-12-14) y no se vuelven a abrir:
 nombre público **Finances**, `key` **`finanzas`**, slug **`finances`** (D1); MCP solo lectura, tres
 tools `finances_*`, `audience: user`, `kind: read`, scope `finanzas:read` y sin escritura en v1
-(§11.2, D2); y el extracto **nunca** se guarda, ni temporal ni opcionalmente (§4.8, D13). Ninguna
-decisión abierta bloquea la aprobación del diseño.
+(§11.2, D2); y el extracto **nunca** se guarda, ni temporal ni opcionalmente (§4.8, D13). Las dos
+decisiones de producto de la misma fecha sobre **`banca`** (no es consumo) y **conceptos genéricos
+que no aprenden** quedan fijadas en §3.11-§3.12, §5.1 y §7.6. Ninguna decisión abierta bloquea la
+aprobación del diseño.
 
 | # | Decisión | Recomendación |
 |---|---|---|

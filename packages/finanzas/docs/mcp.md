@@ -26,10 +26,11 @@ attributes and envelope, paginated by cursor.
 
 ### `finances_report`
 
-Totals by category, envelope or beneficiary for a period; the personal total
-excludes internal transfers and work spending, which is reported separately.
+Totals by category, envelope or beneficiary for a period; the consumption total
+excludes internal transfers, work spending and banking savings/investment,
+which are reported in their own blocks.
 
 - Kind: `read` · Scope: `finanzas:read`
 - Arguments: `from`, `to`, `group_by` (`category`|`envelope`|`beneficiary`).
-- Returns: totals by category, envelope or beneficiary, with the work block
-  reported separately.
+- Returns: totals by category, envelope or beneficiary, with the work block and
+  the `banca` block reported separately (above `internal`).

@@ -15,8 +15,9 @@ and its API lives at `/api/v1/finances`.
 
 Install it from the panel (`Modules → Install`) and activate it. Installing
 runs the 1.0.0 DDL (shared accounts, members, bank accounts, envelopes and the
-closed 13 × 56 category catalogue), the 1.1.0 rules table (learned rules,
-durable amount-anchored exceptions, RLS and `learned_from` traceability) and
+closed 14 × 60 category catalogue, including the `banca` savings/investment
+root), the 1.1.0 rules table (learned rules, durable amount-anchored exceptions,
+RLS and `learned_from` traceability) and
 the 1.2.0 confirmation tables (`imports`, `movements` with their batch
 occurrence ordinal and `movement_decisions`, all with RLS), then seeds its
 settings; activation makes it visible to the users it is granted to.
@@ -36,7 +37,9 @@ Uninstalling reverses the migrations and drops the schema.
   normalisation, deterministic rule priority with explicit tie reporting,
   per-movement exceptions anchored to account + bank account + normalised
   concept + amount + date, and confirmation feedback that creates or updates
-  rules without rewriting confirmed movements.
+  rules without rewriting confirmed movements. Generic concepts (Bizum,
+  transfers, card settlements, direct debits...) never create a concept rule;
+  explicit rules with an amount or counterparty anchor still apply.
 - Deterministic CSV/XLSX/PDF extraction (`@027apps/finanzas/extraction.js`):
   parses one uploaded statement in memory. CSV and XLSX use a stored or
   detected bank profile (delimiter, encoding, date and decimal formats, signed
@@ -51,7 +54,8 @@ Uninstalling reverses the migrations and drops the schema.
   a configured connector fails with `pdf_requires_vision`. Every path applies
   the account rules, verifies the statement checksum (`ok` / `mismatch` /
   `unverifiable`), computes per-row confidence (including `ocr` on the vision
-  path) and marks `identical_in_batch` rows without dropping them, and returns
+  path and a `medium` ceiling with `generic_concept` for generic concepts) and
+  marks `identical_in_batch` rows without dropping them, and returns
   the review plus an HMAC-SHA256 token (2 h) carrying metadata only (connector
   id, model and prompt version included when AI ran). The module writes
   nothing: only the Core gateway records `ai_usage` on the vision path, and
@@ -72,4 +76,6 @@ Uninstalling reverses the migrations and drops the schema.
   `finances/imports`, so the same `Idempotency-Key` replays the previous answer
   without duplicating the import. `learn_rule = false` skips rule learning and
   changing a category updates the rule for future imports without rewriting
-  earlier movements.
+  earlier movements. Generic concepts never create a concept rule on
+  confirmation; explicit rules anchored to an amount or a counterparty still
+  apply.

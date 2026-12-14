@@ -88,6 +88,7 @@ export const financeReviewRowSchema = component(
       confidence: financeConfidence,
       confidence_reasons: z.array(z.string()),
       identical_in_batch: z.boolean(),
+      generic_concept: z.boolean(),
       model_estimate: z.number().nullable(),
       balance_after_minor: z.number().int().nullable(),
     })
@@ -400,7 +401,7 @@ export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
     path: "/finances/catalogue",
-    summary: "Closed category catalogue (13 groups, 56 leaves) and attribute domains in the request locale.",
+    summary: "Closed category catalogue (14 groups, 60 leaves) and attribute domains in the request locale.",
     scopes: ["finanzas:read"],
     response: financeCatalogueSchema,
     auth: "session",

@@ -177,10 +177,113 @@ const NOISE_TOKENS = new Set([
   "the",
 ]);
 
+/**
+ * Closed list of generic bank patterns (spec §7.6). Different purchases share
+ * one of these normalised concepts (a Bizum, a transfer, a card settlement, a
+ * direct debit...), so they must not teach an automatic concept rule.
+ */
+export const GENERIC_CONCEPT_PATTERNS = [
+  "BIZUM",
+  "TRANSFERENCIA",
+  "TRANSFER",
+  "PAGO",
+  "COMPRA",
+  "RECIBO",
+  "DOMICILIACION",
+  "CARGO",
+  "LIQUIDACION",
+] as const;
+
+/** Generic patterns plus their obvious variants (plurals, abbreviations, accents removed). */
+const GENERIC_TOKENS = new Set([
+  "bizum",
+  "bizums",
+  "transferencia",
+  "transferencias",
+  "transfer",
+  "transfers",
+  "transf",
+  "trf",
+  "pago",
+  "pagos",
+  "compra",
+  "compras",
+  "recibo",
+  "recibos",
+  "domiciliacion",
+  "domiciliaciones",
+  "domiciliado",
+  "domiciliada",
+  "domiciliados",
+  "domiciliadas",
+  "adeudo",
+  "adeudos",
+  "cargo",
+  "cargos",
+  "liquidacion",
+  "liquidaciones",
+]);
+
+/**
+ * Bizum and transfer patterns are always generic, even when the statement names
+ * the counterparty: `BIZUM A MARÍA GARCÍA` is still a Bizum for whatever the
+ * user bought. Only an explicit rule with an amount or counterparty anchor may
+ * classify those. Direct debits and card purchases keep their merchant.
+ */
+const ALWAYS_GENERIC_TOKENS = new Set([
+  "bizum",
+  "bizums",
+  "transferencia",
+  "transferencias",
+  "transfer",
+  "transfers",
+  "transf",
+  "trf",
+]);
+
+/** Linking/status words that carry no merchant or counterparty by themselves. */
+const GENERIC_FILLER_TOKENS = new Set([
+  ...NOISE_TOKENS,
+  "a",
+  "al",
+  "con",
+  "favor",
+  "cuenta",
+  "cuentas",
+  "enviado",
+  "enviada",
+  "enviados",
+  "enviadas",
+  "recibido",
+  "recibida",
+  "recibidos",
+  "recibidas",
+  "realizado",
+  "realizada",
+  "realizados",
+  "realizadas",
+  "inmediata",
+  "inmediato",
+  "inmediatas",
+  "inmediatos",
+  "operacion",
+  "operaciones",
+  "movimiento",
+  "movimientos",
+  "bancaria",
+  "bancario",
+  "bancarias",
+  "bancarios",
+  "online",
+  "tarjeta",
+  "tarjetas",
+]);
+
 const CURRENCY_CODES = /\b(?:eur|usd|gbp|chf|jpy)\b/g;
 const CARD_MASK = /(?<![a-z0-9])[0-9x*]*[x*][0-9x*]*(?![a-z0-9])/g;
 
-function normalizeV1(concept: string): string {
+/** Raw concept reduced to lowercase unaccented word tokens, before noise removal. */
+function conceptTokens(concept: string): string[] {
   let text = String(concept ?? "")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -206,9 +309,40 @@ function normalizeV1(concept: string): string {
 
   for (const phrase of NOISE_PHRASES) text = text.replace(phrase, " ");
 
-  const tokens = text
-    .split(/\s+/)
-    .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
+  return text.split(/\s+/).filter((token) => token.length > 0);
+}
+
+/**
+ * True when the concept is generic (spec §7.6): a Bizum or transfer always is,
+ * even when it names a counterparty; the other generic patterns are generic
+ * when only generic patterns, bank noise and linking/status words remain.
+ * `COMPRA TARJETA MERCADONA` and `DOMICILIACION IBERDROLA` are not generic
+ * because a merchant remains; `BIZUM ENVIADO A` and `BIZUM A MARÍA GARCÍA` are.
+ */
+export function isGenericConcept(concept: string): boolean {
+  const tokens = conceptTokens(concept);
+  if (tokens.some((token) => ALWAYS_GENERIC_TOKENS.has(token))) return true;
+  let sawGeneric = false;
+  for (const token of tokens) {
+    if (GENERIC_TOKENS.has(token)) {
+      sawGeneric = true;
+      continue;
+    }
+    if (GENERIC_FILLER_TOKENS.has(token)) continue;
+    return false;
+  }
+  return sawGeneric;
+}
+
+function normalizeV1(concept: string): string {
+  const rawTokens = conceptTokens(concept);
+  const tokens = rawTokens.filter((token) => !NOISE_TOKENS.has(token));
+  if (tokens.length === 0) {
+    // Keep a canonical generic token so a bare BIZUM/TRANSFER still has a
+    // non-empty `normalized_concept`; it is never learned as a concept rule.
+    const generic = rawTokens.find((token) => GENERIC_TOKENS.has(token));
+    if (generic) return generic.slice(0, MAX_NORMALIZED_LENGTH).trim();
+  }
   return tokens.join(" ").slice(0, MAX_NORMALIZED_LENGTH).trim();
 }
 
@@ -612,6 +746,13 @@ export function learnRuleFromConfirmation(
       learned_from: learnedFrom,
       reason: changed ? "updated the matched rule's target" : "recorded a new hit on the matched rule",
     };
+  }
+
+  if (isGenericConcept(movement.concept)) {
+    return noChange(
+      "generic concept: the category is not remembered as a concept rule",
+      learnedFromOf(movement, null, false),
+    );
   }
 
   const existing = existingRules.find((rule) =>
