@@ -41,16 +41,16 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 01 | `ai_connectors` y `ai_usage`: migración 0051 | Tablas, clave cifrada, estados, tope mensual, archivo y auditoría | La clave no sale nunca en claro; archivar un conector en uso avisa y cae al siguiente; el panel lista con la clave enmascarada |
-| 02 | Gateway de IA: adaptadores, fallback y sin-saldo | Una interfaz interna; 401/402/429 detectados, estado «sin saldo» con fecha, sin bucles; tope comprobado antes de llamar | Con dos conectores falsos, un 402 cae al segundo y queda registrado; con el tope agotado no hay llamada |
+| 01 | `ai_connectors` y `ai_usage`: migración 0051 | Tablas, RLS cerrada y revoke, clave cifrada, `key_status`, estados, tope, archivo, API de administración y auditoría | La clave no sale nunca en claro; `revoke all` + RLS sin política; archivar un conector en uso avisa; cada escritura deja `admin_actions` |
+| 02 | Gateway de IA: hosts fijos, fallback, sin-saldo y tope | Una interfaz interna; 401/402/429 detectados, estado «sin saldo» con fecha, sin bucles; tope con cota superior antes de llamar; clave que no descifra falla cerrada | Con dos conectores falsos, un 402 cae al segundo; sin tope no hay llamada; sin clave no hay petición |
 
 ### Lote 1 — Módulo: cuentas, catálogo e importación
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest, paquete y migración 1.0.0 | Cuentas, miembros, cuentas bancarias, sobres, catálogo sembrado (13 grupos × 56 hojas), cinco atributos, RLS | Instalar, activar y desinstalar limpio; la suite de aislamiento falla entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
-| 04 | Máquina de estados de importación (1.1.0) | Subida, hash, deduplicación, estados, checksum, reintento, parser CSV/XLSX | Reimportar el mismo mes crea 0 movimientos y deja el estado `review`; un CSV corrupto acaba `failed` con código |
-| 05 | PDF, OCR y extracción por IA | Detección de capa de texto, OCR si escaneado, esquema zod, retención de la extracción | Un PDF de fixture extrae; una categoría fuera del catálogo se rechaza; el job borra la extracción cruda a los 30 días |
+| 03 | Manifest (1.2.0, dos scopes), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (13 × 56), cinco atributos, API de miembros, RLS y `MODULE_PAGES` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; alta por email sin filtrar existencia; último owner protegido |
+| 04 | Máquina de estados de importación (1.1.0) | Subida con reclamo, hash, transacción única, deduplicación estable, estados, checksum, reintento, descarte y re-subida, parser CSV/XLSX | Reimportar el mismo mes crea 0 movimientos y `skipped_movements`; un CSV corrupto acaba `failed`; descartar y volver a subir funciona |
+| 05 | PDF, OCR y extracción por IA | Capa de texto, OCR si escaneado, esquema zod, `statement_extractions`, dependencias con licencia y retención | Un PDF de fixture extrae; una categoría desconocida queda sin categoría; el job borra la extracción cruda a los 30 días |
 
 ### Lote 2 — Clasificación
 
@@ -64,25 +64,26 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 08 | Bandeja de revisión (panel) | Propuestas, confirmar en bloque, cambiar categoría/atributos/sobre, descartar | 20 propuestas se confirman en una acción; un descarte no crea regla |
-| 09 | Panel: cuentas, extractos, reglas, ajustes y dashboard | Páginas de módulo, ajustes en `/panel/modules/finance`, widget de panel | Cada ruta abre con sesión; el ajuste de conector primario y respaldos se guarda |
+| 09 | Panel: cuentas, miembros, extractos, reglas, ajustes y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, selector de conectores, ajustes en `/panel/modules/finance`, widget | Cada ruta abre con sesión; miembros y roles funcionan; el picker guarda ids válidos |
 | 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, agrupación por beneficiario, CSV | El informe cuadra con los movimientos confirmados y excluye los internos y el trabajo del total personal |
-| 11 | API `/api/v1/ledger` + OpenAPI | Endpoints, scopes, idempotencia, envelope | `pnpm check:openapi` en verde; una escritura repetida no duplica |
-| 12 | App Android | Pantalla del módulo, subida, revisión, informe | APK con `versionName` y `Changelog.kt`; subir un PDF desde el dispositivo deja el extracto en `review` |
-| 13 | PWA (`/app`) | Subida, revisión, informe | Mismo flujo que la app sin widgets ni FCM |
+| 11 | API `/api/v1/ledger` + OpenAPI | Endpoints, dos scopes, miembros, catálogo localizado, idempotencia, envelope | `pnpm check:openapi` en verde; toda escritura exige `Idempotency-Key`; el catálogo llega traducido |
+| 12 | App Android | Pantalla del módulo, miembros (owner), subida, revisión, informe, widget y kind de notificación | APK con `versionName` y `Changelog.kt`; subir un PDF deja el extracto en `review`; `finance.statement` en Notificaciones |
+| 13 | PWA (`/app`) | Subida, revisión, informe y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
 
 ### Lote 4 — Cierre
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 14 | MCP del módulo | Tres tools `read`: `finance_list_accounts`, `finance_list_movements` y `finance_report`; `docs/mcp.md` y catálogo | Las tres responden con `finance:read`; ninguna `write`; el snapshot del catálogo pasa |
+| 14 | MCP del módulo | Tres tools `read`: `ledger_list_accounts`, `ledger_list_movements` y `ledger_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `ledger_`, responden con `finance:read`, ninguna `write` y el snapshot pasa |
 | 15 | Landing, documentación y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, auditoría de seguridad, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos |
 
 ## Reglas del sprint
 
 - Cada tarea declara panel, app Android y PWA, y sus cadenas en los nueve idiomas. Olvidar un
   cliente es un defecto, no una decisión.
-- Rama por tarea desde `origin/staging`; PR a `staging`; promoción a `main` por cherry-pick, como
-  los sprints 24 y 25.
+- Un solo PR por sprint, en draft contra `staging` desde el arranque; acumula los cambios y se
+  squash-mergea a `staging` una vez con orden del usuario. La promoción a `main` es un PR
+  `staging → main`, no un cherry-pick (AGENTS.md, ADR 0010).
 - La `key` del módulo y su nombre público se deciden **antes** de la tarea 03: la `key` se fija en
   la primera migración y no se renombra sin migración (spec §16, D1).
 - La privacidad no es un ajuste opcional: PDF no guardado por defecto, IBAN truncado, extracción
@@ -96,5 +97,5 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 1. Aprobación de la [spec](spec.md) por el propietario.
 2. Nombre público y slug (§16, D1), y confirmación de los ajustes de privacidad recomendados.
 
-D2 (MCP) ya está respondida: solo lectura, tres tools (`finance_list_accounts`,
-`finance_list_movements`, `finance_report`) con `finance:read` y ninguna de escritura.
+D2 (MCP) ya está respondida: solo lectura, tres tools (`ledger_list_accounts`,
+`ledger_list_movements`, `ledger_report`) con `finance:read` y ninguna de escritura.

@@ -126,7 +126,8 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 |---|---|---|
 | `id` | uuid | pk, `gen_random_uuid()` |
 | `name` | text | not null, `length(btrim(name)) between 1 and 80` |
-| `base_currency` | char(3) | not null, `~ '^[A-Z]{3}$'` (ADR 0008) |
+| `base_currency` | char(3) | not null, `~ '^[A-Z]{3}$'`; el servicio exige que esté habilitada en la instancia (ADR 0008) |
+| `store_statements` | bool | not null default false; el dueño lo enciende y solo si la instancia lo permite (§4.8) |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `archived_at` | timestamptz | null; archivar no borra |
 | `created_at`, `updated_at` | timestamptz | not null, `now()` |
@@ -139,12 +140,24 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 | `account_id` | uuid | not null, `references accounts on delete cascade` |
 | `user_id` | uuid | `references public.profiles(id) on delete set null` (D16 del Core) |
 | `role` | text | not null, `check in ('owner','member','viewer')` |
-| `state` | text | not null default `'active'`, `check in ('invited','active','left','removed')` |
-| `invited_by` | uuid | `references public.profiles on delete set null` |
+| `state` | text | not null default `'active'`, `check in ('active','left','removed')`; `user_id` null = cuenta purgada (§4.10) |
 | `joined_at`, `left_at` | timestamptz | null |
 | `created_at`, `updated_at` | timestamptz | not null |
 
-`unique (account_id, user_id)`. Una cuenta tiene **al menos un `owner`** (invariante del caso de uso).
+`unique (account_id, user_id)`. Una cuenta tiene **al menos un `owner` efectivo** (con `user_id`
+no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejarla huérfana (§4.10).
+
+**`member_events`** — auditoría de altas, roles y bajas de la cuenta.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | uuid | pk |
+| `account_id` | uuid | not null, `references accounts on delete cascade` |
+| `member_id` | uuid | null, `references members on delete set null` |
+| `action` | text | not null, `check in ('added','role_changed','removed','left','owner_assigned')` |
+| `actor_id` | uuid | `references public.profiles(id) on delete set null` |
+| `detail` | jsonb | null; `{role_before, role_after}` acotado |
+| `created_at` | timestamptz | not null default `now()` |
 
 **`bank_accounts`** — la cuenta del banco dentro de la cuenta compartida.
 
@@ -164,19 +177,28 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 
 `unique (account_id, name)`.
 
-**`categories`** — catálogo cerrado sembrado por migración (no editable).
+**`category_groups`** — los 13 grupos del catálogo, sembrados por migración.
 
 | Columna | Tipo | Reglas |
 |---|---|---|
-| `key` | text | pk, `~ '^[a-z_]+\.[a-z_]+$'` (`vehicle.fuel`) |
-| `group_key` | text | not null, primera mitad de `key`, `~ '^[a-z_]+$'` |
+| `key` | text | pk, `~ '^[a-z_]+$'` (`vehicle`), sin punto |
+| `label` | text | not null; **texto inglés**, clave del i18n del módulo |
+| `sort_order` | int | not null, único |
+
+**`categories`** — las 56 hojas del catálogo, sembradas por migración (no editables).
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `key` | text | pk, `~ '^[a-z_]+\.[a-z_]+$'` (`vehicle.fuel`), siempre con punto |
+| `group_key` | text | not null, `references category_groups(key) on delete restrict` |
 | `label` | text | not null; **texto inglés**, clave del i18n del módulo |
 | `direction` | text | not null, `check in ('expense','income','internal')` |
 | `sort_order` | int | not null |
-| `is_system` | bool | not null default false (grupo `internal`) |
 
-Sin `account_id`: el catálogo es global y cerrado. No hay política de escritura para
-`authenticated`; solo el instalador (service) lo siembra.
+El grupo y la hoja viven en tablas distintas porque la clave del grupo no lleva punto y la de la
+hoja lo exige; una sola tabla con un `check` de punto no puede sembrar ambas. Sin `account_id`:
+el catálogo es global y cerrado. No hay política de escritura para `authenticated`; solo el
+instalador (service) lo siembra.
 
 **`envelopes`** — agrupación libre para informes («Coche», «Casa», «Cole»).
 
@@ -185,9 +207,9 @@ Sin `account_id`: el catálogo es global y cerrado. No hay política de escritur
 | `id` | uuid | pk |
 | `account_id` | uuid | not null, `references accounts on delete cascade` |
 | `name` | text | not null, 1..60 |
-| `color_slot` | text | not null default `'teal'`, uno de los 8 del DS |
+| `color_slot` | text | not null default `'teal'`, `check in ('teal','indigo','violet','amber','rose','emerald','sky','slate')` |
 | `archived_at` | timestamptz | null |
-| `created_by` | uuid | `references public.profiles on delete set null` |
+| `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
 
 `unique (account_id, name)`. Plano en v1 (D5): el catálogo ya aporta los dos niveles.
@@ -199,7 +221,7 @@ Sin `account_id`: el catálogo es global y cerrado. No hay política de escritur
 | `id` | uuid | pk |
 | `account_id` | uuid | not null, `references accounts on delete cascade` |
 | `bank_account_id` | uuid | not null, `references bank_accounts on delete cascade` |
-| `uploaded_by` | uuid | `references public.profiles on delete set null` |
+| `uploaded_by` | uuid | `references public.profiles(id) on delete set null` |
 | `state` | text | not null default `'uploaded'`, `check in ('uploaded','parsed','checked','review','confirmed','discarded','failed')` |
 | `parser` | text | null, `check in ('csv','xlsx','pdf_text','pdf_ocr')` |
 | `file_name` | text | not null, 1..200 |
@@ -213,16 +235,17 @@ Sin `account_id`: el catálogo es global y cerrado. No hay política de escritur
 | `checksum` | jsonb | null; forma en §6.4 |
 | `checksum_ok` | boolean | null = no verificable |
 | `checksum_acknowledged_at` | timestamptz | null |
-| `checksum_acknowledged_by` | uuid | `references public.profiles on delete set null` |
+| `checksum_acknowledged_by` | uuid | `references public.profiles(id) on delete set null` |
+| `checksum_ack_reason` | text | null, `check in ('mismatch','unverifiable')` |
 | `ai_connector_id` | uuid | null, sin FK (§4.1) |
 | `ai_model` | text | null |
 | `ai_prompt_version` | text | null (`finance.extract.v1`) |
 | `ai_cost_micros` | bigint | null |
-| `raw_extraction` | jsonb | null; caduca (§9) |
-| `raw_purged_at` | timestamptz | null |
-| `stored_path` | text | null; solo si el usuario pidió guardar el PDF |
+| `processing_started_at` | timestamptz | null; reclamo de la extracción (§6.2) |
+| `skipped_movements` | int | not null default 0; filas que ya existían por deduplicación |
+| `stored_path` | text | null; solo si la cuenta pidió guardar el PDF |
 | `stored_purged_at` | timestamptz | null |
-| `attempt` | int | not null default 0, `between 0 and 3` |
+| `attempt` | int | not null default 0, `between 0 and 2` (tres intentos en total) |
 | `failure_code` | text | null, dominio de §6.5 |
 | `failure_detail` | text | null, 1..200, **sin contenido del extracto** |
 | `created_at`, `updated_at` | timestamptz | not null |
@@ -230,7 +253,27 @@ Sin `account_id`: el catálogo es global y cerrado. No hay política de escritur
 
 Índice único parcial `(bank_account_id, file_sha256) where state <> 'discarded'`: el mismo fichero
 no entra dos veces, pero descartarlo permite volver a subirlo.
-`check (state <> 'confirmed' or (checksum_ok is true or checksum_acknowledged_at is not null))`.
+`check (state <> 'confirmed' or checksum_ok is true or checksum_acknowledged_at is not null)`.
+`check (checksum_ack_reason is null or checksum_acknowledged_at is not null)`.
+`check (checksum_ack_reason is distinct from 'mismatch' or checksum_ok is false)`.
+`check (checksum_ack_reason is distinct from 'unverifiable' or checksum_ok is null)`.
+
+La extracción cruda **no vive aquí**: un `select` de miembro sobre `statements` no debe poder leer
+el JSON completo del banco. Vive en `statement_extractions`, solo para el servidor (§4.5, §9).
+
+**`statement_extractions`** — la respuesta cruda del extractor, para depurar y caducar.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | uuid | pk |
+| `statement_id` | uuid | not null, `references statements on delete cascade`, unique |
+| `payload` | jsonb | not null |
+| `prompt_version` | text | not null |
+| `created_at` | timestamptz | not null default `now()` |
+
+RLS activada **sin política** (nadie autenticado la lee) y solo `service_role` la toca; el detalle
+del extracto y las tools MCP nunca la devuelven. El job `purge_raw` **borra la fila** a los 30 días
+(no hay columna de purga que pueda quedar a medias).
 
 **`movements`** — el movimiento extraído, propuesto o confirmado.
 
@@ -244,7 +287,8 @@ no entra dos veces, pero descartarlo permite volver a subirlo.
 | `amount_minor` | bigint | not null, `<> 0`; negativo = salida, positivo = entrada |
 | `currency` | char(3) | not null |
 | `concept` | text | not null, 1..300 (tal cual lo trae el banco) |
-| `normalized_concept` | text | not null, 1..160 |
+| `normalized_concept` | text | not null, 1..160; token del motor de reglas (§7.1) |
+| `dedupe_concept` | text | not null, 1..300; normalización **estable** para deduplicar (§6.3) |
 | `normalization_version` | int | not null |
 | `category_key` | text | null si no hay propuesta (CSV sin regla); obligatoria al confirmar; `references categories(key)` |
 | `nature` | text | null, `check in ('one_off','subscription','refund','fee','transfer')` |
@@ -262,7 +306,7 @@ no entra dos veces, pero descartarlo permite volver a subirlo.
 | `source_row` | int | null; posición en el fichero |
 | `dedupe_key` | char(64) | not null |
 | `occurrence` | int | not null default 1, `>= 1` |
-| `confirmed_by` | uuid | `references public.profiles on delete set null` |
+| `confirmed_by` | uuid | `references public.profiles(id) on delete set null` |
 | `confirmed_at` | timestamptz | null |
 | `created_at`, `updated_at` | timestamptz | not null |
 
@@ -292,7 +336,7 @@ no entra dos veces, pero descartarlo permite volver a subirlo.
 | `hits` | int | not null default 0 |
 | `last_hit_at` | timestamptz | null |
 | `created_from_movement_id` | uuid | null, `references movements on delete set null` |
-| `created_by` | uuid | `references public.profiles on delete set null` |
+| `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
 
 `unique nulls not distinct (account_id, bank_account_id, pattern, match, amount_minor)`: confirmar
@@ -305,7 +349,7 @@ dos veces el mismo comercio actualiza una regla, no crea dos.
 | `id` | uuid | pk |
 | `movement_id` | uuid | not null, `references movements on delete cascade` |
 | `account_id` | uuid | not null, `references accounts on delete cascade` |
-| `actor_id` | uuid | `references public.profiles on delete set null` |
+| `actor_id` | uuid | `references public.profiles(id) on delete set null` |
 | `action` | text | not null, `check in ('confirm','confirm_only','override','discard','reopen')` |
 | `applied_rule_id` | uuid | null, `references rules on delete set null` |
 | `created_rule_id` | uuid | null, `references rules on delete set null` |
@@ -328,8 +372,10 @@ Solo datos de clasificación: ni el concepto ni el importe se copian aquí (ya e
    `category_key = null` y el panel lo llama «sin clasificar»; el grupo `otros` (`otros.varios` y
    `otros.donaciones`) son categorías elegidas a propósito y nunca significan «pendiente».
 5. La suma de los movimientos confirmados de un extracto confirmado solo puede diferir del checksum
-   si hay acuse explícito (`checksum_acknowledged_at`).
-6. Una cuenta no se queda sin `owner` activo; quitar al último se rechaza.
+   si hay acuse explícito (`checksum_acknowledged_at`, §6.4).
+6. Una cuenta conserva siempre un `owner` **efectivo** (con `user_id` no nulo) en las operaciones de
+   la API; quitar o degradar al último se rechaza. Si el borrado de un usuario la deja sin owner, la
+   cuenta queda `orphaned` en solo lectura hasta que un `super_admin` asigne uno (§4.10).
 7. La `key` de categoría de un movimiento o regla pertenece al catálogo sembrado; borrar una
    categoría no es una operación (no existe la ruta).
 8. Un extracto `confirmed` es inmutable salvo corrección de un movimiento, que deja decisión.
@@ -348,7 +394,9 @@ Solo datos de clasificación: ni el concepto ni el importe se copian aquí (ya e
 | `statements (account_id, created_at desc)` | listado |
 | `statements (state) where state in ('uploaded','parsed','checked','review')` | lo que está en curso |
 | `rules (account_id, bank_account_id, match)` | resolución de reglas |
+| `categories (group_key, sort_order)` | catálogo por grupo |
 | `movement_decisions (movement_id, created_at desc)` | historial de una decisión |
+| `member_events (account_id, created_at desc)` | historial de miembros |
 | `members (user_id) where state = 'active'` | «mis cuentas» |
 
 ### 4.5 RLS y privilegios
@@ -373,21 +421,39 @@ create view finance_my_membership as
 | `movements` | misma pertenencia | Solo `service_role`; `owner` o `member` |
 | `rules` | misma pertenencia | Solo `service_role`; `owner` o `member` |
 | `movement_decisions` | misma pertenencia | Solo `service_role` (lo escribe el caso de uso) |
-| `categories` | `using (true)` | Nadie: solo instalador |
+| `member_events` | misma pertenencia | Solo `service_role` (lo escribe el caso de uso) |
+| `category_groups`, `categories` | `using (true)` | Nadie: solo instalador |
+| `statement_extractions` | **sin política** (0 filas) | Solo `service_role` |
+
+**Cada tabla del módulo habilita RLS en su migración**, sin excepción:
+
+```sql
+alter table module_finance.accounts enable row level security;
+-- … una por tabla, incluidas las globales y las de servidor …
+```
+
+El instalador concede DML a `authenticated` en todas las tablas del esquema (regla del Core), así
+que la protección **es la RLS**, no la ausencia de `grant`: una tabla con RLS y sin política no
+devuelve filas, y una con política filtra por la vista. `statement_extractions` se queda sin
+política a propósito: ni el dueño de la cuenta lee el JSON crudo del banco.
 
 - El **camino de los clientes es la API** (ADR 0004): el panel y la PWA llaman casos de uso en
   servidor y la app llama `/api/v1`. El pool de servicio escribe tras comprobar módulo activo,
   concesión, scope y pertenencia. RLS es la segunda cerradura y la suite de aislamiento la prueba.
+  Ninguna ruta del módulo usa el token del usuario contra PostgREST: todas pasan por el `service_role`
+  después de la puerta.
 - Un `viewer` lee todo y no escribe nada; el caso de uso lo rechaza antes que la base.
 - El instalador concede `usage` del esquema y DML a `authenticated`, y todo a `service_role`.
-- `categories` es de lectura para cualquier autenticado: no revela nada de nadie.
+- `category_groups` y `categories` son de lectura para cualquier autenticado: no revelan nada de nadie.
 
 ### 4.6 Dinero y fechas (ADR 0008)
 
 - Importes en **enteros de céntimos** (`bigint amount_minor`), nunca coma flotante; `currency`
   ISO 4217 por movimiento y por cuenta bancaria. v1 no convierte: una cuenta, una moneda; una cuenta
   bancaria con moneda distinta de la `base_currency` de la cuenta se rechaza al crearla, y un
-  extracto en otra moneda se rechaza con `currency_mismatch`.
+  extracto en otra moneda se rechaza con `currency_mismatch`. La **divisa base se valida contra las
+  divisas habilitadas de la instancia** (el servicio del Core, `currencies.isEnabled`), no solo
+  contra el formato ISO.
 - Signo: negativo = sale dinero, positivo = entra. Un movimiento con `0` se rechaza al validar.
 - Fechas de calendario (`date`) para `occurred_on` y el periodo; instantes (`timestamptz`) para
   creación, confirmación y caducidades. El huso de la instancia solo se usa al pintar.
@@ -402,11 +468,11 @@ create view finance_my_membership as
 |---|---|---|
 | `id` | uuid | pk |
 | `name` | text | not null, 1..80, unique (por instancia) |
-| `provider` | text | not null, `check in ('openai','openai_compatible','gemini','anthropic','opencode_console')` |
-| `base_url` | text | null; solo `openai_compatible`; `https://` obligatorio |
+| `provider` | text | not null, `check in ('openai','gemini','opencode_console')` |
 | `model` | text | not null, 1..120 |
 | `api_key_encrypted` | text | not null, formato `v1:<iv>:<tag>:<ciphertext>` de `packages/core/src/crypto.ts` |
 | `api_key_last4` | char(4) | not null; lo único que devuelve la API |
+| `key_status` | text | not null default `'ok'`, `check in ('ok','unreadable')`; `unreadable` si la clave no descifra (§8.5) |
 | `status` | text | not null default `'active'`, `check in ('active','no_balance','error')` |
 | `status_changed_at` | timestamptz | null |
 | `last_test_at` | timestamptz | null |
@@ -414,18 +480,43 @@ create view finance_my_membership as
 | `last_test_error` | text | null, 1..120, sin cuerpo de respuesta |
 | `input_price_micros_per_mtok` | int | not null, `>= 0` |
 | `output_price_micros_per_mtok` | int | not null, `>= 0` |
+| `max_input_tokens` | int | not null, `>= 1000`, default 32000; presupuesto de entrada por llamada |
+| `max_output_tokens` | int | not null, `>= 100`, default 8000; se envía al proveedor |
 | `monthly_cap_micros` | bigint | null = sin tope; en la moneda del conector |
 | `billing_currency` | char(3) | not null default `'EUR'` |
 | `zero_retention_confirmed_at` | timestamptz | null |
-| `zero_retention_confirmed_by` | uuid | `references public.profiles on delete set null` |
+| `zero_retention_confirmed_by` | uuid | `references public.profiles(id) on delete set null` |
 | `sort_order` | int | not null default 0 |
 | `archived_at` | timestamptz | null; **archivar es el borrado** |
-| `created_by` | uuid | `references public.profiles on delete set null` |
+| `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
+
+**Sin `base_url` y sin proveedor genérico en v1.** Cada proveedor tiene su host fijo en el código
+(`openai`, `gemini`, `opencode_console`), así que no hay URL que un administrador pueda apuntar a
+`169.254.169.254`, a `localhost` o a un host propio para exfiltrar el extracto y la clave. Un
+proveedor compatible genérico exige antes una allowlist de hosts, bloqueo de rangos privados y
+`https` obligatorio, y sería una decisión aparte (D9).
 
 El archivado es ortogonal al estado: un conector archivado nunca se elige (la lista de selección
 filtra `archived_at is null`) y conserva su gasto. Los precios los teclea el administrador al
 crear el conector (prefijados desde la lista del proveedor); no se codifican en el producto.
+
+**RLS y privilegios de las dos tablas del Core.** No son ajustes clave-valor ni datos de módulo: son
+infraestructura de instancia, como 0047/0049/0050.
+
+```sql
+alter table public.ai_connectors enable row level security;
+alter table public.ai_usage enable row level security;
+revoke all on public.ai_connectors from anon, authenticated;
+revoke all on public.ai_usage from anon, authenticated;
+grant all on public.ai_connectors to service_role;
+grant all on public.ai_usage to service_role;
+-- Sin políticas: 0 filas para cualquier cliente; solo el pool de servicio lee y escribe.
+```
+
+La API de administración (`/api/v1/settings/ai/connectors`, §11.3) es la única puerta y comprueba
+rol `admin`/`super_admin`; nunca devuelve la clave, solo `last4`. Toda escritura pasa por
+`admin_actions` con `action` `ai_connector.create|update|test|archive` (§4.9).
 
 **`ai_usage`** — el libro de gasto, por llamada.
 
@@ -437,6 +528,7 @@ crear el conector (prefijados desde la lista del proveedor); no se codifican en 
 | `operation` | text | not null (`extract_statement`) |
 | `ref_kind`, `ref_id` | text, uuid | null; a qué apunta (extracto) |
 | `input_tokens`, `output_tokens` | int | not null default 0 |
+| `estimated_micros` | bigint | not null default 0; **cota superior** usada para el tope (§8.5) |
 | `cost_micros` | bigint | not null default 0 |
 | `outcome` | text | not null, `check in ('ok','error','quota','rate_limited','cap_blocked')` |
 | `created_at` | timestamptz | not null default `now()` |
@@ -447,24 +539,73 @@ el Core no tiene despachador de trabajos propio y no se le inventa uno. RLS acti
 política**; `revoke all` a `anon`/`authenticated`, `grant all` a `service_role`, como
 0047/0049/0050. La API de administración nunca devuelve la clave, solo `last4`.
 
-### 4.8 Almacenamiento del PDF (opcional)
+### 4.8 Almacenamiento del PDF (opcional, en dos llaves)
 
-- `finance.store_statements` por defecto **`false`**: el fichero se lee en memoria, se extrae y se
-  descarta; solo quedan nombre, tamaño, hash y periodo.
-- Si el propietario lo enciende, el bucket privado `finance-statements` (creado en 0051,
+Guardar el extracto exige **dos síes**: el de la instancia y el del dueño de la cuenta.
+
+- `finance.allow_statement_storage` (ajuste del módulo, admin, por defecto **`false`**): si está
+  apagado, ninguna cuenta guarda ficheros aunque lo pida.
+- `accounts.store_statements` (por cuenta, por defecto **`false`**, lo enciende un `owner`): con el
+  permiso de instancia, la cuenta decide si conserva sus PDF.
+- Con ambos encendidos, el bucket privado `finance-statements` (creado en 0051,
   `on conflict do nothing`) guarda `account/<account_id>/statement/<statement_id>.<ext>`; las URLs
   firmadas duran 60 s. El borrado de objetos lo hace el **servicio** con la API de Storage (nunca
   SQL: un job de módulo no alcanza `storage`), al listar o abrir el extracto y al cerrar la cuenta,
-  a los **90 días** (constante, no ajuste). Desinstalar con objetos pendientes se rechaza hasta que
-  el servicio los purga; el `down` no borra ficheros.
+  a los **90 días** (constante, no ajuste). El `down` **no** borra ficheros: desinstalar con objetos
+  pendientes se rechaza hasta que el servicio los purga, y el runbook de desinstalación lo dice.
 - El bucket es privado, sin política pública; solo el servidor firma.
+
+### 4.9 Auditoría de las escrituras de administración
+
+Los conectores y la configuración del módulo son administración de instancia, así que **cada
+escritura deja fila en `public.admin_actions`** (0050) con el puerto de `api/admin-actions.ts`:
+`ai_connector.create`, `ai_connector.update`, `ai_connector.test`, `ai_connector.archive`, y
+`module_settings.update` cuando cambia `finance.*`. `actor_kind`/`actor_id` son la sesión, `via`
+`panel` o `api`, `target_kind` `ai_connector` y `payload_hash` el sha256 del cuerpo canónico; el
+payload no se guarda. Un fallo de la llamada de prueba se audita con `outcome = 'failed'` y
+`error_code` del dominio, nunca con el cuerpo del proveedor.
+
+### 4.10 Miembros, roles y altas de una cuenta
+
+Una cuenta compartida no sirve sin poder meter y sacar personas. v1 lo resuelve con dos caminos y
+sin inventar correo propio:
+
+1. **La persona ya tiene cuenta en la instancia.** El `owner` la añade por email desde el panel; el
+   servicio resuelve el perfil con el directorio del Core y crea la membresía `active` con el rol
+   elegido. La respuesta es genérica («si esa persona tiene cuenta, ya forma parte») para no revelar
+   qué emails existen.
+2. **La persona no tiene cuenta.** No la crea el módulo: un `admin`/`super_admin` usa la invitación
+   del Core que ya existe (`/panel/invitations`) con el módulo `finance`, y el correo es la plantilla
+   de invitación actual. Cuando la persona entra, el `owner` la añade por el camino 1. El módulo
+   **no envía correo** y no duplica tokens.
+
+Reglas:
+
+- Solo un `owner` añade, cambia rol o quita; un `member` puede **salir**; un `owner` que sea el
+  último debe transferir antes de salir; un `viewer` solo lee.
+- **Siempre queda un `owner` efectivo**: miembro con `role = 'owner'`, `state = 'active'` y
+  `user_id` no nulo. El caso de uso rechaza degradar o quitar al último (`conflict`,
+  `details.reason = 'last_owner'`).
+- **Borrado de un usuario (D16 del Core).** El FK deja `user_id` nulo; esa fila ya **no cuenta** como
+  owner. Si la cuenta se queda sin owner efectivo, la representación la marca `orphaned: true`, los
+  miembros la ven en solo lectura y un `super_admin` asigna un owner nuevo con
+  `POST /api/v1/ledger/accounts/{id}/owner` (auditado). No hay hook ni proceso oculto: el estado se
+  deriva de la propia tabla y el panel lo muestra.
+- Cada alta, cambio de rol, baja y asignación de owner deja fila en `member_events`
+  (`account_id`, `member_id`, `action`, `actor_id`, `created_at`) para poder responder «quién me
+  quitó de la cuenta».
+- Superficies: el **panel** (admin) lista y gestiona cualquier cuenta; la **app y la PWA**
+  gestionan miembros cuando el llamante es `owner` (añadir por email, rol, baja, salir), porque un
+  `owner` de familia no tiene por qué ser administrador de la instancia. Todos los clientes listan
+  miembros; la diferencia está escrita, no olvidada.
 
 ## 5. Catálogo de categorías y atributos
 
 ### 5.1 Catálogo cerrado de dos niveles (56 hojas)
 
-La migración `1.0.0` siembra el catálogo con `key`, `group_key`, `direction`, `sort_order` y
-`label` **en inglés** (la clave del i18n del módulo). Las etiquetas de los nueve idiomas viven en
+La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`) y las hojas
+(`categories`: `key`, `group_key`, `direction`, `sort_order`, `label`) con el **texto inglés** como
+clave del i18n del módulo. Las etiquetas de los nueve idiomas viven en
 `packages/finance/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
 de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **13 grupos y 56 hojas**.
 
@@ -566,10 +707,10 @@ responde el coste anual sin tocar el catálogo.
   (§6.7). Un gasto de trabajo adelantado se marca `reembolsable = yes` y su devolución llega como
   `income.refund`.
 
-**Semillas y tests que cuentan.** La migración `1.0.0` siembra **13 filas de grupo y 56 de hoja**;
-el test del catálogo (en el paquete y en la suite de base de datos, al implementar) cuenta 13 y 56 y
-falla si una clave falta, sobra o no tiene etiqueta en los nueve locales. `locales/<locale>.json`
-tendrá 56 claves de hoja y 13 de grupo.
+**Semillas y tests que cuentan.** La migración `1.0.0` siembra **13 filas en `category_groups` y
+56 en `categories`**; el test del catálogo (en el paquete y en la suite de base de datos, al
+implementar) cuenta 13 y 56 y falla si una clave falta, sobra o no tiene etiqueta en los nueve
+locales. `locales/<locale>.json` tendrá 56 claves de hoja y 13 de grupo.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -616,9 +757,18 @@ cerrado y los atributos cerrados hacen que dos personas clasifiquen igual sin ha
 | `failed` | No se pudo leer o extraer | Reintentar, descartar |
 
 Transiciones válidas: `uploaded → parsed | failed`, `parsed → checked | failed`,
-`checked → review | discarded`, `review → confirmed | discarded`, `failed → uploaded` (reintento),
-y `* → discarded` con decisión. Ninguna otra. El caso de uso las implementa con un `UPDATE … WHERE
-state = <esperado>` para que dos pestañas no pisen.
+`checked → review | discarded`, `review → confirmed | discarded`, `failed → uploaded` (reintento
+con el mismo fichero) y `* → discarded`. Ninguna otra. El caso de uso las implementa con un
+`UPDATE … WHERE state = <esperado>` para que dos pestañas no pisen.
+
+**Descartar y volver a subir (sin estado zombi).** Descartar está permitido desde `checked`,
+`review` y `failed`, y se **rechaza si algún movimiento del extracto está confirmado**
+(`conflict`, `details.reason = 'statement_has_confirmed_movements'`). Al descartar se borran sus
+movimientos `proposed` —liberando sus claves de deduplicación— y la fila del extracto se queda como
+auditoría (`state='discarded'`). El índice único excluye `discarded`, así que **volver a subir el
+mismo fichero crea un extracto nuevo** y no choca con nada. No hay `reopen` de un extracto
+descartado: el reintento es volver a subirlo; el `reopen` existe para un **movimiento** descartado
+dentro de un extracto vivo (§11.1).
 
 Un movimiento, dentro de esos estados, es `proposed`, `confirmed` o `discarded`. **«Sin clasificar»
 no es un estado ni una categoría**: es un movimiento `proposed` con `category_key = null`, el que
@@ -628,30 +778,48 @@ significa «sin clasificar» (§5.1).
 
 ### 6.2 Flujo
 
-1. **Subida.** `POST /api/v1/ledger/statements` (multipart, ≤ `finance.max_file_mb` = 10 MB).
-   Se calcula `file_sha256` antes de tocar el fichero. Si ya existe uno no descartado en esa cuenta
-   bancaria → `409 duplicate_file` con su `id`; el cliente lo abre.
+**v1 es síncrono, con reclamo y una sola transacción de datos.** No hay worker ni cola: el extracto
+se procesa en la petición de subida (límite de plataforma 60 s; `maxDuration = 60`). Si en el futuro
+se quiere asíncrono, necesita un worker de verdad y una decisión aparte.
+
+1. **Subida y reclamo.** `POST /api/v1/ledger/statements` (multipart, ≤ `finance.max_file_mb` =
+   10 MB). Se calcula `file_sha256` antes de tocar el fichero. Si ya existe uno no descartado en esa
+   cuenta bancaria → `409 conflict` con `details.reason = 'duplicate_file'` y su `id`; el cliente lo
+   abre. Si no, se inserta la fila `uploaded` con `processing_started_at = now()`; ese `UPDATE …
+   WHERE state='uploaded'` es el reclamo: una segunda petición con el mismo hash choca con el índice
+   y no procesa dos veces. Un proceso muerto deja `uploaded` con `processing_started_at` viejo
+   (> 5 min) y el reintento lo toma.
 2. **Detección.** MIME declarado + firma del fichero (magic bytes). PDF, CSV, XLSX; ZIP sin
    `xl/` es un rechazo. Un PDF cifrado con contraseña → `failed` con `pdf_encrypted` (D12).
 3. **Parseo.** CSV/XLSX: determinista (§6.6). PDF: capa de texto; si no hay → OCR del conector si
    puede; si no → `failed` con `pdf_requires_vision`. La IA devuelve JSON validado con zod (§8).
-4. **Persistencia de propuestas.** Cada fila se inserta con `ON CONFLICT (bank_account_id,
-   dedupe_key, occurrence) DO NOTHING`; las que ya existían se cuentan como `skipped`.
-5. **Checksum.** Se compara lo declarado con lo sumado (§6.4) y se guarda el resultado.
-6. **Bandeja.** El estado pasa a `review` con el recuento de propuestas y el aviso de checksum si
+   La llamada al proveedor ocurre **fuera** de la transacción de datos.
+4. **Persistencia de propuestas y checksum, en una transacción.** Tras validar la respuesta, una
+   sola transacción inserta los movimientos (`ON CONFLICT (bank_account_id, dedupe_key, occurrence)
+   DO NOTHING`), cuenta `skipped_movements`, guarda `checksum`/`checksum_ok` y pasa a `review`. Si
+   cualquier paso falla, **rollback**: no hay importación parcial; la fila se queda `uploaded` y el
+   error se anota en un `UPDATE` aparte (`failed` o reintento).
+5. **Bandeja.** El estado pasa a `review` con el recuento de propuestas y el aviso de checksum si
    toca. Se encola `finance.statement_ready` (target `user`, solo push) para quien subió el
    extracto: en la app, la extracción de un PDF termina sin que el usuario esté mirando.
 
 ### 6.3 Deduplicación (decisión 4)
 
 - **Fichero:** índice único parcial `(bank_account_id, file_sha256)`; descartar libera el hash.
-- **Movimiento:** `dedupe_key = sha256("<normalization_version>|<bank_account_id>|<occurred_on>|
-  <amount_minor>|<normalized_concept>")` y `occurrence` = ordinal 1..n de tuplas idénticas **dentro
-  del extracto**. Dos cafés iguales el mismo día son `occurrence` 1 y 2; reimportar el mismo mes
-  reproduce los mismos ordinales y todo colisiona.
+- **Movimiento:** `dedupe_key = sha256("<bank_account_id>|<occurred_on>|<amount_minor>|
+  <dedupe_concept>")` y `occurrence` = ordinal 1..n de tuplas idénticas **dentro del extracto**. Dos
+  cafés iguales el mismo día son `occurrence` 1 y 2; reimportar el mismo mes reproduce los mismos
+  ordinales y todo colisiona.
+- `dedupe_concept` es una normalización **estable y versionless**: recorta, pasa a minúsculas y
+  colapsa espacios sobre el concepto original. **No** es el token del motor de reglas
+  (`normalized_concept`, con su `normalization_version`): si la clave llevara la versión, subir el
+  normalizador duplicaría los solapados. Cambiar el normalizador de reglas no altera esta clave.
+- Las filas que ya existían se cuentan en `statements.skipped_movements`; el detalle del extracto
+  muestra «N ya estaban».
 - Cubre también extractos solapados (uno del 1 al 15 y otro del 1 al 30): lo ya visto no entra.
-- Un movimiento descartado por el usuario **sí** bloquea su clave: no reaparece en la siguiente
-  importación sin una decisión explícita (`reopen`).
+- Un movimiento descartado **dentro de un extracto vivo** sí bloquea su clave: no reaparece en la
+  siguiente importación sin `reopen` (movimiento, §11.1). Descartar el extracto entero borra sus
+  propuestas y libera las claves (§6.1).
 
 ### 6.4 Checksum (decisión 3)
 
@@ -680,36 +848,45 @@ Los totales que el banco declara en positivo se normalizan al signo del movimien
 negativo) antes de comparar; `total_out_minor` en la tabla de `statements` sigue esa misma
 convención.
 
-- Todo cuadra → `checksum_ok = true`.
-- Algo no cuadra → `checksum_ok = false`. El extracto **sigue a revisión**, pero se pinta como
-  incompleto y confirmarlo exige `checksum_acknowledged_at` (casilla «he revisado la diferencia»),
-  que queda con quién y cuándo. La confianza de todos sus movimientos baja a `low`.
-- No hay datos para comparar (el banco no da saldos ni totales) → `checksum_ok = null`; se puede
-  confirmar, la confianza tope es `medium` y el panel lo dice.
-- El checksum **nunca** descarta movimientos: señala. Es la diferencia entre «no lo he leído» y
-  «el banco y yo no coincidimos».
+- **Tres estados y su confirmación.**
+  - `checksum_ok = true`: todo cuadra; se confirma sin acuse.
+  - `checksum_ok = false`: algo no cuadra; el extracto sigue a revisión, se pinta como incompleto y
+    confirmarlo exige `checksum_acknowledged_at` + `checksum_ack_reason = 'mismatch'` (casilla «he
+    revisado la diferencia»), con quién y cuándo. La confianza de esos movimientos es `low`.
+  - `checksum_ok = null`: el banco no da saldos ni totales; se puede revisar, la confianza tope es
+    `medium`, y confirmar exige el mismo acuse con `checksum_ack_reason = 'unverifiable'` («el
+    banco no permite verificar»). Sin acuse no hay confirmación: el CHECK y el texto dicen lo mismo.
+- El checksum **nunca** descarta movimientos: señala. Es la diferencia entre «no lo he leído», «no
+  puedo comprobarlo» y «el banco y yo no coincidimos».
 
 ### 6.5 Fallos y reintento
 
 Códigos de `failure_code`: `file_too_large`, `unsupported_format`, `file_corrupt`,
 `pdf_encrypted`, `pdf_no_text`, `pdf_requires_vision`, `ocr_failed`, `parser_error`,
-`period_unreadable`, `currency_mismatch`, `no_movements`, `ai_unavailable`, `ai_invalid_output`,
-`ai_cap_exceeded`.
+`period_unreadable`, `currency_mismatch`, `no_movements`, `ai_unavailable`, `ai_key_unavailable`,
+`ai_invalid_output`, `ai_cap_exceeded`, `statement_too_large_for_connector`.
 
 | Fallo | Reintento |
 |---|---|
-| `file_corrupt`, `pdf_no_text`, `parser_error` | Reintento manual: `POST /statements/{id}/retry` con el fichero otra vez (mismo hash), máx. 3 intentos; nunca automático |
-| `ai_unavailable`, `ai_cap_exceeded` | Reintento manual cuando el conector vuelva o el tope se reinicie; también re-subiendo el fichero, porque por defecto no se guarda (§9). Sin bytes no hay reintento |
+| `file_corrupt`, `pdf_no_text`, `parser_error` | Reintento manual: `POST /statements/{id}/retry` con el fichero otra vez (mismo hash), **tres intentos en total** (`attempt` 0, 1, 2); nunca automático |
+| `ai_unavailable`, `ai_key_unavailable`, `ai_cap_exceeded` | Reintento manual cuando el conector vuelva, la clave se arregle o el tope se reinicie; también re-subiendo el fichero, porque por defecto no se guarda (§9). Sin bytes no hay reintento |
 | `ai_invalid_output` | Reintento manual una vez por versión de prompt; si repite, el código queda como evidencia |
-| `pdf_encrypted`, `currency_mismatch`, `unsupported_format` | No se reintenta: el usuario corrige el fichero o la cuenta |
+| `pdf_encrypted`, `currency_mismatch`, `unsupported_format`, `statement_too_large_for_connector` | No se reintenta: el usuario corrige el fichero, la cuenta o el límite del conector |
 | `no_movements` | No se reintenta sin cambiar de fichero; se descarta |
 
 Ningún reintento borra la traza: `attempt` sube, `failure_code` se sustituye y se añade una línea al
 log de la aplicación con `request_id` y `statement_id`, **nunca** con el contenido del extracto. No
 hay reintentos automáticos en bucle: un fallo de proveedor espera a una acción humana o al siguiente
 importe. El índice único del fichero **no** excluye `failed`: volver a subir el mismo fichero devuelve
-el extracto existente (`409 duplicate_file` con su `id`) y el reintento se hace sobre él, así que no
-se crean dos filas para el mismo intento.
+el extracto existente (`409 conflict`, `details.reason = 'duplicate_file'`) y el reintento se hace
+sobre él. Agotados los tres intentos, el extracto queda `failed` y solo se descarta.
+
+**Códigos de fallo y códigos de API son cosas distintas.** `failure_code` es el dominio del extracto
+(columna de `statements`); la API solo devuelve los `code` cerrados de ADR 0007
+(`validation_failed`, `conflict`, `not_found`, `insufficient_scope`, `rate_limited`, …). Un duplicado
+es `409 conflict` con `details.reason = 'duplicate_file'`; una moneda distinta es
+`validation_failed` (400) con `details.reason = 'currency_mismatch'` (o `currency_not_enabled` si la
+divisa no está habilitada en la instancia). No se inventan códigos en el envelope.
 
 ### 6.6 Parsers deterministas (CSV/XLSX)
 
@@ -720,15 +897,24 @@ se crean dos filas para el mismo intento.
   ```json
   {
     "date_column": "Fecha", "date_format": "dd/MM/yyyy",
-    "concept_column": "Concepto", "amount_column": "Importe",
-    "amount_decimal": ",", "amount_sign": "signed",
+    "concept_column": "Concepto",
+    "amount_sign": "signed",
+    "amount_column": "Importe", "amount_decimal": ",",
+    "debit_column": null, "credit_column": null,
     "balance_column": "Saldo", "currency_column": null,
     "skip_rows": 0
   }
   ```
-  `amount_sign`: `signed` (el importe trae el signo) o `debit_credit` (dos columnas). El perfil se
+  `amount_sign`: `signed` (una columna con signo) o `debit_credit` (dos columnas: `debit_column` y
+  `credit_column`; el importe sale negativo de la de débito y positivo de la de crédito). Con
+  `debit_credit`, `amount_column` es null y el perfil se rechaza si faltan las dos. El perfil se
   detecta al vuelo y se propone; el usuario lo confirma una vez y se guarda. Cambiarlo no
   reinterpreta importaciones pasadas.
+- **Dependencias del parseo (tarea 05).** CSV con parser propio (nada de dependencias para separar
+  comas y comillas); XLSX con una librería de hoja de cálculo; PDF con un extractor de capa de
+  texto; OCR **solo** a través del proveedor de IA. Cada dependencia se elige en la tarea con su
+  licencia y su peso en el bundle comprobados (política de dependencias del repo), y se justifica en
+  el PR; ninguna toca la red por su cuenta más allá del proveedor elegido.
 - El parser **no clasifica**: emite filas con fecha, importe, concepto y saldo; el motor de reglas
   (§7) asigna categoría. Un CSV es determinista: una fila que no encaja en el perfil es un error de
   fila, no una propuesta de baja confianza — si hay más de 5 filas ilegibles, el extracto entero va
@@ -770,7 +956,8 @@ se crean dos filas para el mismo intento.
 4. Se colapsan espacios y se recorta a 160 caracteres.
 
 Ejemplo: `COMPRA TARJETA MERCADONA 03/11/2026` → `mercadona`.
-`ADEUDO SEGURO MAPFRE POLIZA 88213` → `mapfre`.
+`ADEUDO SEGURO MAPFRE POLIZA 88213` → `seguro mapfre poliza` (se quitan `adeudo` y el número;
+`seguro` y `poliza` se quedan porque describen el recibo).
 
 La versión (`NORMALIZATION_VERSION`) viaja en el movimiento y en la regla. Cambiar el normalizador
 **no** reclasifica el pasado: una regla se compara renormalizando el concepto con la versión de la
@@ -815,10 +1002,13 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
 
 Hay dos formas, y ambas **ganan** a la regla general:
 
-1. **Excepción durable**: una regla con `amount_minor` fijado. Ejemplo: `mapfre` es
-   `home.insurance` normalmente, pero el recibo anual del coche de 480 € es `vehicle.insurance`. Se
-   crea con importe fijado y gana por especificidad a la regla general de `mapfre`. Se gestiona en
-   la lista de reglas y se distingue con la etiqueta «excepción».
+1. **Excepción durable**: una regla con `bank_account_id` y `amount_minor` fijados. Ejemplo:
+   `mapfre` es `home.insurance` normalmente, pero el recibo anual del coche de 480 € es
+   `vehicle.insurance`. Se crea con cuenta e importe fijados y gana por especificidad a la regla
+   general de `mapfre`. Se gestiona en la lista de reglas y se distingue con la etiqueta
+   «excepción». **Límite explícito**: el importe es parte de la clave; dos recibos del mismo
+   comercio, en la misma cuenta y con el mismo importe son indistinguibles, y para eso está el
+   override del movimiento (punto 2), que no crea regla.
 2. **Override del movimiento**: cambiar la categoría de un movimiento concreto y elegir «solo
    este». Se guarda en `movement_decisions` (`action = 'override'`, `overrode_rule_id`) y en los
    valores finales del movimiento; **no toca la regla** y no afecta a ningún otro movimiento.
@@ -960,8 +1150,8 @@ el módulo marca el extracto `failed` y **no** inventa movimientos.
   del modelo nunca se marca como confirmada.
 
 **Lo que se descarta de la respuesta**: cualquier campo fuera del esquema; el JSON crudo se guarda
-en `statements.raw_extraction` (solo si la retención está en plazo) para depurar, nunca se sirve a
-un cliente.
+en `statement_extractions` (tabla de servidor, §4.2) para depurar y el job `purge_raw` lo borra a los
+30 días; nunca se sirve a un cliente.
 
 ### 8.4 Confianza calculada
 
@@ -979,22 +1169,36 @@ por checksum o concepto opaco.
 
 ### 8.5 Conectores, respaldos y sin saldo
 
-- Ajustes → IA lista los conectores con `provider`, `model`, `api_key_last4`, `status`,
-  `status_changed_at`, `last_test_at` y el gasto del mes frente al tope. Crear, editar, **Probar** y
-  **Archivar**. Probar hace una llamada mínima (un prompt de 8 tokens) y guarda
-  `last_test_ok`/`last_test_error` sin cuerpo de respuesta.
-- El módulo guarda `finance.ai_connector` (primario) y `finance.ai_fallbacks` (lista ordenada). Un
-  conector archivado en uso no rompe: la configuración avisa y el motor usa el siguiente. Cada
-  extracto guarda `ai_connector_id`, `ai_model` y `ai_prompt_version`.
-- **Antes de llamar** se comprueba el tope: `sum(cost_micros) del mes en curso < monthly_cap_micros`.
-  Si no, no hay llamada, `ai_usage.outcome = 'cap_blocked'` y el extracto queda `failed` con
-  `ai_cap_exceeded` (el usuario puede subir el tope o esperar al mes siguiente).
+- Ajustes → IA lista los conectores con `provider`, `model`, `api_key_last4`, `key_status`,
+  `status`, `status_changed_at`, `last_test_at` y el gasto del mes frente al tope. Crear, editar,
+  **Probar** y **Archivar** por `/api/v1/settings/ai/connectors` (§11.3). Probar hace una llamada
+  mínima (un prompt de 8 tokens) y guarda `last_test_ok`/`last_test_error` sin cuerpo de respuesta.
+- Los proveedores de v1 tienen **host fijo en el código** (`openai`, `gemini`, `opencode_console`);
+  no hay `base_url` que apuntar a otro sitio (§4.7). El módulo guarda el primario y los respaldos en
+  un único ajuste `finance.ai_connectors` (`{ primary, fallbacks[] }`), validado contra conectores
+  existentes y no archivados. Cada extracto guarda `ai_connector_id`, `ai_model` y
+  `ai_prompt_version`.
+- **Clave que no descifra.** `crypto.decrypt` devuelve `null` con la clave maestra ausente, rotada o
+  corrupta; el conector pasa a `key_status = 'unreadable'` y la llamada falla cerrada con
+  `ai_key_unavailable` (se salta al respaldo; si no hay, el extracto `failed`). Nunca se envía una
+  petición con la clave vacía ni se cae a otro texto. La rotación de `SETTINGS_ENCRYPTION_KEY` está
+  en `docs/infrastructure.md`: ventana de mantenimiento, re-cifrado de `settings.value_encrypted` y
+  `ai_connectors.api_key_encrypted` con la clave nueva, y despliegue de la clave nueva sola cuando
+  ya no queda ningún valor con la vieja.
+- **Antes de llamar** se comprueba el tope con el **máximo que la llamada puede costar**, no con una
+  media: `sum(cost_micros) del mes + coste_max <= monthly_cap_micros`, con
+  `coste_max = max_input_tokens × input_price + max_output_tokens × output_price`. El extracto se
+  rechaza antes de llamar si su texto estimado supera `max_input_tokens`
+  (`failure_code = 'statement_too_large_for_connector'`). Si no cabe en el tope, no hay llamada,
+  `ai_usage.outcome = 'cap_blocked'` con `estimated_micros = coste_max` y el extracto queda `failed`
+  con `ai_cap_exceeded`. La reserva es una cota real, así que una llamada no puede rebasar el mes.
 - **Después de llamar** se interpreta el error: `401`/`403` → `status = 'error'`; `402` o mensaje
   de cuota agotada → `status = 'no_balance'`, `status_changed_at = now()`; `429` → `no_balance` si
   el proveedor lo dice así, `error` si es límite temporal, **sin reintento automático**. Un conector
-  `no_balance`/`error` no se elige como primario en la siguiente llamada: se salta.
+  `no_balance`/`error`/`unreadable` no se elige en la siguiente llamada: se salta.
 - Un conector `no_balance` vuelve a `active` solo cuando el administrador pulsa Probar y responde
-  bien (o lo edita). No hay sondeo.
+  bien (o lo edita). No hay sondeo. Cada alta, edición, prueba y archivo deja fila en
+  `admin_actions` (§4.9).
 
 ### 8.6 Coste por extracto
 
@@ -1003,16 +1207,22 @@ no en el código: cambian y cada proveedor factura distinto. La estimación que 
 importar:
 
 ```text
-input_tokens   ≈ 500 × páginas + 200
-output_tokens  ≈ 90 × movimientos + 400
-cost_micros    = ceil(input_tokens  × input_price_micros_per_mtok  / 1_000_000)
-               + ceil(output_tokens × output_price_micros_per_mtok / 1_000_000)
+coste_mostrado (estimación) = ceil((500 × páginas + 200) × input_price_micros_per_mtok  / 1_000_000)
+                            + ceil((90 × movimientos + 400) × output_price_micros_per_mtok / 1_000_000)
+coste_reservado (tope)      = max_input_tokens  × input_price_micros_per_mtok  / 1_000_000
+                            + max_output_tokens × output_price_micros_per_mtok / 1_000_000
 ```
 
-Ejemplo **ilustrativo** con precios de gama alta (3 €/Mtok de entrada, 15 €/Mtok de salida):
-20 páginas y 80 movimientos → 10.200 tokens de entrada y 7.600 de salida → 30.600 + 114.000 =
-**144.600 micros ≈ 0,14 € por extracto**. Doce extractos al año rondan 1,7 €. El coste real de cada
-llamada se guarda en `statements.ai_cost_micros` y en `ai_usage`; el panel enseña estimado y real.
+La estimación que se enseña antes de importar sale de páginas y movimientos. La comprobación del
+tope usa `coste_reservado`, que es una **cota real** (los máximos configurados en el conector), así
+que una llamada no puede rebasar el mes. El coste real se guarda después y sustituye a la
+estimación en el gasto del mes siguiente.
+
+Ejemplo **ilustrativo** con precios de gama alta (3 €/Mtok de entrada, 15 €/Mtok de salida),
+20 páginas y 80 movimientos: estimación ≈ 30.600 + 114.000 = 144.600 micros ≈ 0,14 €; reserva con
+`max_input_tokens = 32.000` y `max_output_tokens = 8.000` = 96.000 + 120.000 = **216.000 micros ≈
+0,22 €**. Doce extractos al año reservan 2,6 € y cuestan ~1,7 €. El coste real de cada llamada se
+guarda en `statements.ai_cost_micros` y en `ai_usage`; el panel enseña estimado, reservado y real.
 Los precios concretos se confirman al crear el conector contra la página del proveedor: no se
 congelan aquí.
 
@@ -1023,16 +1233,22 @@ a quién. El diseño lo trata así.
 
 1. **Claves.** Cifradas con el `SETTINGS_ENCRYPTION_KEY` existente (AES-256-GCM, formato `v1:`,
    `packages/core/src/crypto.ts`), nunca en claro en base, logs ni respuestas. La API devuelve
-   `api_key_last4`, proveedor, modelo y estado. Rotar la clave maestra es una operación de
-   infraestructura documentada en `docs/infrastructure.md`; el módulo no la inventa.
-2. **PDF no guardado por defecto** (`finance.store_statements = false`): se procesa en memoria y se
-   descarta. Guardarlo es una decisión del usuario, con bucket privado y URL firmada de 60 s.
+   `api_key_last4`, proveedor, modelo y estado. **Una clave que no descifra es un fallo cerrado**:
+   `decrypt` devuelve `null`, el conector queda `key_status = 'unreadable'` y la llamada falla con
+   `ai_key_unavailable`; nunca se usa una clave vacía. **Rotación** (se añade a
+   `docs/infrastructure.md` en la tarea 01): ventana de mantenimiento; leer y re-cifrar
+   `settings.value_encrypted` y `ai_connectors.api_key_encrypted` con la clave nueva; desplegar la
+   clave nueva; verificar que cada conector descifra (Probar) y solo entonces retirar la vieja. No
+   hay descifrado con dos claves a la vez ni caída silenciosa a texto plano.
+2. **PDF no guardado por defecto** (`finance.allow_statement_storage = false` y
+   `accounts.store_statements = false`): se procesa en memoria y se descarta. Guardarlo exige los dos
+   síes (§4.8), bucket privado y URL firmada de 60 s.
 3. **IBAN truncado**: solo `iban_last4`, y nunca se envía al proveedor si la extracción no lo
    necesita; el prompt pide omitirlo. Un IBAN completo no se persiste.
-4. **Extracción cruda con caducidad fija de 30 días**: el job `purge_raw` pone
-   `raw_extraction = null` y `raw_purged_at`. No es un ajuste: un job de módulo corre sin sesión y
-   no puede leer `public.settings`; cambiarlo es una migración con su constante. Los movimientos
-   confirmados no dependen de la extracción cruda.
+4. **Extracción cruda con caducidad fija de 30 días** en `statement_extractions` (tabla de servidor,
+   sin política RLS): el job `purge_raw` **borra la fila**. No es un ajuste porque el SQL de un
+   módulo no puede referenciar `public.settings` (`assertSafeModuleSql` lo rechaza); cambiarlo es una
+   migración. Los movimientos confirmados no dependen de ella.
 5. **Retención de uso de IA**: `ai_usage` guarda conector, tokens e importe, **nunca** el contenido;
    se conserva 13 meses y solo lo lee el servidor.
 6. **Proveedores.** Se prefieren de retención cero (la familia OpenCode Console es la recomendada) y
@@ -1043,12 +1259,14 @@ a quién. El diseño lo trata así.
    conceptos ni importes; el envelope de error (ADR 0007) no expone rutas internas. Los conceptos
    del banco son datos personales: no salen en mensajes de error.
 8. **Autorización.** Módulo activo + concesión + scope + pertenencia a la cuenta; un `viewer` no
-   escribe; archivar una cuenta o un conector exige `owner`/`admin`. La suite RLS prueba el cruce
-   entre dos cuentas de dos familias.
-9. **Abuso.** Límite de subida por cuenta y hora (10), tamaño máximo, páginas máximas (60) y tope de
-   gasto por conector. Una subida rechazada no consume llamada de IA.
-10. **Borrado.** Desinstalar el módulo borra su esquema; los objetos del bucket se borran con el
-    `down` o el job (no se dejan huérfanos). El borrado de un usuario deja `uploaded_by` y
+   escribe; archivar una cuenta exige `owner` y un conector, `admin`/`super_admin`. La suite RLS
+   prueba el cruce entre dos cuentas de dos familias.
+9. **Abuso.** Subida máxima de 10 por **usuario** y hora (el rate limit del Core es por identidad,
+   no por cuenta), tamaño máximo, páginas máximas (60) y tope de gasto por conector. Una subida
+   rechazada no consume llamada de IA.
+10. **Borrado.** Desinstalar el módulo borra su esquema. El `down` **no** borra objetos del bucket:
+    si una cuenta guardó PDF, el servicio los purga (90 días) y la desinstalación se rechaza hasta
+    que no queden objetos; el runbook lo dice. El borrado de un usuario deja `uploaded_by` y
     `confirmed_by` a `null` en extractos y movimientos, como exige D16 del Core.
 11. **MCP de solo lectura.** Las tres tools leen por el caso de uso con `finance:read`, filtran por
     pertenencia y no devuelven IBAN, clave de conector ni extracción cruda. El cliente OAuth ve solo
@@ -1063,7 +1281,9 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | Pantalla | Qué ofrece |
 |---|---|
 | **Ajustes → IA** (`/panel/settings/ai`) | Lista de conectores, alta/edición, Probar, estado con fecha, gasto del mes frente al tope, archivar. Nueva sección de ajustes del Core (`settings-sections.ts`, `minRole: admin`) con una página propia, no el editor clave-valor: una lista con ciclo de vida no cabe en `settings`. La sección `security` sigue en `super_admin` |
-| **Ajustes del módulo** (`/panel/modules/finance`) | Conector primario y respaldos ordenados, guardar PDF (sí/no), OCR, moneda por defecto, tamaño y páginas máximas |
+| **Ajustes del módulo** (`/panel/modules/finance`) | Selector de conectores (primario y respaldos ordenados) como control propio sobre el ajuste `finance.ai_connectors` (§12), OCR, moneda por defecto, tamaño y páginas máximas; el permiso de instancia para guardar PDF |
+| **Miembros** (`/panel/finance/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
+| **Cuenta** (detalle en Resumen) | El `owner` enciende `store_statements` de su cuenta si la instancia lo permite (§4.8) |
 | **Resumen** (`/panel/finance`) | Cuentas, cuentas bancarias, últimos extractos con estado y checksum, pendientes de revisión |
 | **Extractos** (`/panel/finance/statements`) | Listado con estado, periodo, conector/modelo y coste; detalle con checksum, propuestas y reintento/descarte |
 | **Revisión** (`/panel/finance/review`) | Bandeja: propuestas agrupadas por comercio, confirmar en bloque, cambiar categoría/atributos/sobre, `beneficiario` y `reembolsable`, «solo este», descartar |
@@ -1075,68 +1295,95 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| Módulo (`FinanceScreen`) | Cuentas y cuentas bancarias, extractos con estado, pendientes |
+| Módulo (`FinanceScreen`) | Cuentas y cuentas bancarias, extractos con estado, pendientes, miembros y rol |
+| Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
 | Subida | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX, subida multipart, estado en vivo (`uploaded → review`) |
 | Revisión | Bandeja con confirmar, cambiar categoría/atributos/sobre, `beneficiario` y `reembolsable`, «solo este», descartar |
-| Informe | Rango de fechas, coste por sobre, bloque de trabajo y filtro por beneficiario, solo lectura |
+| Informe | Rango de fechas, coste por sobre, bloque de trabajo, filtro por beneficiario y agrupación por beneficiario, solo lectura |
 | Widget de portada | `finance.summary`: gasto del mes y pendientes de revisar |
 
-Aviso push `finance.statement_ready` cuando la extracción termina, para quien subió el extracto.
+Las etiquetas de categoría y grupo llegan **ya resueltas** del `GET /api/v1/ledger/categories` en el
+idioma de la petición; la app no bundlea las 56 etiquetas ni las resuelve por su cuenta. El aviso
+push `finance.statement_ready` se mapea al kind `finance.statement`: se añade al catálogo de
+notificaciones del Core (`packages/core/src/notifications/catalog.ts`) y a `NotificationModel.kt`
+en la misma tarea, o el switch de Ajustes → Notificaciones enseñaría la clave cruda.
 
-No lleva en v1: administración de conectores, edición de reglas ni ajustes de retención. Es la
-misma regla que dejó la administración en el panel (sprint 22). El cambio llega al APK: sube
-`versionName`/`versionCode` y su entrada en `Changelog.kt` (español e inglés).
+No lleva en v1: administración de conectores, edición de reglas, gestión de miembros ni ajustes de
+retención. Es la misma regla que dejó la administración en el panel (sprint 22). El cambio llega al
+APK: sube `versionName`/`versionCode` y su entrada en `Changelog.kt` (español e inglés).
 
 ### 10.3 PWA (`/app`)
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/finance` | Cuentas, extractos, pendientes |
+| `/app/finance` | Cuentas, extractos, pendientes y miembros; el `owner` gestiona altas, roles y bajas |
 | `/app/finance/upload` | Subida desde el selector de ficheros del navegador |
 | `/app/finance/review` | Revisión y confirmación |
 | `/app/finance/report` | Informe de solo lectura |
 
-Sin widgets ni FCM (limitación de la PWA, sprint 22). La administración (conectores, reglas,
-ajustes) enlaza al panel; no se duplica.
+Sin widgets ni FCM (limitación de la PWA, sprint 22). Las categorías se leen de
+`GET /api/v1/ledger/categories` con las etiquetas ya en el idioma de la petición. La administración
+de instancia (conectores, reglas globales, ajustes) enlaza al panel; los miembros los gestiona el
+`owner` desde la propia PWA.
 
 ## 11. API v1 y MCP
 
 ### 11.1 API
 
-Ruta canónica `/api/v1/ledger` (slug público del módulo), `moduleKey: "finance"`. **Cinco scopes**:
-uno de lectura, `finance:read`, para todas las lecturas de la API y las tres tools MCP, y cuatro de
-escritura por recurso: `accounts:write`, `statements:write`, `movements:write`, `envelopes:write`.
-Así una clave o una concesión MCP de solo lectura se expresa con un único scope y ninguna tool
-`read` exige uno de escritura. Envelope de error del ADR 0007; ids en la URL; paginación por cursor
-donde hay listas.
+Ruta canónica `/api/v1/ledger` (slug público del módulo), `moduleKey: "finance"`. **Dos scopes**,
+los que una clave de máquina o una concesión OAuth puede llevar (el guard solo otorga
+`<módulo>:read` y `<módulo>:read_write`): `finance:read` para todas las lecturas (API y las tres
+tools MCP) y `finance:read_write` para toda escritura. No hay scopes por recurso: una clave con
+`finance:read` no escribe, y las reglas de quién puede tocar qué viven en el caso de uso
+(`owner`/`member`/`viewer`), no en el scope. Envelope de error del ADR 0007; ids en la URL;
+paginación por cursor donde hay listas.
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
 | GET | `/accounts` | `finance:read` | Cuentas del llamante y rol |
-| POST | `/accounts` | `accounts:write` | Crea cuenta; el llamante es `owner` |
+| POST | `/accounts` | `finance:read_write` | Crea cuenta; el llamante es `owner` |
 | GET | `/accounts/{id}/bank-accounts` | `finance:read` | Cuentas bancarias |
-| POST | `/accounts/{id}/bank-accounts` | `accounts:write` | Alta de cuenta bancaria |
-| POST | `/statements` | `statements:write` | Subida multipart; `Idempotency-Key` |
+| POST | `/accounts/{id}/bank-accounts` | `finance:read_write` | Alta de cuenta bancaria |
+| GET | `/accounts/{id}/members` | `finance:read` | Miembros y roles |
+| POST | `/accounts/{id}/members` | `finance:read_write` | Añade por email (owner); respuesta genérica |
+| PATCH | `/accounts/{id}/members/{memberId}` | `finance:read_write` | Cambia rol (owner) |
+| DELETE | `/accounts/{id}/members/{memberId}` | `finance:read_write` | Quita (owner; no al último owner) |
+| POST | `/accounts/{id}/leave` | `finance:read_write` | Salir; el último owner debe transferir |
+| POST | `/accounts/{id}/owner` | `finance:read_write` | Un `super_admin` asigna owner a una cuenta huérfana; cualquier otro rol recibe `forbidden` |
+| POST | `/statements` | `finance:read_write` | Subida multipart; `Idempotency-Key` |
 | GET | `/statements` | `finance:read` | Listado con estado y checksum |
 | GET | `/statements/{id}` | `finance:read` | Detalle: propuestas, checksum, conector |
-| POST | `/statements/{id}/retry` | `statements:write` | Reintento manual (multipart, mismo hash) |
-| POST | `/statements/{id}/discard` | `statements:write` | Descarte |
-| POST | `/statements/{id}/confirm` | `statements:write` | Confirmar (exige acuse si checksum mal) |
+| POST | `/statements/{id}/retry` | `finance:read_write` | Reintento manual (multipart, mismo hash) |
+| POST | `/statements/{id}/discard` | `finance:read_write` | Descarte (§6.1) |
+| POST | `/statements/{id}/confirm` | `finance:read_write` | Confirmar; cuerpo `{movement_ids?, acknowledge_checksum?, checksum_ack_reason?}`; en bloque sin `movement_ids` |
 | GET | `/statements/{id}/movements` | `finance:read` | Movimientos del extracto |
-| PATCH | `/movements/{id}` | `movements:write` | Clasificación con decisión auditada |
+| PATCH | `/movements/{id}` | `finance:read_write` | Clasificación con decisión auditada |
+| POST | `/movements/{id}/reopen` | `finance:read_write` | Reabre un movimiento descartado (§7.5) |
+| GET | `/categories` | `finance:read` | Catálogo (13 grupos y 56 hojas) con etiquetas en el idioma de la petición |
 | GET | `/rules` | `finance:read` | Reglas de la cuenta |
-| POST | `/rules` | `movements:write` | Alta manual |
-| PATCH/DELETE | `/rules/{id}` | `movements:write` | Edición y borrado (solo manuales) |
+| POST | `/rules` | `finance:read_write` | Alta manual |
+| PATCH/DELETE | `/rules/{id}` | `finance:read_write` | Edición y borrado (solo manuales) |
 | GET | `/report` | `finance:read` | `?from&to&group_by=envelope\|category\|beneficiary`; excluye `internal.*` y `trabajo.*` del total personal y devuelve el bloque de trabajo |
 | GET | `/envelopes` | `finance:read` | Sobres de la cuenta |
-| POST/PATCH | `/envelopes` | `envelopes:write` | Alta y edición de sobres |
+| POST/PATCH | `/envelopes` | `finance:read_write` | Alta y edición de sobres |
 
+- **Toda escritura es idempotente** con `withIdempotency` (`packages/core/src/api/idempotency.ts`,
+tabla `public.api_idempotency`, migración 0047): el route handler exige `Idempotency-Key`, con
+`endpoint = "ledger/<ruta>"` y scope llamante+endpoint+clave. La subida añade el hash del fichero
+como segunda barrera; `confirm`, `discard` y `reopen` son idempotentes por estado (repetir devuelve
+el mismo recurso, no un segundo efecto). Sin cabecera, la escritura se rechaza con
+`validation_failed` (`details.reason = 'idempotency_key_required'`), también en las que podrían
+repetirse legítimamente: el cliente decide la clave, no el servidor.
+- **Rate limits por identidad, no por cuenta.** El Core limita por usuario o clave con los ajustes
+  de instancia (`rate_limit.mobile_per_min`, `rate_limit.api_key_per_min`,
+  `rate_limit.write_per_min`); la subida añade un bucket propio de 10/hora **por usuario**. No hay
+  límite por cuenta porque el contador no conoce la cuenta.
+- **Confirmar en bloque** (`POST /statements/{id}/confirm` sin `movement_ids`) confirma todas las
+  propuestas; si alguna sigue sin categoría, la llamada se rechaza con `conflict` y
+  `details.reason = 'uncategorised_movements'` y no confirma ninguna (todo o nada). Con
+  `movement_ids` confirma solo esas.
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de
   la app.
-- Escrituras idempotentes con `withIdempotency` (migración 0047); la subida usa el hash del fichero
-  como idempotencia natural además de la cabecera.
-- Rate limits: subida 10/hora por cuenta; lectura 120/minuto; escritura 60/minuto (heredan el
-  límite de la instancia).
 
 ### 11.2 MCP
 
@@ -1148,10 +1395,13 @@ scope de escritura y con la política de instancia.
 
 | Tool | Entrada | Qué responde |
 |---|---|---|
-| `finance_list_accounts` | — | Las cuentas compartidas y sus cuentas bancarias que el llamante puede ver |
-| `finance_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
-| `finance_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo, con el bloque de trabajo separado: el informe que el propietario quiere preguntarle a un asistente |
+| `ledger_list_accounts` | — | Las cuentas compartidas y sus cuentas bancarias que el llamante puede ver |
+| `ledger_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
+| `ledger_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo; el total personal **excluye `internal.*` y `trabajo.*`** y el trabajo va en su bloque. Es el informe que el propietario quiere preguntarle a un asistente |
 
+- **Los nombres llevan el slug público `ledger_`, no la `key` `finance`**: `mcp-tools.test.ts` exige
+  que toda tool empiece por el prefijo del slug (`notnow_`, `oweno_`, y aquí `ledger_`). Es la misma
+  regla que hace `/api/v1/ledger`.
 - **Sin tools de escritura en v1**: un movimiento nace de una importación, no de un asistente, y el
   banco es el último sitio donde abrir una ruta de escritura antes de que exista la bandeja de
   revisión. Volverá, si se pide, con la bandeja y las reglas ya en producción y con su propia
@@ -1164,6 +1414,23 @@ scope de escritura y con la política de instancia.
   last year?», «How much went to the children this year?».
 - `docs/mcp.md` documenta las tres y `pnpm mcp:catalogue:check` congela el catálogo.
 
+### 11.3 API de administración de conectores
+
+El panel de Ajustes → IA no inventa un canal: usa rutas del Core, solo `admin`/`super_admin`, con
+los scopes de Core `settings:read`/`settings:write` y auditoría en `admin_actions` (§4.9).
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/v1/settings/ai/connectors` | Lista con proveedor, modelo, `last4`, estado, última prueba y gasto del mes |
+| POST | `/api/v1/settings/ai/connectors` | Alta; la clave se cifra y nunca se devuelve |
+| PATCH | `/api/v1/settings/ai/connectors/{id}` | Edita nombre, modelo, precios, tope y clave (si viene) |
+| POST | `/api/v1/settings/ai/connectors/{id}/test` | Probar: llamada mínima, guarda `last_test_ok/error` |
+| DELETE | `/api/v1/settings/ai/connectors/{id}` | Archiva (nunca borra); rechaza si es el primario y no hay respaldo |
+
+El picker del módulo guarda ids existentes y no archivados en un único ajuste JSON
+`finance.ai_connectors` (§12); el servidor valida los ids al guardar y rechaza uno inexistente o
+archivado.
+
 ## 12. Manifest (borrador)
 
 ```jsonc
@@ -1175,7 +1442,7 @@ scope de escritura y con la política de instancia.
     "icon": "assets/icon.svg",
     "color": "indigo"
   },
-  "version": "1.0.0",
+  "version": "1.2.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -1188,20 +1455,19 @@ scope de escritura y con la política de instancia.
       "category": "finance",
       "label": "Ledger",
       "icon": "wallet",
-      "sort_order": 90,
+      "sort_order": 100,
       "settings": [
         { "key": "default_currency", "type": "currency", "default": "EUR", "label": "Default currency", "is_public": false, "is_secret": false, "mcp_access": "read", "sort_order": 10 },
-        { "key": "ai_connector", "type": "string", "default": "", "label": "Primary AI connector", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 20 },
-        { "key": "ai_fallbacks", "type": "json", "default": [], "label": "Fallback connectors", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 30 },
-        { "key": "store_statements", "type": "bool", "default": false, "label": "Store statement files", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 40 },
-        { "key": "ocr_enabled", "type": "bool", "default": true, "label": "OCR for scanned PDFs", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 50 },
-        { "key": "max_file_mb", "type": "int", "min": 1, "max": 25, "default": 10, "label": "Maximum file size (MB)", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 60 },
-        { "key": "max_pages", "type": "int", "min": 1, "max": 200, "default": 60, "label": "Maximum pages per statement", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 70 }
+        { "key": "ai_connectors", "type": "json", "default": { "primary": "", "fallbacks": [] }, "label": "AI connectors", "help": "Primary connector and ordered fallbacks. Rendered by a custom picker, not the generic editor.", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 20 },
+        { "key": "allow_statement_storage", "type": "bool", "default": false, "label": "Allow accounts to store statements", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 30 },
+        { "key": "ocr_enabled", "type": "bool", "default": true, "label": "OCR for scanned PDFs", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 40 },
+        { "key": "max_file_mb", "type": "int", "min": 1, "max": 25, "default": 10, "label": "Maximum file size (MB)", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 50 },
+        { "key": "max_pages", "type": "int", "min": 1, "max": 200, "default": 60, "label": "Maximum pages per statement", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 60 }
       ]
     }
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
-  "scopes": ["finance:read", "accounts:write", "statements:write", "movements:write", "envelopes:write"],
+  "scopes": ["finance:read", "finance:read_write"],
   "mcp": {
     "description": "Shared accounts, confirmed bank movements and spending reports.",
     "questions": [
@@ -1214,7 +1480,7 @@ scope de escritura y con la política de instancia.
   },
   "mcp_tools": [
     {
-      "name": "finance_list_accounts",
+      "name": "ledger_list_accounts",
       "kind": "read",
       "description": "List the shared accounts and bank accounts the caller can see.",
       "scopes": ["finance:read"],
@@ -1223,7 +1489,7 @@ scope de escritura y con la política de instancia.
       "examples": ["Which shared accounts can I see?", "What bank accounts do we have?"]
     },
     {
-      "name": "finance_list_movements",
+      "name": "ledger_list_movements",
       "kind": "read",
       "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
       "scopes": ["finance:read"],
@@ -1232,9 +1498,9 @@ scope de escritura y con la política de instancia.
       "examples": ["How much did we spend on fuel this year?", "Show the supermarket movements from last month."]
     },
     {
-      "name": "finance_report",
+      "name": "ledger_report",
       "kind": "read",
-      "description": "Totals by category, envelope or beneficiary for a period, with work spending reported separately.",
+      "description": "Totals by category, envelope or beneficiary for a period; the personal total excludes internal transfers and work spending, which is reported separately.",
       "scopes": ["finance:read"],
       "audience": "user",
       "exposure": "default",
@@ -1243,13 +1509,11 @@ scope de escritura y con la política de instancia.
   ],
   "admin_pages": [
     { "route": "overview", "label": "Finance overview", "icon": "wallet", "group": "module", "role": "admin" },
+    { "route": "members", "label": "Members", "icon": "users", "group": "module", "role": "admin" },
     { "route": "statements", "label": "Statements", "icon": "box", "group": "module", "role": "admin" },
     { "route": "review", "label": "Review", "icon": "check", "group": "module", "role": "admin" },
     { "route": "rules", "label": "Rules", "icon": "tag", "group": "module", "role": "admin" },
     { "route": "report", "label": "Report", "icon": "chart", "group": "module", "role": "admin" }
-  ],
-  "admin_screens": [
-    { "key": "finance", "title": "Finance", "api_route": "/api/v1/ledger/accounts" }
   ],
   "dashboard_widgets": [
     { "key": "finance.summary", "type": "summary", "surface": "app", "title": "Spending", "icon": "wallet", "order": 10, "data_fn": "widget_summary" },
@@ -1274,11 +1538,17 @@ scope de escritura y con la política de instancia.
 }
 ```
 
-Las tres `mcp_tools` son `read` y comparten `finance:read` (D2, §16): ninguna exige un scope de
-escritura ni toca datos. `contract: 1` y los `digest`/`down_digest` de cada migración se rellenan al
-implementar. `finance.default_currency` es el valor inicial de una cuenta nueva, no una conversión.
-`demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre si el módulo entra en la demo de la
-instancia.
+Las tres `mcp_tools` son `read`, llevan el prefijo del slug público (`ledger_`) y comparten
+`finance:read` (D2, §16): ninguna exige un scope de escritura ni toca datos. El manifest declara
+**dos scopes** (`finance:read`, `finance:read_write`) y **ningún `admin_screens`**: la
+administración vive en el panel (sprint 22) y la app solo usa la pantalla del módulo. `version` es
+**1.2.0**, la última migración, para que el manifest no quede por debajo de su propio DDL.
+`contract: 1` y los `digest`/`down_digest` se rellenan al implementar. `finance.default_currency` es
+el valor inicial de una cuenta nueva, no una conversión. Cada `admin_pages` necesita su componente
+presentacional en `packages/finance/admin/<route>/page.tsx` y un **envoltorio** en `apps/admin` que
+inyecta las acciones y se registra en `apps/admin/src/lib/module-pages.ts`
+(`MODULE_PAGES["finance/<route>"]`), o la ruta no se sirve. `demo` (`seed_fn`/`clear_fn`) se añade en
+la tarea de cierre si el módulo entra en la demo.
 
 ## 13. i18n
 
@@ -1303,9 +1573,11 @@ instancia.
 | Puertas (85/75) | zod de la subida y del `PATCH`, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
 | Catálogo | 13 grupos × 56 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden |
-| Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM), XLSX y PDF con capa de texto |
-| IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado |
-| Coste/tope | Dobles de proveedor: 402 cae al respaldo; tope bloquea antes de llamar; sin bucles |
+| Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
+| Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), XLSX y PDF con capa de texto |
+| IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado; clave que no descifra falla cerrada; el host del proveedor es fijo (sin SSRF) |
+| Coste/tope | Dobles de proveedor: 402 cae al respaldo; la cota superior bloquea antes de llamar; sin bucles |
+| Importación | Reclamo de subida, transacción única sin importación parcial, descarte y re-subida del mismo fichero, dedupe estable tras subir el normalizador |
 | E2E | Subir → revisar → confirmar → informe; reimportar el mismo mes no cambia cifras |
 | Migraciones | `up` y `down`, instalación/desinstalación y digests |
 
@@ -1323,11 +1595,16 @@ instancia.
 8. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
 9. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
-10. El manifest declara **cinco scopes** y **tres tools MCP `read`** con `finance:read`; ninguna
-    tool exige un scope de escritura y el snapshot del catálogo pasa.
+10. El manifest declara **dos scopes** (`finance:read`, `finance:read_write`) y **tres tools MCP
+    `read`** con `finance:read`; ninguna tool exige un scope de escritura y el snapshot del catálogo
+    pasa.
 11. El catálogo siembra **13 grupos y 56 hojas**; el informe personal excluye `trabajo.*` y se puede
     agrupar por `beneficiary`; el grupo `otros` (`varios` y `donaciones`) no se confunde con «sin
     clasificar».
+12. Un miembro puede entrar por email, cambiar de rol y salir; nunca se queda una cuenta sin owner
+    efectivo por la API, y una huérfana se ve y se reasigna.
+13. Un extracto descartado se puede volver a subir y no deja movimientos ni claves bloqueadas; un
+    checksum `null` exige acuse igual que uno `false`.
 
 ## 15. Desglose de tareas
 
@@ -1336,20 +1613,20 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
-| 01 | Core: `ai_connectors` + `ai_usage` (0051), cifrado y API de administración | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; la clave no sale; gasto por mes; archivar en uso avisa |
-| 02 | Core: gateway de IA, adaptadores, fallback, 401/402/429 y tope | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; tope agotado = sin llamada |
-| 03 | Manifest, paquete, migración 1.0.0, catálogo sembrado (13 grupos × 56 hojas), cinco atributos, RLS y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; aislamiento entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
-| 04 | Importación determinista y máquina de estados (1.1.0) | 03 | Las tres: subida | Reimportar el mismo mes = 0 nuevos; CSV corrupto = `failed` con código |
-| 05 | PDF: capa de texto, OCR, extracción IA, esquema zod, retención | 02, 04 | Las tres: subida | Fixture extrae; categoría desconocida deja `null` (sin clasificar); el job purga la extracción |
-| 06 | Motor de reglas: normalización, prioridad, excepciones por importe (1.2.0) | 05 | — | Tabla de prioridad en verde; la segunda importación no llama a la IA |
-| 07 | Confirmación, override, cambio de categoría, `beneficiario`/`reembolsable` y auditoría | 06 | Panel/app/PWA: bandeja | Confirmar crea regla idempotente con los cinco atributos; «solo este» no la toca; cada cambio deja decisión |
-| 08 | Bandeja de revisión del panel | 07 | Panel | 20 propuestas en una acción; el descarte no crea regla; el checksum mal se avisa |
-| 09 | Panel: cuentas, extractos, reglas, ajustes del módulo y widget | 08 | Panel | Cada ruta abre con sesión; primario y respaldos se guardan y se aplican |
+| 01 | Core: `ai_connectors` + `ai_usage` (0051), RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3), auditoría en `admin_actions` y runbook de rotación | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; clave cifrada y `last4`; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
+| 02 | Core: gateway de IA, hosts fijos, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; el tope se comprueba con `estimated_micros` y no se rebasa |
+| 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES` y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 13 grupos/56 hojas × 9 idiomas; alta por email sin filtrar existencia y último owner protegido |
+| 04 | Importación determinista y máquina de estados (1.1.0): reclamo, transacción única, descarte y re-subida, idempotencia | 03 | Las tres: subida | Reimportar el mismo mes = 0 nuevos y `skipped_movements`; CSV corrupto = `failed`; descartar y volver a subir funciona; ninguna importación parcial |
+| 05 | PDF: capa de texto, OCR, extracción IA, esquema zod, `statement_extractions`, dependencias con licencia y retención | 02, 04 | Las tres: subida | Fixture extrae; categoría desconocida deja `null`; el job purga la extracción; la dependencia elegida está justificada en el PR |
+| 06 | Motor de reglas: normalización, prioridad, excepciones por cuenta e importe (1.2.0) y dedupe estable | 05 | — | Tabla de prioridad en verde; subir `NORMALIZATION_VERSION` no duplica un solapado; la segunda importación no llama a la IA |
+| 07 | Confirmación, override, cambio de categoría, `beneficiario`/`reembolsable`, `reopen` y auditoría | 06 | Panel/app/PWA: bandeja | Confirmar crea regla idempotente con los cinco atributos; «solo este» no la toca; reabrir un descartado deja decisión |
+| 08 | Bandeja de revisión del panel: confirmar en bloque, checksum `false`/`null` con acuse y descarte | 07 | Panel | 20 propuestas en una acción; sin acuse no se confirma un checksum no verificado; el descarte no crea regla |
+| 09 | Panel: cuentas, miembros, extractos, reglas, ajustes del módulo con selector de conectores, almacenamiento por cuenta y widget | 08 | Panel | Cada ruta abre con sesión; altas/roles/bajas; el picker guarda ids válidos; `store_statements` por cuenta solo con permiso de instancia |
 | 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo y CSV | 09 | Panel; app y PWA consumo | Cuadra con confirmados; excluye internos y trabajo del total personal; CSV con las mismas cifras |
-| 11 | API `/api/v1/ledger`, scopes, filtros por atributo, idempotencia y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007 |
-| 12 | App Android: módulo, subida, revisión, informe y widget | 11 | App | APK con changelog; subir un PDF deja el extracto en `review` |
-| 13 | PWA: subida, revisión e informe | 11 | PWA | Mismo flujo que la app sin widgets ni FCM |
-| 14 | MCP de solo lectura: `finance_list_accounts`, `finance_list_movements` y `finance_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres responden con `finance:read`; ninguna tool `write`; el snapshot del catálogo pasa |
+| 11 | API `/api/v1/ledger` (dos scopes, miembros, categorías localizadas, filtros, idempotencia) y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; toda escritura exige `Idempotency-Key`; un scope por recurso no existe; el catálogo llega traducido |
+| 12 | App Android: módulo, miembros (owner), subida, revisión, informe, widget, catálogo localizado y kind de notificación | 11 | App | APK con changelog; subir un PDF deja el extracto en `review`; el owner echa y cambia roles; `finance.statement` aparece en Notificaciones |
+| 13 | PWA: subida, revisión, informe y miembros (owner) | 11 | PWA | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
+| 14 | MCP de solo lectura: `ledger_list_accounts`, `ledger_list_movements` y `ledger_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres empiezan por `ledger_`, responden con `finance:read`, ninguna es `write` y el snapshot pasa |
 | 15 | Landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | La landing solo afirma lo entregado; auditoría sin altos abiertos; `verify-local.sh` |
 
 ## 16. Decisiones abiertas para el propietario
@@ -1368,9 +1645,9 @@ la tarea 03**, porque la `key` se fija en la primera migración.
 | **D6** | Categorías de ingreso | Sí, el bloque `income.*` entra desde el primer día; el informe separa gasto e ingreso |
 | **D7** | Cómo se muestran los traspasos | Excluidos del gasto por defecto (`internal.*`), con una línea «traspasos» aparte para no falsear el total |
 | **D8** | Retenciones | Extracción cruda 30 días (constante del job); PDF guardado 90 días si se activa; `ai_usage` 13 meses con poda en cada inserción. Fijas en v1; cambiarlas es una migración |
-| **D9** | Proveedores de v1 | Compatible OpenAI, Gemini y OpenCode Console; el último como recomendado por retención cero. Un proveedor nuevo es un adaptador, no una migración |
+| **D9** | Proveedores de v1 | OpenAI, Gemini y OpenCode Console, cada uno con host fijo; el último como recomendado por retención cero. Un proveedor nuevo (incluido un compatible genérico) es un adaptador **y** una allowlist de hosts con guard SSRF, no una migración |
 | **D10** | Moneda del tope | La moneda de facturación del conector, sin conversión en v1; el panel avisa si dos conectores facturan en monedas distintas |
 | **D11** | Perfil de columnas por banco | Guardado por cuenta bancaria (`import_profile`), confirmado una vez; editable sin reinterpretar el pasado |
 | **D12** | PDF con contraseña | Rechazo en v1 con `pdf_encrypted` y la instrucción de exportarlo sin contraseña |
-| **D13** | Guardar el PDF | Por defecto **no** (decisión 10). Activarlo es una acción explícita del propietario de la cuenta, con bucket privado y caducidad |
+| **D13** | Guardar el PDF | Por defecto **no** (decisión 10). Exige dos síes: `finance.allow_statement_storage` (admin) y `accounts.store_statements` (owner), con bucket privado y caducidad |
 | **D14** | Alcance del demo | Sembrar dos extractos ficticios y sus movimientos en la demo de la instancia, como OweNo, en la tarea de cierre |
