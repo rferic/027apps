@@ -1,0 +1,323 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { ClientBase } from "pg";
+import { count, createTestUser, impersonate, impersonateAnon, query, withClient } from "../pg.js";
+
+/**
+ * `public.ai_connectors` and `public.ai_usage` are instance infrastructure, not
+ * module data (sprint 26, task 01). Migration 0051 creates them, keeps the
+ * encrypted key the only place a secret rests, and closes both tables to every
+ * client role: only the service pool reads or writes them. These tests pin the
+ * migration (it applies and reverses), the closed boundary, the constraints
+ * that keep a connector honest, and the spend index the monthly cap reads.
+ */
+
+const migrations = new URL("../../../../supabase/migrations/", import.meta.url);
+const UP = readFileSync(fileURLToPath(new URL("0051_ai_connectors.sql", migrations)), "utf8");
+const DOWN = readFileSync(fileURLToPath(new URL("down/0051_ai_connectors.sql", migrations)), "utf8");
+
+const CONNECTOR_COLUMNS = [
+  "id",
+  "name",
+  "provider",
+  "model",
+  "api_key_encrypted",
+  "api_key_last4",
+  "key_status",
+  "status",
+  "status_changed_at",
+  "last_test_at",
+  "last_test_ok",
+  "last_test_error",
+  "input_price_micros_per_mtok",
+  "output_price_micros_per_mtok",
+  "max_input_tokens",
+  "max_output_tokens",
+  "monthly_cap_micros",
+  "billing_currency",
+  "zero_retention_confirmed_at",
+  "zero_retention_confirmed_by",
+  "sort_order",
+  "archived_at",
+  "created_by",
+  "created_at",
+  "updated_at",
+];
+
+const USAGE_COLUMNS = [
+  "id",
+  "connector_id",
+  "module_key",
+  "operation",
+  "input_tokens",
+  "output_tokens",
+  "estimated_micros",
+  "cost_micros",
+  "outcome",
+  "created_at",
+];
+
+const ENCRYPTED = "v1:AAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAA==:ciphertext";
+
+async function denies(c: ClientBase, run: () => Promise<unknown>, pattern: RegExp): Promise<void> {
+  await c.query("SAVEPOINT denied");
+  await expect(run()).rejects.toThrow(pattern);
+  await c.query("ROLLBACK TO SAVEPOINT denied");
+  await c.query("RELEASE SAVEPOINT denied");
+}
+
+function insertConnector(c: ClientBase, name = "Primary", overrides = "") {
+  return query(
+    c,
+    `insert into public.ai_connectors
+       (name, provider, model, api_key_encrypted, api_key_last4,
+        input_price_micros_per_mtok, output_price_micros_per_mtok)
+     values ($1, 'openai', 'gpt-test', $2, '1234', 3, 15) ${overrides}
+     returning id`,
+    [name, ENCRYPTED],
+  );
+}
+
+async function columns(c: ClientBase, table: string): Promise<string[]> {
+  const result = await query(
+    c,
+    `select column_name
+       from information_schema.columns
+      where table_schema = 'public' and table_name = $1
+      order by ordinal_position`,
+    [table],
+  );
+  return result.rows.map((row) => String(row.column_name));
+}
+
+describe("ai_connectors: the migration applies and reverses", () => {
+  it("drops both tables and rebuilds them with the same columns, indexes and closed RLS", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        await c.query(DOWN);
+        expect((await query(c, "select to_regclass('public.ai_connectors') as name")).rows[0]?.name).toBeNull();
+        expect((await query(c, "select to_regclass('public.ai_usage') as name")).rows[0]?.name).toBeNull();
+
+        await c.query(UP);
+
+        expect((await query(c, "select to_regclass('public.ai_connectors') as name")).rows[0]?.name).toBe(
+          "ai_connectors",
+        );
+        expect((await query(c, "select to_regclass('public.ai_usage') as name")).rows[0]?.name).toBe("ai_usage");
+
+        await expect(columns(c, "ai_connectors")).resolves.toEqual(CONNECTOR_COLUMNS);
+        await expect(columns(c, "ai_usage")).resolves.toEqual(USAGE_COLUMNS);
+
+        const connectorIndexes = await query(
+          c,
+          `select indexname
+             from pg_indexes
+            where schemaname = 'public' and tablename = 'ai_connectors'
+            order by indexname`,
+        );
+        expect(connectorIndexes.rows.map((row) => row.indexname)).toEqual([
+          "ai_connectors_archived_idx",
+          "ai_connectors_name_key",
+          "ai_connectors_pkey",
+        ]);
+
+        const usageIndexes = await query(
+          c,
+          `select indexname
+             from pg_indexes
+            where schemaname = 'public' and tablename = 'ai_usage'
+            order by indexname`,
+        );
+        expect(usageIndexes.rows.map((row) => row.indexname)).toEqual([
+          "ai_usage_connector_created_idx",
+          "ai_usage_pkey",
+        ]);
+
+        for (const table of ["ai_connectors", "ai_usage"]) {
+          const rls = await query(c, "select relrowsecurity from pg_class where oid = $1::regclass", [
+            `public.${table}`,
+          ]);
+          expect(rls.rows[0]?.relrowsecurity).toBe(true);
+          expect(
+            await count(c, "select count(*) from pg_policies where schemaname = 'public' and tablename = $1", [
+              table,
+            ]),
+          ).toBe(0);
+        }
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+});
+
+describe("ai_connectors: client roles cannot reach either table", () => {
+  it("refuses anon and authenticated, and keeps the service role as the only writer", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        const admin = await createTestUser(c, {
+          email: `rls-ai-connectors-${Date.now()}@test.local`,
+          displayName: "AI Connectors RLS",
+          role: "admin",
+        });
+
+        await impersonate(c, admin.id);
+        await denies(c, () => count(c, "select count(*) from public.ai_connectors"), /permission denied/i);
+        await denies(c, () => insertConnector(c), /permission denied/i);
+        await denies(c, () => count(c, "select count(*) from public.ai_usage"), /permission denied/i);
+        await c.query("RESET ROLE");
+
+        await impersonateAnon(c);
+        await denies(c, () => count(c, "select count(*) from public.ai_usage"), /permission denied/i);
+        await c.query("RESET ROLE");
+
+        const privileges = await query(
+          c,
+          `select
+             has_table_privilege('anon', 'public.ai_connectors', 'select') as anon_connectors_select,
+             has_table_privilege('authenticated', 'public.ai_connectors', 'insert') as auth_connectors_insert,
+             has_table_privilege('anon', 'public.ai_usage', 'select') as anon_usage_select,
+             has_table_privilege('authenticated', 'public.ai_usage', 'insert') as auth_usage_insert,
+             has_table_privilege('service_role', 'public.ai_connectors', 'select') as service_connectors_select,
+             has_table_privilege('service_role', 'public.ai_connectors', 'insert') as service_connectors_insert,
+             has_table_privilege('service_role', 'public.ai_usage', 'select') as service_usage_select,
+             has_table_privilege('service_role', 'public.ai_usage', 'insert') as service_usage_insert`,
+        );
+        expect(privileges.rows[0]).toEqual({
+          anon_connectors_select: false,
+          auth_connectors_insert: false,
+          anon_usage_select: false,
+          auth_usage_insert: false,
+          service_connectors_select: true,
+          service_connectors_insert: true,
+          service_usage_select: true,
+          service_usage_insert: true,
+        });
+
+        await c.query("SET LOCAL ROLE service_role");
+        const created = await insertConnector(c, "Service Primary");
+        const connectorId = created.rows[0]?.id;
+        await query(
+          c,
+          `insert into public.ai_usage
+             (connector_id, module_key, operation, input_tokens, output_tokens,
+              estimated_micros, cost_micros, outcome)
+           values ($1::uuid, 'finanzas', 'extract_statement', 10, 5, 216000, 180000, 'ok')`,
+          [connectorId],
+        );
+        await expect(count(c, "select count(*) from public.ai_usage")).resolves.toBe(1);
+        await c.query("RESET ROLE");
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+});
+
+describe("ai_connectors: constraints that keep a connector honest", () => {
+  it("rejects an unknown provider, a malformed key, and a reversed token budget", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        await c.query("SET LOCAL ROLE service_role");
+
+        await denies(
+          c,
+          () =>
+            query(
+              c,
+              `insert into public.ai_connectors
+                 (name, provider, model, api_key_encrypted, api_key_last4,
+                  input_price_micros_per_mtok, output_price_micros_per_mtok)
+               values ('Unknown provider', 'anthropic', 'claude', $1, '1234', 3, 15)`,
+              [ENCRYPTED],
+            ),
+          /ai_connectors_provider_check/,
+        );
+
+        await denies(
+          c,
+          () =>
+            query(
+              c,
+              `insert into public.ai_connectors
+                 (name, provider, model, api_key_encrypted, api_key_last4,
+                  input_price_micros_per_mtok, output_price_micros_per_mtok)
+               values ('Plain key', 'openai', 'gpt-test', 'sk-plain-text', '1234', 3, 15)`,
+            ),
+          /ai_connectors_api_key_encrypted_check/,
+        );
+
+        await denies(
+          c,
+          () =>
+            query(
+              c,
+              `insert into public.ai_connectors
+                 (name, provider, model, api_key_encrypted, api_key_last4,
+                  input_price_micros_per_mtok, output_price_micros_per_mtok, max_input_tokens)
+               values ('Tiny budget', 'openai', 'gpt-test', $1, '1234', 3, 15, 999)`,
+              [ENCRYPTED],
+            ),
+          /ai_connectors_max_input_tokens_check/,
+        );
+
+        const created = await insertConnector(c, "Usage constraints");
+        const connectorId = String(created.rows[0]?.id);
+        await denies(
+          c,
+          () =>
+            query(
+              c,
+              `insert into public.ai_usage
+                 (connector_id, module_key, operation, outcome)
+               values ($1::uuid, 'finanzas', 'extract_statement', 'pending')`,
+              [connectorId],
+            ),
+          /ai_usage_outcome_check/,
+        );
+        await denies(
+          c,
+          () =>
+            query(
+              c,
+              `insert into public.ai_usage
+                 (connector_id, module_key, operation, outcome)
+               values (gen_random_uuid(), 'finanzas', 'extract_statement', 'ok')`,
+            ),
+          /ai_usage_connector_id_fkey/,
+        );
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+
+  it("archives without deleting and keeps the spend row when the connector is archived", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        await c.query("SET LOCAL ROLE service_role");
+        const created = await insertConnector(c, "Archivable");
+        const id = String(created.rows[0]?.id);
+
+        await query(c, "update public.ai_connectors set archived_at = now() where id = $1::uuid", [id]);
+        await query(
+          c,
+          `insert into public.ai_usage (connector_id, module_key, operation, estimated_micros, cost_micros, outcome)
+           values ($1::uuid, 'finanzas', 'extract_statement', 216000, 180000, 'ok')`,
+          [id],
+        );
+
+        // The usage row must survive a hypothetical delete: the FK has no cascade.
+        await denies(c, () => query(c, "delete from public.ai_connectors where id = $1::uuid", [id]), /foreign key/i);
+        expect(await count(c, "select count(*) from public.ai_usage where connector_id = $1::uuid", [id])).toBe(1);
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+});

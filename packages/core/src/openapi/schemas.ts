@@ -17,6 +17,7 @@ import type { JobRunResult } from "../modules/jobs";
 import type { DashboardWidget } from "../modules/widgets";
 import type { DemoStatus } from "../demo/service";
 import type { SettingView } from "../settings/service";
+import type { AiConnectorView } from "../ai/connectors";
 import type { SettingCategoryMeta } from "../settings/catalog";
 import type { CurrencyView } from "../currencies/service";
 import type { MaintenanceResult } from "../maintenance/service";
@@ -894,6 +895,77 @@ export const settingListSchema = component(
 export const settingResponseSchema = component(
   "SettingResponse",
   z.object({ setting: settingSchema }).strict(),
+);
+
+/**
+ * One AI connector as every read returns it: the masked key fragment, never the
+ * ciphertext. `monthly_spent_micros` is present when the list wired the ledger.
+ */
+export const aiConnectorSchema = component(
+  "AiConnector",
+  z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      provider: z.enum(["openai", "gemini", "opencode_console"]),
+      model: z.string(),
+      apiKeyLast4: z.string(),
+      keyStatus: z.enum(["ok", "unreadable"]),
+      status: z.enum(["active", "no_balance", "error"]),
+      statusChangedAt: nullableDate,
+      lastTestAt: nullableDate,
+      lastTestOk: z.boolean().nullable(),
+      lastTestError: z.string().nullable(),
+      inputPriceMicrosPerMtok: z.number().int(),
+      outputPriceMicrosPerMtok: z.number().int(),
+      maxInputTokens: z.number().int(),
+      maxOutputTokens: z.number().int(),
+      monthlyCapMicros: z.number().int().nullable(),
+      billingCurrency: z.string(),
+      zeroRetentionConfirmedAt: nullableDate,
+      zeroRetentionConfirmedBy: z.uuid().nullable(),
+      sortOrder: z.number().int(),
+      archivedAt: nullableDate,
+      createdBy: z.uuid().nullable(),
+      createdAt: isoDate,
+      updatedAt: isoDate,
+      monthlySpentMicros: z.number().int().optional(),
+    })
+    .strict() satisfies z.ZodType<AiConnectorView>,
+);
+
+export const aiConnectorListSchema = component(
+  "AiConnectorList",
+  z.object({ connectors: z.array(aiConnectorSchema) }).strict(),
+);
+
+export const aiConnectorResponseSchema = component(
+  "AiConnectorResponse",
+  z.object({ connector: aiConnectorSchema }).strict(),
+);
+
+export const aiConnectorTestSchema = component(
+  "AiConnectorTest",
+  z
+    .object({
+      connector: aiConnectorSchema,
+      test: z.object({ ok: z.boolean(), error: z.string().nullable() }).strict(),
+    })
+    .strict(),
+);
+
+export const aiConnectorArchiveSchema = component(
+  "AiConnectorArchive",
+  z
+    .object({
+      connector: aiConnectorSchema,
+      archived: z.literal(true),
+      inUse: z.boolean(),
+      references: z
+        .object({ primary: z.boolean(), fallbacks: z.array(z.string()) })
+        .strict(),
+    })
+    .strict(),
 );
 
 const settingCategorySchema = z
