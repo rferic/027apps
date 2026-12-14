@@ -6,7 +6,11 @@ import {
   FINANZAS_CATEGORIES,
   FINANZAS_GROUPS,
   FINANZAS_LOCALES,
-} from "./catalogue.generated.js";
+} from "./catalogue.generated";
+import {
+  FINANZAS_ATTRIBUTE_DOMAINS,
+  localizedCatalogue,
+} from "./catalogue";
 
 /**
  * The closed catalogue is content from the spec (§5.1): 13 groups and 56 leaves
@@ -97,6 +101,34 @@ describe("finanzas category catalogue", () => {
         expect(copy[category.label], `${locale} ${category.key}`).toBe(category.labels[locale]);
       }
     }
+  });
+
+  it("serves the catalogue localized in the request locale with the five domains", () => {
+    const spanish = localizedCatalogue("es-ES");
+    expect(spanish.locale).toBe("es");
+    expect(spanish.groups).toHaveLength(13);
+    expect(spanish.leaves).toHaveLength(56);
+    expect(spanish.categories).toBe(spanish.leaves);
+    expect(spanish.groups[0]).toEqual({ key: "home", label: "Hogar", sort_order: 1 });
+    expect(spanish.leaves.find((leaf) => leaf.key === "food.groceries")).toEqual({
+      key: "food.groceries",
+      group_key: "food",
+      direction: "expense",
+      label: "Supermercado",
+      sort_order: 12,
+    });
+    expect(spanish.attribute_domains).toEqual({
+      nature: ["one_off", "subscription", "refund", "fee", "transfer"],
+      recurring: ["yes", "no"],
+      cost_type: ["fixed", "variable"],
+      beneficiary: ["me", "partner", "children", "household", "others"],
+      reimbursable: ["yes", "no", "pending"],
+    });
+    expect(spanish.attribute_domains).toBe(FINANZAS_ATTRIBUTE_DOMAINS);
+
+    const unknown = localizedCatalogue("xx");
+    expect(unknown.locale).toBe("en");
+    expect(unknown.groups[0]?.label).toBe("Home");
   });
 
   it("keeps the SQL seed in sync with the generated catalogue", () => {

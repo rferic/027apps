@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computeChecksum } from "./checksum.js";
-import type { ParsedRow, StatementMetadata } from "./types.js";
+import { computeChecksum } from "./checksum";
+import type { ParsedRow, StatementMetadata } from "./types";
 
 function row(overrides: Partial<ParsedRow> = {}): ParsedRow {
   return {

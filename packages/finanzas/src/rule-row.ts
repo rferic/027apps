@@ -1,4 +1,4 @@
-import type { Rule } from "./rules.js";
+import type { Rule } from "./rules";
 
 const toIso = (value: unknown): string =>
   value instanceof Date ? value.toISOString() : String(value ?? "");

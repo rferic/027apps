@@ -1,5 +1,5 @@
 import { DomainError } from "@027apps/core/errors.js";
-import type { CellValue } from "./cells.js";
+import type { CellValue } from "./cells";
 
 /**
  * PDF detection and local text-layer extraction (spec §6.2, task 06).

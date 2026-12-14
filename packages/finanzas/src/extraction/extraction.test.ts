@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { extractStatement, type ExtractionDeps } from "./service.js";
-import { deriveReviewKey, verifyReviewToken } from "./token.js";
+import { extractStatement, type ExtractionDeps } from "./service";
+import { deriveReviewKey, verifyReviewToken } from "./token";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const fixture = (name: string): Uint8Array => readFileSync(resolve(FIXTURES, name));

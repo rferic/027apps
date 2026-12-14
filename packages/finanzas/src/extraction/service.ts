@@ -2,23 +2,23 @@ import { randomUUID } from "node:crypto";
 import type { AiGateway } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { resolveMovement } from "../rules.js";
-import { dedupeMaterial } from "../dedupe.js";
-import { ruleFromRow } from "../rule-row.js";
-import { computeChecksum } from "./checksum.js";
-import { computeConfidence } from "./confidence.js";
-import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf.js";
-import { extractScannedPdf } from "./pdf-ai.js";
-import { parseImportProfile } from "./profile.js";
-import { parseMatrix } from "./matrix.js";
-import { parseStatementFile } from "./tabular.js";
-import { deriveReviewKey, signReviewToken } from "./token.js";
+import { resolveMovement } from "../rules";
+import { dedupeMaterial } from "../dedupe";
+import { ruleFromRow } from "../rule-row";
+import { computeChecksum } from "./checksum";
+import { computeConfidence } from "./confidence";
+import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf";
+import { extractScannedPdf } from "./pdf-ai";
+import { parseImportProfile } from "./profile";
+import { parseMatrix } from "./matrix";
+import { parseStatementFile } from "./tabular";
+import { deriveReviewKey, signReviewToken } from "./token";
 import type {
   ParsedStatement,
   ReviewRow,
   StatementMetadata,
   StatementReview,
-} from "./types.js";
+} from "./types";
 
 /**
  * Extraction use case (spec §6.2, tasks 05 and 06).

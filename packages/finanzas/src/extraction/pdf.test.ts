@@ -12,8 +12,8 @@ import {
 import { createAiGateway, type AiTransport } from "@027apps/core/ai/gateway.js";
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
-import { extractStatement, type ExtractionDeps } from "./service.js";
-import { deriveReviewKey, verifyReviewToken } from "./token.js";
+import { extractStatement, type ExtractionDeps } from "./service";
+import { deriveReviewKey, verifyReviewToken } from "./token";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const fixture = (name: string): Uint8Array => readFileSync(resolve(FIXTURES, name));

@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
-import { parseXlsxStatement } from "./xlsx.js";
+import { parseXlsxStatement } from "./xlsx";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const fixture = (name: string): Uint8Array => readFileSync(resolve(FIXTURES, name));

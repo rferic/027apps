@@ -30,34 +30,56 @@ only reads.
 Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
 `left`, `owner_assigned`).
 
-The rest of the v1 surface (accounts, bank accounts, extraction, imports,
-catalogue, rules, envelopes and report) lands in its own sprint task.
+## Extraction and import endpoints
 
-The import confirmation use case is available to the module
-(`@027apps/finanzas/confirm.js`, `confirmImport`): it takes the signed review
-token, the edited rows and the checksum acknowledgement, validates them with
-zod, verifies the token (signature, expiry, user, account and bank account),
-deduplicates against stored movements keeping identical rows of a batch as
-distinct occurrences, and writes the import record, its movements and the
-learned rules in one transaction. A missing acknowledgement for `mismatch` or
-`unverifiable` is `conflict` (`details.reason = "checksum_ack_required"`); a
-row without category is `conflict` with `uncategorised_movements` and its
-`row_ids`; an expired or foreign review token is `conflict` with `review_expired`
-or `forbidden`. `Idempotency-Key` is wired through the Core `withIdempotency`
-contract over `public.api_idempotency` with endpoint `finances/imports`; the
-same key with the same payload replays the stored answer and never creates a
-second import, while a different payload is `conflict`. Its `POST /imports`
-route lands with the API task.
+- `POST /extract` (`finanzas:read_write`): multipart `account_id`,
+  `bank_account_id` and `file` (PDF, CSV or XLSX; limited by
+  `finanzas.max_file_mb` and `finanzas.max_pages`). It runs the extraction use
+  case, returns the review rows, checksum, confidence and the signed two-hour
+  `review_token`, and writes nothing to the module tables (only the Core
+  `ai_usage` row when the AI vision path runs). The extraction bucket is limited
+  to 10 requests per hour per user.
+- `POST /imports` (`finanzas:read_write`): confirms the reviewed rows and review
+  token in one transaction. The `Idempotency-Key` header is **mandatory**; the
+  same key and payload replay the stored `{ import_id, created, skipped }`
+  result, where `skipped` lists `{ row_id, reason: "already_imported" }` for
+  rows already stored. It uses the Core `withIdempotency` contract over
+  `public.api_idempotency` with endpoint `finances/imports`.
+- `GET /imports` (`finanzas:read`): confirmed imports visible to the caller
+  through active membership, newest first; optional `account_id` filter.
+- `GET /imports/{id}` (`finanzas:read`): one import with its
+  `movements_created`, `movements_skipped` and `movements_count`; an unknown or
+  hidden id is `not_found`.
 
-The statement extraction use case is available to the module
-(`@027apps/finanzas/extraction.js`, `extractStatement`): one entry point
-detects the format and routes it. CSV, XLSX and PDFs with a visible text layer
-are parsed locally (the text PDF through the same tabular profile pipeline);
-a scanned/image PDF without a text layer goes to the configured AI connector
-through the Core gateway with the PDF attached and the answer validated by
-zod. Every path parses in memory, applies the account rules, computes the
-checksum and confidence, returns the review with a signed two-hour
-metadata-only token (connector id and model included when AI ran), and writes
-nothing to the module tables; only the Core gateway records `ai_usage` on the
-vision path. The file bytes and the raw model answer are discarded with the
-request. Its `POST /extract` route lands with the API task.
+The import confirmation use case (`@027apps/finanzas/confirm.js`,
+`confirmImport`) validates the rows with zod, verifies the token (signature,
+expiry, user, account and bank account), deduplicates against stored movements
+keeping identical rows of a batch as distinct occurrences, and writes the
+import record, its movements and the learned rules in one transaction. A
+missing acknowledgement for `mismatch` or `unverifiable` is `conflict`
+(`details.reason = "checksum_ack_required"`); a row without category is
+`conflict` with `uncategorised_movements` and its `row_ids`; an expired or
+foreign review token is `conflict` with `review_expired` or `forbidden`.
+
+The statement extraction use case (`@027apps/finanzas/extraction.js`,
+`extractStatement`) detects the format by signature and routes it. CSV, XLSX
+and PDFs with a visible text layer are parsed locally (the text PDF through the
+same tabular profile pipeline); a scanned/image PDF without a text layer goes
+to the configured AI connector through the Core gateway with the PDF attached
+and the answer validated by zod. Every path parses in memory, applies the
+account rules, computes the checksum and confidence, returns the review with a
+signed two-hour metadata-only token (connector id and model included when AI
+ran), and writes nothing to the module tables. The file bytes and the raw model
+answer are discarded with the request.
+
+## Catalogue
+
+- `GET /catalogue` (`finanzas:read`): the closed catalogue with 13 groups and
+  56 leaves localized in the request locale (`Accept-Language` or `?locale=`),
+  plus the five closed attribute domains (`attribute_domains`: `nature`,
+  `recurring`, `cost_type`, `beneficiary`, `reimbursable`). The response carries
+  the leaves under both `leaves` and `categories` for client compatibility.
+- `GET /categories` (`finanzas:read`): alias of the same catalogue response.
+
+The rest of the v1 surface (accounts, bank accounts, rules, envelopes and
+report) lands in its own sprint task.

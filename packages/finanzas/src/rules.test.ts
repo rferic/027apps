@@ -14,7 +14,7 @@ import {
   type MovementInput,
   type Rule,
   type RuleAttributes,
-} from "./rules.js";
+} from "./rules";
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const OTHER_ACCOUNT = "11111111-1111-4111-8111-222222222222";

@@ -1,5 +1,5 @@
-import type { ChecksumResult } from "./checksum.js";
-import type { ConfidenceLevel, ConfidenceReason } from "./types.js";
+import type { ChecksumResult } from "./checksum";
+import type { ConfidenceLevel, ConfidenceReason } from "./types";
 
 export interface ConfidenceInput {
   resolution: {

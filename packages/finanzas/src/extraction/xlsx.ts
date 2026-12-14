@@ -1,10 +1,10 @@
 import { posix } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { DomainError } from "@027apps/core/errors.js";
-import type { CellValue } from "./cells.js";
-import { parseMatrix } from "./matrix.js";
-import { locateHeader } from "./profile.js";
-import type { ImportProfile, ParsedStatement } from "./types.js";
+import type { CellValue } from "./cells";
+import { parseMatrix } from "./matrix";
+import { locateHeader } from "./profile";
+import type { ImportProfile, ParsedStatement } from "./types";
 
 /**
  * A small, dependency-free XLSX reader (spec §6.6).

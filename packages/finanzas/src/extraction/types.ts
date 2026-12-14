@@ -5,7 +5,7 @@ import type {
   Nature,
   Recurring,
   Reimbursable,
-} from "../rules.js";
+} from "../rules";
 
 /** Per-bank mapping of statement columns (spec §6.6). */
 export interface ImportProfile {
