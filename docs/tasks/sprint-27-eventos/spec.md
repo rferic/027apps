@@ -47,6 +47,10 @@ sin leer el esquema de eventos ni declararlo como dependencia.
 
 - Tres tipos de evento propios: `birthday`, `anniversary` (anuales) y `reminder` (una vez).
 - Un cuarto tipo, `source`: la proyección de un evento creado por otro módulo por el puente.
+- **Tres formas de tiempo** para cualquier evento: **de todo el día** (`allDay: true` + `startsOn`,
+  con `endsOn` opcional para un rango de días), **a una hora concreta** (`allDay: false`,
+  `startsAt` y sin `endsAt`) o **un rango con hora** (`allDay: false`, `startsAt` y `endsAt`
+  posterior, en el mismo día o en otro).
 - **Propiedad compartida**: `created_by` es el creador; se añaden participantes con `user_id` o
   nombre libre. La audiencia es el creador y los participantes con `user_id`, y **no es de lectura**:
   cualquiera dentro del evento puede editarlo, eliminarlo y salirse; el creador añade participantes,
@@ -79,6 +83,8 @@ sin leer el esquema de eventos ni declararlo como dependencia.
 - Push web en la PWA: la PWA no tiene FCM (precedente del sprint 22); el aviso se ve en la lista de
   la app.
 - Avisos de «evento creado» o «fecha cambiada»: v1 solo notifica recordatorios.
+- Recordatorios relativos al fin de un evento o de un rango: en v1 todos los recordatorios son
+  relativos al inicio (`starts_at`); un rango no genera avisos de fin.
 - Un `birthdate` en `profiles` o una migración de Core por el cumpleaños: el modelo de participantes
   es el de §5.2.
 
@@ -114,6 +120,14 @@ sin leer el esquema de eventos ni declararlo como dependencia.
    título y sus recordatorios, y es el único que notifica. La fecha no la escribe nadie más; el
    título se edita en eventos sin que el origen lo pise.
 
+**Decisión de producto cerrada (propietario, 2026-12-14):** un evento tiene **tres formas de
+tiempo**: de **todo el día** (`all_day = true`, con `starts_on` y `ends_on` opcional para un rango de
+días), a **una hora concreta** (`all_day = false`, `starts_at` y sin `ends_at`) o un **rango con
+hora** (`all_day = false`, `ends_at` posterior a `starts_at`). Una fecha sin hora nunca se finge con
+las 09:00: es un evento de todo el día y las 09:00 de su `tz` son solo un ancla derivada para ordenar
+y recordar. Los anuales (`recurrence = 'yearly'`) son siempre de todo el día. La API, el MCP y la
+interfaz validan las mismas reglas; nunca se acepta `startsAt` con `allDay: true`.
+
 **Decisión de producto cerrada (coordinador, 2026-12-14):** un participante debe tener **acceso al
 módulo de eventos**. El selector solo ofrece personas con acceso; añadir a alguien sin acceso se
 rechaza y no se emite un recordatorio para quien no puede abrir el evento. La entrega de Core (tarea
@@ -132,13 +146,16 @@ Las frases literales del propietario, que mandan sobre cualquier interpretación
 
 | Pieza | Qué es |
 |---|---|
-| **Evento** | Una fecha con título y tipo. `birthday`/`anniversary` son anuales; `reminder` es una vez; `source` es una proyección de otro módulo |
+| **Evento** | Una fecha con título y tipo. `birthday`/`anniversary` son anuales y de todo el día; `reminder` es una vez; `source` es una proyección de otro módulo. Tiene una de tres formas de tiempo: todo el día, hora concreta o rango con hora |
+| **Todo el día** | Evento con `all_day = true`, `starts_on` obligatorio y `ends_on` opcional (`>= starts_on`); sin `ends_at`. Un solo día si no hay `ends_on`; un rango de días si lo hay. `starts_at` es solo su ancla derivada (09:00 de `tz`) |
+| **Hora concreta** | Evento con `all_day = false`, `starts_at` obligatorio y sin `ends_at`; `starts_on` nulo |
+| **Rango con hora** | Evento con `all_day = false`, `starts_at` y `ends_at > starts_at`; puede acabar el mismo día o en otro |
 | **Creador** | El usuario de `created_by`: crea, añade participantes, edita, borra; **no puede salirse** |
 | **Participante** | Persona añadida al evento, como texto libre (`display_name`) con `user_id` opcional. Con `user_id` es audiencia: ve, edita, borra y puede salirse; sin él es solo información |
-| **Recordatorio** | Un par `{ value, unit }` unido a una ocurrencia concreta del evento; produce como máximo una notificación por destinatario. Lo edita cualquier audiencia del evento, no el origen |
-| **Ocurrencia** | El instante de `starts_at` al que se refiere un recordatorio. Un evento anual tiene una ocurrencia por año |
+| **Recordatorio** | Un par `{ value, unit }` unido a una ocurrencia concreta del evento; produce como máximo una notificación por destinatario. Lo edita cualquier audiencia del evento, no el origen. En v1 es siempre relativo al inicio: un rango no genera recordatorio de fin |
+| **Ocurrencia** | El instante de `starts_at` al que se refiere un recordatorio. Un evento anual tiene una ocurrencia por año; un evento de todo el día se ancla a las 09:00 de su `tz` |
 | **Origen** | La terna `{ moduleKey, recordId, field }` que identifica el dato del que un evento `source` es proyección. Su dueño escribe la fecha; el título se fija al crear y luego es del evento |
-| **Próximos** | Ventana de 30 días desde ahora, ordenada por `starts_at`; la zona `tz` de cada evento sitúa su día y alimenta la lista y los widgets del llamante |
+| **Próximos** | Ventana de 30 días desde ahora, ordenada por el inicio (`starts_at`); muestra la hora de inicio de un evento con hora o «todo el día». La zona `tz` de cada evento sitúa su día y alimenta la lista y los widgets del llamante |
 | **Puente** | El puerto `EventLinkPort` de Core que un módulo dueño de una fecha usa para crear, leer, actualizar y borrar la proyección, sin tocar los recordatorios |
 
 ## 5. Modelo de datos
@@ -157,12 +174,15 @@ Las frases literales del propietario, que mandan sobre cualquier interpretación
 - La `key` no se renombra sin migración (regla del
   [sprint 26 §16 D1](../sprint-26-finanzas/spec.md#16-decisiones-abiertas-para-el-propietario)).
 - Dos migraciones semver en el manifest:
-  - **`1.0.0`** — `events` (sin columnas de origen), `event_participants`, `event_reminders`,
-    ajustes, RLS, locales y los jobs `remind`/`reconcile`.
+  - **`1.0.0`** — `events` (sin columnas de origen) con las columnas base de las tres formas de
+    tiempo (`all_day`, `starts_on`, `ends_on`, `starts_at`, `ends_at`) y sus checks,
+    `event_participants`, `event_reminders`, ajustes, RLS, locales y los jobs `remind`/`reconcile`.
+    Las columnas y checks de las formas de tiempo entran aquí, **no** en la `1.1.0`.
   - **`1.1.0`** — proyección de origen: columnas `source_*` en `events`, unicidad de la terna y
-    `event_link_ops`. No toca los jobs: el job de reconciliación de `1.0.0` no necesita las columnas
-    de origen y no se reemplaza. El `down` borra las proyecciones `source` (y sus recordatorios) y
-    después quita la tabla y las columnas; el origen conserva su dato.
+    `event_link_ops`. No toca las columnas de tiempo, ni los jobs: el job de reconciliación de
+    `1.0.0` no necesita las columnas de origen y no se reemplaza. El `down` borra las proyecciones
+    `source` (y sus recordatorios) y después quita la tabla y las columnas; el origen conserva su
+    dato.
 - Las tablas del módulo **no llevan prefijo de módulo** y se resuelven sin cualificar, como OweNo.
   El DDL del módulo **no toca `public`**: el instalador solo admite `public.core_current_user_id()`
   en políticas y `references public.profiles(...)` como destino de FK. Esto condiciona la RLS (§5.5)
@@ -185,8 +205,11 @@ completo. `1.0.0` crea el resto.
 | `title` | text | not null, `length(btrim(title)) between 1 and 120` |
 | `kind` | text | not null, `check in ('birthday','anniversary','reminder','source')` |
 | `recurrence` | text | not null default `'none'`, `check in ('none','yearly')` |
-| `starts_on` | date | null; **la fecha de calendario** del cumpleaños o aniversario (ADR 0008) |
-| `starts_at` | timestamptz | not null; la próxima ocurrencia o el instante de un recordatorio/proyección, en UTC |
+| `all_day` | boolean | not null default `false`; `true` es un evento de todo el día (una de las tres formas de tiempo) |
+| `starts_on` | date | null; **la fecha de calendario** de un evento de todo el día (anual o no). Obligatoria si `all_day`; nula si no lo es. El día y el mes son la identidad de un anual; el año es informativo (ADR 0008) |
+| `ends_on` | date | null; último día (incluido) de un evento de todo el día con rango; solo con `all_day` y `ends_on >= starts_on`. Sin `ends_on` es un solo día |
+| `starts_at` | timestamptz | not null; el inicio elegido de un evento con hora, o el **ancla derivada** de un evento de todo el día (09:00 de su `tz` en `starts_on`), en UTC. Ordena, sitúa la ocurrencia y alimenta el motor de recordatorios; en un evento de todo el día no es una hora elegida por el usuario y se recalcula al cambiar la fecha |
+| `ends_at` | timestamptz | null; fin de un rango con hora, estrictamente posterior a `starts_at`; solo sin `all_day`. Nulo en una hora concreta y en todo el día |
 | `tz` | text | not null; la zona IANA de la instancia en el momento de crear (`localization.timezone`, por defecto `UTC`); 1..64 |
 | `notes` | text | null, 1..2000 |
 | `reminder_spec` | jsonb | not null default `'[]'`; `jsonb_typeof = 'array'`, forma `[{value,unit}]` validada por el caso de uso |
@@ -204,8 +227,15 @@ completo. `1.0.0` crea el resto.
 Checks e índices:
 
 ```sql
--- Una fecha de calendario solo existe donde hay recurrencia anual.
-check ((recurrence = 'yearly') = (starts_on is not null))
+-- all_day y starts_on se dan juntos: un evento de todo el día tiene fecha de calendario y
+-- uno con hora no la tiene.
+check (all_day = (starts_on is not null))
+-- Un rango de días solo existe en todo el día y termina el mismo día o después.
+check (ends_on is null or (all_day and ends_on >= starts_on))
+-- Un rango con hora solo existe sin all_day y termina estrictamente después del inicio.
+check (ends_at is null or (not all_day and ends_at > starts_at))
+-- Un anual es siempre de todo el día.
+check (recurrence = 'none' or all_day)
 -- Solo cumpleaños y aniversarios ruedan de año.
 check (recurrence = 'none' or kind in ('birthday','anniversary'))
 check (kind not in ('birthday','anniversary') or recurrence = 'yearly')
@@ -225,6 +255,8 @@ create unique index events_source_unique
   where kind = 'source';
 -- Calendario y próximos por creador.
 create index events_owner on events (created_by, starts_at) where archived_at is null;
+create index events_owner_days on events (created_by, starts_on)
+  where all_day and archived_at is null;
 create index events_starts_at on events (starts_at) where archived_at is null;
 create index events_yearly on events (starts_at) where recurrence = 'yearly';
 ```
@@ -288,12 +320,14 @@ dos filas vivas. `occurrence_at` forma parte de la identidad porque un evento qu
 propio instante, sin reutilizar el sello del anterior. Si la fecha vuelve al valor anterior, la fila
 `cancelled` no bloquea el rearme; una `sent` sí, porque ese aviso ya ocurrió.
 
-**Reparto por migración (C4).** En `1.0.0`: `events` con `tz`, `last_edited_by`/`last_edited_at` y
-sin `source_*`; checks de recurrencia y `kind`; índices `events_owner`, `events_starts_at` y
-`events_yearly`; índices de participantes y recordatorios; la vista `events_my_events` y sus
-políticas. En `1.1.0`: columnas `source_*`, `dismissed_at`/`dismissed_by`; el check de la terna y del
-descarte; el índice único `events_source_unique`; la tabla e índice `event_link_ops`. Los checks o
-índices de `source_*` y del descarte **no** pueden estar en la `1.0.0`.
+**Reparto por migración (C4).** En `1.0.0`: `events` con `tz`, `last_edited_by`/`last_edited_at`,
+las columnas base de las tres formas de tiempo (`all_day`, `starts_on`, `ends_on`, `starts_at`,
+`ends_at`) y sus checks, y sin `source_*`; checks de recurrencia y `kind`; índices `events_owner`,
+`events_owner_days`, `events_starts_at` y `events_yearly`; índices de participantes y recordatorios; la vista
+`events_my_events` y sus políticas. En `1.1.0`: columnas `source_*`, `dismissed_at`/`dismissed_by`;
+el check de la terna y del descarte; el índice único `events_source_unique`; la tabla e índice
+`event_link_ops`. Los checks o índices de `source_*` y del descarte **no** pueden estar en la
+`1.0.0`; las columnas y checks de las formas de tiempo **no** pueden estar en la `1.1.0`.
 
 **`event_link_ops`** — la traza del puente, sobrevive al borrado del evento.
 
@@ -320,18 +354,29 @@ tabla que aún no existe en `1.0.0`.
 1. **Una proyección por terna.** `(source_module_key, source_record_id, source_field)` es única entre
    los eventos `source`; `create` es idempotente: repetirlo con la misma terna no duplica ni falla.
 2. **La fecha es del origen; el título y los recordatorios son del evento.** El origen escribe
-   **solo** `starts_at`; el módulo de eventos escribe el **título** (fijado en `create` y editable
-   después) y los **recordatorios**. El panel, la app, la PWA y la API rechazan cualquier cambio
-   local de `starts_at` de un evento `source` (`409 source_managed`). Cualquier audiencia puede
-   borrarlo (descarte; el puerto lo permite a cualquier llamante con acceso al módulo); el descarte no
-   lo resucita y `remove` sigue siendo idempotente. El título y los recordatorios se editan desde
-   eventos sin que el origen los pise.
-3. **La recurrencia anual tiene fecha de calendario.** `recurrence = 'yearly'` implica `starts_on` no
-   nulo; `starts_at` es la próxima ocurrencia derivada de ella y, tras el cron de reconciliación,
-   queda en el futuro.
+   **solo** la fecha: una fecha sin hora se guarda como `all_day = true` + `starts_on` (con su
+   `starts_at` ancla derivado), y un instante con hora como `all_day = false` + `starts_at` (y
+   `ends_at` si el origen lo enviara, aunque el puente v1 no transporta rangos). El módulo de eventos
+   escribe el **título** (fijado en `create` y editable después) y los **recordatorios**. El panel, la
+   app, la PWA, la API y el MCP rechazan cualquier cambio local de la fecha de un evento `source`
+   (`409 source_managed`): `all_day`, `starts_on`, `ends_on`, `starts_at` y `ends_at`. Cualquier
+   audiencia puede borrarlo (descarte; el puerto lo permite a cualquier llamante con acceso al
+   módulo); el descarte no lo resucita y `remove` sigue siendo idempotente. El título y los
+   recordatorios se editan desde eventos sin que el origen los pise.
+3. **La recurrencia anual tiene fecha de calendario.** `recurrence = 'yearly'` implica `all_day =
+   true` y `starts_on` no nulo; `starts_at` es la próxima ocurrencia derivada de ella (a las 09:00 de
+   `tz`) y, tras el cron de reconciliación, queda en el futuro.
+3bis. **Las tres formas de tiempo son excluyentes y coherentes.** `all_day = true` exige
+   `starts_on` y prohíbe `ends_at`; `ends_on` solo existe con `all_day` y es `>= starts_on`;
+   `all_day = false` prohíbe `starts_on`/`ends_on` y exige `starts_at`, con `ends_at` nulo (hora
+   concreta) o estrictamente posterior (rango con hora). Un evento de todo el día deriva su
+   `starts_at` a las 09:00 de `tz` de `starts_on` y lo recalcula al cambiar su fecha; nunca se acepta
+   `startsAt` con `allDay: true`.
 4. **Un recordatorio pertenece a una ocurrencia.** `occurrence_at` es el `starts_at` del evento en el
-   momento de materializarlo; un cambio de fecha del origen cancela lo programado y materializa los
-   **mismos offsets** en la ocurrencia nueva. El origen no cambia la especificación.
+   momento de materializarlo (en un evento de todo el día, el ancla derivada de las 09:00 de `tz`);
+   un cambio de fecha o de forma de tiempo del origen cancela lo programado y materializa los
+   **mismos offsets** en la ocurrencia nueva. El origen no cambia la especificación. En v1 un rango
+   no genera recordatorios de fin: todos se cuentan desde el inicio.
 5. **No hay dos avisos por el mismo hecho.** La clave única y el reclamo del job (§7.4) impiden dos
    envíos para la misma `(event_id, value, unit, occurrence_at)`; cada destinatario recibe como
    máximo uno.
@@ -367,7 +412,8 @@ tabla que aún no existe en `1.0.0`.
 
 | Índice | Para |
 |---|---|
-| `events (created_by, starts_at) where archived_at is null` | calendario del creador |
+| `events (created_by, starts_at) where archived_at is null` | calendario y próximos del creador por instante de inicio (incluye el ancla de todo el día) |
+| `events (created_by, starts_on) where all_day and archived_at is null` | calendario por días de los eventos de todo el día y sus rangos `starts_on..ends_on` |
 | `events (starts_at) where archived_at is null` | próximos y calendario |
 | `events (starts_at) where recurrence = 'yearly'` | avance anual del cron de reconciliación |
 | `events (source_module_key, source_record_id, source_field) where kind = 'source'` | unicidad, descarte y resolución del puerto |
@@ -433,23 +479,43 @@ La vista nace en `1.0.0` con `archived_at`; la `1.1.0` la reemplaza añadiendo `
   verlo y sus recordatorios dejan de encolarse; otro usuario no lo ve; un usuario sin acceso al
   módulo recibe `403` de la API; `authenticated` no escribe.
 
-### 5.6 Fechas y zona horaria (ADR 0008)
+### 5.6 Fechas, tres formas de tiempo y zona horaria (ADR 0008)
 
+- **Tres formas de tiempo, excluyentes.** Un evento es de **todo el día** (`all_day = true`,
+  `starts_on` y `ends_on` opcional), de **una hora concreta** (`all_day = false`, `starts_at` y
+  `ends_at` nulo) o un **rango con hora** (`all_day = false`, `starts_at` y `ends_at > starts_at`,
+  que puede acabar el mismo día o en otro). La API y el MCP usan `allDay`, `startsOn`, `endsOn`,
+  `startsAt` y `endsAt`; la interfaz ofrece el mismo selector y la misma validación. Un día sin hora
+  es `allDay: true` + `startsOn`; **nunca** se acepta `startsAt` con `allDay: true`, ni `endsOn` sin
+  `allDay`, ni `endsAt` con `allDay`, ni `endsAt <= startsAt`. Las mismas reglas valen al crear y al
+  editar, y al cambiar de una forma a otra (los campos de la forma anterior se limpian o se rechaza
+  la petición incoherente).
 - `starts_at` es un **instante UTC** (`timestamptz`), serializado en ISO 8601 con `Z`, como todo
-  instante del producto.
-- `starts_on` es una **fecha de calendario** (`date`) para cumpleaños y aniversarios. El día y el mes
-  son la identidad; el año es opcional y sirve para enseñar la edad o los años. No se deriva de un
-  instante: un cumpleaños no cambia de día según quién lo mire (ADR 0008, punto 3).
+  instante del producto. En un evento con hora es el inicio elegido por el usuario. En un evento de
+  todo el día es un **ancla derivada**: las **09:00 de `tz`** del día `starts_on`, para ordenar y
+  para el motor de recordatorios. No es una hora elegida por el usuario y se recalcula al cambiar
+  `starts_on` (o al convertir el evento a todo el día). Un evento de todo el día no guarda una hora
+  de fin: `ends_on` es su último día incluido.
+- `starts_on` y `ends_on` son **fechas de calendario** (`date`) para los eventos de todo el día, sean
+  anuales o no. En un anual, el día y el mes son la identidad y el año es informativo y sirve para
+  enseñar la edad o los años. No se derivan de un instante: un cumpleaños no cambia de día según
+  quién lo mire (ADR 0008, punto 3). `ends_on >= starts_on`; sin `ends_on` el evento ocupa un solo
+  día.
+- `ends_at` solo existe en un rango con hora y es estrictamente posterior a `starts_at`. Un rango no
+  genera recordatorios de fin en v1: todos los recordatorios se cuentan desde el inicio.
 - **La zona es la de la instancia en el momento de crear**, `localization.timezone`
   (`packages/core/src/settings/catalog.ts`, por defecto `UTC`). No hay constante `Europe/Madrid`: el
   evento guarda su zona en `tz` y el SQL del job y del calendario la usa con `at time zone e.tz`.
-  Cambiar la zona de la instancia después no mueve los eventos ya creados.
-- Los eventos anuales de todo el día se anclan a las **09:00 de `tz`**; un recordatorio «1 día antes»
-  de un cumpleaños avisa a las 09:00 de esa zona del día anterior, no a medianoche.
-- Una fecha sin hora que llega por el puente se envía a las **09:00 de la zona de la instancia** en
-  ese momento; el adaptador guarda esa zona en `tz`.
+  Cambiar la zona de la instancia después no mueve los eventos ya creados ni su ancla derivada.
+- Los eventos anuales son siempre de todo el día (`all_day = true`) y se anclan a las **09:00 de
+  `tz`**; un recordatorio «1 día antes» de un cumpleaños avisa a las 09:00 de esa zona del día
+  anterior, no a medianoche.
+- Una **fecha sin hora** que llega por el puente (`YYYY-MM-DD`) la reconoce el adaptador y se guarda
+  como `all_day = true` + `starts_on`, con `tz` igual a la zona de la instancia en ese momento y el
+  `starts_at` ancla derivado a las 09:00 de esa `tz`. El origen no envía hora: no se finge un
+  `startsAt` a las 09:00 en el puerto.
 - La presentación del panel usa la zona del evento (`tz`) para situar su día; la lista de próximos
-  ordena por el instante UTC.
+  ordena por `starts_at` y enseña la hora del inicio o «todo el día».
 
 ## 6. Calendario y próximos
 
@@ -457,7 +523,8 @@ La vista nace en `1.0.0` con `archived_at`; la `1.1.0` la reemplaza añadiendo `
 
 Para un evento `yearly`:
 
-1. La identidad es `(month, day)` de `starts_on`; el año de `starts_on` es informativo.
+1. La identidad es `(month, day)` de `starts_on`; el año de `starts_on` es informativo. Un evento
+   anual es siempre de todo el día (`all_day = true`).
 2. La próxima ocurrencia es la primera fecha con ese mes y día **que no haya pasado** en la zona
    `tz` del evento, anclada a las 09:00 de esa zona. Si hoy es el día y ya han pasado las 09:00, la
    ocurrencia es la del año siguiente.
@@ -467,32 +534,49 @@ Para un evento `yearly`:
    (§7.5) calcula la siguiente y actualiza `starts_at`; los recordatorios de la ocurrencia pasada ya
    están `sent` o `cancelled`, y los de la nueva se materializan en el mismo paso. Esto es el módulo
    escribiendo **su propio** evento, no una segunda escritura de una fecha ajena.
-5. Un evento `reminder` no recurre: `starts_at` es el instante que fijó el usuario (si solo dio un
-   día, las 09:00 de su `tz`).
-6. Un evento `source` no calcula nada: `starts_at` es exactamente lo que empujó el origen (§8).
+5. Un evento `reminder` no recurre. Si es de **todo el día**, `starts_on` es el día (o el inicio del
+   rango) y `starts_at` es su ancla derivada a las 09:00 de `tz`; si tiene **hora concreta**,
+   `starts_at` es el instante que fijó el usuario; si es un **rango con hora**, `starts_at` y
+   `ends_at` son el inicio y el fin elegidos. Cambiar `starts_on` recalcula `starts_at`.
+6. Un evento `source` no calcula nada: respeta la fecha que empujó el origen (§8), guardada como
+   todo el día (`all_day = true` + `starts_on`, con su `starts_at` ancla derivado) si el origen envió
+   una fecha sin hora, o como instante con hora si envió un instante ISO.
 
 ### 6.2 Calendario y lista
 
 El calendario es **del llamante**: sus eventos (creador) y los que le comparten (participante con
 `user_id`). No es una vista de toda la instancia.
 
-- **Mes**: rejilla del mes natural; el día de cada evento se deriva en su zona `tz` (así un
-  cumpleaños de 1985 aparece también en un mes pasado), y los demás por su `starts_at`. Las
-  proyecciones se muestran como cualquier evento; no hay un estado especial.
-- **Próximos**: ventana por defecto de 30 días desde `now()`, ordenada por `starts_at`, con el
-  título, el tipo, los participantes y los recordatorios. La ventana es un parámetro de la API
-  (`days`, 1..365), no un ajuste.
-- **Detalle**: título, tipo, fecha, participantes, recordatorios, notas y **última edición** (persona y
-  fecha). Si es `source`, la **fecha** es de solo lectura («gestionado por Documentos»), se enseña la
-  referencia (`moduleKey`, `recordId` y `field`) y un enlace a la **página del módulo de origen** (su
-  `overview`), no al registro exacto: el puerto no transporta una URL y el módulo de eventos no conoce
-  rutas ajenas. El título y los recordatorios se editan aquí sin asteriscos: desde la creación son del
-  evento. Cualquiera de la audiencia puede editarlo, borrarlo y salirse; el creador no puede salirse
-  (la UI lo deshabilita con el error de dominio) y sí puede borrarlo.
-- **Alta/edición**: tipo, título, fecha (calendario para anuales, fecha y hora opcional para
-  recordatorios), participantes y recordatorios. El creador añade participantes; el selector solo
-  ofrece personas con acceso al módulo y la API lo valida. La UI valida el máximo de 5 y los offsets
-  repetidos antes de llamar a la API. Cualquier audiencia edita; la última edición se muestra.
+- **Mes**: rejilla del mes natural. Un evento de **todo el día** ocupa **todos sus días**: uno solo
+  si no tiene `ends_on`, o cada día de `starts_on` a `ends_on` incluido si es un rango de días. Un
+  evento **con hora** se sitúa en los días que pisa su intervalo `[starts_at, ends_at]` en su zona
+  `tz`: un rango con hora se pinta **de inicio a fin** (también si cruza la medianoche). Un anual se
+  proyecta por su `(month, day)` de `starts_on` en su zona `tz` (así un cumpleaños de 1985 aparece
+  también en un mes pasado) y ocupa un día. Las proyecciones se muestran como cualquier evento; no
+  hay un estado especial.
+- **Próximos**: ventana por defecto de 30 días desde `now()`, ordenada por el **inicio**
+  (`starts_at`; en todo el día, su ancla derivada), con el título, el tipo, los participantes y los
+  recordatorios. Cada fila muestra la **hora de inicio** de un evento con hora o la etiqueta «todo el
+  día»; el fin de un rango se enseña como parte de la fecha si lo tiene. La ventana es un parámetro
+  de la API (`days`, 1..365), no un ajuste.
+- **Detalle**: título, tipo, **forma de tiempo** (fecha de todo el día y fin opcional si es rango de
+  días, o inicio y fin con hora si es rango), participantes, recordatorios, notas y **última edición**
+  (persona y fecha). Si es `source`, la **fecha** (todos sus campos de tiempo: forma, `all_day`,
+  `starts_on`, `ends_on`, `starts_at`, `ends_at`) es de solo lectura («gestionado por Documentos»), se
+  enseña la referencia (`moduleKey`, `recordId` y `field`) y un enlace a la **página del módulo de
+  origen** (su `overview`), no al registro exacto: el puerto no transporta una URL y el módulo de
+  eventos no conoce rutas ajenas. El título y los recordatorios se editan aquí sin asteriscos: desde
+  la creación son del evento. Cualquiera de la audiencia puede editarlo, borrarlo y salirse; el
+  creador no puede salirse (la UI lo deshabilita con el error de dominio) y sí puede borrarlo.
+- **Alta/edición**: tipo, título, **forma de tiempo** —todo el día (`startsOn` y `endsOn` opcional),
+  hora concreta (`startsAt` sin `endsAt`) o rango con hora (`startsAt` y `endsAt` posterior)—,
+  participantes y recordatorios. La UI ofrece las tres formas con la misma validación que la API y el
+  MCP: un día sin hora es `allDay: true` + `startsOn`; nunca envía `startsAt` con `allDay: true`; al
+  cambiar de forma limpia los campos de la anterior y envía la forma nueva coherente (y si la API
+  recibe campos mezclados, devuelve `validation_failed`). El creador añade participantes; el
+  selector solo ofrece personas con acceso al módulo y la API lo valida. La UI valida el máximo de 5
+  y los offsets repetidos antes de llamar a la API. Cualquier audiencia edita; la última edición se
+  muestra.
 
 ### 6.3 Widgets
 
@@ -533,8 +617,11 @@ El calendario es **del llamante**: sus eventos (creador) y los que le comparten 
   2. Inserta las filas que falten con
      `on conflict (event_id, value, unit, occurrence_at) where state <> 'cancelled' do nothing`.
   3. No toca las filas `sent`.
-  Un `update` del origen cambia `starts_at` y dispara el paso 1 con los **mismos offsets**: la
-  especificación no cambia, la ocurrencia sí.
+  Un `update` del origen (o una edición de la fecha o de la forma de tiempo por la interfaz, la API
+  o el MCP) cambia `starts_at` —en un evento de todo el día, su ancla derivada de las 09:00 de `tz`—
+  y dispara el paso 1 con los **mismos offsets**: la especificación no cambia, la ocurrencia sí. Al
+  convertir un evento entre todo el día, hora concreta y rango con hora se recalcula `starts_at` y se
+  rearma igual; en v1 un rango no añade ningún recordatorio relativo a `ends_at`.
 - Un evento que se archiva (local) o se descarta (proyección) cancela sus `scheduled`
   (`archived`/`dismissed`); uno que se borra de verdad las pierde por `on delete cascade`.
 
@@ -563,6 +650,9 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
   18:00 locales de dos días antes, aunque en medio haya un cambio de hora (23 o 25 horas reales). Es
   lo que el usuario entiende por «dos días antes» y lo que hace que un cumpleaños a las 09:00 avise a
   las 09:00.
+- **Siempre desde el inicio.** `occurrence_at` es el `starts_at` del evento (en un evento de todo el
+  día, su ancla derivada de las 09:00 de `tz`). Un rango con hora o de días no genera recordatorios de
+  fin en v1: no hay `ends_at`/`ends_on` en el cálculo de `remind_at`.
 - **Nada de avisos tarde.** Si el módulo estuvo inactivo y un `remind_at` quedó más de **1 hora** en el
   pasado, la fila se marca `skipped/late` y no se envía: un recordatorio de hace tres días no es un
   recordatorio. El margen de una hora cubre un tick perdido, no una caída.
@@ -794,8 +884,11 @@ Reglas, idénticas en las dos specs:
 2. `create` es **idempotente por `source`**: con la terna ya existente no duplica y no es un error.
    Si la terna existe **descartada**, `create` es un éxito idempotente que **no crea nada**.
 3. `create` aplica `title`, `startsAt` y `input.reminders` como valores iniciales **solo si la terna
-   no existe**.
-4. `update` reescribe **solo `startsAt`** e **ignora `title` y `reminders` por completo**. Si la terna
+   no existe**. Una fecha sin hora en `startsAt` crea un evento de todo el día (`all_day = true` +
+   `starts_on`); un instante con hora crea un evento con hora (`all_day = false` + `starts_at`).
+4. `update` reescribe **solo `startsAt`** e **ignora `title` y `reminders` por completo**. Una fecha
+   sin hora deja el evento de todo el día en ese día (`starts_on` y `starts_at` ancla recalculados);
+   un instante con hora deja el evento con hora en ese instante. Si la terna
    está descartada, `update` es un éxito que **no revive** el evento. El título se fija al crear y
    desde entonces es del módulo de eventos, que lo edita en su interfaz; los recordatorios también.
    La **fecha** es la única de solo lectura (con la nota «gestionado por Documentos»).
@@ -809,8 +902,15 @@ Reglas, idénticas en las dos specs:
 8. Errores tipados `EventLinkError` con código `unavailable | no_access | invalid_input |
    source_mismatch`. Sin uniones de resultado. En v1 el puerto **no devuelve `no_access`**: queda
    reservado en el tipo.
-9. `startsAt` es ISO 8601; una fecha sin hora se envía a las **09:00 de la zona de la instancia**
-   (`localization.timezone`), la que el adaptador guarda en `tz`.
+9. `startsAt` es ISO 8601 y admite **dos formas**: un instante con hora y zona (`Z`), o una **fecha
+   sin hora** (`YYYY-MM-DD`). El adaptador **reconoce la fecha sin hora** y guarda el evento como
+   **de todo el día**: `all_day = true`, `starts_on` = esa fecha, `tz` = la zona de la instancia en
+   ese momento (`localization.timezone`) y `starts_at` = el ancla derivada a las **09:00 de esa
+   `tz`** (no es una hora enviada por el origen). Un instante con hora guarda `all_day = false`,
+   `starts_at` = ese instante y `starts_on`/`ends_on` nulos. En la vista, un evento de todo el día
+   devuelve `startsAt` como la fecha calendario `YYYY-MM-DD` de `starts_on`; así `update` compara el
+   día y, si cambia, recalcula `starts_at`. Un `startsAt` que no sea una de las dos formas es
+   `invalid_input`.
 10. La implementación real vive en el paquete del módulo; la fábrica se registra en
     `apps/admin/src/lib/module-ports.ts`; `available()` lo aporta Core, porque el módulo no puede leer
     `module_registry`.
@@ -891,8 +991,9 @@ Reglas, idénticas en las dos specs:
 
 Reglas de uso que acompañan al puerto (no cambian su forma):
 
-- **`invalid_input`**: zod del título, `startsAt`, offsets o máximo; un `remind_at` ya vencido en
-  `create`; y `update` sobre una terna que no existe (el consumidor usa `get` y `create`).
+- **`invalid_input`**: zod del título, `startsAt` (instante ISO 8601 o fecha `YYYY-MM-DD`, nunca una
+  mezcla), offsets o máximo; un `remind_at` ya vencido en `create`; y `update` sobre una terna que no
+  existe (el consumidor usa `get` y `create`).
 - **Offsets vencidos**: el consumidor **filtra** los que ya han pasado antes de llamar (el 28
   propondrá 60/30/7 días para un documento que caduca en 40 y debe descartar el de 60); `create`
   sigue rechazando uno vencido con `invalid_input`, no lo ignora.
@@ -943,12 +1044,12 @@ nada de documentos.**
 
 | # | Caso | Qué se observa |
 |---|---|---|
-| P1 | **Cambio de fecha** | El consumidor actualiza su registro y llama a `update` en la misma transacción: **solo** `startsAt` cambia (el título no), la **especificación de recordatorios no cambia**, las filas `scheduled` viejas quedan `cancelled/date_changed`, las nuevas se materializan con el mismo offset y el `occurrence_at` nuevo, los offsets que quedarían en el pasado se cancelan (no se envían ni quedan `skipped`), y `get` devuelve la fecha nueva con el título y los recordatorios intactos |
+| P1 | **Cambio de fecha** | El consumidor (que envía su fecha como `YYYY-MM-DD`, sin hora) actualiza su registro y llama a `update` en la misma transacción: el evento queda **de todo el día** (`all_day = true`, `starts_on` = la fecha nueva, `starts_at` ancla a las 09:00 de `tz` recalculado), **solo** la fecha cambia (el título no), la **especificación de recordatorios no cambia**, las filas `scheduled` viejas quedan `cancelled/date_changed`, las nuevas se materializan con el mismo offset y el `occurrence_at` nuevo, los offsets que quedarían en el pasado se cancelan (no se envían ni quedan `skipped`), y `get` devuelve `startsAt` como la fecha calendario nueva con el título y los recordatorios intactos |
 | P2 | **Borrado del origen** | El consumidor borra su registro y llama a `remove` en la misma transacción: el evento y sus recordatorios desaparecen, `event_link_ops` guarda `remove/ok`, no se emite ningún aviso, `get` devuelve `null` y el job no lo resucita; un segundo `remove` de la misma terna es éxito |
 | P3 | **Desinstalación del módulo de eventos** | Se desinstala: `resolveEventLinkPort` devuelve la **implementación nula**, `available() === false` y `create`/`update`/`get`/`remove` lanzan `EventLinkError("unavailable")`; la UI del consumidor no ofrece la opción y documentos conserva su dato sin filas ni recordatorios |
 | P4 | **Desinstalación del origen / puente caído** | El consumidor desinstalado **no** llama a `remove` y las proyecciones se quedan; no hay estado especial. Si el origen borra un dato con el puente caído, apunta la baja pendiente y la drena cuando `available()` vuelve. La UI ofrece borrar la proyección a quien puede verla; la API/puerto, a cualquier llamante con acceso al módulo; al reinstalar el origen, `create` idempotente vuelve a sembrar el vínculo sin duplicarlo **salvo que esté descartado** |
 | P5 | **Nunca dos avisos** | Un evento enlazado con un recordatorio produce **un** `events.reminder` por destinatario (creador + participantes con `user_id`) en su instante, con `notify: ["push"]`; el consumidor falso no emite ninguno; ejecutar el job otra vez produce cero; el mismo aviso no se repite para la misma ocurrencia ni persona |
-| P6 | **Transacción, idempotencia, validación, acceso y descarte** | Si el documento revierte su transacción, el evento no existe; si el puerto falla, el documento se guarda con `last_error` y un reintento posterior crea/actualiza la proyección; `create` dos veces con la misma terna no duplica ni falla; `get` de una terna inexistente con el módulo disponible devuelve `null` sin crear ni corregir; un miembro con acceso al módulo que **no** es creador ni participante actualiza y borra la proyección (el puerto no comprueba audiencia); si el usuario borra la proyección, `create`/`update` del origen no la reviven y `get` es `null`; `remove` borra la proyección entera, descarte incluido, libera la terna y es la única forma de retirar el descarte, de modo que un `create` posterior vuelve a crear el evento; un `create` con offset vencido es `invalid_input`; `remove` dos veces es éxito |
+| P6 | **Transacción, idempotencia, validación, acceso y descarte** | Si el documento revierte su transacción, el evento no existe; si el puerto falla, el documento se guarda con `last_error` y un reintento posterior crea/actualiza la proyección; `create` dos veces con la misma terna no duplica ni falla; `get` de una terna inexistente con el módulo disponible devuelve `null` sin crear ni corregir; un miembro con acceso al módulo que **no** es creador ni participante actualiza y borra la proyección (el puerto no comprueba audiencia); si el usuario borra la proyección, `create`/`update` del origen no la reviven y `get` es `null`; `remove` borra la proyección entera, descarte incluido, libera la terna y es la única forma de retirar el descarte, de modo que un `create` posterior vuelve a crear el evento; un `create` con offset vencido es `invalid_input`; `startsAt` como fecha `YYYY-MM-DD` crea un evento `all_day = true` + `starts_on` con ancla 09:00 de `tz`, y un instante ISO crea `all_day = false` + `starts_at`; un `startsAt` inválido o una mezcla incoherente es `invalid_input`; `remove` dos veces es éxito |
 
 P1–P3 son los que el encargo exige; P4–P6 cierran las fugas de la limpieza, la idempotencia y la
 validación. `get` se cubre en P1, P2, P3 y P6.
@@ -962,7 +1063,8 @@ El 28 no reabre el puerto. Para conectar documentos:
 2. En el caso de uso que guarda el documento, resolver el puerto con el `caller` y la conexión
    **de la transacción en curso**; si `available()` es `false`, no pintar la opción.
 3. Si el usuario acepta, llamar a `create(source, input)` con `source` de documentos (`moduleKey`,
-   `recordId`, `field`), el título, la fecha ISO y los recordatorios **iniciales**; `input.moduleKey`/
+   `recordId`, `field`), el título, la fecha como día ISO `YYYY-MM-DD` (sin hora; el adaptador la
+   guarda como evento de todo el día) y los recordatorios **iniciales**; `input.moduleKey`/
    `recordId` repetirán los de `source`. El título no lleva el nombre del titular ni datos personales
    (C12): el aviso viaja con el título y no debe revelarse en la pantalla de bloqueo. Desde ese
    momento el título y los recordatorios son del evento.
@@ -996,27 +1098,41 @@ marcador). `moduleKey: "events"`. **Dos scopes**: `events:read` y `events:read_w
 | GET | `/api/v1/events/upcoming?days` | `events:read` | Próximos del llamante (`days` 1..365, por defecto 30) |
 | GET | `/api/v1/events/participant-candidates` | `events:read` | Candidatos del selector: usuarios con acceso al módulo, leídos en TS de las concesiones (no `GET /users` ni `listModuleGrants` de administración) |
 | GET | `/api/v1/events/{id}` | `events:read` | Detalle con recordatorios y origen, si el llamante es audiencia |
-| POST | `/api/v1/events` | `events:read_write` | Alta; `Idempotency-Key`; el llamante es el creador; valida offsets y fechas |
-| PATCH | `/api/v1/events/{id}` | `events:read_write` | Edición de cualquier audiencia; rechaza `starts_at` si es `source`; título y recordatorios sí; registra `last_edited_by/at` |
+| POST | `/api/v1/events` | `events:read_write` | Alta; `Idempotency-Key`; el llamante es el creador; acepta `allDay`, `startsOn`, `endsOn`, `startsAt`, `endsAt` y valida offsets y las tres formas de tiempo |
+| PATCH | `/api/v1/events/{id}` | `events:read_write` | Edición de cualquier audiencia; rechaza los campos de fecha si es `source`; título, forma de tiempo y recordatorios sí; registra `last_edited_by/at` |
 | DELETE | `/api/v1/events/{id}` | `events:read_write` | Elimina el evento para todos: local → `archived_at`; `source` → `dismissed_at/by` (no se resucita); cualquier audiencia |
 | POST | `/api/v1/events/{id}/leave` | `events:read_write` | El participante sale: borra su fila de participante; `409 owner_cannot_leave` si es el creador; `404` si no es participante |
 
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de la
   app.
 - El rango de `GET /api/v1/events` incluye los eventos anuales por su `(month, day)` de `starts_on`
-  proyectado al año pedido, no solo por `starts_at`; el detalle devuelve ambas cosas.
+  proyectado al año pedido, no solo por `starts_at`; incluye un evento de todo el día si alguno de
+  sus días `starts_on..ends_on` cae en el rango pedido, y un rango con hora si su intervalo
+  `[starts_at, ends_at]` lo solapa; el detalle devuelve `allDay`, `startsOn`, `endsOn`, `startsAt` y
+  `endsAt` (con `startsAt` como ancla derivada de un evento de todo el día).
 - **Toda lectura filtra por la audiencia** (creador o participante con `user_id`); la API no expone
   eventos de otros. **La audiencia escribe**: cualquier miembro puede `PATCH`, `DELETE` y `leave`
   (el creador no puede `leave`; añade participantes); un usuario fuera del evento no lo ve ni lo
   toca. El recurso del evento incluye `tz`, `last_edited_by` y `last_edited_at`.
+- **Tres formas de tiempo en la API.** `POST` y `PATCH` reciben `allDay` (boolean, por defecto
+  `false`), `startsOn`, `endsOn`, `startsAt` y `endsAt`: un día sin hora es `allDay: true` +
+  `startsOn` y nunca acepta `startsAt`; una hora concreta es `allDay: false` + `startsAt` sin
+  `endsAt`; un rango con hora es `allDay: false` + `startsAt` + `endsAt > startsAt`. `endsOn` solo
+  con `allDay` y `>= startsOn`; `recurrence = 'yearly'` exige `allDay: true`. Un cambio de forma en
+  el `PATCH` envía la forma nueva completa y coherente; la validación (zod en el borde y el caso de
+  uso) es **la misma** que la de la interfaz y las tools.
 - **Errores de dominio**: `owner_cannot_leave` (409) cuando el creador intenta salir — la UI
   deshabilita la acción y muestra el mismo error; `404` si un no participante intenta salir;
-  `409 source_managed` si alguien intenta cambiar `starts_at` de un `source`.
+  `409 source_managed` si alguien intenta cambiar la fecha de un `source` (`allDay`, `startsOn`,
+  `endsOn`, `startsAt` o `endsAt`); `validation_failed` (422) si la combinación de tiempo es
+  incoherente (por ejemplo `startsAt` con `allDay: true`, `endsAt <= startsAt`, `endsOn < startsOn`,
+  `endsOn`/`endsAt` en la forma que no les toca).
 - Escrituras idempotentes con `withIdempotency` (0047). Crear un evento con la misma clave no
   duplica.
 - Rate limits: lectura 120/minuto; escritura 60/minuto (heredan el límite de la instancia).
-- Un `source` no se crea por la API: nace del puente. Un `PATCH` que intente cambiar `starts_at`
-  devuelve `409 source_managed`; el **título** y los recordatorios se editan por la API. Un `DELETE`
+- Un `source` no se crea por la API: nace del puente. Un `PATCH` que intente cambiar la fecha
+  (cualquiera de `allDay`, `startsOn`, `endsOn`, `startsAt`, `endsAt`) devuelve `409 source_managed`;
+  el **título** y los recordatorios se editan por la API. Un `DELETE`
   de un `source` lo descarta (no lo borra físicamente) y no lo resucita; `remove` del puente sigue
   siendo idempotente.
 
@@ -1029,8 +1145,8 @@ contexto curado del modelo.
 | Tool | Kind | Scope | Argumentos | Qué hace |
 |---|---|---|---|---|
 | `events_list_upcoming` | read | `events:read` | `days?` (1..365, por defecto 30) | Lista los próximos eventos del llamante; responde «qué hay este mes», «cuándo es el próximo cumpleaños que comparto» y «qué recordatorios tengo esta semana» |
-| `events_create` | write | `events:read_write` | `title`, `startsAt`, `kind`, `timezone?`, `reminders?` | Crea un evento propio del llamante |
-| `events_update` | write | `events:read_write` | `event_id`, `title?`, `startsAt?`, `reminders?` | Cambia título, fecha o recordatorios; **sobre un evento `source`, `startsAt` se rechaza** con el mismo error de dominio que la interfaz (`source_managed`): la fecha la escribe el módulo de origen |
+| `events_create` | write | `events:read_write` | `title`, `kind`, `allDay?`, `startsOn?`, `endsOn?`, `startsAt?`, `endsAt?`, `timezone?`, `reminders?` | Crea un evento propio del llamante con una de las tres formas de tiempo; un día sin hora es `allDay: true` + `startsOn` y nunca mezcla `startsAt` con `allDay: true` |
+| `events_update` | write | `events:read_write` | `event_id`, `title?`, `allDay?`, `startsOn?`, `endsOn?`, `startsAt?`, `endsAt?`, `reminders?` | Cambia título, forma de tiempo/fecha o recordatorios con la **misma validación** que la API y la interfaz, incluido el cambio de una forma a otra; **sobre un evento `source`, cualquier campo de fecha se rechaza** con el mismo error de dominio que la interfaz (`source_managed`): la fecha la escribe el módulo de origen |
 | `events_delete` | write | `events:read_write` | `event_id` | Borra un evento; `exposure: optional` |
 
 - **`events_get` no entra**: la lista de próximos ya responde «cuándo es el próximo cumpleaños»; si
@@ -1038,7 +1154,10 @@ contexto curado del modelo.
 - **Las `write` exigen `events:read_write`.** El Core las oculta y bloquea cuando la instancia está
   expuesta como `mcp_exposed = read`; con `read_write` se publican. Pasan por los **mismos casos de
   uso que la API**, con su validación y su auditoría; ninguna tool escribe un dato que la interfaz no
-  permita escribir (la fecha de un `source` sigue siendo del origen).
+  permita escribir (la fecha de un `source` sigue siendo del origen). Las tools validan las tres
+  formas de tiempo con las mismas reglas: un día sin hora es `allDay: true` + `startsOn`; nunca se
+  acepta `startsAt` con `allDay: true`; `endsOn` solo con `allDay` y `>= startsOn`; `endsAt` solo sin
+  `allDay` y `> startsAt`; un cambio de forma envía la forma nueva coherente.
 - `mcp.description`: «Personal and shared family events: birthdays, anniversaries and upcoming
   reminders.»
 - `mcp.questions`: «What is coming up this month?», «When is the next birthday I share?», «Which
@@ -1108,18 +1227,18 @@ por el propietario: una tool de lectura y tres de escritura.
       "kind": "write",
       "audience": "user",
       "exposure": "default",
-      "description": "Create an event owned by the caller.",
+      "description": "Create an all-day, timed or ranged event owned by the caller.",
       "scopes": ["events:read_write"],
-      "examples": ["Add my mother's birthday on 12 April.", "Create a reminder for the dentist next Tuesday."]
+      "examples": ["Add my mother's birthday on 12 April.", "Create a reminder for the dentist next Tuesday at 17:00.", "Block 20 to 22 August as an all-day trip."]
     },
     {
       "name": "events_update",
       "kind": "write",
       "audience": "user",
       "exposure": "default",
-      "description": "Change an event's title, date or reminders; a sourced event's date is rejected.",
+      "description": "Change an event's title, time shape or date, or reminders; a sourced event's date is rejected.",
       "scopes": ["events:read_write"],
-      "examples": ["Move the dentist reminder to Wednesday.", "Add a reminder one day before the anniversary."]
+      "examples": ["Move the dentist reminder to Wednesday at 18:00.", "Turn the trip into a timed range from 10:00 to 14:00.", "Add a reminder one day before the anniversary."]
     },
     {
       "name": "events_delete",
@@ -1164,9 +1283,10 @@ por el propietario: una tool de lectura y tres de escritura.
 
 - `settings[].category` es `events` (snake_case de la `key`); el test del manifest exige que
   coincida.
-- **No hay ajuste de hora para los eventos de todo el día.** Las 09:00 son de la zona `tz` del
-  evento; la zona es `localization.timezone` en el momento de crear y se guarda en `tz`, porque el
-  job no lee `public.settings`. Cambiar la zona de la instancia no mueve los eventos existentes.
+- **No hay ajuste de hora para los eventos de todo el día.** Un evento de todo el día no tiene hora
+  elegida: su `starts_at` es un ancla derivada a las 09:00 de la zona `tz` del evento, que es
+  `localization.timezone` en el momento de crear y se guarda en `tz` porque el job no lee
+  `public.settings`. Cambiar la zona de la instancia no mueve los eventos existentes.
 - `docs.mcp` documenta las **cuatro** tools (`events_list_upcoming`, `events_create`, `events_update`,
   `events_delete`); la tarea 13 crea las secciones y el snapshot con cuatro tools. `demo` se añade en
   la tarea 14 si el módulo entra en la demo.
@@ -1213,10 +1333,11 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Calendario** (`/panel/events`) | Mes natural del llamante (sus eventos y los compartidos con él), navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios |
-| **Próximos** (`/panel/events/upcoming`) | Lista de 30 días del llamante, filtro por tipo, edición y archivo |
-| **Detalle** (`?event=<id>`) | Título, fecha, participantes (selector solo con acceso al módulo), recordatorios, notas y última edición (persona y fecha); cualquier audiencia edita, borra y sale; el creador no puede salirse (acción deshabilitada con el error de dominio) y sí puede borrar; si es `source`, fecha bloqueada («gestionado por Documentos»), referencia y enlace al módulo de origen; título y recordatorios editables sin asteriscos |
-| **Ajustes** (`/panel/modules/events`) | Recordatorio por defecto y máximo de recordatorios; concesiones y demo, como todo módulo. Las 09:00 de un evento de todo el día son de su zona `tz`, no un ajuste |
+| **Calendario** (`/panel/events`) | Mes natural del llamante (sus eventos y los compartidos con él), navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios; un evento de todo el día ocupa todos sus días (`starts_on..ends_on`) y un rango con hora se pinta de inicio a fin |
+| **Próximos** (`/panel/events/upcoming`) | Lista de 30 días del llamante ordenada por inicio, con hora de inicio o «todo el día», filtro por tipo, edición y archivo |
+| **Detalle** (`?event=<id>`) | Título, forma de tiempo (todo el día con fin opcional, hora concreta o rango con hora), participantes (selector solo con acceso al módulo), recordatorios, notas y última edición (persona y fecha); cualquier audiencia edita, borra y sale; el creador no puede salirse (acción deshabilitada con el error de dominio) y sí puede borrar; si es `source`, fecha bloqueada («gestionado por Documentos»), referencia y enlace al módulo de origen; título y recordatorios editables sin asteriscos |
+| **Alta/edición** | Selector de las tres formas: todo el día (`startsOn`, `endsOn` opcional), hora concreta (`startsAt`) o rango con hora (`startsAt`, `endsAt`); misma validación que la API y el MCP; nunca envía `startsAt` con `allDay: true`; cambio de forma limpia los campos de la anterior |
+| **Ajustes** (`/panel/modules/events`) | Recordatorio por defecto y máximo de recordatorios; concesiones y demo, como todo módulo. Las 09:00 son el ancla derivada de un evento de todo el día en su zona `tz`, no una hora elegida ni un ajuste |
 | **Dashboard** | Widget `upcoming`: eventos del llamante en los próximos 7 días y el siguiente |
 
 La administración (concesiones, ajustes) vive en la ficha del módulo, como en el resto del panel; el
@@ -1229,8 +1350,8 @@ calendario es la página del módulo y **no** enseña los eventos de otros, aunq
 |---|---|
 | Módulo (`EventsScreen`) | Próximos y calendario de mes del llamante (creador o participante), con los mismos datos que el panel |
 | Detalle | Evento, participantes, recordatorios, notas; un `source` enseña la fecha bloqueada y deja editar título y recordatorios |
-| Alta/edición | Tipo, título, fecha, participantes y recordatorios (máximo y offsets validados); cualquier audiencia edita; el creador no puede salirse (acción deshabilitada con el error de dominio) y sí puede borrar |
-| Widget de portada | `events.next`: días hasta el siguiente evento del llamante y su título |
+| Alta/edición | Tipo, título, fecha con las tres formas (todo el día con fin opcional, hora concreta o rango con hora), participantes y recordatorios (máximo y offsets validados, misma validación que la API); cualquier audiencia edita; el creador no puede salirse (acción deshabilitada con el error de dominio) y sí puede borrar |
+| Widget de portada | `events.next`: días hasta el siguiente evento del llamante y su título; un evento de todo el día usa su ancla derivada y el widget no promete una hora que no existe |
 | Push | `events.reminder` abre el evento; el tipo se puede silenciar en Ajustes → Notificaciones |
 
 El cambio llega al APK: sube `versionName`/`versionCode` y añade su entrada en `Changelog.kt`
@@ -1242,8 +1363,8 @@ No lleva en v1: administración de concesiones ni ajustes del módulo (en el pan
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/events` | Próximos y calendario del llamante |
-| `/app/events/event` | Detalle, alta y edición con recordatorios; cualquier audiencia edita, borra y sale (el creador no puede salirse); última edición visible; `source` con fecha bloqueada, título y recordatorios editables |
+| `/app/events` | Próximos y calendario del llamante; un evento de todo el día ocupa todos sus días, un rango con hora se pinta de inicio a fin y la lista muestra hora o «todo el día» |
+| `/app/events/event` | Detalle, alta y edición con las tres formas de tiempo y recordatorios (misma validación que la API); cualquier audiencia edita, borra y sale (el creador no puede salirse); última edición visible; `source` con fecha bloqueada, título y recordatorios editables |
 | Avisos | El recordatorio aparece en la lista de avisos de la PWA al abrirla; sin push web |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). La administración enlaza al panel; no se
@@ -1292,16 +1413,16 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
 
 | Nivel | Qué |
 |---|---|
-| Dominio (90/80) | Ocurrencia anual, 29/02, offsets `hours`/`days` con cambio de hora, `armReminders`, estados, validación de `reminder_spec`, título y notas |
-| Puertas (85/75) | zod de alta/edición, autorización por scope, envelope sin fugas, `409 source_managed`, `409 owner_cannot_leave`, `404` al salir sin ser participante, idempotencia |
-| Puente | Los seis casos P1–P6 de §8.6 con `packages/fixture`; forma exacta del tipo (test de tipos) |
-| Jobs | Doble ejecución = un aviso por destinatario; rollback deja `scheduled`; sin destinatarios = `skipped/no_recipients`; aviso de más de una hora = `skipped/late`; avance anual; sin tabla de intenciones; 200 filas × 3 destinatarios se parten en lotes de ≤400 avisos sin revertir |
+| Dominio (90/80) | Ocurrencia anual, 29/02, offsets `hours`/`days` con cambio de hora, `armReminders`, estados, validación de `reminder_spec`, título y notas. **Tres formas de tiempo**: todo el día de un día (`all_day`, `starts_on`, sin `ends_on`), rango de días (`ends_on >= starts_on`), hora concreta (`starts_at`, sin `ends_at`), rango con hora del mismo día y de varios días (`ends_at > starts_at`); el ancla derivada de todo el día es las 09:00 de `tz` y se recalcula al cambiar `starts_on`; `yearly` exige `all_day`; recordatorios siempre relativos a `starts_at` y sin recordatorio de fin para un rango; **cambio de una forma a otra** (todo el día → hora concreta → rango con hora → todo el día) limpia los campos de la forma anterior y rearma los recordatorios en la ocurrencia nueva |
+| Puertas (85/75) | zod de alta/edición, autorización por scope, envelope sin fugas, `409 source_managed` (cualquier campo de fecha), `409 owner_cannot_leave`, `404` al salir sin ser participante, idempotencia; **validación de las tres formas**: `allDay: true` + `startsOn` válido, `startsAt` con `allDay: true` rechazado (`validation_failed`), `endsOn` sin `allDay` o `< startsOn` rechazado, `endsAt` con `allDay` o `<= startsAt` rechazado, `allDay: false` sin `startsAt` rechazado, `startsOn`/`endsOn` con `allDay: false` rechazados; las mismas reglas en la API y en las tools MCP; el `PATCH` de un `source` rechaza `allDay`/`startsOn`/`endsOn`/`startsAt`/`endsAt` |
+| Puente | Los seis casos P1–P6 de §8.6 con `packages/fixture`; forma exacta del tipo (test de tipos); una fecha `startsAt` sin hora (`YYYY-MM-DD`) se guarda como `all_day = true` + `starts_on` con ancla 09:00 de `tz` y `get` la devuelve como fecha sin hora; un instante ISO se guarda con `all_day = false`; `update` con fecha sin hora mueve `starts_on` y recalcula `starts_at` |
+| Jobs | Doble ejecución = un aviso por destinatario; rollback deja `scheduled`; sin destinatarios = `skipped/no_recipients`; aviso de más de una hora = `skipped/late`; avance anual; sin tabla de intenciones; 200 filas × 3 destinatarios se parten en lotes de ≤400 avisos sin revertir; un evento de todo el día avisa según su ancla 09:00 de `tz`; un rango solo genera recordatorios desde el inicio |
 | RLS / aislamiento | Creador ve; participante con `user_id` ve; otro no ve; cualquier audiencia edita y borra; el creador no puede salir (`409`); al salir el participante deja de ver y sus recordatorios dejan de encolarse; `authenticated` no escribe; API sin acceso = `403`; un usuario sin acceso al módulo no se puede añadir como participante |
 | Notificaciones | Tipo en el catálogo, etiqueta en las tres superficies (panel, app y PWA), silencio efectivo, sin clave cruda, un aviso por destinatario; `notify: ["push"]`; `publishPending` mapea `event_id`/`title`/`value`/`unit`/`starts_at`; el destinatario sin acceso al módulo se descarta |
 | MCP | Cuatro tools: `events_list_upcoming` (`read`, `events:read`, `exposure: default`) y `events_create`/`events_update`/`events_delete` (`write`, `events:read_write`; `delete` `exposure: optional`); `audience: user`; `docs/mcp.md` y snapshot con cuatro secciones |
 | i18n | Las nueve locales con las mismas claves; `i18n:check` y `i18n:scan` |
-| Migraciones | `up` y `down` de `1.0.0` y `1.1.0`, digests, instalación/desinstalación, vista y políticas |
-| E2E | Crear cumpleaños con «1 día antes» → un aviso por destinatario; enlazar un documento falso, cambiar la fecha → el recordatorio se mueve y los offsets no cambian; editar recordatorios desde eventos → `get` los refleja; desinstalar → sin avisos |
+| Migraciones | `up` y `down` de `1.0.0` y `1.1.0`, digests, instalación/desinstalación, vista y políticas; los checks de las tres formas de tiempo (`all_day` ↔ `starts_on`, `ends_on`, `ends_at`, `yearly` → `all_day`) viven en `1.0.0`, y `1.1.0` solo añade `source_*`/descarte |
+| E2E | Crear cumpleaños con «1 día antes» → un aviso por destinatario; crear un evento de todo el día de un día y un rango de días → el calendario ocupa todos sus días y próximos dice «todo el día»; crear un rango con hora de varios días → se pinta de inicio a fin; enlazar un documento falso (fecha sin hora) → evento de todo el día, cambiar la fecha → el recordatorio se mueve, el ancla se recalcula y los offsets no cambian; editar recordatorios desde eventos → `get` los refleja; desinstalar → sin avisos |
 
 ### 14.2 Criterios de aceptación del sprint
 
@@ -1342,6 +1463,24 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
     éxitos idempotentes que no la reviven y `get` devuelve `null`; `remove(source)` es la única forma
     de retirar el descarte —borra la proyección entera, descarte incluido— y deja la terna libre para
     que un `create` posterior regenere el evento.
+16. Todo evento tiene una de las tres formas de tiempo: **de todo el día** (`allDay: true` +
+    `startsOn`, `endsOn` opcional `>= startsOn`), **hora concreta** (`allDay: false`, `startsAt`, sin
+    `endsAt`) o **rango con hora** (`allDay: false`, `startsAt` y `endsAt > startsAt`). Los checks de
+    la base viven en la migración `1.0.0`; `allDay` y `startsOn` se dan juntos; `endsOn` solo con
+    `allDay`; `endsAt` solo sin `allDay`; un anual exige `allDay: true`; nunca se acepta `startsAt`
+    con `allDay: true`. La API, el MCP y la interfaz aplican la misma validación, al crear, al editar
+    y al cambiar de una forma a otra.
+17. Un evento de todo el día no finge una hora: su `starts_at` es un ancla derivada a las 09:00 de
+    `tz` de `starts_on`, se recalcula al cambiar la fecha y alimenta los recordatorios; en v1 todos
+    los recordatorios son relativos al inicio y un rango no genera recordatorios de fin. El
+    calendario ocupa todos los días de un rango de todo el día, pinta de inicio a fin un rango con
+    hora y próximos ordena por inicio mostrando la hora o «todo el día».
+18. El puente no cambia de forma: una caducidad viaja como `startsAt` con fecha ISO sin hora
+    (`YYYY-MM-DD`); el adaptador la reconoce y guarda `all_day = true` + `starts_on`, con `tz` de la
+    instancia y el ancla derivada. Cambiar la caducidad mueve `starts_on` y recalcula el ancla sin
+    tocar título ni recordatorios; `get` devuelve la fecha sin hora.
+19. Las pruebas cubren las tres formas, la validación cruzada y el cambio de una forma a otra en
+    dominio, API/MCP, calendario/próximos, jobs y puente, y los checks de migración están en `1.0.0`.
 
 ## 15. Desglose de tareas
 
@@ -1354,17 +1493,17 @@ tabla.
 | 01 | Core: puerto `EventLinkPort` (`available`/`create`/`update`/`get`/`remove`), resolución, implementación nula y doble en memoria | — | — | La forma es §8.2, incluidas `get`, la implementación nula y la semántica de `update`; sin módulo/activación/concesión `available()` es `false`; pruebas de tipos y del consumidor falso |
 | 02 | Core: notificación `events.reminder` y sus etiquetas | — | Panel: silencio · App: silencio · PWA: silencio | El tipo aparece en las tres superficies, silencia y no enseña la clave cruda; nueve idiomas; catálogo en verde |
 | 02b | Core: entrega de `events.reminder` (data del push y acceso del destinatario) | 02 | — | `publishPending` mapea `resource_id` ← `event_id`, `title`, `value`, `unit`, `starts_at`; `target: user` descarta a quien no tiene acceso al `module_key`; pruebas de ambos |
-| 03 | Manifest, paquete y migración 1.0.0 (tablas, vista y RLS de audiencia, `last_edited_by/at`, locales, jobs base) | 01, 02 | — (sin UI en esta tarea) | Manifest con `key: events`; instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; la vista `events_my_events` y sus políticas; `last_edited_by`/`last_edited_at` en el evento; nueve locales |
-| 04 | Dominio temporal: ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; `armReminders`; un cambio de fecha no cambia la especificación |
-| 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso por destinatario con `notify: ["push"]`; `{notices}` en la misma transacción; sin intenciones ni cron TS; lote ≤400 avisos (200×3 se parte en ticks); sin destinatarios = `skipped/no_recipients`; avance anual; poda |
-| 06 | Migración 1.1.0: proyección, descarte, unicidad y `event_link_ops` | 03 | — | Terna única y no liberada por el descarte; `dismissed_at/by` y vista `events_my_events` reemplazada; `down` limpio; la traza sobrevive al borrado; el manifest sube a `1.1.0` (si no, el Core rechaza «is not newer») |
-| 07 | Adaptador `create`/`update`/`get`/`remove` y registro del host | 01, 04, 06 | — | P1–P6 en verde con `packages/fixture`; `create`/`remove` idempotentes; `update` no toca título ni recordatorios; `get` los devuelve; un miembro con acceso al módulo (aunque no sea creador/participante) actualiza y borra; un evento descartado no lo reviven `create`/`update`, `get` es `null` y `remove` borra la proyección entera (descarte incluido), libera la terna y el `create` siguiente la regenera; el origen no borra al desinstalar y `create` idempotente resiembra; `409 source_managed` |
-| 08 | API `/api/v1/events` + OpenAPI | 05, 07 | — (API; app y PWA la consumen) | Endpoints, scopes, zod, idempotencia, filtro de audiencia de lectura, escritura para cualquier audiencia, `POST /{id}/leave` con `409 owner_cannot_leave` y `404` para no participantes, `last_edited_by/at` en el recurso, y `GET /api/v1/events/participant-candidates` (concesiones en TS); `check:openapi` verde; doble alta no duplica; `source` no se crea por API; candidatos solo con acceso y sin endpoints de administración; cualquier audiencia puede borrar/descartar |
-| 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; cualquier audiencia edita, borra y sale; el creador no puede salir (acción deshabilitada con el error de dominio); se muestra la última edición; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes solo ofrece personas con acceso (endpoint 08, probado aquí); ajustes guardados |
-| 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan los eventos del llamante en su ventana (7 días); no prometen equivalencia exacta con el mes del calendario porque la ventana es otra; un fallo de la función no rompe el dashboard |
-| 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 02b, 10 | App | APK con changelog; el push abre el evento; el tipo se silencia; cualquier audiencia edita, borra y sale; el creador no puede salir; última edición visible; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes usa el endpoint 08 |
-| 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; cualquier audiencia edita, borra y sale; el creador no puede salir; última edición visible; el aviso se ve en la lista de la PWA al abrirla; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes usa el endpoint 08 |
-| 13 | MCP: `events_list_upcoming`, `events_create`, `events_update`, `events_delete` | — | — (MCP) | Una tool `read` (`events:read`) y tres `write` (`events:read_write`, `audience: user`; `events_delete` `exposure: optional`); `events_update` y `events_delete` siguen la misma regla de audiencia que la API (cualquier audiencia edita/borra, `409 owner_cannot_leave` no aplica porque no hay tool de salida); `events_update` rechaza `startsAt` de un `source`; `docs/mcp.md` con cuatro secciones; snapshot con cuatro tools |
+| 03 | Manifest, paquete y migración 1.0.0 (tablas con las tres formas de tiempo, vista y RLS de audiencia, `last_edited_by/at`, locales, jobs base) | 01, 02 | — (sin UI en esta tarea) | Manifest con `key: events`; instalar/activar/desinstalar limpio; `up`/`down` y digests; columnas `all_day`, `starts_on`, `ends_on`, `starts_at`, `ends_at` y sus checks en `1.0.0` (no en `1.1.0`); FK a `profiles`; la vista `events_my_events` y sus políticas; `last_edited_by`/`last_edited_at` en el evento; nueve locales |
+| 04 | Dominio temporal: las tres formas, ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; las tres formas (todo el día de un día, rango de días, hora concreta, rango con hora del mismo día y de varios días) con su validación; ancla derivada 09:00 de `tz` y recálculo al cambiar `starts_on`; `yearly` exige `all_day`; `armReminders`; un cambio de fecha o de forma no cambia la especificación; un rango no genera recordatorio de fin |
+| 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso por destinatario con `notify: ["push"]`; `{notices}` en la misma transacción; sin intenciones ni cron TS; lote ≤400 avisos (200×3 se parte en ticks); sin destinatarios = `skipped/no_recipients`; avance anual; poda; todo el día avisa según su ancla 09:00 de `tz` y un rango solo desde el inicio |
+| 06 | Migración 1.1.0: proyección, descarte, unicidad y `event_link_ops` | 03 | — | Terna única y no liberada por el descarte; `dismissed_at/by` y vista `events_my_events` reemplazada; `down` limpio; la traza sobrevive al borrado; el manifest sube a `1.1.0` (si no, el Core rechaza «is not newer»); `1.1.0` no toca columnas ni checks de las formas de tiempo |
+| 07 | Adaptador `create`/`update`/`get`/`remove` y registro del host | 01, 04, 06 | — | P1–P6 en verde con `packages/fixture`; `create`/`remove` idempotentes; `startsAt` como fecha sin hora (`YYYY-MM-DD`) guarda `all_day = true` + `starts_on` con ancla 09:00 de `tz` y `get` la devuelve como fecha sin hora, mientras un instante ISO guarda `all_day = false` + `starts_at`; `update` solo cambia la fecha (recalcula el ancla si es todo el día) y no toca título ni recordatorios; `get` los devuelve; un miembro con acceso al módulo (aunque no sea creador/participante) actualiza y borra; un evento descartado no lo reviven `create`/`update`, `get` es `null` y `remove` borra la proyección entera (descarte incluido), libera la terna y el `create` siguiente la regenera; el origen no borra al desinstalar y `create` idempotente resiembra; `409 source_managed` |
+| 08 | API `/api/v1/events` + OpenAPI | 05, 07 | — (API; app y PWA la consumen) | Endpoints, scopes, zod, idempotencia, filtro de audiencia de lectura, escritura para cualquier audiencia, `POST /{id}/leave` con `409 owner_cannot_leave` y `404` para no participantes, `last_edited_by/at` en el recurso, y `GET /api/v1/events/participant-candidates` (concesiones en TS); `allDay`/`startsOn`/`endsOn`/`startsAt`/`endsAt` con la misma validación de las tres formas y rechazo de `startsAt` con `allDay: true`; rango de `GET` por días de todo el día y solape de rangos con hora; `PATCH` de `source` rechaza cualquier campo de fecha; `check:openapi` verde; doble alta no duplica; `source` no se crea por API; candidatos solo con acceso y sin endpoints de administración; cualquier audiencia puede borrar/descartar |
+| 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; cualquier audiencia edita, borra y sale; el creador no puede salir (acción deshabilitada con el error de dominio); se muestra la última edición; selector y validación de las tres formas de tiempo (todo el día con `endsOn` opcional, hora concreta o rango con hora) igual que API/MCP; calendario con rangos de todo el día ocupando todos sus días y rangos con hora pintados de inicio a fin; próximos muestra hora o «todo el día»; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes solo ofrece personas con acceso (endpoint 08, probado aquí); ajustes guardados |
+| 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan los eventos del llamante en su ventana (7 días) usando el inicio (`starts_at`, ancla derivada en todo el día); no prometen equivalencia exacta con el mes del calendario porque la ventana es otra; un fallo de la función no rompe el dashboard |
+| 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 02b, 10 | App | APK con changelog; el push abre el evento; el tipo se silencia; cualquier audiencia edita, borra y sale; el creador no puede salir; última edición visible; las tres formas de tiempo con la misma validación; calendario y próximos pintan rangos y «todo el día»; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes usa el endpoint 08 |
+| 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; cualquier audiencia edita, borra y sale; el creador no puede salir; última edición visible; las tres formas de tiempo con la misma validación; rangos y «todo el día» en calendario y lista; el aviso se ve en la lista de la PWA al abrirla; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes usa el endpoint 08 |
+| 13 | MCP: `events_list_upcoming`, `events_create`, `events_update`, `events_delete` | — | — (MCP) | Una tool `read` (`events:read`) y tres `write` (`events:read_write`, `audience: user`; `events_delete` `exposure: optional`); `events_update` y `events_delete` siguen la misma regla de audiencia que la API (cualquier audiencia edita/borra, `409 owner_cannot_leave` no aplica porque no hay tool de salida); `events_create`/`events_update` aceptan `allDay`, `startsOn`, `endsOn`, `startsAt`, `endsAt` y aplican la misma validación que la API y la interfaz (un día sin hora es `allDay: true` + `startsOn`, nunca `startsAt` con `allDay: true`; cambio de forma coherente); `events_update` rechaza cualquier campo de fecha de un `source`; `docs/mcp.md` con cuatro secciones; snapshot con cuatro tools |
 | 14 | Branding, landing, docs del paquete, demo y auditoría | todas | Panel: docs · App/PWA: — · landing | Nombre público, color e icono decididos y aplicados; alias opcional; la landing solo afirma lo entregado; auditoría sin altos; `verify-local.sh` |
 
 ## 16. Decisiones cerradas y recomendaciones
@@ -1393,6 +1532,12 @@ para quien no puede abrir el evento (la entrega de Core, tarea 02b, filtra los a
 Las recomendaciones anteriores de destinatario único, modelo de personas y calendario de toda la
 instancia quedan sustituidas por esas frases.
 
+**Cerrada por el propietario (2026-12-14): las tres formas de tiempo.** Un evento es de todo el día
+(`all_day = true` + `starts_on`, con `ends_on` opcional), a una hora concreta (`starts_at`, sin
+`ends_at`) o un rango con hora (`starts_at` y `ends_at > starts_at`); los anuales exigen `all_day =
+true`; la fecha sin hora del puente se guarda como todo el día; los checks base entran en la `1.0.0`.
+Las columnas y validaciones exactas están en §5.2, §5.6 y §9.
+
 **Recomendaciones de producto (no bloquean):**
 
 | # | Tema | Recomendación |
@@ -1402,6 +1547,12 @@ instancia quedan sustituidas por esas frases.
 
 ## 17. Riesgos y lo que se descarta
 
+- **Una sola forma de tiempo por evento.** Si la API o el MCP recibe una mezcla (por ejemplo
+  `startsAt` con `allDay: true` o `endsAt <= startsAt`), rechaza con `validation_failed`; la base lo
+  respalda con sus checks. Cambiar de forma limpia los campos de la anterior y rearma los
+  recordatorios en la ocurrencia nueva. El ancla derivada de un evento de todo el día es solo interna
+  (09:00 de `tz`), no una hora que el usuario o el origen elijan, y un rango no genera recordatorios
+  de fin en v1.
 - **Dos campos, dos dueños.** Si el 28 intenta cambiar el título o los recordatorios por `update`, se
   ignoran; si la UI de eventos intenta cambiar la fecha de un `source`, `409 source_managed`. El
   título es del evento desde su creación, sin asterisco. La fecha no puede tener dos escritores.

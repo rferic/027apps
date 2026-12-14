@@ -437,8 +437,11 @@ create view my_documents as
 - **El día de hoy lo decide la zona de la instancia**, `localization.timezone`
   (`packages/core/src/settings/catalog.ts`), por defecto UTC: `days_left` se calcula con esa zona y
   un documento que caduca «hoy» no está caducado hasta que el día termina en la casa. Es el mismo
-  valor con el que el módulo de eventos guarda la zona de sus eventos y con el que se fija el
-  `startsAt` de las 09:00 (§7.9).
+  valor con el que el módulo de eventos guarda la zona de sus eventos y con el que se deriva el ancla
+  de las 09:00 de un evento de todo el día (§7.9). Documentos no envía ninguna hora: envía
+  `expires_on` como fecha sin hora (`YYYY-MM-DD`) y el adaptador de eventos la guarda como evento de
+  todo el día (`all_day = true` + `starts_on`), con su `starts_at` ancla derivado a las 09:00 de esa
+  `tz`.
 - Los clientes formatean; el servidor expone `expires_on` (`YYYY-MM-DD`) y `days_left` (entero,
   calculado en el borde), nunca una cadena ya formateada (ADR 0008 §11).
 
@@ -680,7 +683,9 @@ Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
   completo (no los aplica ni los valida): el título se fija en el `create` y desde entonces es del
   evento, y los recordatorios también. Si el usuario renombra el evento en eventos y luego documentos
   cambia la fecha, el nombre que puso el usuario no se toca. La única cosa que la fuente posee de
-  verdad es la fecha.
+  verdad es la fecha. `startsAt` admite el instante ISO o la **fecha sin hora** (`YYYY-MM-DD`), que el
+  adaptador guarda como evento de todo el día (`all_day = true` + `starts_on`); documentos envía
+  siempre la fecha sin hora de `expires_on`.
 - **`create` fija `title`, `startsAt` y `reminders`; `get` devuelve la vista; `remove` borra.** Cada
   operación toca exactamente lo suyo, y ninguna reescribe un campo que no le pertenece.
 - **`get` devuelve la proyección viva o `null` solo con el módulo disponible.** `null` significa
@@ -704,7 +709,7 @@ Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
     espejo y el dueño del dato es quien manda. El código queda para una restricción futura; hoy no
     aparece en ninguna respuesta.
   - `invalid_input`: la entrada no cumple la forma (`title` vacío, `startsAt` que no es un instante
-    ISO 8601, o `reminders` con unidad o valor inválidos).
+    ISO 8601 ni una fecha `YYYY-MM-DD` sin hora, o `reminders` con unidad o valor inválidos).
   - `source_mismatch`: `moduleKey`/`recordId` del `input` no coinciden con los de `source`.
   Un error que **no** sea `EventLinkError` es un fallo del proveedor y el consumidor lo trata como
   `unavailable`, sin romper el guardado (§7.7).
@@ -740,12 +745,16 @@ avisar—.
 ### 7.3 Un solo escritor de la fecha
 
 **Documentos manda, y manda solo la fecha.** El evento guarda una proyección de la caducidad —el
-`startsAt`, nada más— y la referencia de origen; no es una segunda fuente de verdad, y el título y
-los recordatorios son del evento desde que nace (§7.4).
+`startsAt` de la caducidad, nada más— y la referencia de origen; no es una segunda fuente de verdad,
+y el título y los recordatorios son del evento desde que nace (§7.4). Como una caducidad es una fecha
+sin hora, documentos empuja un evento **de todo el día**: `startsAt` es `expires_on` en ISO sin hora
+(`YYYY-MM-DD`) y el adaptador lo guarda como `all_day = true` + `starts_on` con su ancla derivada;
+documentos no escribe la hora ni las 09:00.
 
 - Alta de documento con evento pedido: `create(source, input)`.
 - Cambio de caducidad (edición, renovación, adelanto): `update(source, input)` con el nuevo
-  `startsAt`. **Solo ese campo**: `update` no toca el título ni los recordatorios (§7.1).
+  `startsAt` (la nueva fecha `YYYY-MM-DD`). **Solo ese campo**: `update` no toca el título ni los
+  recordatorios (§7.1) y el adaptador mueve `starts_on` y recalcula el ancla derivada.
 - Borrado del documento: `remove(source)` **antes** de borrar la fila.
 - Renombrar el documento o cambiar su titular **no escribe en el evento**: el título se fijó al
   crearlo y desde entonces es suyo; el dueño lo cambia en la interfaz de eventos (§7.4).
@@ -868,8 +877,11 @@ momentos**.
    - `get` devuelve **`null`** y el vínculo ya está descartado (`dismissed_at` no nulo) → no se
      llama a `create`: el detalle lo enseña como **«evento descartado»** y ofrece **«volver a
      generar»**, que es el único camino que lo recrea (abajo).
-   - `get` devuelve una proyección → se compara su `startsAt` con el nuestro y, si difiere, se llama
-     a `update`; después se sella `synced_expires_on` con la caducidad vigente.
+   - `get` devuelve una proyección → se compara su `startsAt` con el nuestro: en un evento de todo
+     el día el adaptador devuelve `startsAt` como la fecha calendario `YYYY-MM-DD` de `starts_on`, así
+     que se compara directamente con `expires_on`; si difiere, se llama a `update` (que mueve
+     `starts_on` y recalcula el ancla derivada); después se sella `synced_expires_on` con la
+     caducidad vigente.
    - **«Volver a generar»** es una acción explícita del usuario sobre un vínculo descartado: borra
      `dismissed_at`, llama a `remove(source)` para que el 27 olvide el descarte de ese origen y
      luego a `create(source, input)` con la fecha y los recordatorios vigentes (§7.9); si responde,
@@ -940,22 +952,25 @@ documentos, no rompe eventos y no deja basura visible.
 | `moduleKey` | `documents`, la `key` del módulo |
 | `recordId` | `documents.id` |
 | `title` | `Renew: {document}`, compuesto en el idioma de quien crea el vínculo (§13.1). **Solo en `create`**: `update` no lo envía ni lo pisa; y **nunca lleva el nombre del titular** (C5) |
-| `startsAt` | **`expires_on` a las 09:00 en `localization.timezone`** (K1), en ISO 8601 UTC |
-| `reminders` | Solo los offsets cuyo `remind_at` **queda en el futuro** (B1), en orden 60, 30, 7 |
+| `startsAt` | **`expires_on` como fecha ISO sin hora** (`YYYY-MM-DD`), sin hora ni zona. El adaptador de eventos reconoce una fecha sin hora y guarda el evento como **de todo el día**: `all_day = true`, `starts_on = expires_on`, `tz = localization.timezone` en ese momento y `starts_at` = ancla derivada a las 09:00 de esa `tz` |
+| `reminders` | Solo los offsets cuyo `remind_at` **queda en el futuro** (B1), en orden 60, 30, 7. `remind_at` se calcula contra el ancla derivada del evento de todo el día (09:00 de `localization.timezone`) |
 | `source.field` | `expires_on` |
 
 **La zona no es una constante** (K1): es `localization.timezone`, el mismo ajuste con el que el
 módulo de eventos guarda la zona de sus eventos (`packages/core/src/settings/catalog.ts`, por defecto
-UTC). El día de hoy de `days_left` (§6.1) y las 09:00 de `startsAt` salen de ahí, así que un cambio
-de `localization.timezone` mueve los dos a la vez. Las 09:00 son una constante del módulo: una
-renovación es un asunto de día completo y esa hora evita que un recordatorio de «7 días antes» caiga
-la noche anterior en una casa con miembros en husos distintos.
+UTC). El día de hoy de `days_left` (§6.1) sale de ahí; para el evento proyectado, el adaptador guarda
+esa `tz` y deriva su `starts_at` a las 09:00 de ese día. **Documentos no envía las 09:00 ni una hora
+de inicio**: una caducidad es un día completo y viaja como fecha sin hora; las 09:00 son el ancla
+interna del evento de todo el día para ordenar y para que un recordatorio de «7 días antes» no caiga
+la noche anterior en una casa con miembros en husos distintos. Un cambio de `localization.timezone`
+mueve `days_left` y la zona del evento nuevo; los eventos ya creados conservan su `tz`.
 
-**Los recordatorios son solo los que quedan por delante** (B1). `startsAt` y cada `remind_at` se
-calculan antes de llamar, y un offset cuyo `remind_at` ya pasó **no se envía**: el módulo de eventos
-rechaza en `create` un recordatorio vencido, y un documento que caduca en 40 días —justo el caso que
-este módulo ofrece enlazar— rompería el alta. Se envían los que quedan (`60` y `30` en ese ejemplo),
-en orden descendente; si no queda ninguno (un documento que caduca mañana), el evento se crea con
+**Los recordatorios son solo los que quedan por delante** (B1). Cada `remind_at` se calcula antes de
+llamar contra el ancla derivada de las 09:00 de `localization.timezone` del día `expires_on`, y un
+offset cuyo `remind_at` ya pasó **no se envía**: el módulo de eventos rechaza en `create` un
+recordatorio vencido, y un documento que caduca en 40 días —justo el caso que este módulo ofrece
+enlazar— rompería el alta. Se envían los que quedan (`60` y `30` en ese ejemplo), en orden
+descendente; si no queda ninguno (un documento que caduca mañana), el evento se crea con
 `reminders: []` y **no falla**. El dueño añade los que quiera en eventos.
 
 **El título se compone una sola vez y sin datos personales** (C5): `Renew: {document}`, con **la
@@ -1339,30 +1354,33 @@ del módulo de eventos en cada idioma lo pone su propio catálogo, no este.
 
 | Nivel | Qué |
 |---|---|
-| Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` a las 09:00 de esa zona, cálculo de `remind_at` y filtrado de recordatorios vencidos (B1), composición del título con la etiqueta de la categoría y sin titular ni sujeto (C5), filtro por categoría/grupo, búsqueda por nombre de categoría y orden por categoría |
+| Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` de una caducidad como fecha ISO sin hora (`YYYY-MM-DD`), nunca a las 09:00, cálculo de `remind_at` contra el ancla derivada de las 09:00 de esa zona y filtrado de recordatorios vencidos (B1), composición del título con la etiqueta de la categoría y sin titular ni sujeto (C5), filtro por categoría/grupo, búsqueda por nombre de categoría y orden por categoría |
 | Catálogo | **5 grupos × 17 categorías × 9 locales**: la semilla, los `locales/*.json` y el test que cuenta coinciden; `other.other` existe y es `is_fallback`; una categoría desconocida se rechaza con `category_not_found`; el catálogo no tiene política de escritura para `authenticated` |
 | Puertas (85/75) | zod del alta y del `PATCH`, autorización por scope, `DELETE` con vínculo, envelope sin fugas |
 | RLS | Suite por tabla: un documento `private` no se ve desde otro usuario **ni desde un `admin`** (B5); las tres tablas hijas heredan la visibilidad; **`document_numbers` no devuelve ni una fila a `authenticated`** y solo la lee el `service_role` (B2). La suite **no** prueba concesiones del módulo: la RLS no las conoce y el acceso lo controla la API (§4.5) |
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; **la interfaz renderizada sin puente** no nombra el módulo de eventos ni los avisos (B3: el test estructural mira la interfaz y la respuesta, no todos los locales del catálogo) |
-| Puente | Doble en memoria del puerto: matriz de aceptación completa; `create` aplica título, fecha y recordatorios futuros; `update` con un título y unos recordatorios distintos cambia **solo** la fecha; `source_mismatch`; la implementación nula rechaza **todas** las operaciones con `unavailable`, incluido `get`; con `available()` en falso no se ofrece nada, no se menciona nada y el alta se guarda con su `last_error`; **un miembro con acceso al módulo que no es creador ni participante actualiza y borra la proyección**; el puerto no devuelve `no_access` en v1; el `SAVEPOINT` deja la transacción viva tras un fallo |
-| Sincronización | Editar la caducidad empuja `update` antes de responder; cambiar la visibilidad **no** empuja (C6); un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `synced_expires_on is distinct from expires_on` empuja y sella; la segunda lectura no empuja; con `available()` falso no se toca el vínculo; con `available()` verdadero y `get` `null` se **re-crea** la proyección (B4); desenlazar con el puerto caído conserva el vínculo (C3); borrar un documento con el puente caído deja la baja pendiente y la vuelta del puente llama `remove` **una sola vez**; borrar el evento en eventos y abrir el documento dos veces llama `create` una vez, deja el vínculo descartado y la segunda apertura no llama a `create`; «volver a generar» lo recrea |
+| Puente | Doble en memoria del puerto: matriz de aceptación completa; `create` aplica título, fecha y recordatorios futuros; `startsAt` con fecha sin hora (`YYYY-MM-DD`) guarda un evento de todo el día (`all_day = true` + `starts_on`) con ancla derivada 09:00 de la `tz` guardada, y `get` devuelve `startsAt` como la misma fecha sin hora; `update` con un título y unos recordatorios distintos cambia **solo** la fecha, y con fecha sin hora mueve `starts_on` y recalcula `starts_at`; `source_mismatch`; `startsAt` inválido es `invalid_input`; la implementación nula rechaza **todas** las operaciones con `unavailable`, incluido `get`; con `available()` en falso no se ofrece nada, no se menciona nada y el alta se guarda con su `last_error`; **un miembro con acceso al módulo que no es creador ni participante actualiza y borra la proyección**; el puerto no devuelve `no_access` en v1; el `SAVEPOINT` deja la transacción viva tras un fallo |
+| Sincronización | Editar la caducidad empuja `update` antes de responder; la lectura compara `get.startsAt` (`YYYY-MM-DD` del evento de todo el día) con `expires_on` y solo llama a `update` si el día difiere; cambiar la visibilidad **no** empuja (C6); un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `synced_expires_on is distinct from expires_on` empuja y sella; la segunda lectura no empuja; con `available()` falso no se toca el vínculo; con `available()` verdadero y `get` `null` se **re-crea** la proyección (B4); desenlazar con el puerto caído conserva el vínculo (C3); borrar un documento con el puente caído deja la baja pendiente y la vuelta del puente llama `remove` **una sola vez**; borrar el evento en eventos y abrir el documento dos veces llama `create` una vez, deja el vínculo descartado y la segunda apertura no llama a `create`; «volver a generar» lo recrea |
 | MCP | Las cinco tools responden con su scope; `documents_delete` es `optional`; una `write` sin `documents:read_write` se rechaza y con la instancia en `read` no se lista; con la instancia en `read` las `read` funcionan; `documents_get` no devuelve el número; el registry cubre las cinco y el snapshot del catálogo coincide |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
-| E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
+| E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento es de todo el día (`all_day = true`, `starts_on = expires_on`), tiene la fecha sin hora y tres recordatorios y el documento no emite nada; cambiar la caducidad mueve `starts_on` y recalcula el ancla |
 
 ### 14.2 Criterios de aceptación del sprint
 
 1. Documentos **no emite ninguna notificación**: el manifest no declara `events`, no hay tipo nuevo
    en el catálogo del Core y ningún documento genera push por sí mismo.
-2. Un documento con evento vinculado tiene su fecha proyectada en el evento; **cambiar la caducidad
-   actualiza solo esa fecha** —ni el título ni los recordatorios—, borrar el documento borra el
-   evento, desinstalar eventos no pierde ningún documento, **reinstalarlo vuelve a crear la
-   proyección** y desactivar eventos deja de ofrecer la opción conservando el vínculo.
+2. Un documento con evento vinculado tiene su fecha proyectada en el evento como evento **de todo el
+   día** (`all_day = true`, `starts_on = expires_on`, `startsAt` de la caducidad sin hora); **cambiar
+   la caducidad actualiza solo esa fecha** —ni el título ni los recordatorios— y el adaptador mueve
+   `starts_on` y recalcula el ancla derivada; borrar el documento borra el evento, desinstalar
+   eventos no pierde ningún documento, **reinstalarlo vuelve a crear la proyección** y desactivar
+   eventos deja de ofrecer la opción conservando el vínculo.
 2bis. Los recordatorios que se envían al crear un vínculo son **solo los que aún quedan por
-   delante**; un documento que caduca en 40 días manda dos (60 y 30) y uno que caduca mañana crea el
-   evento sin recordatorios, sin fallar (B1).
+   delante**, calculados contra el ancla derivada de las 09:00 de `localization.timezone`; un
+   documento que caduca en 40 días manda dos (60 y 30) y uno que caduca mañana crea el evento sin
+   recordatorios, sin fallar (B1).
 3. Sin el módulo de eventos instalado o activo, la interfaz de documentos **no ofrece ni menciona**
    la acción de generar un evento **ni nombra el módulo**: ninguna cadena de la interfaz dice
    `Eventos` ni `avisos`, y el módulo no promete avisos en ningún texto.
@@ -1399,7 +1417,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo, orden y búsqueda | 04 | Las tres: etiqueta, bloque, filtros y orden | Tabla de bandas en verde; la etiqueta no se persiste; filtro por categoría y grupo y búsqueda por nombre de categoría en verde; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
-| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje con `SAVEPOINT` y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update` (solo `startsAt`), borrar→`remove`, desinstalar→no llama a nadie y nada se pierde, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento, `get` `null`→un `create` y, si sigue `null`, vínculo descartado sin reintentos hasta «volver a generar», recordatorios vencidos→se omiten (B1), borrar con el puente caído→baja pendiente y un `remove` al volver; el evento queda del creador y admite participantes |
+| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje con `SAVEPOINT` y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad como fecha sin hora → evento de todo el día (`all_day = true` + `starts_on` con ancla derivada 09:00 de `tz`), cambiar caducidad→`update` solo de fecha sin hora y `get.startsAt` como `YYYY-MM-DD`, borrar→`remove`, desinstalar→no llama a nadie y nada se pierde, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento, `get` `null`→un `create` y, si sigue `null`, vínculo descartado sin reintentos hasta «volver a generar», recordatorios vencidos→se omiten (B1), borrar con el puente caído→baja pendiente y un `remove` al volver; el evento queda del creador y admite participantes |
 | 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar con el puente disponible llama `remove`, y con el puente caído deja la baja pendiente en el vínculo y la drena al volver; `down` limpio de cinco tablas y **sin llamar a nadie** (K5) |
 | 08 | API `/api/v1/documents`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
@@ -1451,8 +1469,10 @@ decisiones tomadas). Ninguna bloquea el arranque ni la aprobación del diseño.
   instancia puede renombrar sin tocar el paquete con `module_registry.public_names`. La URL es
   técnica y no espera al branding (C4).
 - **D6 cerrada (K1): la zona horaria es `localization.timezone`.** El ajuste de la instancia
-  (`packages/core/src/settings/catalog.ts`, por defecto UTC) decide el día de `days_left` y las 09:00
-  de `startsAt` (§4.6, §7.9); las 09:00 sí son una constante del módulo. No hay zona propia.
+  (`packages/core/src/settings/catalog.ts`, por defecto UTC) decide el día de `days_left`; documentos
+  envía `startsAt` como fecha sin hora (`YYYY-MM-DD`) y el adaptador de eventos guarda esa zona en el
+  evento de todo el día y deriva su ancla a las 09:00 (§4.6, §7.9). Las 09:00 son el ancla derivada
+  del evento, no una hora que documentos envíe. No hay zona propia.
 - **D5 reescrita (K7): las proyecciones huérfanas se ocultan en lectura, no se borran.** Desinstalar
   documentos no llama a nadie (K5); el módulo de eventos deja de pintar las proyecciones cuyo
   `moduleKey` ya no está instalado y su widget SQL es el único que puede enseñar una residual, que
@@ -1512,5 +1532,7 @@ Vinculantes para el 28 y compartidas con el 27:
    lanza `EventLinkError` y el documento se guarda igual con `last_error`; un error que no sea
    `EventLinkError` se trata como `unavailable` (K4, C3).
 10. **Recordatorios solo si su `remind_at` está en el futuro** (B1); sin ninguno, el evento se crea
-    sin recordatorios. La zona de `startsAt` y de `days_left` es `localization.timezone` (K1), y el
-    título no lleva el nombre del titular (C5).
+    sin recordatorios. `startsAt` es `expires_on` como fecha sin hora (`YYYY-MM-DD`); el adaptador la
+    guarda como evento de todo el día (`all_day = true` + `starts_on`), con `tz` y ancla derivada a
+    las 09:00 de `localization.timezone` (K1); la zona de `days_left` es la misma y el título no lleva
+    el nombre del titular (C5).
