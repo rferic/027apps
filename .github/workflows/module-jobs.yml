@@ -26,6 +26,9 @@ concurrency:
 jobs:
   tick:
     runs-on: ubuntu-24.04
+    # The cron secret and the staging bypass live in the environment, not in the
+    # repository: only main reaches them.
+    environment: automation-production
     timeout-minutes: 5
     permissions: {}
     env:
