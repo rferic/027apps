@@ -78,7 +78,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 04 | Dominio temporal: ocurrencia anual y offsets | Cálculo de la próxima ocurrencia, 29 de febrero, horas/días con cambio de hora | Tabla de casos en verde: cumpleaños que rueda de año, 29/02 en año no bisiesto, «2 días antes» conserva la hora local en la zona `tz` del evento |
 | 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices` con `notify: ["push"]` por destinatario, lote de ≤400 avisos, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso por destinatario; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado; 200 filas × 3 destinatarios se parten en ticks sin revertir; no hay tabla de intenciones ni cron en TS |
 | 06 | Migración 1.1.0: proyección de origen | Columnas de origen, descarte (`dismissed_at/by`), unicidad de la terna y `event_link_ops`; manifest a `1.1.0` | Dos proyecciones de la misma terna no caben; el descarte no libera la terna y la vista `events_my_events` lo excluye; `down` limpio; la traza sobrevive al borrado del evento; el Core acepta la actualización (no «is not newer») |
-| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `create`/`remove` idempotentes, `update` solo de fecha, `get`, desinstalación del origen sin borrar, descarte que no revive (el origen apunta la baja pendiente; `create` resiembra salvo descartado; `remove` borra la lápida) y registro del host; `available()` lo pone Core | Los seis casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; un miembro con acceso al módulo que no es creador ni participante actualiza y borra; la fecha de un evento enlazado no se edita desde eventos; el título y los recordatorios sí, y el origen no los pisa; un evento descartado no lo reviven `create`/`update` y `get` es `null` |
+| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `create`/`remove` idempotentes, `update` solo de fecha, `get`, desinstalación del origen sin borrar, descarte que no revive (el origen apunta la baja pendiente; `create` resiembra salvo descartado; `remove` borra la proyección entera, descarte incluido) y registro del host; `available()` lo pone Core | Los seis casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; un miembro con acceso al módulo que no es creador ni participante actualiza y borra; la fecha de un evento enlazado no se edita desde eventos; el título y los recordatorios sí, y el origen no los pisa; un evento descartado no lo reviven `create`/`update`, `get` es `null`, y `remove` libera la terna para que un `create` posterior lo regenere |
 
 ### Lote 2 — Superficies
 
@@ -129,8 +129,10 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   participante se borra su fila, deja de ver el evento, se cancelan sus recordatorios pendientes y no
   recibe notificación. La última edición se registra (persona y fecha) sin historial completo.
 - **Borrar una proyección no la resucita.** El borrado de un evento `source` deja un descarte
-  (`dismissed_at/by`); `create`/`update` del origen son éxitos idempotentes que no lo reviven y `get`
-  devuelve `null`; solo `remove` borra la lápida y permite regenerarlo desde el módulo de origen.
+  (`dismissed_at/by`) que impide recrearlo; `create`/`update` del origen son éxitos idempotentes que
+  no lo reviven y `get` devuelve `null`. `remove(source)` borra la proyección entera, descarte
+  incluido, y es la única forma de retirar ese descarte: deja la terna libre para que un `create`
+  posterior lo regenere desde el módulo de origen.
 - **Los recordatorios los dispara el job del módulo.** La función SQL devuelve
   `{ "notices": [...] }` y el despachador las encola en la misma transacción; no hay tablas de
   intenciones ni un cron en TypeScript.

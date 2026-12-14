@@ -353,8 +353,9 @@ tabla que aún no existe en `1.0.0`.
    vínculo salvo que esté descartado.
 10. **Borrar una proyección la descarta, no la resucita.** El evento queda con `dismissed_at/by`; no
     se ve, no avisa, y `create`/`update` del origen son éxitos idempotentes que no lo reviven. `get`
-    devuelve `null`. Para regenerarlo, el origen llama a `remove` (borra la lápida) y después a
-    `create`.
+    devuelve `null`. `remove(source)` borra la proyección entera —la fila, descarte incluido— y deja
+    la terna libre; es la **única** forma de retirar el descarte, y después un `create` vuelve a
+    crear el evento (regenerar desde el origen).
 11. **Salirse borra la fila de participante.** El que sale deja de ver el evento, sus recordatorios
     dejan de encolarse y no recibe notificación del cambio; la RLS y el job lo reflejan. El
     recordatorio es del evento, no de la persona: la fila de participante desaparece y el job deja de
@@ -799,7 +800,8 @@ Reglas, idénticas en las dos specs:
    desde entonces es del módulo de eventos, que lo edita en su interfaz; los recordatorios también.
    La **fecha** es la única de solo lectura (con la nota «gestionado por Documentos»).
 5. `remove` es **idempotente**: borrar una terna inexistente es éxito. Sobre una terna descartada
-   borra la lápida; después `create` puede volver a crearla (regenerar desde el origen).
+   borra la proyección entera, descarte incluido, y libera la terna; después `create` puede volver a
+   crearla (regenerar desde el origen). Es la única forma de retirar el descarte.
 6. `get` no crea, no corrige y no avisa. Devuelve `null` **solo** cuando el módulo está disponible y
    el evento ya no existe **o está descartado**. El puerto autoriza por **acceso al módulo**, no por
    audiencia del evento.
@@ -813,8 +815,9 @@ Reglas, idénticas en las dos specs:
     `apps/admin/src/lib/module-ports.ts`; `available()` lo aporta Core, porque el módulo no puede leer
     `module_registry`.
 11. **Descarte:** borrar una proyección desde la API/UI/MCP no la borra físicamente: deja
-    `dismissed_at/by`. `create`/`update` no la reviven; `get` devuelve `null`; `remove` sí borra la
-    lápida, y el siguiente `create` crea un evento nuevo.
+    `dismissed_at/by` e impide recrearla. `create`/`update` no la reviven; `get` devuelve `null`.
+    `remove(source)` borra la proyección entera, descarte incluido, y es la única forma de retirar el
+    descarte; el siguiente `create` crea un evento nuevo.
 
 ### 8.3 Resolución y disponibilidad
 
@@ -911,7 +914,9 @@ Reglas de uso que acompañan al puerto (no cambian su forma):
 - **Descarte de una proyección.** Si un usuario borra un evento `source`, la fila queda con
   `dismissed_at/by`: no se ve, no avisa, `get` devuelve `null` y `create`/`update` del origen son
   éxitos idempotentes que **no la reviven**. El descarte se respeta hasta que el origen llame a
-  `remove` (borra la lápida y después puede `create` para regenerar) o se desinstale el módulo.
+  `remove` —que borra la proyección entera, descarte incluido, y deja la terna libre para que el
+  `create` siguiente regenere el evento— o se desinstale el módulo. `remove` es la única forma de
+  retirar el descarte.
 - **Desactivar o desinstalar el origen no limpia proyecciones.** No hay hook de Core después del
   commit (no existe) y el 27 no inventa uno: el esquema del origen se va con su desinstalación, pero
   las filas de eventos se quedan. **No hay estado especial**: si el origen borra un dato con el
@@ -943,7 +948,7 @@ nada de documentos.**
 | P3 | **Desinstalación del módulo de eventos** | Se desinstala: `resolveEventLinkPort` devuelve la **implementación nula**, `available() === false` y `create`/`update`/`get`/`remove` lanzan `EventLinkError("unavailable")`; la UI del consumidor no ofrece la opción y documentos conserva su dato sin filas ni recordatorios |
 | P4 | **Desinstalación del origen / puente caído** | El consumidor desinstalado **no** llama a `remove` y las proyecciones se quedan; no hay estado especial. Si el origen borra un dato con el puente caído, apunta la baja pendiente y la drena cuando `available()` vuelve. La UI ofrece borrar la proyección a quien puede verla; la API/puerto, a cualquier llamante con acceso al módulo; al reinstalar el origen, `create` idempotente vuelve a sembrar el vínculo sin duplicarlo **salvo que esté descartado** |
 | P5 | **Nunca dos avisos** | Un evento enlazado con un recordatorio produce **un** `events.reminder` por destinatario (creador + participantes con `user_id`) en su instante, con `notify: ["push"]`; el consumidor falso no emite ninguno; ejecutar el job otra vez produce cero; el mismo aviso no se repite para la misma ocurrencia ni persona |
-| P6 | **Transacción, idempotencia, validación, acceso y descarte** | Si el documento revierte su transacción, el evento no existe; si el puerto falla, el documento se guarda con `last_error` y un reintento posterior crea/actualiza la proyección; `create` dos veces con la misma terna no duplica ni falla; `get` de una terna inexistente con el módulo disponible devuelve `null` sin crear ni corregir; un miembro con acceso al módulo que **no** es creador ni participante actualiza y borra la proyección (el puerto no comprueba audiencia); si el usuario borra la proyección, `create`/`update` del origen no la reviven y `get` es `null`, hasta que `remove` borra la lápida y `create` vuelve a crearla; un `create` con offset vencido es `invalid_input`; `remove` dos veces es éxito |
+| P6 | **Transacción, idempotencia, validación, acceso y descarte** | Si el documento revierte su transacción, el evento no existe; si el puerto falla, el documento se guarda con `last_error` y un reintento posterior crea/actualiza la proyección; `create` dos veces con la misma terna no duplica ni falla; `get` de una terna inexistente con el módulo disponible devuelve `null` sin crear ni corregir; un miembro con acceso al módulo que **no** es creador ni participante actualiza y borra la proyección (el puerto no comprueba audiencia); si el usuario borra la proyección, `create`/`update` del origen no la reviven y `get` es `null`; `remove` borra la proyección entera, descarte incluido, libera la terna y es la única forma de retirar el descarte, de modo que un `create` posterior vuelve a crear el evento; un `create` con offset vencido es `invalid_input`; `remove` dos veces es éxito |
 
 P1–P3 son los que el encargo exige; P4–P6 cierran las fugas de la limpieza, la idempotencia y la
 validación. `get` se cubre en P1, P2, P3 y P6.
@@ -965,7 +970,7 @@ El 28 no reabre el puerto. Para conectar documentos:
    ignoran). Si `get(source)` devuelve `null`, llama a `create`; si lanza `unavailable`, no es que el
    evento haya desaparecido, es que el módulo está apagado. Si el usuario borró la proyección,
    `create`/`update` son éxitos idempotentes que **no la reviven**; solo `remove(source)` borra la
-   lápida y el `create` siguiente la regenera. Si el puerto lanza `EventLinkError`, el documento se
+   proyección entera, descarte incluido, y el `create` siguiente la regenera. Si el puerto lanza `EventLinkError`, el documento se
    guarda con `last_error` y se reintenta después; no se bloquea el guardado. Para leer los
    recordatorios o el título actuales, `get(source)`; para editarlos, la UI de eventos.
 5. Al borrar el documento, `remove(source)`. Nunca emitas un aviso propio por una fecha delegada: el
@@ -1259,7 +1264,7 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
   | Dato | Retención |
   |---|---|
   | Evento archivado y sus recordatorios | 30 días, luego poda |
-  | Evento `source` descartado (lápida) | Sin poda por tiempo; se borra con `remove` del origen o al desinstalar el módulo |
+  | Evento `source` descartado | Sin poda por tiempo; `remove` del origen borra la proyección entera (descarte incluido) y se desinstala con el módulo |
   | Recordatorios `sent`/`cancelled`/`skipped` | 365 días, luego poda |
   | `event_link_ops` | 365 días, con poda perezosa en cada operación del puente (no en el job) |
 
@@ -1333,8 +1338,10 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
     parte en ticks sin revertir el job.
 14. La última edición (persona y fecha) queda registrada en el evento en cada edición, cambio de
     participantes o salida, sin historial completo.
-15. Borrar una proyección deja un descarte: `create`/`update` del origen son éxitos idempotentes que
-    no la reviven, `get` devuelve `null`, y solo `remove` borra la lápida para poder regenerarla.
+15. Borrar una proyección deja un descarte que impide recrearla: `create`/`update` del origen son
+    éxitos idempotentes que no la reviven y `get` devuelve `null`; `remove(source)` es la única forma
+    de retirar el descarte —borra la proyección entera, descarte incluido— y deja la terna libre para
+    que un `create` posterior regenere el evento.
 
 ## 15. Desglose de tareas
 
@@ -1351,7 +1358,7 @@ tabla.
 | 04 | Dominio temporal: ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; `armReminders`; un cambio de fecha no cambia la especificación |
 | 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso por destinatario con `notify: ["push"]`; `{notices}` en la misma transacción; sin intenciones ni cron TS; lote ≤400 avisos (200×3 se parte en ticks); sin destinatarios = `skipped/no_recipients`; avance anual; poda |
 | 06 | Migración 1.1.0: proyección, descarte, unicidad y `event_link_ops` | 03 | — | Terna única y no liberada por el descarte; `dismissed_at/by` y vista `events_my_events` reemplazada; `down` limpio; la traza sobrevive al borrado; el manifest sube a `1.1.0` (si no, el Core rechaza «is not newer») |
-| 07 | Adaptador `create`/`update`/`get`/`remove` y registro del host | 01, 04, 06 | — | P1–P6 en verde con `packages/fixture`; `create`/`remove` idempotentes; `update` no toca título ni recordatorios; `get` los devuelve; un miembro con acceso al módulo (aunque no sea creador/participante) actualiza y borra; un evento descartado no lo reviven `create`/`update`, `get` es `null` y `remove` borra la lápida; el origen no borra al desinstalar y `create` idempotente resiembra; `409 source_managed` |
+| 07 | Adaptador `create`/`update`/`get`/`remove` y registro del host | 01, 04, 06 | — | P1–P6 en verde con `packages/fixture`; `create`/`remove` idempotentes; `update` no toca título ni recordatorios; `get` los devuelve; un miembro con acceso al módulo (aunque no sea creador/participante) actualiza y borra; un evento descartado no lo reviven `create`/`update`, `get` es `null` y `remove` borra la proyección entera (descarte incluido), libera la terna y el `create` siguiente la regenera; el origen no borra al desinstalar y `create` idempotente resiembra; `409 source_managed` |
 | 08 | API `/api/v1/events` + OpenAPI | 05, 07 | — (API; app y PWA la consumen) | Endpoints, scopes, zod, idempotencia, filtro de audiencia de lectura, escritura para cualquier audiencia, `POST /{id}/leave` con `409 owner_cannot_leave` y `404` para no participantes, `last_edited_by/at` en el recurso, y `GET /api/v1/events/participant-candidates` (concesiones en TS); `check:openapi` verde; doble alta no duplica; `source` no se crea por API; candidatos solo con acceso y sin endpoints de administración; cualquier audiencia puede borrar/descartar |
 | 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; cualquier audiencia edita, borra y sale; el creador no puede salir (acción deshabilitada con el error de dominio); se muestra la última edición; `source` con fecha bloqueada, título y recordatorios editables; el selector de participantes solo ofrece personas con acceso (endpoint 08, probado aquí); ajustes guardados |
 | 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan los eventos del llamante en su ventana (7 días); no prometen equivalencia exacta con el mes del calendario porque la ventana es otra; un fallo de la función no rompe el dashboard |
