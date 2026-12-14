@@ -83,6 +83,18 @@
     border-left: 2px solid transparent; border-radius: 8px; font-size: 14px; color: var(--muted);
   }
 
+  .family { display: grid; grid-template-columns: 654px 300px 1fr; gap: 24px; padding: 16px 24px 18px; border-top: 1px solid var(--border); align-items: start; }
+  .fgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .fcard { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 148px; padding: 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.09); background: var(--dark-surface); color: var(--dark-ink); }
+  .fcard .tile { width: 52px; height: 52px; }
+  .fcard .name { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .fcard .ver { font-size: 12px; line-height: 16px; color: var(--dark-muted); }
+  .fpanel { background: var(--row); border-radius: 12px; padding: 12px; }
+  .fnav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fnav .prow { min-height: 44px; padding: 0 10px; border-left: 2px solid transparent; border-radius: 8px; gap: 10px; font-size: 14px; color: var(--muted); }
+  .fncap { margin: 10px 2px 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .fnote p { margin: 0; font-size: 17px; line-height: 1.35; }
+
   .verdict {
     display: grid; grid-template-columns: 300px 640px 1fr; gap: 24px;
     padding: 14px 24px 16px; border-top: 1px solid var(--border); background: #fbfbfc;
@@ -112,7 +124,7 @@
 <header>
   <div>
     <h1>Finanzas · color · hoja comparativa</h1>
-    <p class="sub">slug <code>finances</code> · icono <b>G</b>, monograma F de una tinta · seis colores × tema claro/oscuro · el icono a 64, 24 y 20 px, el tile de la app y la fila del panel</p>
+    <p class="sub">slug <code>finances</code> · icono <b>G</b>, monograma F de una tinta · seis colores × tema claro/oscuro · el icono a 64, 24 y 20 px, el tile de la app, la fila del panel y la familia junto a OweNo y NotNow</p>
   </div>
   <div class="decided">
     <svg class="g" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg>
@@ -159,6 +171,32 @@
         <div class="plabel">Módulos</div>
         <div class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#B45309"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></div>
       </div>
+    </div>
+  </div>
+  <div class="family">
+    <div class="block">
+      <div class="label">Familia · grid de la app · tema oscuro</div>
+      <div class="fgrid">
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #34D399 14%, transparent);color:#34D399"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg></span><span class="name">OweNo</span><span class="ver">v1.12.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #818CF8 14%, transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg></span><span class="name">NotNow</span><span class="ver">v1.15.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #FBBF24 14%, transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span><span class="name">Finanzas</span><span class="ver">v0.1.0</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="label">Familia · fila del panel · tema claro</div>
+      <div class="fpanel">
+        <div class="plabel">Módulos</div>
+        <ul class="fnav">
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#047857" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg><span>OweNo</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#4F46E5" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg><span>NotNow</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#B45309" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></li>
+        </ul>
+        <p class="fncap">Los tres nombres: 18,0:1 en la tarjeta · 5,1:1 en la fila · legibles en los seis.</p>
+      </div>
+    </div>
+    <div class="fnote">
+      <div class="label">En familia</div>
+      <p>Tercero cálido y distinto: el ámbar se separa del emerald y del índigo sin confundirse; entre dos tonos frescos es el que más suena a aviso.</p>
     </div>
   </div>
   <div class="verdict">
@@ -209,6 +247,32 @@
       </div>
     </div>
   </div>
+  <div class="family">
+    <div class="block">
+      <div class="label">Familia · grid de la app · tema oscuro</div>
+      <div class="fgrid">
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #34D399 14%, transparent);color:#34D399"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg></span><span class="name">OweNo</span><span class="ver">v1.12.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #818CF8 14%, transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg></span><span class="name">NotNow</span><span class="ver">v1.15.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #FB923C 14%, transparent);color:#FB923C"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span><span class="name">Finanzas</span><span class="ver">v0.1.0</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="label">Familia · fila del panel · tema claro</div>
+      <div class="fpanel">
+        <div class="plabel">Módulos</div>
+        <ul class="fnav">
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#047857" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg><span>OweNo</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#4F46E5" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg><span>NotNow</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#9A3412" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></li>
+        </ul>
+        <p class="fncap">Los tres nombres: 18,0:1 en la tarjeta · 5,1:1 en la fila · legibles en los seis.</p>
+      </div>
+    </div>
+    <div class="fnote">
+      <div class="label">En familia</div>
+      <p>Tercero distinto por tono (naranja tostado frente a verde y violeta), pero junto a OweNo y NotNow se lee como la familia del aviso, no como un par.</p>
+    </div>
+  </div>
   <div class="verdict">
     <div><b>20 px · oscuro / claro</b><span>Se lee. 6,9:1 en el tile, 6,3:1 en la fila.</span></div>
     <div><b>Nombre · umbral 4,5:1</b><span>18,0:1 sobre la tarjeta · 5,1:1 sobre la fila · <span class="pass">pasa</span> en ambos. <span class="alt">Si el color llevara el nombre: 6,9:1 / 6,3:1 · <span class="pass">pasa</span>.</span></span></div>
@@ -255,6 +319,32 @@
         <div class="plabel">Módulos</div>
         <div class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#0F766E"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></div>
       </div>
+    </div>
+  </div>
+  <div class="family">
+    <div class="block">
+      <div class="label">Familia · grid de la app · tema oscuro</div>
+      <div class="fgrid">
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #34D399 14%, transparent);color:#34D399"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg></span><span class="name">OweNo</span><span class="ver">v1.12.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #818CF8 14%, transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg></span><span class="name">NotNow</span><span class="ver">v1.15.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #2DD4BF 14%, transparent);color:#2DD4BF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span><span class="name">Finanzas</span><span class="ver">v0.1.0</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="label">Familia · fila del panel · tema claro</div>
+      <div class="fpanel">
+        <div class="plabel">Módulos</div>
+        <ul class="fnav">
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#047857" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg><span>OweNo</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#4F46E5" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg><span>NotNow</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#0F766E" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></li>
+        </ul>
+        <p class="fncap">Los tres nombres: 18,0:1 en la tarjeta · 5,1:1 en la fila · legibles en los seis.</p>
+      </div>
+    </div>
+    <div class="fnote">
+      <div class="label">En familia</div>
+      <p>Intruso: en el grid oscuro su menta es el mismo de OweNo (1,03:1 entre ellos) y en la fila clara se pega al emerald; Finanzas y OweNo parecen el mismo módulo.</p>
     </div>
   </div>
   <div class="verdict">
@@ -305,6 +395,32 @@
       </div>
     </div>
   </div>
+  <div class="family">
+    <div class="block">
+      <div class="label">Familia · grid de la app · tema oscuro</div>
+      <div class="fgrid">
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #34D399 14%, transparent);color:#34D399"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg></span><span class="name">OweNo</span><span class="ver">v1.12.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #818CF8 14%, transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg></span><span class="name">NotNow</span><span class="ver">v1.15.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #5B9BFF 14%, transparent);color:#5B9BFF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span><span class="name">Finanzas</span><span class="ver">v0.1.0</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="label">Familia · fila del panel · tema claro</div>
+      <div class="fpanel">
+        <div class="plabel">Módulos</div>
+        <ul class="fnav">
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#047857" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg><span>OweNo</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#4F46E5" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg><span>NotNow</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#0369AE" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></li>
+        </ul>
+        <p class="fncap">Los tres nombres: 18,0:1 en la tarjeta · 5,1:1 en la fila · legibles en los seis.</p>
+      </div>
+    </div>
+    <div class="fnote">
+      <div class="label">En familia</div>
+      <p>Par legítimo: azul de banco frente a verde y violeta; es el más cercano a NotNow (1,08:1 entre ellos), pero el tono los separa en las dos superficies.</p>
+    </div>
+  </div>
   <div class="verdict">
     <div><b>20 px · oscuro / claro</b><span>Se lee. 5,7:1 en el tile, 5,0:1 en la fila.</span></div>
     <div><b>Nombre · umbral 4,5:1</b><span>18,0:1 sobre la tarjeta · 5,1:1 sobre la fila · <span class="pass">pasa</span> en ambos. <span class="alt">Si el color llevara el nombre: 5,7:1 / 5,0:1 · <span class="pass">pasa</span>.</span></span></div>
@@ -351,6 +467,32 @@
         <div class="plabel">Módulos</div>
         <div class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#BE123C"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></div>
       </div>
+    </div>
+  </div>
+  <div class="family">
+    <div class="block">
+      <div class="label">Familia · grid de la app · tema oscuro</div>
+      <div class="fgrid">
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #34D399 14%, transparent);color:#34D399"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg></span><span class="name">OweNo</span><span class="ver">v1.12.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #818CF8 14%, transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg></span><span class="name">NotNow</span><span class="ver">v1.15.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #FB7185 14%, transparent);color:#FB7185"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span><span class="name">Finanzas</span><span class="ver">v0.1.0</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="label">Familia · fila del panel · tema claro</div>
+      <div class="fpanel">
+        <div class="plabel">Módulos</div>
+        <ul class="fnav">
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#047857" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg><span>OweNo</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#4F46E5" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg><span>NotNow</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#BE123C" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></li>
+        </ul>
+        <p class="fncap">Los tres nombres: 18,0:1 en la tarjeta · 5,1:1 en la fila · legibles en los seis.</p>
+      </div>
+    </div>
+    <div class="fnote">
+      <div class="label">En familia</div>
+      <p>Intruso: el rosa rojizo es el color de error de la app; entre OweNo y NotNow se lee como una alerta encendida, no como un módulo más.</p>
     </div>
   </div>
   <div class="verdict">
@@ -401,6 +543,32 @@
       </div>
     </div>
   </div>
+  <div class="family">
+    <div class="block">
+      <div class="label">Familia · grid de la app · tema oscuro</div>
+      <div class="fgrid">
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #34D399 14%, transparent);color:#34D399"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg></span><span class="name">OweNo</span><span class="ver">v1.12.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #818CF8 14%, transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg></span><span class="name">NotNow</span><span class="ver">v1.15.0</span></div>
+          <div class="fcard"><span class="tile" style="background:color-mix(in srgb, #94A3B8 14%, transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span><span class="name">Finanzas</span><span class="ver">v0.1.0</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <div class="label">Familia · fila del panel · tema claro</div>
+      <div class="fpanel">
+        <div class="plabel">Módulos</div>
+        <ul class="fnav">
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#047857" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45"/><circle cx="14.9" cy="12" r="7.1" opacity=".45"/><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z"/></svg><span>OweNo</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#4F46E5" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z"/></g></svg><span>NotNow</span></li>
+            <li class="prow"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="color:#334155" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg><span>Finanzas</span></li>
+        </ul>
+        <p class="fncap">Los tres nombres: 18,0:1 en la tarjeta · 5,1:1 en la fila · legibles en los seis.</p>
+      </div>
+    </div>
+    <div class="fnote">
+      <div class="label">En familia</div>
+      <p>Ni par ni intruso: el neutro no compite con los dos colores y encaja sin ruido, pero al lado de dos módulos saturados parece cromo o un módulo desactivado.</p>
+    </div>
+  </div>
   <div class="verdict">
     <div><b>20 px · oscuro / claro</b><span>Se lee. 6,1:1 en el tile, 8,9:1 en la fila.</span></div>
     <div><b>Nombre · umbral 4,5:1</b><span>18,0:1 sobre la tarjeta · 5,1:1 sobre la fila · <span class="pass">pasa</span> en ambos. <span class="alt">Si el color llevara el nombre: 6,1:1 / 8,9:1 · <span class="pass">pasa</span>.</span></span></div>
@@ -430,7 +598,7 @@
 </div>
 
 <p class="foot">
-  Superficies y tokens: <code>apps/admin/src/design-tokens.css</code> · <code>--module-*</code> en <code>apps/admin/src/app/globals.css</code> · <code>.app-mod-card</code> en <code>apps/admin/src/app/app/app.css</code> · fila de <code>PanelNav</code> (variant sidebar). Icono: <code>docs/mockups/finances-branding-3/proposal-g-monogram-f-amber.svg</code>, una tinta, <code>fill="currentColor"</code>. Contraste: WCAG 2.1, 4,5:1 para texto y 3:1 para el icono.
+  Superficies y tokens: <code>apps/admin/src/design-tokens.css</code> · <code>--module-*</code> en <code>apps/admin/src/app/globals.css</code> · <code>.app-mod-card</code> en <code>apps/admin/src/app/app/app.css</code> · fila de <code>PanelNav</code> (variant sidebar). Icono de Finanzas: <code>docs/mockups/finances-branding-3/proposal-g-monogram-f-amber.svg</code>; iconos de la familia: <code>packages/owe-no/assets/icon.svg</code> y <code>packages/todo/assets/icon.svg</code>, copiados tal cual; todos de una tinta con <code>fill="currentColor"</code>. Contraste: WCAG 2.1, 4,5:1 para texto y 3:1 para el icono.
 </p>
 
 </body>

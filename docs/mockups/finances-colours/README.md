@@ -2,14 +2,16 @@
 
 Módulo `finances` · nombre canónico `Finances` · UI en español: **Finanzas**.
 
-Hoja visual: [`proposals.png`](proposals.png) (1600×3074). Fuente: [`sheet.html`](sheet.html).
+Hoja visual: [`proposals.png`](proposals.png) (1600×4809). Fuente: [`sheet.html`](sheet.html).
 
 El icono **no se discute aquí**: es **G**, el monograma F de dos barras redondeadas y un punto
 — [`../finances-branding-3/proposal-g-monogram-f-amber.svg`](../finances-branding-3/proposal-g-monogram-f-amber.svg),
 una sola tinta, `viewBox="0 0 24 24"`, `fill="currentColor"`. Lo único que cambia en esta hoja es
 el color con el que se pinta. Seis candidatos, cada uno con su pareja claro/oscuro, en las dos
 superficies donde el icono vive de verdad: el tile del módulo en la app (tema oscuro) y la fila de
-la barra lateral del panel (tema claro).
+la barra lateral del panel (tema claro). Cada fila añade además un panel **familia** con los tres
+módulos juntos —OweNo, NotNow y Finanzas— en el grid de la app (oscuro) y en la barra lateral del
+panel (claro), para ver si el candidato lee como un tercero del grupo o como un intruso.
 
 ## Qué se ha medido
 
@@ -31,14 +33,14 @@ la barra lateral del panel (tema claro).
 
 ## Los seis
 
-| | Color | Claro | Oscuro | Icono 20 px · tile / fila | Nombre · tarjeta / fila | Color como nombre · tarjeta / fila | Dice sin palabras |
-|---|---|---|---|---|---|---|---|
-| **A** | amber | `#B45309` | `#FBBF24` | 8,8:1 / 4,3:1 | 18,0:1 / 5,1:1 | 8,8:1 / **4,3:1 ✗** | Aviso, precaución, «mira aquí»; también oro y papel. |
-| **B** | copper | `#9A3412` | `#FB923C` | 6,9:1 / 6,3:1 | 18,0:1 / 5,1:1 | 6,9:1 / 6,3:1 | Cobre, moneda antigua, metal; también óxido y desgaste. |
-| **C** | teal | `#0F766E` | `#2DD4BF` | 8,0:1 / 4,7:1 | 18,0:1 / 5,1:1 | 8,0:1 / 4,7:1 | Calma, ahorro, salud; el mismo verde de la marca y de OweNo. |
-| **D** | sky | `#0369AE` | `#5B9BFF` | 5,7:1 / 5,0:1 | 18,0:1 / 5,1:1 | 5,7:1 / 5,0:1 | Banca, extracto, confianza institucional; el azul genérico del dinero. |
-| **E** | rose | `#BE123C` | `#FB7185` | 5,9:1 / 5,4:1 | 18,0:1 / 5,1:1 | 5,9:1 / 5,4:1 | Pérdida, deuda, rojo de balance; es el color de error de la app. |
-| **F** | graphite | `#334155` | `#94A3B8` | 6,1:1 / 8,9:1 | 18,0:1 / 5,1:1 | 6,1:1 / 8,9:1 | Lápiz, extracto impreso, contabilidad; también «sin marca». |
+| | Color | Claro | Oscuro | Icono 20 px · tile / fila | Nombre · tarjeta / fila | Color como nombre · tarjeta / fila | Dice sin palabras | En familia |
+|---|---|---|---|---|---|---|---|---|
+| **A** | amber | `#B45309` | `#FBBF24` | 8,8:1 / 4,3:1 | 18,0:1 / 5,1:1 | 8,8:1 / **4,3:1 ✗** | Aviso, precaución, «mira aquí»; también oro y papel. | Tercero cálido, distinto. |
+| **B** | copper | `#9A3412` | `#FB923C` | 6,9:1 / 6,3:1 | 18,0:1 / 5,1:1 | 6,9:1 / 6,3:1 | Cobre, moneda antigua, metal; también óxido y desgaste. | Tercero, con voz de aviso. |
+| **C** | teal | `#0F766E` | `#2DD4BF` | 8,0:1 / 4,7:1 | 18,0:1 / 5,1:1 | 8,0:1 / 4,7:1 | Calma, ahorro, salud; el mismo verde de la marca y de OweNo. | Intruso: se confunde con OweNo. |
+| **D** | sky | `#0369AE` | `#5B9BFF` | 5,7:1 / 5,0:1 | 18,0:1 / 5,1:1 | 5,7:1 / 5,0:1 | Banca, extracto, confianza institucional; el azul genérico del dinero. | Par legítimo. |
+| **E** | rose | `#BE123C` | `#FB7185` | 5,9:1 / 5,4:1 | 18,0:1 / 5,1:1 | 5,9:1 / 5,4:1 | Pérdida, deuda, rojo de balance; es el color de error de la app. | Intruso: se lee como alerta. |
+| **F** | graphite | `#334155` | `#94A3B8` | 6,1:1 / 8,9:1 | 18,0:1 / 5,1:1 | 6,1:1 / 8,9:1 | Lápiz, extracto impreso, contabilidad; también «sin marca». | Neutro, ni par ni intruso. |
 
 ## Lectura honesta, color a color
 
@@ -81,6 +83,51 @@ informe. Su debilidad es la identidad: el oscuro `#94A3B8` está a 1,27:1 del `-
 oscuro `#8A8F98`, y el claro `#334155` a 1,73:1 de `--muted-foreground` claro `#5B6472`. Es decir,
 en la interfaz se lee como cromo, no como marca; el tile tintado al 14 % es el único sitio donde
 dice algo.
+
+## La familia: OweNo, NotNow y Finanzas
+
+El panel **familia** de cada fila saca a los tres módulos juntos: en el grid de la app (tema
+oscuro) y en la barra lateral del panel (tema claro), uno al lado del otro / uno por fila. Los
+datos son los reales, no aproximaciones:
+
+- **OweNo** — emerald `#047857` / `#34D399` (`--module-emerald`), icono
+  [`../../packages/owe-no/assets/icon.svg`](../../packages/owe-no/assets/icon.svg), versión
+  `1.12.0`, nombre `OweNo`.
+- **NotNow** — indigo `#4F46E5` / `#818CF8` (`--module-indigo`), icono
+  [`../../packages/todo/assets/icon.svg`](../../packages/todo/assets/icon.svg), versión `1.15.0`,
+  nombre `NotNow`.
+- **Finanzas** — el color candidato de la fila, icono G (el mismo `path` que
+  `proposal-g-monogram-f-amber.svg`), versión `0.1.0`, nombre `Finanzas`.
+
+Los iconos van incrustados con su SVG original (los dos círculos superpuestos de OweNo con su
+`opacity=".45"`, la nota maciza con el check recortado de NotNow) y el tile es el mismo
+`color-mix(in srgb, <color> 14%, transparent)` sobre `#0E0F11`. La hoja los pone en una fila de
+tres tarjetas para poder compararlos; el grid real de la app es de dos columnas.
+
+**Los tres nombres siguen legibles con cualquier color.** No dependen del candidato: en la tarjeta
+oscura son `--foreground` (18,0:1) y en la fila clara `--muted-foreground` (5,1:1), igual que el
+nombre de Finanzas en solitario. Lo que el color decide es si Finanzas parece un tercer módulo del
+grupo o uno que se ha colado.
+
+**Cómo se sienta cada uno junto a los otros dos:**
+
+- **A · amber** — Tercero cálido y distinto: el ámbar se separa del emerald y del índigo sin
+  confundirse; entre dos tonos frescos es el que más suena a aviso.
+- **B · copper** — Tercero distinto por tono (naranja tostado frente a verde y violeta), pero junto
+  a OweNo y NotNow se lee como la familia del aviso, no como un par.
+- **C · teal** — Intruso: en el grid oscuro su menta es el mismo de OweNo (1,03:1 entre ellos) y en
+  la fila clara se pega al emerald; Finanzas y OweNo parecen el mismo módulo.
+- **D · sky** — Par legítimo: azul de banco frente a verde y violeta; es el más cercano a NotNow
+  (1,08:1 entre ellos), pero el tono los separa en las dos superficies.
+- **E · rose** — Intruso: el rosa rojizo es el color de error de la app; entre OweNo y NotNow se
+  lee como una alerta encendida, no como un módulo más.
+- **F · graphite** — Ni par ni intruso: el neutro no compite con los dos colores y encaja sin
+  ruido, pero al lado de dos módulos saturados parece cromo o un módulo desactivado.
+
+Con la familia delante, la lectura de la ronda anterior se mantiene: **sky** es el mejor par de
+NotNow y OweNo sin confundirse con ninguno; **graphite** es el más discreto y el que menos
+interfiere con los otros dos; **teal** queda descartado a la vista (dos mentas iguales) y **rose**
+se lee como alerta en medio del grupo.
 
 ## El verde de marca y los colores ya tomados
 
