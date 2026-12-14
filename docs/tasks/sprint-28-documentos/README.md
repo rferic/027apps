@@ -64,7 +64,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 02 | Manifest, paquete y migración 1.0.0 | Titulares, documentos, siete tipos cerrados, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`** | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest no declara eventos |
 | 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
 | 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
-| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista, bloque en panel y detalle, línea «Sin avisos: instala Eventos» | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; sin eventos la línea aparece y ningún otro texto promete avisos |
+| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; sin el puerto ninguna cadena nombra eventos ni promete avisos |
 | 06 | Enganche con eventos (1.2.0) | `document_event_links`, `create`/`update`/`get`/`remove`, empuje al guardar, reconciliación al leer, sonda `available()`, evento del creador con participantes | La matriz completa: caducidad→`update` (sin tocar recordatorios), borrar→`remove`, desinstalar→`remove` por vínculo antes de soltar el esquema, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un solo evento |
 | 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo y `down` limpio de cinco tablas | Archivado conserva `last4` y pierde el número; borrar deja cero filas y cero proyecciones; `down` no deja restos |
 
@@ -73,7 +73,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 08 | API `/<slug>` + OpenAPI | Documentos, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
-| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros, `days_left`, bloque «por vencer», ficha con cronología, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque y la línea informativa se pintan donde toca |
+| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros, `days_left`, bloque «por vencer», ficha con cronología, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android | Lista, detalle, alta, renovación, bloque «por vencer» y enlace de evento | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece la opción; sin etiqueta de notificación nueva |
 | 11 | PWA (`/app`) | Lista, detalle, alta, bloque «por vencer» y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
 
@@ -88,9 +88,9 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 - **El recordatorio es del módulo de eventos, no de documentos.** Documentos guarda y muestra;
   eventos avisa. No hay motor de avisos, tabla de avisos, push propio ni job de notificaciones.
-- **Sin el módulo de eventos no se ofrece ni se menciona la acción de generar un evento.** La única
-  mención es la línea informativa «Sin avisos: instala Eventos» junto a los documentos por vencer.
-  Sin eventos, documentos **no avisa de nada**: solo enseña la caducidad.
+- **Sin el módulo de eventos no se ofrece ni se menciona la acción de generar un evento, ni el
+  módulo.** Ni botón, ni ayuda, ni una línea informativa que invite a instalarlo. Sin eventos,
+  documentos **no avisa de nada**: solo enseña la caducidad con sus bandas y su bloque «por vencer».
 - **Sin `requires`, en ningún caso.** La dependencia es el puerto del Core, se degrada a «sin
   puente» y el documento se registra y se consulta igual.
 - **Un solo escritor de la fecha: documentos.** El evento guarda una proyección y la referencia de
