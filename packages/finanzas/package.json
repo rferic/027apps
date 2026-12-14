@@ -17,6 +17,7 @@
     "./admin/report/page": "./admin/report/page.tsx",
     "./service.js": "./src/members.ts",
     "./members.js": "./src/members.ts",
+    "./rules.js": "./src/rules.ts",
     "./catalogue.js": "./src/catalogue.generated.ts",
     "./domain/*.js": "./src/*.ts"
   },

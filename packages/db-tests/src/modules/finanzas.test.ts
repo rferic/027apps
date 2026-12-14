@@ -127,6 +127,7 @@ describe("finanzas package", () => {
         "envelopes",
         "member_events",
         "members",
+        "rules",
       ]);
 
       const { rows: rls } = await query(
@@ -139,7 +140,7 @@ describe("finanzas package", () => {
           where t.table_schema = 'module_finanzas' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(7);
+      expect(rls).toHaveLength(8);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -183,6 +184,13 @@ describe("finanzas package", () => {
         "select public_names, version from public.module_registry where key = 'finanzas'",
       );
       expect(registry[0]!.version).toBe("1.2.0");
+      const { rows: appliedMigrations } = await query(
+        c,
+        `select version from public.module_migrations
+          where module_key = 'finanzas' and direction = 'up'
+          order by version`,
+      );
+      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0"]);
       expect(registry[0]!.public_names).toEqual({
         en: "Finances",
         es: "Finanzas",
@@ -416,6 +424,99 @@ describe("finanzas package", () => {
         [accountId],
       );
       expect(events[0]!.total).toBe(1);
+    });
+  });
+
+  it("stores rules with RLS, unique confirmation signature and learned_from traceability", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const outsider = await session(c, "user", "rules-outsider");
+      const { rows: banks } = await query(
+        c,
+        `insert into module_finanzas.bank_accounts (account_id, name, kind, currency)
+         values ($1, 'Cuenta nómina', 'checking', 'EUR') returning id`,
+        [accountId],
+      );
+      const bankAccountId = String(banks[0]!.id);
+      const learnedFrom = {
+        movement_id: "movement-1",
+        occurred_on: "2026-11-03",
+        concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+        matched_rule_id: null,
+        changed_destination: false,
+      };
+      const { rows: inserted } = await query(
+        c,
+        `insert into module_finanzas.rules
+           (account_id, origin, pattern, match, category_key, nature, recurring,
+            cost_type, beneficiary, reimbursable, normalization_version, learned_from)
+         values ($1, 'confirmation', 'mercadona', 'exact', 'food.groceries', 'one_off',
+                 'no', 'variable', 'household', 'no', 1, $2::jsonb)
+         returning id, learned_from, active, precedence, hits`,
+        [accountId, JSON.stringify(learnedFrom)],
+      );
+      expect(inserted[0]!.learned_from).toEqual(learnedFrom);
+      expect(inserted[0]!.active).toBe(true);
+      expect(inserted[0]!.precedence).toBe(0);
+      expect(inserted[0]!.hits).toBe(0);
+
+      // The unique signature treats NULL bank_account_id/amount_minor as equal.
+      await c.query("savepoint duplicate_rule");
+      await expect(
+        query(
+          c,
+          `insert into module_finanzas.rules
+             (account_id, origin, pattern, match, category_key, nature, recurring,
+              cost_type, beneficiary, reimbursable, normalization_version)
+           values ($1, 'manual', 'mercadona', 'exact', 'food.groceries', 'one_off',
+                   'no', 'variable', 'household', 'no', 1)`,
+          [accountId],
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint duplicate_rule");
+
+      await impersonate(c, owner.userId);
+      expect((await query(c, "select id from module_finanzas.rules")).rows).toHaveLength(1);
+      const updated = await c.query(
+        "update module_finanzas.rules set category_key = 'home.goods' where id = $1",
+        [String(inserted[0]!.id)],
+      );
+      expect(updated.rowCount).toBe(0);
+
+      await c.query("reset role");
+      await impersonate(c, outsider.userId);
+      expect((await query(c, "select id from module_finanzas.rules")).rows).toHaveLength(0);
+      await c.query("savepoint outsider_rule");
+      await expect(
+        c.query(
+          `insert into module_finanzas.rules
+             (account_id, origin, pattern, category_key, nature, recurring, cost_type,
+              beneficiary, reimbursable, normalization_version)
+           values ($1, 'manual', 'otro', 'food.groceries', 'one_off', 'no', 'variable',
+                   'household', 'no', 1)`,
+          [accountId],
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint outsider_rule");
+
+      await c.query("reset role");
+      await query(
+        c,
+        `insert into module_finanzas.rules
+           (account_id, bank_account_id, origin, pattern, match, amount_minor, category_key,
+            nature, recurring, cost_type, beneficiary, reimbursable, normalization_version)
+         values ($1, $2, 'manual', 'seguro mapfre poliza', 'exact', -48000,
+                 'vehicle.insurance', 'one_off', 'no', 'fixed', 'household', 'no', 1)`,
+        [accountId, bankAccountId],
+      );
+      const { rows: anchor } = await query(
+        c,
+        `select amount_minor, bank_account_id, learned_from from module_finanzas.rules
+          where account_id = $1 and amount_minor = -48000`,
+        [accountId],
+      );
+      expect(String(anchor[0]!.bank_account_id)).toBe(bankAccountId);
+      expect(anchor[0]!.amount_minor).toBe("-48000");
     });
   });
 });

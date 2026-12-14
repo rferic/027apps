@@ -15,9 +15,10 @@ and its API lives at `/api/v1/finances`.
 
 Install it from the panel (`Modules → Install`) and activate it. Installing
 runs the 1.0.0 DDL (shared accounts, members, bank accounts, envelopes and the
-closed 13 × 56 category catalogue) and seeds its settings; activation makes it
-visible to the users it is granted to. Uninstalling reverses the migration and
-drops the schema.
+closed 13 × 56 category catalogue) and the 1.1.0 rules table (learned rules,
+durable amount-anchored exceptions, RLS and `learned_from` traceability), then
+seeds its settings; activation makes it visible to the users it is granted to.
+Uninstalling reverses the migrations and drops the schema.
 
 ## Capabilities
 
@@ -29,3 +30,8 @@ drops the schema.
 - Dashboard widgets: `finanzas.summary` (app) and `finanzas.metric` (panel).
 - The statement never persists: files, copies and raw model responses are
   discarded in the request; only confirmed imports and movements are stored.
+- Domain rules engine (`@027apps/finanzas/domain/rules.js`): versioned concept
+  normalisation, deterministic rule priority with explicit tie reporting,
+  per-movement exceptions anchored to account + bank account + normalised
+  concept + amount + date, and confirmation feedback that creates or updates
+  rules without rewriting confirmed movements.
