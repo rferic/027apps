@@ -61,8 +61,13 @@ del módulo de eventos**, que es quien manda el recordatorio.
 
 - Titulares propios del módulo (nombre y `user_id` opcional), **sin tocar el perfil del Core** y
   **sin fecha de nacimiento**.
-- Documentos con tipo cerrado (DNI, pasaporte, carnet de conducir, ITV, seguro, visado, otro),
-  titular, número, emisor, asunto libre corto («Coche», «Vivienda»), fecha de emisión y caducidad.
+- Documentos con **categoría obligatoria** de un catálogo cerrado sembrado por el módulo —**5 grupos
+  y 17 categorías** (§4.8): personal, vehículo, vivienda, salud y viaje, otros—, titular (la
+  persona), **sujeto opcional** de texto libre para saber de qué es («Coche de Ana», «Vivienda de la
+  playa»), número, emisor, fecha de emisión y caducidad. El usuario no inventa categorías: añadir
+  una es una migración.
+- Lista y app con **filtro por categoría y por grupo**; el detalle muestra la categoría; entra en la
+  búsqueda y en el orden.
 - Número de documento guardado en **tabla aparte**, mostrado enmascarado en listados, revelado
   solo por una ruta explícita.
 - Estado de renovación con tres valores (`pending`, `in_progress`, `renewed`) e historial de ciclos.
@@ -165,6 +170,12 @@ disponible (§6.4): la etiqueta de caducidad y el bloque «por vencer» se sosti
     recordatorio nace y muere en el evento vinculado (§7.6).
 11. **Datos personales con el patrón de OweNo.** El número se muestra truncado donde se lista, no
     sale en logs ni en el título del evento, y tiene retención (§8).
+12. **Categorías, no un tipo único.** El propietario concreta el módulo con un **catálogo cerrado de
+    categorías** por grupos, sembrado por el módulo y no editable por el usuario: «categorías, no un
+    tipo único». La categoría es obligatoria, «Otros» (`other.other`) siempre existe y no se puede
+    borrar, y añadir una categoría es una migración (§4.8). El documento tiene un **titular** (la
+    persona) y un **sujeto opcional** de texto libre; «seguro del coche» es la categoría *Seguro de
+    vehículo* más su sujeto, sin inventar una entidad Vehículo en esta versión.
 
 ## 4. Modelo de datos
 
@@ -175,7 +186,8 @@ disponible (§6.4): la etiqueta de caducidad y el bloque «por vencer» se sosti
   la primera migración y no se renombra sin migración nueva. El nombre público, el color y el icono
   son del **branding** del sprint; la URL `/api/v1/documents` es técnica y sigue a la `key`.
 - **DDL versionado en semver** dentro del manifest y del paquete:
-  - `1.0.0` — titulares, documentos, tipos, estados, visibilidad, RLS y números de documento.
+  - `1.0.0` — titulares, **catálogo de categorías sembrado (5 grupos × 17 categorías)**, documentos,
+    estados, visibilidad, RLS y números de documento.
   - `1.1.0` — historial de ciclos (`document_renewals`) y la función del job de retención.
   - `1.2.0` — vínculo con eventos (`document_event_links`). **Solo la tabla**: el vínculo no tiene
     job ni barrido (§7.7).
@@ -189,12 +201,29 @@ disponible (§6.4): la etiqueta de caducidad y el bloque «por vencer» se sosti
 - **Ninguna FK cruza de esquema.** El vínculo con eventos guarda la referencia como datos
   (`module_key`, `record_id`, `source_field`) **sin FK**: el esquema del módulo de eventos no es
   alcanzable desde el nuestro, ni el instalador lo permite.
-- **Los tipos de documento no son una tabla.** Son siete valores cerrados con `check` y sus
-  etiquetas viven en `locales/<locale>.json`, con el texto inglés como clave, como manda el sistema
-  de módulos. Una tabla sembrada solo se justifica cuando hay informes o atributos por fila
-  (el catálogo de 56 hojas del 26); aquí no los hay.
+- **Las categorías son un catálogo cerrado y sembrado**, como el de finanzas del 26: tabla propia
+  `document_categories` con clave estable, grupo y etiqueta en inglés (clave del i18n del módulo);
+  las traducciones de las nueve lenguas viven en `locales/<locale>.json` (§4.8). No hay política de
+  escritura para `authenticated`: solo la semilla de la migración la toca, y añadir una categoría es
+  una migración con su test. El usuario no inventa categorías.
 
 ### 4.2 Tablas del módulo
+
+**`document_categories`** — el catálogo cerrado de categorías, sembrado por la migración.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `key` | text | pk, `~ '^[a-z_]+\.[a-z_]+$'` (`personal.dni`, `vehicle.insurance`) |
+| `group_key` | text | not null, `~ '^[a-z_]+$'`, primera mitad de `key` |
+| `label` | text | not null; **texto inglés**, clave del i18n del módulo (el nombre de la categoría) |
+| `sort_order` | int | not null; orden dentro de su grupo |
+| `is_fallback` | bool | not null default false; solo `other.other` |
+
+Sin `holder_id`: el catálogo es global y cerrado. No hay política de escritura para `authenticated`;
+solo el instalador lo siembra y ninguna ruta lo modifica. `other.other` (`is_fallback = true`) es la
+categoría de respaldo: **siempre existe y no se puede borrar**; el caso de uso la trata como
+obligatoria en todo alta o edición (una categoría que no existe en el catálogo se rechaza; no se
+crea al vuelo).
 
 **`holders`** — el titular del documento, con sus propios datos.
 
@@ -220,8 +249,8 @@ son un error de tecleo, no una familia.
 |---|---|---|
 | `id` | uuid | pk |
 | `holder_id` | uuid | not null, `references holders on delete restrict` |
-| `kind` | text | not null, `check in ('identity_card','passport','driving_licence','vehicle_inspection','insurance','visa','other')` |
-| `subject` | text | null, `length(btrim(subject)) between 1 and 60` («Coche», «Vivienda») |
+| `category_key` | text | not null, `references document_categories(key)`; **obligatoria** |
+| `subject` | text | null, `length(btrim(subject)) between 1 and 60`; sujeto opcional: de qué es el documento («Coche de Ana», «Vivienda de la playa») |
 | `issuer` | text | null, 1..80 (DGT, comisaría, aseguradora) |
 | `number_last4` | text | null, `length(number_last4) between 1 and 4`; **lo único que se pinta en un listado** |
 | `issued_on` | date | null |
@@ -302,7 +331,10 @@ dispararía reconciliaciones inútiles (C6).
    se archiva.
 2. `state = 'renewed'` implica caducidad nueva y `renewed_at`; un ciclo cerrado con renovación
    implica `expires_after` no nulo y mayor que `expires_before`.
-3. El número completo solo existe en `document_numbers`; **ninguna** consulta de listado la toca y
+3. Todo documento tiene una `category_key` **existente en el catálogo sembrado**; una clave
+   desconocida se rechaza con `category_not_found` (no se crea al vuelo). `other.other` siempre
+   existe y no se borra: el catálogo es cerrado y crece solo por migración.
+3bis. El número completo solo existe en `document_numbers`; **ninguna** consulta de listado la toca y
    `number_last4` se calcula al escribir, nunca al leer.
 4. Como mucho un vínculo por documento y un solo evento vivo por vínculo (`create` es idempotente
    por `source`, §7.1). El vínculo **no tiene job propio**: se empuja en la ruta de guardado y se
@@ -327,7 +359,9 @@ dispararía reconciliaciones inútiles (C6).
 | Índice | Para |
 |---|---|
 | `documents (expires_on) where archived_at is null and expires_on is not null` | bloque «por vencer» y orden de la lista |
-| `documents (holder_id, kind) where archived_at is null` | detalle del titular y duplicados por tipo |
+| `documents (holder_id, category_key) where archived_at is null` | detalle del titular y filtrado por categoría |
+| `document_categories (group_key, sort_order)` | agrupar y ordenar por grupo |
+| `documents (category_key, expires_on) where archived_at is null` | lista filtrada por categoría y orden por caducidad |
 | `documents (state) where state = 'in_progress'` | «en trámite», el panel y el widget |
 | `document_renewals (document_id, started_on desc)` | historial de ciclos |
 
@@ -357,6 +391,7 @@ create view my_documents as
 | `document_numbers` | **Sin política**: nadie de `authenticated` la lee | Solo `service_role` |
 | `document_renewals` | `document_id in (select id from my_documents)` | Solo `service_role` |
 | `document_event_links` | `document_id in (select id from my_documents)` | Solo `service_role` |
+| `document_categories` | `using (true)`: el catálogo no revela nada de nadie | Nadie: solo la semilla de la migración |
 
 - **El camino de los clientes es la API** (ADR 0004): panel y PWA llaman casos de uso en servidor y
   la app llama `/api/v1/documents`. El pool de servicio escribe tras comprobar módulo activo, concesión,
@@ -413,6 +448,49 @@ No hay ajuste de avisos, porque no hay avisos que apagar: el interruptor por dis
 el módulo de eventos y este módulo no duplica esa decisión. Los umbrales 60/30/7 **tampoco son un
 ajuste**: son constantes de presentación (`EXPIRY_BANDS_DAYS = (60, 30, 7)`); cambiarlas es una
 migración con su constante y su test.
+
+### 4.8 Catálogo de categorías (5 grupos, 17 categorías)
+
+La migración `1.0.0` siembra el catálogo con `key`, `group_key`, `sort_order` y `label` **en inglés**
+(la clave del i18n del módulo). Las etiquetas de las nueve lenguas viven en
+`packages/documents/locales/<locale>.json` (§13.1), con el texto inglés como clave. El usuario no
+inventa categorías; añadir una es una migración con su test.
+
+**Grupos (5).** El prefijo de la `key` es el grupo; su etiqueta también se traduce en los nueve
+locales.
+
+| Grupo (`group_key`) | en | es | ca | it | fr | de | pt | gl | eu |
+|---|---|---|---|---|---|---|---|---|---|
+| `personal` | Personal | Personal | Personal | Personale | Personnel | Persönlich | Pessoal | Persoal | Pertsonala |
+| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua |
+| `home` | Home | Vivienda | Habitatge | Casa | Logement | Wohnen | Habitação | Vivenda | Etxebizitza |
+| `health_travel` | Health and travel | Salud y viaje | Salut i viatge | Salute e viaggi | Santé et voyage | Gesundheit und Reisen | Saúde e viagem | Saúde e viaxe | Osasuna eta bidaia |
+| `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
+
+**Categorías (17).**
+
+| Clave | Grupo | en | es | ca | it | fr | de | pt | gl | eu |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `personal.dni` | `personal` | Identity card | DNI | DNI | Carta d'identità | Carte d'identité | Personalausweis | Documento de identificação | DNI | NAN |
+| `personal.passport` | `personal` | Passport | Pasaporte | Passaport | Passaporto | Passeport | Reisepass | Passaporte | Pasaporte | Pasaporte |
+| `personal.driving_licence` | `personal` | Driving licence | Carnet de conducir | Carnet de conduir | Patente di guida | Permis de conduire | Führerschein | Carta de condução | Carnet de conducir | Gidabaimena |
+| `personal.health_card` | `personal` | Health card | Tarjeta sanitaria | Targeta sanitària | Tessera sanitaria | Carte vitale | Gesundheitskarte | Cartão de saúde | Tarxeta sanitaria | Osasun-txartela |
+| `personal.vaccination_certificate` | `personal` | Vaccination certificate | Certificado de vacunación | Certificat de vacunació | Certificato di vaccinazione | Certificat de vaccination | Impfnachweis | Certificado de vacinação | Certificado de vacinación | Txertaketa-agiria |
+| `vehicle.inspection` | `vehicle` | Vehicle inspection | ITV | ITV | Revisione auto | Contrôle technique | Hauptuntersuchung | Inspeção periódica | ITV | ITV |
+| `vehicle.insurance` | `vehicle` | Vehicle insurance | Seguro de vehículo | Assegurança de vehicle | Assicurazione auto | Assurance auto | Kfz-Versicherung | Seguro do veículo | Seguro do veículo | Ibilgailuaren asegurua |
+| `vehicle.registration` | `vehicle` | Vehicle registration | Permiso de circulación | Permís de circulació | Libretto di circolazione | Certificat d'immatriculation | Zulassungsbescheinigung | Certificado de matrícula | Permiso de circulación | Zirkulazio-baimena |
+| `vehicle.bill_of_sale` | `vehicle` | Bill of sale | Contrato de compraventa | Contracte de compravenda | Contratto di compravendita | Contrat de vente | Kaufvertrag | Contrato de compra e venda | Contrato de compravenda | Salerosketa-kontratua |
+| `home.insurance` | `home` | Home insurance | Seguro de hogar | Assegurança de la llar | Assicurazione casa | Assurance habitation | Hausratversicherung | Seguro de habitação | Seguro do fogar | Etxeko asegurua |
+| `home.lease` | `home` | Lease agreement | Contrato de alquiler | Contracte de lloguer | Contratto di locazione | Contrat de location | Mietvertrag | Contrato de arrendamento | Contrato de aluguer | Alokairu-kontratua |
+| `home.deed` | `home` | Title deed | Escritura | Escriptura | Atto di proprietà | Acte de propriété | Eigentumsurkunde | Escritura | Escritura | Jabetza-agiria |
+| `home.energy_certificate` | `home` | Energy certificate | Certificado energético | Certificat energètic | Certificato energetico | Diagnostic de performance énergétique | Energieausweis | Certificado energético | Certificado enerxético | Ziurtagiri energetikoa |
+| `health_travel.travel_insurance` | `health_travel` | Travel insurance | Seguro de viaje | Assegurança de viatge | Assicurazione di viaggio | Assurance voyage | Reiseversicherung | Seguro de viagem | Seguro de viaxe | Bidaia-asegurua |
+| `health_travel.visa` | `health_travel` | Visa | Visado | Visat | Visto | Visa | Visum | Visto | Visado | Bisa |
+| `health_travel.medical_insurance` | `health_travel` | Medical insurance | Seguro médico | Assegurança mèdica | Assicurazione sanitaria | Assurance santé | Krankenversicherung | Seguro de saúde | Seguro médico | Aseguru medikoa |
+| `other.other` | `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
+
+`other.other` es la categoría de respaldo: **siempre existe y no se puede borrar**. El seguro del
+coche es `vehicle.insurance` + sujeto «Coche de Ana»; no hay una entidad Vehículo en v1.
 
 ## 5. Estados y transiciones
 
@@ -483,8 +561,13 @@ de avisos dentro de documentos» sin perder la información que el usuario neces
 
 ### 6.2 Dónde se ve
 
-- **Lista de documentos**: cada fila lleva su etiqueta y su `days_left`; el orden por defecto es
-  caducidad ascendente, con los caducados arriba y los sin caducidad al final.
+- **Lista de documentos**: cada fila lleva su etiqueta y su `days_left`, su categoría y su sujeto si
+  lo tiene; el orden por defecto es caducidad ascendente, con los caducados arriba y los sin
+  caducidad al final. Se puede **filtrar por categoría y por grupo** y **ordenar por categoría**
+  (primero el grupo por su orden, después la categoría por su `sort_order`, después la caducidad).
+  La búsqueda (`q`) mira titular, sujeto y **el nombre traducido de la categoría**; el filtro de
+  grupo admite un `group_key` o la lista de sus categorías.
+- **Detalle**: enseña la categoría (con su grupo) y el sujeto, junto al titular.
 - **Bloque «Por vencer»**: en el panel (`/panel/documents`, primeras 90 días) y en el detalle del
   documento (su ciclo y su fecha). En la app y en la PWA, una sección con el mismo criterio.
 - **Widget de panel** `documents.metric`: documentos en ventana de 60 días, en trámite y caducados.
@@ -703,7 +786,9 @@ la fecha no revierte el nombre. Lo único que la fuente posee de verdad es la fe
 
 **El título no lleva el nombre del titular** (C5): el push del evento viaja con el título y no debe
 revelar datos de una persona en la pantalla de bloqueo. La plantilla es `Renew: {document}` (§13.1),
-con el tipo de documento y nada más; el titular vive en el documento y en el detalle, no en el aviso.
+donde `{document}` es **la etiqueta traducida de la categoría** (p. ej. «Seguro de vehículo») y nada
+más; el titular y el sujeto (que puede llevar un nombre, «Coche de Ana») viven en el documento y en
+el detalle, no en el aviso.
 
 ### 7.5 Disponibilidad: cuándo se ofrece y cuándo no
 
@@ -853,8 +938,9 @@ este módulo ofrece enlazar— rompería el alta. Se envían los que quedan (`60
 en orden descendente; si no queda ninguno (un documento que caduca mañana), el evento se crea con
 `reminders: []` y **no falla**. El dueño añade los que quiera en eventos.
 
-**El título se compone una sola vez y sin datos personales** (C5): `Renew: {document}`, con el tipo
-de documento. El titular no viaja porque el push enseñaría su nombre en la pantalla de bloqueo. Los
+**El título se compone una sola vez y sin datos personales** (C5): `Renew: {document}`, con **la
+etiqueta de la categoría** del documento. El titular no viaja porque el push enseñaría su nombre en
+la pantalla de bloqueo; el sujeto tampoco, por la misma razón (§7.4). Los
 recordatorios se mandan **solo en el `create`**: son una propuesta inicial que el dueño cambia en
 eventos, y `update` no los vuelve a tocar nunca (§7.1).
 
@@ -874,9 +960,9 @@ sensible del módulo, junto con el nombre del titular.
 4. **Logs:** el caso de uso nunca registra el cuerpo de la petición ni el número; los errores usan
    `code` + mensaje inglés (ADR 0007) y `last_error` de un vínculo guarda códigos, no mensajes.
    Un test busca el número de un fixture en la salida del logger y falla si aparece.
-5. **Notificaciones:** el módulo no manda ninguna (§7.6). El **título del evento** viaja con el tipo
-   y el titular, nunca con el número ni el emisor; los recordatorios son del evento, con su texto y
-   su audiencia.
+5. **Notificaciones:** el módulo no manda ninguna (§7.6). El **título del evento** viaja con la
+   etiqueta de la categoría, nunca con el número, el emisor, el titular ni el sujeto; los
+   recordatorios son del evento, con su texto y su audiencia.
 6. **Sin exportación en v1.** No hay CSV ni compartición, así que no hay una tercera copia que
    enmascarar; cuando exista, sale enmascarada por la misma proyección.
 7. **Textos de ayuda:** el campo `subject` y el formulario avisan de no escribir ahí una matrícula ni
@@ -965,16 +1051,17 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
-| GET | `/documents` | `documents:read` | Listado por titular, tipo, estado y banda de caducidad; incluye `days_left`, `expiry_status` y `number_last4` |
-| POST | `/documents` | `documents:read_write` | Alta; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
+| GET | `/documents` | `documents:read` | Listado filtrable por `holder_id`, `category_key`, `group_key`, `state`, banda de caducidad y `q` (titular, sujeto, nombre de la categoría); ordenable por caducidad o categoría; incluye `category_key`, `category_label`, `group_key`, `days_left`, `expiry_status` y `number_last4` |
+| POST | `/documents` | `documents:read_write` | Alta con `holder_id`, `category_key` (obligatoria), `subject?`, fechas y `number?`; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
 | GET | `/documents/{id}` | `documents:read` | Detalle sin número; estado del vínculo cuando existe |
-| PATCH | `/documents/{id}` | `documents:read_write` | Edición; si cambia `expires_on`, `update` al evento |
+| PATCH | `/documents/{id}` | `documents:read_write` | Edición (incluida `category_key`, que se valida contra el catálogo); si cambia `expires_on`, `update` al evento |
 | DELETE | `/documents/{id}` | `documents:read_write` | Borrado; `remove` al evento antes (§8.3) |
 | GET | `/documents/{id}/number` | `documents:read` | **Único camino al número completo**; `no-store`; 60/hora |
 | POST | `/documents/{id}/renewal` | `documents:read_write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
 | POST | `/documents/{id}/archive` | `documents:read_write` | Archiva (`{ archived: true\|false }`) |
 | POST | `/documents/{id}/event` | `documents:read_write` | Crea el vínculo; exige `available()`; idempotente por `source` |
 | DELETE | `/documents/{id}/event` | `documents:read_write` | **Desenlaza** (C3): llama a `remove(source)` y, si responde, borra el vínculo; si falla, el vínculo se conserva y responde `409 event_link_sync_failed` |
+| GET | `/categories` | `documents:read` | Catálogo cerrado con `key`, `group_key`, `sort_order` y `label` traducida al idioma de la petición |
 | GET | `/holders` | `documents:read` | Titulares con recuento de documentos |
 | POST | `/holders` | `documents:read_write` | Alta de titular |
 | PATCH | `/holders/{id}` | `documents:read_write` | Nombre, `user_id`; archivar |
@@ -986,7 +1073,7 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
 - Rate limits: revelado de número 60/hora por usuario; lectura 120/minuto; escritura 60/minuto
   (heredan el límite de la instancia).
 - Códigos nuevos del dominio: `holder_has_documents`, `expiry_not_advanced`,
-  `invalid_renewal_transition`, `event_link_unavailable`, `event_link_no_access`,
+  `category_not_found`, `invalid_renewal_transition`, `event_link_unavailable`, `event_link_no_access`,
   `event_link_invalid_input`, `event_link_source_mismatch`, `event_link_sync_failed`,
   `document_archived`, `private_requires_holder_user`.
 - Los códigos de `EventLinkError` se traducen cuando el fallo **es la respuesta** de
@@ -1007,10 +1094,10 @@ lectura y escritura.** Todas con `audience: user`; las `read` con `documents:rea
 
 | Tool | `kind` | Scope | `exposure` | Qué hace |
 |---|---|---|---|---|
-| `documents_list` | `read` | `documents:read` | `default` | Lista visible con tipo, titular, caducidad, días que quedan y si tiene evento. **Sin número.** |
-| `documents_get` | `read` | `documents:read` | `default` | Un documento con su estado, historial de ciclos y estado del vínculo. **Nunca devuelve el número completo**: el revelado sigue siendo la ruta explícita con su límite; si el asistente necesita el número, no lo tiene |
-| `documents_create` | `write` | `documents:read_write` | `default` | Alta con titular, tipo, caducidad y estado; acepta el mismo `link_event` opcional que la API |
-| `documents_update` | `write` | `documents:read_write` | `default` | Edita caducidad, estado de renovación y datos del documento |
+| `documents_list` | `read` | `documents:read` | `default` | Lista visible con categoría, titular, sujeto, caducidad, días que quedan y si tiene evento; acepta `category_key` y `group_key` como filtros. **Sin número.** |
+| `documents_get` | `read` | `documents:read` | `default` | Un documento con su categoría, sujeto, estado, historial de ciclos y estado del vínculo. **Nunca devuelve el número completo**: el revelado sigue siendo la ruta explícita con su límite; si el asistente necesita el número, no lo tiene |
+| `documents_create` | `write` | `documents:read_write` | `default` | Alta con titular, `category_key` (obligatoria), `subject?`, caducidad y estado; acepta el mismo `link_event` opcional que la API |
+| `documents_update` | `write` | `documents:read_write` | `default` | Edita caducidad, estado de renovación, `category_key`, sujeto y datos del documento |
 | `documents_delete` | `write` | `documents:read_write` | **`optional`** | Borra el documento (y su proyección si el puente está disponible); fuera del contexto curado del modelo |
 
 Reglas:
@@ -1024,6 +1111,8 @@ Reglas:
 - **El alta o el cambio de caducidad desde MCP arrastra la misma sincronización del puente** —con su
   `SAVEPOINT`, su `last_error` y su reconciliación— **y el mismo filtrado de offsets vencidos** que
   el resto de la API (§7.7, §7.9): nada especial para el asistente.
+- **La categoría se valida contra el catálogo** en `documents_create` y `documents_update` como en la
+  API: una clave desconocida se rechaza con `category_not_found`; no se inventa ninguna.
 - **El número no se expone por MCP.** Ni `documents_get`, ni `documents_list`, ni las `write`
   tienen ruta al revelado; `GET /documents/{id}/number`, con su `no-store` y su límite de 60/hora,
   sigue siendo la única.
@@ -1050,10 +1139,10 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Resumen** (`/panel/documents`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y tipo. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
-| **Documentos** (`/panel/documents/documents`) | Listado con filtros (titular, tipo, estado, banda), número enmascarado, `days_left`, chip de evento solo si hay vínculo |
-| **Detalle** (`/panel/documents/documents?document=<id>`) | Ficha, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
-| **Alta y edición** | Formulario con la pregunta del evento cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5) |
+| **Resumen** (`/panel/documents`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y categoría. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
+| **Documentos** (`/panel/documents/documents`) | Listado con filtros (titular, categoría, grupo, estado, banda), orden por caducidad o categoría, número enmascarado, `days_left`, chip de evento solo si hay vínculo |
+| **Detalle** (`/panel/documents/documents?document=<id>`) | Ficha con categoría, grupo y sujeto, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
+| **Alta y edición** | Formulario con **categoría obligatoria** (selector agrupado por los cinco grupos), titular, sujeto opcional y la pregunta del evento cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5) |
 | **Titulares** (`/panel/documents/holders`) | Alta, renombrado, vinculación a un usuario, archivo |
 | **Ajustes** (`/panel/modules/documents`) | Visibilidad por defecto. **Sin línea de estado del puente cuando no hay puente** (C2): si el módulo de eventos no está, la página no lo nombra ni informa de una disponibilidad que no existe |
 | **Dashboard** | Widget `documents.metric`: documentos en ventana, en trámite y caducados |
@@ -1066,9 +1155,9 @@ es presentacional y recibe las acciones por props, como manda el contrato de pá
 
 | Pantalla | Qué ofrece |
 |---|---|
-| Módulo (`DocumentsScreen`) | Lista por caducidad con etiqueta y banda, filtros por titular y estado, chip de evento si hay vínculo |
-| Detalle | Ficha, bloque «por vencer» del documento, revelado del número bajo demanda, renovar, archivar, enlace de evento |
-| Alta y edición | Formulario con fecha de caducidad y la pregunta del evento, solo con `available()` |
+| Módulo (`DocumentsScreen`) | Lista por caducidad con etiqueta y banda, **filtros por categoría, grupo, titular y estado**, orden por caducidad o categoría, chip de evento si hay vínculo |
+| Detalle | Ficha con categoría, grupo y sujeto, bloque «por vencer» del documento, revelado del número bajo demanda, renovar, archivar, enlace de evento |
+| Alta y edición | Formulario con **categoría obligatoria** (selector agrupado), sujeto opcional, fecha de caducidad y la pregunta del evento, solo con `available()` |
 | Titulares | Selección al crear; alta rápida |
 | Widget de portada | `documents.summary`: la próxima renovación y los días que quedan |
 
@@ -1084,9 +1173,9 @@ es presentacional y recibe las acciones por props, como manda el contrato de pá
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/documents` | Lista por caducidad y estado, con la banda y el bloque «por vencer» |
-| `/app/documents/document` | Detalle, revelado, renovar, enlace de evento |
-| `/app/documents/new` | Alta y edición |
+| `/app/documents` | Lista por caducidad y estado, **filtros por categoría y grupo**, con la banda y el bloque «por vencer» |
+| `/app/documents/document` | Detalle con categoría y sujeto, revelado, renovar, enlace de evento |
+| `/app/documents/new` | Alta y edición con categoría obligatoria y sujeto opcional |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Tampoco hay push de documentos: el recordatorio
 es del evento y el push del navegador sigue fuera del producto.
@@ -1140,10 +1229,10 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
     ]
   },
   "mcp_tools": [
-    { "name": "documents_list", "kind": "read", "audience": "user", "exposure": "default", "description": "List the family documents the caller can see, with kind, holder, expiry status and days left.", "scopes": ["documents:read"], "examples": ["Which documents expire in the next three months?"] },
-    { "name": "documents_get", "kind": "read", "audience": "user", "exposure": "default", "description": "Get one document with its renewal state, cycle history and event link state. Never returns the document number.", "scopes": ["documents:read"], "examples": ["When does my passport expire?"] },
-    { "name": "documents_create", "kind": "write", "audience": "user", "exposure": "default", "description": "Create a document with its holder, kind, expiry date and renewal state.", "scopes": ["documents:read_write"], "examples": ["Add Ana's passport, it expires on 2036-05-01."] },
-    { "name": "documents_update", "kind": "write", "audience": "user", "exposure": "default", "description": "Edit a document's expiry date, renewal state and data.", "scopes": ["documents:read_write"], "examples": ["Renew the car insurance, it now expires in March 2028."] },
+    { "name": "documents_list", "kind": "read", "audience": "user", "exposure": "default", "description": "List the family documents the caller can see, with category, holder, subject, expiry status and days left; filterable by category and group.", "scopes": ["documents:read"], "examples": ["Which documents expire in the next three months?"] },
+    { "name": "documents_get", "kind": "read", "audience": "user", "exposure": "default", "description": "Get one document with its category, subject, renewal state, cycle history and event link state. Never returns the document number.", "scopes": ["documents:read"], "examples": ["When does my passport expire?"] },
+    { "name": "documents_create", "kind": "write", "audience": "user", "exposure": "default", "description": "Create a document with its holder, category, optional subject, expiry date and renewal state.", "scopes": ["documents:read_write"], "examples": ["Add Ana's passport, it expires on 2036-05-01."] },
+    { "name": "documents_update", "kind": "write", "audience": "user", "exposure": "default", "description": "Edit a document's expiry date, renewal state, category, subject and data.", "scopes": ["documents:read_write"], "examples": ["Renew the car insurance, it now expires in March 2028."] },
     { "name": "documents_delete", "kind": "write", "audience": "user", "exposure": "optional", "description": "Delete a document and its linked event projection when the events module is available.", "scopes": ["documents:read_write"], "examples": ["Delete the old passport that expired in 2019."] }
   ],
   "jobs": [
@@ -1189,7 +1278,7 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 ## 13. i18n
 
 - **Nueve locales** (`en, es, ca, it, fr, de, pt, gl, eu`); `en` siempre.
-- Etiquetas de tipo, estado, banda de caducidad y título del evento: `packages/documents/locales/<locale>.json`,
+- Etiquetas de categoría, grupo, estado, banda de caducidad y título del evento: `packages/documents/locales/<locale>.json`,
   con el texto inglés como clave; el instalador las copia a `public.translations` con
   `source = 'module:documents'`.
 - Textos de interfaz (formulario, lista, estados del vínculo, errores): catálogo
@@ -1202,16 +1291,6 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
   fecha ya formateada.
 
 ### 13.1 Etiquetas y textos (los nueve idiomas)
-
-| `kind` | en | es | ca | it | fr | de | pt | gl | eu |
-|---|---|---|---|---|---|---|---|---|---|
-| `identity_card` | Identity card | DNI | DNI | Carta d'identità | Carte d'identité | Personalausweis | Documento de identificação | DNI | NAN |
-| `passport` | Passport | Pasaporte | Passaport | Passaporto | Passeport | Reisepass | Passaporte | Pasaporte | Pasaporte |
-| `driving_licence` | Driving licence | Carnet de conducir | Carnet de conduir | Patente di guida | Permis de conduire | Führerschein | Carta de condução | Carnet de conducir | Gidabaimena |
-| `vehicle_inspection` | Vehicle inspection | ITV | ITV | Revisione auto | Contrôle technique | Hauptuntersuchung | Inspeção periódica | ITV | ITV |
-| `insurance` | Insurance | Seguro | Assegurança | Assicurazione | Assurance | Versicherung | Seguro | Seguro | Asegurua |
-| `visa` | Visa | Visado | Visat | Visto | Visa | Visum | Visto | Visado | Bisa |
-| `other` | Other | Otro | Altre | Altro | Autre | Sonstiges | Outro | Outro | Beste bat |
 
 | `state` | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1229,10 +1308,10 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 | `Expiring soon` | Expiring soon | Por vencer | Per vèncer | In scadenza | Bientôt expiré | Bald ablaufend | A vencer | Por vencer | Laster iraungitzen |
 | `Renew: {document}` | `Renew: {document}` | `Renovar: {document}` | `Renovar: {document}` | `Rinnovare: {document}` | `Renouveler : {document}` | `Erneuern: {document}` | `Renovar: {document}` | `Renovar: {document}` | `Berritu: {document}` |
 
-La última es el **título del evento** cuando se enlaza (§7.9): **solo el tipo de documento, nunca el
-titular** (C5), porque el push viaja con ese texto y no debe enseñar datos de una persona en la
-pantalla de bloqueo. El nombre público del módulo de eventos en cada idioma lo pone su propio
-catálogo, no este.
+La última es el **título del evento** cuando se enlaza (§7.9): **solo la etiqueta de la categoría,
+nunca el titular ni el sujeto** (C5), porque el push viaja con ese texto y no debe enseñar datos de
+una persona en la pantalla de bloqueo. Las categorías y los grupos están en §4.8. El nombre público
+del módulo de eventos en cada idioma lo pone su propio catálogo, no este.
 
 ## 14. Pruebas y criterios de aceptación
 
@@ -1240,7 +1319,8 @@ catálogo, no este.
 
 | Nivel | Qué |
 |---|---|
-| Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` a las 09:00 de esa zona, cálculo de `remind_at` y filtrado de recordatorios vencidos (B1), composición del título sin titular (C5) |
+| Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` a las 09:00 de esa zona, cálculo de `remind_at` y filtrado de recordatorios vencidos (B1), composición del título con la etiqueta de la categoría y sin titular ni sujeto (C5), filtro por categoría/grupo, búsqueda por nombre de categoría y orden por categoría |
+| Catálogo | **5 grupos × 17 categorías × 9 locales**: la semilla, los `locales/*.json` y el test que cuenta coinciden; `other.other` existe y es `is_fallback`; una categoría desconocida se rechaza con `category_not_found`; el catálogo no tiene política de escritura para `authenticated` |
 | Puertas (85/75) | zod del alta y del `PATCH`, autorización por scope, `DELETE` con vínculo, envelope sin fugas |
 | RLS | Suite por tabla: un documento `private` no se ve desde otro usuario **ni desde un `admin`** (B5); las tres tablas hijas heredan la visibilidad; **`document_numbers` no devuelve ni una fila a `authenticated`** y solo la lee el `service_role` (B2). La suite **no** prueba concesiones del módulo: la RLS no las conoce y el acceso lo controla la API (§4.5) |
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
@@ -1281,6 +1361,11 @@ catálogo, no este.
     instancia en `read` y pasan por los mismos casos de uso, con validación, traza e idempotencia.
 11. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
     deja el esquema sin restos.
+12. La categoría es obligatoria y sale del catálogo cerrado sembrado (5 grupos × 17 categorías, 9
+    idiomas, `other.other` como respaldo que siempre existe); el usuario no crea categorías; la
+    lista filtra por categoría y grupo, la categoría entra en la búsqueda y en el orden, y el título
+    del evento usa su etiqueta sin el titular (MCP incluido: `documents_list` filtra,
+    `documents_create`/`update` la reciben y `documents_get` la devuelve).
 
 ## 15. Desglose de tareas
 
@@ -1290,17 +1375,17 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; ningún módulo importa otro módulo |
-| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
+| 02 | Manifest, paquete y migración 1.0.0 (titulares, **catálogo sembrado 5 grupos × 17 categorías**, documentos, estados, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 5 grupos y 17 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
-| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
+| 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo, orden y búsqueda | 04 | Las tres: etiqueta, bloque, filtros y orden | Tabla de bandas en verde; la etiqueta no se persiste; filtro por categoría y grupo y búsqueda por nombre de categoría en verde; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
 | 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje con `SAVEPOINT` y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update` (solo `startsAt`), borrar→`remove`, desinstalar→no llama a nadie y nada se pierde, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento, `get` `null`→re-crear, recordatorios vencidos→se omiten (B1), borrar con el puente caído→baja pendiente y un `remove` al volver; el evento queda del creador y admite participantes |
 | 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar con el puente disponible llama `remove`, y con el puente caído deja la baja pendiente en el vínculo y la drena al volver; `down` limpio de cinco tablas y **sin llamar a nadie** (K5) |
 | 08 | API `/api/v1/documents`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento solo si está; sin acceso no aparece la opción ni una etiqueta de notificación nueva |
 | 11 | PWA: lista, detalle, alta y enlace | 08 | PWA | Mismo flujo que la app sin widgets ni FCM |
-| 12 | MCP: `documents_list` y `documents_get` (`read`), `documents_create`, `documents_update` y `documents_delete` (`write`), `docs/mcp.md` y catálogo | 08 | — (MCP) | El registry cubre las cinco; las `read` con `documents:read`, las `write` con `documents:read_write` y ocultas con `mcp_exposed = read`; `documents_delete` es `optional`; `documents_get` no devuelve el número; las `write` pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; el snapshot del catálogo pasa |
+| 12 | MCP: `documents_list` y `documents_get` (`read`), `documents_create`, `documents_update` y `documents_delete` (`write`), `docs/mcp.md` y catálogo | 08 | — (MCP) | El registry cubre las cinco; las `read` con `documents:read`, las `write` con `documents:read_write` y ocultas con `mcp_exposed = read`; `documents_delete` es `optional`; `documents_list` filtra por `category_key`/`group_key` y `documents_get` devuelve la categoría; `documents_create`/`update` la reciben y la validan contra el catálogo; `documents_get` no devuelve el número; las `write` pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; el snapshot del catálogo pasa |
 | 13 | Branding (nombre público, color, icono, slug), landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | El branding sustituye el `name`, el color y el icono provisionales del manifest y la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin altos abiertos; `verify-local.sh` |
 
 **Orden y dependencias.** 02 solo depende de la tarea 01 (D1 y D2 cerradas); 12 necesita la 08. 06 es la tarea
@@ -1354,6 +1439,9 @@ decisiones tomadas). Ninguna bloquea el arranque ni la aprobación del diseño.
   es límite declarado del 27 (§7.8.1).
 - **`private` no admite excepción de administración (B5):** el panel usa el mismo servicio y la
   misma regla y tampoco ve un documento `private` ajeno (§4.5, §11.1).
+- **Categorías, no un tipo único (dueño):** catálogo cerrado de 5 grupos × 17 categorías sembrado por
+  el módulo, categoría obligatoria, `other.other` siempre presente y no borrable; titular y sujeto
+  opcional separados; añadir una categoría es una migración (§4.8, §13.1).
 - **D2 cerrada por el propietario: MCP de los dos tipos.** Cinco tools con `audience: user`:
   `documents_list` y `documents_get` (`read`, `documents:read`), `documents_create`,
   `documents_update` y `documents_delete` (`write`, `documents:read_write`, con `documents_delete`

@@ -61,10 +61,10 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 02 | Manifest, paquete y migración 1.0.0 | Titulares, documentos, siete tipos cerrados, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`** | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest no declara eventos |
+| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (5 grupos × 17 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`** | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 5 grupos y 17 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos |
 | 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
 | 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
-| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; sin el puerto ninguna cadena nombra eventos ni promete avisos |
+| 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista y por categoría, búsqueda por nombre de categoría, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; filtros y orden por categoría en verde; sin el puerto ninguna cadena nombra eventos ni promete avisos |
 | 06 | Enganche con eventos (1.2.0) | `document_event_links`, `create`/`update`/`get`/`remove`, empuje con `SAVEPOINT`, reconciliación al leer, sonda `available()`, evento del creador con participantes | La matriz completa: caducidad→`update` (solo la fecha), borrar→`remove`, desinstalar→no llama a nadie, desactivar→no se ofrece ni se menciona, sin acceso→nada, `get` `null`→re-crear, recordatorios vencidos→se omiten; el evento queda del creador |
 | 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo, baja pendiente drenada al volver el puente, `down` limpio de cinco tablas y desinstalación que no llama a nadie | Archivado conserva `last4` y pierde el número; borrar con el puente caído deja la baja pendiente y un `remove` al volver; `down` no deja restos y no borra eventos de otro módulo |
 
@@ -72,16 +72,16 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | API `/api/v1/documents` + OpenAPI | Documentos, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
-| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros, `days_left`, bloque «por vencer», ficha con cronología, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
-| 10 | App Android | Lista, detalle, alta, renovación, bloque «por vencer» y enlace de evento | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece la opción; sin etiqueta de notificación nueva |
-| 11 | PWA (`/app`) | Lista, detalle, alta, bloque «por vencer» y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
+| 08 | API `/api/v1/documents` + OpenAPI | Documentos, categorías, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; filtros por categoría y grupo; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
+| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros por categoría y grupo, orden por categoría, `days_left`, bloque «por vencer», ficha con categoría y sujeto, alta con categoría obligatoria, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
+| 10 | App Android | Lista con filtros por categoría y grupo, detalle, alta con categoría, renovación, bloque «por vencer» y enlace de evento | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece la opción; sin etiqueta de notificación nueva |
+| 11 | PWA (`/app`) | Lista con filtros por categoría y grupo, detalle, alta con categoría, bloque «por vencer» y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
 
 ### Lote 3 — Cierre
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 12 | MCP de lectura y escritura (D2 cerrada) | `documents_list` y `documents_get` (`read`, `documents:read`); `documents_create`, `documents_update` y `documents_delete` (`write`, `documents:read_write`, esta última `exposure: optional`); `docs/mcp.md` y catálogo | El registry cubre las cinco; las `write` se ocultan con la instancia en `read` y pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; `documents_get` no devuelve el número; el snapshot del catálogo pasa |
+| 12 | MCP de lectura y escritura (D2 cerrada) | `documents_list` y `documents_get` (`read`, `documents:read`); `documents_create`, `documents_update` y `documents_delete` (`write`, `documents:read_write`, esta última `exposure: optional`); `docs/mcp.md` y catálogo | El registry cubre las cinco; las `write` se ocultan con la instancia en `read` y pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; `documents_list` filtra por categoría y grupo, `create`/`update` reciben la categoría y `get` la devuelve; `documents_get` no devuelve el número; el snapshot del catálogo pasa |
 | 13 | Branding, landing, docs del paquete, demo y auditoría | Nombre público, color e icono definitivos; catálogo de `docs/ai/landing.md` en su PR; docs del paquete, demo y auditoría de seguridad | El branding sustituye el `name`, el color y el icono provisionales del manifest y de la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
@@ -99,6 +99,9 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   titular del documento no se convierte en participante por estar vinculado.
 - **Solo metadatos.** Sin fichero adjunto: la plataforma no tiene storage hoy y el 26 solo lo estrena
   si el propietario lo enciende. La dependencia se declara, el bucket no se diseña.
+- **Categorías cerradas, no un tipo único.** El catálogo se siembra por migración (5 grupos × 17
+  categorías, 9 idiomas), la categoría es obligatoria y `other.other` siempre existe y no se borra;
+  el usuario no inventa categorías y el documento tiene titular más un sujeto opcional.
 - **El número no se pinta donde se lista.** Tabla aparte, **sin política de `select` para
   `authenticated`** (solo el `service_role` de la ruta de revelado), fuera de logs, del título del
   evento y de MCP; retención a 30 días del número de un documento archivado.
