@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -30,6 +30,13 @@
       "down": "./sql/003-imports.down.sql",
       "digest": "sha256:f99daa9b38ed661b5685aac9be4f9490f3bc1b48a5daada0a22504609587acd7",
       "down_digest": "sha256:a84a86643dbcbf53533acba9978cb4a2b9c6a1961c9817f1ffd5179b7aa5fcc6"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-concepts.sql",
+      "down": "./sql/004-concepts.down.sql",
+      "digest": "sha256:065279aa9c6acccbeeaf65019517b2f70c784785ffb056430b400904e7861b54",
+      "down_digest": "sha256:b0175d88e77482d6f8adcdd98d8e456c3dff224b008c4f50b144c2e1f792717e"
     }
   ],
   "settings": [

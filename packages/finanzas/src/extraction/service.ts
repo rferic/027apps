@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { AiGateway } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { isGenericConcept, resolveMovement } from "../rules";
+import { isVariableConcept, resolveMovement } from "../rules";
+import { conceptPatternFromRow } from "../concepts";
 import { dedupeMaterial } from "../dedupe";
 import { ruleFromRow } from "../rule-row";
 import { computeChecksum } from "./checksum";
@@ -159,6 +160,14 @@ export async function extractStatement(
   );
   const rules = ruleRows.map(ruleFromRow);
 
+  const { rows: conceptRows } = await deps.db.query(
+    `select id, pattern, match, category_variable, reason, source,
+            updated_by, created_at, updated_at
+       from module_finanzas.concept_patterns
+      order by pattern asc, match asc`,
+  );
+  const conceptPatterns = conceptRows.map(conceptPatternFromRow);
+
   let parsed: ParsedStatement;
   const pdfSignature = isPdfSignature(input.file.bytes);
   const declaredPdf = pdfSignature || isPdfMime(input.file.mime);
@@ -277,7 +286,7 @@ export async function extractStatement(
       beneficiary = "household";
       reimbursable = "no";
     }
-    const genericConcept = isGenericConcept(row.concept);
+    const categoryVariable = isVariableConcept(row.concept, conceptPatterns);
     const confidence = computeConfidence({
       resolution: {
         matched: resolution.matched,
@@ -290,7 +299,7 @@ export async function extractStatement(
       period_start: periodRange.start,
       period_end: periodRange.end,
       concept: row.concept,
-      generic_concept: genericConcept,
+      category_variable: categoryVariable,
       parse_ambiguous: parsed.parse_ambiguous,
       ocr: parsed.ocr_used,
       unknown_category: row.unknown_category === true && classification === null,
@@ -323,7 +332,7 @@ export async function extractStatement(
       confidence: confidence.level,
       confidence_reasons: confidence.reasons,
       identical_in_batch: (counts.get(key) ?? 0) > 1,
-      generic_concept: genericConcept,
+      category_variable: categoryVariable,
       model_estimate: row.model_estimate ?? null,
       balance_after_minor: row.balance_after_minor,
     };

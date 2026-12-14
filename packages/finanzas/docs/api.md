@@ -7,10 +7,10 @@ only reads.
 
 ## Scopes
 
-- `finanzas:read`: read accounts, members, bank accounts, categories, imports,
-  movements, rules and reports; also the three read-only MCP tools.
-- `finanzas:read_write`: every write, including member management, imports and
-  movement corrections.
+- `finanzas:read`: read accounts, members, bank accounts, categories, concepts,
+  imports, movements, rules and reports; also the three read-only MCP tools.
+- `finanzas:read_write`: every write, including member management, imports,
+  concept flag toggles and movement corrections.
 
 ## Member endpoints
 
@@ -69,11 +69,11 @@ to the configured AI connector through the Core gateway with the PDF attached
 and the answer validated by zod. Every path parses in memory, applies the
 account rules, computes the checksum and confidence, returns the review with a
 signed two-hour metadata-only token (connector id and model included when AI
-ran), and writes nothing to the module tables. A generic concept (Bizum,
-transfer, card settlement, direct debit...) is flagged `generic_concept` and
-its confidence never goes above `medium`, even when an amount-anchored rule
-matches. The file bytes and the raw model answer are discarded with the
-request.
+ran), and writes nothing to the module tables. A concept marked variable in
+`concept_patterns` (Bizum, transfer, card settlement, direct debit...) is
+flagged `category_variable` and its confidence never goes above `medium`, even
+when an amount-anchored rule matches. The file bytes and the raw model answer
+are discarded with the request.
 
 ## Catalogue
 
@@ -85,6 +85,19 @@ request.
   response carries the leaves under both `leaves` and `categories` for client
   compatibility.
 - `GET /categories` (`finanzas:read`): alias of the same catalogue response.
+
+## Concept dictionary
+
+- `GET /concepts` (`finanzas:read`): the `concept_patterns` dictionary with
+  `pattern`, `match` (`exact`|`prefix`), `category_variable`, `reason`,
+  `source`, `updated_by`, `created_at` and `updated_at`; optional
+  `?category_variable=true|false` filter. The 27 seeded generic patterns are
+  variable by default.
+- `PATCH /concepts/{id}` (`finanzas:read_write`): toggles `category_variable`
+  (and optional `reason`), recording the caller in `updated_by` and the timestamp
+  in `updated_at`; returns `{ concept }`. `POST /imports` can also set the flag
+  per row with `category_variable: true` (mark variable) or `false` (remember
+  the category and create the rule).
 
 The rest of the v1 surface (accounts, bank accounts, rules, envelopes and
 report) lands in its own sprint task.

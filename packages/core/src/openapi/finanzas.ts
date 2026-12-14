@@ -88,7 +88,7 @@ export const financeReviewRowSchema = component(
       confidence: financeConfidence,
       confidence_reasons: z.array(z.string()),
       identical_in_batch: z.boolean(),
-      generic_concept: z.boolean(),
+      category_variable: z.boolean(),
       model_estimate: z.number().nullable(),
       balance_after_minor: z.number().int().nullable(),
     })
@@ -319,6 +319,43 @@ export const financeCatalogueSchema = component(
     .strict(),
 );
 
+export const financeConceptPatternSchema = component(
+  "FinanceConceptPattern",
+  z
+    .object({
+      id: uuid,
+      pattern: z.string(),
+      match: z.enum(["exact", "prefix"]),
+      category_variable: z.boolean(),
+      reason: z.string(),
+      source: z.enum(["seed", "review", "panel"]),
+      updated_by: uuid.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeConceptPatternListSchema = component(
+  "FinanceConceptPatternList",
+  z.object({ concepts: z.array(financeConceptPatternSchema) }).strict(),
+);
+
+export const financeConceptPatternUpdateSchema = component(
+  "FinanceConceptPatternUpdate",
+  z
+    .object({
+      category_variable: z.boolean(),
+      reason: z.string().trim().min(1).max(200).optional(),
+    })
+    .strict(),
+);
+
+export const financeConceptPatternResponseSchema = component(
+  "FinanceConceptPatternResponse",
+  z.object({ concept: financeConceptPatternSchema }).strict(),
+);
+
 export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -396,6 +433,25 @@ export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "One confirmed import with its movement counts.",
     scopes: ["finanzas:read"],
     response: financeImportResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/concepts",
+    summary:
+      "Concept dictionary with its category_variable flag, reason, actor and timestamps; optional category_variable filter.",
+    scopes: ["finanzas:read"],
+    response: financeConceptPatternListSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/concepts/{id}",
+    summary:
+      "Toggle a concept's category_variable flag and record the reason, actor and timestamp.",
+    scopes: ["finanzas:read_write"],
+    request: financeConceptPatternUpdateSchema,
+    response: financeConceptPatternResponseSchema,
     auth: "session",
   },
   {

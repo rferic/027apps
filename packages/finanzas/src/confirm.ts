@@ -9,12 +9,16 @@ import {
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { dedupeConcept, dedupeKey } from "./dedupe";
+import { conceptPatternFromRow, upsertConceptPatternFlag } from "./concepts";
 import { deriveReviewKey, verifyReviewToken } from "./extraction/token";
 import { ruleFromRow } from "./rule-row";
 import {
   NORMALIZATION_VERSION,
+  conceptPatternKey,
+  isVariableConcept,
   learnRulesFromConfirmations,
   matchRule,
+  type ConceptPattern,
   type ConfirmedMovement,
   type MovementInput,
   type Rule,
@@ -60,6 +64,8 @@ const confirmRowSchema = z
     reimbursable: reimbursableSchema.nullable().optional(),
     envelope_id: z.uuid().nullable().optional(),
     learn_rule: z.boolean().optional(),
+    /** true marks this concept variable; false remembers it and creates the rule. */
+    category_variable: z.boolean().optional(),
   })
   .strict();
 
@@ -215,6 +221,16 @@ async function loadRules(
     [accountId, bankAccountId],
   );
   return rows.map(ruleFromRow);
+}
+
+async function loadConceptPatterns(db: QueryClient): Promise<ConceptPattern[]> {
+  const { rows } = await db.query(
+    `select id, pattern, match, category_variable, reason, source,
+            updated_by, created_at, updated_at
+       from module_finanzas.concept_patterns
+      order by pattern asc, match asc`,
+  );
+  return rows.map(conceptPatternFromRow);
 }
 
 async function insertRules(
@@ -405,6 +421,7 @@ interface PendingMovement {
   normalized_concept: string;
   normalization_version: number;
   matched_rule_id: string | null;
+  category_variable: boolean;
 }
 
 function planMovements(
@@ -413,6 +430,7 @@ function planMovements(
   bankAccountId: string,
   existing: Map<string, number>,
   rules: Rule[],
+  conceptPatterns: readonly ConceptPattern[],
 ): { pending: PendingMovement[]; skipped: ConfirmImportSkippedRow[] } {
   const pending: PendingMovement[] = [];
   const skipped: ConfirmImportSkippedRow[] = [];
@@ -446,6 +464,10 @@ function planMovements(
     if (matched.normalized_concept.length === 0) {
       throw validationError("Some rows have no normalisable concept", [row.row_id]);
     }
+    const categoryVariable =
+      row.category_variable === undefined
+        ? isVariableConcept(row.concept, conceptPatterns)
+        : row.category_variable;
     pending.push({
       row,
       dedupe_concept: dedupeConcept(row.concept),
@@ -454,6 +476,7 @@ function planMovements(
       normalized_concept: matched.normalized_concept,
       normalization_version: matched.normalization_version,
       matched_rule_id: matched.rule?.id ?? null,
+      category_variable: categoryVariable,
     });
   }
   return { pending, skipped };
@@ -504,7 +527,15 @@ async function confirmInTransaction(
     ];
     const existing = await existingCounts(db, bankAccountId, keys);
     const rules = await loadRules(db, accountId, bankAccountId);
-    const { pending, skipped } = planMovements(rows, accountId, bankAccountId, existing, rules);
+    const conceptPatterns = await loadConceptPatterns(db);
+    const { pending, skipped } = planMovements(
+      rows,
+      accountId,
+      bankAccountId,
+      existing,
+      rules,
+      conceptPatterns,
+    );
 
     const nowIso = now.toISOString();
     const { rows: importRows } = await db.query(
@@ -543,6 +574,18 @@ async function confirmInTransaction(
       const costType = row.cost_type!;
       const beneficiary = row.beneficiary!;
       const reimbursable = row.reimbursable!;
+      if (row.category_variable !== undefined) {
+        await upsertConceptPatternFlag(db, {
+          pattern: conceptPatternKey(row.concept),
+          categoryVariable: row.category_variable,
+          reason: row.category_variable
+            ? "Marked as a variable category in the review"
+            : "Remembered as a fixed category in the review",
+          source: "review",
+          actorId: userId,
+          now: nowIso,
+        });
+      }
       await db.query(
         `insert into module_finanzas.movements
            (id, import_id, account_id, bank_account_id, occurred_on, amount_minor, currency,
@@ -595,6 +638,7 @@ async function confirmInTransaction(
         reimbursable,
         envelope_id: row.envelope_id ?? null,
         matched_rule_id: movement.matched_rule_id,
+        category_variable: movement.category_variable,
         ...(row.learn_rule === undefined ? {} : { learn_rule: row.learn_rule }),
         created_by: userId,
       });
@@ -604,6 +648,7 @@ async function confirmInTransaction(
       const learned = learnRulesFromConfirmations(confirmed, rules, {
         now: nowIso,
         actorId: userId,
+        conceptPatterns,
       });
       await insertRules(db, learned.results, accountId);
     }

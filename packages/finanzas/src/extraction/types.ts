@@ -36,7 +36,7 @@ export type ConfidenceReason =
   | "ocr"
   | "unknown_category"
   | "missing_concept"
-  | "generic_concept";
+  | "category_variable";
 
 export type RowErrorReason =
   | "invalid_date"
@@ -164,8 +164,8 @@ export interface ReviewRow {
   confidence: ConfidenceLevel;
   confidence_reasons: ConfidenceReason[];
   identical_in_batch: boolean;
-  /** Generic bank concept: the category will not be remembered as a concept rule (§7.6). */
-  generic_concept: boolean;
+  /** Variable category concept: the category will not be remembered as a concept rule (§7.6). */
+  category_variable: boolean;
   model_estimate: number | null;
   balance_after_minor: number | null;
 }

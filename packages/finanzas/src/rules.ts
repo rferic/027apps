@@ -129,6 +129,12 @@ export interface ConfirmedMovement extends MovementInput, RuleAttributes {
   matched_rule_id?: string | null;
   /** false disables learning for this row; omitted learns when a rule is needed. */
   learn_rule?: boolean;
+  /**
+   * Effective concept flag for this confirmation (spec §7.6). `true` means the
+   * concept is variable and must not learn a concept rule; omitted derives it
+   * from `conceptPatterns` when supplied.
+   */
+  category_variable?: boolean;
   created_by?: string | null;
 }
 
@@ -145,12 +151,31 @@ export interface LearnOptions {
   now?: string;
   ruleId?: string;
   actorId?: string | null;
+  /** Concept dictionary rows; lets the pure engine resolve variable concepts. */
+  conceptPatterns?: readonly ConceptPattern[];
+  /** Explicit effective flag when a caller already resolved the dictionary. */
+  categoryVariable?: boolean;
 }
 
 export interface LearnBatchOptions {
   now?: string;
   createId?: () => string;
   actorId?: string | null;
+  conceptPatterns?: readonly ConceptPattern[];
+  categoryVariable?: boolean;
+}
+
+/** A concept dictionary row: normalised concept or prefix with its variable flag (spec §7.6). */
+export interface ConceptPattern {
+  id?: string;
+  pattern: string;
+  match: "exact" | "prefix";
+  category_variable: boolean;
+  reason?: string;
+  source?: string;
+  updated_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 /**
@@ -178,75 +203,26 @@ const NOISE_TOKENS = new Set([
 ]);
 
 /**
- * Closed list of generic bank patterns (spec §7.6). Different purchases share
- * one of these normalised concepts (a Bizum, a transfer, a card settlement, a
- * direct debit...), so they must not teach an automatic concept rule.
+ * Linking/status words removed when building the concept-pattern key so that a
+ * pattern row can say `bizum` (prefix) or `compra` (exact) without matching a
+ * merchant (`COMPRA TARJETA MERCADONA` keeps `mercadona`).
  */
-export const GENERIC_CONCEPT_PATTERNS = [
-  "BIZUM",
-  "TRANSFERENCIA",
-  "TRANSFER",
-  "PAGO",
-  "COMPRA",
-  "RECIBO",
-  "DOMICILIACION",
-  "CARGO",
-  "LIQUIDACION",
-] as const;
-
-/** Generic patterns plus their obvious variants (plurals, abbreviations, accents removed). */
-const GENERIC_TOKENS = new Set([
-  "bizum",
-  "bizums",
-  "transferencia",
-  "transferencias",
-  "transfer",
-  "transfers",
-  "transf",
-  "trf",
-  "pago",
-  "pagos",
-  "compra",
-  "compras",
-  "recibo",
-  "recibos",
-  "domiciliacion",
-  "domiciliaciones",
-  "domiciliado",
-  "domiciliada",
-  "domiciliados",
-  "domiciliadas",
-  "adeudo",
-  "adeudos",
-  "cargo",
-  "cargos",
-  "liquidacion",
-  "liquidaciones",
-]);
-
-/**
- * Bizum and transfer patterns are always generic, even when the statement names
- * the counterparty: `BIZUM A MARÍA GARCÍA` is still a Bizum for whatever the
- * user bought. Only an explicit rule with an amount or counterparty anchor may
- * classify those. Direct debits and card purchases keep their merchant.
- */
-const ALWAYS_GENERIC_TOKENS = new Set([
-  "bizum",
-  "bizums",
-  "transferencia",
-  "transferencias",
-  "transfer",
-  "transfers",
-  "transf",
-  "trf",
-]);
-
-/** Linking/status words that carry no merchant or counterparty by themselves. */
-const GENERIC_FILLER_TOKENS = new Set([
-  ...NOISE_TOKENS,
+const CONCEPT_PATTERN_FILLER_TOKENS = new Set([
   "a",
   "al",
   "con",
+  "de",
+  "del",
+  "en",
+  "la",
+  "el",
+  "los",
+  "las",
+  "por",
+  "para",
+  "y",
+  "o",
+  "the",
   "favor",
   "cuenta",
   "cuentas",
@@ -274,9 +250,18 @@ const GENERIC_FILLER_TOKENS = new Set([
   "bancario",
   "bancarias",
   "bancarios",
+  "domiciliado",
+  "domiciliada",
+  "domiciliados",
+  "domiciliadas",
   "online",
   "tarjeta",
   "tarjetas",
+  "visa",
+  "mastercard",
+  "tpv",
+  "sl",
+  "sa",
 ]);
 
 const CURRENCY_CODES = /\b(?:eur|usd|gbp|chf|jpy)\b/g;
@@ -313,35 +298,74 @@ function conceptTokens(concept: string): string[] {
 }
 
 /**
- * True when the concept is generic (spec §7.6): a Bizum or transfer always is,
- * even when it names a counterparty; the other generic patterns are generic
- * when only generic patterns, bank noise and linking/status words remain.
- * `COMPRA TARJETA MERCADONA` and `DOMICILIACION IBERDROLA` are not generic
- * because a merchant remains; `BIZUM ENVIADO A` and `BIZUM A MARÍA GARCÍA` are.
+ * Canonical key used to consult `concept_patterns` (spec §7.6): lowercase,
+ * unaccented tokens after removing dates, amounts, card masks, currency and
+ * linking/status filler, but keeping bank pattern words (`bizum`,
+ * `transferencia`, `compra`, `liquidacion`...). `COMPRA TARJETA MERCADONA`
+ * becomes `compra mercadona`; `BIZUM A MARÍA GARCÍA` becomes
+ * `bizum maria garcia`; `DOMICILIACION IBERDROLA` becomes
+ * `domiciliacion iberdrola`.
  */
-export function isGenericConcept(concept: string): boolean {
-  const tokens = conceptTokens(concept);
-  if (tokens.some((token) => ALWAYS_GENERIC_TOKENS.has(token))) return true;
-  let sawGeneric = false;
-  for (const token of tokens) {
-    if (GENERIC_TOKENS.has(token)) {
-      sawGeneric = true;
-      continue;
-    }
-    if (GENERIC_FILLER_TOKENS.has(token)) continue;
-    return false;
-  }
-  return sawGeneric;
+export function conceptPatternKey(concept: string): string {
+  const rawTokens = conceptTokens(concept);
+  const filtered = rawTokens.filter((token) => !CONCEPT_PATTERN_FILLER_TOKENS.has(token));
+  const chosen = filtered.length > 0 ? filtered : rawTokens;
+  return chosen.join(" ").slice(0, MAX_NORMALIZED_LENGTH).trim();
+}
+
+/** Normalises a pattern stored in the dictionary (tolerates uppercase/accents). */
+function normalizePattern(pattern: string): string {
+  return String(pattern ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** True when a concept-pattern row matches the canonical key. */
+export function matchesConceptPattern(key: string, pattern: ConceptPattern): boolean {
+  const normalizedPattern = normalizePattern(pattern.pattern);
+  if (key.length === 0 || normalizedPattern.length === 0) return false;
+  if (pattern.match === "exact") return key === normalizedPattern;
+  return key === normalizedPattern || key.startsWith(`${normalizedPattern} `);
+}
+
+/**
+ * Resolves the most specific dictionary row for a concept: exact over prefix,
+ * then longer pattern. A `category_variable = false` row therefore unmarks a
+ * concept even while a broader prefix remains variable.
+ */
+export function matchConceptPattern(
+  concept: string,
+  patterns: readonly ConceptPattern[],
+): ConceptPattern | null {
+  const key = conceptPatternKey(concept);
+  const matches = patterns.filter((pattern) => matchesConceptPattern(key, pattern));
+  if (matches.length === 0) return null;
+  matches.sort((left, right) => {
+    if (left.match !== right.match) return left.match === "exact" ? -1 : 1;
+    return normalizePattern(right.pattern).length - normalizePattern(left.pattern).length;
+  });
+  return matches[0]!;
+}
+
+/** True when the concept is flagged variable in the concept dictionary. */
+export function isVariableConcept(
+  concept: string,
+  patterns: readonly ConceptPattern[],
+): boolean {
+  return matchConceptPattern(concept, patterns)?.category_variable === true;
 }
 
 function normalizeV1(concept: string): string {
   const rawTokens = conceptTokens(concept);
   const tokens = rawTokens.filter((token) => !NOISE_TOKENS.has(token));
   if (tokens.length === 0) {
-    // Keep a canonical generic token so a bare BIZUM/TRANSFER still has a
-    // non-empty `normalized_concept`; it is never learned as a concept rule.
-    const generic = rawTokens.find((token) => GENERIC_TOKENS.has(token));
-    if (generic) return generic.slice(0, MAX_NORMALIZED_LENGTH).trim();
+    // Keep a canonical pattern key so a bare BIZUM/COMPRA still has a
+    // non-empty `normalized_concept`; the dictionary decides whether it learns.
+    const patternKey = conceptPatternKey(concept);
+    if (patternKey.length > 0) return patternKey.slice(0, MAX_NORMALIZED_LENGTH).trim();
   }
   return tokens.join(" ").slice(0, MAX_NORMALIZED_LENGTH).trim();
 }
@@ -748,9 +772,13 @@ export function learnRuleFromConfirmation(
     };
   }
 
-  if (isGenericConcept(movement.concept)) {
+  const variable =
+    movement.category_variable ??
+    options.categoryVariable ??
+    (options.conceptPatterns ? isVariableConcept(movement.concept, options.conceptPatterns) : false);
+  if (variable) {
     return noChange(
-      "generic concept: the category is not remembered as a concept rule",
+      "variable category: the category is not remembered as a concept rule",
       learnedFromOf(movement, null, false),
     );
   }
@@ -825,6 +853,10 @@ export function learnRulesFromConfirmations(
     const result = learnRuleFromConfirmation(movement, rules, {
       now,
       actorId: options.actorId ?? null,
+      ...(options.conceptPatterns ? { conceptPatterns: options.conceptPatterns } : {}),
+      ...(options.categoryVariable === undefined
+        ? {}
+        : { categoryVariable: options.categoryVariable }),
       ...(options.createId ? { ruleId: options.createId() } : {}),
     });
     results.push(result);

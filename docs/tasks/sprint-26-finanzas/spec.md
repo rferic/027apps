@@ -86,10 +86,10 @@ tarea puede contradecirlas sin una decisión nueva escrita.
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
    rechazadas a propósito. El catálogo cerrado tiene **60 hojas en 14 grupos** (§5.1).
-6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien y concepto no
-   genérico), media (comercio nuevo, concepto genérico, fila consistente o checksum no verificable),
-   baja (parseo ambiguo, descuadre, concepto opaco). El número del modelo se muestra en la revisión
-   como «estimación del modelo» y **no se guarda**.
+6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien y concepto que
+   no es de categoría variable), media (comercio nuevo, categoría variable, fila consistente o
+   checksum no verificable), baja (parseo ambiguo, descuadre, concepto opaco). El número del modelo
+   se muestra en la revisión como «estimación del modelo» y **no se guarda**.
 7. **Conectores de IA en Ajustes → IA**: lista con proveedor, modelo, clave cifrada, estado y última
    prueba; varios activos a la vez; botón Probar; tope de gasto mensual por conector. La
    configuración del módulo elige un primario y una lista ordenada de respaldos.
@@ -107,14 +107,18 @@ tarea puede contradecirlas sin una decisión nueva escrita.
     propio bloque, junto al bloque de trabajo y por encima de `internal` (que sigue sin contar en
     ninguno). Las comisiones (`finance.fees`, «Comisiones bancarias») se quedan en `finance` porque
     una comisión es un coste real.
-12. **Los conceptos genéricos no aprenden una regla.** Los patrones genéricos (`BIZUM`,
-    `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`, `RECIBO`, `DOMICILIACION`, `CARGO`,
-    `LIQUIDACION` y sus variantes evidentes) no crean una regla de concepto al confirmar: una
-    Bizum, una transferencia, una liquidación de tarjeta o un adeudo son el mismo concepto
-    normalizado para compras muy distintas. La revisión marca la fila «concepto genérico: la
-    categoría no se recordará», su confianza nunca supera `medium` aunque haya coincidido una regla
-    con ancla de importe y la extracción nunca propone `high` para ella. Una regla explícita con
-    ancla de importe o de contraparte sí se aplica (§7.6).
+12. **Los conceptos variables no aprenden una regla.** El diccionario `concept_patterns`
+    (`pattern`, `match` exacto o prefijo, `category_variable`, `reason`, quién y cuándo) se siembra
+    con los patrones genéricos (`BIZUM`, `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`, `RECIBO`,
+    `DOMICILIACION`, `CARGO`, `LIQUIDACION` y sus variantes evidentes) marcados
+    `category_variable = true` (27 filas). Un concepto variable no crea una regla de concepto al
+    confirmar: una Bizum, una transferencia, una liquidación de tarjeta o un adeudo son el mismo
+    concepto normalizado para compras muy distintas. La revisión marca la fila «categoría variable:
+    no se recordará», su confianza nunca supera `medium` aunque haya coincidido una regla con ancla
+    de importe y la extracción nunca propone `high` para ella. El usuario puede marcar un concepto
+    como variable o elegir «este concepto siempre es X, recuérdalo» desde la revisión; el panel
+    lista los conceptos variables para quitar la marca y la API expone lectura y alternado. Una
+    regla explícita con ancla de importe o de contraparte sí se aplica (§7.6).
 
 ## 4. Modelo de datos
 
@@ -131,8 +135,10 @@ tarea puede contradecirlas sin una decisión nueva escrita.
   números). Su `down` gemelo vive en `supabase/migrations/down/0051_ai_connectors.sql`.
 - **El módulo versiona su DDL en semver** dentro de su manifest y su paquete:
   `1.0.0` (cuentas, miembros, cuentas bancarias, catálogo, sobres), `1.1.0` (reglas), `1.2.0`
-  (importaciones confirmadas, movimientos, deduplicación y decisiones). Los ficheros son
-  `packages/finanzas/sql/001-init.sql` … con su `NNN-*.down.sql`, con `digest` y `down_digest`.
+  (importaciones confirmadas, movimientos, deduplicación y decisiones), `1.3.0` (diccionario
+  `concept_patterns` de categoría variable y su semilla). Los ficheros son
+  `packages/finanzas/sql/001-init.sql` … `004-concepts.sql` con su `NNN-*.down.sql`, con `digest` y
+  `down_digest`.
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
   la tabla en `1.2.0`.
@@ -329,6 +335,26 @@ en la revisión del cliente (§6.2).
 `unique nulls not distinct (account_id, bank_account_id, pattern, match, amount_minor)`: confirmar
 dos veces el mismo comercio actualiza una regla, no crea dos.
 
+**`concept_patterns`** — el diccionario de patrones de concepto y su marca de categoría variable
+(migración `1.3.0`, §5.4 y §7.6). Es global, como el catálogo.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | uuid | pk |
+| `pattern` | text | not null, 1..160, `~ '^[a-z0-9_ ]+$'`; concepto normalizado o prefijo (`bizum`, `transferencia`, `compra`) |
+| `match` | text | not null default `'exact'`, `check in ('exact','prefix')` |
+| `category_variable` | bool | not null default true; `true` = no se aprende regla de concepto |
+| `reason` | text | not null, 1..200; por qué está marcado (semilla o cambio del usuario) |
+| `source` | text | not null default `'seed'`, `check in ('seed','review','panel')` |
+| `updated_by` | uuid | `references public.profiles(id) on delete set null`; quién lo cambió por última vez (null en la semilla) |
+| `created_at`, `updated_at` | timestamptz | not null |
+
+`unique (pattern, match)`. La semilla de `1.3.0` inserta **27 filas** (`source = 'seed'`, todas
+`category_variable = true`): los nueve patrones genéricos y sus variantes evidentes. La consulta
+efectiva elige la coincidencia más específica (exacta gana a prefijo y patrón más largo gana):
+una fila exacta con `category_variable = false` desmarca ese concepto aunque un prefijo más ancho
+siga siendo variable.
+
 **`movement_decisions`** — la auditoría de una corrección después de confirmar.
 
 | Columna | Tipo | Reglas |
@@ -372,6 +398,9 @@ movimiento, y la revisión ocurre antes.
    categoría no es una operación (no existe la ruta).
 8. Un movimiento confirmado es inmutable salvo corrección, que deja decisión; no se borra un
    movimiento para «deshacer» una importación.
+9. Un concepto marcado `category_variable = true` en `concept_patterns` no crea ni actualiza una
+   regla de concepto al confirmar; solo una regla explícita con ancla de importe o contraparte
+   puede clasificarlo y recordarlo (§7.6).
 
 ### 4.4 Índices
 
@@ -414,7 +443,7 @@ create view finanzas_my_membership as
 | `rules` | misma pertenencia | Solo `service_role`; `owner` o `member` |
 | `movement_decisions` | misma pertenencia | Solo `service_role` (lo escribe el caso de uso) |
 | `member_events` | misma pertenencia | Solo `service_role` (lo escribe el caso de uso) |
-| `category_groups`, `categories` | `using (true)` | Nadie: solo instalador |
+| `category_groups`, `categories`, `concept_patterns` | `using (true)` | Nadie por PostgREST: el instalador siembra y los casos de uso (`service_role`) escriben y auditan quién y cuándo |
 
 **Cada tabla del módulo habilita RLS en su migración**, sin excepción:
 
@@ -750,6 +779,31 @@ informe y envenena las reglas: la regla aprendería una etiqueta que solo un mie
 cerrado y los atributos cerrados hacen que dos personas clasifiquen igual sin hablar. Lo libre es el
 **sobre**, que solo agrupa para informar y no condiciona la clasificación.
 
+### 5.4 Diccionario de conceptos variables (27 patrones sembrados)
+
+El catálogo de categorías dice **qué** se puede elegir; el diccionario `concept_patterns` dice
+**qué conceptos no deben recordar una categoría**. Es una tabla pequeña y gestionable, no una lista
+mágica escondida en el código: cada fila tiene `pattern` (concepto normalizado o prefijo),
+`match` (`exact`/`prefix`), `category_variable`, `reason`, `updated_by` y `updated_at` (§4.2).
+
+La migración `1.3.0` siembra **27 filas** marcadas `category_variable = true`, con
+`source = 'seed'` y `updated_by = null`:
+
+- **Prefijo**: `bizum`, `bizums`, `transferencia`, `transferencias`, `transfer`, `transfers`,
+  `transf`, `trf`.
+- **Exacto**: `pago`, `pagos`, `compra`, `compras`, `recibo`, `recibos`, `domiciliacion`,
+  `domiciliaciones`, `domiciliado`, `domiciliada`, `domiciliados`, `domiciliadas`, `adeudo`,
+  `adeudos`, `adeudo domiciliacion`, `cargo`, `cargos`, `liquidacion`, `liquidaciones`.
+
+Las variantes de Bizum y transferencia se marcan por prefijo porque el banco añade la contraparte
+(`BIZUM A MARÍA GARCÍA`, `TRANSFERENCIA A JUAN`) y el patrón sigue siendo el mismo para compras muy
+distintas. Las compras, recibos y domiciliaciones con comercio (`COMPRA TARJETA MERCADONA`,
+`DOMICILIACION IBERDROLA`, `RECIBO COMUNIDAD`) no coinciden con la fila exacta y conservan su
+comercio: aprenden regla como cualquier otro concepto. El panel lista los conceptos variables y
+permite quitar la marca; la revisión permite marcarla o elegir «este concepto siempre es X,
+recuérdalo» (§7.6). Cada cambio guarda `reason`, `updated_by` y `updated_at` para que la siguiente
+importación se comporte como se espera.
+
 ## 6. Importación como flujo de petición
 
 No hay estados en base de datos porque no hay propuestas guardadas. El flujo tiene tres pasos:
@@ -762,7 +816,7 @@ una transacción.
 |---|---|---|---|
 | 1. Extraer | `POST /api/v1/finances/extract` (servidor) | Filas revisables + checksum + un token de revisión firmado | Solo `ai_usage` (coste de la llamada, sin contenido) |
 | 2. Revisar | Cliente (panel, app, PWA), en memoria | La lista editada por el usuario | Nada en el servidor |
-| 3. Confirmar | `POST /api/v1/finances/imports` (servidor) | `imports` + `movements` + reglas, en una transacción | Solo lo confirmado |
+| 3. Confirmar | `POST /api/v1/finances/imports` (servidor) | `imports` + `movements` + reglas + cambios de `concept_patterns`, en una transacción | Solo lo confirmado |
 
 - **El fichero no se guarda en ningún paso**: se transmite en el paso 1, se procesa y se descarta.
 - **La revisión no tiene id de servidor**: solo el token firmado con los metadatos (§6.2), que no
@@ -793,8 +847,8 @@ categoría se pinta así y no se puede confirmar; el grupo `otros` (`otros.vario
 5. Devuelve la **revisión**: periodo, moneda, filas con `row_id` (UUID generado por el servidor),
    fecha, importe, concepto, categoría y atributos propuestos, sobre sugerido, confianza, motivos,
    estimación del modelo, `identical_in_batch` (verdadero si otra fila del mismo lote comparte su
-   clave de deduplicación), `generic_concept` (verdadero si el concepto es genérico, §7.6), checksum
-   y avisos; más un **token de revisión** firmado.
+   clave de deduplicación), `category_variable` (verdadero si `concept_patterns` marca el concepto
+   como variable, §7.6), checksum y avisos; más un **token de revisión** firmado.
 6. Se descarta el fichero y la respuesta cruda. La única fila escrita es `ai_usage` (coste, sin
    contenido), necesaria para el tope (§4.8).
 
@@ -818,17 +872,23 @@ elegir si cada fila crea regla (`learn_rule`, por defecto sí cuando no había r
 muestra con su aviso; si no es `true`, la pantalla exige el acuse antes de habilitar Confirmar. Las
 filas con `identical_in_batch: true` se marcan con «Dos movimientos idénticos en este extracto,
 ¿son correctos?» y el usuario puede quitar una si fue un error de parseo; si las deja, se crean
-ambas (§6.3.1). Las filas con `generic_concept: true` muestran «concepto genérico: la categoría no
-se recordará» y su `learn_rule` queda desactivado por defecto: no crean regla de concepto (§7.6).
-Cada fila pinta una pastilla con el grupo de su categoría; las de `banca.*` llevan una pastilla
-propia («no es gasto») para que ahorro e inversión no se lean como consumo, y las de `trabajo.*`
-otra de trabajo. La lista no se escribe en el servidor en ningún momento.
+ambas (§6.3.1). Las filas con `category_variable: true` muestran «categoría variable: no se
+recordará» y su `learn_rule` queda desactivado por defecto: no crean regla de concepto (§7.6).
+Junto a esa marca está el interruptor **«marcar este concepto como de categoría variable»** y su
+opuesto **«este concepto siempre es X, recuérdalo»**: el primero envía `category_variable: true`
+en la fila del confirm y guarda/actualiza la marca; el segundo envía `category_variable: false`,
+quita la marca y crea la regla de concepto para esa categoría. Cada cambio queda con actor y fecha
+en `concept_patterns` (`updated_by`, `updated_at`). Cada fila pinta una pastilla con el grupo de su
+categoría; las de `banca.*` llevan una pastilla propia («no es gasto») para que ahorro e inversión
+no se lean como consumo, y las de `trabajo.*` otra de trabajo. La lista no se escribe en el
+servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 
 **Paso 3 — `POST /api/v1/finances/imports`** con `Idempotency-Key`, el token de revisión y las filas
-revisadas (`row_id`, fecha, importe, concepto, categoría, atributos, sobre, `learn_rule`), más
-`acknowledge_checksum` + `reason` si aplica. El servidor, en este orden:
+revisadas (`row_id`, fecha, importe, concepto, categoría, atributos, sobre, `learn_rule`,
+`category_variable` opcional para marcar/desmarcar el concepto), más `acknowledge_checksum` +
+`reason` si aplica. El servidor, en este orden:
 
 1. Verifica el token (firma, `exp`, usuario, cuenta, banco) y el acceso actual. Token caducado →
    `conflict` con `details.reason = 'review_expired'`.
@@ -846,8 +906,11 @@ revisadas (`row_id`, fecha, importe, concepto, categoría, atributos, sobre, `le
 4. En **una transacción**: inserta el registro `imports` (cuenta, banco, periodo, creados,
    omitidos, conector, modelo, checksum) y los movimientos nuevos con su `occurrence`; recalcula en
    servidor `normalized_concept` y `matched_rule_id` (no se confía en el cliente para la
-   clasificación) y crea o actualiza las reglas de las filas con `learn_rule`; si algo falla,
-   rollback completo.
+   clasificación); consulta `concept_patterns` y crea o actualiza las reglas de las filas con
+   `learn_rule` salvo que el concepto sea `category_variable = true`; si la fila trae
+   `category_variable` explícito, hace upsert de esa marca en `concept_patterns` con `reason`,
+   `updated_by` (quien confirma) y `updated_at`, y `category_variable: false` permite crear la
+   regla en la misma confirmación; si algo falla, rollback completo.
 5. Devuelve `{ import_id, created, skipped: [{ row_id, reason: 'already_imported' }] }`. Repetir la
    misma petición con la misma `Idempotency-Key` devuelve la misma respuesta; sin clave, las filas
    ya creadas se omiten y se crearía otro registro de importación (por eso la cabecera es
@@ -1010,9 +1073,9 @@ se informa.
    `mastercard`, `tpv`, `bizum`, `transferencia`, `adeudo`, `domiciliacion`, `s l`, `s a`,
    `sl`, `sa`, `de`, `en`, `the`.
 4. Se colapsan espacios y se recorta a 160 caracteres. Si tras quitar el ruido no queda ningún
-   token y el concepto contiene un patrón genérico (§7.6), se conserva ese patrón en minúsculas como
-   `normalized_concept` (por ejemplo `BIZUM` → `bizum`) para que el movimiento tenga un token no
-   vacío; eso no lo convierte en una regla de concepto.
+   token, se conserva la clave de patrón del concepto (§7.6) como `normalized_concept` (por ejemplo
+   `BIZUM` → `bizum`) para que el movimiento tenga un token no vacío; eso no lo convierte en una
+   regla de concepto.
 
 Ejemplo: `COMPRA TARJETA MERCADONA 03/11/2026` → `mercadona`.
 `ADEUDO SEGURO MAPFRE POLIZA 88213` → `seguro mapfre poliza` (se quitan `adeudo` y el número;
@@ -1056,9 +1119,11 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
   confirmación crea o actualiza reglas, nunca reescribe movimientos ya confirmados.
 - El usuario puede desmarcar **`learn_rule`** en una fila: no hay regla para ese comercio y la
   siguiente extracción lo propondrá otra vez. Útil para un movimiento raro de un comercio habitual.
-- **Un concepto genérico no crea regla de concepto** (§7.6), aunque `learn_rule` venga marcado.
-  La confirmación aplica la categoría al movimiento pero no la recuerda; una regla explícita con
-  ancla de importe o de contraparte sí puede existir y aplicarse.
+- **Un concepto con `category_variable = true` en `concept_patterns` no crea regla de concepto**
+  (§7.6), aunque `learn_rule` venga marcado. La confirmación aplica la categoría al movimiento pero
+  no la recuerda; si la fila trae `category_variable: false` («este concepto siempre es X,
+  recuérdalo»), quita la marca y crea la regla. Una regla explícita con ancla de importe o de
+  contraparte sí puede existir y aplicarse.
 
 ### 7.4 Excepciones
 
@@ -1093,34 +1158,49 @@ dos reglas idénticas.
 - **Reabrir un movimiento descartado**: ya no existe. Una fila se descarta **antes** de confirmar, en
   la revisión del cliente; una vez creada, solo se corrige con decisión.
 
-### 7.6 Conceptos genéricos: no aprenden una regla de concepto
+### 7.6 Conceptos variables: el diccionario decide si se aprende una regla
 
-La lista cerrada de patrones genéricos es `BIZUM`, `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`,
-`RECIBO`, `DOMICILIACION`, `CARGO`, `LIQUIDACION` y sus variantes evidentes (acentos, plurales,
-`TRF`, `ADEUDO`, `DOMICILIADO`, etc.). Un concepto es **genérico** cuando sus tokens significativos,
-después de quitar fechas, importes, máscaras de tarjeta, moneda y ruido bancario, son solo esos
-patrones y palabras de enlace o estado (`A`, `DE`, `ENVIADO`, `RECIBIDO`, `FAVOR`, ...): no queda ni
-comercio ni contraparte. **Bizum y transferencia son genéricos siempre**, aunque nombren a la
-contraparte (`BIZUM A MARÍA GARCÍA`, `TRANSFERENCIA A JUAN`): la contraparte no convierte un Bizum
-en otra cosa. En el resto, si queda un comercio (`DOMICILIACION IBERDROLA`, `RECIBO COMUNIDAD`,
-`COMPRA TARJETA MERCADONA`), no es genérico.
+La decisión no es una lista cerrada escondida en el código, sino una **bandera en el concepto** en
+la tabla `concept_patterns` (§4.2, §5.4): cada fila tiene `pattern` (concepto normalizado o
+prefijo), `match` (`exact` o `prefix`), `category_variable`, `reason`, `updated_by` y `updated_at`.
+La semilla `1.3.0` trae **27 filas** marcadas variables: `bizum`, `transferencia`, `transfer`,
+`pago`, `compra`, `recibo`, `domiciliacion`, `cargo`, `liquidacion`, `adeudo`, `trf` y sus
+variantes evidentes por prefijo o exactas (§5.4).
+
+El motor y la extracción consultan la tabla con la **clave de patrón** del concepto: minúsculas, sin
+acentos, sin fechas, importes, máscaras de tarjeta, moneda ni palabras de enlace/estado (`A`, `DE`,
+`ENVIADO`, `RECIBIDO`, `FAVOR`, `TARJETA`, ...), pero conservando las palabras del patrón. Así
+`BIZUM A MARÍA GARCÍA 50,00 EUR` tiene clave `bizum maria garcia` y coincide con el prefijo
+`bizum`; `COMPRA TARJETA MERCADONA 03/11/2026` tiene clave `compra mercadona` y no coincide con la
+fila exacta `compra`, así que conserva su comercio y aprende regla. La coincidencia más específica
+gana: exacta sobre prefijo y patrón más largo primero; una fila exacta con `category_variable =
+false` desmarca ese concepto aunque un prefijo más ancho siga marcado.
 
 Reglas:
 
-1. **La confirmación no crea una regla de concepto.** Para un concepto genérico, confirmar no crea
-   ni actualiza una regla automática (`learnRuleFromConfirmation` devuelve `action = 'none'`),
-   aunque `learn_rule` esté marcado: la categoría se aplica al movimiento, pero no se recuerda. La
-   confirmación sí puede crear o mantener una regla **explícita** si el usuario la pidió con un
-   **ancla de importe** (`amount_minor`) o de **contraparte** (un patrón con la contraparte); esas
-   reglas explícitas siguen clasificando.
-2. **La revisión lo marca.** La fila lleva `generic_concept: true` y el texto «concepto genérico: la
-   categoría no se recordará»; `confidence_reasons` incluye `generic_concept`.
+1. **Una categoría variable no crea regla de concepto.** Para un concepto con
+   `category_variable = true`, confirmar no crea ni actualiza una regla automática
+   (`learnRuleFromConfirmation` devuelve `action = 'none'`), aunque `learn_rule` esté marcado: la
+   categoría se aplica al movimiento, pero no se recuerda. La confirmación sí puede crear o mantener
+   una regla **explícita** si el usuario la pidió con un **ancla de importe** (`amount_minor`) o de
+   **contraparte** (un patrón con la contraparte); esas reglas explícitas siguen clasificando y
+   ganan.
+2. **La revisión lo marca.** La fila lleva `category_variable: true` y el texto «categoría
+   variable: no se recordará»; `confidence_reasons` incluye `category_variable`.
 3. **La confianza nunca supera `medium`.** Aunque haya coincidido una regla con ancla de importe y
-   el checksum sea `ok`, la fila genérica se queda en `medium` (o en `low` si hay otro motivo de
-   baja); la extracción nunca propone `high` para un concepto genérico.
-4. **Pruebas.** La tabla de casos incluye dos Bizum confirmados con categorías distintas: ninguno
-   crea regla y el segundo no hereda la categoría del primero; y una regla explícita con ancla de
-   importe sí se aplica al concepto genérico.
+   el checksum sea `ok`, la fila variable se queda en `medium` (o en `low` si hay otro motivo de
+   baja); la extracción nunca propone `high` para una categoría variable.
+4. **El usuario decide en la revisión y en el panel.** Desde la revisión puede pulsar «marcar este
+   concepto como de categoría variable» (`category_variable: true` en la fila del confirm: guarda o
+   actualiza la marca) o el opuesto «este concepto siempre es X, recuérdalo» (`category_variable:
+   false`: quita la marca, crea la regla de concepto y aplica la categoría). Cada cambio guarda
+   `reason`, `updated_by` y `updated_at` en `concept_patterns`. El panel (tarea 09) lista los
+   conceptos variables y permite quitar la marca; la API expone `GET /concepts` y `PATCH
+   /concepts/{id}` (§11.1).
+5. **Pruebas.** La tabla de casos incluye un concepto variable confirmado dos veces con categorías
+   distintas: ninguna crea regla y el segundo no hereda el primero; al desmarcarlo, la siguiente
+   confirmación crea la regla; una regla explícita con ancla de importe sigue ganando y aplicándose
+   al concepto variable.
 
 ## 8. Contrato de IA
 
@@ -1249,14 +1329,14 @@ guarda** en ninguna tabla. Se usa para construir la revisión y se descarta con 
 
 | Nivel | Condición (todas) |
 |---|---|
-| `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no genérico (`generic_concept = false`) |
-| `medium` | Sin regla (propuesta del modelo o sin categoría), **o** checksum `null`, **o** concepto genérico (§7.6), con fila consistente |
+| `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no marcado como variable (`category_variable = false`) |
+| `medium` | Sin regla (propuesta del modelo o sin categoría), **o** checksum `null`, **o** categoría variable (§7.6), con fila consistente |
 | `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, OCR usado, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
 
 `confidence_reasons` lleva los códigos (`rule_matched`, `no_rule`, `checksum_ok`, `checksum_null`,
 `checksum_failed`, `ocr`, `date_outside_period`, `opaque_concept`, `rule_ambiguous`,
-`generic_concept`). Un concepto genérico lleva `generic_concept` y tiene techo `medium`: nunca se
-propone `high` para él, ni siquiera con una regla con ancla de importe (§7.6). El número del
+`category_variable`). Una categoría variable lleva `category_variable` y tiene techo `medium`: nunca
+se propone `high` para ella, ni siquiera con una regla con ancla de importe (§7.6). El número del
 modelo se pinta como «estimación del modelo», **nunca** como la confianza. **Ni la confianza ni la
 estimación se guardan**: son propiedades de la revisión en el cliente; el movimiento creado al
 confirmar no las conserva (§4.2). Una importación de CSV determinista no puede ser `low` por parseo
@@ -1386,8 +1466,8 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | **Miembros** (`/panel/finanzas/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
 | **Resumen** (`/panel/finanzas`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar |
 | **Importaciones** (`/panel/finanzas/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción |
-| **Importar** (`/panel/finanzas/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de concepto genérico y de checksum, y Confirmar. Avisa de que no se cierre la pestaña |
-| **Reglas** (`/panel/finanzas/rules`) | Listado, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito |
+| **Importar** (`/panel/finanzas/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Avisa de que no se cierre la pestaña |
+| **Reglas** (`/panel/finanzas/rules`) | Listado, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finanzas:read_write`) para que la próxima confirmación vuelva a aprender |
 | **Informe** (`/panel/finanzas/report`) | Rango de fechas, gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV |
 | **Dashboard** | Widget de panel (`finanzas.metric`): importaciones del mes y gasto del mes |
 
@@ -1398,7 +1478,7 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | Módulo (`FinancesScreen`) | Cuentas y cuentas bancarias, últimas importaciones, miembros y rol |
 | Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
 | Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
-| Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de concepto genérico, aviso de checksum y Confirmar; aviso de no cerrar la app |
+| Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de categoría variable con su interruptor (variable / «siempre es X, recuérdalo»), aviso de checksum y Confirmar; aviso de no cerrar la app |
 | Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtro por beneficiario y agrupación por beneficiario, solo lectura |
 | Widget de portada | `finanzas.summary`: gasto del mes e importaciones recientes |
 
@@ -1416,7 +1496,7 @@ inglés).
 | Pantalla | Qué ofrece |
 |---|---|
 | `/app/finanzas` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
-| `/app/finanzas/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria**; aviso de no cerrar la pestaña |
+| `/app/finanzas/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña |
 | `/app/finanzas/report` | Informe de solo lectura |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Las categorías se leen de
@@ -1449,12 +1529,14 @@ paginación por cursor donde hay listas.
 | POST | `/accounts/{id}/leave` | `finanzas:read_write` | Salir; el último owner debe transferir |
 | POST | `/accounts/{id}/owner` | `finanzas:read_write` | Un `super_admin` asigna owner a una cuenta huérfana; cualquier otro rol recibe `forbidden` |
 | POST | `/extract` | `finanzas:read_write` | Multipart: fichero + `account_id` + `bank_account_id`; devuelve la revisión y el token, **no escribe** (salvo `ai_usage`) |
-| POST | `/imports` | `finanzas:read_write` | Confirma la revisión: token + filas + acuse; `Idempotency-Key` obligatoria; una transacción |
+| POST | `/imports` | `finanzas:read_write` | Confirma la revisión: token + filas (`category_variable` opcional para marcar/desmarcar el concepto) + acuse; `Idempotency-Key` obligatoria; una transacción |
 | GET | `/imports` | `finanzas:read` | Registros confirmados (periodo, creados, omitidos, conector/modelo, checksum) |
 | GET | `/imports/{id}` | `finanzas:read` | Un registro y su recuento; sin fichero ni detalle de extracción |
 | GET | `/imports/{id}/movements` | `finanzas:read` | Movimientos creados por esa importación |
 | PATCH | `/movements/{id}` | `finanzas:read_write` | Corrección con decisión auditada |
 | GET | `/categories` | `finanzas:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición |
+| GET | `/concepts` | `finanzas:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
+| PATCH | `/concepts/{id}` | `finanzas:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
 | GET | `/rules` | `finanzas:read` | Reglas de la cuenta |
 | POST | `/rules` | `finanzas:read_write` | Alta manual |
 | PATCH/DELETE | `/rules/{id}` | `finanzas:read_write` | Edición y borrado (solo manuales) |
@@ -1475,6 +1557,10 @@ paginación por cursor donde hay listas.
 - **Confirmar** es un solo lote: si una fila no tiene categoría o es inválida, la llamada se rechaza
   con `conflict`/`validation_failed` y los `row_id`, y no se escribe nada (todo o nada). Los
   duplicados no son error: se omiten y se devuelven.
+- **Diccionario de conceptos variables.** `GET /concepts` alimenta la sección del panel y la
+  revisión; `PATCH /concepts/{id}` quita o pone la marca con `category_variable` y `reason`, y
+  registra `updated_by` (llamante) y `updated_at`. El confirm también puede cambiar la marca por
+  fila (§6.2, §7.6); la siguiente extracción y confirmación leen la fila actualizada.
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de
   la app.
 
@@ -1535,13 +1621,14 @@ archivado.
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
     { "version": "1.0.0", "up": "./sql/001-init.sql", "down": "./sql/001-init.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
     { "version": "1.1.0", "up": "./sql/002-rules.sql", "down": "./sql/002-rules.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
-    { "version": "1.2.0", "up": "./sql/003-imports.sql", "down": "./sql/003-imports.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    { "version": "1.2.0", "up": "./sql/003-imports.sql", "down": "./sql/003-imports.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    { "version": "1.3.0", "up": "./sql/004-concepts.sql", "down": "./sql/004-concepts.down.sql", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "down_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
   ],
   "settings": [
     {
@@ -1656,7 +1743,7 @@ Las tres `mcp_tools` son `read`, llevan el prefijo del slug público (`finances_
 `finanzas:read` (D2, §16): ninguna exige un scope de escritura ni toca datos. El manifest declara
 **dos scopes** (`finanzas:read`, `finanzas:read_write`) y **ningún `admin_screens`**: la
 administración vive en el panel (sprint 22) y la app solo usa la pantalla del módulo. `version` es
-**1.2.0**, la última migración, para que el manifest no quede por debajo de su propio DDL.
+**1.3.0**, la última migración, para que el manifest no quede por debajo de su propio DDL.
 `contract: 1` y los `digest`/`down_digest` se rellenan al implementar. `finanzas.default_currency` es
 el valor inicial de una cuenta nueva, no una conversión. Cada `admin_pages` necesita su componente
 presentacional en `packages/finanzas/admin/<route>/page.tsx` y un **envoltorio** en `apps/admin` que
@@ -1670,9 +1757,11 @@ la tarea de cierre si el módulo entra en la demo.
 - Las etiquetas del catálogo (§5.1) son contenido del módulo: `packages/finanzas/locales/<locale>.json`
   con el texto inglés como clave. El instalador las copia a `public.translations` con
   `source = 'module:finanzas'`.
-- Los textos de interfaz (revisión, errores, ajustes, pastillas de grupo y avisos de concepto
-  genérico y de lote idéntico) van al catálogo general `packages/i18n/catalog.en.json` y a sus ocho
-  traducciones; `pnpm i18n:scan` y `pnpm i18n:check` son la puerta. Ningún literal inglés en JSX.
+- Los textos de interfaz (revisión, errores, ajustes, pastillas de grupo, aviso «categoría
+  variable: no se recordará», interruptores «marcar este concepto como de categoría variable» /
+  «este concepto siempre es X, recuérdalo» y aviso de lote idéntico) van al catálogo general
+  `packages/i18n/catalog.en.json` y a sus ocho traducciones; `pnpm i18n:scan` y `pnpm i18n:check`
+  son la puerta. Ningún literal inglés en JSX.
 - Los mensajes de error nuevos usan `code` + mensaje inglés por defecto (ADR 0007) y traducción en
   los nueve.
 - Los importes y fechas se formatean con los helpers de ADR 0008 en el idioma de la petición.
@@ -1687,7 +1776,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Puertas (85/75) | zod de la extracción y del confirm, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
 | Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas |
-| Conceptos genéricos | Lista cerrada (`BIZUM`, `TRANSFERENCIA`, `TRANSFER`, `PAGO`, `COMPRA`, `RECIBO`, `DOMICILIACION`, `CARGO`, `LIQUIDACION` y variantes): dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; una regla explícita con ancla de importe sí se aplica; la revisión marca `generic_concept` con su aviso, la confianza nunca pasa de `medium` y la extracción nunca propone `high` |
+| Conceptos variables | Diccionario `concept_patterns` con **27 filas** sembradas marcadas `category_variable = true` (nueve patrones genéricos y variantes), con `reason`, `updated_by` y `updated_at`; un concepto variable confirmado dos veces con categorías distintas no crea regla y el segundo no hereda el primero; al desmarcarlo, la siguiente confirmación crea la regla; una regla explícita con ancla de importe sigue ganando y aplicándose; la revisión marca `category_variable` con «categoría variable: no se recordará», la confianza nunca pasa de `medium` y la extracción nunca propone `high`; `GET /concepts` lee y `PATCH /concepts/{id}` alterna la marca |
 | Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), XLSX y PDF con capa de texto |
 | IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado; clave que no descifra falla cerrada; el host del proveedor es fijo (sin SSRF) |
@@ -1706,8 +1795,9 @@ la tarea de cierre si el módulo entra en la demo.
 2. Antes de confirmar no hay `imports`, ni `movements`, ni fichero, ni extracción cruda; solo
    `ai_usage`; el test lo comprueba en base y en Storage.
 3. Un checksum `false` o `null` no se confirma sin acuse (`mismatch` / `unverifiable`).
-4. Confirmar un comercio nuevo crea una regla y la siguiente extracción no llama a la IA; un
-   concepto genérico no crea regla de concepto (§7.6).
+4. Confirmar un comercio nuevo crea una regla y la siguiente extracción no llama a la IA; una
+   categoría variable no crea regla de concepto salvo que se desmarque o se pida explícitamente
+   «siempre es X, recuérdalo» (§7.6).
 5. Un conector sin saldo cae al siguiente y queda marcado con fecha; el gasto del mes respeta el tope.
 6. El informe por sobre cuadra con los movimientos, excluye `internal.*`, `trabajo.*` y `banca.*`
    del total de consumo y muestra el trabajo y la banca en sus bloques (banca junto a trabajo y por
@@ -1730,10 +1820,14 @@ la tarea de cierre si el módulo entra en la demo.
     efectivo por la API, y una huérfana se ve y se reasigna.
 14. Un token de revisión caducado o de otro usuario se rechaza con `review_expired`/`forbidden` y no
     escribe nada; el cliente ofrece volver a extraer.
-15. Un concepto genérico (Bizum, transferencia, liquidación, domiciliación…) no crea regla de
+15. Un concepto variable (Bizum, transferencia, liquidación, domiciliación…) no crea regla de
     concepto al confirmar: dos Bizum con categorías distintas no se heredan; la revisión muestra
-    «concepto genérico: la categoría no se recordará», su confianza nunca supera `medium` y la
-    extracción nunca propone `high`; una regla explícita con ancla de importe sí se aplica (§7.6).
+    «categoría variable: no se recordará» e incluye el interruptor para marcar el concepto como
+    variable o decir «este concepto siempre es X, recuérdalo»; al quitar la marca desde la
+    revisión, el panel (`PATCH /concepts/{id}`) o la API, la siguiente confirmación crea la regla;
+    su confianza nunca supera `medium` y la extracción nunca propone `high`; una regla explícita
+    con ancla de importe o contraparte sigue ganando y aplicándose (§7.6). El diccionario
+    `concept_patterns` tiene **27 filas** sembradas marcadas variables y `GET /concepts` lo lista.
 
 ## 15. Desglose de tareas
 
@@ -1744,15 +1838,15 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3), auditoría en `admin_actions` y runbook de rotación | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; clave cifrada y `last4`; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
 | 02 | Core: gateway de IA, hosts fijos, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; el tope se comprueba con `estimated_micros` y no se rebasa |
-| 03 | Manifest (1.2.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; alta por email sin filtrar existencia y último owner protegido |
-| 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe, conceptos genéricos sin regla de concepto y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; una regla explícita con ancla de importe sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos genéricos |
-| 05 | Extracción CSV/XLSX: parser, checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; dos filas idénticas llegan marcadas; un concepto genérico lleva `generic_concept`, nunca sale `high` y su confianza no pasa de `medium`; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
-| 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; un concepto genérico nunca sale `high`; la respuesta cruda no se guarda; dependencia justificada |
-| 07 | Confirmar: validación, deduplicación contra existentes con ordinal de lote, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones) e idempotencia | 06 | Las tres: revisión y confirmar | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas salvo concepto genérico |
-| 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, aviso de idénticas, aviso de concepto genérico, pastillas de grupo (con la de «no es gasto» en `banca.*`), `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; el aviso de idénticas permite quitar una; la fila genérica muestra «concepto genérico: la categoría no se recordará»; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
-| 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes del módulo con selector de conectores y widget | 08 | Panel | Cada ruta abre con sesión; altas/roles/bajas; el picker guarda ids válidos; las importaciones listan periodo/creados/omitidos/checksum |
+| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; alta por email sin filtrar existencia y último owner protegido |
+| 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe, conceptos variables desde el diccionario sin regla de concepto y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; al desmarcar el concepto, la siguiente confirmación crea la regla; una regla explícita con ancla de importe o contraparte sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos variables |
+| 05 | Extracción CSV/XLSX: parser, checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture extrae y revisa; dos filas idénticas llegan marcadas; un concepto variable lleva `category_variable`, nunca sale `high` y su confianza no pasa de `medium`; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
+| 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; un concepto variable nunca sale `high`; la respuesta cruda no se guarda; dependencia justificada |
+| 07 | Confirmar: validación, deduplicación contra existentes con ordinal de lote, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones), upsert de la marca `category_variable` e idempotencia | 06 | Las tres: revisión y confirmar | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas salvo concepto variable; `category_variable: false` quita la marca y crea la regla con actor y fecha |
+| 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, aviso de idénticas, aviso de categoría variable e interruptor variable / «siempre es X, recuérdalo», pastillas de grupo (con la de «no es gasto» en `banca.*`), `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; el aviso de idénticas permite quitar una; la fila variable muestra «categoría variable: no se recordará» y sus dos toggles; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
+| 09 | Panel: cuentas, miembros, importaciones, reglas (con la sección de conceptos variables), ajustes del módulo con selector de conectores y widget; migración 1.3.0 (`concept_patterns`, semilla de 27 patrones) y API `GET /concepts` + `PATCH /concepts/{id}` | 08 | Panel | Cada ruta abre con sesión; altas/roles/bajas; el picker guarda ids válidos; las importaciones listan periodo/creados/omitidos/checksum; la sección lista los conceptos variables con motivo/autor/fecha y permite quitar la marca; `PATCH /concepts/{id}` registra `updated_by`/`updated_at` y la siguiente importación respeta la marca |
 | 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo, bloque de banca y CSV | 09 | Panel; app y PWA consumo | Cuadra con los movimientos; excluye internos, trabajo y banca del total de consumo; muestra trabajo y banca en sus bloques (banca junto a trabajo y encima de internos); CSV con las mismas cifras |
-| 11 | API `/api/v1/finances` (dos scopes, extracción, confirmación, miembros, categorías localizadas, idempotencia) y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
+| 11 | API `/api/v1/finances` (dos scopes, extracción, confirmación, miembros, categorías localizadas, conceptos variables, idempotencia) y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados |
 | 12 | App Android: módulo, miembros (owner), extracción, revisión en ViewModel, informe y widget | 11 | App | APK con changelog; extraer un PDF deja la revisión en memoria; el owner echa y cambia roles; recargar la pierde |
 | 13 | PWA: extracción, revisión en memoria, informe y miembros (owner) | 11 | PWA | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
 | 14 | MCP de solo lectura: `finances_list_accounts`, `finances_list_movements` y `finances_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres empiezan por `finances_`, responden con `finanzas:read`, ninguna es `write` y el snapshot pasa |
@@ -1764,8 +1858,9 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 nombre público **Finances**, `key` **`finanzas`**, slug **`finances`** (D1); MCP solo lectura, tres
 tools `finances_*`, `audience: user`, `kind: read`, scope `finanzas:read` y sin escritura en v1
 (§11.2, D2); y el extracto **nunca** se guarda, ni temporal ni opcionalmente (§4.8, D13). Las dos
-decisiones de producto de la misma fecha sobre **`banca`** (no es consumo) y **conceptos genéricos
-que no aprenden** quedan fijadas en §3.11-§3.12, §5.1 y §7.6. Ninguna decisión abierta bloquea la
+decisiones de producto de la misma fecha sobre **`banca`** (no es consumo) y **conceptos variables
+que no aprenden solos** (tabla `concept_patterns`, `category_variable`, toggles de revisión/panel y
+API) quedan fijadas en §3.11-§3.12, §5.1, §5.4 y §7.6. Ninguna decisión abierta bloquea la
 aprobación del diseño.
 
 | # | Decisión | Recomendación |

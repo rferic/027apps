@@ -1,22 +1,34 @@
 import { describe, expect, it } from "vitest";
+import { SEEDED_CONCEPT_PATTERNS } from "./concepts";
 import {
   NORMALIZATION_VERSION,
-  GENERIC_CONCEPT_PATTERNS,
+  conceptPatternKey,
   createMovementException,
   exceptionAnchor,
   findMovementException,
-  isGenericConcept,
+  isVariableConcept,
   learnRuleFromConfirmation,
   learnRulesFromConfirmations,
   matchRule,
   normalizeConcept,
   resolveMovement,
+  type ConceptPattern,
   type ConfirmedMovement,
   type MovementException,
   type MovementInput,
   type Rule,
   type RuleAttributes,
 } from "./rules";
+
+const VARIABLE_PATTERNS: ConceptPattern[] = SEEDED_CONCEPT_PATTERNS.map((pattern, index) => ({
+  id: `concept-${index}`,
+  pattern: pattern.pattern,
+  match: pattern.match,
+  category_variable: true,
+  reason: "Generic bank pattern: the category is variable by default.",
+  source: "seed",
+  updated_by: null,
+}));
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const OTHER_ACCOUNT = "11111111-1111-4111-8111-222222222222";
@@ -142,20 +154,25 @@ describe("concept normalisation", () => {
   });
 });
 
-describe("generic concepts", () => {
-  it("recognises the closed generic pattern list and its obvious variants", () => {
-    expect(GENERIC_CONCEPT_PATTERNS).toEqual([
-      "BIZUM",
-      "TRANSFERENCIA",
-      "TRANSFER",
-      "PAGO",
-      "COMPRA",
-      "RECIBO",
-      "DOMICILIACION",
-      "CARGO",
-      "LIQUIDACION",
-    ]);
-    const generic: string[] = [
+describe("variable-category concept dictionary", () => {
+  it("keeps the seeded generic patterns and their obvious variants marked variable", () => {
+    const seeded = SEEDED_CONCEPT_PATTERNS.map((pattern) => pattern.pattern);
+    expect(seeded).toHaveLength(27);
+    for (const core of [
+      "bizum",
+      "transferencia",
+      "transfer",
+      "pago",
+      "compra",
+      "recibo",
+      "domiciliacion",
+      "cargo",
+      "liquidacion",
+    ]) {
+      expect(seeded, core).toContain(core);
+    }
+
+    const variable: string[] = [
       "BIZUM",
       "BIZUM ENVIADO A",
       "BIZUM RECIBIDO DE",
@@ -180,8 +197,8 @@ describe("generic concepts", () => {
       "BIZUM A MARÍA GARCÍA 50,00 EUR",
       "TRANSFERENCIA A JUAN",
     ];
-    for (const concept of generic) {
-      expect(isGenericConcept(concept), concept).toBe(true);
+    for (const concept of variable) {
+      expect(isVariableConcept(concept, VARIABLE_PATTERNS), concept).toBe(true);
     }
     const specific: string[] = [
       "COMPRA TARJETA MERCADONA 03/11/2026",
@@ -192,11 +209,27 @@ describe("generic concepts", () => {
       "1234 5678",
     ];
     for (const concept of specific) {
-      expect(isGenericConcept(concept), concept).toBe(false);
+      expect(isVariableConcept(concept, VARIABLE_PATTERNS), concept).toBe(false);
     }
+    expect(conceptPatternKey("COMPRA TARJETA MERCADONA 03/11/2026")).toBe("compra mercadona");
+    expect(conceptPatternKey("BIZUM A MARÍA GARCÍA 50,00 EUR")).toBe("bizum maria garcia");
   });
 
-  it("applies an explicit amount-anchored rule to a generic concept", () => {
+  it("lets an explicit false row override a broader variable prefix", () => {
+    const patterns: ConceptPattern[] = [
+      ...VARIABLE_PATTERNS,
+      {
+        pattern: "bizum maria garcia",
+        match: "exact",
+        category_variable: false,
+        reason: "Remembered from review",
+      },
+    ];
+    expect(isVariableConcept("BIZUM A MARÍA GARCÍA 50,00 EUR", patterns)).toBe(false);
+    expect(isVariableConcept("BIZUM A JUAN PÉREZ", patterns)).toBe(true);
+  });
+
+  it("applies an explicit amount-anchored rule to a variable concept", () => {
     const anchored = rule({
       id: "explicit-bizum-amount",
       origin: "manual",
@@ -682,12 +715,13 @@ describe("confirmation feedback", () => {
     ];
     const batch = learnRulesFromConfirmations(rows, [], {
       now: "2026-12-14T10:00:00.000Z",
+      conceptPatterns: VARIABLE_PATTERNS,
     });
 
     expect(batch.results.map((result) => result.action)).toEqual(["none", "none"]);
     expect(batch.results.every((result) => result.rule === null)).toBe(true);
     expect(batch.rules).toEqual([]);
-    expect(batch.results[0]?.reason).toMatch(/generic/i);
+    expect(batch.results[0]?.reason).toMatch(/variable/i);
 
     const second = matchRule(
       movement({
@@ -701,7 +735,36 @@ describe("confirmation feedback", () => {
     expect(second.rule).toBeNull();
   });
 
-  it("still applies and keeps an explicit amount-anchored rule for a generic concept", () => {
+  it("unmarking a variable concept lets the next confirmation create the rule", () => {
+    const unmarked: ConceptPattern[] = SEEDED_CONCEPT_PATTERNS.map((pattern, index) => ({
+      id: `concept-${index}`,
+      pattern: pattern.pattern,
+      match: pattern.match,
+      category_variable: false,
+      reason: "Unmarked in the panel",
+      source: "panel",
+      updated_by: ACCOUNT,
+    }));
+    const next = learnRuleFromConfirmation(
+      confirmed({
+        id: "bizum-next",
+        concept: "BIZUM ENVIADO A",
+        category_key: "food.restaurants",
+      }),
+      [],
+      {
+        now: "2026-12-14T10:00:00.000Z",
+        ruleId: "rule-next",
+        conceptPatterns: unmarked,
+      },
+    );
+    expect(next.action).toBe("created");
+    expect(next.rule?.pattern).toBe("enviado a");
+    expect(next.rule?.category_key).toBe("food.restaurants");
+    expect(next.rule?.id).toBe("rule-next");
+  });
+
+  it("still applies and keeps an explicit amount-anchored rule for a variable concept", () => {
     const explicit = rule({
       id: "explicit-bizum",
       origin: "manual",

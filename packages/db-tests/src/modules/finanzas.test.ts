@@ -125,6 +125,7 @@ describe("finanzas package", () => {
         "bank_accounts",
         "categories",
         "category_groups",
+        "concept_patterns",
         "envelopes",
         "imports",
         "member_events",
@@ -144,7 +145,7 @@ describe("finanzas package", () => {
           where t.table_schema = 'module_finanzas' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(11);
+      expect(rls).toHaveLength(12);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -190,14 +191,28 @@ describe("finanzas package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finanzas'",
       );
-      expect(registry[0]!.version).toBe("1.2.0");
+      expect(registry[0]!.version).toBe("1.3.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
           where module_key = 'finanzas' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0"]);
+      expect(appliedMigrations.map((row) => row.version)).toEqual([
+        "1.0.0",
+        "1.1.0",
+        "1.2.0",
+        "1.3.0",
+      ]);
+
+      const { rows: conceptSeed } = await query(
+        c,
+        `select count(*)::int as total,
+                count(*) filter (where category_variable)::int as variable,
+                count(*) filter (where source = 'seed')::int as seeded
+           from module_finanzas.concept_patterns`,
+      );
+      expect(conceptSeed[0]).toEqual({ total: 27, variable: 27, seeded: 27 });
       expect(registry[0]!.public_names).toEqual({
         en: "Finances",
         es: "Finanzas",

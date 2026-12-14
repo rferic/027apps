@@ -6,6 +6,8 @@ import { GET as listImportsRoute, POST as confirmImportRoute } from "./imports/r
 import { GET as getImportRoute } from "./imports/[id]/route";
 import { GET as catalogueRoute } from "./catalogue/route";
 import { GET as categoriesRoute } from "./categories/route";
+import { GET as listConceptsRoute } from "./concepts/route";
+import { PATCH as updateConceptRoute } from "./concepts/[id]/route";
 
 /**
  * Finances REST surface at the door: every read needs `finanzas:read`, every
@@ -34,6 +36,10 @@ const infra = vi.hoisted(() => ({
 const extraction = vi.hoisted(() => ({ extractStatement: vi.fn() }));
 const confirmation = vi.hoisted(() => ({ confirmImport: vi.fn() }));
 const imports = vi.hoisted(() => ({ listImports: vi.fn(), getImport: vi.fn() }));
+const concepts = vi.hoisted(() => ({
+  listConceptPatterns: vi.fn(),
+  setConceptPatternVariable: vi.fn(),
+}));
 
 vi.mock("@/lib/api/door", () => ({
   getInfra: async () => ({
@@ -56,6 +62,8 @@ vi.mock("@027apps/finanzas/confirm.js", async (importOriginal) => {
 });
 
 vi.mock("@027apps/finanzas/imports.js", () => imports);
+
+vi.mock("@027apps/finanzas/concepts.js", () => concepts);
 
 const validRow = {
   row_id: ROW_ID,
@@ -168,6 +176,30 @@ beforeEach(() => {
   });
   imports.listImports.mockResolvedValue([imported]);
   imports.getImport.mockResolvedValue(imported);
+  concepts.listConceptPatterns.mockResolvedValue([
+    {
+      id: "66666666-6666-4666-8666-111111111111",
+      pattern: "bizum",
+      match: "prefix",
+      category_variable: true,
+      reason: "Generic bank pattern: the category is variable by default.",
+      source: "seed",
+      updated_by: null,
+      created_at: "2026-12-14T09:00:00.000Z",
+      updated_at: "2026-12-14T09:00:00.000Z",
+    },
+  ]);
+  concepts.setConceptPatternVariable.mockResolvedValue({
+    id: "66666666-6666-4666-8666-111111111111",
+    pattern: "bizum",
+    match: "prefix",
+    category_variable: false,
+    reason: "Unmarked as a variable category in the panel",
+    source: "panel",
+    updated_by: session.userId,
+    created_at: "2026-12-14T09:00:00.000Z",
+    updated_at: "2026-12-14T10:00:00.000Z",
+  });
 });
 
 describe("POST /finances/extract", () => {
@@ -449,5 +481,62 @@ describe("GET /finances/catalogue", () => {
         expect.objectContaining({ key: "home", label: "Logement" }),
       ]),
     });
+  });
+});
+
+describe("GET/PATCH /finances/concepts", () => {
+  const conceptId = "66666666-6666-4666-8666-111111111111";
+
+  it("lists the concept dictionary with finanzas:read and accepts the variable filter", async () => {
+    infra.scopes = null;
+    expect((await listConceptsRoute(jsonRequest("/concepts"))).status).toBe(403);
+    infra.scopes = ["finanzas:read"];
+    const response = await listConceptsRoute(
+      jsonRequest("/concepts?category_variable=true"),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { concepts: { pattern: string; category_variable: boolean }[] };
+    expect(body.concepts).toEqual([
+      expect.objectContaining({ pattern: "bizum", category_variable: true }),
+    ]);
+    expect(concepts.listConceptPatterns).toHaveBeenCalledWith(expect.anything(), {
+      categoryVariable: true,
+    });
+    const invalid = await listConceptsRoute(jsonRequest("/concepts?category_variable=maybe"));
+    expect(invalid.status).toBe(400);
+    expect(concepts.listConceptPatterns).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles the flag with finanzas:read_write, validates the body and records the actor", async () => {
+    infra.scopes = ["finanzas:read"];
+    expect(
+      (
+        await updateConceptRoute(
+          jsonRequest(`/concepts/${conceptId}`, "PATCH", { category_variable: false }),
+          params({ id: conceptId }),
+        )
+      ).status,
+    ).toBe(403);
+    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    const malformed = await updateConceptRoute(
+      jsonRequest(`/concepts/${conceptId}`, "PATCH", { category_variable: "no" }),
+      params({ id: conceptId }),
+    );
+    expect(malformed.status).toBe(400);
+
+    const response = await updateConceptRoute(
+      jsonRequest(`/concepts/${conceptId}`, "PATCH", { category_variable: false }),
+      params({ id: conceptId }),
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      concept: { id: conceptId, category_variable: false },
+    });
+    expect(concepts.setConceptPatternVariable).toHaveBeenCalledWith(
+      expect.anything(),
+      session.userId,
+      conceptId,
+      { category_variable: false },
+    );
   });
 });
