@@ -38,35 +38,42 @@ NotNow programa avisos de tareas, no fechas familiares; y ningún módulo puede 
 ## 2. Objetivo y alcance
 
 **Objetivo.** Que cualquier miembro de la familia cree un cumpleaños, un aniversario o un
-recordatorio, lo vea en un calendario compartido y en un widget de próximos, y reciba una
-notificación X horas o X días antes, una sola vez. Y que un módulo dueño de una fecha pueda crear,
-actualizar y borrar ese evento por un puerto de Core, sin leer el esquema de eventos ni declararlo
-como dependencia.
+recordatorio, lo vea en su calendario y en un widget de próximos, y reciba una notificación X horas
+o X días antes, una sola vez. El evento es de quien lo crea y se comparte añadiendo personas. Y que
+un módulo dueño de una fecha pueda crear, leer, actualizar y borrar ese evento por un puerto de Core,
+sin leer el esquema de eventos ni declararlo como dependencia.
 
 **Dentro de v1**
 
 - Tres tipos de evento propios: `birthday`, `anniversary` (anuales) y `reminder` (una vez).
 - Un cuarto tipo, `source`: la proyección de un evento creado por otro módulo por el puente.
-- Participantes como texto libre, con `user_id` opcional; el cumpleaños no vive en el perfil.
+- **Propiedad**: `created_by` es el creador y dueño; se añaden participantes con `user_id` o nombre
+  libre. La audiencia es el creador y los participantes con `user_id`; el creador escribe, los
+  participantes leen.
 - Recordatorios `{ value, unit }` con `unit` en `hours` o `days`, N por evento (máximo 5), una
-  notificación por recordatorio y ocurrencia, idempotente.
-- Calendario de mes y lista de próximos en panel, app Android y PWA.
-- Widget de próximos en el panel y en la app.
+  notificación por recordatorio y destinatario, idempotente. El módulo de eventos es su único dueño.
+- Calendario de mes y lista de próximos del llamante (sus eventos y los compartidos con él) en panel,
+  app Android y PWA.
+- Widget de próximos en el panel y en la app, filtrado por el usuario.
 - Zona `Europe/Madrid` para el calendario y los recordatorios.
 - El puerto `EventLinkPort` en Core, implementado por este módulo y probado con un consumidor falso.
 - Retención y desinstalación limpias; ni un aviso después de desinstalar.
 
 **Fuera de v1**
 
-- Eventos privados o por subgrupo familiar: el calendario es de toda la instancia (D5).
+- Un calendario de toda la instancia: cada usuario ve sus eventos y los que le comparten.
 - Recurrencia semanal, mensual o por intervalo: solo `yearly` para cumpleaños y aniversarios (D8).
-- Múltiples destinatarios por recordatorio: el aviso va al dueño del evento (D3).
-- Editar el contenido de un documento desde eventos: el puente proyecta una fecha y un título.
+- Editar el contenido de un documento desde eventos: el puente proyecta fecha y título.
+- Editar la fecha o el título de un evento `source` desde eventos: son del origen; los recordatorios
+  sí son del evento.
+- Que un módulo que no sea eventos tenga motor de avisos o emita una notificación por una fecha
+  delegada.
 - Sincronización con calendarios externos (CalDAV, Google Calendar, ICS).
 - Push web en la PWA: la PWA no tiene FCM (precedente del sprint 22); el aviso se ve en la lista de
   la app.
 - Avisos de «evento creado» o «fecha cambiada»: v1 solo notifica recordatorios.
-- Un `birthdate` en `profiles` o una migración de Core por el cumpleaños (D4).
+- Un `birthdate` en `profiles` o una migración de Core por el cumpleaños: el modelo de participantes
+  es el de §5.2.
 - Escritura por MCP: D2 está abierta y la recomendación es solo lectura.
 
 ## 3. Decisiones del propietario (cerradas, no se reabren)
@@ -80,23 +87,37 @@ como dependencia.
 3. **El módulo es independiente.** Eventos no declara `requires` a documentos ni a ningún otro
    módulo, y no lee su esquema. La integración es un puerto de Core ofrecido solo si el módulo está
    instalado, activo y el llamante tiene acceso.
+4. **El módulo de eventos es el único dueño de los recordatorios y de las notificaciones.** Ningún
+   otro módulo tiene motor de avisos. Documentos puede tener un evento asociado y generar uno, pero
+   el aviso lo emite el evento; documentos no emite el suyo.
+5. **El evento es de quien lo crea y se comparte añadiendo personas.** `created_by` es el dueño; los
+   participantes se añaden con `user_id` o nombre libre. La RLS y la audiencia se declaran sobre el
+   creador y los participantes.
+6. **La fecha y el título de una proyección son del origen; los recordatorios son del evento.** El
+   origen escribe la fecha y el título; el evento escribe sus recordatorios y es el único que
+   notifica. La fecha no la escribe nadie más.
 
-La frase literal del propietario, que manda sobre cualquier interpretación:
+Las frases literales del propietario, que mandan sobre cualquier interpretación:
 
 > "mi idea es que el modulo de documentos te pregunte si queires generar un evento en el modulo de
 > eventos y los eventos podrán tener recordatorios X horas o días antes"
+
+> "Mi idea es que el de los recordatorios sea el modulo de eventos. El de documentos puede tener
+> asociado un evento (y generar un evento asociado) y este tendrá notificaciones. Estaría bien que
+> los eventos sea de la persona que lo crea y luego puedas añadir personas tambien"
 
 ## 4. Glosario y piezas
 
 | Pieza | Qué es |
 |---|---|
 | **Evento** | Una fecha con título y tipo. `birthday`/`anniversary` son anuales; `reminder` es una vez; `source` es una proyección de otro módulo |
-| **Participante** | Persona del evento, como texto libre (`display_name`) con `user_id` opcional. No es una ACL ni un destinatario en v1 |
-| **Recordatorio** | Un par `{ value, unit }` unido a una ocurrencia concreta del evento; produce como máximo una notificación |
+| **Dueño** | El usuario de `created_by`: crea, edita, borra, añade participantes y edita recordatorios. Los participantes leen |
+| **Participante** | Persona añadida al evento, como texto libre (`display_name`) con `user_id` opcional. Con `user_id` ve el evento y recibe sus recordatorios; sin él es solo información |
+| **Recordatorio** | Un par `{ value, unit }` unido a una ocurrencia concreta del evento; produce como máximo una notificación por destinatario. Lo edita el dueño del evento, no el origen |
 | **Ocurrencia** | El instante de `starts_at` al que se refiere un recordatorio. Un evento anual tiene una ocurrencia por año |
-| **Origen** | La terna `{ moduleKey, recordId, field }` que identifica el dato del que un evento `source` es proyección |
-| **Próximos** | Ventana de 30 días desde hoy en `Europe/Madrid`, ordenada por `starts_at`; alimenta la lista y los widgets |
-| **Puente** | El puerto `EventLinkPort` de Core que un módulo dueño de una fecha usa para crear, actualizar y borrar la proyección |
+| **Origen** | La terna `{ moduleKey, recordId, field }` que identifica el dato del que un evento `source` es proyección. Su dueño escribe fecha y título, nunca recordatorios |
+| **Próximos** | Ventana de 30 días desde ahora en `Europe/Madrid`, ordenada por `starts_at`; alimenta la lista y los widgets del llamante |
+| **Puente** | El puerto `EventLinkPort` de Core que un módulo dueño de una fecha usa para crear, leer, actualizar y borrar la proyección, sin tocar los recordatorios |
 
 ## 5. Modelo de datos
 
@@ -109,15 +130,15 @@ La frase literal del propietario, que manda sobre cualquier interpretación:
 - Dos migraciones semver en el manifest:
   - **`1.0.0`** — `events` (sin columnas de origen), `event_participants`, `event_reminders`,
     ajustes, RLS, locales y los jobs `remind`/`reconcile`.
-  - **`1.1.0`** — proyección de origen: columnas `source_*` y de huérfano en `events`, unicidad de
-    la terna, `event_link_ops`, y **reemplazo de `job_reconcile`** para podar los huérfanos. Una
-    función no puede referenciar una tabla o columna que aún no existe, así que el job que las usa se
-    reemplaza en la migración que las crea; el resto del job vive en `1.0.0`. El `down` de `1.1.0`
-    restaura la versión `1.0.0` de `job_reconcile` antes de quitar las columnas.
+  - **`1.1.0`** — proyección de origen: columnas `source_*` en `events`, unicidad de la terna y
+    `event_link_ops`. No toca los jobs: el job de reconciliación de `1.0.0` no necesita las columnas
+    de origen y no se reemplaza. El `down` borra las proyecciones `source` (y sus recordatorios) y
+    después quita la tabla y las columnas; el origen conserva su dato.
 - Las tablas del módulo **no llevan prefijo de módulo** y se resuelven sin cualificar, como OweNo.
   El DDL del módulo **no toca `public`**: el instalador solo admite `public.core_current_user_id()`
   en políticas y `references public.profiles(...)` como destino de FK. Esto condiciona la RLS (§5.5)
-  y la reconciliación (§8.5): el módulo no puede leer `module_registry` ni `user_modules`.
+  y la red de seguridad del puente (§8.5): el módulo no puede leer `module_registry` ni
+  `user_modules`.
 - La `1.1.0` es un `alter table` real y no se mezcla con la `1.0.0` porque el puente es un entregable
   aparte (tarea 06) con su propio `digest` y su propio `down`. Una instalación nueva aplica las dos
   en orden; una instancia que ya tiene la `1.0.0` solo aplica la segunda.
@@ -126,8 +147,8 @@ La frase literal del propietario, que manda sobre cualquier interpretación:
 
 **`events`** — el evento y, si es proyección, su origen.
 
-Las columnas `source_*`, `orphaned_at` y `orphan_reason` llegan en la **1.1.0**; se documentan en la
-misma tabla para leer el modelo completo. `1.0.0` crea el resto.
+Las columnas `source_*` llegan en la **1.1.0**; se documentan en la misma tabla para leer el modelo
+completo. `1.0.0` crea el resto.
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -139,10 +160,8 @@ misma tabla para leer el modelo completo. `1.0.0` crea el resto.
 | `starts_at` | timestamptz | not null; la próxima ocurrencia o el instante de un recordatorio/proyección, en UTC |
 | `notes` | text | null, 1..2000 |
 | `reminder_spec` | jsonb | not null default `'[]'`; `jsonb_typeof = 'array'`, forma `[{value,unit}]` validada por el caso de uso |
-| `created_by` | uuid | `references public.profiles(id) on delete set null`; es el dueño y el destinatario del aviso (D3) |
+| `created_by` | uuid | `references public.profiles(id) on delete set null`; **es el dueño**: escribe, comparte y edita recordatorios. Es la raíz de la audiencia |
 | `archived_at` | timestamptz | null; archivar no borra hasta la poda (§13) |
-| `orphaned_at` | timestamptz | null; el módulo de origen desapareció (§8.5) |
-| `orphan_reason` | text | null, `check in ('source_deactivated','source_uninstalled')`; va con `orphaned_at` |
 | `source_module_key` | text | null; 1..64 |
 | `source_record_id` | text | null; 1..128 |
 | `source_field` | text | null; 1..64 |
@@ -156,9 +175,6 @@ check ((recurrence = 'yearly') = (starts_on is not null))
 -- Solo cumpleaños y aniversarios ruedan de año.
 check (recurrence = 'none' or kind in ('birthday','anniversary'))
 check (kind not in ('birthday','anniversary') or recurrence = 'yearly')
--- Huérfano con motivo y viceversa, y solo una proyección puede quedarse huérfana.
-check ((orphaned_at is null) = (orphan_reason is null))
-check (orphaned_at is null or kind = 'source')
 -- La proyección es del tipo `source` y trae la terna completa.
 check (
   (kind = 'source' and source_module_key is not null
@@ -170,12 +186,14 @@ check (
 create unique index events_source_unique
   on events (source_module_key, source_record_id, source_field)
   where kind = 'source';
--- Calendario y próximos.
+-- Calendario y próximos por dueño.
+create index events_owner on events (created_by, starts_at) where archived_at is null;
 create index events_starts_at on events (starts_at) where archived_at is null;
 create index events_yearly on events (starts_at) where recurrence = 'yearly';
 ```
 
-**`event_participants`** — para quién es el evento, en texto libre (D4).
+**`event_participants`** — para quién es el evento, en texto libre con `user_id` opcional (decisión
+del propietario).
 
 No hay columna `birthdate` en ninguna parte: la fecha de un cumpleaños es del **evento**
 (`starts_on`), no del perfil. El Core no se toca por esto; un participante con `user_id` sigue siendo
@@ -191,8 +209,10 @@ texto libre con un identificador opcional.
 | `created_at` | timestamptz | not null |
 
 Sin `unique (event_id, display_name)`: dos personas pueden llamarse igual y el nombre no identifica
-a nadie. Si D4 cambia, un participante con `user_id` sigue sin ser una ACL: no concede visibilidad
-(§5.5). Índice `(event_id, sort_order)`.
+a nadie. Un participante **con `user_id`** es audiencia y destinatario: ve el evento y recibe sus
+recordatorios. Uno **sin `user_id`** es solo información y no concede visibilidad (§5.5). El creador
+es siempre audiencia, aunque no esté en esta tabla. Índice `(event_id, sort_order)` y
+`(user_id) where user_id is not null`.
 
 **`event_reminders`** — la materialización de `reminder_spec` por ocurrencia.
 
@@ -206,7 +226,7 @@ a nadie. Si D4 cambia, un participante con `user_id` sigue sin ser una ACL: no c
 | `remind_at` | timestamptz | not null, `<= occurrence_at` |
 | `state` | text | not null default `'scheduled'`, `check in ('scheduled','sent','cancelled','skipped')` |
 | `sent_at` | timestamptz | null; obligatorio si `state = 'sent'` |
-| `reason_code` | text | null, `check in ('date_changed','spec_changed','archived','owner_missing','orphaned','late')` |
+| `reason_code` | text | null, `check in ('date_changed','spec_changed','archived','no_recipients','late')` |
 | `created_at`, `updated_at` | timestamptz | not null |
 
 ```sql
@@ -237,7 +257,7 @@ propio instante, sin reutilizar el sello del anterior. Si la fecha vuelve al val
 | `source_module_key` | text | not null |
 | `source_record_id` | text | not null |
 | `source_field` | text | not null |
-| `op` | text | not null, `check in ('create','update','remove','orphan')` |
+| `op` | text | not null, `check in ('create','update','remove')` |
 | `actor_id` | uuid | null, `references public.profiles(id) on delete set null` |
 | `outcome` | text | not null, `check in ('ok','refused')` |
 | `code` | text | null; el `code` del resultado cuando `outcome = 'refused'` |
@@ -253,67 +273,88 @@ tabla que aún no existe en `1.0.0`.
 
 1. **Una proyección por terna.** `(source_module_key, source_record_id, source_field)` es única entre
    los eventos `source`; el `create` repetido devuelve conflicto con el `eventId` existente.
-2. **La fecha de un evento `source` solo la escribe el origen.** El panel, la app, la PWA y la API
-   rechazan cualquier cambio de `title` o `starts_at` de un evento `source`; el borrado local también
-   se rechaza. Solo el puerto (§8) y el limpiador de ciclo de vida (§8.5) pueden tocarlo.
+2. **Dos campos proyectados, dos dueños.** El origen escribe **solo** `starts_at` y `title`; el
+   módulo de eventos escribe **solo** los recordatorios. El panel, la app, la PWA y la API rechazan
+   cualquier cambio local de `starts_at`/`title` de un evento `source` (`409 source_managed`); el
+   borrado local también se rechaza (lo hace el origen con `remove`). Los recordatorios de un
+   `source` sí se editan desde eventos, que es su dueño.
 3. **La recurrencia anual tiene fecha de calendario.** `recurrence = 'yearly'` implica `starts_on` no
    nulo; `starts_at` es la próxima ocurrencia derivada de ella y, tras el cron de reconciliación,
    queda en el futuro.
 4. **Un recordatorio pertenece a una ocurrencia.** `occurrence_at` es el `starts_at` del evento en el
-   momento de materializarlo; un cambio de fecha cancela lo programado y materializa lo nuevo.
+   momento de materializarlo; un cambio de fecha del origen cancela lo programado y materializa los
+   **mismos offsets** en la ocurrencia nueva. El origen no cambia la especificación.
 5. **No hay dos avisos por el mismo hecho.** La clave única y el reclamo del job (§7.4) impiden dos
-   envíos para la misma `(event_id, value, unit, occurrence_at)`.
+   envíos para la misma `(event_id, value, unit, occurrence_at)`; cada destinatario recibe como
+   máximo uno.
 6. **Un evento archivado no avisa.** Al archivar se cancelan los recordatorios `scheduled`; los
    `sent` se conservan como historial.
-7. **Un evento huérfano no avisa.** Al desaparecer el módulo de origen se cancelan sus recordatorios
-   y el evento sale del calendario y de próximos; se conserva como lápida hasta la poda (§13).
-8. **Los participantes no conceden acceso.** Son información y, como mucho, un `user_id` para el
-   futuro; la audiencia se decide en §5.5.
-9. **Un solo aviso por hecho.** Si un evento tiene un documento de origen, el aviso lo emite el
-   evento; el origen no emite además el suyo por la misma fecha. Es la regla del propietario y el
-   caso de prueba P5 (§8.6).
+7. **La audiencia es el creador y los participantes con `user_id`.** El creador es dueño y escribe;
+   los participantes leen y reciben los recordatorios. Un participante sin `user_id` es solo
+   información y no concede acceso (§5.5).
+8. **Un solo notificador.** Si un evento tiene un documento de origen, el aviso lo emite el evento;
+   el origen no emite además el suyo por la misma fecha. Es la regla del propietario y el caso de
+   prueba P5 (§8.6).
+9. **La limpieza de una proyección la pide su origen.** En su desinstalación, el módulo dueño del
+   dato llama a `remove(source)` tras el commit. Si no lo hace, la lectura en TypeScript del 27
+   oculta la proyección cuando el módulo de origen no está activo; el SQL del widget no puede
+   consultarlo y no se le pide (§8.5).
 
 ### 5.4 Índices
 
 | Índice | Para |
 |---|---|
-| `events (starts_at) where archived_at is null` | calendario del mes y próximos |
+| `events (created_by, starts_at) where archived_at is null` | calendario del dueño |
+| `events (starts_at) where archived_at is null` | próximos y calendario |
 | `events (starts_at) where recurrence = 'yearly'` | avance anual del cron de reconciliación |
 | `events (source_module_key, source_record_id, source_field) where kind = 'source'` | unicidad y resolución del puerto |
-| `events (orphaned_at) where orphaned_at is not null` | poda de huérfanos |
+| `event_participants (event_id, sort_order)` | detalle del evento |
+| `event_participants (user_id) where user_id is not null` | «los eventos que comparten conmigo» |
 | `event_reminders (remind_at) where state = 'scheduled'` | job de recordatorios |
 | `event_reminders (event_id, occurrence_at)` | rearmado y detalle |
 | `event_link_ops (source_module_key, source_record_id, created_at desc)` | traza del puente |
-| `event_participants (event_id, sort_order)` | detalle del evento |
 
 ### 5.5 Audiencia y RLS
 
-**La audiencia de v1 es toda la familia de la instancia.** Los eventos son un calendario compartido:
-cualquier usuario con acceso al módulo ve todos los eventos no archivados. No hay eventos privados ni
-por subgrupo (D5); los participantes no filtran visibilidad.
+**La audiencia es el creador y los participantes con `user_id`.** El evento es de quien lo crea y se
+comparte añadiendo personas (decisión del propietario). Un participante con `user_id` ve el evento y
+recibe sus recordatorios; uno con solo nombre no concede acceso. El creador es siempre audiencia,
+aunque no esté en `event_participants`.
 
-Esa audiencia se expresa en la **puerta**, no en una política de fila:
+La RLS lo expresa con el patrón de vista de OweNo: la política no puede consultar la tabla que
+protege sin recursión, así que una **vista del esquema, propiedad del instalador** (no sujeta a RLS),
+filtra por el llamante. La vista se define en `1.0.0`:
+
+```sql
+create view events_my_events as
+  select e.id as event_id
+    from events e
+   where e.created_by = public.core_current_user_id()
+  union
+  select p.event_id
+    from event_participants p
+   where p.user_id = public.core_current_user_id();
+```
+
+| Tabla | `select` para `authenticated` | Escritura |
+|---|---|---|
+| `events` | `id in (select event_id from events_my_events)` | Solo `service_role`; el caso de uso exige `created_by = caller` |
+| `event_participants` | `event_id in (select event_id from events_my_events)` | Solo `service_role`; el creador añade y quita |
+| `event_reminders` | `event_id in (select event_id from events_my_events)` | Solo `service_role`; el creador edita |
+| `event_link_ops` | Nadie (sin política) | Solo `service_role` |
 
 - El módulo se sirve por la API y por las páginas del panel con el **pool de servicio**, tras
-  comprobar módulo `active` y acceso (admin, módulo público o concesión activa), como cualquier
-  módulo ([module-system §2](../../ai/module-system.md)).
-- **RLS activada en todas las tablas, sin política para `authenticated`.** Es denegación total: ni
-  lectura ni escritura directa. No es un olvido; es la única política honesta. El público real es
-  «quien tiene el módulo» y un módulo **no puede leer `public.user_modules` ni
-  `public.module_registry`** (el instalador prohíbe las referencias a `public` salvo
-  `core_current_user_id()` y la FK a `profiles`), así que una política por fila no puede expresarlo.
-  Una política aproximada (`core_current_user_id() is not null`) dejaría leer a un usuario de la
-  instancia sin concesión; la denegación total no deja leer a nadie por debajo de la puerta.
-- `service_role` es el único que lee y escribe, siempre después de la comprobación del caso de uso.
-  El instalador concede DML a `authenticated`; con RLS y sin política, esas concesiones no devuelven
-  ni una fila.
-- La suite de aislamiento prueba lo que importa: `authenticated` no lee ni escribe; un usuario sin
-  acceso al módulo recibe `403` de la API; uno con acceso ve el calendario y no ve otra instancia
-  (no hay otra: la instancia es una familia).
-
-**Lo que esto no cubre.** Si en el futuro la instancia sirve a varias familias, o si aparece un
-cliente que hable con Postgres directamente, hará falta una tabla de pertenencia en el módulo o un
-helper de Core que exponga el acceso. Ninguna de las dos existe y no se inventa aquí (D5).
+  comprobar módulo `active` y acceso (admin, módulo público o concesión activa) y, además, la
+  audiencia del evento. La RLS es la segunda cerradura y la suite de aislamiento la prueba.
+- **El panel no es una ventana a los eventos de otros.** Aunque la sesión sea `admin`, la página del
+  módulo lee con el llamante y ve lo suyo y lo compartido con él; la propiedad del evento manda sobre
+  la lectura de administración.
+- `event_link_ops` no se expone a `authenticated`: es traza del servicio.
+- **Sin escritura directa.** No hay políticas de `insert`/`update`/`delete` para `authenticated`; el
+  instalador concede DML, pero con RLS y sin política esas concesiones no escriben.
+- La suite de aislamiento prueba: el creador ve su evento; el participante con `user_id` lo ve; otro
+  usuario no lo ve; el participante no puede editar; un usuario sin acceso al módulo recibe `403` de
+  la API; `authenticated` no escribe.
 
 ### 5.6 Fechas y zona horaria (ADR 0008)
 
@@ -355,31 +396,41 @@ Para un evento `yearly`:
 
 ### 6.2 Calendario y lista
 
+El calendario es **del llamante**: sus eventos (creador) y los que le comparten (participante con
+`user_id`). No es una vista de toda la instancia.
+
 - **Mes**: rejilla del mes natural en `Europe/Madrid`. Los eventos anuales se pintan en su
   `(month, day)` de `starts_on` **en el año que se está viendo** (así un cumpleaños de 1985 aparece
-  también en un mes pasado), y los demás por su `starts_at`. Un evento `source` huérfano no aparece.
+  también en un mes pasado), y los demás por su `starts_at`. Una proyección cuyo módulo de origen no
+  está activo se oculta en la lectura en TypeScript (§8.5); el widget no puede y se explica.
 - **Próximos**: ventana por defecto de 30 días desde `now()`, ordenada por `starts_at`, con el
   título, el tipo, los participantes y los recordatorios. La ventana es un parámetro de la API
   (`days`, 1..365), no un ajuste.
 - **Detalle**: título, tipo, fecha, participantes, recordatorios y notas. Si es `source`, la fecha y
-  el título son de solo lectura, se enseña la referencia (`moduleKey`, `recordId` y `field`) y un
-  enlace a la **página del módulo de origen** (su `overview`), no al registro exacto: el puerto no
-  transporta una URL y el módulo de eventos no conoce rutas ajenas. Si el origen no está disponible,
-  se explica y no se ofrece editar.
+  el título son de solo lectura («gestionado por Documentos»), se enseña la referencia (`moduleKey`,
+  `recordId` y `field`) y un enlace a la **página del módulo de origen** (su `overview`), no al
+  registro exacto: el puerto no transporta una URL y el módulo de eventos no conoce rutas ajenas. Los
+  recordatorios sí se editan aquí, porque son del evento. Si el módulo de origen no está activo, la
+  lectura lo oculta y no se ofrece editar.
 - **Alta/edición**: tipo, título, fecha (calendario para anuales, fecha y hora opcional para
   recordatorios), participantes y recordatorios. La UI valida el máximo de 5 y los offsets
-  repetidos antes de llamar a la API.
+  repetidos antes de llamar a la API. Solo el creador edita; el participante ve en modo lectura.
 
 ### 6.3 Widgets
 
 | Widget | Superficie | `data_fn` | Devuelve |
 |---|---|---|---|
-| `<key>.upcoming` | panel | `widget_upcoming` | `value` = eventos en los próximos 7 días; `label` = "Upcoming events"; `detail` = "Next: {title}"; `params: { title }` |
-| `<key>.next` | app | `widget_next` | `value` = días hasta el siguiente evento; `label` = "Days to next event"; `detail` = "{title}"; `params: { title }` |
+| `<key>.upcoming` | panel | `widget_upcoming` | `value` = eventos del llamante en los próximos 7 días; `label` = "Upcoming events"; `detail` = "Next: {title}"; `params: { title }` |
+| `<key>.next` | app | `widget_next` | `value` = días hasta el siguiente evento del llamante; `label` = "Days to next event"; `detail` = "{title}"; `params: { title }` |
 
-- Ambas funciones viven en el esquema del módulo y reciben `user_id`; en v1 el calendario es de toda
-  la familia, así que devuelven los mismos eventos para cualquier usuario con acceso. La firma
-  respeta el contrato (`(user_id uuid) returns jsonb`) por si D5 cambia.
+- Ambas funciones viven en el esquema del módulo y reciben `user_id`; filtran por **creador o
+  participante con `user_id`**, el mismo predicado que la API. La firma respeta el contrato
+  (`(user_id uuid) returns jsonb`).
+- **Límite explícito**: la función SQL del widget no puede leer `public.module_registry`, así que no
+  puede ocultar una proyección cuyo módulo de origen esté inactivo. Esa ocultación vive en la lectura
+  en TypeScript (API y panel), con un helper de Core; el widget puede enseñar una proyección residual
+  hasta que el origen la borre con `remove` o la lectura la oculte. Se documenta y no se intenta
+  resolver en SQL.
 - Si la función falla, el Core omite el widget y el dashboard sigue (module-system §2).
 - Los textos son claves en inglés; el panel y la app los traducen con las locales del módulo y
   sustituyen `params`. No se pluraliza en SQL: el widget devuelve cifras y una clave.
@@ -391,10 +442,11 @@ Para un evento `yearly`:
 - El evento guarda la **especificación deseada** en `reminder_spec` (`[{value,unit}]`), validada por
   zod en el borde y por el caso de uso: `value` entero 1..365, `unit` en `hours|days`, como máximo
   `max_reminders` offsets (5 por defecto, ajustable 1..10) y ninguno repetido. El adaptador del
-  puente aplica el mismo máximo y rechaza `refused/invalid_input` si el origen se pasa.
+  puente aplica el mismo máximo al **`create`** y rechaza `refused/invalid_input` si el origen se
+  pasa; en `update` no se usa, porque los recordatorios no son del origen (§8.2).
 - El job y el rearmado materializan esa especificación en `event_reminders`, **una fila por offset y
   ocurrencia**. La fila es la unidad de envío y de idempotencia; la especificación es la fuente de
-  verdad del «qué quiere el usuario».
+  verdad del «qué quiere el usuario» y solo la edita el dueño del evento.
 - **Rearmar** (`armReminders`) es una sola función del dominio que se ejecuta en la misma transacción
   que el cambio del evento:
   1. Cancela (`state = 'cancelled'`) las filas `scheduled` cuya `occurrence_at` ya no es el
@@ -403,8 +455,10 @@ Para un evento `yearly`:
   2. Inserta las filas que falten con
      `on conflict (event_id, value, unit, occurrence_at) where state <> 'cancelled' do nothing`.
   3. No toca las filas `sent`.
-- Un evento que se archiva o se marca huérfano cancela sus `scheduled` (`archived`/`orphaned`); uno
-  que se borra las pierde por `on delete cascade`.
+  Un `update` del origen cambia `starts_at` y dispara el paso 1 con los **mismos offsets**: la
+  especificación no cambia, la ocurrencia sí.
+- Un evento que se archiva cancela sus `scheduled` (`archived`); uno que se borra las pierde por
+  `on delete cascade`.
 
 ### 7.2 Estados y transiciones
 
@@ -412,8 +466,8 @@ Para un evento `yearly`:
 |---|---|---|
 | `scheduled` | `remind_at` calculado y en el futuro | El job lo reclama; un cambio de fecha o especificación lo cancela |
 | `sent` | Reclamado y aviso encolado en la misma transacción | Nada: es terminal y aporta el historial |
-| `cancelled` | Superado por un cambio, un archivo o un huérfano | Nada: terminal |
-| `skipped` | Venció sin poder avisar (dueño borrado o demasiado tarde) | Nada: terminal, con `reason_code` `owner_missing` o `late` |
+| `cancelled` | Superado por un cambio o un archivo | Nada: terminal |
+| `skipped` | Venció sin poder avisar (sin destinatarios o demasiado tarde) | Nada: terminal, con `reason_code` `no_recipients` o `late` |
 
 Transiciones válidas: `scheduled → sent`, `scheduled → cancelled`, `scheduled → skipped`. Ninguna
 otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas con el
@@ -439,23 +493,44 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
   vencido se rechaza en el borde (`validation_failed` en la API, `refused/invalid_input` en el
   puente) y la UI dice qué offsets caben.
 
-### 7.4 Idempotencia y reintento
+### 7.4 Idempotencia, destinatarios y reintento
 
 - **Garantía de base**: el índice único parcial `(event_id, value, unit, occurrence_at)
   where state <> 'cancelled'` (§5.2).
+- **Destinatarios**: el creador y los participantes con `user_id`, deduplicados. Un participante con
+  solo nombre no recibe nada. Si no hay ningún destinatario, el recordatorio no se envía.
 - **Reclamo del job** (una transacción; primero se descartan los que ya no pueden avisar):
 
   ```sql
-  -- 1. Los que ya no pueden avisar: dueño borrado o demasiado tarde.
+  -- 1. Sin destinatarios o demasiado tarde.
   update event_reminders r
      set state = 'skipped',
-         reason_code = case when e.created_by is null then 'owner_missing' else 'late' end
-    from events e
-   where e.id = r.event_id
-     and r.state = 'scheduled'
-     and (e.created_by is null or r.remind_at < now() - interval '1 hour');
+         reason_code = case
+           when r.remind_at < now() - interval '1 hour' then 'late'
+           else 'no_recipients'
+         end
+   where r.state = 'scheduled'
+     and (
+       r.remind_at < now() - interval '1 hour'
+       or (
+         r.remind_at <= now()
+         and not exists (
+           select 1
+             from events e
+            where e.id = r.event_id
+              and e.archived_at is null
+              and (
+                e.created_by is not null
+                or exists (
+                  select 1 from event_participants p
+                   where p.event_id = e.id and p.user_id is not null
+                )
+              )
+         )
+       )
+     );
 
-  -- 2. El reclamo de los que sí pueden, con su evento vivo.
+  -- 2. El reclamo de los que sí tienen a quién avisar.
   with due as (
     select r.id
       from event_reminders r
@@ -463,9 +538,14 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
      where r.state = 'scheduled'
        and r.remind_at <= now()
        and r.remind_at >= now() - interval '1 hour'
-       and e.created_by is not null
        and e.archived_at is null
-       and e.orphaned_at is null
+       and (
+         e.created_by is not null
+         or exists (
+           select 1 from event_participants p
+            where p.event_id = e.id and p.user_id is not null
+         )
+       )
      order by r.remind_at
      limit 200
        for update of r skip locked
@@ -477,15 +557,17 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
   returning r.id, r.event_id, r.value, r.unit, r.occurrence_at;
   ```
 
-- El job devuelve un `notice` por fila reclamada con `type = '<key_snake>.reminder'`, `target = 'user'`,
-  `subject_id = owner` y `resource = { event_id, title, value, unit, starts_at }`. El despachador los
-  encola **en la misma transacción** (contrato de jobs del module-system). Si el encolado falla, la
-  transacción revierte, las filas siguen `scheduled` y el siguiente tick las recoge: ni pérdida ni
-  duplicado.
-- Ejecutar el job dos veces en el mismo minuto no encuentra filas `scheduled` la segunda vez: cero
-  avisos nuevos. Es el caso de prueba obligatorio.
-- Si el dueño del evento ya no existe (`created_by is null`) o el aviso llega más de una hora tarde,
-  la fila pasa a `skipped` con `owner_missing`/`late` y no produce aviso.
+- **Un aviso por destinatario, todos en la misma transacción.** Para cada fila reclamada, el job
+  construye la audiencia (`created_by` ∪ participantes con `user_id`) y devuelve un `notice` por
+  persona, con `type = '<key_snake>.reminder'`, `target = 'user'`, `subject_id = <persona>` y
+  `resource = { event_id, title, value, unit, starts_at }`. La función SQL devuelve
+  `jsonb_build_object('notices', notices)` y el **despachador las encola en la misma transacción**
+  (module-system §2, `jobs`). No hay tabla de intenciones ni un cron en TypeScript.
+- Si el encolado falla, la transacción revierte, las filas siguen `scheduled` y el siguiente tick las
+  recoge: ni pérdida ni duplicado. Ejecutar el job dos veces en el mismo minuto no encuentra filas
+  `scheduled` la segunda vez: cero avisos nuevos.
+- Un destinatario añadido **después** de que el recordatorio se haya sellado no recibe ese aviso
+  retroactivamente; el recordatorio ya ocurrió para su audiencia de entonces.
 - No hay reintento automático de un aviso ya encolado: el outbox del Core es quien reintenta la
   entrega, con su propia identidad. El módulo no duplica ese mecanismo.
 
@@ -582,11 +664,19 @@ export interface EventLinkSource {
   field: string;
 }
 
+export interface EventLinkView {
+  eventId: string;
+  startsAt: string;
+  title: string;
+  reminders: { value: number; unit: "hours" | "days" }[];
+}
+
 export interface EventLinkPort {
   /** true solo si el módulo está instalado, activo y el llamante tiene acceso. */
   available(): Promise<boolean>;
   create(source: EventLinkSource, input: EventLinkInput): Promise<EventLinkResult>;
   update(source: EventLinkSource, input: EventLinkInput): Promise<EventLinkResult>;
+  get(source: EventLinkSource): Promise<EventLinkView | null>;
   remove(source: EventLinkSource): Promise<EventLinkResult>;
 }
 
@@ -601,28 +691,35 @@ export function resolveEventLinkPort(options: {
 }): Promise<EventLinkPort | null>;
 ```
 
-- Las tres operaciones actúan **sobre `source`**, como fija el contrato: `source` es la identidad de
-  la proyección (`moduleKey`, `recordId`, `field`) y `EventLinkInput` es el contenido que se proyecta.
+- Las operaciones actúan **sobre `source`**, como fija el contrato: `source` es la identidad de la
+  proyección (`moduleKey`, `recordId`, `field`) y `EventLinkInput` es el contenido que se proyecta.
   Un registro puede tener **más de un campo de fecha** (alta y vencimiento): cada `field` es una
   proyección distinta y la terna lo distingue. `input.moduleKey`/`input.recordId` repiten los de
   `source` porque así está fijada la forma; el adaptador exige que coincidan y rechaza
   `refused/invalid_input` si no.
 - El **tipo de entrada no crece**: no hay `description`, `participants`, `kind` ni `audience`. Otro
-  campo de fecha del mismo registro es un `field` distinto, no un campo nuevo.
-- `EventLinkResult` es la **salida** mínima que el 28 necesita para distinguir «no hay módulo» de
-  «conflicto»; no añade operaciones ni campos de entrada.
-- `create` con una terna existente devuelve `conflict/duplicate` con el `eventId`; el consumidor
-  puede llamar a `update`. `update` es **upsert**: si la proyección no existe (se perdió, se podó o
-  se instaló eventos después), la crea. `remove` es **idempotente**: borrar una terna inexistente
-  devuelve `removed` sin error, para que un reintento sea seguro.
-- `create`/`update` escriben `title`, `starts_at` y `reminder_spec` con el contenido de `input`, y
-  rearman; el `reminders` del origen es la **lista completa** y sustituye a la anterior. Un `source`
-  no admite recordatorios locales: su editor en eventos es de solo lectura.
+  campo de fecha del mismo registro es un `field` distinto, no un campo nuevo. Las personas se añaden
+  en la UI de eventos, no por el puente: el `create` deja el evento con su creador y la audiencia se
+  amplía después.
+- **`create`**: crea la proyección con `title` y `starts_at` de `input`, `created_by` = el llamante y
+  `reminder_spec` = `input.reminders` (la **semilla** inicial). Si la terna existe,
+  `conflict/duplicate` con el `eventId`.
+- **`update`**: reescribe **solo** `title` y `starts_at`; **nunca** toca los recordatorios. El
+  `reminders` de `input` se ignora a propósito (se acepta por la forma común). Si la proyección no
+  existe, `conflict/not_found`: el consumidor decide si llama a `create`. Un cambio de fecha rearma
+  los **mismos offsets** en la ocurrencia nueva (§7.1), que no es reescribir la especificación.
+- **`get`**: devuelve `{ eventId, startsAt, title, reminders }` con el estado **actual** del evento,
+  incluidos los recordatorios que el dueño haya editado en eventos. `null` si la terna no existe (no
+  revela la existencia).
+- **`remove`**: **idempotente**; borra la proyección y sus recordatorios (`on delete cascade`) y deja
+  la traza. Borrar una terna inexistente devuelve `removed` sin error, para que un reintento sea
+  seguro.
 - `startsAt` es un instante ISO 8601. Si el campo del origen es una fecha sin hora, el consumidor
   envía ese día a las **09:00 `Europe/Madrid`**, la misma convención que los eventos anuales.
 - El adaptador valida con zod la misma forma que la API: título 1..120, `startsAt` ISO, offsets
-  1..365, máximo `max_reminders` y ningún `remind_at` ya vencido. Cualquier fallo devuelve
-  `refused/invalid_input`, no escribe la proyección y deja la traza `refused` en `event_link_ops`.
+  1..365, máximo `max_reminders` y ningún `remind_at` ya vencido **en `create`**. Cualquier fallo
+  devuelve `refused/invalid_input`, no escribe la proyección y deja la traza `refused` en
+  `event_link_ops`.
 
 ### 8.3 Resolución y disponibilidad
 
@@ -631,17 +728,24 @@ export function resolveEventLinkPort(options: {
   - **`null`** si el módulo de eventos no está instalado, no está `active` o el llamante no tiene
     acceso. La interfaz del consumidor **no enseña la opción**.
   - Un puerto cerrado sobre el llamante y su `db` si las tres cosas se cumplen.
-- El llamante debe ser una **persona con sesión**: es el `created_by` del evento y el destinatario del
-  recordatorio (D3). Un llamante de servicio no tiene a quién avisar y el puerto responde
-  `refused/no_access`.
+- El llamante debe ser una **persona con sesión**: es el `created_by` del evento (el dueño) y la raíz
+  de la audiencia. Un llamante de servicio no tiene dueño y el puerto responde `refused/no_access`.
+- **Quién puede llamar.** `create` exige un llamante con sesión, que será el `created_by` (el
+  dueño). `update`/`get`/`remove` en runtime exigen un llamante con **acceso al módulo**; el módulo de
+  origen ya autorizó su propio registro (su ACL) antes de llamar. El puente no reutiliza la audiencia
+  del evento para autorizar al origen: la audiencia es para la UI y las notificaciones, y el origen
+  responde de su propio dato. `remove` de limpieza en una desinstalación lo ejecuta el `super_admin`
+  que desinstala, **después del commit**, y solo puede apuntar a la terna que el propio origen
+  declara. Sin acceso al módulo, la resolución es `null`. La UI de eventos sigue siendo creador-only
+  para sus campos locales.
 - `available()` es la **sonda de último momento**: el consumidor la llama antes de ofrecer el botón
   y otra vez antes de enviar el formulario, porque el acceso o el estado del módulo pueden cambiar
   entre pintar y guardar. Devuelve el mismo predicado que la resolución; no lanza.
-- El módulo implementa **`create`/`update`/`remove`** en su propio paquete
+- El módulo implementa **`create`/`update`/`get`/`remove`** en su propio paquete
   (`packages/<key>/src/port.ts`, adaptador sobre su servicio). El adaptador **no abre transacción**:
   usa la conexión que recibe, para entrar en la del llamante. `available()` lo aporta **Core** en el
   envoltorio que devuelve `resolveEventLinkPort`, porque el módulo no puede leer `module_registry`; el
-  consumidor ve un solo objeto con la sonda y las tres operaciones. El host registra la fábrica del
+  consumidor ve un solo objeto con la sonda y las cuatro operaciones. El host registra la fábrica del
   adaptador en un mapa `moduleKey → factory` (`apps/admin/src/lib/module-ports.ts`) y Core resuelve
   por ahí. El paquete de documentos importa **solo el tipo** de Core, nunca el de eventos.
 - Los scopes de la API de eventos (`events:read`, `events:write`) **no** son el permiso del puente:
@@ -649,50 +753,56 @@ export function resolveEventLinkPort(options: {
   módulo de eventos. El consumidor no necesita una clave ni un scope de eventos para ofrecer el
   botón a un usuario que ya tiene acceso.
 
-### 8.4 Un solo escritor: transacción y reglas
+### 8.4 Dos dueños, cada uno de su campo
 
-1. **El dueño de la fecha es el único que la escribe.** Documentos (en el 28) guarda la fecha en su
-   tabla y, en la **misma transacción**, llama a `create`/`update`/`remove`. La proyección de
-   eventos se escribe con el `db` del llamante, así que las dos escrituras confirman o revierten
-   juntas. Es la garantía fuerte: no hay ventana en la que la fecha del documento y la del evento
-   discrepen.
-2. **Eventos nunca escribe en el origen.** Ni el puerto ni el cron ni el panel de eventos tocan el
+1. **La fecha y el título son del origen.** Documentos (en el 28) los guarda en su tabla y, en la
+   **misma transacción**, llama a `create`/`update`/`remove`. La proyección se escribe con el `db`
+   del llamante, así que las dos escrituras confirman o revierten juntas. No hay ventana en la que la
+   fecha del documento y la del evento discrepen.
+2. **Los recordatorios son del evento.** El origen **nunca** los escribe después del `create`; su
+   `update` no los toca y `input.reminders` se ignora. El dueño del evento los edita desde eventos y
+   el módulo los materializa y los dispara. `get` deja que el origen los lea, no que los cambie.
+3. **Eventos nunca escribe en el origen.** Ni el puerto, ni el cron, ni el panel de eventos tocan el
    esquema del consumidor. No hay una segunda fuente de verdad que reconciliar.
-3. **La UI de eventos no edita la fecha de un evento `source`.** La enseña bloqueada, con la
-   referencia y un enlace; intentar cambiarla por la API devuelve `409 source_managed`.
-4. **La reconciliación no es un segundo escritor.** El cron del módulo repara su **estado derivado**
-   (recordatorios que faltan, ocurrencias anuales, huérfanos, poda) y nunca recalcula la fecha desde
-   el origen, porque no puede leerlo ni debe. Si una llamada al puente se pierde, la transacción del
-   dueño también se perdió y el dueño reintenta; `update` como upsert cura una proyección ausente en
-   el siguiente guardado.
+4. **La UI de eventos no edita la fecha ni el título de un evento `source`.** Los enseña bloqueados
+   («gestionado por Documentos»), con la referencia y un enlace; intentar cambiarlos por la API
+   devuelve `409 source_managed`. Los recordatorios sí se editan.
+5. **La reconciliación no es un segundo escritor.** El cron del módulo repara su **estado derivado**
+   (recordatorios que faltan, ocurrencias anuales, poda) y nunca recalcula la fecha desde el origen,
+   porque no puede leerlo ni debe. Si una llamada al puente se pierde, la transacción del dueño
+   también se perdió y el dueño reintenta.
+6. **Limpieza.** El origen llama a `remove(source)` en su desinstalación, después del commit; no hay
+   un hook de Core ni una tabla de huérfanos. La red de seguridad es de lectura (§8.5).
 
-### 8.5 Reconciliación y ciclo de vida
+### 8.5 Reconciliación, limpieza y red de seguridad
 
 - **Cron de reconciliación (job `reconcile`):**
   1. Avanza las ocurrencias anuales vencidas y rearma.
   2. Reconcilia `reminder_spec` contra `event_reminders` para los eventos futuros: materializa lo que
      falte, cancela lo que sobre. Es una reparación de su propio estado, idempotente.
-  3. Marca `skipped` los recordatorios cuyo dueño ya no existe.
-  4. Poda la retención (§13): eventos archivados, huérfanos antiguos e historial de recordatorios.
-     Las trazas del puente se podan en cada operación del puente, no aquí.
-- **Limpieza de ciclo de vida (Core → módulo):** cuando un módulo deja de estar `active` o se
-  desinstala, el Core invoca un **limpiador interno** del módulo de eventos (no es una operación del
-  puerto y no la ve el consumidor) con el `moduleKey` que desapareció. El limpiador marca
-  `orphaned_at`/`orphan_reason` en las proyecciones de ese origen y cancela sus `scheduled`. El Core
-  lo hace porque es el único que ve `module_registry`; el módulo sigue sin leer `public`. Se engancha
-  en `ModulesDeps` como un hook opcional (`onModuleStateChanged?`), se ejecuta **después del commit**
-  del cambio de estado (como los efectos externos del ciclo de vida) y se prueba con un doble en Core.
-- **Huérfanos:** un evento `source` huérfano no aparece en calendario ni próximos, no avisa y se
-  conserva como lápida con su título hasta la poda (30 días). Si el módulo de origen vuelve y el
-  consumidor llama a `update`, la proyección revive (`orphaned_at = null`) y se rearma.
+  3. Poda la retención (§13): eventos archivados e historial de recordatorios. Las trazas del puente
+     se podan en cada operación del puente, no aquí. Los recordatorios sin audiencia los marca el job
+     `remind` cuando vencen, no este.
+- **Limpieza de una proyección (la pide el origen).** En su desinstalación, el módulo dueño del dato
+  recorre sus propias fechas y llama a `remove(source)` por cada una, **después del commit** del
+  cambio de estado (efectos externos). Es responsabilidad del 28; el 27 entrega un `remove`
+  idempotente y probado. No hay hook de Core ni tabla de huérfanos: el Core no limpia esquemas
+  ajenos.
+- **Red de seguridad (lectura en TypeScript).** Si el origen desaparece sin llamar a `remove`, la
+  API y el panel del 27 consultan el estado del módulo de origen **por un helper de Core**
+  (`module_registry`) y **ocultan** la proyección cuando no está activo. Es una lectura, no una
+  escritura: no toca la fecha ni los recordatorios. **La función SQL del widget no puede leer
+  `public.module_registry`** y no se le pide; puede enseñar una proyección residual hasta que la
+  lectura la oculte o el origen la borre. Se documenta como límite, no se resuelve con un cron que no
+  puede ver el registro.
 - **La reconciliación entre módulos no lee el origen.** No puede y no debe. La consistencia la
-  garantiza la transacción del dueño y el `update` como upsert; el cron solo repara lo derivado. Por
-  eso el cron no es un segundo escritor y no hay una ventana que cerrar con una lectura cruzada.
+  garantiza la transacción del dueño; el cron solo repara lo derivado. Por eso no es un segundo
+  escritor.
 - **Desinstalación del módulo de eventos:** el `down` revierte `1.1.0` y `1.0.0`, el Core borra el
   esquema y los jobs, y `resolveEventLinkPort` devuelve `null`. Documentos conserva su fecha; su
-  interfaz deja de ofrecer el botón. No hay filas huérfanas en ningún sitio y no se puede notificar
-  nada después. Reinstalar empieza vacío: el consumidor vuelve a ofrecer el enlace y `update`
-  recrea las proyecciones que el usuario pida.
+  interfaz deja de ofrecer el botón. No queda ninguna fila y no se puede notificar nada después.
+  Reinstalar empieza vacío: el consumidor vuelve a ofrecer el enlace y `create` vuelve a sembrar la
+  proyección.
 
 ### 8.6 Casos de prueba obligatorios
 
@@ -702,29 +812,35 @@ nada de documentos.**
 
 | # | Caso | Qué se observa |
 |---|---|---|
-| P1 | **Cambio de fecha** | El consumidor actualiza su registro y llama a `update` en la misma transacción: `starts_at` cambia, las filas `scheduled` viejas quedan `cancelled/date_changed`, las nuevas se materializan con el `occurrence_at` nuevo y el cron de reconciliación no cambia nada |
-| P2 | **Borrado del origen** | El consumidor borra su registro y llama a `remove` en la misma transacción: el evento y sus recordatorios desaparecen, `event_link_ops` guarda `remove/ok`, no se emite ningún aviso y el job no lo resucita |
+| P1 | **Cambio de fecha** | El consumidor actualiza su registro y llama a `update` en la misma transacción: `starts_at` (y el título) cambian, la **especificación de recordatorios no cambia**, las filas `scheduled` viejas quedan `cancelled/date_changed`, las nuevas se materializan con el mismo offset y el `occurrence_at` nuevo, y `get` devuelve la fecha nueva y los recordatorios intactos |
+| P2 | **Borrado del origen** | El consumidor borra su registro y llama a `remove` en la misma transacción: el evento y sus recordatorios desaparecen, `event_link_ops` guarda `remove/ok`, no se emite ningún aviso, `get` devuelve `null` y el job no lo resucita |
 | P3 | **Desinstalación del módulo de eventos** | Se desinstala: `resolveEventLinkPort` devuelve `null`, así que no hay puerto que consultar y la UI del consumidor no ofrece la opción; documentos conserva su dato y no queda ninguna fila ni recordatorio |
-| P4 | **Desactivación/desinstalación del origen** (extra) | El Core invoca el limpiador con el `moduleKey` del consumidor: las proyecciones quedan huérfanas, sus `scheduled` se cancelan, el calendario no las muestra y la poda las borra a los 30 días |
-| P5 | **Nunca dos avisos** | Un evento enlazado con un recordatorio produce **un** `<key_snake>.reminder` en su instante; el consumidor falso no emite ninguno; ejecutar el job otra vez produce cero; el mismo aviso no se repite para la misma ocurrencia |
+| P4 | **Desinstalación del origen** | El consumidor desinstalado llama a `remove(source)` por cada enlace tras el commit: las proyecciones y sus recordatorios desaparecen. Si no lo hace, la lectura en TypeScript las oculta porque el módulo no está activo; el widget puede mostrarlas y se documenta |
+| P5 | **Nunca dos avisos** | Un evento enlazado con un recordatorio produce **un** `<key_snake>.reminder` por destinatario (creador + participantes con `user_id`) en su instante; el consumidor falso no emite ninguno; ejecutar el job otra vez produce cero; el mismo aviso no se repite para la misma ocurrencia ni persona |
 | P6 | **Transacción única** | Si el consumidor revierte su transacción después de llamar a `create`, el evento no existe. La proyección nunca sobrevive a su origen |
+| P7 | **Lectura del puente** | `get` devuelve el estado actual; tras editar los recordatorios desde eventos, `get` los refleja; tras `remove`, devuelve `null`; un llamante sin acceso al módulo no obtiene puerto (la resolución es `null`) |
 
-P1–P3 son los que el encargo exige; P4–P6 cierran las fugas que harían falso el «un solo escritor».
+P1–P3 son los que el encargo exige; P4–P7 cierran las fugas del «un solo dueño por campo», de la
+limpieza y de la lectura.
 
 ### 8.7 Lo que el sprint 28 hereda
 
 El 28 no reabre el puerto. Para conectar documentos:
 
-1. Importar **solo** `EventLinkPort`, `EventLinkInput` y `EventLinkSource` de
+1. Importar **solo** `EventLinkPort`, `EventLinkInput`, `EventLinkSource` y `EventLinkView` de
    `@027apps/core/api/event-links.js`.
 2. En el caso de uso que guarda el documento, resolver el puerto con el `caller` y la conexión
    **de la transacción en curso**; si es `null`, no pintar la opción.
-3. Si el usuario acepta, llamar a `create(source, input)` (o `update`) con `source` de documentos
-   (`moduleKey`, `recordId`, `field`), el título, la fecha ISO y los recordatorios que documentos
-   ofrezca; `input.moduleKey`/`recordId` repetirán los de `source`.
-4. Al cambiar la fecha, `update(source, input)`; al borrar el documento, `remove(source)`. Nunca
-   emitir un aviso propio por una fecha delegada: el aviso lo emite eventos (P5).
-5. Al desinstalar o desactivar documentos, el Core limpia por el hook; documentos no hace nada más.
+3. Si el usuario acepta, llamar a `create(source, input)` con `source` de documentos (`moduleKey`,
+   `recordId`, `field`), el título, la fecha ISO y los recordatorios **iniciales**; `input.moduleKey`/
+   `recordId` repetirán los de `source`. Después, los recordatorios son del evento.
+4. Al cambiar la fecha o el título, `update(source, input)`; si devuelve `not_found`, llama a
+   `create`. **No** intentes cambiar recordatorios por `update` (se ignoran): para leerlos,
+   `get(source)`; para editarlos, la UI de eventos.
+5. Al borrar el documento, `remove(source)`. Nunca emitas un aviso propio por una fecha delegada: el
+   aviso lo emite eventos (P5).
+6. Al desinstalar o desactivar documentos, llama a `remove(source)` por cada enlace **después del
+   commit**; si no puedes, la lectura del 27 oculta las proyecciones y el widget puede mostrarlas.
 
 ## 9. API v1 y MCP
 
@@ -736,22 +852,26 @@ ids en la URL; paginación por cursor en las listas.
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
-| GET | `/events?from&to&kind` | `events:read` | Eventos del rango (fechas locales en `Europe/Madrid`), con tipo y participantes |
-| GET | `/events/upcoming?days` | `events:read` | Próximos (`days` 1..365, por defecto 30) |
-| GET | `/events/{id}` | `events:read` | Detalle con recordatorios y origen |
-| POST | `/events` | `events:write` | Alta; `Idempotency-Key`; valida offsets y fechas |
-| PATCH | `/events/{id}` | `events:write` | Edición local; rechaza `starts_at`/`title` si es `source` |
-| DELETE | `/events/{id}` | `events:write` | Archiva un evento local; rechaza un `source` |
+| GET | `/events?from&to&kind` | `events:read` | Eventos del rango del llamante (creador o participante), con tipo y participantes |
+| GET | `/events/upcoming?days` | `events:read` | Próximos del llamante (`days` 1..365, por defecto 30) |
+| GET | `/events/{id}` | `events:read` | Detalle con recordatorios y origen, si el llamante es audiencia |
+| POST | `/events` | `events:write` | Alta; `Idempotency-Key`; el llamante es el creador; valida offsets y fechas |
+| PATCH | `/events/{id}` | `events:write` | Edición del creador; rechaza `starts_at`/`title` si es `source`; los recordatorios sí |
+| DELETE | `/events/{id}` | `events:write` | Archiva un evento local del creador; rechaza un `source` |
 
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de la
   app.
 - El rango de `GET /events` incluye los eventos anuales por su `(month, day)` de `starts_on`
   proyectado al año pedido, no solo por `starts_at`; el detalle devuelve ambas cosas.
+- **Toda lectura filtra por la audiencia** (creador o participante con `user_id`); la API no expone
+  eventos de otros. El creador es el único que escribe (`POST`/`PATCH`/`DELETE`); un participante
+  recibe `403` en las rutas de escritura.
 - Escrituras idempotentes con `withIdempotency` (0047). Crear un evento con la misma clave no
   duplica.
 - Rate limits: lectura 120/minuto; escritura 60/minuto (heredan el límite de la instancia).
 - Un `source` no se crea por la API: nace del puente. `PATCH`/`DELETE` sobre un `source` devuelven
-  `409 source_managed`. Los recordatorios de un `source` también son de solo lectura local.
+  `409 source_managed`. Los recordatorios de un `source` **sí** se editan por la API, porque son del
+  evento.
 
 ### 9.2 MCP — decisión abierta (D2)
 
@@ -760,12 +880,13 @@ una confirmación o una corrección:
 
 - **Solo lectura en v1**, dos tools `kind: read`, `audience: user`, `exposure: default`, scope
   `events:read`, `mcp_exposed = read`:
-  - `events_list_upcoming` — «What is coming up in the family calendar?».
-  - `events_get` — «When is the next birthday?».
+  - `events_list_upcoming` — «What is coming up in my calendar?».
+  - `events_get` — «When is the next birthday I share?».
 - Ninguna tool de escritura: un evento familiar se crea en el calendario, no por un asistente.
-- `mcp.description`: «Family calendar: birthdays, anniversaries and upcoming reminders.»
-- `mcp.questions`: «What is coming up this month?», «When is the next birthday?», «Which reminders do
-  I have in the next week?».
+- `mcp.description`: «Personal and shared family events: birthdays, anniversaries and upcoming
+  reminders.»
+- `mcp.questions`: «What is coming up this month?», «When is the next birthday I share?», «Which
+  reminders do I have in the next week?».
 
 **Bloqueante:** D2 condiciona el bloque `mcp`/`mcp_tools` del manifest (tarea 03) y la tarea 13. Si
 el propietario responde «sin MCP», el manifest no declara tools, se borra `docs/mcp.md` del paquete y
@@ -877,23 +998,24 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Calendario** (`/panel/<key>`) | Mes natural, navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios |
-| **Próximos** (`/panel/<key>/upcoming`) | Lista de 30 días, filtro por tipo, edición y archivo |
-| **Detalle** (`?event=<id>`) | Título, fecha, participantes, recordatorios, notas; si es `source`, fecha bloqueada, referencia y enlace al origen o aviso de origen no disponible |
+| **Calendario** (`/panel/<key>`) | Mes natural del llamante (sus eventos y los compartidos con él), navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios |
+| **Próximos** (`/panel/<key>/upcoming`) | Lista de 30 días del llamante, filtro por tipo, edición y archivo |
+| **Detalle** (`?event=<id>`) | Título, fecha, participantes, recordatorios, notas; si es `source`, fecha y título bloqueados («gestionado por Documentos»), referencia y enlace al módulo de origen; los recordatorios sí se editan; si el origen no está activo, la lectura la oculta |
 | **Ajustes** (`/panel/modules/<key>`) | Recordatorio por defecto y máximo de recordatorios; concesiones y demo, como todo módulo. La hora de los eventos de todo el día es una constante de la migración (D6), no un ajuste |
-| **Dashboard** | Widget `upcoming`: eventos de los próximos 7 días y el siguiente |
+| **Dashboard** | Widget `upcoming`: eventos del llamante en los próximos 7 días y el siguiente |
 
 La administración (concesiones, ajustes) vive en la ficha del módulo, como en el resto del panel; el
-calendario es la página del módulo.
+calendario es la página del módulo y **no** enseña los eventos de otros, aunque la sesión sea
+`admin`: la propiedad del evento manda.
 
 ### 12.2 App Android (`apps/android`)
 
 | Pantalla | Qué ofrece |
 |---|---|
-| Módulo (`EventsScreen`) | Próximos y calendario de mes, con los mismos datos que el panel |
-| Detalle | Evento, participantes, recordatorios, notas; `source` de solo lectura con enlace |
-| Alta/edición | Tipo, título, fecha, participantes y recordatorios (máximo y offsets validados) |
-| Widget de portada | `<key>.next`: días hasta el siguiente y su título |
+| Módulo (`EventsScreen`) | Próximos y calendario de mes del llamante (creador o participante), con los mismos datos que el panel |
+| Detalle | Evento, participantes, recordatorios, notas; un `source` enseña fecha y título bloqueados y deja editar recordatorios |
+| Alta/edición | Tipo, título, fecha, participantes y recordatorios (máximo y offsets validados); solo el creador |
+| Widget de portada | `<key>.next`: días hasta el siguiente evento del llamante y su título |
 | Push | `<key_snake>.reminder` abre el evento; el tipo se puede silenciar en Ajustes → Notificaciones |
 
 El cambio llega al APK: sube `versionName`/`versionCode` y añade su entrada en `Changelog.kt`
@@ -905,19 +1027,19 @@ No lleva en v1: administración de concesiones ni ajustes del módulo (en el pan
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/<key>` | Próximos y calendario del mes |
-| `/app/<key>/event` | Detalle, alta y edición con recordatorios |
-| Avisos | El recordatorio aparece en la lista de avisos de la app cuando se abre; sin push web |
+| `/app/<key>` | Próximos y calendario del llamante |
+| `/app/<key>/event` | Detalle, alta y edición con recordatorios; `source` con fecha y título bloqueados |
+| Avisos | El recordatorio aparece en la lista de avisos de la PWA al abrirla; sin push web |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). La administración enlaza al panel; no se
 duplica. La PWA **no** promete notificación en segundo plano y la interfaz no lo insinúa.
 
 ## 13. Privacidad, retención y desinstalación
 
-- **Datos**: títulos, fechas, participantes y notas son datos familiares. No hay documentos ni
-  adjuntos. El aviso push lleva título y offset, nunca notas ni participantes (§7.6).
-- **Acceso**: módulo activo + concesión en la puerta; RLS en denegación total para `authenticated`
-  (§5.5); el pool de servicio es el único lector y escritor.
+- **Datos**: títulos, fechas, participantes y notas son datos personales de la familia. No hay
+  documentos ni adjuntos. El aviso push lleva título y offset, nunca notas ni participantes (§7.6).
+- **Acceso**: módulo activo + concesión en la puerta; RLS por audiencia (creador + participantes con
+  `user_id`, §5.5); el pool de servicio es el único escritor y filtra además por la audiencia.
 - **Auditoría del puente**: `event_link_ops` guarda la terna, la operación, el actor y el resultado;
   no guarda títulos ni fechas. 365 días.
 - **Retención** (constantes de la migración, no ajustes; cambiarlas es una migración):
@@ -925,19 +1047,19 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
   | Dato | Retención |
   |---|---|
   | Evento archivado y sus recordatorios | 30 días, luego poda |
-  | Evento huérfano y sus recordatorios | 30 días desde `orphaned_at`, luego poda |
   | Recordatorios `sent`/`cancelled`/`skipped` | 365 días, luego poda |
   | `event_link_ops` | 365 días, con poda perezosa en cada operación del puente (no en el job) |
 
 - **Borrado de usuario**: `created_by`, `participants.user_id` y `event_link_ops.actor_id` pasan a
-  `null` con `on delete set null` (D16 del Core). El evento sobrevive sin dueño y sus recordatorios
-  pendientes se marcan `skipped/owner_missing` en el siguiente tick; no se avisa a nadie.
+  `null` con `on delete set null` (D16 del Core). Si el creador desaparece, el evento sobrevive y los
+  participantes con `user_id` siguen siendo audiencia; si no queda ninguno, los recordatorios
+  pendientes se marcan `skipped/no_recipients` en el siguiente tick y no se avisa a nadie.
 - **Desinstalación**: `down` de `1.1.0` y `1.0.0`, esquema borrado, jobs y ajustes limpiados; no hay
   bucket ni objeto externo. Lo que el módulo proyectaba de otro desaparece con él; el origen conserva
-  su dato. No queda ningún reloj ni ninguna fila en `public` salvo lo que el Core limpia siempre
-  (settings, translations, registry).
-- **MCP (si D2 lo abre)**: solo lectura, filtra por acceso al módulo y no devuelve notas ni
-  participantes. Desconectar la concesión corta el acceso en la siguiente petición.
+  su dato y llama a `remove` por sus enlaces (§8.5). No queda ningún reloj ni ninguna fila en
+  `public` salvo lo que el Core limpia siempre (settings, translations, registry).
+- **MCP (si D2 lo abre)**: solo lectura, filtra por la audiencia y no devuelve notas ni participantes.
+  Desconectar la concesión corta el acceso en la siguiente petición.
 
 ## 14. Pruebas y criterios de aceptación
 
@@ -947,34 +1069,37 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
 |---|---|
 | Dominio (90/80) | Ocurrencia anual, 29/02, offsets `hours`/`days` con cambio de hora, `armReminders`, estados, validación de `reminder_spec`, título y notas |
 | Puertas (85/75) | zod de alta/edición, autorización por scope, envelope sin fugas, `409 source_managed`, idempotencia |
-| Puente | Los seis casos P1–P6 de §8.6 con `packages/fixture`; forma exacta del tipo (test de tipos) |
-| Jobs | Doble ejecución = un aviso; rollback deja `scheduled`; dueño borrado = `skipped/owner_missing`; aviso de más de una hora = `skipped/late`; avance anual |
-| RLS / aislamiento | `authenticated` no lee ni escribe; API sin acceso = `403`; con acceso ve el calendario |
-| Notificaciones | Tipo en el catálogo, etiqueta en las tres superficies, silencio efectivo, sin clave cruda |
+| Puente | Los siete casos P1–P7 de §8.6 con `packages/fixture`; forma exacta del tipo (test de tipos) |
+| Jobs | Doble ejecución = un aviso por destinatario; rollback deja `scheduled`; sin destinatarios = `skipped/no_recipients`; aviso de más de una hora = `skipped/late`; avance anual; sin tabla de intenciones |
+| RLS / aislamiento | Creador ve; participante con `user_id` ve; otro no ve; participante no escribe; `authenticated` no escribe; API sin acceso = `403` |
+| Notificaciones | Tipo en el catálogo, etiqueta en las tres superficies, silencio efectivo, sin clave cruda, un aviso por destinatario |
 | i18n | Las nueve locales con las mismas claves; `i18n:check` y `i18n:scan` |
-| Migraciones | `up` y `down` de `1.0.0` y `1.1.0`, digests, instalación/desinstalación |
-| E2E | Crear cumpleaños con «1 día antes» → un aviso; enlazar un documento falso, cambiar la fecha → el recordatorio se mueve; desinstalar → sin avisos |
+| Migraciones | `up` y `down` de `1.0.0` y `1.1.0`, digests, instalación/desinstalación, vista y políticas |
+| E2E | Crear cumpleaños con «1 día antes» → un aviso por destinatario; enlazar un documento falso, cambiar la fecha → el recordatorio se mueve y los offsets no cambian; editar recordatorios desde eventos → `get` los refleja; desinstalar → sin avisos |
 
 ### 14.2 Criterios de aceptación del sprint
 
-1. Crear un cumpleaños con «1 día antes» produce exactamente **un** aviso en el instante calculado en
-   `Europe/Madrid`; ejecutar el job otra vez no produce ninguno.
+1. Crear un cumpleaños con «1 día antes» produce exactamente **un** aviso por destinatario en el
+   instante calculado en `Europe/Madrid`; ejecutar el job otra vez no produce ninguno.
 2. Un evento anual avanza de año sin intervención; el 29 de febrero se celebra el 28 en año no
    bisiesto; «2 días antes» mantiene la hora local en el cambio de hora.
-3. El puente tiene **exactamente** la forma de §8.2 y los seis casos P1–P6 están en verde con un
+3. El puente tiene **exactamente** la forma de §8.2 y los siete casos P1–P7 están en verde con un
    consumidor falso; ni una línea de documentos.
-4. Cambiar la fecha del origen mueve la proyección y sus recordatorios en la misma transacción;
-   borrar el origen borra el evento; desinstalar eventos hace desaparecer la opción del consumidor.
+4. Cambiar la fecha del origen mueve la proyección y sus recordatorios en la misma transacción **sin
+   cambiar los offsets**; borrar el origen borra el evento; desinstalar eventos hace desaparecer la
+   opción del consumidor; los recordatorios se editan desde eventos.
 5. Un evento con documento de origen **no** produce dos avisos: el evento emite, el origen no.
 6. El módulo no declara `requires` ni lee otro esquema; el instalador acepta su DDL sin excepciones.
-7. Panel, app y PWA ofrecen calendario, alta y detalle; las tres cadenas existen en los nueve
+7. El evento es del creador y se comparte con participantes; la RLS prueba creador/participante/otro
+   y el panel no enseña eventos ajenos.
+8. Panel, app y PWA ofrecen calendario, alta y detalle; las tres cadenas existen en los nueve
    idiomas; el APK sube versión y changelog.
-8. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
+9. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
-9. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
-10. La desinstalación es limpia: ni filas huérfanas, ni jobs, ni avisos posteriores; reinstalar
-    empieza vacío y vuelve a ofrecer el enlace.
-11. D1 y D2 resueltas antes de cerrar las tareas 02 y 03; el manifest cuenta la misma historia que
+10. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
+11. La desinstalación es limpia: ni filas, ni jobs, ni avisos posteriores; reinstalar empieza vacío y
+    vuelve a ofrecer el enlace.
+12. D1 y D2 resueltas antes de cerrar las tareas 02 y 03; el manifest cuenta la misma historia que
     `docs/mcp.md` y el snapshot (o no declara MCP, si D2 dice que no).
 
 ## 15. Desglose de tareas
@@ -985,54 +1110,68 @@ tabla.
 
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
-| 01 | Core: puerto `EventLinkPort`, resolución, doble en memoria y hook de ciclo de vida | — | — | La forma es §8.2; sin módulo/activación/concesión la resolución es `null`; pruebas de tipos y del consumidor falso; el hook `onModuleStateChanged` se prueba con un doble |
+| 01 | Core: puerto `EventLinkPort` (`available`/`create`/`update`/`get`/`remove`), resolución y doble en memoria | — | — | La forma es §8.2, incluidas `get` y la semántica de `update`; sin módulo/activación/concesión la resolución es `null`; pruebas de tipos y del consumidor falso |
 | 02 | Core: notificación `<key_snake>.reminder` y sus etiquetas | D1 | Panel: silencio · App: silencio · PWA: silencio | El tipo aparece, silencia y no enseña la clave cruda; nueve idiomas; catálogo en verde |
-| 03 | Manifest, paquete y migración 1.0.0 (tablas, RLS, locales, jobs base) | 01, 02, D1, D2 | — (sin UI en esta tarea) | Instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; nueve locales. **Sin D1/D2 no cierra** |
-| 04 | Dominio temporal: ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; `armReminders` |
-| 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso; rollback; inactivo no ejecuta; avance anual; poda |
-| 06 | Migración 1.1.0: proyección, unicidad, `event_link_ops` y `job_reconcile` ampliado | 03 | — | Terna única; `down` limpio; la traza sobrevive al borrado; el job reemplazado poda huérfanos |
-| 07 | Adaptador `create`/`update`/`remove`, upsert, limpiador de ciclo de vida y registro del host | 01, 04, 06 | — | P1–P6 en verde con `packages/fixture`; el host resuelve la fábrica; `409 source_managed` |
-| 08 | API `/api/v1/<slug>/events`, scopes, zod e idempotencia | 05, 07 | — (API; app y PWA la consumen) | `check:openapi` verde; doble alta no duplica; `source` no se crea por API |
-| 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; `source` bloqueado con enlace; ajustes guardados |
-| 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan lo que el calendario enseña; un fallo de la función no rompe el dashboard |
-| 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 10 | App | APK con changelog; el push abre el evento; el tipo se silencia |
-| 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; el aviso se ve en la lista de la PWA al abrirla |
+| 03 | Manifest, paquete y migración 1.0.0 (tablas, vista y RLS de audiencia, locales, jobs base) | 01, 02, D1, D2 | — (sin UI en esta tarea) | Instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; la vista `events_my_events` y sus políticas; nueve locales. **Sin D1/D2 no cierra** |
+| 04 | Dominio temporal: ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; `armReminders`; un cambio de fecha no cambia la especificación |
+| 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso por destinatario; `{notices}` en la misma transacción; sin intenciones ni cron TS; sin destinatarios = `skipped/no_recipients`; avance anual; poda |
+| 06 | Migración 1.1.0: proyección, unicidad y `event_link_ops` | 03 | — | Terna única; `down` limpio; la traza sobrevive al borrado; sin tablas ni columnas de huérfano |
+| 07 | Adaptador `create`/`update`/`get`/`remove` y registro del host | 01, 04, 06 | — | P1–P7 en verde con `packages/fixture`; `update` no toca recordatorios; `get` los devuelve; la desinstalación del origen llama a `remove`; `409 source_managed` |
+| 08 | API `/api/v1/<slug>/events`, scopes, zod, idempotencia y filtro de audiencia | 05, 07 | — (API; app y PWA la consumen) | `check:openapi` verde; doble alta no duplica; `source` no se crea por API; lectura por creador/participante; proyección de módulo inactivo oculta en TS |
+| 09 | Panel: calendario, próximos, detalle y ajustes | 08 | Panel | Cada ruta abre con sesión; `source` con fecha/título bloqueados y recordatorios editables; ocultación de orígenes inactivos; ajustes guardados |
+| 10 | Widgets `upcoming` (panel) y `next` (app) | 09 | Panel; App | Cuentan lo que el calendario enseña para el llamante; un fallo de la función no rompe el dashboard; no intentan ocultar orígenes inactivos |
+| 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 10 | App | APK con changelog; el push abre el evento; el tipo se silencia; `source` con fecha/título bloqueados |
+| 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; el aviso se ve en la lista de la PWA al abrirla; `source` con fecha/título bloqueados |
 | 13 | MCP de solo lectura (condicional a D2) | 08, D2 | — (MCP) | Solo si D2 dice sí; tools con `events:read`; `docs/mcp.md` y snapshot |
 | 14 | Landing, docs del paquete, demo y auditoría | todas | Panel: docs · App/PWA: — · landing | La landing solo afirma lo entregado; auditoría sin altos; `verify-local.sh` |
 
 ## 16. Decisiones abiertas para el propietario
 
 **D1 bloquea las tareas 02 y 03; D2 bloquea la 03 y la 13.** D1 fija la `key` en la primera
-migración y en el nombre del tipo de notificación (`<key_snake>.reminder`); D2 decide si el manifest declara
-`mcp_tools`. Ninguna otra decisión impide aprobar el diseño. La columna «Recomendación» es una
-propuesta, no una decisión tomada.
+migración y en el nombre del tipo de notificación (`<key_snake>.reminder`); D2 decide si el manifest
+declara `mcp_tools`. Ninguna otra decisión impide aprobar el diseño. La columna «Recomendación» es
+una propuesta, no una decisión tomada.
+
+**Cerradas por la corrección del propietario (no se reabren):** el módulo de eventos es el único
+dueño de recordatorios y notificaciones; el evento es del creador y se comparte con participantes
+con `user_id` o nombre libre; la audiencia (y los destinatarios) son el creador y los participantes
+con `user_id`; la fecha y el título de una proyección son del origen y los recordatorios del evento
+(§3). Las recomendaciones anteriores de destinatario único, modelo de personas y calendario de toda
+la instancia quedan sustituidas por esas frases.
 
 | # | Decisión | Recomendación |
 |---|---|---|
 | **D1** | `key`, nombre público y slug de API del módulo | **No se elige aquí.** La `key` es técnica y estable, no se renombra sin migración; el nombre es marca y se decide con él el slug. Se fija antes de las tareas 02 y 03, con la misma regla que el sprint 26 §16 D1 |
 | **D2** | ¿MCP en v1? ¿Solo lectura? | Solo lectura, dos tools (`events_list_upcoming`, `events_get`) con `events:read`, `audience: user`, `exposure: default`; sin escritura. Hasta la respuesta, el manifest no declara MCP |
-| **D3** | ¿Quién recibe el recordatorio? | El **dueño** del evento (`created_by`), uno por recordatorio. Un módulo no puede enumerar a los usuarios con acceso (`user_modules` está en `public`), así que «toda la familia» exigiría una operación nueva del Core. Multidestinatario, fuera de v1 |
-| **D4** | ¿Cómo se guarda una persona (cumpleaños)? | Participantes como texto libre (`display_name`) con `user_id` opcional; **sin `birthdate` en `profiles`** ni migración de Core. El cumpleaños es un evento, no un atributo del perfil |
-| **D5** | ¿Hay eventos privados o por subgrupo? | No en v1: calendario compartido de toda la instancia. RLS en denegación total; la audiencia la expresa la puerta. Privado/subgrupo es una columna de visibilidad y su política, con su propia decisión |
-| **D6** | Zona y hora de los eventos de todo el día | `Europe/Madrid` y 09:00 locales, constantes de la migración. Una zona por evento o un ajuste que el job pueda leer es una decisión nueva (el job no lee `public.settings`) |
-| **D7** | Retención | Archivados y huérfanos 30 días; historial de recordatorios y trazas 365. Constantes, no ajustes; cambiarlas es migración |
+| **D6** | Hora de los eventos de todo el día y zona | `Europe/Madrid` y 09:00 locales, constantes de la migración. Una zona por evento o un ajuste que el job pueda leer es una decisión nueva (el job no lee `public.settings`) |
+| **D7** | Retención | Archivados 30 días; historial de recordatorios y trazas 365. Constantes, no ajustes; cambiarlas es migración |
 | **D8** | Recurrencia | Solo `yearly` para cumpleaños y aniversarios. Semanal/mensual o «cada N» es otra decisión y otro modelo |
+| **D9** | Participante sin concesión del módulo | El selector de participantes solo ofrece usuarios activos **con acceso al módulo** (concesión o módulo público); añadir a alguien sin acceso se rechaza en la validación. Si se permitiera, el aviso podría llegar y la API daría `403` hasta la concesión; no se crea una concesión automática desde el evento |
 
 ## 17. Riesgos y lo que se descarta
 
-- **Dos escritores por accidente.** Si el 28 llama al puerto **fuera** de su transacción, la
-  proyección puede discrepar y el cron no puede repararla (no lee el origen). Mitigación: la
-  resolución entrega el `db` del llamante, el contrato lo exige y P6 lo prueba; el revisor del 28
-  debe mirar que la llamada esté dentro de `withTx`.
+- **Dos campos, dos dueños.** Si el 28 intenta cambiar recordatorios por `update`, se ignoran; si la
+  UI de eventos intenta cambiar fecha o título de un `source`, `409 source_managed`. La fecha no
+  puede tener dos escritores.
+- **Un escritor por accidente fuera de la transacción.** Si el 28 llama al puerto fuera de su
+  transacción, la proyección puede discrepar y el cron no puede repararla (no lee el origen).
+  Mitigación: la resolución entrega el `db` del llamante, el contrato lo exige y P6 lo prueba; el
+  revisor del 28 debe mirar que la llamada esté dentro de `withTx`.
 - **Duplicado por reintento.** Si el job sellara fuera de la transacción del aviso, un fallo
-  posterior duplicaría. Mitigación: `state = 'sent'` y el `notice` en la misma transacción; la clave
-  única es la segunda cerradura.
+  posterior duplicaría. Mitigación: `state = 'sent'` y **todos** los `notices` en la misma
+  transacción; la clave única es la segunda cerradura. Un destinatario añadido después no recibe el
+  aviso retroactivo.
 - **Una notificación que llega tarde.** Un evento creado con un offset ya vencido no se envía: la API
-  lo rechaza y la UI explica qué offsets caben. No hay avisos «antes» con retraso.
+  lo rechaza y la UI explica qué offsets caben. Un recordatorio que quede más de una hora en el
+  pasado se marca `skipped/late`.
 - **El 29 de febrero.** Se celebra el 28 en año no bisiesto; está en el dominio y en los tests, no en
   la cabeza de nadie.
-- **La RLS no expresa la audiencia.** Se acepta la denegación total y se documenta; el día que haya
-  varias familias o acceso directo a la base, esto se reabre (D5).
+- **El origen no limpia al desinstalarse.** Si no llama a `remove`, la lectura en TypeScript oculta
+  las proyecciones (el módulo no está activo), pero el widget SQL no puede leer `module_registry` y
+  puede enseñar una residual. Se documenta; la solución real es que el 28 llame a `remove`.
+- **Un participante sin concesión.** La RLS le dejaría ver el evento si consultara la base, pero la
+  API exige módulo activo y concesión; el selector no debería ofrecerlo y la validación lo rechaza
+  (D9). Si se colara, el push podría llegar y la API daría `403` hasta la concesión.
 - **El puente acopla los sprints.** El 27 no puede esperar al 28 ni al revés: la forma está fijada y
   el consumidor falso la prueba hoy. Cambiarla después es una versión nueva del puerto, no un ajuste
   silencioso.
