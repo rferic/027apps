@@ -66,7 +66,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 01 | Puerto `EventLinkPort` en Core y resolución por acceso | Interfaz exacta (`available`, `create`, `update`, `get`, `remove`), `resolveEventLinkPort`, doble en memoria y pruebas | La forma es la de la spec §8.2, sin campos ni operaciones de más; sin módulo, sin activación o sin concesión la resolución es `null`; un módulo falso crea, lee, actualiza y borra sin leer otro esquema |
+| 01 | Puerto `EventLinkPort` en Core y resolución por acceso | Interfaz exacta (`available`, `create`, `update`, `get`, `remove`), `resolveEventLinkPort`, implementación nula, doble en memoria y pruebas | La forma es la de la spec §8.2, sin campos ni operaciones de más; sin módulo, sin activación o sin concesión la resolución devuelve la implementación nula (`available() === false`); un módulo falso crea, lee, actualiza y borra sin leer otro esquema |
 | 02 | Notificación `<key_snake>.reminder` | Tipo en el catálogo de Core, etiqueta en el panel y en la app, cadenas en los nueve idiomas | La pantalla de silencio lista el tipo, silenciarlo calla el recordatorio y ninguna superficie enseña la clave cruda; `pnpm i18n:check` en verde. **Bloqueada por D1** |
 
 ### Lote 1 — Módulo: datos, dominio y puente
@@ -77,17 +77,17 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 04 | Dominio temporal: ocurrencia anual y offsets | Cálculo de la próxima ocurrencia, 29 de febrero, horas/días con cambio de hora | Tabla de casos en verde: cumpleaños que rueda de año, 29/02 en año no bisiesto, «2 días antes» conserva la hora local en `Europe/Madrid` |
 | 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices` por destinatario, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso por destinatario; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado; no hay tabla de intenciones ni cron en TS |
 | 06 | Migración 1.1.0: proyección de origen | Columnas de origen, unicidad de la terna y `event_link_ops` | Dos proyecciones de la misma terna no caben; `down` limpio; la traza sobrevive al borrado del evento |
-| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `update` solo de fecha y título, `get`, `remove` en la desinstalación del origen y registro del host; `available()` lo pone Core | Los siete casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; la fecha y el título de un evento enlazado no se editan desde eventos; los recordatorios sí |
+| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `create`/`remove` idempotentes, `update` solo de fecha y título, `get`, `remove` en la desinstalación del origen y registro del host; `available()` lo pone Core | Los seis casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; la fecha de un evento enlazado no se edita desde eventos; el título y los recordatorios sí (el título puede ser reescrito por el origen) |
 
 ### Lote 2 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 08 | API `/api/v1/<slug>/events` + OpenAPI | Endpoints, scopes, zod, idempotencia, envelope y filtro creador+participantes | `pnpm check:openapi` en verde; crear dos veces con la misma clave no duplica; un `source` no se crea por API; una proyección de un módulo inactivo se oculta en la lectura TS |
-| 09 | Panel: calendario, próximos, detalle y ajustes | Mes, lista, alta/edición, participantes, editor de recordatorios, enlace de solo lectura al origen, ocultación de orígenes inactivos | Cada ruta abre con sesión; un evento enlazado enseña fecha y título bloqueados y deja editar recordatorios; los ajustes se guardan |
+| 09 | Panel: calendario, próximos, detalle y ajustes | Mes, lista, alta/edición, participantes, editor de recordatorios, enlace de solo lectura al origen, ocultación de orígenes inactivos | Cada ruta abre con sesión; un evento enlazado enseña la fecha bloqueada y deja editar título y recordatorios; los ajustes se guardan |
 | 10 | Widgets de panel y app | `upcoming` en panel y `next` en app, con `data_fn` por usuario | El widget cuenta lo que el calendario enseña para el llamante y no rompe el dashboard si la función falla; no intenta ocultar orígenes inactivos (lo hace la lectura TS) |
-| 11 | App Android | Pantalla, calendario, detalle, alta/edición, recordatorios, widget y push | APK con `versionName`/`versionCode` y `Changelog.kt`; el push abre el evento correcto; `source` con fecha/título bloqueados y recordatorios editables |
-| 12 | PWA (`/app`) | Calendario, lista, alta/edición y recordatorios | Mismo flujo que la app sin widgets ni FCM; el aviso aparece en la lista de la PWA; `source` con fecha/título bloqueados |
+| 11 | App Android | Pantalla, calendario, detalle, alta/edición, recordatorios, widget y push | APK con `versionName`/`versionCode` y `Changelog.kt`; el push abre el evento correcto; `source` con fecha bloqueada, título y recordatorios editables |
+| 12 | PWA (`/app`) | Calendario, lista, alta/edición y recordatorios | Mismo flujo que la app sin widgets ni FCM; el aviso aparece en la lista de la PWA; `source` con fecha bloqueada, título y recordatorios editables |
 
 ### Lote 3 — Cierre
 
@@ -104,13 +104,16 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - **La forma del puerto está fijada** por el coordinador y es común al sprint 28 (spec §8.2):
   `EventLinkInput` con `{ moduleKey, recordId, title, startsAt, reminders }`, operaciones
   `available`/`create`/`update`/`get`/`remove` sobre `{ moduleKey, recordId, field }`, con
-  `get(source): { eventId, startsAt, title, reminders } | null`. No se añaden campos de entrada ni
+  `get(source): { eventId, startsAt, title, reminders } | null`. `create` y `remove` son
+  idempotentes; `update` solo reescribe fecha y título; `resolveEventLinkPort` **nunca** devuelve
+  `null` (implementación nula si no está disponible); los errores son `EventLinkError` con
+  `unavailable | no_access | invalid_input | source_mismatch`. No se añaden campos de entrada ni
   operaciones.
 - **Dos dueños, cada uno de su campo.** El módulo de origen es el único que escribe la **fecha** y el
   **título** de la proyección: `update` los reescribe y nunca toca los recordatorios. El módulo de
   eventos es el único que escribe los **recordatorios** y el único que notifica. La UI de eventos
-  enseña la fecha y el título de un evento con origen como solo lectura («gestionado por Documentos»)
-  y deja editar sus recordatorios.
+  enseña la **fecha** de un evento con origen como solo lectura («gestionado por Documentos») y deja
+  editar el título (con aviso de que el origen lo reescribe) y los recordatorios.
 - **Propiedad del evento.** El evento es de quien lo crea (`created_by`) y se comparte añadiendo
   participantes (con `user_id` o nombre libre). La audiencia son el creador y los participantes con
   `user_id`; la RLS y la API se declaran sobre eso. Los participantes leen; el creador escribe.
