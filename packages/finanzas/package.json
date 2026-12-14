@@ -18,6 +18,7 @@
     "./service.js": "./src/members.ts",
     "./members.js": "./src/members.ts",
     "./rules.js": "./src/rules.ts",
+    "./confirm.js": "./src/confirm.ts",
     "./extraction.js": "./src/extraction/service.ts",
     "./extraction/*.js": "./src/extraction/*.ts",
     "./catalogue.js": "./src/catalogue.generated.ts",

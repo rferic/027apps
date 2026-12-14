@@ -23,6 +23,13 @@
       "down": "./sql/002-rules.down.sql",
       "digest": "sha256:f3dbc93282ca56c244d7015abc0bdbf1c643b1029e610ac8c047bcf8d0623e1d",
       "down_digest": "sha256:e211eb16d682c004aeaad7bd173bb4d9617fcb89998856d3eaa5d4caf5cdaf9c"
+    },
+    {
+      "version": "1.2.0",
+      "up": "./sql/003-imports.sql",
+      "down": "./sql/003-imports.down.sql",
+      "digest": "sha256:f99daa9b38ed661b5685aac9be4f9490f3bc1b48a5daada0a22504609587acd7",
+      "down_digest": "sha256:a84a86643dbcbf53533acba9978cb4a2b9c6a1961c9817f1ffd5179b7aa5fcc6"
     }
   ],
   "settings": [

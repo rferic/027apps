@@ -15,9 +15,11 @@ and its API lives at `/api/v1/finances`.
 
 Install it from the panel (`Modules → Install`) and activate it. Installing
 runs the 1.0.0 DDL (shared accounts, members, bank accounts, envelopes and the
-closed 13 × 56 category catalogue) and the 1.1.0 rules table (learned rules,
-durable amount-anchored exceptions, RLS and `learned_from` traceability), then
-seeds its settings; activation makes it visible to the users it is granted to.
+closed 13 × 56 category catalogue), the 1.1.0 rules table (learned rules,
+durable amount-anchored exceptions, RLS and `learned_from` traceability) and
+the 1.2.0 confirmation tables (`imports`, `movements` with their batch
+occurrence ordinal and `movement_decisions`, all with RLS), then seeds its
+settings; activation makes it visible to the users it is granted to.
 Uninstalling reverses the migrations and drops the schema.
 
 ## Capabilities
@@ -58,3 +60,16 @@ Uninstalling reverses the migrations and drops the schema.
   reader is `unpdf` 3.1.0 (MIT, with its bundled serverless PDF.js build under
   Apache-2.0 and its sub-licences in the package), with no native binary and no
   network access of its own.
+- Import confirmation (`@027apps/finanzas/confirm.js`, `confirmImport`): the
+  only writer of confirmed movements. It verifies the signed review token
+  (signature, expiry, user, account and bank account), validates the edited
+  rows with zod, requires explicit checksum acknowledgement for `mismatch` and
+  `unverifiable`, deduplicates only against already stored movements while
+  keeping identical rows of one batch distinct by occurrence ordinal, and
+  writes the import record, movements and learned rules (or updates) in one
+  transaction with rollback on any failure. It uses the Core
+  `withIdempotency` contract over `public.api_idempotency` with endpoint
+  `finances/imports`, so the same `Idempotency-Key` replays the previous answer
+  without duplicating the import. `learn_rule = false` skips rule learning and
+  changing a category updates the rule for future imports without rewriting
+  earlier movements.
