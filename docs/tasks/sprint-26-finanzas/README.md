@@ -48,7 +48,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest, paquete y migración 1.0.0 | Cuentas, miembros, cuentas bancarias, sobres, catálogo sembrado, RLS | Instalar, activar y desinstalar limpio; la suite de aislamiento falla entre cuentas; 48 hojas × 9 idiomas |
+| 03 | Manifest, paquete y migración 1.0.0 | Cuentas, miembros, cuentas bancarias, sobres, catálogo sembrado (14 grupos × 56 hojas), cinco atributos, RLS | Instalar, activar y desinstalar limpio; la suite de aislamiento falla entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
 | 04 | Máquina de estados de importación (1.1.0) | Subida, hash, deduplicación, estados, checksum, reintento, parser CSV/XLSX | Reimportar el mismo mes crea 0 movimientos y deja el estado `review`; un CSV corrupto acaba `failed` con código |
 | 05 | PDF, OCR y extracción por IA | Detección de capa de texto, OCR si escaneado, esquema zod, retención de la extracción | Un PDF de fixture extrae; una categoría fuera del catálogo se rechaza; el job borra la extracción cruda a los 30 días |
 
@@ -65,7 +65,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 |---|---|---|---|
 | 08 | Bandeja de revisión (panel) | Propuestas, confirmar en bloque, cambiar categoría/atributos/sobre, descartar | 20 propuestas se confirman en una acción; un descarte no crea regla |
 | 09 | Panel: cuentas, extractos, reglas, ajustes y dashboard | Páginas de módulo, ajustes en `/panel/modules/finance`, widget de panel | Cada ruta abre con sesión; el ajuste de conector primario y respaldos se guarda |
-| 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, CSV | El informe cuadra con los movimientos confirmados y excluye los internos |
+| 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, agrupación por beneficiario, CSV | El informe cuadra con los movimientos confirmados y excluye los internos y el trabajo del total personal |
 | 11 | API `/api/v1/ledger` + OpenAPI | Endpoints, scopes, idempotencia, envelope | `pnpm check:openapi` en verde; una escritura repetida no duplica |
 | 12 | App Android | Pantalla del módulo, subida, revisión, informe | APK con `versionName` y `Changelog.kt`; subir un PDF desde el dispositivo deja el extracto en `review` |
 | 13 | PWA (`/app`) | Subida, revisión, informe | Mismo flujo que la app sin widgets ni FCM |

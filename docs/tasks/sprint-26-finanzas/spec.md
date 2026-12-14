@@ -76,7 +76,8 @@ tarea puede contradecirlas sin una decisión nueva escrita.
    fichero: reimportar un mes no cambia nada.
 5. **Dos dimensiones más sobres.** Una categoría por movimiento de un catálogo cerrado de dos
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
-   fijo/variable) y sobres libres para informes. Etiquetas libres rechazadas a propósito.
+   fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
+   rechazadas a propósito. El catálogo cerrado tiene **56 hojas en 14 grupos** (§5.1).
 6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien), media
    (comercio nuevo, fila consistente), baja (parseo ambiguo, descuadre, concepto opaco). El número
    del modelo se guarda aparte como «estimación del modelo».
@@ -249,6 +250,8 @@ no entra dos veces, pero descartarlo permite volver a subirlo.
 | `nature` | text | null, `check in ('one_off','subscription','refund','fee','transfer')` |
 | `recurring` | text | null, `check in ('yes','no')` |
 | `cost_type` | text | null, `check in ('fixed','variable')` |
+| `beneficiary` | text | null, `check in ('me','partner','children','household','others')` |
+| `reimbursable` | text | null, `check in ('yes','no','pending')` |
 | `envelope_id` | uuid | null, `references envelopes on delete set null` |
 | `confidence` | text | not null, `check in ('high','medium','low')` |
 | `confidence_reasons` | text[] | not null default `'{}'` |
@@ -264,8 +267,9 @@ no entra dos veces, pero descartarlo permite volver a subirlo.
 | `created_at`, `updated_at` | timestamptz | not null |
 
 `unique (bank_account_id, dedupe_key, occurrence)`.
-`check (state <> 'confirmed' or (category_key is not null and nature is not null and recurring is not null and cost_type is not null))`.
+`check (state <> 'confirmed' or (category_key is not null and nature is not null and recurring is not null and cost_type is not null and beneficiary is not null and reimbursable is not null))`.
 `check (category_key is distinct from 'internal.transfer' or nature = 'transfer')`.
+`check (reimbursable not in ('yes','pending') or category_key like 'trabajo.%')`.
 
 **`rules`** — lo aprendido de las confirmaciones; también las excepciones durables.
 
@@ -280,6 +284,7 @@ no entra dos veces, pero descartarlo permite volver a subirlo.
 | `amount_minor` | bigint | null; **excepción anclada a un importe** |
 | `category_key` | text | not null, `references categories(key)` |
 | `nature`, `recurring`, `cost_type` | text | not null, mismos dominios que `movements` |
+| `beneficiary`, `reimbursable` | text | not null, mismos dominios que `movements` |
 | `envelope_id` | uuid | null, `references envelopes on delete set null` |
 | `active` | bool | not null default true; `false` = comercio silenciado |
 | `precedence` | int | not null default 0; desempate manual |
@@ -305,7 +310,7 @@ dos veces el mismo comercio actualiza una regla, no crea dos.
 | `applied_rule_id` | uuid | null, `references rules on delete set null` |
 | `created_rule_id` | uuid | null, `references rules on delete set null` |
 | `overrode_rule_id` | uuid | null, `references rules on delete set null` |
-| `before` | jsonb | null; `{category_key, nature, recurring, cost_type, envelope_id}` |
+| `before` | jsonb | null; `{category_key, nature, recurring, cost_type, beneficiary, reimbursable, envelope_id}` |
 | `after` | jsonb | null; misma forma |
 | `created_at` | timestamptz | not null default `now()` |
 
@@ -313,17 +318,21 @@ Solo datos de clasificación: ni el concepto ni el importe se copian aquí (ya e
 
 ### 4.3 Invariantes
 
-1. Un movimiento confirmado tiene categoría y los tres atributos; uno propuesto puede tenerlos a
+1. Un movimiento confirmado tiene categoría y los cinco atributos; uno propuesto puede tenerlos a
    medias y muestra la propuesta.
 2. Un movimiento pertenece a la cuenta y a la cuenta bancaria de su extracto; el caso de uso lo
    comprueba y el modelo lo denormaliza para que RLS no necesite un join.
-3. `internal.*` nunca suma en gasto ni en ingreso; el informe lo muestra aparte.
-4. La suma de los movimientos confirmados de un extracto confirmado solo puede diferir del checksum
+3. `internal.*` nunca suma en gasto ni en ingreso; el informe lo muestra aparte. `trabajo.*`
+   tampoco entra en el informe personal: se muestra en su bloque de trabajo (§6.7).
+4. **Sin categoría no es una categoría**: un movimiento esperando en la bandeja está `proposed` con
+   `category_key = null` y el panel lo llama «sin clasificar»; `otros.varios` es una categoría
+   elegida a propósito y nunca significa «pendiente».
+5. La suma de los movimientos confirmados de un extracto confirmado solo puede diferir del checksum
    si hay acuse explícito (`checksum_acknowledged_at`).
-5. Una cuenta no se queda sin `owner` activo; quitar al último se rechaza.
-6. La `key` de categoría de un movimiento o regla pertenece al catálogo sembrado; borrar una
+6. Una cuenta no se queda sin `owner` activo; quitar al último se rechaza.
+7. La `key` de categoría de un movimiento o regla pertenece al catálogo sembrado; borrar una
    categoría no es una operación (no existe la ruta).
-7. Un extracto `confirmed` es inmutable salvo corrección de un movimiento, que deja decisión.
+8. Un extracto `confirmed` es inmutable salvo corrección de un movimiento, que deja decisión.
 
 ### 4.4 Índices
 
@@ -334,6 +343,8 @@ Solo datos de clasificación: ni el concepto ni el importe se copian aquí (ya e
 | `movements (statement_id)` | detalle del extracto |
 | `movements (envelope_id, occurred_on)` | coste por sobre |
 | `movements (category_key, occurred_on)` | informe por categoría |
+| `movements (account_id, beneficiary, occurred_on)` | «¿cuánto fue a los hijos?» |
+| `movements (account_id, reimbursable) where reimbursable in ('yes','pending')` | anticipos de trabajo pendientes |
 | `statements (account_id, created_at desc)` | listado |
 | `statements (state) where state in ('uploaded','parsed','checked','review')` | lo que está en curso |
 | `rules (account_id, bank_account_id, match)` | resolución de reglas |
@@ -450,14 +461,14 @@ política**; `revoke all` a `anon`/`authenticated`, `grant all` a `service_role`
 
 ## 5. Catálogo de categorías y atributos
 
-### 5.1 Catálogo cerrado de dos niveles (48 hojas)
+### 5.1 Catálogo cerrado de dos niveles (56 hojas)
 
 La migración `1.0.0` siembra el catálogo con `key`, `group_key`, `direction`, `sort_order` y
 `label` **en inglés** (la clave del i18n del módulo). Las etiquetas de los nueve idiomas viven en
 `packages/finance/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
-de módulos. Las tablas siguientes son el contenido exacto de esos ficheros.
+de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **14 grupos y 56 hojas**.
 
-**Grupos (12).**
+**Grupos (14).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
@@ -473,8 +484,10 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros.
 | `internal` | Internal | Internos | Interns | Interni | Internes | Intern | Internos | Internos | Barnekoak |
 | `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak |
 | `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
+| `otros` | Miscellaneous | Otros gastos | Altres despeses | Altre spese | Autres dépenses | Sonstige Ausgaben | Outras despesas | Outros gastos | Beste gastuak |
+| `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana |
 
-**Hojas (48).**
+**Hojas (56).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
@@ -502,11 +515,12 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros.
 | `health.doctor` | Doctor and specialists | Médicos y especialistas | Metges i especialistes | Medici e specialisti | Médecins et spécialistes | Ärzte und Fachärzte | Médicos e especialistas | Médicos e especialistas | Medikuak eta espezialistak |
 | `health.dental` | Dental | Dental | Dental | Odontoiatria | Dentaire | Zahnarzt | Dentária | Dental | Odontologia |
 | `health.insurance` | Health insurance | Seguro de salud | Assegurança de salut | Assicurazione sanitaria | Assurance santé | Krankenversicherung | Seguro de saúde | Seguro de saúde | Osasun asegurua |
-| `family.school` | School fees | Colegio | Col·legi | Scuola | Frais de scolarité | Schulgeld | Colégio | Colexio | Ikastetxea |
-| `family.books` | Books and supplies | Libros y material | Llibres i material | Libri e materiale | Livres et fournitures | Bücher und Material | Livros e material | Libros e material | Liburuak eta materiala |
-| `family.canteen` | School canteen | Comedor escolar | Menjador escolar | Mensa scolastica | Cantine scolaire | Schulmensa | Refeitório escolar | Comedor escolar | Eskolako jangela |
-| `family.activities` | Extracurricular activities | Actividades extraescolares | Activitats extraescolars | Attività extrascolastiche | Activités périscolaires | Außerschulische Aktivitäten | Atividades extracurriculares | Actividades extraescolares | Eskolaz kanpoko jarduerak |
+| `health.physiotherapy` | Physiotherapy | Fisioterapia | Fisioteràpia | Fisioterapia | Kinésithérapie | Physiotherapie | Fisioterapia | Fisioterapia | Fisioterapia |
+| `family.education` | Education | Educación | Educació | Istruzione | Éducation | Bildung | Educação | Educación | Hezkuntza |
 | `family.childcare` | Childcare | Cuidados infantiles | Cura de infants | Cura dei bambini | Garde d'enfants | Kinderbetreuung | Cuidados infantis | Coidados infantís | Haurren zaintza |
+| `family.extracurriculars` | Extracurriculars | Actividades extraescolares | Activitats extraescolars | Attività extrascolastiche | Activités périscolaires | Außerschulische Aktivitäten | Atividades extracurriculares | Actividades extraescolares | Eskolaz kanpoko jarduerak |
+| `family.pets` | Pets | Mascotas | Mascotes | Animali domestici | Animaux | Haustiere | Animais de estimação | Mascotas | Maskotak |
+| `family.care` | Care | Cuidados a dependientes | Cures a dependents | Assistenza a persone non autosufficienti | Aide à la dépendance | Pflege | Cuidados a dependentes | Coidados a dependentes | Mendekotasunaren zaintza |
 | `leisure.subscriptions` | Streaming and subscriptions | Streaming y suscripciones | Streaming i subscripcions | Streaming e abbonamenti | Streaming et abonnements | Streaming und Abos | Streaming e subscrições | Streaming e subscricións | Streaming eta harpidetzak |
 | `leisure.travel` | Travel and holidays | Viajes y vacaciones | Viatges i vacances | Viaggi e vacanze | Voyages et vacances | Reisen und Urlaub | Viagens e férias | Viaxes e vacacións | Bidaiak eta oporrak |
 | `leisure.events` | Cinema and events | Cine y eventos | Cinema i esdeveniments | Cinema ed eventi | Cinéma et événements | Kino und Veranstaltungen | Cinema e eventos | Cine e eventos | Zinema eta ekitaldiak |
@@ -524,27 +538,62 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros.
 | `income.pension` | Pension | Pensión | Pensió | Pensione | Pension | Rente | Pensão | Pensión | Pentsioa |
 | `income.benefits` | Benefits | Prestaciones | Prestacions | Sussidi | Prestations | Leistungen | Prestações | Prestacións | Laguntzak |
 | `income.refund` | Refunds and reimbursements | Devoluciones y reembolsos | Devolucions i reemborsaments | Rimborsi | Remboursements | Erstattungen | Devoluções e reembolsos | Devolucións e reembolsos | Diru-itzultzeak |
-| `other.uncategorised` | Uncategorised | Sin clasificar | Sense classificar | Non classificato | Non classé | Nicht zugeordnet | Por classificar | Sen clasificar | Sailkatu gabea |
 | `other.charity` | Charity | Donaciones | Donacions | Donazioni | Dons | Spenden | Doações | Doazóns | Dohaintzak |
+| `otros.varios` | Various | Varios | Varis | Vari | Divers | Verschiedenes | Vários | Varios | Askotarikoak |
+| `trabajo.travel` | Travel | Desplazamientos | Desplaçaments | Trasferte | Déplacements | Fahrten | Deslocações | Desprazamentos | Joan-etorriak |
+| `trabajo.trips` | Business trips | Viajes de trabajo | Viatges de feina | Viaggi di lavoro | Voyages d'affaires | Geschäftsreisen | Viagens de trabalho | Viaxes de traballo | Lan-bidaiak |
+| `trabajo.meals` | Meals | Comidas | Àpats | Pasti | Repas | Mahlzeiten | Refeições | Comidas | Otorduak |
+| `trabajo.equipment` | Equipment | Equipamiento | Equipament | Attrezzatura | Équipement | Ausstattung | Equipamento | Equipamento | Ekipamendua |
+| `trabajo.training` | Training | Formación | Formació | Formazione | Formation | Weiterbildung | Formação | Formación | Prestakuntza |
+| `trabajo.software` | Software | Software | Programari | Software | Logiciel | Software | Software | Software | Softwarea |
+| `trabajo.other` | Other work | Otros gastos de trabajo | Altres despeses de feina | Altre spese di lavoro | Autres frais professionnels | Sonstige Arbeitskosten | Outros gastos de trabalho | Outros gastos de traballo | Laneko beste gastu batzuk |
 
 **El sobre del ejemplo del propietario** no es una categoría: «Coche» es un sobre que agrupa
 `vehicle.fuel`, `vehicle.maintenance`, `vehicle.insurance` y `vehicle.taxes`. El informe por sobre
 responde el coste anual sin tocar el catálogo.
 
+**Tres aclaraciones del catálogo:**
+
+- **Deporte y fisioterapia.** El deporte (gimnasio, material, entradas) es `leisure.sport`; la
+  fisioterapia es `health.physiotherapy`. La salud no recoge el deporte y el ocio no recoge la
+  rehabilitación.
+- **`otros.varios` no es «sin clasificar».** Un movimiento esperando en la bandeja está `proposed`
+  con `category_key = null` y el panel lo llama «sin clasificar»; no hay categoría para eso.
+  `otros.varios` (y su grupo `otros`) es una categoría que alguien **elige** para un gasto real que
+  no encaja en ninguna otra, y cuenta en el informe personal como cualquier otra. El grupo `other`
+  queda solo para `other.charity` (donaciones).
+- **`trabajo.*` es gasto de trabajo, no personal.** Su razón de existir es quedar fuera del informe
+  personal y estar listo para un asesor: se informa en su propio bloque, junto con lo reembolsable
+  (§6.7). Un gasto de trabajo adelantado se marca `reembolsable = yes` y su devolución llega como
+  `income.refund`.
+
+**Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas de grupo y 56 de hoja**;
+el test del catálogo (en el paquete y en la suite de base de datos, al implementar) cuenta 14 y 56 y
+falla si una clave falta, sobra o no tiene etiqueta en los nueve locales. `locales/<locale>.json`
+tendrá 56 claves de hoja y 14 de grupo.
+
 ### 5.2 Dominios de atributos (cerrados)
 
-Tres dimensiones, cada una cerrada y sin texto libre. Un movimiento propuesto puede tenerlas a
-medias; uno confirmado las tiene las tres.
+Cinco dimensiones, cada una cerrada y sin texto libre. Un movimiento propuesto puede tenerlas a
+medias; uno confirmado las tiene las cinco.
 
 | Atributo | Columna | Valores | Defecto al confirmar |
 |---|---|---|---|
 | Naturaleza | `nature` | `one_off`, `subscription`, `refund`, `fee`, `transfer` | `one_off` |
 | Recurrencia | `recurring` | `yes`, `no` | `no` (una suscripción obliga `yes`) |
 | Coste | `cost_type` | `fixed`, `variable` | `variable` (una suscripción o un seguro obligan `fixed`) |
+| Beneficiario | `beneficiary` | `me`, `partner`, `children`, `household`, `others` | `household` |
+| Reembolsable | `reimbursable` | `yes`, `no`, `pending` | `no` |
+
+`beneficiary` responde «¿cuánto se gastó en los hijos este año?» sin inventar una categoría por
+persona: no crea categorías nuevas, se filtra en el informe y en la bandeja. `reimbursable`
+distingue el gasto de trabajo que se adelanta (`yes`), el que está pendiente de cobro (`pending`) y
+el gasto real (`no`), y se apoya en `income.refund` para la devolución.
 
 Reglas de coherencia que valida el caso de uso (no la base, para poder mostrar el motivo):
 `nature = 'subscription'` ⇒ `recurring = 'yes'` y `cost_type = 'fixed'`;
-`internal.transfer` ⇒ `nature = 'transfer'`; `income.*` ⇒ `nature` distinta de `transfer`.
+`internal.transfer` ⇒ `nature = 'transfer'`; `income.*` ⇒ `nature` distinta de `transfer`;
+`reimbursable in ('yes','pending')` ⇒ la categoría es `trabajo.*`.
 
 ### 5.3 Por qué no hay etiquetas libres
 
@@ -571,6 +620,11 @@ Transiciones válidas: `uploaded → parsed | failed`, `parsed → checked | fai
 `checked → review | discarded`, `review → confirmed | discarded`, `failed → uploaded` (reintento),
 y `* → discarded` con decisión. Ninguna otra. El caso de uso las implementa con un `UPDATE … WHERE
 state = <esperado>` para que dos pestañas no pisen.
+
+Un movimiento, dentro de esos estados, es `proposed`, `confirmed` o `discarded`. **«Sin clasificar»
+no es un estado ni una categoría**: es un movimiento `proposed` con `category_key = null`, el que
+espera en la bandeja; el panel lo pinta así y no cuenta en ningún informe. `otros.varios` es una
+categoría distinta, elegida a propósito para un gasto real que no encaja en otra (§5.1).
 
 ### 6.2 Flujo
 
@@ -682,8 +736,14 @@ se crean dos filas para el mismo intento.
 
 ### 6.7 Informe por sobre y año
 
-- Solo cuentan movimientos `confirmed` cuya categoría no sea `internal.*`. Los traspasos se
-  muestran en una línea aparte y **no** suman al gasto.
+- Solo cuentan movimientos `confirmed` cuya categoría no sea `internal.*` ni `trabajo.*`. Los
+  traspasos se muestran en una línea aparte y **no** suman al gasto personal; el gasto de trabajo se
+  muestra en su **bloque de trabajo**, separado, para que el informe personal sea el de la casa.
+- **Bloque de trabajo**: total por categoría `trabajo.*` y por `reimbursable` (`yes` es un
+  adelanto, `pending` está por cobrar y `no` es coste real del trabajo), más su enlace con
+  `income.refund`. Es la vista que un día se lleva al asesor.
+- **Por beneficiario**: cualquier informe acepta `group_by=beneficiary`; responde «cuánto fue a los
+  hijos este año» sumando los movimientos con `beneficiary = 'children'`, sin categorías nuevas.
 - Gasto de un sobre en un rango: `sum(-amount_minor)` de los negativos **menos** `sum(amount_minor)`
   de los positivos con `nature = 'refund'` del mismo sobre; un reembolso devuelve dinero al sobre,
   no crea ingreso. Los ingresos se informan en su propio bloque, nunca mezclados.
@@ -691,7 +751,7 @@ se crean dos filas para el mismo intento.
   instancia solo para decidir a qué mes cae un `occurred_on`. El rango libre (`from`/`to`) usa la
   misma suma sobre los días pedidos.
 - Un movimiento sin sobre cae en «Sin sobre»; el informe no lo esconde, para que el total cuadre
-  con la suma de confirmados.
+  con la suma de confirmados. Un movimiento sin categoría no está confirmado y no entra.
 - Los importes son enteros de céntimos; el porcentaje por sobre es una vista, no se guarda. La
   exportación CSV lleva las mismas columnas y las mismas cifras que la pantalla.
 
@@ -729,11 +789,12 @@ Para un movimiento sin confirmar, en este orden:
    4. Patrón más largo.
    5. `precedence` más alto (ajuste manual).
    6. `updated_at` más reciente.
-3. **Sin regla** → propuesta: la IA si el extracto es PDF; `other.uncategorised` si es CSV/XLSX.
+3. **Sin regla** → propuesta: la IA si el extracto es PDF; sin categoría (`category_key = null`) si
+   es CSV/XLSX, que es el estado «sin clasificar» de la bandeja, no una categoría.
 
 Una regla `active = false` no clasifica pero **silencia** el comercio: no se vuelve a proponer una
-regla nueva para ese patrón; el movimiento queda en `other.uncategorised` hasta que alguien decida.
-Es la respuesta a «no quiero que este comercio aprenda nada».
+regla nueva para ese patrón; el movimiento queda **sin categoría** (`category_key = null`) hasta que
+alguien decida. Es la respuesta a «no quiero que este comercio aprenda nada».
 
 Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál gana y por qué.
 
@@ -741,9 +802,10 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
 
 - Si el movimiento **no tenía regla** y el usuario confirma la propuesta (o cambia la categoría),
   se crea una regla `origin = 'confirmation'`, `match = 'exact'`, `pattern = normalized_concept`,
-  ámbito cuenta (no cuenta bancaria) y los atributos aceptados. El ámbito cuenta es deliberado: el
-  mismo comercio en dos tarjetas del mismo banco debe clasificar igual; bajar a cuenta bancaria es
-  una edición manual.
+  ámbito cuenta (no cuenta bancaria) y los cinco atributos aceptados (los defectos son
+  `beneficiary = household` y `reimbursable = no` salvo que el usuario los cambie). El ámbito cuenta
+  es deliberado: el mismo comercio en dos tarjetas del mismo banco debe clasificar igual; bajar a
+  cuenta bancaria es una edición manual.
 - Si ya existía una regla con esa firma, se actualiza (no se duplica) y `hits` sube.
 - El usuario puede elegir **«no crear regla»**: entonces la decisión es `confirm_only`, no hay
   regla y el siguiente import propondrá otra vez. Útil para un movimiento raro de un comercio
@@ -886,8 +948,11 @@ el módulo marca el extracto `failed` y **no** inventa movimientos.
 - `occurred_on` ISO `YYYY-MM-DD`; fuera de `[period_start, period_end]` se acepta con `warning` y
   confianza `low` (algunos cargos se abonan después del cierre).
 - `category_key` debe existir en el catálogo; un valor desconocido **no se adivina**: se guarda
-  `null` y la fila va a `other.uncategorised` con `low`.
-- Atributos: valor del dominio o `null`; `model_estimate` numérico 0..1 o `null`.
+  `null` (sin clasificar) y la fila va con confianza `low`.
+- Atributos: la IA solo propone `nature`, `recurring` y `cost_type`; valor del dominio o `null`.
+  **No propone `beneficiary` ni `reimbursable`**: no puede saber quién se beneficia ni si lo pagará
+  la empresa; esos dos los fija la regla o el usuario, con sus defectos (`household`, `no`).
+  `model_estimate` numérico 0..1 o `null`.
 - **Sin sobres**: el modelo no propone sobre; los sobres son del usuario y no se adivinan.
 - `movements` no vacío; una respuesta vacía es `ai_invalid_output`.
 - `concept` no vacío; si viene vacío se usa `"Sin concepto"` y baja a `low`.
@@ -903,7 +968,7 @@ un cliente.
 | Nivel | Condición (todas) |
 |---|---|
 | `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) |
-| `medium` | Sin regla (propuesta del modelo o `uncategorised`) **o** checksum `null`, con fila consistente |
+| `medium` | Sin regla (propuesta del modelo o sin categoría) **o** checksum `null`, con fila consistente |
 | `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, OCR usado, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
 
 `confidence_reasons` guarda los códigos (`rule_matched`, `no_rule`, `checksum_ok`, `checksum_null`,
@@ -1001,9 +1066,9 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | **Ajustes del módulo** (`/panel/modules/finance`) | Conector primario y respaldos ordenados, guardar PDF (sí/no), OCR, moneda por defecto, tamaño y páginas máximas |
 | **Resumen** (`/panel/finance`) | Cuentas, cuentas bancarias, últimos extractos con estado y checksum, pendientes de revisión |
 | **Extractos** (`/panel/finance/statements`) | Listado con estado, periodo, conector/modelo y coste; detalle con checksum, propuestas y reintento/descarte |
-| **Revisión** (`/panel/finance/review`) | Bandeja: propuestas agrupadas por comercio, confirmar en bloque, cambiar categoría/atributos/sobre, «solo este», descartar |
+| **Revisión** (`/panel/finance/review`) | Bandeja: propuestas agrupadas por comercio, confirmar en bloque, cambiar categoría/atributos/sobre, `beneficiario` y `reembolsable`, «solo este», descartar |
 | **Reglas** (`/panel/finance/rules`) | Listado, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito |
-| **Informe** (`/panel/finance/report`) | Rango de fechas, gasto por sobre y por categoría, coste anual por sobre, exportación CSV |
+| **Informe** (`/panel/finance/report`) | Rango de fechas, gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), exportación CSV |
 | **Dashboard** | Widget de panel (`finance.metric`): pendientes de revisión y gasto del mes |
 
 ### 10.2 App Android (`apps/android`)
@@ -1012,8 +1077,8 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 |---|---|
 | Módulo (`FinanceScreen`) | Cuentas y cuentas bancarias, extractos con estado, pendientes |
 | Subida | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX, subida multipart, estado en vivo (`uploaded → review`) |
-| Revisión | Bandeja con confirmar, cambiar categoría/atributos/sobre, «solo este», descartar |
-| Informe | Rango de fechas y coste por sobre, solo lectura |
+| Revisión | Bandeja con confirmar, cambiar categoría/atributos/sobre, `beneficiario` y `reembolsable`, «solo este», descartar |
+| Informe | Rango de fechas, coste por sobre, bloque de trabajo y filtro por beneficiario, solo lectura |
 | Widget de portada | `finance.summary`: gasto del mes y pendientes de revisar |
 
 Aviso push `finance.statement_ready` cuando la extracción termina, para quien subió el extracto.
@@ -1062,7 +1127,7 @@ donde hay listas.
 | GET | `/rules` | `finance:read` | Reglas de la cuenta |
 | POST | `/rules` | `movements:write` | Alta manual |
 | PATCH/DELETE | `/rules/{id}` | `movements:write` | Edición y borrado (solo manuales) |
-| GET | `/report` | `finance:read` | `?from&to&group_by=envelope\|category` |
+| GET | `/report` | `finance:read` | `?from&to&group_by=envelope\|category\|beneficiary`; excluye `internal.*` y `trabajo.*` del total personal y devuelve el bloque de trabajo |
 | GET | `/envelopes` | `finance:read` | Sobres de la cuenta |
 | POST/PATCH | `/envelopes` | `envelopes:write` | Alta y edición de sobres |
 
@@ -1084,8 +1149,8 @@ scope de escritura y con la política de instancia.
 | Tool | Entrada | Qué responde |
 |---|---|---|
 | `finance_list_accounts` | — | Las cuentas compartidas y sus cuentas bancarias que el llamante puede ver |
-| `finance_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
-| `finance_report` | `from`, `to`, `group_by: category\|envelope` | Totales por categoría y por sobre del periodo: el informe que el propietario quiere preguntarle a un asistente |
+| `finance_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
+| `finance_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo, con el bloque de trabajo separado: el informe que el propietario quiere preguntarle a un asistente |
 
 - **Sin tools de escritura en v1**: un movimiento nace de una importación, no de un asistente, y el
   banco es el último sitio donde abrir una ruta de escritura antes de que exista la bandeja de
@@ -1096,7 +1161,7 @@ scope de escritura y con la política de instancia.
 - `mcp.description`: «Shared accounts, confirmed bank movements and spending reports.»
   `mcp.questions`: «How much did we spend on fuel this year?», «What does the car cost us per
   year?», «Which category grew the most between two dates?», «How much did we spend per envelope
-  last year?».
+  last year?», «How much went to the children this year?».
 - `docs/mcp.md` documenta las tres y `pnpm mcp:catalogue:check` congela el catálogo.
 
 ## 12. Manifest (borrador)
@@ -1143,7 +1208,8 @@ scope de escritura y con la política de instancia.
       "How much did we spend on fuel this year?",
       "What does the car cost us per year?",
       "Which category grew the most between two dates?",
-      "How much did we spend per envelope last year?"
+      "How much did we spend per envelope last year?",
+      "How much went to the children this year?"
     ]
   },
   "mcp_tools": [
@@ -1168,11 +1234,11 @@ scope de escritura y con la política de instancia.
     {
       "name": "finance_report",
       "kind": "read",
-      "description": "Totals by category and by envelope for a period, to answer yearly cost questions.",
+      "description": "Totals by category, envelope or beneficiary for a period, with work spending reported separately.",
       "scopes": ["finance:read"],
       "audience": "user",
       "exposure": "default",
-      "examples": ["What does the car cost us per year?", "How much did we spend per envelope last year?"]
+      "examples": ["What does the car cost us per year?", "How much did we spend per envelope last year?", "How much went to the children this year?"]
     }
   ],
   "admin_pages": [
@@ -1233,9 +1299,10 @@ instancia.
 
 | Nivel | Qué |
 |---|---|
-| Dominio (90/80) | Normalización, prioridad de reglas, confianza, checksum, deduplicación, redondeo de coste |
+| Dominio (90/80) | Normalización, prioridad de reglas, confianza, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la subida y del `PATCH`, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
+| Catálogo | 14 grupos × 56 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM), XLSX y PDF con capa de texto |
 | IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado |
 | Coste/tope | Dobles de proveedor: 402 cae al respaldo; tope bloquea antes de llamar; sin bucles |
@@ -1248,7 +1315,9 @@ instancia.
 2. Un extracto con descuadre se ve como incompleto y no se confirma sin acuse.
 3. Confirmar un comercio nuevo crea una regla y la siguiente importación no llama a la IA.
 4. Un conector sin saldo cae al siguiente y queda marcado con fecha; el gasto del mes respeta el tope.
-5. El informe por sobre cuadra con los movimientos confirmados y excluye `internal.*`.
+5. El informe por sobre cuadra con los movimientos confirmados, excluye `internal.*` y `trabajo.*`
+   del total personal y muestra el trabajo aparte; agrupado por `beneficiary` responde «cuánto fue a
+   los hijos».
 6. La clave del conector no aparece en ninguna respuesta, log ni volcado.
 7. Panel, app y PWA ofrecen subir y revisar; las tres cadenas existen en los nueve idiomas.
 8. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
@@ -1256,6 +1325,8 @@ instancia.
 9. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
 10. El manifest declara **cinco scopes** y **tres tools MCP `read`** con `finance:read`; ninguna
     tool exige un scope de escritura y el snapshot del catálogo pasa.
+11. El catálogo siembra **14 grupos y 56 hojas**; el informe personal excluye `trabajo.*` y se puede
+    agrupar por `beneficiary`; `otros.varios` no se confunde con «sin clasificar».
 
 ## 15. Desglose de tareas
 
@@ -1266,15 +1337,15 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), cifrado y API de administración | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; la clave no sale; gasto por mes; archivar en uso avisa |
 | 02 | Core: gateway de IA, adaptadores, fallback, 401/402/429 y tope | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; tope agotado = sin llamada |
-| 03 | Manifest, paquete, migración 1.0.0, catálogo sembrado, RLS y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; aislamiento entre cuentas; 48 hojas × 9 idiomas |
+| 03 | Manifest, paquete, migración 1.0.0, catálogo sembrado (14 grupos × 56 hojas), cinco atributos, RLS y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; aislamiento entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
 | 04 | Importación determinista y máquina de estados (1.1.0) | 03 | Las tres: subida | Reimportar el mismo mes = 0 nuevos; CSV corrupto = `failed` con código |
-| 05 | PDF: capa de texto, OCR, extracción IA, esquema zod, retención | 02, 04 | Las tres: subida | Fixture extrae; categoría desconocida se rechaza; el job purga la extracción |
+| 05 | PDF: capa de texto, OCR, extracción IA, esquema zod, retención | 02, 04 | Las tres: subida | Fixture extrae; categoría desconocida deja `null` (sin clasificar); el job purga la extracción |
 | 06 | Motor de reglas: normalización, prioridad, excepciones por importe (1.2.0) | 05 | — | Tabla de prioridad en verde; la segunda importación no llama a la IA |
-| 07 | Confirmación, override, cambio de categoría y auditoría de la decisión | 06 | Panel/app/PWA: bandeja | Confirmar crea regla idempotente; «solo este» no la toca; cada cambio deja decisión |
+| 07 | Confirmación, override, cambio de categoría, `beneficiario`/`reembolsable` y auditoría | 06 | Panel/app/PWA: bandeja | Confirmar crea regla idempotente con los cinco atributos; «solo este» no la toca; cada cambio deja decisión |
 | 08 | Bandeja de revisión del panel | 07 | Panel | 20 propuestas en una acción; el descarte no crea regla; el checksum mal se avisa |
 | 09 | Panel: cuentas, extractos, reglas, ajustes del módulo y widget | 08 | Panel | Cada ruta abre con sesión; primario y respaldos se guardan y se aplican |
-| 10 | Informe por sobre y año, exportación CSV | 09 | Panel; app y PWA consumo | Cuadra con confirmados; excluye internos; CSV con las mismas cifras |
-| 11 | API `/api/v1/ledger`, scopes, idempotencia y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007 |
+| 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo y CSV | 09 | Panel; app y PWA consumo | Cuadra con confirmados; excluye internos y trabajo del total personal; CSV con las mismas cifras |
+| 11 | API `/api/v1/ledger`, scopes, filtros por atributo, idempotencia y OpenAPI | 10 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007 |
 | 12 | App Android: módulo, subida, revisión, informe y widget | 11 | App | APK con changelog; subir un PDF deja el extracto en `review` |
 | 13 | PWA: subida, revisión e informe | 11 | PWA | Mismo flujo que la app sin widgets ni FCM |
 | 14 | MCP de solo lectura: `finance_list_accounts`, `finance_list_movements` y `finance_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres responden con `finance:read`; ninguna tool `write`; el snapshot del catálogo pasa |
