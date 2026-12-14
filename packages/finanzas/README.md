@@ -35,3 +35,13 @@ Uninstalling reverses the migrations and drops the schema.
   per-movement exceptions anchored to account + bank account + normalised
   concept + amount + date, and confirmation feedback that creates or updates
   rules without rewriting confirmed movements.
+- Deterministic CSV/XLSX extraction (`@027apps/finanzas/extraction.js`): parses
+  one uploaded statement in memory with a stored or detected bank profile
+  (delimiter, encoding, date and decimal formats, signed amount or
+  debit/credit columns), applies the account rules, verifies the statement
+  checksum (`ok` / `mismatch` / `unverifiable`), computes per-row confidence
+  and marks `identical_in_batch` rows without dropping them, and returns the
+  review plus an HMAC-SHA256 token (2 h) carrying metadata only. It writes
+  nothing: tabular extraction makes no AI call, so it creates no `ai_usage`
+  row either. The XLSX reader is built on Node's `zlib` and has no third-party
+  dependency.
