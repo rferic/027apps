@@ -2,7 +2,7 @@
 id: sprint-25-deuda-y-administracion
 titulo: Cerrar la deuda corta y abrir el catálogo MCP de administración
 area: core + web + app
-estado: en curso 2026-12-10
+estado: cerrada 2026-12-14 · 9 de 9 tareas · lotes A y B en producción
 spec: docs/tasks/backlog.md
 plan: docs/tasks/sprint-24-mcp/plan.md (fase 2)
 ---
@@ -44,3 +44,17 @@ La fase 2 del sprint 24 exige las dos tablas que hoy no existen; por eso el dise
   nueve idiomas.
 - Rama por tarea desde `origin/staging`; PR a `staging`; promoción a `main` por cherry-pick.
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
+
+## Cierre (2026-12-14)
+
+- **Lote A**: el importador del panel cumple sus 2 MB reales, el widget de NotNow nombra las tareas
+  pendientes sin fecha, la guía de iOS ya no promete lo que no pasa, la deuda OAuth quedó documentada
+  y con e2e real del consentimiento, y los backups endurecidos (secretos en `backup-production`, la
+  rama vieja ya no los lee).
+- **Lote B**: `admin_actions` (migración 0050) con su RLS cerrada, `/mcp/admin` sirviendo 20 tools
+  auditadas e idempotentes, y `docs/mcp.md` §12 con el readout en el panel.
+- **Hallazgo fuera del plan**: un token OAuth valía como sesión completa en `/api/v1`. Cerrado con
+  403: la superficie REST es para sesiones de primera parte y claves; `/mcp` para clientes OAuth.
+- **Fuera, con motivo**: subir o desinstalar módulos por MCP (el store de auditoría aún no expone la
+  lectura de una acción previsualizada) y reenviar o renovar invitaciones (su orquestación vive en la
+  capa de API, no en una función de dominio). Ambos anotados en `docs/mcp.md` §12.
