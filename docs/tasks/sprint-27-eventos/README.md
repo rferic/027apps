@@ -94,7 +94,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 13 | MCP de solo lectura: `events_list_upcoming` | Tool `read`, `docs/mcp.md` con una sección y snapshot del catálogo con una tool | `events:read`, `audience: user`, `exposure: default`, `mcp_exposed = read`; una sola tool; el snapshot pasa |
+| 13 | MCP: `events_list_upcoming`, `events_create`, `events_update`, `events_delete` | Una tool `read` y tres `write`, `docs/mcp.md` con cuatro secciones y snapshot con cuatro tools | `events:read`/`events:read_write`, `audience: user`; `events_delete` `exposure: optional`; `events_update` rechaza la fecha de un `source`; el snapshot pasa |
 | 14 | Branding, landing, documentación, demo y auditoría | Nombre público, color e icono; alias opcional; catálogo de `docs/ai/landing.md`, docs del paquete, demo, auditoría, `verify-local.sh` | Branding decidido y aplicado; la landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
@@ -143,9 +143,11 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   sembrar el vínculo.
 - **Tres superficies y nueve idiomas** (`en, es, ca, it, fr, de, pt, gl, eu`) en cada tarea. Olvidar
   un cliente es un defecto, no una decisión.
-- **El MCP está decidido por el propietario.** Solo lectura con una única tool,
-  `events_list_upcoming` (`read`, `events:read`, `audience: user`, `exposure: default`,
-  `mcp_exposed = read`); `events_get` no entra. `docs/mcp.md` y el snapshot tienen una sola tool.
+- **El MCP está decidido por el propietario.** Cuatro tools: `events_list_upcoming` (`read`,
+  `events:read`) y `events_create`/`events_update`/`events_delete` (`write`, `events:read_write`);
+  todas `audience: user`, `exposure: default` salvo `events_delete` (`optional`). Las `write` pasan
+  por los mismos casos de uso que la API y el Core las oculta con `mcp_exposed = read`. `docs/mcp.md`
+  y el snapshot tienen cuatro tools.
 - **D1 cerrada: `key: "events"`.** Se fija en la primera migración y arrastra esquema, paquete,
   scopes, ajustes y tipo de aviso; no se renombra sin migración. El `name` es provisional
   (`"Events"`) y el nombre público/color/icono los fija la tarea de branding; la instancia puede
