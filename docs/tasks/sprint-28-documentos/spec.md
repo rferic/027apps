@@ -377,6 +377,15 @@ create view my_documents as
 - Un `viewer` no existe en este módulo: el acceso lo concede el Core (módulo privado con concesión,
   o público) y dentro del módulo quien tiene acceso lee; escribir exige `documents:write`.
 
+> **La RLS no comprueba concesiones del módulo, y no debe.** Las políticas no consultan
+> `user_modules` ni saben qué módulos tiene concedidos el llamante: es una propiedad de toda la
+> plataforma —las políticas de OweNo y de NotNow tampoco lo hacen— y el SQL de un módulo no puede
+> leer `public`, porque el instalador lo prohíbe. Quien controla el acceso al módulo es la **puerta
+> de la API** (módulo activo + concesión + scope); RLS solo aísla por visibilidad y titularidad. Es
+> un límite conocido de la segunda cerradura, no un defecto de este módulo, y no se arregla desde la
+> política. Por eso la suite de aislamiento prueba el cruce entre documentos y titulares, **no**
+> concesiones.
+
 > **Límite conocido y aceptado.** «Cualquier autenticado» es «cualquier miembro de la instancia»,
 > porque una instancia es una familia. Una instancia multi-familia necesitaría una pertenencia
 > explícita por documento; no se diseña aquí y queda en el backlog (§17, D3).
@@ -594,11 +603,20 @@ Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
   `null` y **nunca borra un vínculo por un `null`** (§7.7). No crea, no corrige y no avisa.
 - **`remove` es idempotente**: borrar un vínculo que no existe es un éxito silencioso. Sin esa
   tolerancia, un reintento tras un timeout se convierte en un error que nadie puede resolver.
+- **La autorización es por acceso al módulo, no por audiencia del evento.** Cualquier llamante con
+  acceso al módulo de eventos puede `create`, `update`, `get` y `remove` la proyección de un
+  vínculo, aunque no sea su creador ni participante: si no, otro familiar con acceso a documentos no
+  podría borrar un documento compartido cuyo evento creó otra persona y el borrado se quedaría
+  atrapado. La audiencia del evento manda en **quién recibe los recordatorios**, no en quién
+  sincroniza el espejo.
 - **Los códigos de error son exactamente cuatro**:
   - `unavailable`: la implementación nula; el módulo no está instalado, no está activo, o el
     llamante no tiene acceso al módulo.
-  - `no_access`: el módulo está disponible, pero el llamante no es creador ni participante de ese
-    evento, o es un llamante de servicio.
+  - `no_access`: **reservado en el tipo y no lo devuelve el puerto en v1.** El puerto autoriza por
+    **acceso al módulo**, no por audiencia del evento: `create`, `update`, `get` y `remove` se
+    permiten a cualquier llamante con acceso al módulo de eventos, porque el puerto sincroniza un
+    espejo y el dueño del dato es quien manda. El código queda para una restricción futura; hoy no
+    aparece en ninguna respuesta.
   - `invalid_input`: la entrada no cumple la forma (`title` vacío, `startsAt` que no es un instante
     ISO 8601, o `reminders` con unidad o valor inválidos).
   - `source_mismatch`: `moduleKey`/`recordId` del `input` no coinciden con los de `source`.
@@ -663,6 +681,9 @@ Decisión del propietario (§3.5), que se cumple en el lado de eventos **sin cam
   añadir a alguien es un acto explícito de su dueño, no una herencia del titular del documento.
 - El titular del documento **no** se convierte en participante del evento por el hecho de estar
   vinculado: son dos cosas distintas y confundirlas daría avisos a quien no los pidió.
+- **La propiedad no condiciona el puerto** (§7.1): el espejo lo sincroniza cualquiera con acceso al
+  módulo, y el dueño del evento decide su audiencia y sus recordatorios. Lo que el dueño posee no es
+  el derecho a bloquear un borrado, es el nombre y los avisos del evento.
 - Si el creador borra su cuenta (D16), el evento sigue siendo del módulo de eventos y su diseño
   decide qué pasa; documentos no guarda el propietario del evento, solo el vínculo.
 - **El selector de participantes necesita una ruta que este módulo no expone** (C7). El módulo de
@@ -708,7 +729,8 @@ caso de uso de documentos. Si algo falla:
   verdadero**; la **lista** solo lo hace con las filas cuya caducidad cambió, con un tope por
   página. No hay ningún proceso en segundo plano que lo haga por ti (§7.7).
 - La sonda y la escritura pueden caer en lados distintos de una desactivación: la llamada rechaza
-  con `EventLinkError("unavailable")` o `EventLinkError("no_access")` y el consumidor lo trata igual
+  con `EventLinkError("unavailable")` (hoy el único que el puerto devuelve; `no_access` está
+  reservado, §7.1) y el consumidor lo trata igual
   que una sonda en falso —no rompe el guardado—, porque el adaptador deja la transacción intacta
   con un `SAVEPOINT` (§7.1).
 
@@ -968,10 +990,12 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
   `invalid_renewal_transition`, `event_link_unavailable`, `event_link_no_access`,
   `event_link_invalid_input`, `event_link_source_mismatch`, `event_link_sync_failed`,
   `document_archived`, `private_requires_holder_user`.
-- Los cuatro códigos de `EventLinkError` se traducen uno a uno cuando el fallo **es la respuesta** de
-  `POST /documents/{id}/event`: `unavailable` → **`503`** `event_link_unavailable`, `no_access` →
-  **`403`** `event_link_no_access`, `invalid_input` → `422 event_link_invalid_input`,
-  `source_mismatch` → `422 event_link_source_mismatch` (K3). Hará falta, además, que la ruta
+- Los códigos de `EventLinkError` se traducen cuando el fallo **es la respuesta** de
+  `POST /documents/{id}/event`: `unavailable` → **`503`** `event_link_unavailable`,
+  `invalid_input` → `422 event_link_invalid_input`, `source_mismatch` →
+  `422 event_link_source_mismatch`. **`no_access` no se emite en v1** —está reservado en el tipo
+  (§7.1)—, así que `403 event_link_no_access` queda declarado para el día en que exista una
+  restricción por audiencia y hoy no se devuelve (K3). Hará falta, además, que la ruta
   pregunte `available()` antes de interpretar nada. En las rutas de guardado y borrado el error se
   captura (§7.7): guardar sigue con `last_error` y borrar se rechaza con
   `409 event_link_sync_failed`.
@@ -1194,11 +1218,11 @@ catálogo, no este.
 |---|---|
 | Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` a las 09:00 de esa zona, cálculo de `remind_at` y filtrado de recordatorios vencidos (B1), composición del título sin titular (C5) |
 | Puertas (85/75) | zod del alta y del `PATCH`, autorización por scope, `DELETE` con vínculo, envelope sin fugas |
-| RLS | Suite por tabla: un documento `private` no se ve desde otro usuario **ni desde un `admin`** (B5); las tres tablas hijas heredan la visibilidad; **`document_numbers` no devuelve ni una fila a `authenticated`** y solo la lee el `service_role` (B2) |
+| RLS | Suite por tabla: un documento `private` no se ve desde otro usuario **ni desde un `admin`** (B5); las tres tablas hijas heredan la visibilidad; **`document_numbers` no devuelve ni una fila a `authenticated`** y solo la lee el `service_role` (B2). La suite **no** prueba concesiones del módulo: la RLS no las conoce y el acceso lo controla la API (§4.5) |
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; **la interfaz renderizada sin puente** no nombra el módulo de eventos ni los avisos (B3: el test estructural mira la interfaz y la respuesta, no todos los locales del catálogo) |
-| Puente | Doble en memoria del puerto: matriz de aceptación completa; `create` aplica título, fecha y recordatorios futuros; `update` con un título y unos recordatorios distintos cambia **solo** la fecha; `source_mismatch`; la implementación nula rechaza **todas** las operaciones con `unavailable`, incluido `get`; con `available()` en falso no se ofrece nada, no se menciona nada y el alta se guarda con su `last_error`; `no_access` no rompe nada; el `SAVEPOINT` deja la transacción viva tras un fallo |
+| Puente | Doble en memoria del puerto: matriz de aceptación completa; `create` aplica título, fecha y recordatorios futuros; `update` con un título y unos recordatorios distintos cambia **solo** la fecha; `source_mismatch`; la implementación nula rechaza **todas** las operaciones con `unavailable`, incluido `get`; con `available()` en falso no se ofrece nada, no se menciona nada y el alta se guarda con su `last_error`; **un miembro con acceso al módulo que no es creador ni participante actualiza y borra la proyección**; el puerto no devuelve `no_access` en v1; el `SAVEPOINT` deja la transacción viva tras un fallo |
 | Sincronización | Editar la caducidad empuja `update` antes de responder; cambiar la visibilidad **no** empuja (C6); un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `synced_expires_on is distinct from expires_on` empuja y sella; la segunda lectura no empuja; con `available()` falso no se toca el vínculo; con `available()` verdadero y `get` `null` se **re-crea** la proyección (B4); desenlazar con el puerto caído conserva el vínculo (C3); borrar un documento con el puente caído deja la baja pendiente y la vuelta del puente llama `remove` **una sola vez** |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
 | E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
@@ -1338,8 +1362,10 @@ Vinculantes para el 28 y compartidas con el 27:
    sin romper el guardado.
 7. **`create` fija `title`, `startsAt` y `reminders`; `update` solo `startsAt`.** `source_mismatch`
    cuando `moduleKey`/`recordId` no coinciden; códigos exactamente
-   `unavailable | no_access | invalid_input | source_mismatch`, con `unavailable` para la nula y
-   `no_access` para el llamante que no es creador ni participante o es de servicio (K3).
+   `unavailable | no_access | invalid_input | source_mismatch`, con `unavailable` para la nula.
+   **`no_access` está reservado y no lo devuelve el puerto en v1** (K3): la autorización es por
+   acceso al módulo, no por audiencia del evento, y cualquier llamante con acceso sincroniza el
+   espejo.
 8. **`resolveEventLinkPort({ caller, db }): Promise<EventLinkPort>`**, nunca `null`; el `caller` se
    aplica en las comprobaciones y la conexión es la del caso de uso, sin sesión de Postgres por
    usuario (K4). El bloque es **idéntico** en las specs del 27 y del 28.

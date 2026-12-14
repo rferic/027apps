@@ -55,7 +55,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 01 | Puerto `EventLinkPort` y `EventLinkError` en `packages/core` | `available()`, `create`, `update`, `get`, `remove` sobre `source`; tipos `EventLinkInput`, `EventLinkSource` y `EventLinkView`; códigos `unavailable`, `no_access`, `invalid_input`, `source_mismatch`; registro con implementación nula que **rechaza**; doble en memoria | Sin implementación registrada, `available()` es `false`, `get` es `null` y las tres escrituras rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; el doble pasa la suite del contrato; ningún módulo importa otro módulo |
+| 01 | Puerto `EventLinkPort` y `EventLinkError` en `packages/core` | `available()`, `create`, `update`, `get`, `remove` sobre `source`; tipos `EventLinkInput`, `EventLinkSource` y `EventLinkView`; códigos `unavailable`, `no_access`, `invalid_input`, `source_mismatch`; registro con implementación nula que **rechaza**; doble en memoria | Sin implementación registrada, `available()` es `false`, `get` es `null` y las tres escrituras rechazan con `EventLinkError("unavailable")`, nunca no-op; el puerto autoriza por acceso al módulo y **no devuelve `no_access` en v1**; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; el doble pasa la suite del contrato; ningún módulo importa otro módulo |
 
 ### Lote 1 — Módulo: documentos, números y caducidad visible
 
@@ -104,6 +104,8 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   evento y de MCP; retención a 30 días del número de un documento archivado.
 - **`private` no tiene excepción de administración:** el panel usa el mismo servicio y tampoco ve lo
   que el llamante no puede ver.
+- **La RLS no conoce concesiones de módulo y no debe:** aísla por visibilidad y titularidad; el
+  acceso al módulo lo controla la puerta de la API, como en OweNo y NotNow.
 - **Desinstalar documentos no llama a nadie.** No hay hook tras el commit; las proyecciones del
   evento se ocultan en lectura, no se borran.
 - **Cada tarea declara panel, app Android y PWA**, y sus cadenas en los nueve idiomas. Olvidar un
