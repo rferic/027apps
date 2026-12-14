@@ -81,7 +81,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 12 | MCP de solo lectura (**solo si D2 dice sí**; nombres **pendientes de D2**) | `documents_list` y `documents_get`, `docs/mcp.md` y catálogo | Las dos responden con `documents:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
+| 12 | MCP de lectura y escritura (D2 cerrada) | `documents_list` y `documents_get` (`read`, `documents:read`); `documents_create`, `documents_update` y `documents_delete` (`write`, `documents:read_write`, esta última `exposure: optional`); `docs/mcp.md` y catálogo | El registry cubre las cinco; las `write` se ocultan con la instancia en `read` y pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; `documents_get` no devuelve el número; el snapshot del catálogo pasa |
 | 13 | Branding, landing, docs del paquete, demo y auditoría | Nombre público, color e icono definitivos; catálogo de `docs/ai/landing.md` en su PR; docs del paquete, demo y auditoría de seguridad | El branding sustituye el `name`, el color y el icono provisionales del manifest y de la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
@@ -110,9 +110,9 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   evento se ocultan en lectura, no se borran.
 - **Cada tarea declara panel, app Android y PWA**, y sus cadenas en los nueve idiomas. Olvidar un
   cliente es un defecto, no una decisión.
-- **La `key` es `documents`; el branding es una tarea del sprint.** Nombre público, color, icono y
-  slug de API se deciden en la tarea 13 y sustituyen los valores provisionales del manifest en el
-  mismo PR que la landing.
+- **La `key` es `documents`; el branding es una tarea del sprint.** Nombre público, color e icono
+  se deciden en la tarea 13 y sustituyen los valores provisionales del manifest en el mismo PR que
+  la landing. La URL `/api/v1/documents` es técnica y no espera al branding.
 - Rama por tarea desde la rama del sprint. El PR del sprint va **en draft contra
   `sprint/26-finanzas`** mientras el 26 no esté mergeado, y contra `staging` en cuanto lo esté; la
   promoción a `main` sigue siendo un PR con orden explícita del propietario, como el resto de
@@ -122,11 +122,11 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 ## Antes de arrancar
 
 1. Aprobación de la [spec](spec.md) por el propietario.
-2. **D2**: ¿expone MCP? La recomendación es solo lectura, dos tools con `documents:read`. Bloquea la
-   tarea 02, porque `mcp_tools` forma parte del manifest y del catálogo congelado.
 
-**D1 ya está cerrada**: la `key` es `documents` (decisión del coordinador). El nombre público, el
-color, el icono y el slug de API los fija el **branding** del sprint, que es la tarea 13 junto con la
-landing. Ninguna otra decisión bloquea el arranque: el reparto de responsabilidades (documentos
-muestra, eventos recuerda) y la ausencia de avisos propios son **decisiones tomadas y reversibles**,
-no preguntas; las recomendaciones D3–D7 se confirman con la aprobación del diseño.
+**No queda ninguna decisión de contrato abierta.** **D1** está cerrada (la `key` es `documents`),
+**D2** también: el propietario respondió que el módulo expone tools de los dos tipos —dos `read` y
+tres `write`—, y el manifest las declara (§10.2 de la spec). El nombre público, el color y el icono
+los fija el **branding** del sprint, que es la tarea 13 junto con la landing. El reparto de
+responsabilidades (documentos muestra, eventos recuerda), la ausencia de avisos propios, la zona
+horaria y las proyecciones ocultas en lectura son **decisiones tomadas y reversibles**; las
+recomendaciones D3, D4 y D7 se confirman con la aprobación del diseño.

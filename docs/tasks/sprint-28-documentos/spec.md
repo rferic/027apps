@@ -15,7 +15,7 @@ de un puerto del Core.
 
 > **Nota de lectura.** La **`key` técnica está cerrada por el coordinador: `documents`** (§17). Nombra
 > el esquema (`module_documents`), el paquete (`packages/documents`), los ajustes (`documents.*`), los
-> scopes (`documents:read`/`documents:write`) y las rutas `/api/v1/documents`, `/panel/documents` y
+> scopes (`documents:read`/`documents:read_write`) y las rutas `/api/v1/documents`, `/panel/documents` y
 > `/app/documents`; se fija en la primera migración y renombrarla es una migración. El `name`
 > `Documents` es **provisional**: el **branding** del sprint decide nombre público, color e icono en
 > la tarea 13. La **URL es técnica** y no espera al branding: si algún día se quiere servir el módulo
@@ -91,7 +91,6 @@ del módulo de eventos**, que es quien manda el recordatorio.
 - Renovación automática, cita previa, tasas, formularios o enlaces a la administración.
 - Validación por país del formato del número (máscara del DNI español, MRZ del pasaporte).
 - Compartir un documento fuera de la instancia, enlace público o exportación.
-- MCP de escritura.
 
 ### 2.1 La variante con adjunto y su dependencia (no se diseña aquí)
 
@@ -375,7 +374,7 @@ create view my_documents as
 - Sin `security definer`; el instalador no lo permite. Las vistas son del rol instalador y solo
   devuelven filas del llamante, así que no hay escalada.
 - Un `viewer` no existe en este módulo: el acceso lo concede el Core (módulo privado con concesión,
-  o público) y dentro del módulo quien tiene acceso lee; escribir exige `documents:write`.
+  o público) y dentro del módulo quien tiene acceso lee; escribir exige `documents:read_write`.
 
 > **La RLS no comprueba concesiones del módulo, y no debe.** Las políticas no consultan
 > `user_modules` ni saben qué módulos tiene concedidos el llamante: es una propiedad de toda la
@@ -961,24 +960,24 @@ recordatorios que el usuario ve es del evento y lo guarda el módulo de eventos.
 Ruta canónica **`/api/v1/documents`**, `moduleKey: "documents"`. Es una ruta técnica, como
 `/panel/documents`: no espera al branding, y una marca pública distinta se serviría con un alias
 `deprecated` si algún día se pide (C4). **Dos scopes**: `documents:read` y
-`documents:write`. Envelope de error del ADR 0007; ids en la URL; paginación por cursor en los listados;
+`documents:read_write`. Envelope de error del ADR 0007; ids en la URL; paginación por cursor en los listados;
 escrituras idempotentes con `withIdempotency` (migración 0047).
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
 | GET | `/documents` | `documents:read` | Listado por titular, tipo, estado y banda de caducidad; incluye `days_left`, `expiry_status` y `number_last4` |
-| POST | `/documents` | `documents:write` | Alta; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
+| POST | `/documents` | `documents:read_write` | Alta; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
 | GET | `/documents/{id}` | `documents:read` | Detalle sin número; estado del vínculo cuando existe |
-| PATCH | `/documents/{id}` | `documents:write` | Edición; si cambia `expires_on`, `update` al evento |
-| DELETE | `/documents/{id}` | `documents:write` | Borrado; `remove` al evento antes (§8.3) |
+| PATCH | `/documents/{id}` | `documents:read_write` | Edición; si cambia `expires_on`, `update` al evento |
+| DELETE | `/documents/{id}` | `documents:read_write` | Borrado; `remove` al evento antes (§8.3) |
 | GET | `/documents/{id}/number` | `documents:read` | **Único camino al número completo**; `no-store`; 60/hora |
-| POST | `/documents/{id}/renewal` | `documents:write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
-| POST | `/documents/{id}/archive` | `documents:write` | Archiva (`{ archived: true\|false }`) |
-| POST | `/documents/{id}/event` | `documents:write` | Crea el vínculo; exige `available()`; idempotente por `source` |
-| DELETE | `/documents/{id}/event` | `documents:write` | **Desenlaza** (C3): llama a `remove(source)` y, si responde, borra el vínculo; si falla, el vínculo se conserva y responde `409 event_link_sync_failed` |
+| POST | `/documents/{id}/renewal` | `documents:read_write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
+| POST | `/documents/{id}/archive` | `documents:read_write` | Archiva (`{ archived: true\|false }`) |
+| POST | `/documents/{id}/event` | `documents:read_write` | Crea el vínculo; exige `available()`; idempotente por `source` |
+| DELETE | `/documents/{id}/event` | `documents:read_write` | **Desenlaza** (C3): llama a `remove(source)` y, si responde, borra el vínculo; si falla, el vínculo se conserva y responde `409 event_link_sync_failed` |
 | GET | `/holders` | `documents:read` | Titulares con recuento de documentos |
-| POST | `/holders` | `documents:write` | Alta de titular |
-| PATCH | `/holders/{id}` | `documents:write` | Nombre, `user_id`; archivar |
+| POST | `/holders` | `documents:read_write` | Alta de titular |
+| PATCH | `/holders/{id}` | `documents:read_write` | Nombre, `user_id`; archivar |
 
 - `event_link: null` significa «eventos no disponible» y los clientes **no pintan nada**: ni chip, ni
   aviso, ni texto. La información suficiente para decidir sin mencionar el módulo ausente.
@@ -1000,41 +999,48 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
   captura (§7.7): guardar sigue con `last_error` y borrar se rechaza con
   `409 event_link_sync_failed`.
 
-### 10.2 MCP — **decisión abierta (D2)**
+### 10.2 MCP — decidido por el propietario (D2 cerrada)
 
-El propietario **no ha respondido** si este módulo expone MCP. El spec declara la sección y la forma
-recomendada, y **no la da por hecha**; **D2 bloquea la tarea del manifest** (02), porque `mcp_tools`
-es parte del manifest y el catálogo congelado (`docs/mcp/catalogue.snapshot.json`) cambia con él.
+**El propietario ha respondido a D2: el módulo expone tools de los dos tipos, de solo lectura y de
+lectura y escritura.** Todas con `audience: user`; las `read` con `documents:read` y las `write` con
+`documents:read_write`.
 
-**Recomendación (a confirmar por el propietario):**
+| Tool | `kind` | Scope | `exposure` | Qué hace |
+|---|---|---|---|---|
+| `documents_list` | `read` | `documents:read` | `default` | Lista visible con tipo, titular, caducidad, días que quedan y si tiene evento. **Sin número.** |
+| `documents_get` | `read` | `documents:read` | `default` | Un documento con su estado, historial de ciclos y estado del vínculo. **Nunca devuelve el número completo**: el revelado sigue siendo la ruta explícita con su límite; si el asistente necesita el número, no lo tiene |
+| `documents_create` | `write` | `documents:read_write` | `default` | Alta con titular, tipo, caducidad y estado; acepta el mismo `link_event` opcional que la API |
+| `documents_update` | `write` | `documents:read_write` | `default` | Edita caducidad, estado de renovación y datos del documento |
+| `documents_delete` | `write` | `documents:read_write` | **`optional`** | Borra el documento (y su proyección si el puente está disponible); fuera del contexto curado del modelo |
 
-- **Solo lectura.** Dos tools, ambas `kind: read`, `audience: user`, `exposure: default`, scope
-  `documents:read` (nunca uno de escritura: el schema lo rechaza).
-- Nunca hay tool de escritura en v1: crear un documento desde un asistente es exactamente la ruta
-  que este sprint no abre sin una bandeja de revisión, igual que el 26 con los movimientos.
+Reglas:
+
+- **Las `write` exigen `documents:read_write`**, y el Core las oculta cuando la instancia está
+  expuesta como `read` (`mcp_exposed`): `tools/list` no las lista y `tools/call` las rechaza. Una
+  tool `read` nunca exige un scope de escritura; el schema lo rechaza.
+- **Pasan por los mismos casos de uso que la API**, con su validación zod, su traza (actor y fecha,
+  §8.4) y su idempotencia (`withIdempotency`). Lo que el asistente puede hacer por MCP es exactamente
+  lo que puede hacer por `POST`/`PATCH`/`DELETE`: ni una ruta más.
+- **El alta o el cambio de caducidad desde MCP arrastra la misma sincronización del puente** —con su
+  `SAVEPOINT`, su `last_error` y su reconciliación— **y el mismo filtrado de offsets vencidos** que
+  el resto de la API (§7.7, §7.9): nada especial para el asistente.
+- **El número no se expone por MCP.** Ni `documents_get`, ni `documents_list`, ni las `write`
+  tienen ruta al revelado; `GET /documents/{id}/number`, con su `no-store` y su límite de 60/hora,
+  sigue siendo la única.
 
 El nombre de cada tool es **`<prefijo>_<verbo>`** (`^[a-z][a-z0-9_]{0,62}$`, el patrón que exige el
 manifest): el prefijo es el **slug público** del módulo y el verbo dice qué hace. En el repo real
 `OweNo` usa `oweno_list_groups` y `NotNow` usa `notnow_list_groups`
-(`packages/owe-no/manifest.json`, `packages/todo/manifest.json`). Aquí `documents_list` y
-`documents_get` usan `documents`, que es a la vez la `key` y el prefijo de la ruta; si el branding
-mueve el nombre público, el prefijo de las tools lo sigue **antes de publicarlas**. Los dos nombres
-son **propuesta pendiente de D2**: si el propietario decide que no hay MCP, no existen y no se
-renombran como si estuvieran aprobadas.
-
-| Tool (pendiente de D2) | Entrada | Qué responde |
-|---|---|---|
-| `documents_list` | `holder_id?`, `kind?`, `state?`, `expiring_within_days?`, `cursor?` | Documentos visibles con tipo, titular, caducidad, días que quedan y si tienen evento. **Sin número.** |
-| `documents_get` | `document_id` | Un documento con su estado, historial de ciclos y estado del vínculo. **Sin número, sin ruta al revelado.** |
+(`packages/owe-no/manifest.json`, `packages/todo/manifest.json`). Aquí las cinco tools usan
+`documents`, que es a la vez la `key` y el prefijo de la ruta; si el branding mueve el nombre
+público, el prefijo lo sigue **antes de publicarlas**.
 
 - `mcp.description`: «Family documents, their holders and when each one expires.»
 - `mcp.questions`: «Which documents expire in the next three months?», «When does my passport
-  expire?», «What is still pending renewal?».
-- `docs/mcp.md` del paquete con su sección por tool, y el snapshot del catálogo regenerado en el
-  mismo PR.
-
-Si D2 responde **no**, no hay `mcp`, no hay `mcp_tools`, no hay `docs.mcp` y no hay tarea 12; el
-manifest queda más corto y el resto del sprint no cambia.
+  expire?», «What is still pending renewal?», «Add my new passport, it expires in 2036.»
+- `docs/mcp.md` del paquete con una sección por tool (`### <nombre>`, como exige el contrato del
+  catálogo) con kind, scope, argumentos, retorno y errores, y el snapshot del catálogo regenerado en
+  el mismo PR.
 
 ## 11. Superficies
 
@@ -1091,7 +1097,8 @@ La `key` es **`documents`** y la URL `/api/v1/documents`; el `name` provisional 
 color y el icono los fija el trabajo de branding del sprint (§15, tarea 13). Nada del manifest usa
 un slug pendiente: `api_route` empieza en `/api/v1/documents` desde el primer commit (C4). `requires` **no aparece**: no hay
 dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este módulo no notifica
-(§7.6). `mcp` y `mcp_tools` se incluyen **solo si D2 dice sí** (§10.2):
+(§7.6). `mcp` y `mcp_tools` están porque D2 está cerrada con cinco tools, dos `read` y tres `write`
+(§10.2):
 
 ```jsonc
 {
@@ -1122,7 +1129,23 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
     }
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
-  "scopes": ["documents:read", "documents:write"],
+  "scopes": ["documents:read", "documents:read_write"],
+  "mcp": {
+    "description": "Family documents, their holders and when each one expires.",
+    "questions": [
+      "Which documents expire in the next three months?",
+      "When does my passport expire?",
+      "What is still pending renewal?",
+      "Add my new passport, it expires in 2036."
+    ]
+  },
+  "mcp_tools": [
+    { "name": "documents_list", "kind": "read", "audience": "user", "exposure": "default", "description": "List the family documents the caller can see, with kind, holder, expiry status and days left.", "scopes": ["documents:read"], "examples": ["Which documents expire in the next three months?"] },
+    { "name": "documents_get", "kind": "read", "audience": "user", "exposure": "default", "description": "Get one document with its renewal state, cycle history and event link state. Never returns the document number.", "scopes": ["documents:read"], "examples": ["When does my passport expire?"] },
+    { "name": "documents_create", "kind": "write", "audience": "user", "exposure": "default", "description": "Create a document with its holder, kind, expiry date and renewal state.", "scopes": ["documents:read_write"], "examples": ["Add Ana's passport, it expires on 2036-05-01."] },
+    { "name": "documents_update", "kind": "write", "audience": "user", "exposure": "default", "description": "Edit a document's expiry date, renewal state and data.", "scopes": ["documents:read_write"], "examples": ["Renew the car insurance, it now expires in March 2028."] },
+    { "name": "documents_delete", "kind": "write", "audience": "user", "exposure": "optional", "description": "Delete a document and its linked event projection when the events module is available.", "scopes": ["documents:read_write"], "examples": ["Delete the old passport that expired in 2019."] }
+  ],
   "jobs": [
     { "key": "retention", "schedule": "30 3 * * *", "fn": "job_retention", "timeout_seconds": 60 }
   ],
@@ -1144,6 +1167,7 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
     "settings": "docs/settings.md"
   }
 }
@@ -1153,8 +1177,8 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 - `name: "Documents"`, `branding.color: "amber"` y `branding.icon` quedan **provisionales**: el
   trabajo de branding del sprint decide nombre público, color e icono y actualiza la landing en el
   mismo PR. La instancia puede renombrar sin tocar el paquete con `module_registry.public_names`.
-- `docs.mcp` se añade solo con D2 afirmativa. `docs.events` **no existe**: el módulo no declara
-  eventos ni canales.
+- `docs.mcp` es obligatorio porque hay `mcp_tools` (D2 cerrada, §10.2). `docs.events` **no existe**:
+  el módulo no declara eventos ni canales.
 - `demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre con tres documentos ficticios, como el
   resto de módulos de la instancia.
 - `app: { "visible": true }` es el defecto y no se escribe; el módulo tiene pantallas móviles.
@@ -1224,6 +1248,7 @@ catálogo, no este.
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; **la interfaz renderizada sin puente** no nombra el módulo de eventos ni los avisos (B3: el test estructural mira la interfaz y la respuesta, no todos los locales del catálogo) |
 | Puente | Doble en memoria del puerto: matriz de aceptación completa; `create` aplica título, fecha y recordatorios futuros; `update` con un título y unos recordatorios distintos cambia **solo** la fecha; `source_mismatch`; la implementación nula rechaza **todas** las operaciones con `unavailable`, incluido `get`; con `available()` en falso no se ofrece nada, no se menciona nada y el alta se guarda con su `last_error`; **un miembro con acceso al módulo que no es creador ni participante actualiza y borra la proyección**; el puerto no devuelve `no_access` en v1; el `SAVEPOINT` deja la transacción viva tras un fallo |
 | Sincronización | Editar la caducidad empuja `update` antes de responder; cambiar la visibilidad **no** empuja (C6); un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `synced_expires_on is distinct from expires_on` empuja y sella; la segunda lectura no empuja; con `available()` falso no se toca el vínculo; con `available()` verdadero y `get` `null` se **re-crea** la proyección (B4); desenlazar con el puerto caído conserva el vínculo (C3); borrar un documento con el puente caído deja la baja pendiente y la vuelta del puente llama `remove` **una sola vez** |
+| MCP | Las cinco tools responden con su scope; `documents_delete` es `optional`; una `write` sin `documents:read_write` se rechaza y con la instancia en `read` no se lista; con la instancia en `read` las `read` funcionan; `documents_get` no devuelve el número; el registry cubre las cinco y el snapshot del catálogo coincide |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
 | E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
 
@@ -1250,7 +1275,10 @@ catálogo, no este.
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
 8. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
 9. El manifest no declara `requires`; el módulo instala, activa y desinstala solo, sin el de eventos.
-10. La `key` está cerrada (`documents`) y D2 cerrada antes de la tarea 02 (bloquea `mcp_tools`).
+10. La `key` está cerrada (`documents`) y D2 cerrada: cinco tools con `audience: user` (dos `read`
+    con `documents:read`, tres `write` con `documents:read_write`, `documents_delete` con
+    `exposure: optional`); `documents_get` nunca devuelve el número; las `write` se ocultan con la
+    instancia en `read` y pasan por los mismos casos de uso, con validación, traza e idempotencia.
 11. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
     deja el esquema sin restos.
 
@@ -1262,7 +1290,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; ningún módulo importa otro módulo |
-| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
+| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
@@ -1272,10 +1300,10 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento solo si está; sin acceso no aparece la opción ni una etiqueta de notificación nueva |
 | 11 | PWA: lista, detalle, alta y enlace | 08 | PWA | Mismo flujo que la app sin widgets ni FCM |
-| 12 | MCP de solo lectura (solo si D2 dice sí; nombres **pendientes de D2**): `documents_list`, `documents_get`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `documents:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
+| 12 | MCP: `documents_list` y `documents_get` (`read`), `documents_create`, `documents_update` y `documents_delete` (`write`), `docs/mcp.md` y catálogo | 08 | — (MCP) | El registry cubre las cinco; las `read` con `documents:read`, las `write` con `documents:read_write` y ocultas con `mcp_exposed = read`; `documents_delete` es `optional`; `documents_get` no devuelve el número; las `write` pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; el snapshot del catálogo pasa |
 | 13 | Branding (nombre público, color, icono, slug), landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | El branding sustituye el `name`, el color y el icono provisionales del manifest y la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin altos abiertos; `verify-local.sh` |
 
-**Orden y dependencias.** 02 no arranca sin D2; 12 no existe si D2 es «no». 06 es la tarea
+**Orden y dependencias.** 02 solo depende de la tarea 01 (D1 y D2 cerradas); 12 necesita la 08. 06 es la tarea
 grande del sprint y la única que toca el puerto por los dos lados: si el sprint 27 aterriza el puerto
 primero, 01 se reduce a reutilizarlo y solo se añade el lado de documentos (se comprueba al empezar,
 no se asume).
@@ -1291,13 +1319,11 @@ decisión del módulo de eventos, no de este.
 
 ## 17. Decisiones abiertas y recomendaciones
 
-**D2 es la única decisión de contrato que queda abierta y bloquea la tarea 02** (`mcp_tools` es parte
-del manifest). D1 está **cerrada** y D5 y D6 también (abajo, en decisiones tomadas). Ninguna otra
-bloquea la aprobación del diseño.
+**No queda ninguna decisión de contrato abierta.** D1, D2, D5 y D6 están **cerradas** (abajo, en
+decisiones tomadas). Ninguna bloquea el arranque ni la aprobación del diseño.
 
 | # | Decisión | Estado | Recomendación |
 |---|---|---|---|
-| **D2** | ¿Expone MCP? | **Abierta** | **Sí, solo lectura**: dos tools con `documents:read`, `audience: user`, `exposure: default`, sin ruta al número y sin escritura en v1 (§10.2). Si es «no», el manifest queda sin `mcp` ni `mcp_tools` y no hay tarea 12 |
 | **D3** | Visibilidad por defecto y audiencia | Recomendación | `household` por defecto, `private` por documento; «cualquier autenticado» = la familia de la instancia. `private` **también** oculta al `admin` (B5). Multi-familia es otro diseño |
 | **D4** | Adjunto con fichero | Recomendación | Fuera de v1. Depende de storage (§2.1); no se reserva bucket |
 | **D7** | Alcance del demo | Recomendación | Tres documentos ficticios (DNI, ITV y un seguro) con titulares y una renovación, en la demo de la instancia, en la tarea de cierre |
@@ -1314,7 +1340,7 @@ bloquea la aprobación del diseño.
 - **El evento pertenece a quien lo genera y admite participantes** (§3.5, §7.4).
 - **D1 cerrada por el coordinador: `key: "documents"`.** Nombra el esquema `module_documents`, el
   paquete `packages/documents`, los ajustes `documents.*`, los scopes `documents:read` y
-  `documents:write`, y las rutas `/api/v1/documents`, `/panel/documents` y `/app/documents`; se fija
+  `documents:read_write`, y las rutas `/api/v1/documents`, `/panel/documents` y `/app/documents`; se fija
   en la primera migración y renombrarla es una migración. El `name` `Documents` es provisional: el
   **branding del sprint** decide el nombre público, el color y el icono en la tarea 13, y la
   instancia puede renombrar sin tocar el paquete con `module_registry.public_names`. La URL es
@@ -1328,6 +1354,11 @@ bloquea la aprobación del diseño.
   es límite declarado del 27 (§7.8.1).
 - **`private` no admite excepción de administración (B5):** el panel usa el mismo servicio y la
   misma regla y tampoco ve un documento `private` ajeno (§4.5, §11.1).
+- **D2 cerrada por el propietario: MCP de los dos tipos.** Cinco tools con `audience: user`:
+  `documents_list` y `documents_get` (`read`, `documents:read`), `documents_create`,
+  `documents_update` y `documents_delete` (`write`, `documents:read_write`, con `documents_delete`
+  en `exposure: optional`). `documents_get` nunca devuelve el número; las `write` se ocultan con la
+  instancia en `read` y pasan por los mismos casos de uso que la API (§10.2).
 
 ### 17.1 Notas de contrato (no bloquean el diseño)
 
