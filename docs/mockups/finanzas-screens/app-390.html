@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+<meta charset="utf-8">
+<title>Finanzas · app Android · 390 px (oscuro)</title>
+<style>
+  /* Tokens: apps/admin/src/design-tokens.css + globals.css, dark.
+     App surface tokens as in apps/android/.../ui/theme/Tokens.kt (border pre-blended #1E1F20).
+     Module accent inside a module: ModuleTheme graphite soft #94A3B8 on dark. */
+  :root {
+    color-scheme: dark;
+    --background: #08090a;
+    --surface: #0e0f11;
+    --muted: #1a1b1e;
+    --muted-foreground: #8a8f98;
+    --foreground: #f7f8f8;
+    --primary: #f7f8f8;
+    --primary-foreground: #08090a;
+    --accent: #94a3b8; /* module graphite (dark) */
+    --accent-foreground: #08090a;
+    --brand: #1cc29f;
+    --border: #1e1f20;
+    --destructive: #fb7185;
+    --destructive-foreground: #2a0a10;
+    --success: #4ade80;
+    --success-subtle: #102318;
+    --warning: #ff8a5c;
+    --module-graphite: #94a3b8;
+    --module-graphite-base: #334155;
+    --font-sans: Inter, ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1320px;
+    background: #0c0d0f;
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 26px 45px 30px;
+  }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; }
+
+  .sheet-row { display: flex; gap: 30px; align-items: flex-start; }
+  .fig { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .fig-cap { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8f98; }
+  .fig-cap b { color: #f7f8f8; font-weight: 700; }
+
+  /* 390 × 844 frame */
+  .phone {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--module-graphite-base) 30%, var(--background)) 0%, var(--background) 45%);
+    color: var(--foreground);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Status bar */
+  .statusbar {
+    flex: none;
+    height: 30px;
+    padding: 7px 22px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .status-icons { display: flex; align-items: center; gap: 5px; }
+  .status-icons svg { display: block; height: 12px; width: auto; fill: currentColor; }
+
+  /* App top bar: 48dp back button, 28dp module logo tile, 20sp bold title */
+  .appbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 16px 6px 8px;
+    min-height: 54px;
+  }
+  .iconbtn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+  }
+  .iconbtn svg { width: 22px; height: 22px; }
+  .mod-logo {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+  .mod-logo svg { width: 17px; height: 17px; }
+  .apptitle { margin-left: 4px; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .apptitle-sub { margin-left: auto; font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px 20px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .content.tight { gap: 8px; padding-top: 2px; padding-bottom: 4px; }
+  .content.tight .banner { padding: 6px 10px; }
+  .content.tight .checksum-mini { padding: 7px 10px; gap: 4px; }
+  .content.tight .m-card { padding: 7px 12px 8px; }
+  .content.tight .m-warn { margin-top: 4px; padding: 3px 7px; }
+  .content.tight .list { gap: 7px; }
+
+  /* Shared card + badges */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 600;
+  }
+  .badge.success { background: var(--success-subtle); color: var(--success); }
+  .badge.warning { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .badge.destructive { background: color-mix(in srgb, var(--destructive) 14%, transparent); color: var(--destructive); }
+  .badge.neutral { background: var(--muted); color: var(--muted-foreground); }
+
+  /* Phone 1 */
+  .account-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); padding: 0 2px; }
+  .summary { padding: 16px; display: flex; flex-direction: column; gap: 0; }
+  .summary-label { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted-foreground); }
+  .summary-value { margin-top: 4px; font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -0.02em; }
+  .summary-note { margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .summary-stat { min-width: 0; padding-left: 10px; border-left: 1px solid var(--border); }
+  .summary-stat:first-child { padding-left: 0; border-left: 0; }
+  .summary-stat .lbl { font-size: 10px; line-height: 13px; color: var(--muted-foreground); white-space: nowrap; }
+  .summary-stat .val { margin-top: 2px; font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+  .primary-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    flex: none;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .primary-btn svg { width: 18px; height: 18px; }
+  .section-label { margin: 2px 2px -4px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted-foreground); }
+  .import-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+  .import-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .import-period { font-size: 14px; line-height: 18px; font-weight: 600; }
+  .import-sub { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+  .footnote { margin: 0 2px; font-size: 11px; line-height: 15px; color: var(--muted-foreground); }
+
+  /* Review list */
+  .banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--warning) 34%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+    font-size: 11.5px;
+    line-height: 15px;
+    color: var(--muted-foreground);
+  }
+  .banner svg { width: 14px; height: 14px; flex: none; color: var(--warning); margin-top: 1px; }
+  .banner strong { color: var(--foreground); font-weight: 600; }
+  .checksum-mini {
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--warning) 36%, transparent);
+    background: color-mix(in srgb, var(--warning) 7%, var(--surface));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .checksum-top { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; }
+  .checksum-top svg { width: 14px; height: 14px; flex: none; color: var(--warning); }
+  .checksum-top .pill { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .check-row { display: flex; align-items: center; gap: 7px; font-size: 11px; line-height: 15px; color: var(--muted-foreground); }
+  .cb { width: 14px; height: 14px; flex: none; border: 1.5px solid var(--muted-foreground); border-radius: 4px; background: var(--background); }
+  .list-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; font-size: 11.5px; line-height: 15px; color: var(--muted-foreground); }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .m-card { padding: 9px 12px 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+  .m-card.warned { background: color-mix(in srgb, var(--warning) 4%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 24%, var(--border)); }
+  .m-row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .m-left { min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+  .m-date { font-family: var(--font-mono); font-size: 10.5px; line-height: 14px; color: var(--muted-foreground); flex: none; }
+  .m-concept { font-size: 13.5px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-amount { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; flex: none; }
+  .m-amount.pos { color: var(--success); }
+  .m-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .m-meta { min-width: 0; font-size: 11px; line-height: 15px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-warn { margin-top: 5px; display: flex; align-items: flex-start; gap: 6px; padding: 4px 7px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); background: color-mix(in srgb, var(--warning) 8%, transparent); font-size: 10px; line-height: 13px; color: var(--foreground); }
+  .m-warn svg { width: 12px; height: 12px; flex: none; color: var(--warning); margin-top: 1px; }
+  .m-warn .txt { flex: 1; }
+  .m-warn button { flex: none; border: 0; background: transparent; color: var(--accent); font-size: 10px; font-weight: 600; padding: 0; cursor: pointer; }
+
+  /* Confirm bar + bottom bar */
+  .confirmbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--background);
+  }
+  .confirm-count { display: flex; flex-direction: column; font-size: 11px; line-height: 14px; color: var(--muted-foreground); }
+  .confirm-count b { color: var(--foreground); font-weight: 600; }
+  .confirm-btn {
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: not-allowed;
+  }
+  .appbar.surface { background: transparent; }
+
+  .bottombar-wrap { flex: none; background: var(--surface); }
+  .appbottombar { display: flex; align-items: center; gap: 6px; padding: 8px 12px 6px; }
+  .bb-item { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; color: var(--muted-foreground); font-size: 11px; line-height: 14px; white-space: nowrap; }
+  .bb-item.selected { background: var(--muted); color: var(--accent); font-weight: 600; }
+  .bb-item svg { width: 21px; height: 21px; flex: none; }
+  .bb-item:nth-child(2) svg { width: 19px; height: 19px; }
+  .gesture { height: 16px; display: grid; place-items: center; background: var(--surface); }
+  .gesture i { display: block; width: 100px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--muted-foreground) 55%, transparent); }
+
+  /* Phone 3: expanded row + bottom sheet */
+  .phone .bg-layer { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .expanded-card { padding: 11px 12px 12px; border-radius: 16px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); display: flex; flex-direction: column; gap: 8px; }
+  .exp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .exp-title { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  .exp-title .line1 { display: flex; align-items: baseline; gap: 6px; }
+  .exp-title .m-concept { font-size: 14px; line-height: 18px; }
+  .exp-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+  .field-lbl { font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 3px; }
+  .select-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--background); color: var(--foreground); font-size: 13px; font-weight: 500; }
+  .select-btn svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+  .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mini-select { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--border); background: var(--background); font-size: 12px; color: var(--foreground); }
+  .mini-select svg { width: 12px; height: 12px; color: var(--muted-foreground); flex: none; }
+  .chips-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mini-chip { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px; border-radius: 7px; background: var(--background); border: 1px solid var(--border); font-size: 10.5px; color: var(--muted-foreground); white-space: nowrap; }
+  .mini-chip svg { width: 9px; height: 9px; color: var(--muted-foreground); }
+  .exp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .switch-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--foreground); }
+  .switch { position: relative; display: inline-block; width: 30px; height: 17px; border-radius: 999px; }
+  .switch.off { background: var(--muted); border: 1px solid var(--border); }
+  .switch.off::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 999px; background: var(--muted-foreground); }
+  .switch-note { font-size: 10px; color: var(--muted-foreground); }
+  .remove-link { border: 0; background: transparent; color: var(--destructive); font-size: 11.5px; font-weight: 600; padding: 0; }
+
+  .scrim { position: absolute; inset: 0; z-index: 20; background: var(--background); opacity: 0.55; }
+  .bottom-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 21;
+    border-radius: 28px 28px 0 0;
+    background: var(--surface);
+    color: var(--foreground);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5);
+    padding: 0 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 10px auto 2px; flex: none; }
+  .sheet-title { font-size: 17px; line-height: 22px; font-weight: 700; }
+  .sheet-sub { margin-top: -6px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+  .sheet-group { margin-top: 2px; }
+  .sheet-group-title { margin: 0 0 2px; font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted-foreground); }
+  .sheet-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 2px; font-size: 14px; line-height: 20px; color: var(--foreground); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+  .sheet-option:last-child { border-bottom: 0; }
+  .sheet-option.selected { color: var(--accent); font-weight: 600; }
+  .sheet-option svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+  .sheet-option .meta { margin-left: auto; font-size: 10.5px; color: var(--muted-foreground); font-weight: 400; }
+  .sheet-primary { height: 48px; width: 100%; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-foreground); font-size: 14px; font-weight: 600; margin-top: 4px; }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 19H3z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.3" r="0.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+</svg>
+
+<div class="sheet-row">
+
+  <!-- ============ PHONE 1 · module home ============ -->
+  <figure class="fig">
+    <div class="fig-cap"><b>1</b> · Módulo · Inicio</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="status-icons">
+          <svg viewBox="0 0 16 12" width="16" height="12"><rect x="0" y="7" width="2.5" height="5" rx="0.6"/><rect x="4" y="5" width="2.5" height="7" rx="0.6"/><rect x="8" y="2.8" width="2.5" height="9.2" rx="0.6"/><rect x="12" y="0.5" width="2.5" height="11.5" rx="0.6"/></svg>
+          <svg viewBox="0 0 18 13" width="18" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a11 11 0 0 1 15 0"/><path d="M4.3 7.3a7 7 0 0 1 9.4 0"/><path d="M7.1 10a3 3 0 0 1 3.8 0"/><circle cx="9" cy="11.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+          <svg viewBox="0 0 26 12" width="26" height="12"><rect x="0.6" y="1.2" width="22" height="9.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="2.2" y="2.8" width="16.5" height="6.4" rx="1.2"/><rect x="23.6" y="4" width="1.8" height="4" rx="0.8"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <button class="iconbtn" aria-label="Volver"><svg><use href="#i-back"/></svg></button>
+        <span class="mod-logo"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span>
+        <span class="apptitle">Finanzas</span>
+      </div>
+
+      <div class="content">
+        <div class="account-line">
+          <span>Cuenta familiar · CaixaBank ····4821</span>
+          <span>3 miembros</span>
+        </div>
+
+        <section class="card summary">
+          <div class="summary-label">Gasto personal · noviembre 2026</div>
+          <div class="summary-value">1.372,32 €</div>
+          <p class="summary-note">Sin traspasos internos ni gasto de trabajo.</p>
+          <div class="summary-grid">
+            <div class="summary-stat">
+              <div class="lbl">Ingresos · aparte</div>
+              <div class="val">2.480,00 €</div>
+            </div>
+            <div class="summary-stat">
+              <div class="lbl">Traspasos · aparte</div>
+              <div class="val">300,00 €</div>
+            </div>
+            <div class="summary-stat">
+              <div class="lbl">Trabajo · aparte</div>
+              <div class="val">403,70 €</div>
+            </div>
+          </div>
+        </section>
+
+        <button class="primary-btn"><svg><use href="#i-plus"/></svg>Importar extracto</button>
+
+        <div class="section-label">Últimas importaciones</div>
+        <div class="card import-card">
+          <div class="import-top">
+            <span class="import-period">1–31 oct 2026</span>
+            <span class="badge success">Checksum OK</span>
+          </div>
+          <div class="import-sub">38 creados · 2 omitidos · CaixaBank ····4821</div>
+        </div>
+        <div class="card import-card">
+          <div class="import-top">
+            <span class="import-period">1–30 sep 2026</span>
+            <span class="badge warning">Con acuse</span>
+          </div>
+          <div class="import-sub">41 creados · 0 omitidos · CaixaBank ····4821</div>
+        </div>
+        <p class="footnote">Los extractos no se guardan; solo los movimientos confirmados.</p>
+      </div>
+
+      <div class="bottombar-wrap">
+        <div class="appbottombar">
+          <div class="bb-item"><svg><use href="#i-home"/></svg>Inicio</div>
+          <div class="bb-item selected"><svg><use href="#i-grid"/></svg>Módulos</div>
+          <div class="bb-item"><svg><use href="#i-gear"/></svg>Ajustes</div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- ============ PHONE 2 · review list ============ -->
+  <figure class="fig">
+    <div class="fig-cap"><b>2</b> · Revisión en memoria</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="status-icons">
+          <svg viewBox="0 0 16 12" width="16" height="12"><rect x="0" y="7" width="2.5" height="5" rx="0.6"/><rect x="4" y="5" width="2.5" height="7" rx="0.6"/><rect x="8" y="2.8" width="2.5" height="9.2" rx="0.6"/><rect x="12" y="0.5" width="2.5" height="11.5" rx="0.6"/></svg>
+          <svg viewBox="0 0 18 13" width="18" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a11 11 0 0 1 15 0"/><path d="M4.3 7.3a7 7 0 0 1 9.4 0"/><path d="M7.1 10a3 3 0 0 1 3.8 0"/><circle cx="9" cy="11.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+          <svg viewBox="0 0 26 12" width="26" height="12"><rect x="0.6" y="1.2" width="22" height="9.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="2.2" y="2.8" width="16.5" height="6.4" rx="1.2"/><rect x="23.6" y="4" width="1.8" height="4" rx="0.8"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <button class="iconbtn" aria-label="Volver"><svg><use href="#i-back"/></svg></button>
+        <span class="mod-logo"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span>
+        <span class="apptitle">Revisión</span>
+        <span class="apptitle-sub">En memoria</span>
+      </div>
+
+      <div class="content tight">
+        <div class="banner">
+          <svg><use href="#i-warn"/></svg>
+          <span><strong>La revisión vive en memoria.</strong> Si cierras la app se pierde y tendrás que volver a extraer el extracto.</span>
+        </div>
+
+        <div class="checksum-mini">
+          <div class="checksum-top">
+            <svg><use href="#i-warn"/></svg>
+            <span>El checksum no cuadra</span>
+            <span class="pill">3,60 €</span>
+          </div>
+          <div class="check-row">
+            <span class="cb"></span>
+            <span>He revisado la diferencia y quiero confirmar</span>
+          </div>
+        </div>
+
+        <div class="list-meta">
+          <span>Cuenta familiar · 1–30 nov 2026</span>
+          <span>10 movimientos</span>
+        </div>
+
+        <div class="list">
+          <div class="m-card">
+            <div class="m-row1">
+              <div class="m-left"><span class="m-date">02 nov</span><span class="m-concept">Nómina noviembre</span></div>
+              <span class="m-amount pos">+2.480,00 €</span>
+            </div>
+            <div class="m-row2">
+              <span class="m-meta">Ingresos › Nómina · Sin sobre</span>
+              <span class="badge success">Alta</span>
+            </div>
+          </div>
+
+          <div class="m-card">
+            <div class="m-row1">
+              <div class="m-left"><span class="m-date">02 nov</span><span class="m-concept">Transferencia a ahorro</span></div>
+              <span class="m-amount">−300,00 €</span>
+            </div>
+            <div class="m-row2">
+              <span class="m-meta">Internos › Traspaso entre cuentas · Sin sobre</span>
+              <span class="badge success">Alta</span>
+            </div>
+          </div>
+
+          <div class="m-card">
+            <div class="m-row1">
+              <div class="m-left"><span class="m-date">04 nov</span><span class="m-concept">Mercadona S.A.</span></div>
+              <span class="m-amount">−84,37 €</span>
+            </div>
+            <div class="m-row2">
+              <span class="m-meta">Alimentación › Supermercado · Casa</span>
+              <span class="badge success">Alta</span>
+            </div>
+          </div>
+
+          <div class="m-card warned">
+            <div class="m-row1">
+              <div class="m-left"><span class="m-date">10 nov</span><span class="m-concept">Cafetería La Plaza</span></div>
+              <span class="m-amount">−4,20 €</span>
+            </div>
+            <div class="m-row2">
+              <span class="m-meta">Alimentación › Cafeterías · Casa</span>
+              <span class="badge warning">Media</span>
+            </div>
+            <div class="m-warn">
+              <svg><use href="#i-warn"/></svg>
+              <span class="txt">Dos movimientos idénticos en este extracto, ¿son correctos?</span>
+              <button>Quitar</button>
+            </div>
+          </div>
+
+          <div class="m-card warned">
+            <div class="m-row1">
+              <div class="m-left"><span class="m-date">10 nov</span><span class="m-concept">Cafetería La Plaza</span></div>
+              <span class="m-amount">−4,20 €</span>
+            </div>
+            <div class="m-row2">
+              <span class="m-meta">Alimentación › Cafeterías · Casa</span>
+              <span class="badge warning">Media</span>
+            </div>
+            <div class="m-warn">
+              <svg><use href="#i-warn"/></svg>
+              <span class="txt">Dos movimientos idénticos en este extracto, ¿son correctos?</span>
+              <button>Quitar</button>
+            </div>
+          </div>
+
+          <div class="m-card">
+            <div class="m-row1">
+              <div class="m-left"><span class="m-date">12 nov</span><span class="m-concept">Restaurante El Puerto</span></div>
+              <span class="m-amount">−52,60 €</span>
+            </div>
+            <div class="m-row2">
+              <span class="m-meta">Alimentación › Restaurantes y bares · Casa</span>
+              <span class="badge destructive">Baja</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="confirmbar">
+        <div class="confirm-count">
+          <span><b>10 movimientos</b> · 2 idénticos</span>
+          <span>0 sin clasificar · 1 baja</span>
+        </div>
+        <button class="confirm-btn" disabled>Confirmar</button>
+      </div>
+
+      <div class="bottombar-wrap">
+        <div class="appbottombar">
+          <div class="bb-item"><svg><use href="#i-home"/></svg>Inicio</div>
+          <div class="bb-item selected"><svg><use href="#i-grid"/></svg>Módulos</div>
+          <div class="bb-item"><svg><use href="#i-gear"/></svg>Ajustes</div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- ============ PHONE 3 · expanded row + category sheet ============ -->
+  <figure class="fig">
+    <div class="fig-cap"><b>3</b> · Fila expandida · hoja de categoría</div>
+    <div class="phone">
+      <div class="bg-layer">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons">
+            <svg viewBox="0 0 16 12" width="16" height="12"><rect x="0" y="7" width="2.5" height="5" rx="0.6"/><rect x="4" y="5" width="2.5" height="7" rx="0.6"/><rect x="8" y="2.8" width="2.5" height="9.2" rx="0.6"/><rect x="12" y="0.5" width="2.5" height="11.5" rx="0.6"/></svg>
+            <svg viewBox="0 0 18 13" width="18" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a11 11 0 0 1 15 0"/><path d="M4.3 7.3a7 7 0 0 1 9.4 0"/><path d="M7.1 10a3 3 0 0 1 3.8 0"/><circle cx="9" cy="11.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 26 12" width="26" height="12"><rect x="0.6" y="1.2" width="22" height="9.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="2.2" y="2.8" width="16.5" height="6.4" rx="1.2"/><rect x="23.6" y="4" width="1.8" height="4" rx="0.8"/></svg>
+          </span>
+        </div>
+
+        <div class="appbar">
+          <button class="iconbtn" aria-label="Volver"><svg><use href="#i-back"/></svg></button>
+          <span class="mod-logo"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1"/><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1"/><circle cx="13.9" cy="13" r="2.4"/></svg></span>
+          <span class="apptitle">Revisión</span>
+        </div>
+
+        <div class="content" style="gap:8px;">
+          <div class="expanded-card">
+            <div class="exp-head">
+              <div class="exp-title">
+                <div class="line1"><span class="m-date">04 nov</span><span class="m-concept">Mercadona S.A.</span></div>
+                <span class="m-meta">Alimentación › Supermercado · Casa</span>
+              </div>
+              <div class="exp-right">
+                <span class="m-amount">−84,37 €</span>
+                <span class="badge success">Alta</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-lbl">Categoría</div>
+              <button class="select-btn">
+                <span>Alimentación › Supermercado</span>
+                <svg><use href="#i-down"/></svg>
+              </button>
+            </div>
+
+            <div class="field-grid">
+              <div>
+                <div class="field-lbl">Sobre</div>
+                <div class="mini-select"><span>Casa</span><svg><use href="#i-down"/></svg></div>
+              </div>
+              <div>
+                <div class="field-lbl">Beneficiario</div>
+                <div class="mini-select"><span>Hogar</span><svg><use href="#i-down"/></svg></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-lbl">Atributos</div>
+              <div class="chips-row">
+                <span class="mini-chip">Puntual <svg><use href="#i-down"/></svg></span>
+                <span class="mini-chip">No recurrente <svg><use href="#i-down"/></svg></span>
+                <span class="mini-chip">Variable <svg><use href="#i-down"/></svg></span>
+                <span class="mini-chip">No reemb. <svg><use href="#i-down"/></svg></span>
+              </div>
+            </div>
+
+            <div class="exp-foot">
+              <div class="switch-row">
+                <span class="switch off"></span>
+                <span>Aprender regla</span>
+                <span class="switch-note">regla existente</span>
+              </div>
+              <button class="remove-link">Quitar fila</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scrim"></div>
+
+      <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">Categoría</div>
+        <div class="sheet-sub">Mercadona S.A. · 4 nov 2026 · −84,37 €</div>
+
+        <div class="sheet-group">
+          <div class="sheet-group-title">Alimentación</div>
+          <div class="sheet-option selected"><span>Supermercado</span><svg><use href="#i-check"/></svg></div>
+          <div class="sheet-option"><span>Restaurantes y bares</span></div>
+          <div class="sheet-option"><span>Cafeterías</span></div>
+        </div>
+
+        <div class="sheet-group">
+          <div class="sheet-group-title">Suministros</div>
+          <div class="sheet-option"><span>Luz</span></div>
+          <div class="sheet-option"><span>Gas</span></div>
+        </div>
+
+        <button class="sheet-primary">Aplicar</button>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>
