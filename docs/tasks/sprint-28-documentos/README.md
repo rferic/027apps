@@ -65,14 +65,14 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
 | 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
 | 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; sin el puerto ninguna cadena nombra eventos ni promete avisos |
-| 06 | Enganche con eventos (1.2.0) | `document_event_links`, `create`/`update`/`get`/`remove`, empuje al guardar, reconciliación al leer, sonda `available()`, evento del creador con participantes | La matriz completa: caducidad→`update` (solo la fecha; ni título ni recordatorios), borrar→`remove`, desinstalar→`remove` por vínculo antes de soltar el esquema, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un solo evento |
-| 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo y `down` limpio de cinco tablas | Archivado conserva `last4` y pierde el número; borrar deja cero filas y cero proyecciones; `down` no deja restos |
+| 06 | Enganche con eventos (1.2.0) | `document_event_links`, `create`/`update`/`get`/`remove`, empuje con `SAVEPOINT`, reconciliación al leer, sonda `available()`, evento del creador con participantes | La matriz completa: caducidad→`update` (solo la fecha), borrar→`remove`, desinstalar→no llama a nadie, desactivar→no se ofrece ni se menciona, sin acceso→nada, `get` `null`→re-crear, recordatorios vencidos→se omiten; el evento queda del creador |
+| 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo, `down` limpio de cinco tablas y desinstalación que no llama a nadie | Archivado conserva `last4` y pierde el número; borrar con el puente caído deja la proyección como residuo declarado; `down` no deja restos y no borra eventos de otro módulo |
 
 ### Lote 2 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | API `/<slug>` + OpenAPI | Documentos, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
+| 08 | API `/api/v1/documents` + OpenAPI | Documentos, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros, `days_left`, bloque «por vencer», ficha con cronología, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
 | 10 | App Android | Lista, detalle, alta, renovación, bloque «por vencer» y enlace de evento | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece la opción; sin etiqueta de notificación nueva |
 | 11 | PWA (`/app`) | Lista, detalle, alta, bloque «por vencer» y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
@@ -99,8 +99,13 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   titular del documento no se convierte en participante por estar vinculado.
 - **Solo metadatos.** Sin fichero adjunto: la plataforma no tiene storage hoy y el 26 solo lo estrena
   si el propietario lo enciende. La dependencia se declara, el bucket no se diseña.
-- **El número no se pinta donde se lista.** Tabla aparte, revelado explícito, fuera de logs, del
-  título del evento y de MCP; retención a 30 días del número de un documento archivado.
+- **El número no se pinta donde se lista.** Tabla aparte, **sin política de `select` para
+  `authenticated`** (solo el `service_role` de la ruta de revelado), fuera de logs, del título del
+  evento y de MCP; retención a 30 días del número de un documento archivado.
+- **`private` no tiene excepción de administración:** el panel usa el mismo servicio y tampoco ve lo
+  que el llamante no puede ver.
+- **Desinstalar documentos no llama a nadie.** No hay hook tras el commit; las proyecciones del
+  evento se ocultan en lectura, no se borran.
 - **Cada tarea declara panel, app Android y PWA**, y sus cadenas en los nueve idiomas. Olvidar un
   cliente es un defecto, no una decisión.
 - **La `key` es `documents`; el branding es una tarea del sprint.** Nombre público, color, icono y
