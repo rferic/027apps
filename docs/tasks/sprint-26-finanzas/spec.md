@@ -307,6 +307,7 @@ en la revisión del cliente (§6.2).
 | `normalization_version` | int | not null |
 | `hits` | int | not null default 0 |
 | `last_hit_at` | timestamptz | null |
+| `learned_from` | jsonb | null; rastro de la confirmación que enseñó la regla (movimiento, fecha, concepto, regla previa, cambio de destino) para trazabilidad |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
 | `created_at`, `updated_at` | timestamptz | not null |
 
@@ -1009,6 +1010,8 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
   `beneficiary = household` y `reimbursable = no` salvo que el usuario los cambie). El ámbito cuenta
   es deliberado: el mismo comercio en dos tarjetas del mismo banco debe clasificar igual.
 - Si ya existía una regla con esa firma, se actualiza (no se duplica) y `hits` sube.
+- Cada regla guarda `learned_from` con el movimiento que la enseñó para trazabilidad; la
+  confirmación crea o actualiza reglas, nunca reescribe movimientos ya confirmados.
 - El usuario puede desmarcar **`learn_rule`** en una fila: no hay regla para ese comercio y la
   siguiente extracción lo propondrá otra vez. Útil para un movimiento raro de un comercio habitual.
 
