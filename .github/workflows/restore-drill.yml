@@ -27,6 +27,8 @@ concurrency:
 jobs:
   drill:
     runs-on: ubuntu-24.04
+    # Reads CRON_SECRET_PRODUCTION, which lives in the environment now.
+    environment: automation-production
     timeout-minutes: 20
     env:
       AWS_DEFAULT_REGION: ${{ vars.BACKUP_S3_REGION || 'auto' }}
