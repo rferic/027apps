@@ -18,6 +18,7 @@ import {
   removeMember,
   INVITE_RESPONSE_MESSAGE,
 } from "@027apps/finanzas/service.js";
+import { extractStatement } from "@027apps/finanzas/extraction.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
 /** The real Finances package: manifest, digests, DDL, RLS and seed as shipped. */
@@ -517,6 +518,70 @@ describe("finanzas package", () => {
       );
       expect(String(anchor[0]!.bank_account_id)).toBe(bankAccountId);
       expect(anchor[0]!.amount_minor).toBe("-48000");
+    });
+  });
+
+  it("extracts a tabular statement with real rules and writes nothing", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const { rows: banks } = await query(
+        c,
+        `insert into module_finanzas.bank_accounts (account_id, name, kind, currency)
+         values ($1, 'Cuenta nómina', 'checking', 'EUR') returning id`,
+        [accountId],
+      );
+      const bankAccountId = String(banks[0]!.id);
+      await query(
+        c,
+        `insert into module_finanzas.rules
+           (account_id, origin, pattern, match, category_key, nature, recurring,
+            cost_type, beneficiary, reimbursable, normalization_version)
+         values ($1, 'confirmation', 'mercadona', 'exact', 'food.groceries', 'one_off',
+                 'no', 'variable', 'household', 'no', 1)`,
+        [accountId],
+      );
+      const counts = async () => {
+        const { rows } = await query(
+          c,
+          `select
+             (select count(*)::int from module_finanzas.accounts) as accounts,
+             (select count(*)::int from module_finanzas.members) as members,
+             (select count(*)::int from module_finanzas.member_events) as member_events,
+             (select count(*)::int from module_finanzas.bank_accounts) as bank_accounts,
+             (select count(*)::int from module_finanzas.envelopes) as envelopes,
+             (select count(*)::int from module_finanzas.rules) as rules,
+             (select count(*)::int from module_finanzas.category_groups) as category_groups,
+             (select count(*)::int from module_finanzas.categories) as categories,
+             (select count(*)::int from public.ai_usage) as ai_usage`,
+        );
+        return rows[0];
+      };
+      const before = await counts();
+      const bytes = await readFile(
+        resolve(ROOT, "src/extraction/fixtures/sabadell.csv"),
+      );
+      const review = await extractStatement(
+        {
+          db: serviceDeps(c).db,
+          settingsEncryptionKey: Buffer.alloc(32, 3).toString("base64"),
+          now: () => new Date("2026-11-08T10:00:00.000Z"),
+        },
+        {
+          accountId,
+          bankAccountId,
+          userId: owner.userId,
+          file: { bytes, name: "sabadell.csv", mime: "text/csv" },
+        },
+      );
+
+      expect(review.row_count).toBe(3);
+      expect(review.rows[0]).toMatchObject({ category_key: "food.groceries", confidence: "high" });
+      expect(review.rows[1]).toMatchObject({ category_key: null, confidence: "medium" });
+      expect(review.checksum.status).toBe("ok");
+      expect(review.profile.amount_decimal).toBe(",");
+      // Movements and imports arrive with migration 1.2.0 (task 07); every
+      // module table that exists today, and ai_usage, stay untouched.
+      expect(await counts()).toEqual(before);
     });
   });
 });
