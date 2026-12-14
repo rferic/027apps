@@ -548,10 +548,13 @@ Reglas del contrato, que **ambos** sprints cumplen (bloque idéntico al del 27):
   los de `source`, la operación rechaza con `EventLinkError("source_mismatch")`.
 - **`create` es idempotente por `source`** y aplica `input.reminders` como **lista inicial** de
   recordatorios. Dos `create` con el mismo `source` dejan **un** evento.
-- **`update` reescribe solo lo proyectado: `startsAt` y `title`.** Ignora `input.reminders` por
-  completo (no los aplica ni los valida): esos son del módulo de eventos y se editan en su interfaz.
-  Un `update` que los reescribiera borraría la decisión del dueño del evento cada vez que se edita un
-  documento.
+- **`update` reescribe solo `startsAt`. Nada más.** Ignora `input.title` y `input.reminders` por
+  completo (no los aplica ni los valida): el título se fija en el `create` y desde entonces es del
+  evento, y los recordatorios también. Si el usuario renombra el evento en eventos y luego documentos
+  cambia la fecha, el nombre que puso el usuario no se toca. La única cosa que la fuente posee de
+  verdad es la fecha.
+- **`create` fija `title`, `startsAt` y `reminders`; `get` devuelve la vista; `remove` borra.** Cada
+  operación toca exactamente lo suyo, y ninguna reescribe un campo que no le pertenece.
 - **`get` devuelve la proyección viva o `null`**: es la lectura que permite saber si el evento sigue
   existiendo y si la fecha que tiene es la nuestra. No crea, no corrige y no avisa.
 - **`remove` es idempotente**: borrar un vínculo que no existe es un éxito silencioso. Sin esa
@@ -590,15 +593,16 @@ avisar—.
 
 ### 7.3 Un solo escritor de la fecha
 
-**Documentos manda.** El evento guarda una proyección de la caducidad y la referencia de origen; no
-es una segunda fuente de verdad.
+**Documentos manda, y manda solo la fecha.** El evento guarda una proyección de la caducidad —el
+`startsAt`, nada más— y la referencia de origen; no es una segunda fuente de verdad, y el título y
+los recordatorios son del evento desde que nace (§7.4).
 
 - Alta de documento con evento pedido: `create(source, input)`.
 - Cambio de caducidad (edición, renovación, adelanto): `update(source, input)` con el nuevo
-  `startsAt` y el título vigente. **Solo esos dos campos**: `update` no toca los recordatorios (§7.1).
+  `startsAt`. **Solo ese campo**: `update` no toca el título ni los recordatorios (§7.1).
 - Borrado del documento: `remove(source)` **antes** de borrar la fila.
-- Renombrar el documento o cambiar el titular con vínculo: `update` con el título nuevo (el título
-  se compone en el idioma de quien edita; el evento guarda el texto que recibe).
+- Renombrar el documento o cambiar su titular **no escribe en el evento**: el título se fijó al
+  crearlo y desde entonces es suyo; el dueño lo cambia en la interfaz de eventos (§7.4).
 - El módulo de eventos **no reinterpreta** ni recalcula la fecha: pinta lo que la proyección dice y
   la identifica como «proyección de Documentos» (§7.4).
 - **Ninguna escritura del evento cambia `documents.expires_on`.** La fecha proyectada es de solo
@@ -622,8 +626,12 @@ Decisión del propietario (§3.5), que se cumple en el lado de eventos **sin cam
 
 **Obligación del lado de eventos (sprint 27, no una duda):** en un evento con proyección, la
 **fecha es de solo lectura** en su interfaz, con una nota «gestionado por Documentos» junto al
-campo, y **los recordatorios sí se editan allí**. Sin eso, el usuario cambiaría una fecha que
-documentos volvería a pisar en el siguiente guardado, y creería que el cambio vale.
+campo, y **el título y los recordatorios se editan allí**. Sin eso, el usuario cambiaría una fecha
+que documentos volvería a pisar en el siguiente guardado, y creería que el cambio vale.
+
+**El título es del evento desde que nace.** `create` lo fija; a partir de ahí el dueño lo renombra
+en eventos sin asterisco ni nota, y ninguna escritura posterior de documentos lo reescribe: cambiar
+la fecha no revierte el nombre. Lo único que la fuente posee de verdad es la fecha.
 
 ### 7.5 Disponibilidad: cuándo se ofrece y cuándo no
 
@@ -672,8 +680,9 @@ Consecuencias que se aceptan y se prueban:
 No hay máquina de intenciones, ni barrido SQL, ni drenaje por estados: **un solo escritor y dos
 momentos**.
 
-1. **Empuje en la ruta de guardado.** Toda escritura del documento (alta con evento, cambio de
-   caducidad, renovación, cambio de título) llama a `create` o `update` **antes de responder**. La
+1. **Empuje en la ruta de guardado.** Toda escritura que cambie la caducidad —alta con evento,
+   edición, renovación— llama a `create` o `update` **antes de responder**. Renombrar el documento o
+   su titular no empuja nada: el título ya no se proyecta (§7.4). La
    llamada va dentro de un `try`: un `EventLinkError` se captura y su `code` (`unavailable`,
    `no_access`, `invalid_input`, `source_mismatch`) se anota en `last_error`; el documento **se
    guarda igual** —el dato no depende del calendario— y la respuesta marca el vínculo como «sin
@@ -683,8 +692,7 @@ momentos**.
    con vínculo, y al listar solo las filas donde `updated_at > linked_synced_at` (o
    `linked_synced_at` es null), se pregunta `get(source)`: si devuelve `null`, el evento ya no existe
    y el vínculo se borra en vez de resucitarlo; si devuelve una proyección, se compara con la
-   nuestra y, cuando toca, se llama a `update` con la fecha y el título vigentes y se sella
-   `linked_synced_at`. Un fallo deja `last_error` y no rompe la lectura: el documento se pinta con
+   nuestra y, cuando toca, se llama a `update` con la fecha vigente y se sella `linked_synced_at`. Un fallo deja `last_error` y no rompe la lectura: el documento se pinta con
    «evento sin sincronizar» y un botón que repite esa misma reconciliación, sin ruta nueva.
 
 **Consecuencias, aceptadas y probadas:**
@@ -694,11 +702,12 @@ momentos**.
 - Si el módulo de eventos está caído y nadie abre documentos, la fecha del evento se queda atrás
   hasta la siguiente lectura; el dato de documentos nunca se pierde y la deriva **se ve** en cuanto
   alguien mira.
-- Un empuje de más es inofensivo: `update` es idempotente y solo reescribe fecha y título, así que
-  reconciliar dos veces no duplica nada ni pisa los recordatorios.
-- El título se compone en el idioma de quien provoca la sincronización (el que edita o el que abre);
-  un cambio de idioma de otro miembro puede retitular el evento en la siguiente lectura. El título
-  es una proyección, no un dato del documento.
+- Un empuje de más es inofensivo: `update` es idempotente y solo reescribe la fecha, así que
+  reconciliar dos veces no duplica nada, no pisa los recordatorios y no pisa el título que el dueño
+  haya puesto.
+- El título se compone una sola vez, en el `create`, con el idioma de quien crea el vínculo; después
+  vive en el evento y cambiar el idioma de la interfaz no lo retitula. No es una proyección: es un
+  dato del evento desde el primer día.
 - La ventana de inconsistencia es una lectura, no una noche entera: se compara
   `documents.updated_at` con `linked_synced_at`, ambos del mismo esquema.
 
@@ -734,7 +743,7 @@ que no hay job ni barrido que lo sustituya.
 |---|---|
 | `moduleKey` | La `key` del módulo (D1) |
 | `recordId` | `documents.id` |
-| `title` | `Renew: {document} ({holder})` compuesto en el idioma de quien crea o edita (§13.1) |
+| `title` | `Renew: {document} ({holder})` compuesto en el idioma de quien crea el vínculo (§13.1). **Solo en `create`**: `update` no lo envía ni lo pisa |
 | `startsAt` | **`expires_on` a las 09:00 de la zona de la instancia**, en ISO 8601 UTC |
 | `reminders` | `[{ value: 60, unit: "days" }, { value: 30, unit: "days" }, { value: 7, unit: "days" }]`, en ese orden |
 | `source.field` | `expires_on` |
@@ -1088,7 +1097,7 @@ eventos en cada idioma lo pone su propio catálogo, no este.
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
 | Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
 | Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices`; sin el puerto disponible, ninguna cadena de la interfaz de documentos nombra el módulo de eventos ni los avisos (test estructural de los locales y de la respuesta) |
-| Puente | Doble en memoria del puerto: matriz de aceptación completa, `get` devolviendo `null` borra el vínculo en vez de resucitarlo, `create` aplica los recordatorios iniciales, `update` no los toca, `source` que no coincide rechaza con `source_mismatch`, la implementación nula rechaza toda escritura con `unavailable` y el alta del documento se guarda con su `last_error`; `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
+| Puente | Doble en memoria del puerto: matriz de aceptación completa, `get` devolviendo `null` borra el vínculo en vez de resucitarlo, `create` aplica título, fecha y recordatorios iniciales, `update` con un título y unos recordatorios distintos cambia **solo** la fecha y deja el nombre y los recordatorios del evento intactos, `source` que no coincide rechaza con `source_mismatch`, la implementación nula rechaza toda escritura con `unavailable` y el alta del documento se guarda con su `last_error`; `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
 | Sincronización | Editar un documento empuja `update` antes de responder; un fallo guarda el documento con «sin sincronizar»; la siguiente lectura con `updated_at > linked_synced_at` empuja y sella; abrir dos veces seguidas no empuja la segunda |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
 | E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
@@ -1097,9 +1106,10 @@ eventos en cada idioma lo pone su propio catálogo, no este.
 
 1. Documentos **no emite ninguna notificación**: el manifest no declara `events`, no hay tipo nuevo
    en el catálogo del Core y ningún documento genera push por sí mismo.
-2. Un documento con evento vinculado tiene su fecha proyectada y sus recordatorios en el evento;
-   cambiar la caducidad actualiza el evento, borrar el documento borra el evento, desinstalar
-   eventos no pierde ningún documento y desactivar eventos deja de ofrecer la opción.
+2. Un documento con evento vinculado tiene su fecha proyectada en el evento; **cambiar la caducidad
+   actualiza solo esa fecha** —ni el título ni los recordatorios—, borrar el documento borra el
+   evento, desinstalar eventos no pierde ningún documento y desactivar eventos deja de ofrecer la
+   opción.
 3. Sin el módulo de eventos instalado o activo, la interfaz de documentos **no ofrece ni menciona**
    la acción de generar un evento **ni nombra el módulo**: ninguna cadena de la interfaz dice
    `Eventos` ni `avisos`, y el módulo no promete avisos en ningún texto.
@@ -1128,7 +1138,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
-| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje al guardar y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update`, borrar→`remove`, desinstalar→nada perdido y `remove` por vínculo antes de soltar el esquema, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento; `update` no pisa recordatorios; el evento queda del creador y admite participantes |
+| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, empuje al guardar y reconciliación al leer | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update` (solo `startsAt`; ni título ni recordatorios), borrar→`remove`, desinstalar→nada perdido y `remove` por vínculo antes de soltar el esquema, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento; el evento queda del creador y admite participantes |
 | 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar deja cero filas y cero proyecciones; `down` limpio de cinco tablas |
 | 08 | API `/<slug>`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
 | 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
@@ -1198,8 +1208,9 @@ decisión del módulo de eventos, no de este.
 Vinculantes para el 28 y compartidas con el 27:
 
 1. **Lectura en el puerto:** `get(source)` devuelve `{ eventId, startsAt, title, reminders } | null`.
-2. **`update` reescribe solo la fecha y el título**; los recordatorios son del módulo de eventos y se
-   editan en su interfaz.
+2. **`update` reescribe solo la fecha.** El título se fija en el `create` y desde entonces es del
+   evento, igual que los recordatorios: renombrar el evento no se pisa y la fuente solo posee la
+   fecha.
 3. **Sin intenciones, barridos ni drenaje:** empuje en la ruta de guardado y reconciliación perezosa
    en la lectura (`updated_at > linked_synced_at`). El módulo **no gana ningún job** por el vínculo.
 4. **La fecha proyectada es de solo lectura en la interfaz de eventos**, con la nota «gestionado por
@@ -1209,8 +1220,9 @@ Vinculantes para el 28 y compartidas con el 27:
 6. **La implementación nula rechaza, no hace no-op**: `available()` es `false`, `get` es `null` y
    `create`/`update`/`remove` lanzan `EventLinkError("unavailable")`; el consumidor comprueba
    `available()` y captura el error para anotar `last_error` sin romper el guardado del documento.
-7. **`create` aplica `input.reminders` como lista inicial; `update` los ignora.** `input.moduleKey` y
-   `recordId` deben coincidir con `source` (`source_mismatch`), y los códigos son exactamente
+7. **`create` fija `title`, `startsAt` y `reminders`; `update` solo `startsAt`** (ignora título y
+   recordatorios). `input.moduleKey` y `recordId` deben coincidir con `source`
+   (`source_mismatch`), y los códigos son exactamente
    `unavailable | no_access | invalid_input | source_mismatch`.
 8. **`resolveEventLinkPort(options: { caller: Caller; db: QueryClient }): Promise<EventLinkPort>`**,
    nunca `null`: trabaja con la sesión del llamante —su `created_by` y el destinatario del
