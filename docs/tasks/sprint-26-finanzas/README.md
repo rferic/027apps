@@ -48,7 +48,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest, paquete y migración 1.0.0 | Cuentas, miembros, cuentas bancarias, sobres, catálogo sembrado (14 grupos × 56 hojas), cinco atributos, RLS | Instalar, activar y desinstalar limpio; la suite de aislamiento falla entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
+| 03 | Manifest, paquete y migración 1.0.0 | Cuentas, miembros, cuentas bancarias, sobres, catálogo sembrado (13 grupos × 56 hojas), cinco atributos, RLS | Instalar, activar y desinstalar limpio; la suite de aislamiento falla entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
 | 04 | Máquina de estados de importación (1.1.0) | Subida, hash, deduplicación, estados, checksum, reintento, parser CSV/XLSX | Reimportar el mismo mes crea 0 movimientos y deja el estado `review`; un CSV corrupto acaba `failed` con código |
 | 05 | PDF, OCR y extracción por IA | Detección de capa de texto, OCR si escaneado, esquema zod, retención de la extracción | Un PDF de fixture extrae; una categoría fuera del catálogo se rechaza; el job borra la extracción cruda a los 30 días |
 

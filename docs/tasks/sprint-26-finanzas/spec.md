@@ -77,7 +77,7 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 5. **Dos dimensiones más sobres.** Una categoría por movimiento de un catálogo cerrado de dos
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
-   rechazadas a propósito. El catálogo cerrado tiene **56 hojas en 14 grupos** (§5.1).
+   rechazadas a propósito. El catálogo cerrado tiene **56 hojas en 13 grupos** (§5.1).
 6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien), media
    (comercio nuevo, fila consistente), baja (parseo ambiguo, descuadre, concepto opaco). El número
    del modelo se guarda aparte como «estimación del modelo».
@@ -325,8 +325,8 @@ Solo datos de clasificación: ni el concepto ni el importe se copian aquí (ya e
 3. `internal.*` nunca suma en gasto ni en ingreso; el informe lo muestra aparte. `trabajo.*`
    tampoco entra en el informe personal: se muestra en su bloque de trabajo (§6.7).
 4. **Sin categoría no es una categoría**: un movimiento esperando en la bandeja está `proposed` con
-   `category_key = null` y el panel lo llama «sin clasificar»; `otros.varios` es una categoría
-   elegida a propósito y nunca significa «pendiente».
+   `category_key = null` y el panel lo llama «sin clasificar»; el grupo `otros` (`otros.varios` y
+   `otros.donaciones`) son categorías elegidas a propósito y nunca significan «pendiente».
 5. La suma de los movimientos confirmados de un extracto confirmado solo puede diferir del checksum
    si hay acuse explícito (`checksum_acknowledged_at`).
 6. Una cuenta no se queda sin `owner` activo; quitar al último se rechaza.
@@ -466,9 +466,9 @@ política**; `revoke all` a `anon`/`authenticated`, `grant all` a `service_role`
 La migración `1.0.0` siembra el catálogo con `key`, `group_key`, `direction`, `sort_order` y
 `label` **en inglés** (la clave del i18n del módulo). Las etiquetas de los nueve idiomas viven en
 `packages/finance/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
-de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **14 grupos y 56 hojas**.
+de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **13 grupos y 56 hojas**.
 
-**Grupos (14).**
+**Grupos (13).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
@@ -483,8 +483,7 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **1
 | `finance` | Finance | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak |
 | `internal` | Internal | Internos | Interns | Interni | Internes | Intern | Internos | Internos | Barnekoak |
 | `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak |
-| `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
-| `otros` | Miscellaneous | Otros gastos | Altres despeses | Altre spese | Autres dépenses | Sonstige Ausgaben | Outras despesas | Outros gastos | Beste gastuak |
+| `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
 | `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana |
 
 **Hojas (56).**
@@ -538,7 +537,7 @@ de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **1
 | `income.pension` | Pension | Pensión | Pensió | Pensione | Pension | Rente | Pensão | Pensión | Pentsioa |
 | `income.benefits` | Benefits | Prestaciones | Prestacions | Sussidi | Prestations | Leistungen | Prestações | Prestacións | Laguntzak |
 | `income.refund` | Refunds and reimbursements | Devoluciones y reembolsos | Devolucions i reemborsaments | Rimborsi | Remboursements | Erstattungen | Devoluções e reembolsos | Devolucións e reembolsos | Diru-itzultzeak |
-| `other.charity` | Charity | Donaciones | Donacions | Donazioni | Dons | Spenden | Doações | Doazóns | Dohaintzak |
+| `otros.donaciones` | Donations | Donaciones | Donacions | Donazioni | Dons | Spenden | Doações | Doazóns | Dohaintzak |
 | `otros.varios` | Various | Varios | Varis | Vari | Divers | Verschiedenes | Vários | Varios | Askotarikoak |
 | `trabajo.travel` | Travel | Desplazamientos | Desplaçaments | Trasferte | Déplacements | Fahrten | Deslocações | Desprazamentos | Joan-etorriak |
 | `trabajo.trips` | Business trips | Viajes de trabajo | Viatges de feina | Viaggi di lavoro | Voyages d'affaires | Geschäftsreisen | Viagens de trabalho | Viaxes de traballo | Lan-bidaiak |
@@ -557,20 +556,20 @@ responde el coste anual sin tocar el catálogo.
 - **Deporte y fisioterapia.** El deporte (gimnasio, material, entradas) es `leisure.sport`; la
   fisioterapia es `health.physiotherapy`. La salud no recoge el deporte y el ocio no recoge la
   rehabilitación.
-- **`otros.varios` no es «sin clasificar».** Un movimiento esperando en la bandeja está `proposed`
+- **`otros` no es «sin clasificar».** Un movimiento esperando en la bandeja está `proposed`
   con `category_key = null` y el panel lo llama «sin clasificar»; no hay categoría para eso.
-  `otros.varios` (y su grupo `otros`) es una categoría que alguien **elige** para un gasto real que
-  no encaja en ninguna otra, y cuenta en el informe personal como cualquier otra. El grupo `other`
-  queda solo para `other.charity` (donaciones).
+  El grupo `otros` tiene **dos hojas que alguien elige a propósito**: `otros.varios` (un gasto real
+  que no encaja en ninguna otra) y `otros.donaciones` (donaciones). Ninguna de las dos significa
+  «pendiente» y ambas cuentan en el informe personal como cualquier otra categoría.
 - **`trabajo.*` es gasto de trabajo, no personal.** Su razón de existir es quedar fuera del informe
   personal y estar listo para un asesor: se informa en su propio bloque, junto con lo reembolsable
   (§6.7). Un gasto de trabajo adelantado se marca `reembolsable = yes` y su devolución llega como
   `income.refund`.
 
-**Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas de grupo y 56 de hoja**;
-el test del catálogo (en el paquete y en la suite de base de datos, al implementar) cuenta 14 y 56 y
+**Semillas y tests que cuentan.** La migración `1.0.0` siembra **13 filas de grupo y 56 de hoja**;
+el test del catálogo (en el paquete y en la suite de base de datos, al implementar) cuenta 13 y 56 y
 falla si una clave falta, sobra o no tiene etiqueta en los nueve locales. `locales/<locale>.json`
-tendrá 56 claves de hoja y 14 de grupo.
+tendrá 56 claves de hoja y 13 de grupo.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -623,8 +622,9 @@ state = <esperado>` para que dos pestañas no pisen.
 
 Un movimiento, dentro de esos estados, es `proposed`, `confirmed` o `discarded`. **«Sin clasificar»
 no es un estado ni una categoría**: es un movimiento `proposed` con `category_key = null`, el que
-espera en la bandeja; el panel lo pinta así y no cuenta en ningún informe. `otros.varios` es una
-categoría distinta, elegida a propósito para un gasto real que no encaja en otra (§5.1).
+espera en la bandeja; el panel lo pinta así y no cuenta en ningún informe. El grupo `otros` tiene
+dos categorías elegidas a propósito, `otros.varios` y `otros.donaciones`, y ninguna de las dos
+significa «sin clasificar» (§5.1).
 
 ### 6.2 Flujo
 
@@ -1302,7 +1302,7 @@ instancia.
 | Dominio (90/80) | Normalización, prioridad de reglas, confianza, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la subida y del `PATCH`, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
-| Catálogo | 14 grupos × 56 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden |
+| Catálogo | 13 grupos × 56 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM), XLSX y PDF con capa de texto |
 | IA | JSON grabado válido e inválido; sin llamadas reales en CI; una prueba manual con extracto redactado |
 | Coste/tope | Dobles de proveedor: 402 cae al respaldo; tope bloquea antes de llamar; sin bucles |
@@ -1325,8 +1325,9 @@ instancia.
 9. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
 10. El manifest declara **cinco scopes** y **tres tools MCP `read`** con `finance:read`; ninguna
     tool exige un scope de escritura y el snapshot del catálogo pasa.
-11. El catálogo siembra **14 grupos y 56 hojas**; el informe personal excluye `trabajo.*` y se puede
-    agrupar por `beneficiary`; `otros.varios` no se confunde con «sin clasificar».
+11. El catálogo siembra **13 grupos y 56 hojas**; el informe personal excluye `trabajo.*` y se puede
+    agrupar por `beneficiary`; el grupo `otros` (`varios` y `donaciones`) no se confunde con «sin
+    clasificar».
 
 ## 15. Desglose de tareas
 
@@ -1337,7 +1338,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), cifrado y API de administración | — | Panel: Ajustes → IA · App/PWA: — | Alta/edición/probar/archivar; la clave no sale; gasto por mes; archivar en uso avisa |
 | 02 | Core: gateway de IA, adaptadores, fallback, 401/402/429 y tope | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; tope agotado = sin llamada |
-| 03 | Manifest, paquete, migración 1.0.0, catálogo sembrado (14 grupos × 56 hojas), cinco atributos, RLS y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; aislamiento entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
+| 03 | Manifest, paquete, migración 1.0.0, catálogo sembrado (13 grupos × 56 hojas), cinco atributos, RLS y locales | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finance` | Instalar/activar/desinstalar limpio; aislamiento entre cuentas; 56 hojas × 9 idiomas y el test que cuenta coincide |
 | 04 | Importación determinista y máquina de estados (1.1.0) | 03 | Las tres: subida | Reimportar el mismo mes = 0 nuevos; CSV corrupto = `failed` con código |
 | 05 | PDF: capa de texto, OCR, extracción IA, esquema zod, retención | 02, 04 | Las tres: subida | Fixture extrae; categoría desconocida deja `null` (sin clasificar); el job purga la extracción |
 | 06 | Motor de reglas: normalización, prioridad, excepciones por importe (1.2.0) | 05 | — | Tabla de prioridad en verde; la segunda importación no llama a la IA |
