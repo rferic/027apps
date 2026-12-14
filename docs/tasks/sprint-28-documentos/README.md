@@ -1,6 +1,6 @@
 ---
 id: sprint-28-documentos
-titulo: Documentos y renovaciones: DNI, pasaporte, carnet, ITV, seguros y visados con avisos
+titulo: Documentos y renovaciones: DNI, pasaporte, carnet, ITV, seguros y visados, con el recordatorio en Eventos
 area: core + web + app
 estado: planificado 2026-12-14 · spec escrita, pendiente de aprobación del propietario
 spec: docs/tasks/sprint-28-documentos/spec.md
@@ -12,13 +12,18 @@ plan: docs/tasks/sprint-28-documentos/spec.md
 La familia pierde renovaciones porque la fecha de caducidad vive en la cabeza de alguien, en un
 cajón o en un correo que nadie encuentra. Este sprint diseña un módulo que registra el documento
 —DNI, pasaporte, carnet de conducir, ITV, seguro, visado— con su titular, su número, su emisor y
-sus fechas, avisa a **60, 30 y 7 días** sin abrir nada, y pregunta, al crear o editar un documento
-con caducidad, si se quiere **generar un evento en el módulo de eventos**.
+sus fechas, y que enseña **qué caduca y cuánto falta** con los umbrales de 60, 30 y 7 días como
+etiquetas. **Quien recuerda es el módulo de eventos**: documentos puede tener asociado un evento
+(creado desde el documento) y ese evento es el que notifica.
 
-La decisión del propietario, literal:
+Las dos decisiones del propietario, literales:
 
 > «mi idea es que el modulo de documentos te pregunte si quieres generar un evento en el modulo de
 > eventos y los eventos podrán tener recordatorios X horas o días antes»
+
+> «Mi idea es que el de los recordatorios sea el modulo de eventos. El de documentos puede tener
+> asociado un evento (y generar un evento asociado) y este tendrá notificaciones. Estaría bien que
+> los eventos sea de la persona que lo crea y luego puedas añadir personas tambien»
 
 **Este sprint es de diseño.** No hay código, ni migraciones aplicadas, ni pantallas: el entregable es
 la [spec](spec.md) aprobable y el desglose de tareas. El número 28 se asigna con este directorio
@@ -33,8 +38,8 @@ como base documental y no toca sus ficheros.
 - El **puerto del Core** como forma canónica de una dependencia entre capas:
   `packages/core/src/api/admin-actions.ts` (operaciones mínimas, adaptador de Postgres y doble en
   memoria).
-- NotNow (`packages/todo`) como módulo que **ya avisa desde un job**: SQL que devuelve `notices`,
-  despachador que las encola en la misma transacción, un aviso por hecho y por fecha.
+- El **módulo de eventos** (sprint 27) como dueño de la fecha y del recordatorio: evento, recordatorios
+  en horas o días, participantes y push con interruptor por dispositivo.
 - OweNo (`packages/owe-no`) como módulo que **trunca el dato personal**: el IBAN nunca se guarda
   completo; aquí el número se guarda aparte y se revela solo por su ruta.
 - La **puerta de errores** (ADR 0007), las **fechas de calendario** (ADR 0008) y el contrato de API
@@ -52,45 +57,50 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 |---|---|---|---|
 | 01 | Puerto `EventLinkPort` en `packages/core` | `available()`, `create`, `update`, `remove` sobre `source`; tipos `EventLinkInput` y `EventLinkSource`; registro con implementación nula; doble en memoria | Sin implementación registrada, `available()` es `false` y las tres operaciones son no-op; el doble pasa la suite del contrato; ningún módulo importa otro módulo |
 
-### Lote 1 — Módulo: documentos, números y avisos
+### Lote 1 — Módulo: documentos, números y caducidad visible
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 02 | Manifest, paquete y migración 1.0.0 | Titulares, documentos, siete tipos cerrados, estados, visibilidad, RLS por vista de titular, locales, sin `requires` | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide |
-| 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni avisos | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
-| 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
-| 05 | Avisos propios: job diario y ventanas 60/30/7 | `document_notices` idempotente, rearme de `renewed` a 60 días, kind `<key>.renewal` en el Core y etiqueta en la app | Una ventana avisa una vez; repetir el tick no duplica; creado a 45 días avisa una vez; renovado rearma y vuelve a avisar |
-| 06 | Enganche con eventos (1.2.0) | `document_event_links`, empuje de crear/actualizar/borrar, sonda `available()`, supresión de avisos, barrido y drenaje | Los seis casos: caducidad→`update`, borrar→`remove`, desinstalar→ningún documento perdido, desactivar→no se ofrece, vinculado→cero avisos propios, reintento→un solo evento |
-| 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, poda de avisos a 24 meses, borrado con `remove` previo y `down` limpio | Archivado conserva `last4` y pierde el número; borrar deja cero filas y cero proyecciones; `down` no deja restos |
+| 02 | Manifest, paquete y migración 1.0.0 | Titulares, documentos, siete tipos cerrados, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`** | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest no declara eventos |
+| 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
+| 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
+| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista, bloque en panel y detalle, línea «Sin avisos: instala Eventos» | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; sin eventos la línea aparece y ningún otro texto promete avisos |
+| 06 | Enganche con eventos (1.2.0) | `document_event_links`, empuje de crear/actualizar/borrar, sonda `available()`, evento del creador con participantes, barrido y drenaje | La matriz completa: caducidad→`update`, borrar→`remove`, desinstalar→ningún documento perdido, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un solo evento |
+| 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo y `down` limpio de cinco tablas | Archivado conserva `last4` y pierde el número; borrar deja cero filas y cero proyecciones; `down` no deja restos |
 
 ### Lote 2 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | API `/<slug>` + OpenAPI | Documentos, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta |
-| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros y `days_left`, ficha con cronología, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el widget cuenta la ventana |
-| 10 | App Android | Lista, detalle, alta, renovación, enlace de evento y etiqueta del interruptor | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos la opción no aparece |
-| 11 | PWA (`/app`) | Lista, detalle, alta y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
+| 08 | API `/<slug>` + OpenAPI | Documentos, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
+| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros, `days_left`, bloque «por vencer», ficha con cronología, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque y la línea informativa se pintan donde toca |
+| 10 | App Android | Lista, detalle, alta, renovación, bloque «por vencer» y enlace de evento | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece la opción; sin etiqueta de notificación nueva |
+| 11 | PWA (`/app`) | Lista, detalle, alta, bloque «por vencer» y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
 
 ### Lote 3 — Cierre
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 12 | MCP de solo lectura (**solo si D2 dice sí**) | `<key>_list_documents` y `<key>_get_document`, `docs/mcp.md` y catálogo | Las dos responden con `<key>:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
-| 13 | Landing, docs del paquete, demo y auditoría | Catálogo de `docs/ai/landing.md` en su PR, docs del paquete, demo y auditoría de seguridad | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
+| 13 | Landing, docs del paquete, demo y auditoría | Catálogo de `docs/ai/landing.md` en su PR, docs del paquete, demo y auditoría de seguridad | La landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
 
-- **Sin `requires`, en ningún caso.** El módulo de documentos no exige el de eventos: la dependencia
-  es el puerto del Core, se degrada a «sin puente» y el documento sigue con sus avisos propios.
+- **El recordatorio es del módulo de eventos, no de documentos.** Documentos guarda y muestra;
+  eventos avisa. No hay motor de avisos, tabla de avisos, push propio ni job de notificaciones.
+- **Sin el módulo de eventos no se ofrece ni se menciona la acción de generar un evento.** La única
+  mención es la línea informativa «Sin avisos: instala Eventos» junto a los documentos por vencer.
+  Sin eventos, documentos **no avisa de nada**: solo enseña la caducidad.
+- **Sin `requires`, en ningún caso.** La dependencia es el puerto del Core, se degrada a «sin
+  puente» y el documento se registra y se consulta igual.
 - **Un solo escritor de la fecha: documentos.** El evento guarda una proyección y la referencia de
   origen; documentos empuja crear, actualizar y borrar.
-- **Nunca dos avisos por el mismo hecho.** Un documento con vínculo vivo no emite sus 60/30/7; avisa
-  el evento. Es regla y es caso de prueba.
+- **El evento generado desde un documento pertenece a quien lo genera** y admite participantes; el
+  titular del documento no se convierte en participante por estar vinculado.
 - **Solo metadatos.** Sin fichero adjunto: la plataforma no tiene storage hoy y el 26 solo lo estrena
   si el propietario lo enciende. La dependencia se declara, el bucket no se diseña.
-- **El número no se pinta donde se lista.** Tabla aparte, revelado explícito, fuera de logs, avisos y
-  MCP; retención a 30 días del número de un documento archivado.
+- **El número no se pinta donde se lista.** Tabla aparte, revelado explícito, fuera de logs, del
+  título del evento y de MCP; retención a 30 días del número de un documento archivado.
 - **Cada tarea declara panel, app Android y PWA**, y sus cadenas en los nueve idiomas. Olvidar un
   cliente es un defecto, no una decisión.
 - Rama por tarea desde la rama del sprint. El PR del sprint va **en draft contra
@@ -107,5 +117,6 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 3. **D2**: ¿expone MCP? La recomendación es solo lectura, dos tools con `<key>:read`. Bloquea la
    tarea 02, porque `mcp_tools` forma parte del manifest y del catálogo congelado.
 
-Ninguna otra decisión bloquea el arranque; el resto de recomendaciones (D3–D9) se confirman con la
-aprobación del diseño.
+Ninguna otra decisión bloquea el arranque: el reparto de responsabilidades (documentos muestra,
+eventos recuerda) y la ausencia de avisos propios son **decisiones tomadas y reversibles**, no
+preguntas; las recomendaciones D3–D7 se confirman con la aprobación del diseño.

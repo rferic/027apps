@@ -10,13 +10,17 @@ no está mergeado: esta spec no lo da por hecho ni toca sus ficheros.
 ADR [0004](../../adr/0004-bordes-y-capa-de-aplicacion.md), [0007](../../adr/0007-manejo-de-errores.md),
 [0008](../../adr/0008-fechas-y-moneda.md)
 **Precedentes:** OweNo (`packages/owe-no`) para el módulo de dinero y el dato personal truncado ·
-NotNow (`packages/todo`) para jobs, canales y avisos · `packages/core/src/api/admin-actions.ts` para
-la forma de un puerto del Core.
+NotNow (`packages/todo`) para jobs y avisos · `packages/core/src/api/admin-actions.ts` para la forma
+de un puerto del Core.
 
 > **Nota de lectura.** La `key` técnica del módulo, su nombre público y su slug de API son la
 > **decisión abierta D1** (§17) y no los elige este documento. Donde aparecen, se escriben como
 > `<key>` (clave técnica), `<Name>` (nombre público) y `/<slug>` (slug de API). Todo lo demás está
 > fijado aquí y ninguna tarea puede contradecirlo sin una decisión nueva escrita.
+>
+> **El recordatorio no es de este módulo.** Documentos registra y muestra; **quien avisa es el
+> módulo de eventos** (§2.2, §3.2). Este documento no diseña ningún motor de avisos propio y esa
+> decisión, aunque es reversible, está tomada por el propietario.
 
 ---
 
@@ -27,21 +31,22 @@ conducir, la ITV del coche, el seguro, un visado. La fecha no está en ningún s
 cabeza de quien la tramitó, en un cajón y en un correo que nadie encuentra. El fallo no es olvidar
 la fecha una vez: es descubrir el día que hacía falta que caducó hace dos semanas.
 
-El producto ya tiene todo lo que este módulo necesita para avisar sin abrir nada: instalador de
-módulos con DDL y RLS, jobs con despachador e idempotencia, outbox de eventos con push, catálogo de
-tipos de notificación que cada dispositivo puede silenciar, e i18n en nueve idiomas. Lo que no
-existe es el dato ni el aviso.
+El producto ya tiene lo que este módulo necesita para guardar y mostrar: instalador de módulos con
+DDL y RLS, ajustes, páginas de panel, widgets, e i18n en nueve idiomas. Y tiene —o tendrá, sprint
+27— **el módulo de eventos**, que es quien sabe recordar: un evento con su fecha y sus
+recordatorios, con push y con un interruptor por dispositivo. Repetir ese motor dentro de documentos
+sería construir dos calendarios que se contradicen.
 
-Y hay una segunda pieza que el propietario ha pedido explícitamente: **el calendario**. Una
-renovación no es un aviso suelto, es una fecha en el calendario de la casa. El módulo de eventos
-(sprint 27) es ese calendario. Este sprint no lo construye ni lo requiere: le deja un puente.
+Por eso este sprint divide el trabajo en dos y no en uno: **documentos guarda el dato y enseña la
+caducidad; eventos recuerda.** El enganche entre los dos es la pieza que el propietario pidió, y es
+opcional: sin eventos, documentos sigue sirviendo para saber qué caduca y cuándo.
 
 ## 2. Objetivo y alcance
 
 **Objetivo.** Que la familia registre **una vez** cada documento con su titular, su número, su
-emisor y sus fechas, vea de un vistazo qué caduca y cuándo, reciba **tres avisos** (60, 30 y 7
-días antes) sin abrir la app, y pueda convertir esa renovación en un **evento del módulo de
-eventos** cuando ese módulo esté instalado, activo y el usuario tenga acceso.
+emisor y sus fechas, vea de un vistazo qué caduca y cuánto falta —con los umbrales de **60, 30 y 7
+días** como etiquetas de estado, no como avisos—, y pueda convertir esa renovación en un **evento
+del módulo de eventos**, que es quien manda el recordatorio.
 
 **Dentro de v1**
 
@@ -52,29 +57,32 @@ eventos** cuando ese módulo esté instalado, activo y el usuario tenga acceso.
 - Número de documento guardado en **tabla aparte**, mostrado enmascarado en listados, revelado
   solo por una ruta explícita.
 - Estado de renovación con tres valores (`pending`, `in_progress`, `renewed`) e historial de ciclos.
-- Avisos propios a **60, 30 y 7 días**, uno por ventana y por caducidad, a la persona que puede
-  actuar.
-- Puente con el módulo de eventos: pregunta al crear o editar un documento con caducidad, evento
-  con la fecha de caducidad como proyección y recordatorios de 60/30/7 días, y **supresión de los
-  avisos propios** mientras el vínculo esté vivo.
+- **Estado de caducidad visible** (`caducado`, `por vencer`, `al día`, `sin caducidad`) con los
+  umbrales 60/30/7 como etiquetas, un bloque «por vencer» en el panel y en el detalle, y un widget.
+  **Sin ninguna notificación**: el módulo no declara eventos, no manda push y no tiene job de avisos
+  (§6).
+- Puente con el módulo de eventos: al crear o editar un documento con caducidad, si el módulo está
+  instalado, activo y el usuario tiene acceso, se ofrece **generar un evento**; el evento guarda la
+  caducidad como proyección y sus recordatorios de 60/30/7 días, y pertenece a quien lo genera
+  (§7). Si el módulo no está, la acción no aparece (§7.5).
 - Panel, app Android y PWA; cadenas en los nueve idiomas.
 - Sin `requires` a ningún módulo, en ningún caso (§7.2).
 
 **Fuera de v1**
 
+- **Motor de recordatorios propio.** No hay avisos de documentos, ni tabla de avisos, ni push
+  propio, ni cron de notificaciones: el recordatorio es del evento (§2.2). Es la decisión del
+  propietario, tomada y reversible.
 - **Ficheros adjuntos (foto o PDF del documento).** La plataforma **no tiene storage hoy**: cero
   buckets, cero uso de `supabase.storage`. El sprint 26 crea el primer bucket
   (`finance-statements`) y solo si el propietario enciende `finance.store_statements`. La variante
   con adjunto no se diseña aquí; se declara su dependencia y qué la desbloquea (§2.1).
 - Escaneo, OCR o lectura del número desde una foto.
-- Avisos por correo; solo push (la plataforma no manda correo de módulos hoy).
+- Avisos por correo; solo el push que ya manda el módulo de eventos.
 - Renovación automática, cita previa, tasas, formularios o enlaces a la administración.
 - Validación por país del formato del número (máscara del DNI español, MRZ del pasaporte).
 - Compartir un documento fuera de la instancia, enlace público o exportación.
 - MCP de escritura.
-- Mover un documento de titular en masa, ni duplicar plantillas de documentos.
-- Cuarta ventana de aviso (al caducar o después): este sprint avisa 60, 30 y 7 días y nada más
-  (§6.1).
 
 ### 2.1 La variante con adjunto y su dependencia (no se diseña aquí)
 
@@ -95,26 +103,59 @@ Cuando esas cinco piezas existan, el adjunto es un cambio aditivo: una tabla
 crea el bucket y no reserva su nombre**: reservar un bucket que no se crea es deuda disfrazada de
 diseño.
 
+### 2.2 Dónde acaba documentos y dónde empieza eventos
+
+| Capacidad | Documentos | Eventos |
+|---|---|---|
+| Guardar el documento, su titular, su número y sus fechas | **Sí** | No |
+| Decir qué caduca y cuánto falta (etiquetas 60/30/7) | **Sí** | — |
+| Recordar (push, hora del día, interruptor por dispositivo) | **No**, nunca | **Sí** |
+| Guardar la fecha como proyección de un origen | La manda | La guarda y la pinta como proyección |
+| Ser la fuente de verdad de la caducidad | **Sí** | No |
+| Funcionar sin el otro módulo | **Sí**: muestra, no avisa | **Sí**: su propio calendario |
+
+La consecuencia se dice sin rodeos: **sin el módulo de eventos instalado, documentos no avisa de
+nada; solo enseña la caducidad.** El propietario lo ha confirmado y este spec lo trata como decisión
+tomada y reversible (§17), no como pregunta abierta. Lo que sí se hace para que la ausencia no pase
+inadvertida es una **línea informativa** junto a los documentos por vencer («Sin avisos: instala
+Eventos»), sin ofrecer la acción ni prometer un aviso que el producto no va a dar (§6.4).
+
 ## 3. Decisiones del propietario (cerradas, no se reabren)
 
-1. **La idea del enganche, literal:**
+1. **El enganche, literal:**
    > «mi idea es que el modulo de documentos te pregunte si quieres generar un evento en el modulo
    > de eventos y los eventos podrán tener recordatorios X horas o días antes»
-2. **Solo metadatos en v1.** Sin fichero adjunto; la dependencia de storage se declara y no se
+2. **El recordatorio es del módulo de eventos, no de documentos. Literal:**
+   > «Mi idea es que el de los recordatorios sea el modulo de eventos. El de documentos puede tener
+   > asociado un evento (y generar un evento asociado) y este tendrá notificaciones. Estaría bien que
+   > los eventos sea de la persona que lo crea y luego puedas añadir personas tambien»
+   Documentos **no** tiene motor de recordatorios ni notificaciones propias. En su lugar pinta el
+   estado de caducidad y los avisos llegan por el evento vinculado.
+3. **Sin el módulo de eventos no sale nada de «generar evento». Literal:**
+   > «Si el modulo de eventos no esta instalado no debe de salir nada de generar evento asociado en
+   > el modulo de documentos no?»
+   Sin eventos instalado, la interfaz de documentos **no ofrece ni menciona la acción**: ni botón, ni
+   campo, ni texto de ayuda en el formulario. La única mención permitida es la línea informativa
+   «Sin avisos: instala Eventos» que el propietario pide junto a los documentos por vencer (§6.4).
+4. **Sin motor propio y sin aviso de reserva: decisión tomada y reversible.** No hay «avisos
+   propios» que se apaguen al vincular ni un motor de reserva cuando falta eventos. La única salida
+   es la visibilidad (§6) y la línea informativa. Revertirla sería añadir un motor de recordatorios
+   al módulo, con su propia decisión escrita.
+5. **El evento generado desde un documento pertenece a quien lo genera** (`created_by`) y **puede
+   añadir participantes**. Es una obligación del lado de eventos (§7.4); el puerto no cambia.
+6. **Solo metadatos en v1.** Sin fichero adjunto; la dependencia de storage se declara y no se
    diseña (§2.1).
-3. **Sin `requires`.** El módulo de documentos no exige el de eventos ni al revés. La dependencia
-   es **opcional y se degrada**: si eventos no está, el documento funciona con sus avisos.
-4. **El puente es un puerto del Core**, implementado por el módulo de eventos y encendido en el
+7. **Sin `requires`.** El módulo de documentos no exige el de eventos ni al revés. La dependencia
+   es **opcional y se degrada**: sin eventos, el documento se registra y se consulta igual.
+8. **El puente es un puerto del Core**, implementado por el módulo de eventos y encendido en el
    sprint 27. Su forma es común a los dos sprints y está fijada en §7.1. Este módulo **no importa**
    `packages/events`: consume el puerto.
-5. **Un solo escritor de la fecha: documentos.** El evento guarda una **proyección** de la
+9. **Un solo escritor de la fecha: documentos.** El evento guarda una **proyección** de la
    caducidad y la referencia de origen; documentos empuja crear, actualizar y borrar (§7.3).
-6. **Nunca notificar dos veces por el mismo hecho.** Un documento con evento vinculado **no emite**
-   sus avisos de 60/30/7: avisa el evento (§7.4).
-7. **Avisos propios a 60, 30 y 7 días.** Fijos en v1; cambiarlos es una migración con su constante,
-   no un ajuste.
-8. **Datos personales con el patrón de OweNo.** El número se muestra truncado donde se lista, no
-   sale en logs ni en notificaciones, y tiene retención (§8).
+10. **Un solo notificador: eventos.** Documentos no escribe jamás en el outbox ni en un canal; el
+    recordatorio nace y muere en el evento vinculado (§7.6).
+11. **Datos personales con el patrón de OweNo.** El número se muestra truncado donde se lista, no
+    sale en logs ni en el título del evento, y tiene retención (§8).
 
 ## 4. Modelo de datos
 
@@ -125,11 +166,12 @@ diseño.
   migración y no se renombra sin migración nueva (§17).
 - **DDL versionado en semver** dentro del manifest y del paquete:
   - `1.0.0` — titulares, documentos, tipos, estados, visibilidad, RLS y números de documento.
-  - `1.1.0` — historial de ciclos (`document_renewals`), registro de avisos (`document_notices`) y
-    las funciones de los jobs.
-  - `1.2.0` — vínculo con eventos (`document_event_links`) y las funciones del barrido.
+  - `1.1.0` — historial de ciclos (`document_renewals`) y las funciones del barrido de retención.
+  - `1.2.0` — vínculo con eventos (`document_event_links`) y las funciones del barrido del puente.
   Los ficheros son `packages/<key>/sql/001-init.sql` … con su `001-init.down.sql`, `digest` y
   `down_digest` calculados al implementar.
+- **Cinco tablas, ninguna de avisos.** No hay `document_notices` porque no hay motor de
+  recordatorios (§2.2). El módulo no declara `events` ni `channels` en el manifest.
 - **Las tablas no llevan prefijo de módulo**: viven en su esquema y se resuelven sin cualificar en
   sus migraciones, como OweNo. Lo que está prohibido es tocar `public` desde el DDL del módulo; el
   instalador lo rechaza (`assertSafeModuleSql`).
@@ -174,7 +216,6 @@ son un error de tecleo, no una familia.
 | `issued_on` | date | null |
 | `expires_on` | date | null; `check (issued_on is null or expires_on is null or expires_on >= issued_on)` |
 | `state` | text | not null default `'pending'`, `check in ('pending','in_progress','renewed')` |
-| `notice_suppressed` | boolean | not null default false; lo enciende el vínculo con eventos (§7.4) |
 | `visibility` | text | not null default `'household'`, `check in ('household','private')` |
 | `archived_at` | timestamptz | null |
 | `renewed_at` | timestamptz | null |
@@ -183,6 +224,10 @@ son un error de tecleo, no una familia.
 
 `check (state <> 'renewed' or (expires_on is not null and renewed_at is not null))`.
 `check (state <> 'in_progress' or expires_on is not null)`.
+
+**No hay columna de avisos.** Ni `notice_suppressed`, ni marcas de «avisado a 60/30/7», ni una
+tabla de notificaciones: el estado de caducidad se deriva de `expires_on` al leer (§6) y el
+recordatorio es del evento.
 
 **`document_numbers`** — el número completo, aislado a propósito.
 
@@ -213,21 +258,6 @@ que se guarda aparte, se lee solo por su ruta (§10) y se purga antes (§8.2).
 
 `check (finished_on is null or finished_on >= started_on)`.
 
-**`document_notices`** — el registro que hace idempotente el aviso.
-
-| Columna | Tipo | Reglas |
-|---|---|---|
-| `id` | uuid | pk |
-| `document_id` | uuid | not null, `references documents on delete cascade` |
-| `window_days` | int | not null, `check (window_days in (60, 30, 7))` |
-| `expires_on` | date | not null; **la caducidad a la que se refiere el aviso** |
-| `subject_user_id` | uuid | null, `references public.profiles(id) on delete set null` |
-| `sent_at` | timestamptz | not null default `now()` |
-
-`unique (document_id, window_days, expires_on)`. Esa clave es la regla entera: la misma ventana,
-para la misma caducidad, avisa una vez; una renovación cambia `expires_on` y abre un ciclo de
-avisos nuevo.
-
 **`document_event_links`** — el vínculo con el módulo de eventos.
 
 | Columna | Tipo | Reglas |
@@ -245,7 +275,8 @@ avisos nuevo.
 | `created_at`, `updated_at` | timestamptz | not null |
 
 `unique (document_id)` = **un solo vínculo vivo por documento**. Un documento no puede tener dos
-eventos de renovación: dos avisos para el mismo hecho es exactamente lo que este sprint prohíbe.
+eventos de renovación: dos fechas que dicen cosas distintas sobre el mismo documento se convierten
+en dos recordatorios que se contradicen.
 
 ### 4.3 Invariantes
 
@@ -257,24 +288,25 @@ eventos de renovación: dos avisos para el mismo hecho es exactamente lo que est
    `number_last4` se calcula al escribir, nunca al leer.
 4. Como mucho un vínculo por documento y un solo evento vivo por vínculo (`create` es idempotente
    por `source`, §7.1).
-5. `notice_suppressed` y `state = 'linked'` se escriben juntos en la misma transacción: no hay un
-   documento que suprima sus avisos sin vínculo, ni un vínculo vivo que deje al documento avisando.
-6. Un documento archivado no avisa, no aparece por defecto y no se ofrece para evento.
-7. Un documento caducado (`expires_on < hoy`, derivado) no avisa; la lista lo marca `caducado`.
-8. Un aviso no contiene el número, ni el emisor, ni el asunto libre: solo el tipo de documento, el
-   titular y los días que quedan (§7.4).
-9. Un documento `private` solo se puede marcar así si su titular tiene `user_id`
+5. **El módulo no notifica.** No declara `events`, no devuelve `notices` desde ningún job, no
+   escribe en `public.event_outbox` (no puede) y no tiene una tabla de avisos. Una prueba
+   estructural lo comprueba: el manifest no tiene `events` y el paquete no menciona `notify` (§14.1).
+6. Un documento archivado no aparece por defecto y no se ofrece para evento.
+7. Un documento caducado (`expires_on < hoy`, derivado) sigue visible y marcado; no se oculta ni se
+   borra solo.
+8. Un documento `private` solo se puede marcar así si su titular tiene `user_id`
    (`private_requires_holder_user`): sin usuario vinculado, «privado» lo dejaría invisible para toda
    la casa y nadie podría abrirlo ni desarchivarlo desde un cliente.
+9. La etiqueta de caducidad (`caducado`, `por vencer`, `al día`, `sin caducidad`) es una
+   **proyección de lectura**: no se guarda, no se escribe con un job y no dispara nada.
 
 ### 4.4 Índices
 
 | Índice | Para |
 |---|---|
-| `documents (expires_on) where archived_at is null and expires_on is not null` | barrido de avisos y «qué caduca» |
+| `documents (expires_on) where archived_at is null and expires_on is not null` | bloque «por vencer» y orden de la lista |
 | `documents (holder_id, kind) where archived_at is null` | detalle del titular y duplicados por tipo |
 | `documents (state) where state = 'in_progress'` | «en trámite», el panel y el widget |
-| `document_notices (document_id, expires_on desc)` | historial de avisos del documento |
 | `document_event_links (state) where state <> 'linked'` | drenaje de pendientes |
 | `document_renewals (document_id, started_on desc)` | historial de ciclos |
 
@@ -303,7 +335,6 @@ create view my_documents as
 | `documents` | `visibility = 'household' or holder_id in (select id from my_holders)` | Solo `service_role` |
 | `document_numbers` | `document_id in (select id from my_documents)` | Solo `service_role` |
 | `document_renewals` | `document_id in (select id from my_documents)` | Solo `service_role` |
-| `document_notices` | `document_id in (select id from my_documents)` | Solo `service_role` |
 | `document_event_links` | `document_id in (select id from my_documents)` | Solo `service_role` |
 
 - **El camino de los clientes es la API** (ADR 0004): panel y PWA llaman casos de uso en servidor y
@@ -328,10 +359,9 @@ create view my_documents as
 - **`issued_on` y `expires_on` son fechas de calendario** (`date`), no instantes: un documento
   caduca «el 3 de marzo», no «a las 00:00 UTC del 3 de marzo». No se desplazan con la zona de quien
   mira.
-- **`created_at`, `renewed_at`, `sent_at` son instantes UTC** (`timestamptz`).
-- **El día de hoy lo decide la zona de la instancia** al pintar y al barrer: el barrido corre en UTC
-  y compara contra la fecha de calendario de la instancia, no contra la fecha UTC del servidor. Un
-  documento que caduca «hoy» no está caducado hasta que el día termina en la casa.
+- **`created_at`, `renewed_at` son instantes UTC** (`timestamptz`).
+- **El día de hoy lo decide la zona de la instancia** al pintar: un documento que caduca «hoy» no
+  está caducado hasta que el día termina en la casa.
 - Los clientes formatean; el servidor expone `expires_on` (`YYYY-MM-DD`) y `days_left` (entero,
   calculado en el borde), nunca una cadena ya formateada (ADR 0008 §11).
 
@@ -339,13 +369,12 @@ create view my_documents as
 
 | Ajuste | Tipo | Defecto | Qué hace |
 |---|---|---|---|
-| `<key>.notices_enabled` | bool | `true` | Apaga los avisos propios de toda la instancia sin borrar el registro |
 | `<key>.default_visibility` | string | `household` | Visibilidad de un documento nuevo; el usuario la cambia por documento |
 
-Los tres días de aviso **no son un ajuste**: son constantes del módulo
-(`NOTICE_WINDOWS_DAYS = (60, 30, 7)`), y cambiarlas es una migración con su constante y su test,
-igual que la retención del sprint 26 (§9). Un ajuste que cambia el calendario de todo el mundo sin
-dejar rastro es una trampa, no una comodidad.
+No hay ajuste de avisos, porque no hay avisos que apagar: el interruptor por dispositivo existe en
+el módulo de eventos y este módulo no duplica esa decisión. Los umbrales 60/30/7 **tampoco son un
+ajuste**: son constantes de presentación (`EXPIRY_BANDS_DAYS = (60, 30, 7)`); cambiarlas es una
+migración con su constante y su test.
 
 ## 5. Estados y transiciones
 
@@ -355,12 +384,12 @@ dejar rastro es una trampa, no una comodidad.
 |---|---|---|
 | `pending` | Nadie ha empezado la renovación (o es un documento nuevo) | Empezar el trámite; editar; enlazar evento; archivar |
 | `in_progress` | La familia está con el papeleo (ciclo abierto en `document_renewals`) | Cerrar con la fecha nueva; cancelar y volver a `pending`; editar |
-| `renewed` | El ciclo se cerró con fecha nueva (`renewed_at`) | Leer el historial; el barrido lo devuelve a `pending` cuando llega su primera ventana |
+| `renewed` | El ciclo se cerró con fecha nueva (`renewed_at`) | Leer el historial; empezar el ciclo siguiente |
 
-**`caducado` no es un estado.** Es una marca derivada de `expires_on < hoy`: un documento puede
-estar `pending` y caducado a la vez, y la lista lo dice («caducado hace 12 días»). Inventar un
-cuarto estado obligaría a escribirlo con un job y a decidir qué pasa si el usuario renueva «hacia
-atrás»; la fecha ya lo dice todo.
+**`caducado`, `por vencer` y `al día` no son estados.** Son marcas derivadas de `expires_on` y del
+día de hoy (§6.1): un documento puede estar `pending` y caducado a la vez, y la lista lo dice
+(«caducado hace 12 días»). Escribirlos con un job obligaría a decidir qué pasa si el usuario renueva
+«hacia atrás» y a mantener dos verdades sobre la misma fecha.
 
 ### 5.2 Transiciones válidas
 
@@ -370,131 +399,80 @@ atrás»; la fecha ya lo dice todo.
 | `pending` | `in_progress` | `start` | Abre ciclo en `document_renewals` (`started_on = hoy`) |
 | `in_progress` | `pending` | `cancel` | Cierra el ciclo sin renovación (`finished_on = hoy`, `expires_after = null`) |
 | `in_progress` | `renewed` | `finish` con `expires_on` nueva | Cierra el ciclo (`expires_before`, `expires_after`), `renewed_at`, y **empuja `update`** si hay vínculo |
-| `renewed` | `in_progress` | `start` | Ciclo nuevo antes de la ventana (se puede renovar con antelación) |
-| `renewed` | `pending` | **barrido** | Rearme automático al entrar en la ventana de 60 días (§6.3) |
+| `renewed` | `in_progress` | `start` | Ciclo nuevo, con antelación o cuando toque |
 | cualquiera | cualquiera | archivar / desarchivar | No es un estado: es `archived_at`. Archivar no cambia `state` |
 
-Ninguna otra transición. El caso de uso las implementa con `UPDATE … WHERE state = <esperado>` para
-que dos pestañas no se pisen, y con un test de tabla con todas las parejas, válidas e inválidas.
+Ninguna otra transición. **No hay transición automática**: sin motor de avisos no hay barrido que
+devuelva nada a ningún sitio; el documento renovado se queda `renewed` con su fecha nueva y su
+etiqueta de caducidad cambia sola cuando el día se acerca. El caso de uso implementa las
+transiciones con `UPDATE … WHERE state = <esperado>` para que dos pestañas no se pisen, y con un
+test de tabla con todas las parejas, válidas e inválidas.
 
 ### 5.3 Documentos sin caducidad
 
 Un documento puede no tener `expires_on` (un título que no caduca, o una fecha que nadie recuerda).
-Entonces: no avisa, no se ofrece para evento, la lista lo marca «sin caducidad» y se queda en
-`pending`. Es un registro, no una renovación; no se le inventa una fecha para que el calendario
-tenga algo que pintar.
+Entonces: no se ofrece para evento, la lista lo marca «sin caducidad» y se queda en `pending`. Es un
+registro, no una renovación; no se le inventa una fecha para que el panel tenga algo que pintar.
 
 ### 5.4 Renovar y el historial
 
 Renovar **no** borra nada: escribe una fila de `document_renewals` y mueve `expires_on`. La lista
-enseña el historial («caducaba el 03/03/2026 · renovado el 18/02/2026 · caduca el 03/03/2036») y el
-documento vuelve a `pending` en su siguiente ventana. Si la caducidad nueva es anterior o igual a
-la vigente, el caso de uso rechaza con `expiry_not_advanced`: una renovación que no avanza es un
-error de tecleo, y un aviso que se dispara en bucle.
+enseña el historial («caducaba el 03/03/2026 · renovado el 18/02/2026 · caduca el 03/03/2036»). Si
+la caducidad nueva es anterior o igual a la vigente, el caso de uso rechaza con
+`expiry_not_advanced`: una renovación que no avanza es un error de tecleo, y con un evento vinculado
+sería un recordatorio con la fecha equivocada. Con vínculo vivo, la renovación empuja `update`
+(§7.3).
 
-## 6. Avisos propios
+## 6. Caducidad visible (sin notificaciones)
 
-### 6.1 Calendario
+### 6.1 El estado de caducidad se deriva al leer
 
-Tres ventanas, fijas: **60, 30 y 7 días antes** de `expires_on`. Se calculan sobre fechas de
-calendario en la zona de la instancia. Después de `expires_on`, silencio: el documento está
-caducado y la lista lo dice. **(Una cuarta ventana el día de la caducidad está en el backlog, no en
-v1: el propietario pidió tres avisos y este sprint no añade un cuarto por su cuenta.)**
+`days_left = expires_on - hoy` (fechas de calendario en la zona de la instancia). El estado es una
+proyección, no una columna:
 
-### 6.2 La regla: una ventana alcanzada, un aviso, por caducidad
+| Estado derivado | Condición | Etiqueta |
+|---|---|---|
+| `none` | `expires_on is null` | «Sin caducidad» |
+| `expired` | `days_left < 0` | «Caducado hace {n} días» |
+| `due_7` | `0 <= days_left <= 7` | «Caduca en {n} días» + banda «≤ 7 días» |
+| `due_30` | `7 < days_left <= 30` | «Caduca en {n} días» + banda «≤ 30 días» |
+| `due_60` | `30 < days_left <= 60` | «Caduca en {n} días» + banda «≤ 60 días» |
+| `ok` | `days_left > 60` | «Al día» |
 
-El barrido diario, para cada documento con caducidad, no archivado, con avisos encendidos, sin
-supresión y con `expires_on >= hoy`:
+`days_left = 0` se pinta «Caduca hoy». **Los umbrales 60/30/7 son etiquetas visuales y orden de la
+lista**: no disparan nada, no se registran y no se notifican. Es la respuesta a «no quiero un motor
+de avisos dentro de documentos» sin perder la información que el usuario necesita para decidir.
 
-1. Calcula las ventanas **alcanzadas**: `w` tal que `expires_on - w <= hoy`, es decir, las que ya
-   han empezado porque quedan `w` días o menos.
-2. Descarta las que ya tienen fila en `document_notices` para esa `expires_on`.
-3. Si queda alguna, elige la **menor** (la más cercana a la caducidad: si hoy ya está a 6 días, no
-   manda el aviso de 30, manda el de 7) y emite **un** aviso.
-4. Inserta la fila del aviso en la misma transacción. Si otra ejecución del job, u otra pestaña,
-   insertó antes, el `unique` la rechaza y no hay segundo aviso.
+### 6.2 Dónde se ve
 
-Consecuencias, que se aceptan y se prueban:
+- **Lista de documentos**: cada fila lleva su etiqueta y su `days_left`; el orden por defecto es
+  caducidad ascendente, con los caducados arriba y los sin caducidad al final.
+- **Bloque «Por vencer»**: en el panel (`/panel/<key>`, primeras 90 días) y en el detalle del
+  documento (su ciclo y su fecha). En la app y en la PWA, una sección con el mismo criterio.
+- **Widget de panel** `<key>.metric`: documentos en ventana de 60 días, en trámite y caducados.
+  **Widget de app** `<key>.summary`: la próxima renovación y los días que quedan.
+- **`days_left` viaja en la API** (§10.1), calculado en el borde con la zona de la instancia.
 
-- Un documento creado con 45 días por delante entra ese mismo día en la ventana de 60 y **avisa
-  una vez, en el alta**. El texto dice los días reales que quedan («caduca en 45 días»), no «60»,
-  así que no miente; la ventana de 30 llegará a su día. Un documento creado a 100 días no avisa
-  hasta que faltan 60.
-- Un documento cuya caducidad se adelanta dos años avisa de la ventana que toque; las ventanas
-  viejas no se repiten porque su `expires_on` ya no es la vigente.
-- Una renovación abre un ciclo nuevo: la clave `(documento, ventana, expires_on)` cambia y los tres
-  avisos vuelven a estar disponibles.
-- Nunca hay dos avisos el mismo día para el mismo documento: el paso 3 elige uno.
+### 6.3 No hay job de caducidad
 
-### 6.3 Rearme de un documento renovado
+No hay barrido nocturno, ni tabla de avisos, ni rearme automático, ni tipo de notificación nuevo en
+el Core. Este módulo **no necesita** un job para saber que un documento está por vencer: lo sabe
+cualquier lectura del día. Los dos jobs del manifest (§12) son del puente y de la retención, no de
+avisos.
 
-Un documento `renewed` vuelve solo a `pending` en el barrido cuando
-`expires_on - 60 <= hoy`, es decir, el día en que su primera ventana se abre. Ese mismo barrido,
-en la pasada siguiente, emite el aviso de 60. Es la única transición automática del módulo y tiene
-su test: renovar hoy un documento que caduca en 2036 lo deja en `renewed` durante años y lo rearma
-sin intervención cuando toca. Un documento renovado con caducidad a menos de 60 días se rearma en
-la misma pasada.
+### 6.4 Cuando falta el módulo de eventos
 
-### 6.4 Quién recibe el aviso
+Regla de producto, tomada por el propietario y reversible (§3.4):
 
-| Caso | Destino |
-|---|---|
-| El titular tiene `user_id` | Ese usuario (`target: user`, `subject_id`) |
-| El titular no tiene usuario | Quien creó el documento (`created_by`) |
-| Ni titular ni autor tienen usuario (perfiles borrados, D16) | Nadie: el job no emite y la lista lo sigue mostrando |
-
-Nunca se avisa a toda la casa: un aviso de renovación es para quien puede actuar. El registro
-guarda `subject_user_id`, así que el historial dice a quién se avisó.
-
-### 6.5 El job y el outbox
-
-- **`notice_sweep`**, cron `0 7 * * *` (UTC, como todos los jobs de módulo; el despachador evalúa
-  el cron en UTC y **no** conoce la zona de la instancia — es una limitación de la plataforma y se
-  acepta: el aviso cae por la mañana en Europa y de madrugada en América).
-- El SQL del módulo no puede escribir el outbox del Core. Devuelve
-  `{ "notices": [{ type, target: "user", subject_id, resource, notify: ["push"] }] }` y el
-  despachador los encola en la misma transacción que las marcas
-  ([`module-system.md` §jobs](../../ai/module-system.md)).
-- `type` = `<key>.document_expiring`, dentro del namespace del módulo.
-- `resource` = `{ "document_id", "kind", "holder_name", "days_left", "window_days" }`. **Sin número,
-  sin emisor, sin asunto.**
-- El tipo de notificación que cada dispositivo silencia es **`<key>.renewal`** (un solo interruptor
-  para las tres ventanas): se añade al catálogo del Core
-  (`packages/core/src/notifications/catalog.ts`) y a la etiqueta de la app (§11.2).
-
-### 6.6 Textos de notificación
-
-La clave es el texto inglés; las nueve traducciones viven en el catálogo general
-(`packages/i18n/`) para la interfaz y en el catálogo de notificaciones del Core para la etiqueta del
-interruptor. El cuerpo se compone en el cliente con `{document}` (etiqueta del tipo + titular) y
-`{days}` (los días reales que quedan).
-
-| Clave (en) | en | es | ca | it | fr | de | pt | gl | eu |
-|---|---|---|---|---|---|---|---|---|---|
-| `{document} expires in {days} days` | `{document} expires in {days} days` | `{document} caduca en {days} días` | `{document} caduca en {days} dies` | `{document} scade tra {days} giorni` | `{document} expire dans {days} jours` | `{document} läuft in {days} Tagen ab` | `{document} expira em {days} dias` | `{document} caduca en {days} días` | `{document} {days} egun barru iraungiko da` |
-| `Document renewals` | `Document renewals` | `Renovaciones de documentos` | `Renovacions de documents` | `Rinnovi di documenti` | `Renouvellements de documents` | `Dokumentenerneuerungen` | `Renovações de documentos` | `Renovacións de documentos` | `Dokumentuen berritzeak` |
-| `Renew: {document} ({holder})` | `Renew: {document} ({holder})` | `Renovar: {document} ({holder})` | `Renovar: {document} ({holder})` | `Rinnovare: {document} ({holder})` | `Renouveler : {document} ({holder})` | `Erneuern: {document} ({holder})` | `Renovar: {document} ({holder})` | `Renovar: {document} ({holder})` | `Berritu: {document} ({holder})` |
-
-La tercera es el **título del evento** cuando se enlaza (§7.8).
-
-### 6.7 Etiquetas de tipo y de estado (los nueve idiomas)
-
-| `kind` | en | es | ca | it | fr | de | pt | gl | eu |
-|---|---|---|---|---|---|---|---|---|---|
-| `identity_card` | Identity card | DNI | DNI | Carta d'identità | Carte d'identité | Personalausweis | Documento de identificação | DNI | NAN |
-| `passport` | Passport | Pasaporte | Passaport | Passaporto | Passeport | Reisepass | Passaporte | Pasaporte | Pasaporte |
-| `driving_licence` | Driving licence | Carnet de conducir | Carnet de conduir | Patente di guida | Permis de conduire | Führerschein | Carta de condução | Carnet de conducir | Gidabaimena |
-| `vehicle_inspection` | Vehicle inspection | ITV | ITV | Revisione auto | Contrôle technique | Hauptuntersuchung | Inspeção periódica | ITV | ITV |
-| `insurance` | Insurance | Seguro | Assegurança | Assicurazione | Assurance | Versicherung | Seguro | Seguro | Asegurua |
-| `visa` | Visa | Visado | Visat | Visto | Visa | Visum | Visto | Visado | Bisa |
-| `other` | Other | Otro | Altre | Altro | Autre | Sonstiges | Outro | Outro | Beste bat |
-
-| `state` | en | es | ca | it | fr | de | pt | gl | eu |
-|---|---|---|---|---|---|---|---|---|---|
-| `pending` | Pending | Pendiente | Pendent | In attesa | En attente | Ausstehend | Pendente | Pendente | Zain |
-| `in_progress` | In progress | En trámite | En tràmit | In corso | En cours | In Bearbeitung | Em processo | En trámite | Izapidetzen |
-| `renewed` | Renewed | Renovado | Renovat | Rinnovato | Renouvelé | Erneuert | Renovado | Renovado | Berrituta |
-| `expired` (derivado) | Expired | Caducado | Caducat | Scaduto | Expiré | Abgelaufen | Expirado | Caducado | Iraungita |
+1. **La acción no aparece y no se menciona.** Sin el módulo instalado y activo (o sin acceso), no
+   hay botón «generar evento», ni campo oculto, ni texto de ayuda en el formulario, ni chip de
+   evento en la lista. El formulario se comporta como si la capacidad no existiera (§7.5).
+2. **La única mención es una línea informativa** junto al bloque de documentos por vencer:
+   «Sin avisos: instala Eventos», con un enlace a la ficha de módulos del panel **solo** si el
+   llamante puede administrarlos. No se pinta en el formulario ni en cada fila: se pinta una vez,
+   donde el usuario está mirando lo que caduca.
+3. **Sin la línea tampoco hay promesa.** El módulo no dice «te avisaremos» en ningún texto: no hay
+   motor de avisos detrás y prometerlo sería el defecto que este sprint evita.
 
 ## 7. El enganche con el módulo de eventos
 
@@ -537,7 +515,7 @@ Reglas del contrato, que **ambos** sprints cumplen:
   `recordId` se repiten dentro de `EventLinkInput` porque la forma está fijada; el módulo de eventos
   valida que coincidan y rechaza con `event_link_source_mismatch` si no.
 - **`create` es idempotente por `source`**: dos `create` con el mismo `source` dejan **un** evento.
-  Es lo que hace segura la reconciliación (§7.6) y el reintento de un alta que ya se aplicó.
+  Es lo que hace segura la reconciliación (§7.7) y el reintento de un alta que ya se aplicó.
 - **`update` y `remove` son idempotentes**: actualizar un vínculo que no existe equivale a crearlo;
   borrar uno que no existe es un éxito silencioso. Sin esa tolerancia, un reintento tras un timeout
   se convierte en un error que nadie puede resolver.
@@ -554,9 +532,10 @@ Reglas del contrato, que **ambos** sprints cumplen:
 `requires` haría que documentos **no se pudiera instalar** sin eventos, y que desinstalar eventos se
 **negara** mientras documentos estuviera instalado
 ([`module-system.md` §2](../../ai/module-system.md)). Las dos cosas son falsas para este producto:
-un documento caduca aunque nadie tenga calendario, y la familia que no quiera el módulo de eventos
-debe poder prescindir de él. La dependencia aquí es **opcional y se degrada**: el puerto nulo es el
-estado normal, no el excepcional, y el módulo entero funciona sin él.
+un documento se consulta aunque nadie tenga calendario, y la familia que no quiera el módulo de
+eventos debe poder prescindir de él. La dependencia aquí es **opcional y se degrada**: el puerto
+nulo es el estado normal, no el excepcional, y el módulo entero funciona sin él —mostrando, sin
+avisar—.
 
 ### 7.3 Un solo escritor de la fecha
 
@@ -575,22 +554,20 @@ es una segunda fuente de verdad.
 - **Ninguna escritura del evento cambia `documents.expires_on`.** Editar la fecha del evento a mano
   no mueve el documento: el puerto no tiene dirección de vuelta.
 
-### 7.4 Nunca notificar dos veces por el mismo hecho
+### 7.4 Propiedad y participantes del evento
 
-La regla, en una frase: **un documento con un vínculo vivo no emite sus propios avisos de 60, 30 y
-7; avisa el evento.**
+Decisión del propietario (§3.5), que se cumple en el lado de eventos **sin cambiar el puerto**:
 
-- `notice_suppressed = true` se escribe **en la misma transacción** que el vínculo pasa a `linked`.
-- El barrido de avisos propios filtra `notice_suppressed = false`; no consulta el vínculo ni el
-  módulo de eventos (no puede: su SQL no alcanza otro esquema).
-- Quitar el vínculo pone `notice_suppressed = false` en la misma transacción y la siguiente pasada
-  del barrido emite **un** aviso: el de la ventana alcanzada más cercana (§6.2). Nunca tres de
-  golpe: el que llega tarde avisa de lo que queda, no de lo que pasó.
-- El evento avisa con sus recordatorios, que al crear el vínculo son 60/30/7 días (los mismos). Si
-  el usuario los cambia en eventos, manda el evento: enlazar es aceptar que avise él.
-- **Prueba obligatoria:** un documento con vínculo cuyo barrido se ejecuta los días de las tres
-  ventanas deja `document_notices` **vacía** y el evento recibe los tres recordatorios; el mismo
-  documento sin vínculo deja tres filas y ningún evento.
+- El evento **pertenece a quien lo genera**: el módulo de eventos atribuye `created_by` al llamante
+  de `create`. Por eso `EventLinkInput` no lleva un campo de propietario: la sesión ya dice quién
+  es. Un documento `household` enlazado por una persona pertenece a esa persona, no a toda la casa.
+- **El creador puede añadir participantes** y son ellos quienes reciben o silencian los
+  recordatorios, con el interruptor por dispositivo del Core. El evento nace **sin participantes**:
+  añadir a alguien es un acto explícito de su dueño, no una herencia del titular del documento.
+- El titular del documento **no** se convierte en participante del evento por el hecho de estar
+  vinculado: son dos cosas distintas y confundirlas daría avisos a quien no los pidió.
+- Si el creador borra su cuenta (D16), el evento sigue siendo del módulo de eventos y su diseño
+  decide qué pasa; documentos no guarda el propietario del evento, solo el vínculo.
 
 ### 7.5 Disponibilidad: cuándo se ofrece y cuándo no
 
@@ -602,12 +579,33 @@ La opción «generar un evento» se ofrece **solo si las cuatro condiciones se c
 4. El documento tiene `expires_on` y no está archivado.
 
 `available()` responde las tres primeras para el llamante de la sesión; la cuarta la comprueba el
-caso de uso de documentos. Si algo falla, **no se enseña la opción** y no se muestra un error: el
-documento sigue con sus avisos propios y el formulario no menciona un módulo que el usuario no
-tiene. Si el usuario ya tenía un vínculo y el módulo deja de estar disponible, el detalle lo dice
-(«enlace sin conexión con Eventos») y ofrece quitar el vínculo o reintentar; **no** se borra nada.
+caso de uso de documentos. Si algo falla:
 
-### 7.6 Reconciliación y el límite real de la plataforma
+- **No se enseña la opción y no se menciona la capacidad**: ni botón, ni campo, ni ayuda, ni chip.
+  La interfaz de documentos no insinúa un módulo que el usuario no tiene (decisión §3.3).
+- La API responde `event_link: null` y el DTO de los clientes no pinta nada.
+- Si el usuario ya tenía un vínculo y el módulo deja de estar disponible, el detalle lo dice
+  («enlace sin conexión con Eventos») y ofrece quitar el vínculo o reintentar; **no** se borra nada.
+  Ese aviso es de estado de datos, no una invitación a generar un evento.
+
+### 7.6 Un solo notificador
+
+Este módulo **no emite notificaciones**: no declara `events` en el manifest, no devuelve `notices`
+desde sus jobs, no escribe en canales y no tiene un tipo de notificación en el catálogo del Core. El
+único que avisa es el evento vinculado, con **sus** recordatorios y **su** interruptor por
+dispositivo.
+
+Consecuencias que se aceptan y se prueban:
+
+- Un documento sin vínculo **no avisa** por ninguna vía. No hay aviso de reserva (§3.4).
+- Un documento con vínculo **no duplica** el aviso: el evento es el único emisor, así que el doble
+  aviso es imposible por construcción, no por una regla de supresión.
+- Si el evento tiene otros recordatorios (horas, o ninguno), esos mandan: enlazar es aceptar que
+  avise el evento con lo que tenga.
+- Un documento `private` puede vincularse a un evento igual que uno `household`: la visibilidad del
+  documento no restringe la del evento, que tiene su propia audiencia (participantes).
+
+### 7.7 Reconciliación y el límite real de la plataforma
 
 La plataforma **no tiene cron en TypeScript**: los `jobs` del manifest ejecutan funciones SQL del
 esquema del módulo, sin usuario, y ese SQL no puede llamar al puerto (el instalador prohíbe
@@ -621,7 +619,7 @@ tiene tres piezas y una consecuencia que se dice en voz alta:
    `synced_expires_on` y marca `pending_update` lo que derive; reintenta `pending_remove`. No llama
    a nada: deja la intención lista.
 3. **Drenaje en sesión.** `reconcileLinks()` corre al abrir el módulo (lista, detalle, panel, API) y
-   al guardar: pregunta `available()`, drena los pendientes y actualiza `notice_suppressed`. Es
+   al guardar: pregunta `available()`, drena los pendientes y actualiza el estado del vínculo. Es
    barato (unas pocas filas) y hace que el sistema se cure la próxima vez que alguien lo mire. A los
    cinco intentos fallidos deja de reintentar solo: el vínculo se queda en su estado, con
    `last_error`, y el detalle ofrece «reintentar» a mano.
@@ -629,28 +627,28 @@ tiene tres piezas y una consecuencia que se dice en voz alta:
 **Consecuencia aceptada:** si el módulo de eventos está caído y nadie abre documentos, un cambio de
 caducidad puede tardar en reflejarse en el evento hasta la siguiente apertura. La lista lo dice
 («evento sin sincronizar») y el detalle ofrece «reintentar». Se prefiere una deriva **visible** a un
-cron inventado o a una notificación duplicada. Si el propietario quiere reconciliación sin sesión,
-hace falta una operación de lectura/empuje en un cron de TypeScript del Core: no existe hoy y este
-sprint **no la inventa** (se reporta como hueco de contrato, §17).
+cron inventado. Si el propietario quiere reconciliación sin sesión, hace falta una operación de
+lectura/empuje en un cron de TypeScript del Core: no existe hoy y este sprint **no la inventa** (se
+reporta como hueco de contrato, §17.1).
 
-### 7.7 Desinstalar y desactivar
+### 7.8 Desinstalar y desactivar
 
 | Hecho | Qué pasa en documentos | Qué se prueba |
 |---|---|---|
-| **Desactivar** eventos | La opción deja de ofrecerse (`available()` false); los documentos y sus vínculos se conservan; el drenaje marca los vínculos `unavailable` y `notice_suppressed = false`, así que los avisos propios vuelven | Desactivar y ejecutar el barrido: llega el aviso propio; al reactivar, el vínculo se re-crea idempotente y la supresión vuelve |
-| **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan `unavailable`; los avisos propios vuelven | Desinstalar, ejecutar el barrido y listar: mismos documentos, mismos titulares, aviso propio emitido |
-| **Desinstalar** documentos | Su `down` borra las seis tablas. Las proyecciones del evento quedan huérfanas y **las retira el módulo de eventos**, que para eso guarda `source`: al no encontrar `moduleKey` instalado, borra la proyección | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: <key>}` |
+| **Desactivar** eventos | La opción deja de ofrecerse y de mencionarse; los documentos y sus vínculos se conservan; el drenaje marca los vínculos `unavailable`. **Ningún aviso se pierde: no había aviso propio que perder** | Desactivar: mismos documentos, sin botón, sin mención, con la línea informativa; al reactivar, el vínculo se re-crea idempotente |
+| **Desinstalar** eventos | **Ningún documento se pierde**: el borrado de su esquema no toca el nuestro. Los vínculos quedan `unavailable` y el detalle los señala; los recordatorios cesan porque su motor era del módulo desinstalado | Desinstalar, listar y abrir: mismos documentos, mismos titulares, estado de vínculo `unavailable`, línea informativa visible |
+| **Desinstalar** documentos | Su `down` borra las cinco tablas. Las proyecciones del evento quedan huérfanas y **las retira el módulo de eventos**, que para eso guarda `source`: al no encontrar `moduleKey` instalado, borra la proyección | En el 27: desinstalar documentos y comprobar que no queda ningún evento de origen `{moduleKey: <key>}` |
 
 El `down` de documentos **no puede** llamar al puerto: es SQL. Por eso la limpieza de las
 proyecciones es del lado de eventos, y por eso este contrato se declara aquí y se implementa allí.
 
-### 7.8 Cómo se rellena el input
+### 7.9 Cómo se rellena el input
 
 | Campo | Valor en este módulo |
 |---|---|
 | `moduleKey` | La `key` del módulo (D1) |
 | `recordId` | `documents.id` |
-| `title` | `Renew: {document} ({holder})` compuesto en el idioma de quien crea o edita (§6.6) |
+| `title` | `Renew: {document} ({holder})` compuesto en el idioma de quien crea o edita (§13.1) |
 | `startsAt` | **`expires_on` a las 09:00 de la zona de la instancia**, en ISO 8601 UTC |
 | `reminders` | `[{ value: 60, unit: "days" }, { value: 30, unit: "days" }, { value: 7, unit: "days" }]`, en ese orden |
 | `source.field` | `expires_on` |
@@ -658,7 +656,8 @@ proyecciones es del lado de eventos, y por eso este contrato se declara aquí y 
 La hora (09:00 local) es una constante del módulo, no un ajuste: una renovación es un asunto de día
 completo y las 09:00 evitan que un recordatorio de «7 días antes» caiga la noche anterior en una
 casa con miembros en husos distintos. Es la única decisión que este sprint toma sobre `startsAt`,
-porque `expires_on` es una fecha y el puerto pide un instante.
+porque `expires_on` es una fecha y el puerto pide un instante. Los recordatorios son una
+**propuesta**: el dueño del evento los cambia en eventos y esa decisión es suya, no de documentos.
 
 ## 8. Datos personales, retención y borrado
 
@@ -676,12 +675,12 @@ sensible del módulo, junto con el nombre del titular.
 4. **Logs:** el caso de uso nunca registra el cuerpo de la petición ni el número; los errores usan
    `code` + mensaje inglés (ADR 0007) y `last_error` de un vínculo guarda códigos, no mensajes.
    Un test busca el número de un fixture en la salida del logger y falla si aparece.
-5. **Notificaciones:** `resource` lleva tipo, titular y días; **nunca** el número ni el emisor.
-6. **Eventos:** el puerto viaja con el título compuesto (tipo + titular) y la fecha; tampoco el
-   número.
-7. **Sin exportación en v1.** No hay CSV ni compartición, así que no hay una tercera copia que
+5. **Notificaciones:** el módulo no manda ninguna (§7.6). El **título del evento** viaja con el tipo
+   y el titular, nunca con el número ni el emisor; los recordatorios son del evento, con su texto y
+   su audiencia.
+6. **Sin exportación en v1.** No hay CSV ni compartición, así que no hay una tercera copia que
    enmascarar; cuando exista, sale enmascarada por la misma proyección.
-8. **Textos de ayuda:** el campo `subject` y el formulario avisan de no escribir ahí una matrícula ni
+7. **Textos de ayuda:** el campo `subject` y el formulario avisan de no escribir ahí una matrícula ni
    un número de póliza; para eso está el número, que sí está protegido.
 
 ### 8.2 Retención
@@ -691,40 +690,39 @@ sensible del módulo, junto con el nombre del titular.
 | Documento y metadatos | Mientras exista; archivar no borra | El usuario (borrado) |
 | Número completo de un documento **archivado** | **30 días** desde `archived_at`, y entonces se borra la fila de `document_numbers`; `number_last4` se queda | `retention`, job diario |
 | Número completo de un documento vivo | Mientras el documento no se archive | — |
-| `document_notices` | Mientras el documento exista; las filas de más de **24 meses** se podan en cada pasada | `retention`, job diario |
 | `document_renewals` | Mientras el documento exista | Cascada del borrado |
 | Vínculo con eventos | Mientras el documento exista | Cascada del borrado (tras `remove`) |
 | Copias de seguridad | Según [`docs/infrastructure.md`](../../infrastructure.md); no se toca aquí | El ciclo de copias |
 
-Los 30 días y los 24 meses son **constantes**, no ajustes: un job corre sin sesión y no puede leer
+Los 30 días son una **constante**, no un ajuste: un job corre sin sesión y no puede leer
 `public.settings` (misma razón que la extracción cruda del 26). Cambiarlos es una migración con su
-constante y su test.
+constante y su test. No hay retención de avisos porque no hay avisos que retener: el historial de
+recordatorios que el usuario ve es del evento y lo guarda el módulo de eventos.
 
 ### 8.3 Borrado
 
-- **Archivar** (`POST /documents/{id}/archive`): sale de la lista por defecto, no avisa, no se ofrece
-  para evento y su número completo caduca a los 30 días. Es la salida normal para un documento que
-  ya no se usa.
-- **Borrar** (`DELETE /documents/{id}`): borrado real, con cascada de números, ciclos, avisos y
-  vínculo. Antes de borrar la fila, el caso de uso llama `remove(source)` si hay vínculo y el puente
-  está disponible; si el puerto falla, **no se borra** y responde `event_link_sync_failed` para que
-  se reintente o se quite el vínculo primero. Si el puente no está disponible, el borrado procede:
-  no hay evento alcanzable que quede huérfano y el módulo de eventos retira su proyección por
-  `source` (§7.7).
+- **Archivar** (`POST /documents/{id}/archive`): sale de la lista por defecto, no se ofrece para
+  evento y su número completo caduca a los 30 días. Es la salida normal para un documento que ya no
+  se usa.
+- **Borrar** (`DELETE /documents/{id}`): borrado real, con cascada de números, ciclos y vínculo.
+  Antes de borrar la fila, el caso de uso llama `remove(source)` si hay vínculo y el puente está
+  disponible; si el puerto falla, **no se borra** y responde `event_link_sync_failed` para que se
+  reintente o se quite el vínculo primero. Si el puente no está disponible, el borrado procede: no
+  hay evento alcanzable que quede huérfano y el módulo de eventos retira su proyección por `source`
+  (§7.8).
 - **Borrar un titular** con documentos: rechazado con `holder_has_documents`. Se archiva el titular,
   no se borra la familia.
-- **Borrar un usuario del Core** (D16): `holders.user_id`, `created_by`, `updated_by`, `actor_id` y
-  `subject_user_id` pasan a `null`; los documentos sobreviven sin dueño de cuenta. Un documento
-  cuyo titular y autor pierden su usuario sigue existiendo y la lista lo muestra; solo deja de
-  avisar porque no hay a quién (§6.4).
+- **Borrar un usuario del Core** (D16): `holders.user_id`, `created_by`, `updated_by` y `actor_id`
+  pasan a `null`; los documentos sobreviven sin dueño de cuenta. Un evento vinculado no cambia de
+  dueño por esto: es del módulo de eventos y su diseño lo decide.
 
 ### 8.4 Traza y auditoría
 
-- `created_by` / `updated_by` en el documento; `actor_id` en cada ciclo; `subject_user_id` en cada
-  aviso. Es la traza del módulo, como `movement_decisions` en el 26: **no** se escribe en
+- `created_by` / `updated_by` en el documento; `actor_id` en cada ciclo; `created_by` en el vínculo.
+  Es la traza del módulo, como `movement_decisions` en el 26: **no** se escribe en
   `public.admin_actions`, porque editar el DNI de tu hijo no es una acción de administración.
 - Un cambio de estado, una renovación, un archivado y un enlace o desenlace de evento dejan rastro
-  con actor y fecha. Los avisos, además, guardan a quién se avisó.
+  con actor y fecha.
 
 ### 8.5 Modelo de amenazas (resumen)
 
@@ -732,28 +730,27 @@ constante y su test.
 |---|---|
 | Un miembro lee un documento `private` de otro | RLS por vista de titular + caso de uso; suite de aislamiento |
 | Un id adivinado abre otro documento | UUID + comprobación de visibilidad en el servicio; 404 uniforme, nunca 403 que confirme existencia |
-| El número se filtra en un listado, un log o un aviso | Tabla aparte, proyección sin número, test del logger y `resource` acotado |
+| El número se filtra en un listado, un log o el evento | Tabla aparte, proyección sin número, test del logger y título del evento acotado |
 | Un cliente MCP lee números | El MCP no tiene ruta al revelado (§10.2) |
 | Una URL revelada queda en caché o en el historial | `no-store`, revelado bajo demanda con un botón (no se pide al abrir la ficha), rate limit |
-| Se pierde un aviso porque el módulo de eventos se desinstala | Los avisos propios vuelven (§7.7); test explícito |
-| Dos avisos por el mismo hecho (documento + evento) | Supresión transaccional (§7.4); test explícito |
+| La familia cree que hay avisos y no los hay | La línea informativa «Sin avisos: instala Eventos» y ningún texto que prometa avisos (§6.4) |
+| Dos fechas distintas del mismo documento | Un vínculo vivo por documento y documentos como único escritor (§4.3, §7.3) |
 | Copia de seguridad con números | Cifrado en reposo del proveedor y retención de copias ([`docs/infrastructure.md`](../../infrastructure.md)); el número de un archivado se purga también en la copia cuando la política de copias lo permita — límite declarado, no resuelto en v1 |
 
 ## 9. Desinstalación limpia
 
-1. **`down` en orden inverso** (`1.2.0 → 1.1.0 → 1.0.0`): borra el vínculo, los avisos, los ciclos,
-   los números, los documentos, los titulares y las vistas; el instalador limpia ajustes,
-   traducciones y registro.
+1. **`down` en orden inverso** (`1.2.0 → 1.1.0 → 1.0.0`): borra el vínculo, los ciclos, los números,
+   los documentos, los titulares y las vistas; el instalador limpia ajustes, traducciones y registro.
 2. **Nada de `public`:** el módulo no escribe en el Core, así que desinstalar no deja restos fuera
-   de su esquema salvo los que el instalador ya limpia.
-3. **Proyecciones huérfanas:** las retira el módulo de eventos (§7.7). Este sprint lo declara como
+   de su esquema salvo los que el instalador ya limpia. Tampoco deja outbox: no encola nada.
+3. **Proyecciones huérfanas:** las retira el módulo de eventos (§7.8). Este sprint lo declara como
    obligación del puente y lo prueba en la tarea 06 con el doble: un `remove` pendiente no puede
    quedar como evento vivo.
 4. **Reinstalar:** el esquema se crea de cero y los datos no vuelven (el `down` los borró). El
    instalador es idempotente en ajustes y traducciones.
-5. **Desactivar no desinstala:** el esquema y los datos se conservan; el módulo no se sirve, sus
-   jobs no corren y no avisa nadie. Los eventos del módulo de eventos que apuntaban a documentos
-   siguen existiendo en su esquema: son suyos, y su diseño decide qué hacer con ellos (§17, D7).
+5. **Desactivar no desinstala:** el esquema y los datos se conservan; el módulo no se sirve y sus
+   jobs no corren. Los eventos que apuntaban a documentos siguen existiendo en el esquema de
+   eventos: son suyos, y su diseño decide qué hacer con ellos (§17, D7).
 
 ## 10. API v1 y MCP
 
@@ -765,20 +762,22 @@ escrituras idempotentes con `withIdempotency` (migración 0047).
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
-| GET | `/documents` | `<key>:read` | Listado por titular, tipo, estado y ventana; incluye `days_left` y `number_last4` |
-| POST | `/documents` | `<key>:write` | Alta; devuelve el documento y `event_link: offered\|linked\|unavailable` |
-| GET | `/documents/{id}` | `<key>:read` | Detalle sin número; estado del vínculo y último aviso |
+| GET | `/documents` | `<key>:read` | Listado por titular, tipo, estado y banda de caducidad; incluye `days_left`, `expiry_status` y `number_last4` |
+| POST | `/documents` | `<key>:write` | Alta; devuelve el documento y `event_link: "linked" \| "offered" \| null` |
+| GET | `/documents/{id}` | `<key>:read` | Detalle sin número; estado del vínculo cuando existe |
 | PATCH | `/documents/{id}` | `<key>:write` | Edición; si cambia `expires_on`, `update` al evento |
 | DELETE | `/documents/{id}` | `<key>:write` | Borrado; `remove` al evento antes (§8.3) |
 | GET | `/documents/{id}/number` | `<key>:read` | **Único camino al número completo**; `no-store`; 60/hora |
 | POST | `/documents/{id}/renewal` | `<key>:write` | `{ action: "start"\|"finish"\|"cancel", expires_on? }` |
 | POST | `/documents/{id}/archive` | `<key>:write` | Archiva (`{ archived: true\|false }`) |
 | POST | `/documents/{id}/event` | `<key>:write` | Crea el vínculo; exige `available()`; idempotente por `source` |
-| DELETE | `/documents/{id}/event` | `<key>:write` | Quita el vínculo y reanuda avisos propios |
+| DELETE | `/documents/{id}/event` | `<key>:write` | Quita el vínculo |
 | GET | `/holders` | `<key>:read` | Titulares con recuento de documentos |
 | POST | `/holders` | `<key>:write` | Alta de titular |
 | PATCH | `/holders/{id}` | `<key>:write` | Nombre, `user_id`; archivar |
 
+- `event_link: null` significa «eventos no disponible» y los clientes **no pintan nada**: ni chip, ni
+  aviso, ni texto. La información suficiente para decidir sin mencionar el módulo ausente.
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de la
   app.
 - Rate limits: revelado de número 60/hora por usuario; lectura 120/minuto; escritura 60/minuto
@@ -825,13 +824,13 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Resumen** (`/panel/<key>`) | Qué caduca en 90 días, qué está en trámite, qué está caducado; titular y tipo; aviso de vínculos sin sincronizar |
-| **Documentos** (`/panel/<key>/documents`) | Listado con filtros (titular, tipo, estado, ventana), número enmascarado, `days_left`, chip de evento |
-| **Detalle** (`/panel/<key>/documents?document=<id>`) | Ficha, botón de revelado del número, cronología de ciclos y avisos, enlace o desenlace de evento, renovar, archivar, borrar |
-| **Alta y edición** | Formulario con la pregunta del evento cuando hay caducidad y `available()`; visible que enlazar traspasa los avisos |
+| **Resumen** (`/panel/<key>`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y tipo; la línea «Sin avisos: instala Eventos» cuando toca (§6.4) |
+| **Documentos** (`/panel/<key>/documents`) | Listado con filtros (titular, tipo, estado, banda), número enmascarado, `days_left`, chip de evento solo si hay vínculo |
+| **Detalle** (`/panel/<key>/documents?document=<id>`) | Ficha, botón de revelado del número, cronología de ciclos, enlace o desenlace de evento, renovar, archivar, borrar |
+| **Alta y edición** | Formulario con la pregunta del evento cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5) |
 | **Titulares** (`/panel/<key>/holders`) | Alta, renombrado, vinculación a un usuario, archivo |
-| **Ajustes** (`/panel/modules/<key>`) | Avisos encendidos y visibilidad por defecto; el estado del puente (disponible o no) en solo lectura |
-| **Dashboard** | Widget `<key>.metric`: documentos en ventana y en trámite |
+| **Ajustes** (`/panel/modules/<key>`) | Visibilidad por defecto; el estado del puente (disponible o no) en solo lectura |
+| **Dashboard** | Widget `<key>.metric`: documentos en ventana, en trámite y caducados |
 
 El panel es de administración: lee todo y escribe con la traza del módulo (§8.4). La página es
 presentacional y recibe las acciones por props, como manda el contrato de páginas de módulo.
@@ -840,14 +839,15 @@ presentacional y recibe las acciones por props, como manda el contrato de págin
 
 | Pantalla | Qué ofrece |
 |---|---|
-| Módulo (`DocumentsScreen`) | Lista por caducidad, filtros por titular y estado, chip de evento |
-| Detalle | Ficha, revelado del número bajo demanda, renovar, archivar, enlace de evento |
-| Alta y edición | Formulario con fecha de caducidad y la pregunta del evento |
+| Módulo (`DocumentsScreen`) | Lista por caducidad con etiqueta y banda, filtros por titular y estado, chip de evento si hay vínculo |
+| Detalle | Ficha, bloque «por vencer» del documento, revelado del número bajo demanda, renovar, archivar, enlace de evento |
+| Alta y edición | Formulario con fecha de caducidad y la pregunta del evento, solo con `available()` |
 | Titulares | Selección al crear; alta rápida |
 | Widget de portada | `<key>.summary`: la próxima renovación y los días que quedan |
 
-- Aviso push `<key>.document_expiring` con el texto de §6.6 y la etiqueta del interruptor
-  `<key>.renewal` en `notificationTypeLabel` (`NotificationModel.kt`).
+- **Sin aviso propio y sin etiqueta de notificación**: el módulo no añade un tipo al catálogo del
+  Core ni una entrada en `notificationTypeLabel`. Los recordatorios de un documento llegan por el
+  evento, que ya tiene su interruptor.
 - El cambio llega al APK: sube `versionName`/`versionCode` y su entrada en `Changelog.kt` (español e
   inglés).
 - No lleva en v1: ajustes del módulo ni administración de titulares más allá del alta rápida; eso
@@ -857,18 +857,18 @@ presentacional y recibe las acciones por props, como manda el contrato de págin
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/<key>` | Lista por caducidad y estado |
+| `/app/<key>` | Lista por caducidad y estado, con la banda y el bloque «por vencer» |
 | `/app/<key>/document` | Detalle, revelado, renovar, enlace de evento |
 | `/app/<key>/new` | Alta y edición |
 
-Sin widgets ni FCM (limitación de la PWA, sprint 22). El push del navegador no entra en v1: el
-aviso llega a la app Android; en la PWA se ve la lista y el contador.
+Sin widgets ni FCM (limitación de la PWA, sprint 22). Tampoco hay push de documentos: el recordatorio
+es del evento y el push del navegador sigue fuera del producto.
 
 ## 12. Manifest (borrador)
 
 Todos los `<key>` y `<slug>` los resuelve D1 antes de la tarea 02. `requires` **no aparece**: no hay
-dependencia declarada de ningún módulo (§7.2). `mcp` y `mcp_tools` se incluyen **solo si D2 dice
-sí** (§10.2):
+dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este módulo no notifica
+(§7.6). `mcp` y `mcp_tools` se incluyen **solo si D2 dice sí** (§10.2):
 
 ```jsonc
 {
@@ -894,18 +894,13 @@ sí** (§10.2):
       "icon": "file",
       "sort_order": 95,
       "settings": [
-        { "key": "notices_enabled", "type": "bool", "default": true, "label": "Renewal reminders", "help": "Send the 60, 30 and 7 day reminders for documents that have no linked event.", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 10 },
-        { "key": "default_visibility", "type": "string", "default": "household", "label": "Default visibility", "help": "household or private.", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 20 }
+        { "key": "default_visibility", "type": "string", "default": "household", "label": "Default visibility", "help": "household or private.", "is_public": false, "is_secret": false, "mcp_access": "none", "sort_order": 10 }
       ]
     }
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
   "scopes": ["<key>:read", "<key>:write"],
-  "events": [
-    { "type": "<key>.document_expiring", "target": "user", "notify": ["push"] }
-  ],
   "jobs": [
-    { "key": "notice_sweep", "schedule": "0 7 * * *", "fn": "job_notice_sweep", "timeout_seconds": 60 },
     { "key": "bridge_sweep", "schedule": "15 * * * *", "fn": "job_bridge_sweep", "timeout_seconds": 60 },
     { "key": "retention", "schedule": "30 3 * * *", "fn": "job_retention", "timeout_seconds": 60 }
   ],
@@ -927,33 +922,66 @@ sí** (§10.2):
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",
-    "settings": "docs/settings.md",
-    "events": "docs/events.md"
+    "settings": "docs/settings.md"
   }
 }
 ```
 
 - `contract: 1` y los `digest`/`down_digest` se rellenan al implementar.
-- `docs.mcp` se añade solo con D2 afirmativa.
+- `docs.mcp` se añade solo con D2 afirmativa. `docs.events` **no existe**: el módulo no declara
+  eventos ni canales.
 - `demo` (`seed_fn`/`clear_fn`) se añade en la tarea de cierre con tres documentos ficticios, como el
   resto de módulos de la instancia.
 - `app: { "visible": true }` es el defecto y no se escribe; el módulo tiene pantallas móviles.
+- Los dos jobs son del puente y de la retención. **No hay `notice_sweep`** porque no hay avisos
+  (§6.3).
 
 ## 13. i18n
 
 - **Nueve locales** (`en, es, ca, it, fr, de, pt, gl, eu`); `en` siempre.
-- Etiquetas de tipo, estado, avisos y títulos de evento: `packages/<key>/locales/<locale>.json`, con
-  el texto inglés como clave; el instalador las copia a `public.translations` con
+- Etiquetas de tipo, estado, banda de caducidad y título del evento: `packages/<key>/locales/<locale>.json`,
+  con el texto inglés como clave; el instalador las copia a `public.translations` con
   `source = 'module:<key>'`.
-- Textos de interfaz (formulario, lista, estados del vínculo, errores): catálogo general
-  `packages/i18n/catalog.en.json` y sus ocho traducciones; `pnpm i18n:scan` y `pnpm i18n:check` son la
-  puerta. Ningún literal inglés en JSX.
-- La etiqueta del interruptor de notificaciones (`Document renewals`) va al catálogo de notificaciones
-  del Core y a `notificationTypeLabel` de la app: una cadena nueva, nueve idiomas, venga del cliente
-  que venga.
+- Textos de interfaz (formulario, lista, estados del vínculo, línea informativa, errores): catálogo
+  general `packages/i18n/catalog.en.json` y sus ocho traducciones; `pnpm i18n:scan` y
+  `pnpm i18n:check` son la puerta. Ningún literal inglés en JSX.
+- **No hay cadena de notificación nueva**: el módulo no registra un tipo en el catálogo de
+  notificaciones del Core ni añade una etiqueta en la app (§7.6).
 - Los errores nuevos usan `code` + mensaje inglés (ADR 0007) y traducción en los nueve.
 - Las fechas se formatean con los helpers de ADR 0008 en el idioma de la petición; nunca se sirve una
   fecha ya formateada.
+
+### 13.1 Etiquetas y textos (los nueve idiomas)
+
+| `kind` | en | es | ca | it | fr | de | pt | gl | eu |
+|---|---|---|---|---|---|---|---|---|---|
+| `identity_card` | Identity card | DNI | DNI | Carta d'identità | Carte d'identité | Personalausweis | Documento de identificação | DNI | NAN |
+| `passport` | Passport | Pasaporte | Passaport | Passaporto | Passeport | Reisepass | Passaporte | Pasaporte | Pasaporte |
+| `driving_licence` | Driving licence | Carnet de conducir | Carnet de conduir | Patente di guida | Permis de conduire | Führerschein | Carta de condução | Carnet de conducir | Gidabaimena |
+| `vehicle_inspection` | Vehicle inspection | ITV | ITV | Revisione auto | Contrôle technique | Hauptuntersuchung | Inspeção periódica | ITV | ITV |
+| `insurance` | Insurance | Seguro | Assegurança | Assicurazione | Assurance | Versicherung | Seguro | Seguro | Asegurua |
+| `visa` | Visa | Visado | Visat | Visto | Visa | Visum | Visto | Visado | Bisa |
+| `other` | Other | Otro | Altre | Altro | Autre | Sonstiges | Outro | Outro | Beste bat |
+
+| `state` | en | es | ca | it | fr | de | pt | gl | eu |
+|---|---|---|---|---|---|---|---|---|---|
+| `pending` | Pending | Pendiente | Pendent | In attesa | En attente | Ausstehend | Pendente | Pendente | Zain |
+| `in_progress` | In progress | En trámite | En tràmit | In corso | En cours | In Bearbeitung | Em processo | En trámite | Izapidetzen |
+| `renewed` | Renewed | Renovado | Renovat | Rinnovato | Renouvelé | Erneuert | Renovado | Renovado | Berrituta |
+
+| Caducidad (en) | en | es | ca | it | fr | de | pt | gl | eu |
+|---|---|---|---|---|---|---|---|---|---|
+| `{document} expires in {days} days` | `{document} expires in {days} days` | `{document} caduca en {days} días` | `{document} caduca en {days} dies` | `{document} scade tra {days} giorni` | `{document} expire dans {days} jours` | `{document} läuft in {days} Tagen ab` | `{document} expira em {days} dias` | `{document} caduca en {days} días` | `{document} {days} egun barru iraungiko da` |
+| `Expires today` | Expires today | Caduca hoy | Caduca avui | Scade oggi | Expire aujourd'hui | Läuft heute ab | Expira hoje | Caduca hoxe | Gaur iraungitzen da |
+| `Expired {days} days ago` | Expired {days} days ago | Caducado hace {days} días | Caducat fa {days} dies | Scaduto da {days} giorni | Expiré depuis {days} jours | Seit {days} Tagen abgelaufen | Expirado há {days} dias | Caducado hai {days} días | Duela {days} egun iraungita |
+| `Up to date` | Up to date | Al día | Al dia | In regola | À jour | Aktuell | Em dia | Ao día | Eguneratuta |
+| `No expiry date` | No expiry date | Sin caducidad | Sense caducitat | Senza scadenza | Sans expiration | Ohne Ablaufdatum | Sem validade | Sen caducidade | Caducidadarik gabe |
+| `Expiring soon` | Expiring soon | Por vencer | Per vèncer | In scadenza | Bientôt expiré | Bald ablaufend | A vencer | Por vencer | Laster iraungitzen |
+| `No reminders: install Events` | No reminders: install Events | Sin avisos: instala Eventos | Sense avisos: instal·la Esdeveniments | Nessun avviso: installa Eventi | Sans rappels : installez Événements | Keine Erinnerungen: Events installieren | Sem avisos: instala Eventos | Sen avisos: instala Eventos | Abisurik ez: instalatu Ekitaldiak |
+| `Renew: {document} ({holder})` | `Renew: {document} ({holder})` | `Renovar: {document} ({holder})` | `Renovar: {document} ({holder})` | `Rinnovare: {document} ({holder})` | `Renouveler : {document} ({holder})` | `Erneuern: {document} ({holder})` | `Renovar: {document} ({holder})` | `Renovar: {document} ({holder})` | `Berritu: {document} ({holder})` |
+
+La última es el **título del evento** cuando se enlaza (§7.9); el nombre público del módulo de
+eventos en cada idioma lo pone su propio catálogo, no este.
 
 ## 14. Pruebas y criterios de aceptación
 
@@ -961,34 +989,37 @@ sí** (§10.2):
 
 | Nivel | Qué |
 |---|---|
-| Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), ventana alcanzada, rearme, cálculo de `days_left` con la zona de la instancia, composición del título |
+| Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con la zona de la instancia, composición del título del evento |
 | Puertas (85/75) | zod del alta y del `PATCH`, autorización por scope, `DELETE` con vínculo, envelope sin fugas |
-| RLS | Suite por tabla: un documento `private` no se ve desde otro usuario; las cuatro tablas hijas heredan la visibilidad |
-| Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el aviso no lo lleva; `no-store` en el revelado |
-| Avisos | Las tres ventanas avisan una vez; repetir el job no duplica; creado a 45 días avisa una vez; renovado no avisa y rearma a 60; archivado y caducado no avisan; sin destinatario no emite |
-| Puente | Doble en memoria del puerto: los seis casos de §7 (matriz de aceptación) y `available()` en falso no ofrece nada ni rompe el alta |
+| RLS | Suite por tabla: un documento `private` no se ve desde otro usuario; las tres tablas hijas heredan la visibilidad |
+| Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
+| Caducidad | Tabla de bandas (59, 60, 61, 29, 30, 31, 6, 7, 8 días, hoy, ayer, sin fecha); la etiqueta no se guarda ni se escribe con un job |
+| Sin notificaciones | El manifest no declara `events` ni canales; el paquete no llama a ninguna API de notificación; ningún job devuelve `notices` (test estructural) |
+| Puente | Doble en memoria del puerto: matriz de aceptación completa y `available()` en falso no ofrece nada, no menciona nada y no rompe el alta |
 | Migraciones | `up` y `down`, instalación y desinstalación, digests |
-| E2E | Alta con caducidad → aviso → renovar → nuevo ciclo; alta con evento → tres recordatorios en el evento y cero avisos propios |
+| E2E | Alta con caducidad → bloque «por vencer» → renovar → nuevo ciclo; alta con evento → el evento tiene la fecha y tres recordatorios y el documento no emite nada |
 
 ### 14.2 Criterios de aceptación del sprint
 
-1. Un documento con evento vinculado **no** emite avisos de 60/30/7 y el evento sí; sin vínculo, el
-   documento emite los tres y el evento no existe.
-2. Cambiar la caducidad de un documento vinculado actualiza el evento; borrar el documento borra el
-   evento; desinstalar eventos no pierde ningún documento; desactivar eventos deja de ofrecer la
-   opción y devuelve los avisos propios.
-3. El número completo no aparece en ningún listado, log, notificación ni respuesta de MCP; el
+1. Documentos **no emite ninguna notificación**: el manifest no declara `events`, no hay tipo nuevo
+   en el catálogo del Core y ningún documento genera push por sí mismo.
+2. Un documento con evento vinculado tiene su fecha proyectada y sus recordatorios en el evento;
+   cambiar la caducidad actualiza el evento, borrar el documento borra el evento, desinstalar
+   eventos no pierde ningún documento y desactivar eventos deja de ofrecer la opción.
+3. Sin el módulo de eventos instalado o activo, la interfaz de documentos **no ofrece ni menciona**
+   la acción de generar un evento; la única mención es la línea «Sin avisos: instala Eventos» junto a
+   los documentos por vencer, y el módulo no promete avisos en ningún otro texto.
+4. El número completo no aparece en ningún listado, log, título de evento ni respuesta de MCP; el
    revelado es la única ruta y no se cachea.
-4. Una renovación mueve la caducidad, deja historial y reinicia el calendario de avisos; una
-   caducidad que no avanza se rechaza.
-5. Panel, app Android y PWA ofrecen alta, detalle, renovación y enlace de evento; las cadenas existen
-   en los nueve idiomas.
-6. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
+5. Una renovación mueve la caducidad y deja historial; una caducidad que no avanza se rechaza.
+6. Panel, app Android y PWA ofrecen alta, detalle, renovación, bloque «por vencer» y enlace de
+   evento; las cadenas existen en los nueve idiomas.
+7. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
-7. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
-8. El manifest no declara `requires`; el módulo instala, activa y desinstala solo, sin el de eventos.
-9. D1 cerrada antes de la tarea 02; D2 cerrada antes de la tarea 02 (bloquea `mcp_tools`).
-10. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
+8. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
+9. El manifest no declara `requires`; el módulo instala, activa y desinstala solo, sin el de eventos.
+10. D1 cerrada antes de la tarea 02; D2 cerrada antes de la tarea 02 (bloquea `mcp_tools`).
+11. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
     deja el esquema sin restos.
 
 ## 15. Desglose de tareas
@@ -999,18 +1030,18 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort` y registro nulo | — | — | El doble en memoria pasa la suite del contrato; sin implementación registrada `available()` es `false` y las operaciones son no-op; ningún módulo importa otro módulo |
-| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D1, D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/<key>` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide |
+| 02 | Manifest, paquete y migración 1.0.0 (titulares, documentos, tipos, visibilidad, RLS, locales) | D1, D2, 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/<key>` | Instalar/activar/desinstalar limpio; aislamiento `private`; 7 tipos y 3 estados × 9 idiomas y el test que cuenta coincide; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
-| 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza |
-| 05 | Avisos propios: job diario, ventanas 60/30/7, rearme, kind `<key>.renewal` | 04 | Panel: historial · App: etiqueta del interruptor · PWA: — | Una ventana avisa una vez; repetir el tick no duplica; renovado rearma a 60; sin destinatario no emite |
-| 06 | Enganche con eventos (1.2.0): vínculo, sonda, supresión, barrido y drenaje | 01, 05 | Las tres: pregunta al alta y en el detalle | Los seis casos de la matriz: caducidad→`update`, borrar→`remove`, desinstalar→nada perdido, desactivar→no se ofrece, vinculado→cero avisos propios, reintento→un evento |
-| 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar deja cero filas y cero proyecciones; poda de avisos a 24 meses |
-| 08 | API `/<slug>`, scopes, idempotencia y OpenAPI | 04, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta |
-| 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el widget cuenta la ventana |
-| 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento; sin acceso no aparece la opción |
+| 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
+| 05 | Caducidad visible: `days_left`, bandas 60/30/7 y bloque «por vencer» | 04 | Las tres: etiqueta, bloque y orden | Tabla de bandas en verde; la etiqueta no se persiste; sin eventos la línea informativa aparece y ningún otro texto promete avisos |
+| 06 | Enganche con eventos (1.2.0): vínculo, sonda, propiedad y participantes, barrido y drenaje | 01, 05 | Las tres: pregunta al alta y en el detalle | La matriz completa: caducidad→`update`, borrar→`remove`, desinstalar→nada perdido, desactivar→no se ofrece ni se menciona, sin acceso→nada, reintento→un evento; el evento queda del creador y admite participantes |
+| 07 | Retención, borrado y desinstalación limpia | 03, 06 | Panel: aviso de retención · App/PWA: — | Archivado pierde el número a 30 días y conserva `last4`; borrar deja cero filas y cero proyecciones; `down` limpio de cinco tablas |
+| 08 | API `/<slug>`, scopes, idempotencia y OpenAPI | 04, 05, 06, 07 | App y PWA lo consumen | `check:openapi` verde; escritura repetida no duplica; envelope ADR 0007; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
+| 09 | Panel: documentos, detalle, titulares, ajustes y widget | 08 | Panel | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» y la línea informativa se pintan donde toca |
+| 10 | App Android: módulo, detalle, alta, renovación y enlace | 08 | App | APK con `versionName` y `Changelog.kt`; el alta pregunta por el evento solo si está; sin acceso no aparece la opción ni una etiqueta de notificación nueva |
 | 11 | PWA: lista, detalle, alta y enlace | 08 | PWA | Mismo flujo que la app sin widgets ni FCM |
 | 12 | MCP de solo lectura (solo si D2 dice sí): `<key>_list_documents`, `<key>_get_document`, `docs/mcp.md` y catálogo | D2, 08 | — (MCP) | Las dos responden con `<key>:read`; ninguna `write`; no hay ruta al número; el snapshot del catálogo pasa |
-| 13 | Landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | La landing solo afirma lo entregado; auditoría sin altos abiertos; `verify-local.sh` |
+| 13 | Landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | La landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin altos abiertos; `verify-local.sh` |
 
 **Orden y dependencias.** 02 no arranca sin D1 y D2; 12 no existe si D2 es «no». 06 es la tarea
 grande del sprint y la única que toca el puerto por los dos lados: si el sprint 27 aterriza el puerto
@@ -1019,10 +1050,12 @@ no se asume).
 
 ## 16. Fuera de alcance y backlog
 
-Al cerrar el sprint, lo que no entre se anota en [`backlog.md`](../backlog.md) (por el
-propietario, no por este documento): adjunto con storage (§2.1), cuarta ventana de aviso el día de la
-caducidad, validación por país del número, exportación enmascarada, pertenencia multi-familia,
-reconciliación del puente sin sesión (§7.6) y adjuntos en MCP.
+Al cerrar el sprint, lo que no entre se anota en [`backlog.md`](../backlog.md) (por el propietario,
+no por este documento): adjunto con storage (§2.1), motor de recordatorios propio dentro de
+documentos (la alternativa que el propietario descartó, reversible solo con su decisión),
+validación por país del número, exportación enmascarada, pertenencia multi-familia, reconciliación
+del puente sin sesión (§7.7) y adjuntos en MCP. La ventana de aviso del día de la caducidad es una
+decisión del módulo de eventos, no de este.
 
 ## 17. Decisiones abiertas y recomendaciones
 
@@ -1035,11 +1068,18 @@ reconciliación del puente sin sesión (§7.6) y adjuntos en MCP.
 | **D2** | ¿Expone MCP? | **Abierta** | **Sí, solo lectura**: dos tools con `<key>:read`, `audience: user`, `exposure: default`, sin ruta al número y sin escritura en v1 (§10.2). Si es «no», el manifest queda sin `mcp` ni `mcp_tools` y no hay tarea 12 |
 | **D3** | Visibilidad por defecto y audiencia | Recomendación | `household` por defecto, `private` por documento; «cualquier autenticado» = la familia de la instancia. Multi-familia es otro diseño |
 | **D4** | Adjunto con fichero | Recomendación | Fuera de v1. Depende de storage (§2.1); no se reserva bucket |
-| **D5** | Ventanas de aviso | Recomendación | 60, 30 y 7 días fijos, constantes del módulo; cambiarlas es una migración. Sin cuarta ventana en v1 |
-| **D6** | Quién recibe el aviso | Recomendación | El usuario del titular; si no lo tiene, el autor; si no hay ninguno, nadie. Nunca toda la casa |
-| **D7** | Qué hace el módulo de eventos con proyecciones de un módulo desinstalado | Recomendación | Las retira él, por `source` (§7.7). Su diseño lo implementa y lo prueba |
-| **D8** | Hora del evento de renovación | Recomendación | `expires_on` a las 09:00 de la zona de la instancia (§7.8), constante del módulo |
-| **D9** | Alcance del demo | Recomendación | Tres documentos ficticios (DNI, ITV y un seguro) con titulares y una renovación, en la demo de la instancia, en la tarea de cierre |
+| **D5** | Qué hace el módulo de eventos con proyecciones de un módulo desinstalado | Recomendación | Las retira él, por `source` (§7.8). Su diseño lo implementa y lo prueba |
+| **D6** | Hora del evento de renovación | Recomendación | `expires_on` a las 09:00 de la zona de la instancia (§7.9), constante del módulo |
+| **D7** | Alcance del demo | Recomendación | Tres documentos ficticios (DNI, ITV y un seguro) con titulares y una renovación, en la demo de la instancia, en la tarea de cierre |
+
+**Decisiones tomadas y reversibles** (no son preguntas abiertas):
+
+- **Sin motor de recordatorios en documentos** (§2.2, §3.2). Revertirla sería añadir un motor con su
+  propia decisión escrita.
+- **Sin aviso de reserva cuando falta eventos** (§3.4): solo visibilidad y la línea informativa.
+- **La acción de generar evento no se menciona cuando el módulo no está** (§3.3, §7.5), con la única
+  excepción de la línea «Sin avisos: instala Eventos» junto a los documentos por vencer (§6.4).
+- **El evento pertenece a quien lo genera y admite participantes** (§3.5, §7.4).
 
 ### 17.1 Huecos de contrato encontrados al escribir este diseño
 
@@ -1049,9 +1089,9 @@ Se reportan en vez de inventar:
    *dentro* del módulo de eventos (alguien edita la fecha del evento a mano). Se mitiga con la
    obligación de que el evento trate la fecha proyectada como de solo lectura y con el reempuje de
    nuestra propia intención; si el 27 no puede garantizarlo, hace falta una operación de lectura y es
-   una decisión nueva de los dos sprints (§7.6).
+   una decisión nueva de los dos sprints (§7.7).
 2. **No hay cron en TypeScript para módulos.** Los `jobs` son SQL y no alcanzan el puerto, así que la
    reconciliación sin sesión no existe; se sustituye por intención + barrido SQL + drenaje en sesión
-   (§7.6).
+   (§7.7).
 3. **La desinstalación no puede llamar al puerto.** La limpieza de proyecciones es del lado de
-   eventos, por obligación del puente (§7.7).
+   eventos, por obligación del puente (§7.8).
