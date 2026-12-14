@@ -129,9 +129,16 @@ Las frases literales del propietario, que mandan sobre cualquier interpretación
 
 ### 5.1 Esquema, nombres y migraciones
 
-- La `key` del módulo está **abierta (D1)**. Este documento usa marcadores (`<key>`, `<slug>`,
-  `/panel/<key>`, `module_<key>`) y las tablas sin cualificar; **no fija la clave**. La `key` no se
-  renombra sin migración (regla del
+- **D1 cerrada por el coordinador: `key: "events"`.** La clave se fija en la primera migración y
+  arrastra el esquema `module_events`, el paquete `packages/events`, los ajustes `events.*`, los
+  scopes `events:read`/`events:write`, el panel `/panel/events` y el tipo de aviso
+  `events.reminder`. Renombrarla después es una migración; por eso la decide el coordinador y no el
+  branding. El sprint 28 fija del mismo modo `key: "documents"`.
+- **El nombre público es provisional: `name: "Events"`.** El color, el icono y el nombre/slug
+  públicos los fija el trabajo de branding del sprint (tarea 14). El slug público se escribe
+  `<slug>` en este documento hasta que esa tarea lo decida. La instancia puede renombrar el módulo
+  con `module_registry.public_names` sin tocar el paquete; la `key` no cambia.
+- La `key` no se renombra sin migración (regla del
   [sprint 26 §16 D1](../sprint-26-finanzas/spec.md#16-decisiones-abiertas-para-el-propietario)).
 - Dos migraciones semver en el manifest:
   - **`1.0.0`** — `events` (sin columnas de origen), `event_participants`, `event_reminders`,
@@ -149,7 +156,7 @@ Las frases literales del propietario, que mandan sobre cualquier interpretación
   aparte (tarea 06) con su propio `digest` y su propio `down`. Una instalación nueva aplica las dos
   en orden; una instancia que ya tiene la `1.0.0` solo aplica la segunda.
 
-### 5.2 Tablas del módulo (`module_<key>`)
+### 5.2 Tablas del módulo (`module_events`)
 
 **`events`** — el evento y, si es proyección, su origen.
 
@@ -431,8 +438,8 @@ El calendario es **del llamante**: sus eventos (creador) y los que le comparten 
 
 | Widget | Superficie | `data_fn` | Devuelve |
 |---|---|---|---|
-| `<key>.upcoming` | panel | `widget_upcoming` | `value` = eventos del llamante en los próximos 7 días; `label` = "Upcoming events"; `detail` = "Next: {title}"; `params: { title }` |
-| `<key>.next` | app | `widget_next` | `value` = días hasta el siguiente evento del llamante; `label` = "Days to next event"; `detail` = "{title}"; `params: { title }` |
+| `events.upcoming` | panel | `widget_upcoming` | `value` = eventos del llamante en los próximos 7 días; `label` = "Upcoming events"; `detail` = "Next: {title}"; `params: { title }` |
+| `events.next` | app | `widget_next` | `value` = días hasta el siguiente evento del llamante; `label` = "Days to next event"; `detail` = "{title}"; `params: { title }` |
 
 - Ambas funciones viven en el esquema del módulo y reciben `user_id`; filtran por **creador o
   participante con `user_id`**, el mismo predicado que la API. La firma respeta el contrato
@@ -572,7 +579,7 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
 
 - **Un aviso por destinatario, todos en la misma transacción.** Para cada fila reclamada, el job
   construye la audiencia (`created_by` ∪ participantes con `user_id`) y devuelve un `notice` por
-  persona, con `type = '<key_snake>.reminder'`, `target = 'user'`, `subject_id = <persona>` y
+  persona, con `type = 'events.reminder'`, `target = 'user'`, `subject_id = <persona>` y
   `resource = { event_id, title, value, unit, starts_at }`. La función SQL devuelve
   `jsonb_build_object('notices', notices)` y el **despachador las encola en la misma transacción**
   (module-system §2, `jobs`). No hay tabla de intenciones ni un cron en TypeScript.
@@ -600,12 +607,12 @@ otra. Un cambio de fecha **no reabre** una fila `cancelled`: crea filas nuevas c
 
 El aviso lo compone el cliente con datos, no el servidor con una frase: el `resource` lleva el
 título, el offset y el instante, y la app traduce. El tipo de evento usa el namespace del módulo en
-`snake_case` (`<key_snake>.reminder`), como `owe_no.*` para la `key` `owe-no`; el catálogo de tipos y
+`snake_case` (`events.reminder`), como `owe_no.*` para la `key` `owe-no`; el catálogo de tipos y
 la pantalla de silencio usan el mismo nombre. Las claves de texto viven en el catálogo general
 (`packages/i18n/catalog.<locale>.json`) y en los recursos de la app Android; la etiqueta del tipo,
 en la pantalla de silencio de las tres superficies.
 
-**Cuerpo** (`notification.<key_snake>.reminder.body`): `"{title} — {when}"`, con `{when}` calculado a
+**Cuerpo** (`notification.events.reminder.body`): `"{title} — {when}"`, con `{when}` calculado a
 partir de `value`/`unit` y pluralizado por el cliente.
 
 | Locale | `{when}` (días) | `{when}` (horas) |
@@ -624,7 +631,7 @@ Con `n = 1` cada cliente usa su forma singular (Android `plurals`, web `Intl.Plu
 servidor nunca envía una frase ya flexionada. El texto es un borrador de traducción y se revisa en
 la tarea 02.
 
-**Etiqueta del tipo** (pantalla de silencio, `notification.<key_snake>.reminder.label`):
+**Etiqueta del tipo** (pantalla de silencio, `notification.events.reminder.label`):
 
 | Locale | Etiqueta |
 |---|---|
@@ -740,7 +747,7 @@ Reglas, idénticas en las dos specs:
   entre pintar y guardar. No lanza. Si el estado cambia después de resolver, `available()` lo refleja
   y el envoltorio se comporta como la implementación nula.
 - El módulo implementa **`create`/`update`/`get`/`remove`** en su propio paquete
-  (`packages/<key>/src/port.ts`, adaptador sobre su servicio). El adaptador **no abre transacción**:
+  (`packages/events/src/port.ts`, adaptador sobre su servicio). El adaptador **no abre transacción**:
   usa la conexión que recibe, para entrar en la del llamante. `available()` lo aporta **Core** en el
   envoltorio que devuelve `resolveEventLinkPort`, porque el módulo no puede leer `module_registry`; el
   consumidor ve un solo objeto con la sonda y las cuatro operaciones. El host registra la fábrica del
@@ -824,7 +831,7 @@ nada de documentos.**
 | P2 | **Borrado del origen** | El consumidor borra su registro y llama a `remove` en la misma transacción: el evento y sus recordatorios desaparecen, `event_link_ops` guarda `remove/ok`, no se emite ningún aviso, `get` devuelve `null` y el job no lo resucita; un segundo `remove` de la misma terna es éxito |
 | P3 | **Desinstalación del módulo de eventos** | Se desinstala: `resolveEventLinkPort` devuelve la **implementación nula**, `available() === false`, `get` devuelve `null` y `create`/`update`/`remove` lanzan `EventLinkError("unavailable")`; la UI del consumidor no ofrece la opción y documentos conserva su dato sin filas ni recordatorios |
 | P4 | **Desinstalación del origen** | El consumidor desinstalado llama a `remove(source)` por cada enlace tras el commit: las proyecciones y sus recordatorios desaparecen. Si no lo hace, la lectura en TypeScript las oculta porque el módulo no está activo; el widget puede mostrarlas y se documenta |
-| P5 | **Nunca dos avisos** | Un evento enlazado con un recordatorio produce **un** `<key_snake>.reminder` por destinatario (creador + participantes con `user_id`) en su instante; el consumidor falso no emite ninguno; ejecutar el job otra vez produce cero; el mismo aviso no se repite para la misma ocurrencia ni persona |
+| P5 | **Nunca dos avisos** | Un evento enlazado con un recordatorio produce **un** `events.reminder` por destinatario (creador + participantes con `user_id`) en su instante; el consumidor falso no emite ninguno; ejecutar el job otra vez produce cero; el mismo aviso no se repite para la misma ocurrencia ni persona |
 | P6 | **Transacción e idempotencia** | Si el consumidor revierte su transacción después de `create`, el evento no existe; `create` dos veces con la misma terna no duplica ni falla; `get` sobre una terna inexistente devuelve `null` sin crear ni corregir; `remove` dos veces es éxito. La proyección nunca sobrevive a su origen |
 
 P1–P3 son los que el encargo exige; P4–P6 cierran las fugas del «un solo dueño por campo», de la
@@ -854,9 +861,9 @@ El 28 no reabre el puerto. Para conectar documentos:
 
 ### 9.1 API
 
-Ruta canónica `/api/v1/<slug>` (el slug se decide con el nombre en D1; el diseño no lo fija).
-`moduleKey` es la `key` de D1. **Dos scopes**: `events:read` y `events:write`. Envelope del ADR 0007;
-ids en la URL; paginación por cursor en las listas.
+Ruta canónica `/api/v1/<slug>` (el **slug público** lo fija la tarea de branding; la `key` es
+`events`). `moduleKey: "events"`. **Dos scopes**: `events:read` y `events:write`. Envelope del ADR
+0007; ids en la URL; paginación por cursor en las listas.
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
@@ -903,13 +910,14 @@ snapshot del catálogo. No se escribe ninguna tool antes de la respuesta.
 
 ## 10. Manifest (borrador)
 
-Los marcadores `<key — D1>` y `<public name — D1>` **no son una elección**: los fija D1 antes de la
-primera migración. El bloque `mcp`/`mcp_tools` se añade solo cuando D2 responda.
+La `key` es **`events`** (D1 cerrada). El `name` es provisional, **`Events`**; el nombre público,
+el slug, el color y el icono los fija la tarea de branding (14). El bloque `mcp`/`mcp_tools` se añade
+solo cuando D2 responda.
 
 ```jsonc
 {
-  "key": "<key — D1>",
-  "name": "<public name — D1>",
+  "key": "events",
+  "name": "Events",
   "branding": {
     "description": "Family calendar with birthdays, anniversaries and reminders.",
     "icon": "assets/icon.svg",
@@ -925,8 +933,8 @@ primera migración. El bloque `mcp`/`mcp_tools` se añade solo cuando D2 respond
   ],
   "settings": [
     {
-      "category": "<snake_case(key)>",
-      "label": "<public name — D1>",
+      "category": "events",
+      "label": "Events",
       "icon": "calendar",
       "sort_order": 100,
       "settings": [
@@ -939,15 +947,15 @@ primera migración. El bloque `mcp`/`mcp_tools` se añade solo cuando D2 respond
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
   "scopes": ["events:read", "events:write"],
   "events": [
-    { "type": "<key_snake>.reminder", "target": "user", "notify": ["push"] }
+    { "type": "events.reminder", "target": "user", "notify": ["push"] }
   ],
   "jobs": [
     { "key": "remind", "schedule": "*/5 * * * *", "fn": "job_remind", "timeout_seconds": 60 },
     { "key": "reconcile", "schedule": "10 0 * * *", "fn": "job_reconcile", "timeout_seconds": 120 }
   ],
   "dashboard_widgets": [
-    { "key": "<key>.upcoming", "type": "summary", "surface": "panel", "title": "Upcoming events", "icon": "calendar", "order": 20, "data_fn": "widget_upcoming" },
-    { "key": "<key>.next", "type": "summary", "surface": "app", "title": "Days to next event", "icon": "calendar", "order": 20, "data_fn": "widget_next" }
+    { "key": "events.upcoming", "type": "summary", "surface": "panel", "title": "Upcoming events", "icon": "calendar", "order": 20, "data_fn": "widget_upcoming" },
+    { "key": "events.next", "type": "summary", "surface": "app", "title": "Days to next event", "icon": "calendar", "order": 20, "data_fn": "widget_next" }
   ],
   "admin_pages": [
     { "route": "overview", "label": "Calendar", "icon": "calendar", "group": "module", "role": "admin" },
@@ -968,8 +976,8 @@ primera migración. El bloque `mcp`/`mcp_tools` se añade solo cuando D2 respond
 }
 ```
 
-- `settings[].category` es `snake_case(key)`: con D1 abierta se escribe el marcador; el test del
-  manifest exige que coincida.
+- `settings[].category` es `events` (snake_case de la `key`); el test del manifest exige que
+  coincida.
 - **No hay ajuste de hora para los eventos de todo el día.** Las 09:00 locales son una constante de
   la migración porque el job que materializa los recordatorios no puede leer `public.settings`
   (module-system §2); un ajuste que el job no lee sería una promesa falsa. Cambiar la hora o la zona
@@ -980,14 +988,17 @@ primera migración. El bloque `mcp`/`mcp_tools` se añade solo cuando D2 respond
   `admin_pages`/`admin_screens` en la 09, los `dashboard_widgets` en la 10, las `app_actions` en la
   11 y el bloque `mcp` en la 13. Un manifest no declara un fichero, una página ni una tool que aún no
   existen: el instalador y el CI lo rechazan.
+- **`name: "Events"` es provisional**; el nombre público, el slug, el color y el icono los fija la
+  tarea de branding (14). El `color: "rose"` y el `icon` del borrador son marcadores provisionales,
+  no decisiones. La instancia puede renombrar con `module_registry.public_names` sin tocar el paquete.
 - `contract: 1` y los `digest` se rellenan al implementar.
 
 ## 11. i18n
 
 - **Nueve locales** (`en, es, ca, it, fr, de, pt, gl, eu`), `en` siempre.
 - Las etiquetas del módulo (tipos, estados, páginas de admin, títulos de widget) van a
-  `packages/<key>/locales/<locale>.json`, con el texto inglés como clave; el instalador las copia a
-  `public.translations` con `source = 'module:<key>'`.
+  `packages/events/locales/<locale>.json`, con el texto inglés como clave; el instalador las copia a
+  `public.translations` con `source = 'module:events'`.
 - Los textos de interfaz del panel, la app y la PWA (calendario, formularios, errores, etiqueta del
   tipo de notificación, cuerpo del aviso) van al catálogo general
   `packages/i18n/catalog.<locale>.json` y a los recursos de Android. `pnpm i18n:scan` y
@@ -1006,10 +1017,10 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 
 | Pantalla | Qué ofrece |
 |---|---|
-| **Calendario** (`/panel/<key>`) | Mes natural del llamante (sus eventos y los compartidos con él), navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios |
-| **Próximos** (`/panel/<key>/upcoming`) | Lista de 30 días del llamante, filtro por tipo, edición y archivo |
+| **Calendario** (`/panel/events`) | Mes natural del llamante (sus eventos y los compartidos con él), navegación de mes, alta rápida, leyenda por tipo, badges de participantes y recordatorios |
+| **Próximos** (`/panel/events/upcoming`) | Lista de 30 días del llamante, filtro por tipo, edición y archivo |
 | **Detalle** (`?event=<id>`) | Título, fecha, participantes (selector solo con acceso al módulo), recordatorios, notas; si es `source`, fecha bloqueada («gestionado por Documentos»), referencia y enlace al módulo de origen; título y recordatorios editables sin asteriscos; si el origen no está activo, la lectura la oculta |
-| **Ajustes** (`/panel/modules/<key>`) | Recordatorio por defecto y máximo de recordatorios; concesiones y demo, como todo módulo. La hora de los eventos de todo el día es una constante de la migración (D6), no un ajuste |
+| **Ajustes** (`/panel/modules/events`) | Recordatorio por defecto y máximo de recordatorios; concesiones y demo, como todo módulo. La hora de los eventos de todo el día es una constante de la migración (D6), no un ajuste |
 | **Dashboard** | Widget `upcoming`: eventos del llamante en los próximos 7 días y el siguiente |
 
 La administración (concesiones, ajustes) vive en la ficha del módulo, como en el resto del panel; el
@@ -1023,8 +1034,8 @@ calendario es la página del módulo y **no** enseña los eventos de otros, aunq
 | Módulo (`EventsScreen`) | Próximos y calendario de mes del llamante (creador o participante), con los mismos datos que el panel |
 | Detalle | Evento, participantes, recordatorios, notas; un `source` enseña la fecha bloqueada y deja editar título y recordatorios |
 | Alta/edición | Tipo, título, fecha, participantes y recordatorios (máximo y offsets validados); solo el creador |
-| Widget de portada | `<key>.next`: días hasta el siguiente evento del llamante y su título |
-| Push | `<key_snake>.reminder` abre el evento; el tipo se puede silenciar en Ajustes → Notificaciones |
+| Widget de portada | `events.next`: días hasta el siguiente evento del llamante y su título |
+| Push | `events.reminder` abre el evento; el tipo se puede silenciar en Ajustes → Notificaciones |
 
 El cambio llega al APK: sube `versionName`/`versionCode` y añade su entrada en `Changelog.kt`
 (español e inglés).
@@ -1035,8 +1046,8 @@ No lleva en v1: administración de concesiones ni ajustes del módulo (en el pan
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/<key>` | Próximos y calendario del llamante |
-| `/app/<key>/event` | Detalle, alta y edición con recordatorios; `source` con fecha bloqueada, título y recordatorios editables |
+| `/app/events` | Próximos y calendario del llamante |
+| `/app/events/event` | Detalle, alta y edición con recordatorios; `source` con fecha bloqueada, título y recordatorios editables |
 | Avisos | El recordatorio aparece en la lista de avisos de la PWA al abrirla; sin push web |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). La administración enlaza al panel; no se
@@ -1108,8 +1119,8 @@ duplica. La PWA **no** promete notificación en segundo plano y la interfaz no l
 10. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
 11. La desinstalación es limpia: ni filas, ni jobs, ni avisos posteriores; reinstalar empieza vacío y
     vuelve a ofrecer el enlace.
-12. D1 y D2 resueltas antes de cerrar las tareas 02 y 03; el manifest cuenta la misma historia que
-    `docs/mcp.md` y el snapshot (o no declara MCP, si D2 dice que no).
+12. D2 resuelta antes de cerrar las tareas 03 y 13; D1 cerrada con `key: "events"`; el manifest
+    cuenta la misma historia que `docs/mcp.md` y el snapshot (o no declara MCP, si D2 dice que no).
 
 ## 15. Desglose de tareas
 
@@ -1120,8 +1131,8 @@ tabla.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort` (`available`/`create`/`update`/`get`/`remove`), resolución, implementación nula y doble en memoria | — | — | La forma es §8.2, incluidas `get`, la implementación nula y la semántica de `update`; sin módulo/activación/concesión `available()` es `false`; pruebas de tipos y del consumidor falso |
-| 02 | Core: notificación `<key_snake>.reminder` y sus etiquetas | D1 | Panel: silencio · App: silencio · PWA: silencio | El tipo aparece, silencia y no enseña la clave cruda; nueve idiomas; catálogo en verde |
-| 03 | Manifest, paquete y migración 1.0.0 (tablas, vista y RLS de audiencia, locales, jobs base) | 01, 02, D1, D2 | — (sin UI en esta tarea) | Instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; la vista `events_my_events` y sus políticas; nueve locales. **Sin D1/D2 no cierra** |
+| 02 | Core: notificación `events.reminder` y sus etiquetas | — | Panel: silencio · App: silencio · PWA: silencio | El tipo aparece, silencia y no enseña la clave cruda; nueve idiomas; catálogo en verde |
+| 03 | Manifest, paquete y migración 1.0.0 (tablas, vista y RLS de audiencia, locales, jobs base) | 01, 02, D2 | — (sin UI en esta tarea) | Manifest con `key: events`; instalar/activar/desinstalar limpio; `up`/`down` y digests; FK a `profiles`; la vista `events_my_events` y sus políticas; nueve locales. **Sin D2 no cierra** |
 | 04 | Dominio temporal: ocurrencia anual y offsets | 03 | — | Tabla de casos: año, 29/02, horas/días con DST; `armReminders`; un cambio de fecha no cambia la especificación |
 | 05 | Jobs `remind` y `reconcile` | 04 | — | Dos ejecuciones = un aviso por destinatario; `{notices}` en la misma transacción; sin intenciones ni cron TS; sin destinatarios = `skipped/no_recipients`; avance anual; poda |
 | 06 | Migración 1.1.0: proyección, unicidad y `event_link_ops` | 03 | — | Terna única; `down` limpio; la traza sobrevive al borrado; sin tablas ni columnas de huérfano |
@@ -1132,28 +1143,28 @@ tabla.
 | 11 | App Android: pantalla, calendario, detalle, alta, widget y push | 10 | App | APK con changelog; el push abre el evento; el tipo se silencia; `source` con fecha bloqueada, título y recordatorios editables |
 | 12 | PWA (`/app`): calendario, lista, alta y recordatorios | 10 | PWA | Mismo flujo sin widgets ni FCM; el aviso se ve en la lista de la PWA al abrirla; `source` con fecha bloqueada, título y recordatorios editables |
 | 13 | MCP de solo lectura (condicional a D2) | 08, D2 | — (MCP) | Solo si D2 dice sí; tools con `events:read`; `docs/mcp.md` y snapshot |
-| 14 | Landing, docs del paquete, demo y auditoría | todas | Panel: docs · App/PWA: — · landing | La landing solo afirma lo entregado; auditoría sin altos; `verify-local.sh` |
+| 14 | Branding, landing, docs del paquete, demo y auditoría | todas | Panel: docs · App/PWA: — · landing | Nombre público, slug, color e icono decididos y aplicados; la landing solo afirma lo entregado; auditoría sin altos; `verify-local.sh` |
 
-## 16. Decisiones abiertas para el propietario
+## 16. Decisiones abiertas y cerradas
 
-**D1 bloquea las tareas 02 y 03; D2 bloquea la 03 y la 13.** D1 fija la `key` en la primera
-migración y en el nombre del tipo de notificación (`<key_snake>.reminder`); D2 decide si el manifest
-declara `mcp_tools`. Ninguna otra decisión impide aprobar el diseño. La columna «Recomendación» es
-una propuesta, no una decisión tomada.
+**D2 es la única decisión de contrato abierta y bloquea la 03 y la 13.** D1 está cerrada por el
+coordinador: `key: "events"`; el `name` provisional es `Events`; el nombre público, el slug, el color
+y el icono los fija la tarea de branding (14). Ninguna otra decisión impide aprobar el diseño; D6–D8
+son recomendaciones, no bloqueos. La columna «Recomendación» es una propuesta.
 
-**Cerradas (no se reabren):** por corrección del propietario, el módulo de eventos es el único dueño
-de recordatorios y notificaciones; el evento es del creador y se comparte con participantes con
+**Cerradas (no se reabren):** D1: `key: "events"` en el 27 (y `documents` en el 28), fijada en la
+primera migración; el nombre público/slug/color/icono son branding y la instancia puede renombrar con
+`module_registry.public_names`. Por corrección del propietario, el módulo de eventos es el único
+dueño de recordatorios y notificaciones; el evento es del creador y se comparte con participantes con
 `user_id` o nombre libre; la audiencia (y los destinatarios) son el creador y los participantes con
 `user_id`; la fecha de una proyección es del origen, y el título (fijado al crear) y los recordatorios
-del evento
-(§3). Por decisión de producto, **D9 queda cerrada**: para añadir un participante hace falta que
-tenga acceso al módulo; el selector solo ofrece personas con acceso y no hay recordatorio para quien
-no puede abrir el evento. Las recomendaciones anteriores de destinatario único, modelo de personas y
-calendario de toda la instancia quedan sustituidas por esas frases.
+del evento (§3). Por decisión de producto, **D9 queda cerrada**: para añadir un participante hace
+falta que tenga acceso al módulo; el selector solo ofrece personas con acceso y no hay recordatorio
+para quien no puede abrir el evento. Las recomendaciones anteriores de destinatario único, modelo de
+personas y calendario de toda la instancia quedan sustituidas por esas frases.
 
 | # | Decisión | Recomendación |
 |---|---|---|
-| **D1** | `key`, nombre público y slug de API del módulo | **No se elige aquí.** La `key` es técnica y estable, no se renombra sin migración; el nombre es marca y se decide con él el slug. Se fija antes de las tareas 02 y 03, con la misma regla que el sprint 26 §16 D1 |
 | **D2** | ¿MCP en v1? ¿Solo lectura? | Solo lectura, dos tools (`events_list_upcoming`, `events_get`) con `events:read`, `audience: user`, `exposure: default`; sin escritura. Hasta la respuesta, el manifest no declara MCP |
 | **D6** | Hora de los eventos de todo el día y zona | `Europe/Madrid` y 09:00 locales, constantes de la migración. Una zona por evento o un ajuste que el job pueda leer es una decisión nueva (el job no lee `public.settings`) |
 | **D7** | Retención | Archivados 30 días; historial de recordatorios y trazas 365. Constantes, no ajustes; cambiarlas es migración |

@@ -67,13 +67,13 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 01 | Puerto `EventLinkPort` en Core y resolución por acceso | Interfaz exacta (`available`, `create`, `update`, `get`, `remove`), `resolveEventLinkPort`, implementación nula, doble en memoria y pruebas | La forma es la de la spec §8.2, sin campos ni operaciones de más; sin módulo, sin activación o sin concesión la resolución devuelve la implementación nula (`available() === false`); un módulo falso crea, lee, actualiza y borra sin leer otro esquema |
-| 02 | Notificación `<key_snake>.reminder` | Tipo en el catálogo de Core, etiqueta en el panel y en la app, cadenas en los nueve idiomas | La pantalla de silencio lista el tipo, silenciarlo calla el recordatorio y ninguna superficie enseña la clave cruda; `pnpm i18n:check` en verde. **Bloqueada por D1** |
+| 02 | Notificación `events.reminder` | Tipo en el catálogo de Core, etiqueta en el panel y en la app, cadenas en los nueve idiomas | La pantalla de silencio lista el tipo, silenciarlo calla el recordatorio y ninguna superficie enseña la clave cruda; `pnpm i18n:check` en verde |
 
 ### Lote 1 — Módulo: datos, dominio y puente
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest, paquete y migración 1.0.0 | Eventos, participantes, `reminder_spec`, recordatorios, ajustes, RLS de creador+participantes y locales | Instalar, activar y desinstalar limpio; `up`/`down` con digest; FK a `profiles` con `on delete set null`; la vista de audiencia y sus políticas; las nueve locales existen. **Bloqueada por D1 y D2** |
+| 03 | Manifest, paquete y migración 1.0.0 | Manifest con `key: events`; eventos, participantes, `reminder_spec`, recordatorios, ajustes, RLS de creador+participantes y locales | Instalar, activar y desinstalar limpio; `up`/`down` con digest; FK a `profiles` con `on delete set null`; la vista de audiencia y sus políticas; las nueve locales existen. **Bloqueada por D2** |
 | 04 | Dominio temporal: ocurrencia anual y offsets | Cálculo de la próxima ocurrencia, 29 de febrero, horas/días con cambio de hora | Tabla de casos en verde: cumpleaños que rueda de año, 29/02 en año no bisiesto, «2 días antes» conserva la hora local en `Europe/Madrid` |
 | 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices` por destinatario, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso por destinatario; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado; no hay tabla de intenciones ni cron en TS |
 | 06 | Migración 1.1.0: proyección de origen | Columnas de origen, unicidad de la terna y `event_link_ops` | Dos proyecciones de la misma terna no caben; `down` limpio; la traza sobrevive al borrado del evento |
@@ -94,7 +94,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 13 | MCP de solo lectura (condicional a D2) | Tools de lectura, `docs/mcp.md` y snapshot del catálogo | Solo si D2 responde; las tools exigen `events:read`; el snapshot pasa. **Bloqueada por D2** |
-| 14 | Landing, documentación, demo y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, demo, auditoría, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
+| 14 | Branding, landing, documentación, demo y auditoría | Nombre público, slug, color e icono; catálogo de `docs/ai/landing.md`, docs del paquete, demo, auditoría, `verify-local.sh` | Branding decidido y aplicado; la landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
 
@@ -137,21 +137,17 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   un cliente es un defecto, no una decisión.
 - **El MCP es D2 (abierta).** El diseño recomienda solo lectura con `events:read`, pero no la
   decide: el bloque `mcp`/`mcp_tools` del manifest no se escribe hasta que el propietario responda.
-- **La `key` y el nombre público son D1 (abierta).** Se fijan antes de la primera migración; la
-  `key` no se renombra sin migración. Este documento escribe `<key>` y `<slug>` como marcadores, no
-  como decisión.
-- **El MCP es D2 (abierta).** El diseño recomienda solo lectura con `events:read`, pero no la
-  decide: el bloque `mcp`/`mcp_tools` del manifest no se escribe hasta que el propietario responda.
-- **La `key` y el nombre público son D1 (abierta).** Se fijan antes de la primera migración; la
-  `key` no se renombra sin migración. Este documento escribe `<key>` y `<slug>` como marcadores, no
-  como decisión.
+- **D1 cerrada: `key: "events"`.** Se fija en la primera migración y arrastra esquema, paquete,
+  scopes, ajustes y tipo de aviso; no se renombra sin migración. El `name` es provisional
+  (`"Events"`) y el nombre público/slug/color/icono los fija la tarea de branding; la instancia puede
+  renombrar con `module_registry.public_names`. El documento escribe `<slug>` como marcador hasta que
+  branding lo decida.
 
 ## Antes de arrancar
 
 1. Aprobación de la [spec](spec.md) por el propietario.
-2. **D1**: `key`, nombre público y slug de API. Bloquea las tareas 02 y 03 (el tipo de notificación
-   se llama `<key_snake>.reminder` y la `key` se fija en la primera migración).
-3. **D2**: si el módulo expone MCP y con qué tools. Bloquea la tarea 03 por su bloque `mcp_tools` y
+2. **D2**: si el módulo expone MCP y con qué tools. Bloquea la tarea 03 por su bloque `mcp_tools` y
    la tarea 13.
+3. **Branding** (tarea 14): nombre público, slug, color e icono. La `key` ya es `events`.
 4. Confirmar los valores recomendados de recordatorio por defecto (1 día antes) y que las 09:00
    locales son la constante recomendada para los eventos de todo el día (spec §10, D6).
