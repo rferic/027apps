@@ -198,6 +198,6 @@ describe("CSV statement parser", () => {
     const parsed = parseCsvStatement(Buffer.from(csv, "utf8"));
     expect(parsed.metadata.period_start).toBe("2026-11-01");
     expect(parsed.metadata.period_end).toBe("2026-11-30");
-    expect(parsed.profile.skip_rows).toBe(1);
+    expect(parsed.profile!.skip_rows).toBe(1);
   });
 });

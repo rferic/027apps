@@ -60,9 +60,17 @@ export function aiProviderUrl(provider: AiProviderName, model: string): string {
   }
 }
 
+export interface AiProviderFile {
+  bytes: Uint8Array;
+  mime: "application/pdf";
+  name: string;
+}
+
 export interface AiProviderDocument {
   system: string;
   user: string;
+  /** Optional document the model reads directly (PDF vision path). */
+  file?: AiProviderFile | null;
 }
 
 export interface AiProviderExtractInput {
@@ -197,6 +205,34 @@ function chatJsonSchema(schema: unknown) {
   };
 }
 
+function dataUrl(file: AiProviderFile): string {
+  return `data:${file.mime};base64,${Buffer.from(file.bytes).toString("base64")}`;
+}
+
+function chatUserContent(document: AiProviderDocument): string | Array<Record<string, unknown>> {
+  if (!document.file) return document.user;
+  return [
+    { type: "text", text: document.user },
+    {
+      type: "file",
+      file: { filename: document.file.name, file_data: dataUrl(document.file) },
+    },
+  ];
+}
+
+function geminiUserParts(document: AiProviderDocument): Array<Record<string, unknown>> {
+  const parts: Array<Record<string, unknown>> = [{ text: document.user }];
+  if (document.file) {
+    parts.push({
+      inlineData: {
+        mimeType: document.file.mime,
+        data: Buffer.from(document.file.bytes).toString("base64"),
+      },
+    });
+  }
+  return parts;
+}
+
 async function extractChatCompletion(
   input: AiProviderExtractInput,
   transport: AiTransport,
@@ -208,7 +244,7 @@ async function extractChatCompletion(
     model: connector.model,
     messages: [
       { role: "system", content: document.system },
-      { role: "user", content: document.user },
+      { role: "user", content: chatUserContent(document) },
     ],
     temperature: 0,
     [options.tokenField]: maxOutputTokens,
@@ -256,7 +292,7 @@ async function extractGemini(
   const { connector, apiKey, document, schema, maxOutputTokens } = input;
   const body = {
     systemInstruction: { parts: [{ text: document.system }] },
-    contents: [{ role: "user", parts: [{ text: document.user }] }],
+    contents: [{ role: "user", parts: geminiUserParts(document) }],
     generationConfig: {
       temperature: 0,
       maxOutputTokens,
@@ -356,6 +392,8 @@ export interface AiCompleteRequest {
   user: string;
   jsonSchema: unknown;
   maxOutputTokens: number;
+  /** PDF the model reads directly; the bytes are never stored. */
+  file?: AiProviderFile | null;
 }
 
 export interface AiGateway {
@@ -545,7 +583,7 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
       moduleKey: request.moduleKey,
       operation: request.operation,
       connectors: request.connectors,
-      document: { system: request.system, user: request.user },
+      document: { system: request.system, user: request.user, file: request.file ?? null },
       schema: request.jsonSchema,
       maxOutputTokens: request.maxOutputTokens,
     });

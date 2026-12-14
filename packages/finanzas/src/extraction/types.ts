@@ -32,7 +32,10 @@ export type ConfidenceReason =
   | "date_outside_period"
   | "opaque_concept"
   | "rule_ambiguous"
-  | "parse_ambiguous";
+  | "parse_ambiguous"
+  | "ocr"
+  | "unknown_category"
+  | "missing_concept";
 
 export type RowErrorReason =
   | "invalid_date"
@@ -42,7 +45,8 @@ export type RowErrorReason =
   | "missing_concept"
   | "missing_required"
   | "both_debit_and_credit"
-  | "zero_amount";
+  | "zero_amount"
+  | "invalid_ai_row";
 
 export interface ParsedRowError {
   source_row: number;
@@ -58,6 +62,13 @@ export interface StatementMetadata {
   period_end: string | null;
 }
 
+export interface AiRowProposal {
+  category_key: string | null;
+  nature: Nature | null;
+  recurring: Recurring | null;
+  cost_type: CostType | null;
+}
+
 export interface ParsedRow {
   /** 1-based row in the source file (header included), for diagnostics only. */
   source_row: number;
@@ -66,19 +77,41 @@ export interface ParsedRow {
   amount_minor: number;
   balance_after_minor: number | null;
   currency: string | null;
+  /** Classification proposed by the vision model (scanned PDF only). */
+  proposal?: AiRowProposal | null;
+  /** Estimated model confidence, 0..1, shown as "model estimate", never as confidence. */
+  model_estimate?: number | null;
+  /** The model named a category that is not in the closed catalogue. */
+  unknown_category?: boolean;
+  /** The model returned an empty concept; the row is kept as "Sin concepto" and lowered. */
+  empty_concept?: boolean;
 }
 
+export interface AiExtractionMetadata {
+  connector_id: string;
+  model: string;
+  prompt_version: string;
+}
+
+export type ExtractionFormat = "csv" | "xlsx" | "pdf";
+
 export interface ParsedStatement {
-  format: "csv" | "xlsx";
+  format: ExtractionFormat;
   delimiter: "," | ";" | "\t" | null;
   encoding: "utf-8" | "utf-8-bom" | "windows-1252" | null;
-  profile: ImportProfile;
+  profile: ImportProfile | null;
   profile_detected: boolean;
   rows: ParsedRow[];
   metadata: StatementMetadata;
   row_errors: ParsedRowError[];
   parse_ambiguous: boolean;
   warnings: string[];
+  /** Rows the path could not read or validate and therefore dropped. */
+  dropped_rows: number;
+  /** True only on the provider vision path (a scanned/image PDF). */
+  ocr_used: boolean;
+  /** Set only when the rows came from the AI connector. */
+  ai: AiExtractionMetadata | null;
 }
 
 export interface ChecksumCheck {
@@ -130,12 +163,12 @@ export interface ReviewRow {
   confidence: ConfidenceLevel;
   confidence_reasons: ConfidenceReason[];
   identical_in_batch: boolean;
-  model_estimate: null;
+  model_estimate: number | null;
   balance_after_minor: number | null;
 }
 
 export interface StatementReview {
-  format: "csv" | "xlsx";
+  format: ExtractionFormat;
   account_id: string;
   bank_account_id: string;
   period_start: string;
@@ -146,9 +179,11 @@ export interface StatementReview {
   checksum: ChecksumResult;
   checksum_ok: boolean | null;
   checksum_ack_required: boolean;
-  profile: ImportProfile;
+  profile: ImportProfile | null;
   profile_detected: boolean;
   warnings: string[];
+  /** Honest count of rows dropped by the path (unreadable or invalid model rows). */
+  dropped_rows: number;
   review_token: string;
   token_expires_at: string;
 }

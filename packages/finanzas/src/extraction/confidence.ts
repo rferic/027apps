@@ -14,6 +14,12 @@ export interface ConfidenceInput {
   period_end: string;
   concept: string;
   parse_ambiguous: boolean;
+  /** The provider vision path read a scanned/image PDF (spec §8.4). */
+  ocr?: boolean;
+  /** The model proposed a category that is not in the closed catalogue. */
+  unknown_category?: boolean;
+  /** The model returned an empty concept, kept as "Sin concepto". */
+  missing_concept?: boolean;
 }
 
 export interface ConfidenceResult {
@@ -48,6 +54,9 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
     lowReasons.push("date_outside_period");
   }
   if (isOpaqueConcept(input.concept)) lowReasons.push("opaque_concept");
+  if (input.ocr) lowReasons.push("ocr");
+  if (input.unknown_category) lowReasons.push("unknown_category");
+  if (input.missing_concept) lowReasons.push("missing_concept");
 
   for (const reason of lowReasons) {
     if (!reasons.includes(reason)) reasons.push(reason);

@@ -27,7 +27,7 @@ import type {
 
 export interface MatrixSource {
   matrix: CellValue[][];
-  format: "csv" | "xlsx";
+  format: "csv" | "xlsx" | "pdf";
   delimiter: "," | ";" | "\t" | null;
   encoding: "utf-8" | "utf-8-bom" | "windows-1252" | null;
   storedProfile: ImportProfile | null;
@@ -456,5 +456,8 @@ export function parseMatrix(source: MatrixSource): ParsedStatement {
     row_errors: rowErrors,
     parse_ambiguous: parseAmbiguous,
     warnings,
+    dropped_rows: rowErrors.length,
+    ocr_used: false,
+    ai: null,
   };
 }
