@@ -11,11 +11,11 @@ plan: docs/tasks/sprint-27-eventos/spec.md
 
 El propietario quiere que la familia no vuelva a olvidar una fecha. Hoy los cumpleaños, los
 aniversarios y los vencimientos viven en la cabeza de alguien o en una nota del móvil. Este sprint
-diseña un **módulo de eventos familiares**: un calendario compartido, un widget de próximos y
-recordatorios que llegan como notificación **X horas o X días antes**. Y, además, el puente que
-permitirá a **otro módulo** crear un evento a partir de un dato suyo: documentos lo usará en el
-sprint 28, y el 27 lo entrega y lo prueba con un consumidor falso, sin escribir una línea del módulo
-de documentos.
+diseña un **módulo de eventos familiares**: un calendario personal que se comparte, un widget de
+próximos y recordatorios que llegan como notificación **X horas o X días antes**. Y, además, el
+puente que permitirá a **otro módulo** crear un evento a partir de un dato suyo: documentos lo usará
+en el sprint 28, y el 27 lo entrega y lo prueba con un consumidor falso, sin escribir una línea del
+módulo de documentos.
 
 **Este sprint es de diseño.** No hay código, ni migraciones aplicadas, ni pantallas: el entregable
 es la [spec](spec.md) aprobable y el desglose de tareas. El número 27 se asigna con este directorio
@@ -27,10 +27,17 @@ es la [spec](spec.md) aprobable y el desglose de tareas. El número 27 se asigna
 > "mi idea es que el modulo de documentos te pregunte si queires generar un evento en el modulo de
 > eventos y los eventos podrán tener recordatorios X horas o días antes"
 
-De ahí salen las dos piezas que el diseño no puede perder: el **puente entre módulos** (documentos
-pregunta, el evento se crea) y los **recordatorios configurables** por evento. Todo lo demás se
-subordina a esas dos frases: el módulo es independiente, la fecha tiene un solo dueño y nunca se
-notifica dos veces por el mismo hecho.
+Y la corrección posterior, que manda igual:
+
+> "Mi idea es que el de los recordatorios sea el modulo de eventos. El de documentos puede tener
+> asociado un evento (y generar un evento asociado) y este tendrá notificaciones. Estaría bien que
+> los eventos sea de la persona que lo crea y luego puedas añadir personas tambien"
+
+De ahí salen las piezas que el diseño no puede perder: el **puente entre módulos** (documentos
+pregunta, el evento se crea), los **recordatorios configurables** por evento, y la **propiedad del
+evento**: es de quien lo crea y se comparte añadiendo personas. El módulo de eventos es el **único
+dueño de los recordatorios y de las notificaciones**; ningún otro módulo tiene motor de avisos. La
+fecha tiene un solo dueño y nunca se notifica dos veces por el mismo hecho.
 
 ## Lo que ya existe (no se reinventa)
 
@@ -59,28 +66,28 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 01 | Puerto `EventLinkPort` en Core y resolución por acceso | Interfaz exacta, `available()`, `resolveEventLinkPort`, doble en memoria, hook de ciclo de vida y pruebas | La forma es la de la spec §8.2, sin campos ni operaciones de más; sin módulo, sin activación o sin concesión la resolución es `null`; un módulo falso crea, actualiza y borra sin leer otro esquema |
+| 01 | Puerto `EventLinkPort` en Core y resolución por acceso | Interfaz exacta (`available`, `create`, `update`, `get`, `remove`), `resolveEventLinkPort`, doble en memoria y pruebas | La forma es la de la spec §8.2, sin campos ni operaciones de más; sin módulo, sin activación o sin concesión la resolución es `null`; un módulo falso crea, lee, actualiza y borra sin leer otro esquema |
 | 02 | Notificación `<key_snake>.reminder` | Tipo en el catálogo de Core, etiqueta en el panel y en la app, cadenas en los nueve idiomas | La pantalla de silencio lista el tipo, silenciarlo calla el recordatorio y ninguna superficie enseña la clave cruda; `pnpm i18n:check` en verde. **Bloqueada por D1** |
 
 ### Lote 1 — Módulo: datos, dominio y puente
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest, paquete y migración 1.0.0 | Eventos, participantes, `reminder_spec`, recordatorios, ajustes, RLS y locales | Instalar, activar y desinstalar limpio; `up`/`down` con digest; FK a `profiles` con `on delete set null`; las nueve locales existen. **Bloqueada por D1 y D2** |
+| 03 | Manifest, paquete y migración 1.0.0 | Eventos, participantes, `reminder_spec`, recordatorios, ajustes, RLS de creador+participantes y locales | Instalar, activar y desinstalar limpio; `up`/`down` con digest; FK a `profiles` con `on delete set null`; la vista de audiencia y sus políticas; las nueve locales existen. **Bloqueada por D1 y D2** |
 | 04 | Dominio temporal: ocurrencia anual y offsets | Cálculo de la próxima ocurrencia, 29 de febrero, horas/días con cambio de hora | Tabla de casos en verde: cumpleaños que rueda de año, 29/02 en año no bisiesto, «2 días antes» conserva la hora local en `Europe/Madrid` |
-| 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices`, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado |
-| 06 | Migración 1.1.0: proyección de origen | Columnas de origen, unicidad de la terna, estado huérfano y `event_link_ops`; `job_reconcile` reemplazado | Dos proyecciones de la misma terna no caben; `down` limpio; la traza y el huérfano sobreviven al borrado del evento |
-| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`remove` transaccionales, `update` como upsert, limpiador de ciclo de vida y registro del host; `available()` lo pone Core | Los seis casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; la fecha de un evento enlazado no se edita desde eventos |
+| 05 | Jobs `remind` y `reconcile` | Reclamo idempotente, `notices` por destinatario, avance anual, reconciliación y poda | Ejecutar el job dos veces deja **un** aviso por destinatario; un módulo inactivo no ejecuta; si la transacción falla, el recordatorio sigue programado; no hay tabla de intenciones ni cron en TS |
+| 06 | Migración 1.1.0: proyección de origen | Columnas de origen, unicidad de la terna y `event_link_ops` | Dos proyecciones de la misma terna no caben; `down` limpio; la traza sobrevive al borrado del evento |
+| 07 | Adaptador del puerto y consumidor falso | `create`/`update`/`get`/`remove` transaccionales, `update` solo de fecha y título, `get`, `remove` en la desinstalación del origen y registro del host; `available()` lo pone Core | Los siete casos de la spec §8.6 en verde, con `packages/fixture` como consumidor; la fecha y el título de un evento enlazado no se editan desde eventos; los recordatorios sí |
 
 ### Lote 2 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | API `/api/v1/<slug>/events` + OpenAPI | Endpoints, scopes, zod, idempotencia, envelope | `pnpm check:openapi` en verde; crear dos veces con la misma clave no duplica; un `startsAt` de origen se rechaza con código |
-| 09 | Panel: calendario, próximos, detalle y ajustes | Mes, lista, alta/edición, participantes, editor de recordatorios, enlace de solo lectura al origen | Cada ruta abre con sesión; un evento enlazado enseña la fecha bloqueada y su enlace; los ajustes se guardan |
-| 10 | Widgets de panel y app | `upcoming` en panel y `next` en app, con `data_fn` por usuario | El widget cuenta lo que el calendario enseña y no rompe el dashboard si la función falla |
-| 11 | App Android | Pantalla, calendario, detalle, alta/edición, recordatorios, widget y push | APK con `versionName`/`versionCode` y `Changelog.kt`; el push abre el evento correcto |
-| 12 | PWA (`/app`) | Calendario, lista, alta/edición y recordatorios | Mismo flujo que la app sin widgets ni FCM; el recordatorio aparece en la lista de avisos de la PWA |
+| 08 | API `/api/v1/<slug>/events` + OpenAPI | Endpoints, scopes, zod, idempotencia, envelope y filtro creador+participantes | `pnpm check:openapi` en verde; crear dos veces con la misma clave no duplica; un `source` no se crea por API; una proyección de un módulo inactivo se oculta en la lectura TS |
+| 09 | Panel: calendario, próximos, detalle y ajustes | Mes, lista, alta/edición, participantes, editor de recordatorios, enlace de solo lectura al origen, ocultación de orígenes inactivos | Cada ruta abre con sesión; un evento enlazado enseña fecha y título bloqueados y deja editar recordatorios; los ajustes se guardan |
+| 10 | Widgets de panel y app | `upcoming` en panel y `next` en app, con `data_fn` por usuario | El widget cuenta lo que el calendario enseña para el llamante y no rompe el dashboard si la función falla; no intenta ocultar orígenes inactivos (lo hace la lectura TS) |
+| 11 | App Android | Pantalla, calendario, detalle, alta/edición, recordatorios, widget y push | APK con `versionName`/`versionCode` y `Changelog.kt`; el push abre el evento correcto; `source` con fecha/título bloqueados y recordatorios editables |
+| 12 | PWA (`/app`) | Calendario, lista, alta/edición y recordatorios | Mismo flujo que la app sin widgets ni FCM; el aviso aparece en la lista de la PWA; `source` con fecha/título bloqueados |
 
 ### Lote 3 — Cierre
 
@@ -96,21 +103,38 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   documentos no aparece en el 27 ni siquiera como dependencia de test.
 - **La forma del puerto está fijada** por el coordinador y es común al sprint 28 (spec §8.2):
   `EventLinkInput` con `{ moduleKey, recordId, title, startsAt, reminders }`, operaciones
-  `create`/`update`/`remove` sobre `{ moduleKey, recordId, field }` y una sonda `available()`.
-  No se añaden campos de entrada ni operaciones.
-- **Un solo escritor de la fecha.** El módulo dueño del dato manda; el evento guarda una proyección
-  de `startsAt` y la referencia de origen. El dueño empuja crear/actualizar/borrar por el puerto,
-  dentro de su transacción. El cron del módulo de eventos repara su estado derivado y **nunca**
-  reescribe la fecha del origen: no hay dos escritores.
+  `available`/`create`/`update`/`get`/`remove` sobre `{ moduleKey, recordId, field }`, con
+  `get(source): { eventId, startsAt, title, reminders } | null`. No se añaden campos de entrada ni
+  operaciones.
+- **Dos dueños, cada uno de su campo.** El módulo de origen es el único que escribe la **fecha** y el
+  **título** de la proyección: `update` los reescribe y nunca toca los recordatorios. El módulo de
+  eventos es el único que escribe los **recordatorios** y el único que notifica. La UI de eventos
+  enseña la fecha y el título de un evento con origen como solo lectura («gestionado por Documentos»)
+  y deja editar sus recordatorios.
+- **Propiedad del evento.** El evento es de quien lo crea (`created_by`) y se comparte añadiendo
+  participantes (con `user_id` o nombre libre). La audiencia son el creador y los participantes con
+  `user_id`; la RLS y la API se declaran sobre eso. Los participantes leen; el creador escribe.
+- **Los recordatorios los dispara el job del módulo.** La función SQL devuelve
+  `{ "notices": [...] }` y el despachador las encola en la misma transacción; no hay tablas de
+  intenciones ni un cron en TypeScript.
 - **Recordatorios idempotentes.** N por evento, cada uno `{ value, unit }`, una notificación por
-  recordatorio y ocurrencia, jamás dos veces, con zona `Europe/Madrid`, sobre jobs de módulo y el
+  recordatorio y destinatario, jamás dos veces, con zona `Europe/Madrid`, sobre jobs de módulo y el
   camino de notificaciones que ya existe.
-- **Sin `birthdate` en el Core.** Los participantes son texto libre con `user_id` opcional; no se
-  toca el perfil ni se añade una migración de Core por esto (decisión abierta D4, recomendada).
+- **Sin `birthdate` en el Core.** Los participantes son texto libre con `user_id` opcional, como fijó
+  el propietario; no se toca el perfil ni se añade una migración de Core por esto.
 - **Nunca notificar dos veces por el mismo hecho.** Si un evento tiene un documento de origen, el
   aviso lo emite el evento; el documento no emite además el suyo. Es regla y caso de prueba.
+- **Limpieza del puente.** El módulo dueño del dato llama a `remove(source)` en su desinstalación,
+  tras el commit. Como red de seguridad, las rutas de lectura en TypeScript del 27 ocultan las
+  proyecciones cuyo módulo de origen no esté activo; la función SQL del widget no puede leer
+  `public.module_registry` y no se le pide.
 - **Tres superficies y nueve idiomas** (`en, es, ca, it, fr, de, pt, gl, eu`) en cada tarea. Olvidar
   un cliente es un defecto, no una decisión.
+- **El MCP es D2 (abierta).** El diseño recomienda solo lectura con `events:read`, pero no la
+  decide: el bloque `mcp`/`mcp_tools` del manifest no se escribe hasta que el propietario responda.
+- **La `key` y el nombre público son D1 (abierta).** Se fijan antes de la primera migración; la
+  `key` no se renombra sin migración. Este documento escribe `<key>` y `<slug>` como marcadores, no
+  como decisión.
 - **El MCP es D2 (abierta).** El diseño recomienda solo lectura con `events:read`, pero no la
   decide: el bloque `mcp`/`mcp_tools` del manifest no se escribe hasta que el propietario responda.
 - **La `key` y el nombre público son D1 (abierta).** Se fijan antes de la primera migración; la
