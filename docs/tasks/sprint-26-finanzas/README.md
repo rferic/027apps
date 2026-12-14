@@ -49,7 +49,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest (1.2.0, dos scopes), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (13 × 56), cinco atributos, API de miembros, RLS y `MODULE_PAGES` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; alta por email sin filtrar existencia; último owner protegido |
+| 03 | Manifest (1.2.0, dos scopes), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (13 × 56), cinco atributos, API de miembros, RLS y `MODULE_PAGES` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; `public_names` en los nueve; alta por email sin filtrar existencia; último owner protegido |
 | 04 | Motor de reglas y migración 1.1.0 | Normalización versionada, prioridad, excepciones ancladas a cuenta e importe | Tabla de casos en verde; la extracción propone por regla y la confirmación crea/actualiza reglas |
 | 05 | Extracción CSV/XLSX | Parser determinista, checksum, confianza, `identical_in_batch`, revisión y token firmado; **no escribe nada** | Un CSV de fixture extrae y revisa; dos filas idénticas llegan marcadas; antes de confirmar la base sigue vacía (salvo `ai_usage`); el token caduca |
 | 06 | Extracción PDF/OCR | Capa de texto, OCR, IA, esquema zod y dependencias con licencia; no se retiene la respuesta | Un PDF de fixture extrae; categoría desconocida queda sin categoría; la respuesta cruda no se guarda |
@@ -67,7 +67,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 08 | Revisión en cliente (panel) y corrección | Editar/quitar filas, aviso de idénticas, `learn_rule`, acuse de checksum, confirmar; `PATCH /movements` después | 20 filas se confirman en una acción; el aviso permite quitar una idéntica; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
 | 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, selector de conectores, ajustes, widget | Cada ruta abre con sesión; miembros y roles funcionan; el picker guarda ids válidos |
 | 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, agrupación por beneficiario, CSV | El informe cuadra con los movimientos y excluye los internos y el trabajo del total personal |
-| 11 | API `/api/v1/ledger` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, idempotencia, envelope | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
+| 11 | API `/api/v1/finances` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, idempotencia, envelope | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido |
 | 12 | App Android | Pantalla del módulo, miembros (owner), extracción, revisión en ViewModel, informe y widget | APK con `versionName` y `Changelog.kt`; extraer un PDF deja la revisión en memoria; recargar la pierde |
 | 13 | PWA (`/app`) | Extracción, revisión en memoria, informe y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
 
@@ -75,7 +75,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 14 | MCP del módulo | Tres tools `read`: `ledger_list_accounts`, `ledger_list_movements` y `ledger_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `ledger_`, responden con `finance:read`, ninguna `write` y el snapshot pasa |
+| 14 | MCP del módulo | Tres tools `read`: `finances_list_accounts`, `finances_list_movements` y `finances_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `finances_`, responden con `finanzas:read`, ninguna `write` y el snapshot pasa |
 | 15 | Landing, documentación y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, auditoría de seguridad, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos |
 
 ## Reglas del sprint
@@ -85,21 +85,21 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - Un solo PR por sprint, en draft contra `staging` desde el arranque; acumula los cambios y se
   squash-mergea a `staging` una vez con orden del usuario. La promoción a `main` es un PR
   `staging → main`, no un cherry-pick (AGENTS.md, ADR 0010).
-- La `key` del módulo y su nombre público se deciden **antes** de la tarea 03: la `key` se fija en
-  la primera migración y no se renombra sin migración (spec §16, D1).
+- La `key` es **`finanzas`** y el nombre público **Finances** (D1 resuelta): la `key` se fija en la
+  primera migración y no se renombra sin migración.
 - La privacidad no es un ajuste opcional: **el extracto no se guarda nunca** (ni fichero, ni copia
   temporal, ni respuesta cruda), el IBAN no se persiste y se prefieren proveedores de retención cero
   (spec §4.8 y §9). Cerrar la revisión antes de confirmar la pierde: es el precio aceptado.
   `ai_usage` (conector, tokens, coste; **sin contenido**) es la única escritura antes de confirmar y
   no es un extracto guardado: es la contabilidad que sostiene el tope mensual.
-- El MCP de v1 es **solo lectura**: tres tools con `finance:read`. Abrir escritura por MCP necesita
+- El MCP de v1 es **solo lectura**: tres tools con `finanzas:read`. Abrir escritura por MCP necesita
   la confirmación y las reglas en producción y una decisión aparte (spec §11.2).
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
 
 ## Antes de arrancar
 
 1. Aprobación de la [spec](spec.md) por el propietario.
-2. Nombre público y slug (§16, D1), y confirmación de los ajustes de privacidad recomendados.
+2. Confirmación de los ajustes de privacidad recomendados (sin guardar extractos).
 
-D2 (MCP) ya está respondida: solo lectura, tres tools (`ledger_list_accounts`,
-`ledger_list_movements`, `ledger_report`) con `finance:read` y ninguna de escritura.
+Resueltas por el propietario: D1 (nombre **Finances**, slug **`finances`**, `key` **`finanzas`**),
+D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guarda).
