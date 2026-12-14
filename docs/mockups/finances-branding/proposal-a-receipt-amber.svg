@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Finanzas">
+  <!-- A · recibo con borde inferior en zigzag y dos líneas recortadas. Una sola tinta. -->
+  <path fill-rule="evenodd" d="M7.1 3.2h9.8a1.6 1.6 0 0 1 1.6 1.6v14.4l-1.625 1.8-1.625-1.8-1.625 1.8-1.625-1.8-1.625 1.8-1.625-1.8-1.625 1.8-1.625-1.8V4.8a1.6 1.6 0 0 1 1.6-1.6Z
+    M9.1 8.4h4.8a.9.9 0 0 1 0 1.8H9.1a.9.9 0 0 1 0-1.8Z
+    M9.1 12.1h3.1a.9.9 0 0 1 0 1.8H9.1a.9.9 0 0 1 0-1.8Z" />
+</svg>
