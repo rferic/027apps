@@ -77,7 +77,7 @@ async function loadMovementsData(input: {
   if (!selected) {
     return {
       selected: null,
-      movements: { movements: [], total: 0 },
+      movements: { movements: [], total: 0, totals: [] },
       selectedEnvelopes: [],
       totalPages: 1,
       listKey: "none",

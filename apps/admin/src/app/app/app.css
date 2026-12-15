@@ -4627,3 +4627,74 @@ button.app-action-row {
   min-height: 36px;
   text-align: right;
 }
+
+/* Report category drill-down (owner decision, 2026-12-15). */
+.app-fin-report-share {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.app-fin-report-group-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-fin-report-group-link:hover .app-fin-report-name {
+  text-decoration: underline;
+}
+
+.app-fin-report-group-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.app-fin-back-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.app-fin-back-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Variable-category review controls. */
+.app-fin-variable-warning {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warning) 8%, var(--surface));
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.app-fin-learn-toggle {
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

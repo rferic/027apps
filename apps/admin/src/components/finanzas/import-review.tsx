@@ -40,6 +40,16 @@ import {
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
+/** Vercel Functions cap the request body at 4.5 MB; statements are checked at 4 MB. */
+export const MAX_STATEMENT_MB = 4;
+export const MAX_STATEMENT_BYTES = MAX_STATEMENT_MB * 1024 * 1024;
+
+/** Pre-upload size check: an oversized file fails before any request is made. */
+export function statementFileFailure(file: Pick<File, "size"> | null): FinanzasFailure | null {
+  if (!file || file.size <= MAX_STATEMENT_BYTES) return null;
+  return { code: "payload_too_large", reason: "file_too_large_over_4mb", requestId: null };
+}
+
 function confidenceVariant(level: ConfidenceLevel): BadgeVariant {
   if (level === "high") return "success";
   if (level === "medium") return "warning";
@@ -52,7 +62,7 @@ function confidenceLabel(level: ConfidenceLevel, tr: Translate): string {
   return tr("Low");
 }
 
-function FailureAlert({
+export function FailureAlert({
   failure,
   messages,
 }: {
@@ -226,7 +236,7 @@ export function UploadStep({
       <header className="flex flex-col gap-1">
         <h2 className="text-sm font-bold">{tr("Import a statement")}</h2>
         <p className="text-xs text-muted-foreground">
-          {tr("Upload a PDF, CSV or XLSX statement. The file is read in the request and never stored.")}
+          {tr("PDF, CSV or XLSX · maximum 4 MB per statement")}
         </p>
       </header>
       <AccountFields
@@ -936,6 +946,17 @@ export function FinancesImportReview({
   const [review, setReview] = useState<ReviewState | null>(null);
   const [inputVersion, setInputVersion] = useState(0);
 
+  function chooseFile(nextFile: File | null) {
+    const tooLarge = statementFileFailure(nextFile);
+    if (tooLarge) {
+      setFile(null);
+      setFailure(tooLarge);
+      return;
+    }
+    setFile(nextFile);
+    setFailure(null);
+  }
+
   function chooseAccount(nextAccountId: string) {
     setAccountId(nextAccountId);
     setBankAccountId(firstBankOf(options, nextAccountId));
@@ -1019,7 +1040,7 @@ export function FinancesImportReview({
       failure={failure}
       onAccountChange={chooseAccount}
       onBankChange={setBankAccountId}
-      onFileChange={setFile}
+      onFileChange={chooseFile}
       onExtract={() => void extract()}
     />
   );

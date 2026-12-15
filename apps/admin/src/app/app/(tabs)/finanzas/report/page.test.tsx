@@ -104,7 +104,7 @@ describe("/app/finanzas/report", () => {
     expect(html).toContain("Yearly cost per envelope");
     expect(html).toContain("Work block");
     expect(html).toContain("Coche");
-    expect(html).toContain("Fuel");
+    expect(html).toContain("Vehicle");
     expect(html).toContain("Household");
     expect(html).toContain("Reimbursable advance");
     expect(html).toContain("Refunds received");
@@ -152,5 +152,90 @@ describe("/app/finanzas/report", () => {
     const html = await render();
     expect(html).toContain("No accounts yet.");
     expect(mocks.loadFinanzasReport).not.toHaveBeenCalled();
+  });
+
+  it("links each category group to its detail preserving date range and filters", async () => {
+    const html = await render({
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      envelope: ENVELOPE,
+    });
+    const expected = new URLSearchParams({
+      account: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      envelope: ENVELOPE,
+      category: "vehicle",
+    });
+    expect(html).toContain('data-testid="finanzas-report-category-vehicle"');
+    expect(html).toContain(
+      `href="/app/finanzas/report?${expected.toString().replace(/&/g, "&amp;")}"`,
+    );
+  });
+
+  it("opens the category detail with subcategory shares and the report filtered to that category", async () => {
+    mocks.loadFinanzasReport.mockResolvedValue({
+      ...REPORT,
+      personal_total_minor: 12000,
+      by_category: [{ key: "vehicle.fuel", amount_minor: 12000, count: 1 }],
+    });
+    const html = await render({
+      from: "2026-02-01",
+      to: "2026-02-28",
+      category: "vehicle",
+      nature: "one_off",
+      envelope: "none",
+      beneficiary: "household",
+    });
+    const call = mocks.loadFinanzasReport.mock.calls.at(-1);
+    expect(call?.[0]).toBe(USER.id);
+    expect(call?.[1]).toMatchObject({
+      accountId: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      beneficiary: "household",
+      envelopeId: null,
+      categories: expect.arrayContaining(["vehicle.fuel", "vehicle.maintenance"]),
+    });
+    expect(call?.[1].categories).not.toContain("food.groceries");
+    expect(html).toContain('data-testid="finanzas-report-category-detail"');
+    expect(html).toContain('data-testid="finanzas-report-leaf-vehicle.fuel"');
+    expect(html).toContain("Fuel");
+    expect(html).toContain("€120.00");
+    expect(html).toContain("100%");
+    const back = new URLSearchParams({
+      account: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      beneficiary: "household",
+      envelope: "none",
+    });
+    expect(html).toContain(
+      `href="/app/finanzas/report?${back.toString().replace(/&/g, "&amp;")}"`,
+    );
+    expect(html).toContain("Back to report");
+    expect(html).toContain("Subcategories");
+  });
+
+  it("narrows the detail to the active category filter when it selects part of the group", async () => {
+    await render({
+      from: "2026-02-01",
+      to: "2026-02-28",
+      categories: "vehicle.fuel",
+      category: "vehicle",
+    });
+    const call = mocks.loadFinanzasReport.mock.calls.at(-1);
+    expect(call?.[1].categories).toEqual(["vehicle.fuel"]);
+  });
+
+  it("ignores an unknown category detail and renders the full report", async () => {
+    const html = await render({ category: "not-a-group" });
+    expect(mocks.loadFinanzasReport.mock.calls.at(-1)?.[1].categories).toBeUndefined();
+    expect(html).not.toContain('data-testid="finanzas-report-category-detail"');
+    expect(html).toContain('data-testid="finanzas-report-category-vehicle"');
   });
 });

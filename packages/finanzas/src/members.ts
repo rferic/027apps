@@ -172,14 +172,19 @@ async function audit(
   );
 }
 
-/** Members of an account the caller belongs to (any active role). */
+/**
+ * Members of an account the caller belongs to (any active role). The panel
+ * may read the members of any account (`allowNonMember`) so an admin can find
+ * and assign an owner to an orphaned account.
+ */
 export async function listMembers(
   deps: FinanzasDeps,
   userId: string,
   rawAccountId: string,
+  options: { allowNonMember?: boolean } = {},
 ): Promise<MemberView[]> {
   const accountId = requireId(rawAccountId, "account id");
-  await activeMembership(deps.db, userId, accountId);
+  if (!options.allowNonMember) await activeMembership(deps.db, userId, accountId);
   const { rows } = await deps.db.query(
     `${MEMBER_SELECT}
       where m.account_id = $1 and m.state = 'active'

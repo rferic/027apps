@@ -1,8 +1,10 @@
+import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { localizedCatalogue } from "@027apps/finanzas/catalogue.js";
 import type { AccountReport } from "@027apps/finanzas/report.js";
 import { finanzasReportLabels } from "@/lib/app/finanzas-labels";
+import { finanzasCategoryGroups } from "@/lib/app/finanzas-report";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { FinanzasReportView } from "./report-view";
 
@@ -43,7 +45,9 @@ const REPORT: AccountReport = {
   },
 };
 
-function render(): string {
+function render(
+  props: Partial<ComponentProps<typeof FinanzasReportView>> = {},
+): string {
   return renderToStaticMarkup(
     <FinanzasReportView
       report={REPORT}
@@ -51,6 +55,7 @@ function render(): string {
       envelopes={[{ id: ENVELOPE, name: "Coche" }]}
       labels={finanzasReportLabels(pwaTranslator("en"))}
       locale="en"
+      {...props}
     />,
   );
 }
@@ -68,9 +73,47 @@ describe("FinanzasReportView", () => {
     expect(html).toContain("Coche");
     expect(html).toContain("No envelope");
     expect(html).toContain("Spend per category");
-    expect(html).toContain("Fuel");
+    expect(html).toContain("Vehicle");
     expect(html).toContain("Spend per beneficiary");
     expect(html).toContain("Children");
+  });
+
+  it("links every category group to its drill-down detail", () => {
+    const html = render({ categoryHref: (key) => `/app/finanzas/report?category=${key}` });
+    expect(html).toContain('data-testid="finanzas-report-category-vehicle"');
+    expect(html).toContain('href="/app/finanzas/report?category=vehicle"');
+    expect(html).toContain("Vehicle");
+  });
+
+  it("renders the leaf subcategories with amounts and shares plus the filtered report and back link", () => {
+    const catalogue = localizedCatalogue("en");
+    const groups = finanzasCategoryGroups(catalogue, REPORT);
+    const html = render({
+      detail: {
+        group: {
+          ...groups[0]!,
+          leaves: [
+            { key: "vehicle.fuel", label: "Fuel", amount_minor: 9000, share: 0.75 },
+            { key: "vehicle.maintenance", label: "Maintenance", amount_minor: 3000, share: 0.25 },
+          ],
+          amount_minor: 12000,
+        },
+        backHref: "/app/finanzas/report?from=2026-01-01&to=2026-12-31",
+      },
+    });
+    expect(html).toContain("Back to report");
+    expect(html).toContain('data-testid="finanzas-report-back"');
+    expect(html).toContain("Subcategories");
+    expect(html).toContain('data-testid="finanzas-report-leaf-vehicle.fuel"');
+    expect(html).toContain("Fuel");
+    expect(html).toContain("€90.00");
+    expect(html).toContain("75%");
+    expect(html).toContain("Maintenance");
+    expect(html).toContain("25%");
+    // The report filtered to the category keeps its blocks but hides the group list.
+    expect(html).not.toContain('data-testid="finanzas-report-category-vehicle"');
+    expect(html).toContain("Spend per envelope");
+    expect(html).toContain("Work block");
   });
 
   it("renders twelve monthly buckets per envelope in the yearly block and the work breakdown", () => {

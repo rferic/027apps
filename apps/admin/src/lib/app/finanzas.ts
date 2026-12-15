@@ -12,12 +12,12 @@ import {
   createBankAccount,
   listAccountsDetailed,
   listCurrencyOptions,
-  type BankAccountView,
+  type AccountView,
   type CreateAccountInput,
   type CreateBankAccountInput,
-  type CreatedAccount,
   type CurrencyOptions,
   type FinanzasAccountView,
+  type FinanzasBankAccountView,
 } from "@027apps/finanzas/accounts.js";
 import { listImports, type ImportView } from "@027apps/finanzas/imports.js";
 import {
@@ -122,7 +122,7 @@ export async function loadFinanzasReport(
 export async function createFinanzasAccount(
   userId: string,
   input: CreateAccountInput,
-): Promise<CreatedAccount> {
+): Promise<AccountView> {
   return createAccount(await finanzasAppDeps(), userId, input);
 }
 
@@ -130,7 +130,7 @@ export async function createFinanzasBankAccount(
   userId: string,
   accountId: string,
   input: CreateBankAccountInput,
-): Promise<BankAccountView> {
+): Promise<FinanzasBankAccountView> {
   return createBankAccount(await finanzasAppDeps(), userId, accountId, input);
 }
 

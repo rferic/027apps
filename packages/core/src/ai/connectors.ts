@@ -374,8 +374,8 @@ export async function updateAiConnector(
 
 /**
  * Archives (never deletes). A connector in use is allowed but reported; the
- * only refusal is the primary one when no fallback remains, because the module
- * would keep a dangling reference (§11.3).
+ * only refusal is the primary one when no fallback remains, so the instance
+ * never loses its only AI connector by accident.
  */
 export async function archiveAiConnector(
   deps: AiConnectorDeps,
@@ -527,22 +527,25 @@ export async function probeAiConnector(
 }
 
 /**
- * Reads the module setting that names the primary and fallbacks, so archiving
- * can report whether the module still points at this connector. The setting is
- * validated by the module; here it is only read defensively.
+ * Reads the global ordered pool of active (non-archived) connectors, so
+ * archiving can report whether the connector is still in the instance's
+ * fallback chain. AI connectors are instance infrastructure: the first one in
+ * `sort_order` order is the primary and the rest are the ordered fallbacks.
  */
-export function connectorReferencesFromSettings(
+export function connectorReferencesFromPool(
   db: QueryClient,
-  settingKey = "finanzas.ai_connectors",
 ): (connectorId: string) => Promise<AiConnectorReferences> {
   return async (connectorId) => {
-    const { rows } = await db.query("select value from public.settings where key = $1", [settingKey]);
-    const value = rows[0]?.value as { primary?: unknown; fallbacks?: unknown } | undefined;
-    const primary = typeof value?.primary === "string" && value.primary === connectorId;
-    const fallbacks = Array.isArray(value?.fallbacks)
-      ? value.fallbacks.filter((entry): entry is string => typeof entry === "string")
-      : [];
-    return { primary, fallbacks };
+    const { rows } = await db.query(
+      `select id from public.ai_connectors
+        where archived_at is null
+        order by sort_order asc, created_at asc, id asc`,
+    );
+    const ids = rows.map((row) => String(row.id));
+    if (ids[0] === connectorId) {
+      return { primary: true, fallbacks: ids.slice(1) };
+    }
+    return { primary: false, fallbacks: ids.includes(connectorId) ? [connectorId] : [] };
   };
 }
 

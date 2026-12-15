@@ -18,6 +18,8 @@ import type {
 export interface ReviewRowDraft extends ReviewRow {
   selected: boolean;
   learn_rule: boolean;
+  /** True once the reviewer explicitly marks or unmarks the concept variable. */
+  category_variable_edited?: boolean;
 }
 
 export type ConfidenceFilter = "all" | ConfidenceLevel;
@@ -73,6 +75,7 @@ export type ReviewAction =
   | { type: "dropOneIdentical"; rowId: string }
   | { type: "updateRow"; rowId: string; patch: ReviewRowPatch }
   | { type: "toggleLearnRule"; rowId: string }
+  | { type: "setCategoryVariable"; rowId: string; variable: boolean }
   | { type: "setFilter"; filters: Partial<ReviewFilters> }
   | { type: "acknowledge"; value: boolean }
   | { type: "startSubmit" }
@@ -116,8 +119,9 @@ function withSelectionDefaults(row: ReviewRow): ReviewRowDraft {
     ...row,
     selected: true,
     // A matched rule already classifies future imports; a new merchant needs
-    // the learned rule unless the user turns it off (spec §7.3).
-    learn_rule: row.matched_rule_id === null,
+    // the learned rule unless the user turns it off (spec §7.3). A variable
+    // category never learns a concept rule unless the reviewer unmarks it.
+    learn_rule: row.matched_rule_id === null && !row.category_variable,
   };
 }
 
@@ -194,6 +198,7 @@ export function buildConfirmPayload(state: ReviewState): ConfirmImportPayload {
     reimbursable: row.reimbursable,
     envelope_id: row.envelope_id,
     learn_rule: row.learn_rule,
+    ...(row.category_variable_edited ? { category_variable: row.category_variable } : {}),
   }));
   const ackRequired = state.source.checksum_ack_required || state.source.checksum.status !== "ok";
   return {
@@ -266,6 +271,17 @@ function reduceRows(
     case "toggleLearnRule":
       return rows.map((row) =>
         row.row_id === action.rowId ? { ...row, learn_rule: !row.learn_rule } : row,
+      );
+    case "setCategoryVariable":
+      return rows.map((row) =>
+        row.row_id === action.rowId
+          ? {
+              ...row,
+              category_variable: action.variable,
+              category_variable_edited: true,
+              learn_rule: !action.variable,
+            }
+          : row,
       );
     default:
       return null;

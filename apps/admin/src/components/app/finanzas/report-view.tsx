@@ -1,9 +1,25 @@
+import Link from "next/link";
 import type { Locale } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finanzas/catalogue.js";
 import type { AccountReport, ReportTotalRow } from "@027apps/finanzas/report.js";
 import { formatMoney } from "@/lib/app/format";
 import { finanzasCategoryLabel } from "@/lib/app/finanzas-format";
 import type { FinanzasReportLabels } from "@/lib/app/finanzas-labels";
+import {
+  finanzasCategoryGroups,
+  type FinanzasReportCategoryGroup,
+} from "@/lib/app/finanzas-report";
+
+function formatShare(share: number, locale: Locale): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }).format(share);
+  } catch {
+    return `${Math.round(share * 100)}%`;
+  }
+}
 
 function monthLabels(year: number, locale: Locale): string[] {
   return Array.from({ length: 12 }, (_, index) =>
@@ -121,6 +137,103 @@ function YearlyEnvelopes({
   );
 }
 
+function CategoryGroups({
+  groups,
+  currency,
+  locale,
+  categoryHref,
+  emptyLabel,
+}: {
+  groups: readonly FinanzasReportCategoryGroup[];
+  currency: string;
+  locale: Locale;
+  categoryHref?: (groupKey: string) => string;
+  emptyLabel: string;
+}) {
+  if (groups.length === 0) return <p className="app-fin-note">{emptyLabel}</p>;
+  const max = Math.max(1, ...groups.map((group) => Math.abs(group.amount_minor)));
+  return (
+    <ul role="list" className="app-fin-report-list">
+      {groups.map((group) => {
+        const head = (
+          <span className="app-fin-report-row-head">
+            <span className="app-fin-report-name">{group.label}</span>
+            <span className="app-fin-report-value">
+              {formatMoney(group.amount_minor, currency, locale)}
+              <span className="app-fin-report-share">{formatShare(group.share, locale)}</span>
+            </span>
+          </span>
+        );
+        return (
+          <li key={group.key} className="app-fin-report-row">
+            {categoryHref ? (
+              <Link
+                className="app-fin-report-group-link"
+                data-testid={`finanzas-report-category-${group.key}`}
+                href={categoryHref(group.key)}
+              >
+                {head}
+                <Bar fraction={Math.abs(group.amount_minor) / max} />
+              </Link>
+            ) : (
+              <>
+                {head}
+                <Bar fraction={Math.abs(group.amount_minor) / max} />
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CategoryDetail({
+  group,
+  currency,
+  locale,
+  labels,
+}: {
+  group: FinanzasReportCategoryGroup;
+  currency: string;
+  locale: Locale;
+  labels: FinanzasReportLabels;
+}) {
+  const max = Math.max(1, ...group.leaves.map((leaf) => Math.abs(leaf.amount_minor)));
+  return (
+    <section className="app-fin-card" data-testid="finanzas-report-category-detail">
+      <p className="app-fin-summary-label">{labels.byCategory}</p>
+      <h2 className="app-fin-card-title">{group.label}</h2>
+      <p className="app-fin-report-row-head">
+        <span className="app-fin-report-name">{labels.total}</span>
+        <span className="app-fin-report-value">
+          {formatMoney(group.amount_minor, currency, locale)}
+          <span className="app-fin-report-share">{formatShare(group.share, locale)}</span>
+        </span>
+      </p>
+      <h3 className="app-field-label">{labels.subcategories}</h3>
+      <ul role="list" className="app-fin-report-list">
+        {group.leaves.map((leaf) => (
+          <li
+            key={leaf.key}
+            className="app-fin-report-row"
+            data-testid={`finanzas-report-leaf-${leaf.key}`}
+          >
+            <span className="app-fin-report-row-head">
+              <span className="app-fin-report-name">{leaf.label}</span>
+              <span className="app-fin-report-value">
+                {formatMoney(leaf.amount_minor, currency, locale)}
+                <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
+              </span>
+            </span>
+            <Bar fraction={Math.abs(leaf.amount_minor) / max} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Read-only report: personal spend, envelopes, categories, people, year and work. */
 export function FinanzasReportView({
   report,
@@ -128,12 +241,18 @@ export function FinanzasReportView({
   envelopes,
   labels,
   locale,
+  categoryHref,
+  detail,
 }: {
   report: AccountReport;
   catalogue: LocalizedCatalogue;
   envelopes: readonly { id: string; name: string }[];
   labels: FinanzasReportLabels;
   locale: Locale;
+  /** When present, category groups link to their drill-down detail. */
+  categoryHref?: (groupKey: string) => string;
+  /** Drill-down state: leaf breakdown plus the report filtered to the group. */
+  detail?: { group: FinanzasReportCategoryGroup; backHref: string };
 }) {
   const envelopeName = (key: string): string =>
     key === "none"
@@ -142,8 +261,26 @@ export function FinanzasReportView({
   const categoryName = (key: string): string =>
     finanzasCategoryLabel(key, catalogue, { uncategorised: labels.noEnvelope });
   const beneficiaryName = (key: string): string => labels.beneficiaryOption[key] ?? key;
+  const categoryGroups = finanzasCategoryGroups(catalogue, report);
   return (
     <div className="app-fin-report">
+      {detail ? (
+        <Link
+          className="app-fin-back-link"
+          data-testid="finanzas-report-back"
+          href={detail.backHref}
+        >
+          <span aria-hidden="true">←</span> {labels.backToReport}
+        </Link>
+      ) : null}
+      {detail ? (
+        <CategoryDetail
+          group={detail.group}
+          currency={report.currency}
+          locale={locale}
+          labels={labels}
+        />
+      ) : null}
       <section className="app-fin-card app-fin-summary">
         <p className="app-fin-summary-label">{labels.personalSpend}</p>
         <p className="app-fin-summary-value">
@@ -183,16 +320,18 @@ export function FinanzasReportView({
         />
       </section>
 
-      <section className="app-fin-card">
-        <h2 className="app-fin-card-title">{labels.byCategory}</h2>
-        <BucketList
-          rows={report.by_category}
-          labelOf={categoryName}
-          currency={report.currency}
-          locale={locale}
-          emptyLabel={labels.noMovements}
-        />
-      </section>
+      {detail ? null : (
+        <section className="app-fin-card">
+          <h2 className="app-fin-card-title">{labels.byCategory}</h2>
+          <CategoryGroups
+            groups={categoryGroups}
+            currency={report.currency}
+            locale={locale}
+            categoryHref={categoryHref}
+            emptyLabel={labels.noMovements}
+          />
+        </section>
+      )}
 
       <section className="app-fin-card">
         <h2 className="app-fin-card-title">{labels.byBeneficiary}</h2>

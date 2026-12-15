@@ -1,0 +1,295 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Caller } from "@027apps/core/api/types.js";
+import { GET as listAccountsRoute, POST as createAccountRoute } from "./accounts/route";
+import { POST as archiveAccountRoute } from "./accounts/[id]/archive/route";
+import { POST as assignOwnerRoute } from "./accounts/[id]/owner/route";
+import {
+  GET as listBankAccountsRoute,
+  POST as addBankAccountRoute,
+} from "./accounts/[id]/bank-accounts/route";
+import { GET as listRulesRoute } from "./rules/route";
+import { DELETE as deleteRuleRoute, PATCH as updateRuleRoute } from "./rules/[id]/route";
+import { GET as listMembersRoute } from "./accounts/[id]/members/route";
+
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const BANK = "22222222-2222-4222-8222-222222222222";
+const RULE = "66666666-6666-4666-8666-666666666666";
+const USER = "33333333-3333-4333-8333-333333333333";
+
+const session: Caller = { kind: "session", userId: USER, role: "user" };
+const admin: Caller = { kind: "session", userId: USER, role: "admin" };
+const superAdmin: Caller = { kind: "session", userId: USER, role: "super_admin" };
+
+const infra = vi.hoisted(() => ({
+  caller: {} as unknown,
+  scopes: null as string[] | null,
+}));
+
+const accounts = vi.hoisted(() => ({
+  listAccounts: vi.fn(),
+  listAccountsForPanel: vi.fn(),
+  createAccount: vi.fn(),
+  listBankAccounts: vi.fn(),
+  addBankAccount: vi.fn(),
+  archiveAccount: vi.fn(),
+  assignOwner: vi.fn(),
+}));
+const rules = vi.hoisted(() => ({
+  listRules: vi.fn(),
+  updateRule: vi.fn(),
+  deleteRule: vi.fn(),
+}));
+const members = vi.hoisted(() => ({
+  listMembers: vi.fn(),
+  inviteMember: vi.fn(),
+  changeMemberRole: vi.fn(),
+  removeMember: vi.fn(),
+  leaveAccount: vi.fn(),
+}));
+
+vi.mock("@/lib/api/door", () => ({
+  getInfra: async () => ({
+    auth: async () => infra.caller,
+    deps: {
+      moduleScopes: async () => infra.scopes,
+      rateLimitStorage: { increment: async () => ({ count: 1 }) },
+      logger: () => undefined,
+    },
+    settingsDeps: { db: { query: async () => ({ rows: [] }) } },
+  }),
+  runInTransaction: vi.fn(),
+}));
+vi.mock("@027apps/finanzas/accounts.js", () => accounts);
+vi.mock("@027apps/finanzas/rules-admin.js", () => rules);
+vi.mock("@027apps/finanzas/service.js", () => members);
+
+function request(path: string, method = "GET", body?: unknown, headers: Record<string, string> = {}): Request {
+  return new Request(`http://localhost/api/v1/finances${path}`, {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+function params<T extends Record<string, string>>(value: T): { params: Promise<T> } {
+  return { params: Promise.resolve(value) };
+}
+
+const account = { id: ACCOUNT, name: "Familia", bank_accounts: [] };
+const bank = { id: BANK, account_id: ACCOUNT, name: "Cuenta nómina" };
+const rule = { id: RULE, pattern: "mercadona", category_key: "food.groceries", active: true };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  infra.caller = session;
+  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  accounts.listAccounts.mockResolvedValue([account]);
+  accounts.listAccountsForPanel.mockResolvedValue([account]);
+  accounts.createAccount.mockResolvedValue(account);
+  accounts.listBankAccounts.mockResolvedValue([bank]);
+  accounts.addBankAccount.mockResolvedValue(bank);
+  accounts.archiveAccount.mockResolvedValue({ ...account, archived_at: "2026-12-15T10:00:00.000Z" });
+  accounts.assignOwner.mockResolvedValue({ message: "The account now has an owner." });
+  rules.listRules.mockResolvedValue([rule]);
+  rules.updateRule.mockResolvedValue(rule);
+  rules.deleteRule.mockResolvedValue(undefined);
+  members.listMembers.mockResolvedValue([]);
+});
+
+describe("Finances account and rule routes", () => {
+  it("requires scopes and validates the account create envelope and Idempotency-Key", async () => {
+    infra.caller = { kind: "anon" };
+    expect((await listAccountsRoute(request("/accounts"))).status).toBe(401);
+    infra.caller = session;
+    infra.scopes = ["finanzas:read"];
+    expect(
+      (
+        await createAccountRoute(
+          request("/accounts", "POST", { name: "Familia", base_currency: "EUR" }, { "idempotency-key": "k1" }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(accounts.createAccount).not.toHaveBeenCalled();
+
+    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    const missingKey = await createAccountRoute(
+      request("/accounts", "POST", { name: "Familia", base_currency: "EUR" }),
+    );
+    expect(missingKey.status).toBe(400);
+    const invalid = await createAccountRoute(
+      request("/accounts", "POST", { name: "", base_currency: "€" }, { "idempotency-key": "k1" }),
+    );
+    expect(invalid.status).toBe(400);
+    expect(accounts.createAccount).not.toHaveBeenCalled();
+
+    const created = await createAccountRoute(
+      request("/accounts", "POST", { name: "Familia", base_currency: "EUR" }, { "idempotency-key": "k1" }),
+    );
+    expect(created.status).toBe(201);
+    await expect(created.json()).resolves.toEqual({ account });
+    expect(accounts.createAccount).toHaveBeenCalledWith(
+      expect.anything(),
+      USER,
+      { name: "Familia", base_currency: "EUR" },
+      { idempotencyKey: "k1" },
+    );
+  });
+
+  it("lists accounts with includeAll only for panel admins", async () => {
+    const response = await listAccountsRoute(request("/accounts"));
+    expect(response.status).toBe(200);
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER, {
+      includeAll: false,
+    });
+    infra.caller = admin;
+    await listAccountsRoute(request("/accounts"));
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER, {
+      includeAll: true,
+    });
+  });
+
+  it("adds, lists and archives bank accounts under the right scopes", async () => {
+    infra.scopes = ["finanzas:read"];
+    expect((await listBankAccountsRoute(request(`/accounts/${ACCOUNT}/bank-accounts`), params({ id: ACCOUNT }))).status).toBe(200);
+    expect(
+      (
+        await addBankAccountRoute(
+          request(`/accounts/${ACCOUNT}/bank-accounts`, "POST", { name: "Nómina", kind: "checking" }),
+          params({ id: ACCOUNT }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (await archiveAccountRoute(request(`/accounts/${ACCOUNT}/archive`, "POST"), params({ id: ACCOUNT }))).status,
+    ).toBe(403);
+
+    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    const added = await addBankAccountRoute(
+      request(
+        `/accounts/${ACCOUNT}/bank-accounts`,
+        "POST",
+        { name: "Nómina", kind: "checking", iban_last4: "1234" },
+        { "idempotency-key": "k2" },
+      ),
+      params({ id: ACCOUNT }),
+    );
+    expect(added.status).toBe(201);
+    await expect(added.json()).resolves.toEqual({ bank_account: bank });
+    expect(accounts.addBankAccount).toHaveBeenCalledWith(
+      expect.anything(),
+      USER,
+      ACCOUNT,
+      { name: "Nómina", kind: "checking", iban_last4: "1234" },
+      { idempotencyKey: "k2" },
+    );
+
+    const archived = await archiveAccountRoute(
+      request(`/accounts/${ACCOUNT}/archive`, "POST", undefined, { "idempotency-key": "k3" }),
+      params({ id: ACCOUNT }),
+    );
+    expect(archived.status).toBe(200);
+    expect(accounts.archiveAccount).toHaveBeenCalledWith(expect.anything(), USER, ACCOUNT, {
+      idempotencyKey: "k3",
+    });
+  });
+
+  it("passes the caller role to owner assignment and requires super_admin in the use case", async () => {
+    infra.caller = admin;
+    await assignOwnerRoute(
+      request(
+        `/accounts/${ACCOUNT}/owner`,
+        "POST",
+        { email: "ana@example.com" },
+        { "idempotency-key": "k4" },
+      ),
+      params({ id: ACCOUNT }),
+    );
+    expect(accounts.assignOwner).toHaveBeenCalledWith(
+      expect.anything(),
+      { userId: USER, role: "admin" },
+      ACCOUNT,
+      { email: "ana@example.com" },
+      { idempotencyKey: "k4" },
+    );
+    infra.caller = superAdmin;
+    await assignOwnerRoute(
+      request(
+        `/accounts/${ACCOUNT}/owner`,
+        "POST",
+        { email: "ana@example.com" },
+        { "idempotency-key": "k5" },
+      ),
+      params({ id: ACCOUNT }),
+    );
+    expect(accounts.assignOwner).toHaveBeenLastCalledWith(
+      expect.anything(),
+      { userId: USER, role: "super_admin" },
+      ACCOUNT,
+      { email: "ana@example.com" },
+      { idempotencyKey: "k5" },
+    );
+  });
+
+  it("lists, edits and deletes rules with scope, validation and Idempotency-Key checks", async () => {
+    infra.scopes = ["finanzas:read"];
+    expect((await listRulesRoute(request("/rules?account_id=not-a-uuid"))).status).toBe(400);
+    const listed = await listRulesRoute(request(`/rules?account_id=${ACCOUNT}`));
+    expect(listed.status).toBe(200);
+    await expect(listed.json()).resolves.toEqual({ rules: [rule] });
+    expect(rules.listRules).toHaveBeenCalledWith(expect.anything(), USER, { accountId: ACCOUNT });
+
+    expect(
+      (
+        await updateRuleRoute(
+          request(`/rules/${RULE}`, "PATCH", { active: false }, { "idempotency-key": "k6" }),
+          params({ id: RULE }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (await deleteRuleRoute(request(`/rules/${RULE}`, "DELETE"), params({ id: RULE }))).status,
+    ).toBe(403);
+
+    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    expect(
+      (
+        await updateRuleRoute(
+          request(`/rules/${RULE}`, "PATCH", { active: false }),
+          params({ id: RULE }),
+        )
+      ).status,
+    ).toBe(400);
+    const updated = await updateRuleRoute(
+      request(`/rules/${RULE}`, "PATCH", { active: false }, { "idempotency-key": "k6" }),
+      params({ id: RULE }),
+    );
+    expect(updated.status).toBe(200);
+    expect(rules.updateRule).toHaveBeenCalledWith(
+      expect.anything(),
+      USER,
+      RULE,
+      { active: false },
+      { idempotencyKey: "k6" },
+    );
+    const deleted = await deleteRuleRoute(
+      request(`/rules/${RULE}`, "DELETE", undefined, { "idempotency-key": "k7" }),
+      params({ id: RULE }),
+    );
+    expect(deleted.status).toBe(204);
+    expect(rules.deleteRule).toHaveBeenCalledWith(expect.anything(), USER, RULE, {
+      idempotencyKey: "k7",
+    });
+  });
+
+  it("lets a panel admin read members of an account they do not belong to", async () => {
+    infra.caller = admin;
+    const response = await listMembersRoute(
+      request(`/accounts/${ACCOUNT}/members`),
+      params({ id: ACCOUNT }),
+    );
+    expect(response.status).toBe(200);
+    expect(members.listMembers).toHaveBeenCalledWith(expect.anything(), USER, ACCOUNT, {
+      allowNonMember: true,
+    });
+  });
+});

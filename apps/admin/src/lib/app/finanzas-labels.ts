@@ -77,6 +77,9 @@ export interface FinanzasImportLabels {
   drop: string;
   dropOne: string;
   learnRule: string;
+  variableConcept: string;
+  markVariable: string;
+  rememberCategory: string;
   identicalWarning: string;
   high: string;
   medium: string;
@@ -134,6 +137,8 @@ export interface FinanzasReportLabels {
   total: string;
   noMovements: string;
   noEnvelope: string;
+  backToReport: string;
+  subcategories: string;
   beneficiaryOption: Record<string, string>;
 }
 
@@ -340,6 +345,9 @@ export function finanzasImportLabels(tr: Translator): FinanzasImportLabels {
     drop: tr("Drop"),
     dropOne: tr("Drop one"),
     learnRule: tr("Learn rule"),
+    variableConcept: tr("Variable category: it will not be remembered"),
+    markVariable: tr("Mark as variable category"),
+    rememberCategory: tr("This concept is always this category (remember it)"),
     identicalWarning: tr("Two identical movements in this extract, are they correct?"),
     high: tr("High"),
     medium: tr("Medium"),
@@ -401,6 +409,8 @@ export function finanzasReportLabels(tr: Translator): FinanzasReportLabels {
     total: tr("Total"),
     noMovements: tr("No movements in this period."),
     noEnvelope: tr("No envelope"),
+    backToReport: tr("Back to report"),
+    subcategories: tr("Subcategories"),
     beneficiaryOption: {
       me: tr("Me"),
       partner: tr("Partner"),

@@ -6,14 +6,11 @@ import { localizedCatalogue, type LocalizedCatalogue } from "@027apps/finanzas/c
 import type { ImportOptions } from "@027apps/finanzas/movements.js";
 import type { AccountReport } from "@027apps/finanzas/report.js";
 import { loadFinanzasImportOptions, loadFinanzasReport } from "@/lib/app/finanzas";
+import { finanzasFilterParams, finanzasYear, finanzasYearRange, parseFinanzasFilters, toModuleFilter, type FinanzasFilterValues } from "@/lib/app/finanzas-filters";
 import {
-  finanzasFilterParams,
-  finanzasYear,
-  finanzasYearRange,
-  parseFinanzasFilters,
-  toModuleFilter,
-  type FinanzasFilterValues,
-} from "@/lib/app/finanzas-filters";
+  finanzasActiveGroupLeaves,
+  finanzasCategoryDetail,
+} from "@/lib/app/finanzas-report";
 import {
   finanzasFilterLabels,
   finanzasReportLabels,
@@ -51,28 +48,54 @@ function reportYear(filters: FinanzasFilterValues): number {
   return Number(filters.to.slice(0, 4)) || finanzasYear();
 }
 
-function reportHref(filters: FinanzasFilterValues, accountId: string): string {
-  return `/app/finanzas/report?${finanzasFilterParams(filters, { account: accountId }).toString()}`;
+function reportHref(
+  filters: FinanzasFilterValues,
+  accountId: string,
+  categoryKey?: string | null,
+): string {
+  const params = finanzasFilterParams(filters, { account: accountId });
+  if (categoryKey) params.set("category", categoryKey);
+  return `/app/finanzas/report?${params.toString()}`;
 }
 
 function selectedAccount(options: ImportOptions, requested: string | null) {
   return options.accounts.find((account) => account.id === requested) ?? options.accounts[0] ?? null;
 }
 
-async function loadReportData(
-  userId: string,
-  options: ImportOptions,
-  filters: FinanzasFilterValues,
-  requested: string | null,
-): Promise<{
+function detailGroupKey(
+  query: Record<string, string | string[] | undefined>,
+  catalogue: LocalizedCatalogue,
+): string | null {
+  const requested = firstValue(query.category)?.trim();
+  if (!requested) return null;
+  return catalogue.groups.some((group) => group.key === requested) ? requested : null;
+}
+
+async function loadReportData(input: {
+  userId: string;
+  options: ImportOptions;
+  filters: FinanzasFilterValues;
+  requested: string | null;
+  catalogue: LocalizedCatalogue;
+  groupKey: string | null;
+}): Promise<{
   selected: ImportOptions["accounts"][number] | null;
   report: AccountReport | null;
   selectedEnvelopes: ImportOptions["envelopes"];
+  detailLeaves: string[] | null;
 }> {
+  const { userId, options, filters, requested, catalogue, groupKey } = input;
   const selected = selectedAccount(options, requested);
-  if (!selected) return { selected: null, report: null, selectedEnvelopes: [] };
+  if (!selected) {
+    return { selected: null, report: null, selectedEnvelopes: [], detailLeaves: null };
+  }
+  const detailLeaves = groupKey
+    ? finanzasActiveGroupLeaves(catalogue, groupKey, filters.categories)
+    : null;
+  const moduleFilter = toModuleFilter(filters);
   const report = await loadFinanzasReport(userId, {
-    ...toModuleFilter(filters),
+    ...moduleFilter,
+    ...(detailLeaves ? { categories: detailLeaves } : {}),
     accountId: selected.id,
     from: filters.from,
     to: filters.to,
@@ -82,6 +105,7 @@ async function loadReportData(
     selected,
     report,
     selectedEnvelopes: options.envelopes.filter((envelope) => envelope.account_id === selected.id),
+    detailLeaves,
   };
 }
 
@@ -93,6 +117,8 @@ function ReportBody({
   catalogue,
   locale,
   tr,
+  groupKey,
+  detailLeaves,
 }: {
   selected: ImportOptions["accounts"][number] | null;
   report: AccountReport | null;
@@ -101,6 +127,8 @@ function ReportBody({
   catalogue: LocalizedCatalogue;
   locale: Locale;
   tr: Translator;
+  groupKey: string | null;
+  detailLeaves: string[] | null;
 }) {
   if (!selected || !report) {
     return (
@@ -110,6 +138,9 @@ function ReportBody({
       />
     );
   }
+  const detail = groupKey
+    ? finanzasCategoryDetail(catalogue, groupKey, report, detailLeaves)
+    : null;
   return (
     <>
       <FinanzasFilters
@@ -120,6 +151,7 @@ function ReportBody({
         envelopes={selectedEnvelopes}
         labels={finanzasFilterLabels(tr)}
         locale={locale}
+        extraParams={detail ? { category: detail.key } : undefined}
       />
       <FinanzasReportView
         report={report}
@@ -127,6 +159,10 @@ function ReportBody({
         envelopes={selectedEnvelopes}
         labels={finanzasReportLabels(tr)}
         locale={locale}
+        categoryHref={
+          detail ? undefined : (key) => reportHref(filters, selected.id, key)
+        }
+        detail={detail ? { group: detail, backHref: reportHref(filters, selected.id) } : undefined}
       />
     </>
   );
@@ -172,17 +208,20 @@ export default async function FinanzasReportPage({
   const tr = pwaTranslator(locale);
   const catalogue = localizedCatalogue(locale);
   const filters = reportFilters(query);
+  const groupKey = detailGroupKey(query, catalogue);
   const options = await loadFinanzasImportOptions(user.id);
-  const data = await loadReportData(
-    user.id,
+  const data = await loadReportData({
+    userId: user.id,
     options,
     filters,
-    firstValue(query.account) ?? null,
-  );
+    requested: firstValue(query.account) ?? null,
+    catalogue,
+    groupKey,
+  });
   const accounts = options.accounts.map((account) => ({
     id: account.id,
     name: account.name,
-    href: reportHref(filters, account.id),
+    href: reportHref(filters, account.id, groupKey),
   }));
   return (
     <div className="app-page app-fin">
@@ -202,6 +241,8 @@ export default async function FinanzasReportPage({
         catalogue={catalogue}
         locale={locale}
         tr={tr}
+        groupKey={groupKey}
+        detailLeaves={data.detailLeaves}
       />
     </div>
   );

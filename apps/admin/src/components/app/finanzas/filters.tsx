@@ -328,6 +328,7 @@ export function FinanzasFilters({
   envelopes,
   labels,
   locale,
+  extraParams,
 }: {
   basePath: string;
   accountId: string | null;
@@ -336,12 +337,17 @@ export function FinanzasFilters({
   envelopes: readonly FinanzasEnvelopeChoice[];
   labels: FinanzasFilterLabels;
   locale: Locale;
+  /** Extra query parameters preserved on navigation (for example a report drill-down). */
+  extraParams?: Record<string, string>;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
   function navigate(next: FinanzasFilterValues): void {
     const params = finanzasFilterParams(next, { account: accountId });
+    for (const [key, value] of Object.entries(extraParams ?? {})) {
+      if (value) params.set(key, value);
+    }
     const query = params.toString();
     router.push(query ? `${basePath}?${query}` : basePath);
   }

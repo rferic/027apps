@@ -43,7 +43,19 @@ function fakeDb(options: {
         return { rows: options.currencies ?? [{ enabled: true }] };
       }
       if (sql.includes("insert into module_finanzas.accounts")) {
-        return { rows: [{ id: options.createdAccountId ?? ACCOUNT }] };
+        return {
+          rows: [
+            {
+              id: options.createdAccountId ?? ACCOUNT,
+              name: "Familia",
+              base_currency: "EUR",
+              created_by: USER,
+              archived_at: null,
+              created_at: NOW,
+              updated_at: NOW,
+            },
+          ],
+        };
       }
       if (sql.includes("insert into module_finanzas.members")) {
         return { rows: [{ id: MEMBER }] };
@@ -196,11 +208,12 @@ describe("createAccount", () => {
       name: "  Familia  ",
       base_currency: "eur",
     });
-    expect(created).toEqual({
+    expect(created).toMatchObject({
       id: ACCOUNT,
       name: "Familia",
       base_currency: "EUR",
       role: "owner",
+      orphaned: false,
     });
     const accountInsert = statements.find((entry) => entry.sql.includes("insert into module_finanzas.accounts"));
     expect(accountInsert?.params).toEqual(["Familia", "EUR", USER, NOW]);
@@ -208,7 +221,13 @@ describe("createAccount", () => {
     expect(memberInsert?.sql).toContain("'owner'");
     expect(memberInsert?.params).toEqual([ACCOUNT, USER, NOW]);
     const event = statements.find((entry) => entry.sql.includes("insert into module_finanzas.member_events"));
-    expect(event?.params).toEqual([ACCOUNT, MEMBER, USER, JSON.stringify({ role_after: "owner" })]);
+    expect(event?.params).toEqual([
+      ACCOUNT,
+      MEMBER,
+      USER,
+      JSON.stringify({ role_after: "owner" }),
+      NOW,
+    ]);
   });
 
   it("rejects a currency that is not enabled or malformed, and an empty name", async () => {
@@ -217,7 +236,7 @@ describe("createAccount", () => {
       createAccount({ db: disabled.db }, USER, { name: "Familia", base_currency: "USD" }),
     );
     expect(disabledError.code).toBe("validation_failed");
-    expect(disabledError.details?.reason).toBe("currency_disabled");
+    expect(disabledError.details?.reason).toBe("currency_not_enabled");
     expect(disabled.statements.some((entry) => entry.sql.includes("insert into"))).toBe(false);
 
     const { db } = fakeDb();

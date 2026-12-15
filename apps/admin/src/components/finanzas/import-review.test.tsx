@@ -13,9 +13,11 @@ import type { ImportOptions } from "@027apps/finanzas/movements.js";
 import { failureLabel } from "@/lib/finanzas-errors";
 import {
   ImportResultStep,
+  MAX_STATEMENT_BYTES,
   ReviewStep,
   UploadStep,
   FinancesImportReview,
+  statementFileFailure,
 } from "./import-review";
 import {
   applyActions,
@@ -179,11 +181,27 @@ describe("Finances import review", () => {
       />,
     );
     expect(html).toContain("Importar un extracto");
+    expect(html).toContain("PDF, CSV o XLSX · máximo 4 MB por extracto");
     expect(html).toContain("Aún no has subido ningún extracto.");
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
     expect(html).not.toContain("Esta revisión vive solo en esta pestaña");
     expect(html).not.toContain('data-testid="review-row');
+  });
+
+  it("rejects an oversized file before uploading and explains the 4 MB limit", () => {
+    expect(statementFileFailure({ size: MAX_STATEMENT_BYTES })).toBeNull();
+    expect(statementFileFailure({ size: MAX_STATEMENT_BYTES + 1 })).toEqual({
+      code: "payload_too_large",
+      reason: "file_too_large_over_4mb",
+      requestId: null,
+    });
+    expect(
+      failureLabel(
+        { code: "payload_too_large", reason: "file_too_large_over_4mb", requestId: null },
+        messages,
+      ),
+    ).toBe("El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.");
   });
 
   it("explains the provider reason when extraction fails", () => {

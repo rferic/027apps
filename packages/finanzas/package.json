@@ -29,6 +29,8 @@
     "./catalogue.js": "./src/catalogue.ts",
     "./catalogue.generated.js": "./src/catalogue.generated.ts",
     "./domain/*.js": "./src/*.ts",
+    "./rules-admin.js": "./src/rules-admin.ts",
+    "./admin/movements/page": "./admin/movements/page.tsx",
     "./filters.js": "./src/filters.ts"
   },
   "dependencies": {

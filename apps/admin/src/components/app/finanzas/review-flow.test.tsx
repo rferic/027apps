@@ -2,7 +2,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { localizedCatalogue } from "@027apps/finanzas/catalogue.js";
 import type { ReviewRow, StatementReview } from "@027apps/finanzas/extraction/types.js";
-import { applyActions, createReviewState, type ReviewState } from "@/components/finanzas/review-state";
+import {
+  applyActions,
+  buildConfirmPayload,
+  createReviewState,
+  type ReviewState,
+} from "@/components/finanzas/review-state";
 import {
   finanzasFailureMessages,
   finanzasImportLabels,
@@ -136,6 +141,62 @@ describe("Finanzas PWA review flow", () => {
     expect(html).toContain("Model estimate: 91%");
     expect(html).toContain("Filters");
     expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+  });
+
+  it("marks variable-category rows, disables their rule by default and sends the explicit toggle", () => {
+    const state = reviewState({
+      checksum: {
+        ...reviewState().source.checksum,
+        status: "ok",
+        ok: true,
+        ack_required: false,
+        checks: [],
+      },
+      checksum_ok: true,
+      checksum_ack_required: false,
+      rows: [row({ category_variable: true, confidence: "medium" })],
+    });
+    expect(state.rows[0]!.learn_rule).toBe(false);
+    expect(buildConfirmPayload(state).rows[0]!.category_variable).toBeUndefined();
+    const html = renderReview(state);
+    expect(html).toContain("Variable category: it will not be remembered");
+    const es = pwaTranslator("es");
+    expect(es("Variable category: it will not be remembered")).toBe(
+      "Categoría variable: no se recordará",
+    );
+
+    const always = applyActions(state, [
+      { type: "setCategoryVariable", rowId: state.rows[0]!.row_id, variable: false },
+    ]);
+    expect(always.rows[0]).toMatchObject({
+      category_variable: false,
+      category_variable_edited: true,
+      learn_rule: true,
+    });
+    expect(buildConfirmPayload(always).rows[0]!.category_variable).toBe(false);
+
+    const normal = reviewState({
+      checksum: {
+        ...reviewState().source.checksum,
+        status: "ok",
+        ok: true,
+        ack_required: false,
+        checks: [],
+      },
+      checksum_ok: true,
+      checksum_ack_required: false,
+      rows: [row({ category_variable: false })],
+    });
+    expect(normal.rows[0]!.learn_rule).toBe(true);
+    const marked = applyActions(normal, [
+      { type: "setCategoryVariable", rowId: normal.rows[0]!.row_id, variable: true },
+    ]);
+    expect(marked.rows[0]).toMatchObject({
+      category_variable: true,
+      category_variable_edited: true,
+      learn_rule: false,
+    });
+    expect(buildConfirmPayload(marked).rows[0]!.category_variable).toBe(true);
   });
 
   it("enables Confirm once the checksum is acknowledged", () => {

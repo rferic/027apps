@@ -405,7 +405,228 @@ export const financeConceptPatternResponseSchema = component(
   z.object({ concept: financeConceptPatternSchema }).strict(),
 );
 
+export const financeBankAccountSchema = component(
+  "FinanceBankAccount",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid,
+      name: z.string(),
+      institution: z.string().nullable(),
+      kind: z.enum(["checking", "savings", "card", "cash"]),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      iban_last4: z.string().nullable(),
+      archived_at: isoStamp.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeAccountSchema = component(
+  "FinanceAccount",
+  z
+    .object({
+      id: uuid,
+      name: z.string(),
+      base_currency: z.string().regex(/^[A-Z]{3}$/),
+      role: z.enum(["owner", "member", "viewer"]).nullable(),
+      is_member: z.boolean(),
+      orphaned: z.boolean(),
+      created_by: uuid.nullable(),
+      archived_at: isoStamp.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+      bank_accounts: z.array(financeBankAccountSchema),
+    })
+    .strict(),
+);
+
+export const financeAccountListSchema = component(
+  "FinanceAccountList",
+  z.object({ accounts: z.array(financeAccountSchema) }).strict(),
+);
+
+export const financeAccountResponseSchema = component(
+  "FinanceAccountResponse",
+  z.object({ account: financeAccountSchema }).strict(),
+);
+
+export const financeCreateAccountSchema = component(
+  "FinanceCreateAccount",
+  z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      base_currency: z.string().regex(/^[A-Za-z]{3}$/),
+    })
+    .strict(),
+);
+
+export const financeAddBankAccountSchema = component(
+  "FinanceAddBankAccount",
+  z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      institution: z.string().trim().min(1).max(80).nullable().optional(),
+      kind: z.enum(["checking", "savings", "card", "cash"]),
+      currency: z.string().regex(/^[A-Za-z]{3}$/).optional(),
+      iban_last4: z.string().regex(/^[A-Za-z0-9]{4}$/).nullable().optional(),
+    })
+    .strict(),
+);
+
+export const financeBankAccountListSchema = component(
+  "FinanceBankAccountList",
+  z.object({ bank_accounts: z.array(financeBankAccountSchema) }).strict(),
+);
+
+export const financeBankAccountResponseSchema = component(
+  "FinanceBankAccountResponse",
+  z.object({ bank_account: financeBankAccountSchema }).strict(),
+);
+
+export const financeAssignOwnerSchema = component(
+  "FinanceAssignOwner",
+  z.object({ email: z.string().trim().email().max(320) }).strict(),
+);
+
+export const financeAssignOwnerResponseSchema = component(
+  "FinanceAssignOwnerResponse",
+  z.object({ message: z.string() }).strict(),
+);
+
+export const financeRuleSchema = component(
+  "FinanceRule",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid.nullable(),
+      bank_account_id: uuid.nullable(),
+      origin: z.enum(["confirmation", "manual"]),
+      pattern: z.string(),
+      match: z.enum(["exact", "prefix", "contains"]),
+      amount_minor: z.number().int().nullable(),
+      category_key: z.string(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]),
+      recurring: z.enum(["yes", "no"]),
+      cost_type: z.enum(["fixed", "variable"]),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]),
+      reimbursable: z.enum(["yes", "no", "pending"]),
+      envelope_id: uuid.nullable(),
+      active: z.boolean(),
+      precedence: z.number().int(),
+      normalization_version: z.number().int(),
+      hits: z.number().int(),
+      last_hit_at: isoStamp.nullable(),
+      learned_from: z.record(z.string(), z.unknown()).nullable(),
+      created_by: uuid.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeRuleListSchema = component(
+  "FinanceRuleList",
+  z.object({ rules: z.array(financeRuleSchema) }).strict(),
+);
+
+export const financeRuleResponseSchema = component(
+  "FinanceRuleResponse",
+  z.object({ rule: financeRuleSchema }).strict(),
+);
+
+export const financeRuleUpdateSchema = component(
+  "FinanceRuleUpdate",
+  z
+    .object({
+      pattern: z.string().trim().min(1).max(300).optional(),
+      category_key: z.string().trim().min(1).max(64).optional(),
+      active: z.boolean().optional(),
+    })
+    .strict(),
+);
+overrideComponent("FinanceRuleUpdate", { minProperties: 1 });
+
 export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
+  {
+    method: "get",
+    path: "/finances/accounts",
+    summary: "Shared accounts and bank accounts visible to the caller.",
+    scopes: ["finanzas:read"],
+    response: financeAccountListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts",
+    summary: "Create a shared account; the caller becomes its owner. Requires Idempotency-Key.",
+    scopes: ["finanzas:read_write"],
+    request: financeCreateAccountSchema,
+    response: financeAccountResponseSchema,
+    auth: "session",
+    status: 201,
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/archive",
+    summary: "Archive a shared account (owner only); data is kept.",
+    scopes: ["finanzas:read_write"],
+    response: financeAccountResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/owner",
+    summary: "A super_admin assigns an owner to an orphaned account by email.",
+    scopes: ["finanzas:read_write"],
+    request: financeAssignOwnerSchema,
+    response: financeAssignOwnerResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/accounts/{id}/bank-accounts",
+    summary: "Bank accounts of a shared account visible to the caller.",
+    scopes: ["finanzas:read"],
+    response: financeBankAccountListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/bank-accounts",
+    summary: "Add a bank account to a shared account (owner or member).",
+    scopes: ["finanzas:read_write"],
+    request: financeAddBankAccountSchema,
+    response: financeBankAccountResponseSchema,
+    auth: "session",
+    status: 201,
+  },
+  {
+    method: "get",
+    path: "/finances/rules",
+    summary: "Rules visible to the caller, optionally filtered by account.",
+    scopes: ["finanzas:read"],
+    response: financeRuleListSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/rules/{id}",
+    summary: "Edit a rule's pattern or category, or silence/reactivate it.",
+    scopes: ["finanzas:read_write"],
+    request: financeRuleUpdateSchema,
+    response: financeRuleResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/finances/rules/{id}",
+    summary: "Delete a manual rule only.",
+    scopes: ["finanzas:read_write"],
+    auth: "session",
+    status: 204,
+  },
   {
     method: "get",
     path: "/finances/accounts/{id}/members",

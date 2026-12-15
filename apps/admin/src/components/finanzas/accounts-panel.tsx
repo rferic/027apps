@@ -1,0 +1,485 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { t } from "@027apps/i18n/t.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
+import type { AccountView, BankAccountKind } from "@027apps/finanzas/accounts.js";
+import { FailureAlert } from "@/components/finanzas/import-review";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { FormField, inputClass } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
+import {
+  freshIdempotencyKey,
+  requestAddBankAccount,
+  requestArchiveAccount,
+  requestCreateAccount,
+  type FinanzasFailure,
+} from "@/lib/finanzas-client";
+
+type Translate = (text: string, params?: Record<string, string | number>) => string;
+
+export interface FinanzasAccountsPanelProps {
+  accounts: AccountView[];
+  currencies: string[];
+  defaultCurrency: string;
+  messages: TranslationMap;
+  locale: Locale;
+}
+
+function roleLabel(role: AccountView["role"], tr: Translate): string {
+  switch (role) {
+    case "owner":
+      return tr("Owner");
+    case "member":
+      return tr("Member");
+    case "viewer":
+      return tr("Viewer");
+    default:
+      return tr("Not a member");
+  }
+}
+
+function kindLabel(kind: BankAccountKind, tr: Translate): string {
+  switch (kind) {
+    case "checking":
+      return tr("Checking");
+    case "savings":
+      return tr("Savings");
+    case "card":
+      return tr("Card");
+    case "cash":
+      return tr("Cash");
+  }
+}
+
+function sortAccounts(accounts: AccountView[]): AccountView[] {
+  return [...accounts].sort((left, right) => {
+    const leftArchived = left.archived_at ? 1 : 0;
+    const rightArchived = right.archived_at ? 1 : 0;
+    if (leftArchived !== rightArchived) return leftArchived - rightArchived;
+    return left.name.localeCompare(right.name);
+  });
+}
+
+function AccountCard({
+  account,
+  messages,
+  onAddBank,
+  onArchive,
+}: {
+  account: AccountView;
+  messages: TranslationMap;
+  onAddBank: (account: AccountView) => void;
+  onArchive: (account: AccountView) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const canWrite = account.is_member && account.role !== "viewer";
+  const canArchive = account.is_member && account.role === "owner";
+  const activeBanks = account.bank_accounts.filter((bank) => bank.archived_at === null);
+  return (
+    <li
+      data-testid={`finanzas-account-${account.id}`}
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h3 className="text-sm font-bold">{account.name}</h3>
+          <span className="text-[11px] text-muted-foreground">
+            {account.base_currency} · {roleLabel(account.role, tr)}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {account.orphaned ? <Badge variant="warning">{tr("No active owner")}</Badge> : null}
+          {account.archived_at ? <Badge variant="neutral">{tr("Archived")}</Badge> : null}
+        </div>
+      </div>
+      {activeBanks.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{tr("No bank accounts")}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {activeBanks.map((bank) => (
+            <li
+              key={bank.id}
+              data-testid={`finanzas-bank-${bank.id}`}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-background px-3 py-2 text-xs"
+            >
+              <span className="font-semibold">{bank.name}</span>
+              <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                {bank.institution ? <span>{bank.institution}</span> : null}
+                <span>{kindLabel(bank.kind, tr)}</span>
+                <span>{bank.currency}</span>
+                {bank.iban_last4 ? <span>···{bank.iban_last4}</span> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {canWrite && !account.archived_at ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            data-testid={`finanzas-add-bank-${account.id}`}
+            onClick={() => onAddBank(account)}
+          >
+            {tr("Add bank account")}
+          </Button>
+          {canArchive ? (
+            <Button
+              type="button"
+              variant="destructive"
+              className="min-h-11"
+              data-testid={`finanzas-archive-account-${account.id}`}
+              onClick={() => onArchive(account)}
+            >
+              {tr("Archive account")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * Shared accounts and bank accounts panel (spec §10.1). Every mutation uses
+ * the module's REST API; archived accounts stay visible in their own section.
+ */
+// The single component owns the three dialogs and their pending/error state.
+// eslint-disable-next-line complexity
+export function FinanzasAccountsPanel({
+  accounts: initialAccounts,
+  currencies,
+  defaultCurrency,
+  messages,
+}: FinanzasAccountsPanelProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const [accounts, setAccounts] = useState<AccountView[]>(() => sortAccounts(initialAccounts));
+  const [failure, setFailure] = useState<FinanzasFailure | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newCurrency, setNewCurrency] = useState(defaultCurrency || currencies[0] || "EUR");
+  const [bankTarget, setBankTarget] = useState<AccountView | null>(null);
+  const [bankName, setBankName] = useState("");
+  const [bankInstitution, setBankInstitution] = useState("");
+  const [bankKind, setBankKind] = useState<BankAccountKind>("checking");
+  const [bankLast4, setBankLast4] = useState("");
+  const [archiveTarget, setArchiveTarget] = useState<AccountView | null>(null);
+  const createRef = useRef<HTMLDialogElement>(null);
+  const bankRef = useRef<HTMLDialogElement>(null);
+  const archiveRef = useRef<HTMLDialogElement>(null);
+
+  const currencyOptions = currencies.length > 0 ? currencies : ["EUR"];
+  const active = accounts.filter((account) => account.archived_at === null);
+  const archived = accounts.filter((account) => account.archived_at !== null);
+
+  function refresh(next: AccountView) {
+    setAccounts((current) => sortAccounts(current.map((entry) => (entry.id === next.id ? next : entry))));
+  }
+
+  function openCreate() {
+    setFailure(null);
+    setNotice(null);
+    setNewName("");
+    setNewCurrency(defaultCurrency || currencyOptions[0] || "EUR");
+    createRef.current?.showModal();
+  }
+
+  function openBank(account: AccountView) {
+    setFailure(null);
+    setNotice(null);
+    setBankTarget(account);
+    setBankName("");
+    setBankInstitution("");
+    setBankKind("checking");
+    setBankLast4("");
+    bankRef.current?.showModal();
+  }
+
+  function openArchive(account: AccountView) {
+    setFailure(null);
+    setNotice(null);
+    setArchiveTarget(account);
+    archiveRef.current?.showModal();
+  }
+
+  async function submitCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setFailure(null);
+    const result = await requestCreateAccount(
+      { name: newName, base_currency: newCurrency },
+      freshIdempotencyKey(),
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    setAccounts((current) => sortAccounts([...current, result.value]));
+    setNotice(tr("Account created."));
+    createRef.current?.close();
+  }
+
+  async function submitBank(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!bankTarget) return;
+    setBusy(true);
+    setFailure(null);
+    const payload = {
+      name: bankName,
+      kind: bankKind,
+      ...(bankInstitution.trim() !== "" ? { institution: bankInstitution.trim() } : {}),
+      ...(bankLast4.trim() !== "" ? { iban_last4: bankLast4.trim() } : {}),
+    };
+    const result = await requestAddBankAccount(bankTarget.id, payload, freshIdempotencyKey());
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    setAccounts((current) =>
+      sortAccounts(
+        current.map((entry) =>
+          entry.id === bankTarget.id
+            ? { ...entry, bank_accounts: [...entry.bank_accounts, result.value] }
+            : entry,
+        ),
+      ),
+    );
+    setNotice(tr("Bank account added."));
+    bankRef.current?.close();
+  }
+
+  async function confirmArchive() {
+    if (!archiveTarget) return;
+    setBusy(true);
+    setFailure(null);
+    const result = await requestArchiveAccount(archiveTarget.id, freshIdempotencyKey());
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    refresh(result.value);
+    setNotice(tr("Account archived."));
+    archiveRef.current?.close();
+  }
+
+  return (
+    <section aria-labelledby="finanzas-accounts-title" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="finanzas-accounts-title" className="text-sm font-bold">
+          {tr("Accounts")}
+        </h2>
+        <Button type="button" className="min-h-11" data-testid="finanzas-new-account" onClick={openCreate}>
+          {tr("New account")}
+        </Button>
+      </div>
+
+      {notice ? (
+        <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
+          {notice}
+        </p>
+      ) : null}
+      {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+
+      {active.length === 0 ? (
+        <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
+          {tr("There are no accounts yet. Create an account and a bank account first.")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {active.map((account) => (
+            <AccountCard
+              key={account.id}
+              account={account}
+              messages={messages}
+              onAddBank={openBank}
+              onArchive={openArchive}
+            />
+          ))}
+        </ul>
+      )}
+
+      {archived.length > 0 ? (
+        <section aria-labelledby="finanzas-archived-title" className="flex flex-col gap-2">
+          <h2 id="finanzas-archived-title" className="text-sm font-semibold text-muted-foreground">
+            {tr("Archived accounts")}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {archived.map((account) => (
+              <li
+                key={account.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface px-4 py-3 text-xs"
+              >
+                <span className="font-semibold">{account.name}</span>
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <span>{account.base_currency}</span>
+                  <Badge variant="neutral">{tr("Archived")}</Badge>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <Dialog ref={createRef} labelledBy="finanzas-new-account-title" onClose={() => setFailure(null)}>
+        <form onSubmit={submitCreate} className="flex flex-col gap-3">
+          <h2 id="finanzas-new-account-title" className="text-sm font-bold">
+            {tr("New account")}
+          </h2>
+          <FormField id="finanzas-account-name" label={tr("Name")}>
+            <input
+              id="finanzas-account-name"
+              className={inputClass}
+              value={newName}
+              maxLength={80}
+              required
+              onChange={(event) => setNewName(event.target.value)}
+            />
+          </FormField>
+          <FormField id="finanzas-account-currency" label={tr("Currency")}>
+            <Select
+              id="finanzas-account-currency"
+              value={newCurrency}
+              onChange={(event) => setNewCurrency(event.target.value)}
+            >
+              {currencyOptions.map((currency) => (
+                <option key={currency} value={currency}>
+                  {currency}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => createRef.current?.close()}
+              disabled={busy}
+            >
+              {tr("Cancel")}
+            </Button>
+            <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
+              {busy ? tr("Saving…") : tr("Create account")}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog ref={bankRef} labelledBy="finanzas-add-bank-title" onClose={() => setFailure(null)}>
+        <form onSubmit={submitBank} className="flex flex-col gap-3">
+          <h2 id="finanzas-add-bank-title" className="text-sm font-bold">
+            {tr("Add bank account")}
+            {bankTarget ? (
+              <span className="ml-2 text-xs font-normal text-muted-foreground">{bankTarget.name}</span>
+            ) : null}
+          </h2>
+          <FormField id="finanzas-bank-name" label={tr("Name")}>
+            <input
+              id="finanzas-bank-name"
+              className={inputClass}
+              value={bankName}
+              maxLength={80}
+              required
+              onChange={(event) => setBankName(event.target.value)}
+            />
+          </FormField>
+          <FormField id="finanzas-bank-institution" label={tr("Institution")}>
+            <input
+              id="finanzas-bank-institution"
+              className={inputClass}
+              value={bankInstitution}
+              maxLength={80}
+              onChange={(event) => setBankInstitution(event.target.value)}
+            />
+          </FormField>
+          <FormField id="finanzas-bank-kind" label={tr("Type")}>
+            <Select
+              id="finanzas-bank-kind"
+              value={bankKind}
+              onChange={(event) => setBankKind(event.target.value as BankAccountKind)}
+            >
+              <option value="checking">{tr("Checking")}</option>
+              <option value="savings">{tr("Savings")}</option>
+              <option value="card">{tr("Card")}</option>
+              <option value="cash">{tr("Cash")}</option>
+            </Select>
+          </FormField>
+          <FormField id="finanzas-bank-last4" label={tr("IBAN last 4 digits")}>
+            <input
+              id="finanzas-bank-last4"
+              className={inputClass}
+              value={bankLast4}
+              maxLength={4}
+              onChange={(event) => setBankLast4(event.target.value)}
+            />
+          </FormField>
+          {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => bankRef.current?.close()}
+              disabled={busy}
+            >
+              {tr("Cancel")}
+            </Button>
+            <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
+              {busy ? tr("Saving…") : tr("Add bank account")}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        ref={archiveRef}
+        labelledBy="finanzas-archive-account-title"
+        onClose={() => setFailure(null)}
+      >
+        <div className="flex flex-col gap-3">
+          <h2 id="finanzas-archive-account-title" className="text-sm font-bold">
+            {tr("Archive account")}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {tr(
+              "Archive {name}? Its movements and imports stay saved, but the account moves to the archived section.",
+              { name: archiveTarget?.name ?? "" },
+            )}
+          </p>
+          {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => archiveRef.current?.close()}
+              disabled={busy}
+            >
+              {tr("Cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="min-h-11"
+              data-testid="finanzas-confirm-archive-account"
+              onClick={() => void confirmArchive()}
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy ? tr("Saving…") : tr("Archive account")}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </section>
+  );
+}

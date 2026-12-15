@@ -386,6 +386,51 @@ function ChecksumPanel({
   );
 }
 
+function RuleControls({
+  row,
+  labels,
+  onAction,
+}: {
+  row: ReviewRowDraft;
+  labels: FinanzasImportLabels;
+  onAction: (action: ReviewAction) => void;
+}) {
+  if (row.category_variable) {
+    return (
+      <button
+        type="button"
+        className="app-fin-link-button app-fin-learn-toggle"
+        onClick={() =>
+          onAction({ type: "setCategoryVariable", rowId: row.row_id, variable: false })
+        }
+      >
+        {labels.rememberCategory}
+      </button>
+    );
+  }
+  return (
+    <>
+      <label className="app-fin-switch-row">
+        <input
+          type="checkbox"
+          checked={row.learn_rule}
+          onChange={() => onAction({ type: "toggleLearnRule", rowId: row.row_id })}
+        />
+        <span>{labels.learnRule}</span>
+      </label>
+      <button
+        type="button"
+        className="app-fin-link-button app-fin-learn-toggle"
+        onClick={() =>
+          onAction({ type: "setCategoryVariable", rowId: row.row_id, variable: true })
+        }
+      >
+        {labels.markVariable}
+      </button>
+    </>
+  );
+}
+
 function RowCard({
   row,
   currency,
@@ -465,6 +510,12 @@ function RowCard({
         </div>
       ) : null}
 
+      {row.category_variable ? (
+        <p className="app-fin-variable-warning" role="note">
+          {labels.variableConcept}
+        </p>
+      ) : null}
+
       <div className="app-fin-movement-actions">
         <button
           type="button"
@@ -495,14 +546,7 @@ function RowCard({
               onAction({ type: "updateRow", rowId: row.row_id, patch })
             }
           />
-          <label className="app-fin-switch-row">
-            <input
-              type="checkbox"
-              checked={row.learn_rule}
-              onChange={() => onAction({ type: "toggleLearnRule", rowId: row.row_id })}
-            />
-            <span>{labels.learnRule}</span>
-          </label>
+          <RuleControls row={row} labels={labels} onAction={onAction} />
         </div>
       ) : null}
     </li>
