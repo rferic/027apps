@@ -11,6 +11,33 @@ API lives at `/api/v1/finances`. MCP tools live at `/mcp/finances` with the
 `account`, `accounts`) and database tables keep the `accounts` names. A real
 bank account is always «Cuenta bancaria» (Bank account).
 
+## Name field capitalization
+
+User-entered name-like fields capitalize the first letter of every word without
+changing the rest, both in the mobile/web keyboard default and in the saved
+value. The value is trimmed; existing uppercase letters and acronyms stay as
+typed (`IBERDROLA`, `BBVA`), accented initials are uppercased (`águeda` →
+`Águeda`) and hyphens or spaces start a new word (`maría-josé` → `María-José`).
+This applies to new edits and submissions only; stored data is not migrated.
+
+- **Panel:** new group name and bank account name/institution
+  (`finances-accounts-panel.tsx`), the same fields in the import creation
+  dialogs (`finances-import-creation-dialogs.tsx`) and the editable member
+  display name (`member-profile-form.tsx`).
+- **PWA:** new group name and bank account name/institution in the home and
+  import flows (`home-forms.tsx`, normalized again by the server actions in
+  `app/app/finances/actions.ts`).
+- **Android:** group name and bank account name/institution in the creation
+  sheets (`FinancesAccountSheets.kt`), with
+  `KeyboardOptions(capitalization = KeyboardCapitalization.Words)`.
+
+Email addresses, amounts, dates, IBAN last four digits, search/filter fields,
+category keys, rule patterns and bank concepts are not changed. Beneficiary is a
+closed picker (no free-text input) and v1 has no envelope creation/edit form, so
+neither has a name field to normalize. Shared helpers: `capitalizeName` in
+`apps/admin/src/lib/name-case.ts` and `financesCapitalizeName` in
+`FinancesState.kt`.
+
 ## Requirements
 
 - The Core's identity helper (`public.core_current_user_id()`), installed by the

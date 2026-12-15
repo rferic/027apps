@@ -231,6 +231,23 @@ describe("Finances accounts panel", () => {
     expect(accountCreatedNotice({ account: accounts[0]! }, tr)).toBe("Grupo creado.");
   });
 
+  it("asks the keyboard to capitalize the name, bank name and institution fields", () => {
+    const html = renderToStaticMarkup(
+      <FinancesAccountsPanel
+        accounts={accounts}
+        currencies={["EUR"]}
+        defaultCurrency="EUR"
+        callerRole="admin"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toMatch(/id="finances-account-name"[^>]*autoCapitalize="words"/);
+    expect(html).toMatch(/id="finances-bank-name"[^>]*autoCapitalize="words"/);
+    expect(html).toMatch(/id="finances-bank-institution"[^>]*autoCapitalize="words"/);
+    expect(html).not.toMatch(/id="finances-account-owner-email"[^>]*autoCapitalize/);
+  });
+
   it("hides write actions from a viewer and shows the empty state", () => {
     const viewer = {
       ...accounts[0]!,
