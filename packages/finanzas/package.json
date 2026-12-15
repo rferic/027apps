@@ -28,7 +28,8 @@
     "./extraction/*.js": "./src/extraction/*.ts",
     "./catalogue.js": "./src/catalogue.ts",
     "./catalogue.generated.js": "./src/catalogue.generated.ts",
-    "./domain/*.js": "./src/*.ts"
+    "./domain/*.js": "./src/*.ts",
+    "./filters.js": "./src/filters.ts"
   },
   "dependencies": {
     "@027apps/core": "workspace:*",

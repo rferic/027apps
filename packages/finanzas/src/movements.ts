@@ -7,14 +7,15 @@ import {
   type IdempotencyStore,
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import type { FinanzasDeps, MemberRole } from "./members.js";
+import type { FinanzasDeps, MemberRole } from "./members";
+import { movementFilterSql, type MovementFilter } from "./filters";
 import type {
   Beneficiary,
   CostType,
   Nature,
   Recurring,
   Reimbursable,
-} from "./rules.js";
+} from "./rules";
 
 /**
  * Confirmed movement reads and post-confirmation corrections (spec §7.5,
@@ -80,7 +81,7 @@ export interface MovementCorrectionDeps extends FinanzasDeps {
   idempotencyStore?: IdempotencyStore;
 }
 
-export interface MovementQuery {
+export interface MovementQuery extends MovementFilter {
   accountId?: string | null;
   bankAccountId?: string | null;
   importId?: string | null;
@@ -408,11 +409,15 @@ export async function listMovements(
      and ($3::uuid is null or mv.bank_account_id = $3)
      and ($4::uuid is null or mv.import_id = $4)
   `;
+  const extra = movementFilterSql(query, 5);
+  const limitIndex = 5 + extra.params.length;
+  const offsetIndex = limitIndex + 1;
+  const countParams = [normalizedUser, accountId, bankAccountId, importId, ...extra.params];
   const { rows: countRows } = await deps.db.query(
     `select count(*)::int as total
        from module_finanzas.movements mv
-       ${filters}`,
-    [normalizedUser, accountId, bankAccountId, importId],
+       ${filters}${extra.sql}`,
+    countParams,
   );
   const { rows } = await deps.db.query(
     `select mv.id, mv.import_id, mv.account_id, mv.bank_account_id, mv.occurred_on,
@@ -422,10 +427,10 @@ export async function listMovements(
             mv.matched_rule_id, mv.dedupe_key, mv.occurrence, mv.created_by,
             mv.created_at, mv.updated_at
        from module_finanzas.movements mv
-       ${filters}
+       ${filters}${extra.sql}
       order by mv.occurred_on desc, mv.created_at desc, mv.id desc
-      limit $5 offset $6`,
-    [normalizedUser, accountId, bankAccountId, importId, limit, offset],
+      limit $${limitIndex} offset $${offsetIndex}`,
+    [...countParams, limit, offset],
   );
   return {
     total: Number(countRows[0]?.total ?? 0),

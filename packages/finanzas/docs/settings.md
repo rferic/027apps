@@ -18,7 +18,7 @@ Boolean: OCR for scanned PDFs through the connector. Default: `true`.
 
 ## `finanzas.max_file_mb`
 
-Integer between 1 and 25: maximum statement file size in MB. Default: `10`.
+Integer between 1 and 4: maximum statement file size in MB. Default: `4`.
 
 ## `finanzas.max_pages`
 

@@ -38,12 +38,23 @@ const CODE_LABELS: Record<string, string> = {
   internal: "Something went wrong on the server. Try again.",
 };
 
+const FALLBACK_KEY = "Something went wrong. Try again.";
+
+/** Every sentence failureLabel may choose, so a client can receive only its translations. */
+export const FINANZAS_FAILURE_KEYS: readonly string[] = [
+  ...new Set([
+    ...Object.values(REASON_LABELS),
+    ...Object.values(CODE_LABELS),
+    FALLBACK_KEY,
+  ]),
+];
+
 /** The provider or server reason as one sentence, plus its closed code. */
 export function failureLabel(failure: FinanzasFailure, messages: TranslationMap): string {
   const key =
     (failure.reason ? REASON_LABELS[failure.reason] : undefined) ??
     CODE_LABELS[failure.code] ??
-    "Something went wrong. Try again.";
+    FALLBACK_KEY;
   return t(key, messages);
 }
 

@@ -1,0 +1,196 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { localizedCatalogue } from "@027apps/finanzas/catalogue.js";
+import type { ReviewRow, StatementReview } from "@027apps/finanzas/extraction/types.js";
+import { applyActions, createReviewState, type ReviewState } from "@/components/finanzas/review-state";
+import {
+  finanzasFailureMessages,
+  finanzasImportLabels,
+} from "@/lib/app/finanzas-labels";
+import { pwaTranslator } from "@/lib/pwa/i18n";
+import { ResultStep, ReviewStep, MAX_STATEMENT_BYTES } from "./review-flow";
+
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const BANK = "22222222-2222-4222-8222-222222222222";
+const ENVELOPE = "77777777-7777-4777-8777-777777777777";
+
+const tr = pwaTranslator("en");
+const labels = finanzasImportLabels(tr);
+const failureMessages = finanzasFailureMessages(tr);
+const catalogue = localizedCatalogue("en");
+
+function row(overrides: Partial<ReviewRow> = {}): ReviewRow {
+  return {
+    row_id: "55555555-5555-4555-8555-555555555551",
+    occurred_on: "2026-11-04",
+    amount_minor: -4250,
+    direction: "debit",
+    concept: "COMPRA MERCADONA",
+    normalized_concept: "mercadona",
+    normalization_version: 1,
+    category_key: "food.groceries",
+    nature: "one_off",
+    recurring: "no",
+    cost_type: "variable",
+    beneficiary: "household",
+    reimbursable: "no",
+    envelope_id: ENVELOPE,
+    matched_rule_id: null,
+    rule_source: "none",
+    confidence: "medium",
+    confidence_reasons: ["no_rule"],
+    identical_in_batch: false,
+    model_estimate: 0.91,
+    balance_after_minor: null,
+    category_variable: false,
+    ...overrides,
+  };
+}
+
+function reviewState(overrides: Partial<StatementReview> = {}): ReviewState {
+  const review: StatementReview = {
+    format: "csv",
+    account_id: ACCOUNT,
+    bank_account_id: BANK,
+    period_start: "2026-11-01",
+    period_end: "2026-11-30",
+    currency: "EUR",
+    rows: [
+      row(),
+      row({ row_id: "55555555-5555-4555-8555-555555555552", identical_in_batch: true }),
+      row({
+        row_id: "55555555-5555-4555-8555-555555555553",
+        identical_in_batch: true,
+        concept: "CAFETERIA",
+        amount_minor: -420,
+      }),
+    ],
+    row_count: 3,
+    checksum: {
+      status: "mismatch",
+      ok: false,
+      ack_required: true,
+      opening_balance_minor: 100000,
+      closing_balance_minor: 90000,
+      declared: {
+        opening_balance_minor: 100000,
+        closing_balance_minor: 90000,
+        total_in_minor: null,
+        total_out_minor: -12932,
+        period_start: "2026-11-01",
+        period_end: "2026-11-30",
+      },
+      calculated: { sum_minor: -12530, in_minor: 0, out_minor: -12530 },
+      checks: [
+        { key: "balance", declared: -10000, calculated: -12530, difference: -2530, ok: false },
+        { key: "total_out", declared: -12932, calculated: -12530, difference: 402, ok: false },
+      ],
+      continuity: { checked: 0, mismatches: 0, ok: null },
+      differences: { balance: -2530 },
+    },
+    checksum_ok: false,
+    checksum_ack_required: true,
+    profile: null,
+    profile_detected: false,
+    warnings: [],
+    dropped_rows: 0,
+    review_token: "token",
+    token_expires_at: "2026-11-04T12:00:00.000Z",
+    ...overrides,
+  };
+  return createReviewState(review);
+}
+
+function renderReview(state: ReviewState): string {
+  return renderToStaticMarkup(
+    <ReviewStep
+      state={state}
+      catalogue={catalogue}
+      envelopes={[{ id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" }]}
+      labels={labels}
+      failureMessages={failureMessages}
+      locale="en"
+      onAction={() => undefined}
+      onConfirm={() => undefined}
+      onReset={() => undefined}
+    />,
+  );
+}
+
+describe("Finanzas PWA review flow", () => {
+  it("caps uploads at 4 MB and carries the exact Spanish pre-upload message", () => {
+    expect(MAX_STATEMENT_BYTES).toBe(4 * 1024 * 1024);
+    const es = pwaTranslator("es");
+    expect(es("The file is over 4 MB. Split it by month or export it as CSV.")).toBe(
+      "El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.",
+    );
+  });
+
+  it("renders the in-memory review with checksum ack, identical warning, model estimate and disabled confirm", () => {
+    const html = renderReview(reviewState());
+    expect(html).toContain("This review lives in memory.");
+    expect(html).toContain("The statement does not add up.");
+    expect(html).toContain("I have reviewed the difference");
+    expect(html).toContain("Two identical movements in this extract, are they correct?");
+    expect(html).toContain("Drop one");
+    expect(html).toContain("Model estimate: 91%");
+    expect(html).toContain("Filters");
+    expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+  });
+
+  it("enables Confirm once the checksum is acknowledged", () => {
+    const state = applyActions(reviewState(), [{ type: "acknowledge", value: true }]);
+    const html = renderReview(state);
+    expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+  });
+
+  it("shows the uncategorised blocker and keeps Confirm disabled", () => {
+    const state = reviewState({
+      checksum: {
+        ...reviewState().source.checksum,
+        status: "ok",
+        ok: true,
+        ack_required: false,
+        checks: [],
+      },
+      checksum_ok: true,
+      checksum_ack_required: false,
+      rows: [row({ category_key: null })],
+    });
+    const html = renderReview(state);
+    expect(html).toContain("1 selected rows have no category.");
+    expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+  });
+
+  it("renders the result step with created and skipped counts and a link to the movements screen", () => {
+    const html = renderToStaticMarkup(
+      <ResultStep
+        result={{
+          import_id: "imp-1",
+          created: 2,
+          currency: "EUR",
+          skipped: [
+            {
+              row_id: "55555555-5555-4555-8555-555555555551",
+              reason: "already_imported",
+              row: {
+                ...row(),
+                selected: true,
+                learn_rule: false,
+              },
+            },
+          ],
+        }}
+        accountId={ACCOUNT}
+        labels={labels}
+        locale="en"
+        onReset={() => undefined}
+      />,
+    );
+    expect(html).toContain("Import complete");
+    expect(html).toContain("Created 2 movements.");
+    expect(html).toContain("COMPRA MERCADONA");
+    expect(html).toContain("Already imported");
+    expect(html).toContain(`/app/finanzas/movements?account=${ACCOUNT}`);
+  });
+});

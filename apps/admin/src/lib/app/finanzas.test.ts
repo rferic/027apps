@@ -1,0 +1,141 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getInfra: vi.fn(),
+  runInTransaction: vi.fn(),
+  listAccountsDetailed: vi.fn(),
+  listCurrencyOptions: vi.fn(),
+  createAccount: vi.fn(),
+  createBankAccount: vi.fn(),
+  listMembers: vi.fn(),
+  inviteMember: vi.fn(),
+  changeMemberRole: vi.fn(),
+  removeMember: vi.fn(),
+  leaveAccount: vi.fn(),
+  listImports: vi.fn(),
+  listImportOptions: vi.fn(),
+  listMovements: vi.fn(),
+  getReport: vi.fn(),
+}));
+
+const DB = { query: vi.fn() };
+
+vi.mock("@/lib/api/door", () => ({
+  getInfra: mocks.getInfra,
+  runInTransaction: mocks.runInTransaction,
+}));
+vi.mock("@027apps/finanzas/accounts.js", () => ({
+  listAccountsDetailed: mocks.listAccountsDetailed,
+  listCurrencyOptions: mocks.listCurrencyOptions,
+  createAccount: mocks.createAccount,
+  createBankAccount: mocks.createBankAccount,
+}));
+vi.mock("@027apps/finanzas/service.js", () => ({
+  listMembers: mocks.listMembers,
+  inviteMember: mocks.inviteMember,
+  changeMemberRole: mocks.changeMemberRole,
+  removeMember: mocks.removeMember,
+  leaveAccount: mocks.leaveAccount,
+}));
+vi.mock("@027apps/finanzas/imports.js", () => ({ listImports: mocks.listImports }));
+vi.mock("@027apps/finanzas/movements.js", () => ({
+  listImportOptions: mocks.listImportOptions,
+  listMovements: mocks.listMovements,
+}));
+vi.mock("@027apps/finanzas/report.js", () => ({ getReport: mocks.getReport }));
+
+import {
+  changeFinanzasMemberRole,
+  createFinanzasAccount,
+  inviteFinanzasMember,
+  loadFinanzasHome,
+  loadFinanzasMovements,
+  loadFinanzasReport,
+} from "./finanzas";
+
+const USER = "33333333-3333-4333-8333-333333333333";
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const OTHER = "11111111-1111-4111-8111-222222222222";
+const DEPS = { db: DB, withTransaction: mocks.runInTransaction };
+
+beforeEach(() => {
+  for (const mock of Object.values(mocks)) mock.mockReset();
+  mocks.getInfra.mockResolvedValue({ settingsDeps: { db: DB } });
+  mocks.listAccountsDetailed.mockResolvedValue([
+    { id: ACCOUNT, name: "Familia" },
+    { id: OTHER, name: "Casa" },
+  ]);
+  mocks.listCurrencyOptions.mockResolvedValue({ default_currency: "EUR", enabled: ["EUR"] });
+  mocks.listImports.mockResolvedValue([]);
+  mocks.listMembers.mockResolvedValue([]);
+});
+
+describe("Finanzas PWA data loaders", () => {
+  it("loads accounts, currencies, the selected account's imports and members", async () => {
+    const data = await loadFinanzasHome(USER, OTHER);
+    expect(data.selectedAccountId).toBe(OTHER);
+    expect(mocks.listAccountsDetailed).toHaveBeenCalledWith(DEPS, USER);
+    expect(mocks.listCurrencyOptions).toHaveBeenCalledWith(DEPS);
+    expect(mocks.listImports).toHaveBeenCalledWith(DEPS, USER, { accountId: OTHER });
+    expect(mocks.listMembers).toHaveBeenCalledWith(DEPS, USER, OTHER);
+  });
+
+  it("falls back to the first account and skips imports/members without any account", async () => {
+    await loadFinanzasHome(USER, "unknown");
+    expect(mocks.listImports).toHaveBeenCalledWith(DEPS, USER, { accountId: ACCOUNT });
+
+    mocks.listAccountsDetailed.mockResolvedValue([]);
+    mocks.listImports.mockClear();
+    mocks.listMembers.mockClear();
+    const empty = await loadFinanzasHome(USER, null);
+    expect(empty).toEqual({
+      accounts: [],
+      selectedAccountId: null,
+      imports: [],
+      members: [],
+      currencies: { default_currency: "EUR", enabled: ["EUR"] },
+    });
+    expect(mocks.listImports).not.toHaveBeenCalled();
+    expect(mocks.listMembers).not.toHaveBeenCalled();
+  });
+
+  it("forwards writes and queries to the module use cases", async () => {
+    mocks.createAccount.mockResolvedValue({ id: ACCOUNT });
+    await createFinanzasAccount(USER, { name: "Familia", base_currency: "EUR" });
+    expect(mocks.createAccount).toHaveBeenCalledWith(DEPS, USER, {
+      name: "Familia",
+      base_currency: "EUR",
+    });
+
+    mocks.inviteMember.mockResolvedValue({ message: "ok" });
+    await inviteFinanzasMember(USER, ACCOUNT, { email: "a@b.c", role: "viewer" });
+    expect(mocks.inviteMember).toHaveBeenCalledWith(DEPS, USER, ACCOUNT, {
+      email: "a@b.c",
+      role: "viewer",
+    });
+
+    mocks.changeMemberRole.mockResolvedValue({});
+    await changeFinanzasMemberRole(USER, ACCOUNT, "m-1", "owner");
+    expect(mocks.changeMemberRole).toHaveBeenCalledWith(DEPS, USER, ACCOUNT, "m-1", "owner");
+
+    mocks.listMovements.mockResolvedValue({ movements: [], total: 0 });
+    await loadFinanzasMovements(USER, { accountId: ACCOUNT, limit: 25, offset: 0 });
+    expect(mocks.listMovements).toHaveBeenCalledWith(DEPS, USER, {
+      accountId: ACCOUNT,
+      limit: 25,
+      offset: 0,
+    });
+
+    mocks.getReport.mockResolvedValue({});
+    await loadFinanzasReport(USER, {
+      accountId: ACCOUNT,
+      from: "2026-01-01",
+      to: "2026-12-31",
+    });
+    expect(mocks.getReport).toHaveBeenCalledWith(DEPS, USER, {
+      accountId: ACCOUNT,
+      from: "2026-01-01",
+      to: "2026-12-31",
+    });
+  });
+});

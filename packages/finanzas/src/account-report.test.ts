@@ -1,0 +1,286 @@
+import { describe, expect, it } from "vitest";
+import { DomainError } from "@027apps/core/errors.js";
+import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import { movementFilterSql, type MovementFilter } from "./filters";
+import {
+  buildReportFromMovements,
+  categoryKind,
+  getReport,
+  type ReportMovement,
+} from "./report";
+
+const USER = "33333333-3333-4333-8333-333333333333";
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const ENVELOPE = "77777777-7777-4777-8777-777777777777";
+const ENVELOPE_B = "77777777-7777-4777-8777-888888888888";
+
+function movement(overrides: Partial<ReportMovement> = {}): ReportMovement {
+  return {
+    occurred_on: "2026-11-04",
+    amount_minor: -4250,
+    category_key: "food.groceries",
+    nature: "one_off",
+    recurring: "no",
+    cost_type: "variable",
+    beneficiary: "household",
+    reimbursable: "no",
+    envelope_id: ENVELOPE,
+    ...overrides,
+  };
+}
+
+describe("movement filter SQL", () => {
+  it("binds every filter as a parameter and never interpolates input", () => {
+    const built = movementFilterSql(
+      {
+        from: "2026-01-01",
+        to: "2026-12-31",
+        categories: ["food.groceries", "vehicle.fuel"],
+        nature: "one_off",
+        recurring: "no",
+        costType: "variable",
+        beneficiary: "household",
+        reimbursable: "no",
+        envelopeId: ENVELOPE,
+      },
+      5,
+    );
+    expect(built.params).toEqual([
+      "2026-01-01",
+      "2026-12-31",
+      ["food.groceries", "vehicle.fuel"],
+      "one_off",
+      "no",
+      "variable",
+      "household",
+      "no",
+      ENVELOPE,
+    ]);
+    expect(built.sql).toContain("mv.occurred_on >= $5::date");
+    expect(built.sql).toContain("mv.category_key = any($7::text[])");
+    expect(built.sql).toContain("mv.envelope_id = $13::uuid");
+    expect(built.sql).not.toContain("food.groceries");
+  });
+
+  it("distinguishes any envelope, no envelope and one envelope", () => {
+    expect(movementFilterSql({}, 1).sql).toBe("");
+    expect(movementFilterSql({ envelopeId: null }, 1).sql).toBe(" and mv.envelope_id is null");
+    expect(movementFilterSql({ envelopeId: ENVELOPE }, 1).sql).toBe(
+      " and mv.envelope_id = $1::uuid",
+    );
+  });
+
+  it("rejects malformed dates, domains, ids and categories", () => {
+    const filters: MovementFilter[] = [
+      { from: "2026-13-01" },
+      { to: "not-a-date" },
+      { nature: "sometimes" as MovementFilter["nature"] },
+      { beneficiary: "nobody" as MovementFilter["beneficiary"] },
+      { envelopeId: "not-a-uuid" },
+      { categories: [""] },
+    ];
+    for (const filter of filters) {
+      expect(() => movementFilterSql(filter, 1)).toThrow(DomainError);
+    }
+  });
+});
+
+describe("buildReportFromMovements", () => {
+  it("classifies categories into personal, work, savings, internal and income", () => {
+    expect(categoryKind("food.groceries")).toBe("personal");
+    expect(categoryKind("internal.transfer")).toBe("internal");
+    expect(categoryKind("trabajo.meals")).toBe("work");
+    expect(categoryKind("banca.savings")).toBe("savings");
+    expect(categoryKind("income.salary")).toBe("income");
+  });
+
+  it("sums personal consumption, subtracts refunds and keeps every other block apart", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-01-01",
+      to: "2026-12-31",
+      year: 2026,
+      movements: [
+        movement(),
+        movement({ occurred_on: "2026-11-05", amount_minor: -1250, category_key: "food.cafes" }),
+        // A refund returns money to the envelope; it is not income.
+        movement({ occurred_on: "2026-11-06", amount_minor: 500, nature: "refund" }),
+        movement({
+          occurred_on: "2026-11-07",
+          amount_minor: -1500,
+          category_key: "trabajo.meals",
+          reimbursable: "pending",
+          beneficiary: "me",
+          envelope_id: null,
+        }),
+        movement({
+          occurred_on: "2026-11-08",
+          amount_minor: -30000,
+          category_key: "banca.savings",
+          nature: "transfer",
+          envelope_id: null,
+        }),
+        movement({
+          occurred_on: "2026-11-09",
+          amount_minor: -10000,
+          category_key: "internal.transfer",
+          nature: "transfer",
+          envelope_id: null,
+        }),
+        movement({
+          occurred_on: "2026-11-10",
+          amount_minor: 248000,
+          category_key: "income.salary",
+          envelope_id: null,
+        }),
+        movement({
+          occurred_on: "2026-11-11",
+          amount_minor: 1500,
+          category_key: "income.refund",
+          nature: "refund",
+          envelope_id: null,
+        }),
+      ],
+      yearMovements: [],
+    });
+
+    expect(report.personal_total_minor).toBe(4250 + 1250 - 500);
+    expect(report.by_envelope).toEqual([
+      { key: ENVELOPE, amount_minor: 5000, count: 3 },
+    ]);
+    expect(report.by_category).toEqual([
+      { key: "food.groceries", amount_minor: 3750, count: 2 },
+      { key: "food.cafes", amount_minor: 1250, count: 1 },
+    ]);
+    expect(report.by_beneficiary).toEqual([
+      { key: "household", amount_minor: 5000, count: 3 },
+    ]);
+    expect(report.work).toEqual({
+      total_minor: 1500,
+      by_category: [{ key: "trabajo.meals", amount_minor: 1500, count: 1 }],
+      reimbursable: { yes: 0, pending: 1500, no: 0 },
+      refunds_minor: 1500,
+    });
+    expect(report.savings).toEqual({
+      total_minor: 30000,
+      by_category: [{ key: "banca.savings", amount_minor: 30000, count: 1 }],
+    });
+    expect(report.transfers_minor).toBe(10000);
+    expect(report.income_minor).toBe(249500);
+  });
+
+  it("keeps the no-envelope bucket and builds twelve monthly buckets per envelope", () => {
+    const yearMovements = [
+      movement({ occurred_on: "2026-01-15", amount_minor: -1000, envelope_id: ENVELOPE }),
+      movement({ occurred_on: "2026-01-20", amount_minor: -500, envelope_id: ENVELOPE }),
+      movement({ occurred_on: "2026-03-01", amount_minor: -2000, envelope_id: ENVELOPE_B }),
+      movement({ occurred_on: "2026-03-02", amount_minor: -300, envelope_id: null }),
+      movement({ occurred_on: "2026-02-01", amount_minor: -9999, category_key: "trabajo.meals", envelope_id: ENVELOPE }),
+    ];
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-01-01",
+      to: "2026-03-31",
+      year: 2026,
+      movements: [movement({ envelope_id: null })],
+      yearMovements,
+    });
+    expect(report.by_envelope).toEqual([{ key: "none", amount_minor: 4250, count: 1 }]);
+    expect(report.yearly_envelopes).toEqual([
+      {
+        envelope_id: ENVELOPE_B,
+        total_minor: 2000,
+        months: [0, 0, 2000, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      },
+      {
+        envelope_id: ENVELOPE,
+        total_minor: 1500,
+        months: [1500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      },
+      {
+        envelope_id: null,
+        total_minor: 300,
+        months: [0, 0, 300, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      },
+    ]);
+  });
+});
+
+describe("getReport", () => {
+  it("reads the account currency and queries the range and the year with the filters", async () => {
+    const statements: { sql: string; params: unknown[] }[] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        statements.push({ sql, params });
+        if (sql.includes("select a.base_currency")) {
+          return { rows: [{ base_currency: "EUR" }] };
+        }
+        if (sql.includes("from module_finanzas.movements")) {
+          return {
+            rows: [
+              {
+                occurred_on: "2026-11-04",
+                amount_minor: "-4250",
+                category_key: "food.groceries",
+                nature: "one_off",
+                recurring: "no",
+                cost_type: "variable",
+                beneficiary: "household",
+                reimbursable: "no",
+                envelope_id: ENVELOPE,
+              },
+            ],
+          };
+        }
+        throw new Error(`unexpected query: ${sql}`);
+      },
+    };
+    const report = await getReport({ db }, USER, {
+      accountId: ACCOUNT,
+      from: "2026-11-01",
+      to: "2026-11-30",
+      categories: ["food.groceries"],
+      beneficiary: "household",
+    });
+    expect(report.currency).toBe("EUR");
+    expect(report.year).toBe(2026);
+    expect(report.personal_total_minor).toBe(4250);
+    const movementQueries = statements.filter((entry) => entry.sql.includes("from module_finanzas.movements"));
+    expect(movementQueries).toHaveLength(2);
+    expect(movementQueries[0]!.params).toEqual([
+      USER,
+      ACCOUNT,
+      "2026-11-01",
+      "2026-11-30",
+      ["food.groceries"],
+      "household",
+    ]);
+    expect(movementQueries[1]!.params).toEqual([
+      USER,
+      ACCOUNT,
+      "2026-01-01",
+      "2026-12-31",
+      ["food.groceries"],
+      "household",
+    ]);
+  });
+
+  it("rejects a malformed account or date and a hidden account", async () => {
+    const db: QueryClient = {
+      async query() {
+        return { rows: [] };
+      },
+    };
+    await expect(
+      getReport({ db }, USER, { accountId: "nope", from: "2026-01-01", to: "2026-01-31" }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+    await expect(
+      getReport({ db }, USER, { accountId: ACCOUNT, from: "bad", to: "2026-01-31" }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+    await expect(
+      getReport({ db }, USER, { accountId: ACCOUNT, from: "2026-01-01", to: "2026-01-31" }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+});

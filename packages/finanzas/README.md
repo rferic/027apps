@@ -112,3 +112,28 @@ schema.
   repeated `Idempotency-Key` without writing a second decision. `listMovements`
   and `listImportOptions` feed the panel's movements list and import selectors
   through active membership.
+
+- PWA (`/app/finanzas`, `/app/finanzas/import`, `/app/finanzas/movements`,
+  `/app/finanzas/report`): the app's Finanzas screen lists the caller's shared
+  accounts with their bank accounts, recent imports and members; an owner adds
+  members by email, changes roles, removes them and may leave, while the last
+  owner is protected. The import screen accepts CSV, XLSX or PDF up to 4 MB
+  (60 pages) and keeps the review in memory with the same category, closed
+  attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule` and
+  checksum acknowledgement controls as the panel; category and group labels
+  come localized from the request locale. Movimientos lists confirmed
+  movements with date-range, multi-category, attribute and envelope filters
+  (a compact Filters button with removable chips) and corrects classification
+  through `PATCH /api/v1/finances/movements/{id}` with an idempotency key. The
+  report is read-only with the same filters and shows personal spend (excluding
+  internal, work and savings), envelope/category/beneficiary breakdowns, the
+  twelve monthly envelope buckets, the work block and the savings block. No widgets, FCM,
+  connector configuration or rules editing appear in the PWA.
+- Account, bank-account, filter and report use cases
+  (`@027apps/finanzas/accounts.js`, `@027apps/finanzas/filters.js` and
+  `@027apps/finanzas/report.js`): active-membership account reads with the
+  `orphaned` flag, creation of a shared account (enabled instance currency,
+  caller as first owner) and its bank accounts (same base currency, only the
+  IBAN last four), the shared movement filter (date range, categories, the
+  five closed attributes and envelope) and the pure report aggregation over a
+  date range plus a calendar year.

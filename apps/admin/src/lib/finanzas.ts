@@ -71,7 +71,7 @@ export async function readFinanzasSettings(db: SettingsDb): Promise<FinanzasSett
   return {
     aiConnectors: connectorsSetting(valueOf("finanzas.ai_connectors")),
     ocrEnabled: typeof rawOcr === "boolean" ? rawOcr : true,
-    maxFileMb: boundedIntegerSetting(valueOf("finanzas.max_file_mb"), 10, 1, 25),
+    maxFileMb: boundedIntegerSetting(valueOf("finanzas.max_file_mb"), 4, 1, 4),
     maxPages: boundedIntegerSetting(valueOf("finanzas.max_pages"), 60, 1, 200),
   };
 }
