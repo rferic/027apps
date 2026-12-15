@@ -17,6 +17,7 @@ import {
 } from "@027apps/core/ai/gateway.js";
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
+import { parseAiStatementAnswer } from "./pdf-ai";
 import { extractStatement, type ExtractionDeps } from "./service";
 import { deriveReviewKey, verifyReviewToken } from "./token";
 
@@ -560,5 +561,20 @@ describe("PDF statement extraction", () => {
     );
     expect(error.code).toBe("validation_failed");
     expect(error.details).toMatchObject({ reason: "file_corrupt" });
+  });
+
+  it("normalises newest-first AI movements to chronological order", () => {
+    const parsed = parseAiStatementAnswer(
+      {
+        ...VALID_ANSWER,
+        movements: [VALID_ANSWER.movements[1], VALID_ANSWER.movements[0]],
+      },
+      { connectorId: "connector", model: "model" },
+    );
+
+    expect(parsed.rows.map((row) => [row.source_row, row.occurred_on])).toEqual([
+      [2, "2026-11-02"],
+      [1, "2026-11-04"],
+    ]);
   });
 });
