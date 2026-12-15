@@ -12,6 +12,27 @@ only reads.
 - `finanzas:read_write`: every write, including member management, imports,
   concept flag toggles and movement corrections.
 
+## Accounts, movements and report (Android client, task 12)
+
+- `GET /accounts` (`finanzas:read`): the shared accounts the caller belongs to
+  with their role, active bank accounts and active envelopes. Used by the app
+  module screen, import selector and review/filter pickers.
+- `GET /movements` (`finanzas:read`): confirmed movements visible to the caller,
+  newest first, paginated with `limit`/`offset`. Optional filters: `account_id`,
+  `from`, `to`, `category` (comma-separated keys), `nature`, `recurring`,
+  `cost_type`, `beneficiary`, `reimbursable` and `envelope_id`. Returns
+  `{ movements, total }`.
+- `GET /report` (`finanzas:read`): spending report for one account (`account_id`,
+  `from`, `to` required) with the same filters plus optional `year` and
+  `group_by`. Returns personal spending (excludes `internal.*`, `trabajo.*`,
+  `banca.*` and `income.*`), income, internal transfers, the savings block, the
+  separate work block by category and reimbursable, totals by envelope,
+  category and beneficiary, and the twelve monthly buckets per envelope for the
+  natural year.
+- `GET /widget_summary` is not an HTTP route: migration `1.4.0` installs the
+  module's `widget_summary(uid)` SQL resolver for the `finanzas.summary` app
+  widget (month spending and recent imports).
+
 ## Member endpoints
 
 - `GET /accounts/{id}/members` (`finanzas:read`): members and roles of the
