@@ -10,8 +10,12 @@
 #      session, and the body carries no runtime error.
 #   3. The Core and module APIs answer with that session.
 #
-# It uses a temporary local admin (`qa-verify@test.local`) and removes it on
-# exit. Local only: it refuses any Supabase URL that is not loopback/LAN dev.
+# It uses a temporary local admin (`qa-verify@test.local`) and a temporary
+# member (`qa-verify-member@test.local`) and removes them on exit. When the
+# Finanzas package is present it installs/activates the module if needed and
+# runs its happy path (account, bank account, member, CSV extraction,
+# confirmation, movements, report and CSV export), restoring the module state
+# it changed. Local only: it refuses any Supabase URL that is not loopback/LAN dev.
 #
 # Usage:
 #   scripts/verify-local.sh [BASE_URL] [route ...]
@@ -28,11 +32,14 @@ if [[ $# -gt 0 ]]; then shift; fi
 EXTRA_ROUTES=("$@")
 
 QA_EMAIL="qa-verify@test.local"
+QA_MEMBER_EMAIL="qa-verify-member@test.local"
 QA_PASSWORD="qa-verify-local-027apps"
 WORK="$(mktemp -d)"
 FAILURES=0
 COOKIE_FILE="$WORK/cookie"
 TOKEN_FILE="$WORK/token"
+FINANZAS_INSTALLED_BY_SCRIPT=0
+FINANZAS_ACTIVATED_BY_SCRIPT=0
 
 say() { printf '%s\n' "$*"; }
 pass() { say "  ok   $*"; }
@@ -41,9 +48,26 @@ fail() { say "  FAIL $*"; FAILURES=$((FAILURES + 1)); }
 cleanup() {
   local code=$?
   if [[ -n "${CONTAINER:-}" ]]; then
+    if [[ "$(sql "select count(*) from information_schema.schemata where schema_name = 'module_finanzas'" 2>/dev/null || true)" == "1" ]]; then
+      sql "delete from module_finanzas.accounts
+            where created_by in (select id from auth.users
+                                  where email in ('$QA_EMAIL', '$QA_MEMBER_EMAIL'))" >/dev/null 2>&1 || true
+    fi
+    if [[ -s "$TOKEN_FILE" ]]; then
+      if [[ "$FINANZAS_INSTALLED_BY_SCRIPT" == "1" ]]; then
+        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finanzas/uninstall" \
+          -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+          -H 'Content-Type: application/json' -d '{"confirm":true}' || true
+      elif [[ "$FINANZAS_ACTIVATED_BY_SCRIPT" == "1" ]]; then
+        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finanzas/deactivate" \
+          -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+          -H 'Content-Type: application/json' -d '{}' || true
+      fi
+    fi
     docker exec "$CONTAINER" psql -U postgres -d postgres -qAt -c \
-      "delete from public.profiles where id = (select id from auth.users where email = '$QA_EMAIL');
-       delete from auth.users where email = '$QA_EMAIL';" >/dev/null 2>&1 || true
+      "delete from public.profiles where id in
+         (select id from auth.users where email in ('$QA_EMAIL', '$QA_MEMBER_EMAIL'));
+       delete from auth.users where email in ('$QA_EMAIL', '$QA_MEMBER_EMAIL');" >/dev/null 2>&1 || true
   fi
   rm -rf "$WORK"
   exit "$code"
@@ -134,11 +158,11 @@ if [[ "$broken" == "1" ]]; then
 fi
 
 say "== panel and API with a real session"
-python3 - "$SUPABASE_URL" "$ANON_KEY" "$SERVICE_KEY" "$QA_EMAIL" "$QA_PASSWORD" \
+python3 - "$SUPABASE_URL" "$ANON_KEY" "$SERVICE_KEY" "$QA_EMAIL" "$QA_MEMBER_EMAIL" "$QA_PASSWORD" \
   "$COOKIE_FILE" "$TOKEN_FILE" <<'PY'
 import base64, json, os, sys, urllib.error, urllib.request
 
-url, anon, service, email, password, cookie_file, token_file = sys.argv[1:8]
+url, anon, service, email, member_email, password, cookie_file, token_file = sys.argv[1:9]
 
 
 def post(path, body, key):
@@ -167,6 +191,14 @@ created = post(
 if "error" in created and "already" not in created["error"]:
     sys.exit("could not create the QA admin: " + created["error"][:200])
 
+created_member = post(
+    "/auth/v1/admin/users",
+    {"email": member_email, "password": password, "email_confirm": True},
+    service,
+)
+if "error" in created_member and "already" not in created_member["error"]:
+    sys.exit("could not create the QA member: " + created_member["error"][:200])
+
 session = post("/auth/v1/token?grant_type=password", {"email": email, "password": password}, anon)
 if "access_token" not in session:
     sys.exit("could not sign in the QA admin: " + str(session)[:200])
@@ -191,6 +223,46 @@ QA_ID="$(cat "$COOKIE_FILE.user")"
 sql "insert into public.profiles (id, display_name, role)
      values ('$QA_ID', 'QA Verify', 'super_admin')
      on conflict (id) do update set role = 'super_admin'" >/dev/null
+QA_MEMBER_ID="$(sql "select id from auth.users where email = '$QA_MEMBER_EMAIL' limit 1")"
+if [[ -n "$QA_MEMBER_ID" ]]; then
+  sql "insert into public.profiles (id, display_name, role)
+       values ('$QA_MEMBER_ID', 'QA Finanzas Member', 'user')
+       on conflict (id) do update set role = 'user'" >/dev/null
+fi
+token="$(cat "$TOKEN_FILE")"
+
+say "== Finanzas module state"
+if [[ -f "$ROOT/packages/finanzas/manifest.json" ]]; then
+  finanzas_state="$(sql "select coalesce((select state from public.module_registry where key = 'finanzas'), 'none')")"
+  if [[ "$finanzas_state" == "none" ]]; then
+    code="$(curl -s -o "$WORK/finanzas-install.json" -w '%{http_code}' \
+      -X POST "$BASE_URL/api/v1/modules/finanzas/install" \
+      -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' || true)"
+    if [[ "$code" == "201" ]]; then
+      pass "POST /api/v1/modules/finanzas/install 201"
+      FINANZAS_INSTALLED_BY_SCRIPT=1
+      finanzas_state="installed"
+    else
+      fail "POST /api/v1/modules/finanzas/install answers $code"
+    fi
+  else
+    pass "finanzas already $finanzas_state"
+  fi
+  if [[ "$finanzas_state" == "installed" || "$finanzas_state" == "disabled" ]]; then
+    code="$(curl -s -o "$WORK/finanzas-activate.json" -w '%{http_code}' \
+      -X POST "$BASE_URL/api/v1/modules/finanzas/activate" \
+      -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' || true)"
+    if [[ "$code" == "200" ]]; then
+      pass "POST /api/v1/modules/finanzas/activate 200"
+      if [[ "$FINANZAS_INSTALLED_BY_SCRIPT" != "1" ]]; then
+        FINANZAS_ACTIVATED_BY_SCRIPT=1
+      fi
+      finanzas_state="active"
+    else
+      fail "POST /api/v1/modules/finanzas/activate answers $code"
+    fi
+  fi
+fi
 
 routes=(/panel /panel/modules)
 for key in $(sql "select key from public.module_registry order by key"); do
@@ -262,6 +334,192 @@ if [[ "$(sql "select state from public.module_registry where key = 'todo'")" == 
     pass "/api/v1/todo/groups matches /api/v1/notnow/groups (200, same body)"
   else
     fail "the /api/v1/todo alias answers $code_alias and /api/v1/notnow answers $code_notnow (or the bodies differ)"
+  fi
+fi
+
+if [[ "$(sql "select state from public.module_registry where key = 'finanzas'")" == "active" ]]; then
+  say "== Finanzas happy path"
+  if ! python3 - "$BASE_URL" "$token" "$ROOT/packages/finanzas/src/extraction/fixtures/sabadell.csv" \
+    "$QA_MEMBER_EMAIL" <<'PY'
+import json, sys, urllib.error, urllib.request, uuid
+
+base, token, fixture_path, member_email = sys.argv[1:5]
+account_name = "QA Finanzas " + uuid.uuid4().hex[:8]
+fixture = open(fixture_path, "rb").read()
+
+
+def call(method, path, body=None, headers=None, expect=200):
+    request_headers = {"Authorization": f"Bearer {token}"}
+    if headers:
+        request_headers.update(headers)
+    data = None
+    if isinstance(body, dict):
+        data = json.dumps(body).encode()
+        request_headers.setdefault("Content-Type", "application/json")
+    elif isinstance(body, bytes):
+        data = body
+    request = urllib.request.Request(
+        base + path, data=data, headers=request_headers, method=method
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            status = response.status
+            raw = response.read()
+            response_headers = dict(response.headers.items())
+    except urllib.error.HTTPError as error:
+        status = error.code
+        raw = error.read()
+        response_headers = dict(error.headers.items())
+    if status != expect:
+        raise AssertionError(f"{method} {path} answers {status}, expected {expect}: {raw[:300]!r}")
+    try:
+        parsed = json.loads(raw.decode()) if raw else None
+    except ValueError:
+        parsed = raw
+    return parsed, response_headers, raw
+
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+    print(f"  ok   {message}")
+
+
+accounts, _, _ = call("GET", "/api/v1/finances/accounts")
+check("accounts" in accounts, "GET /api/v1/finances/accounts 200")
+account, _, _ = call(
+    "POST",
+    "/api/v1/finances/accounts",
+    {"name": account_name, "base_currency": "EUR"},
+    {"Idempotency-Key": uuid.uuid4().hex},
+    201,
+)
+account_id = account["account"]["id"]
+check(account["account"]["role"] == "owner", "POST /api/v1/finances/accounts 201 (caller is owner)")
+
+bank, _, _ = call(
+    "POST",
+    f"/api/v1/finances/accounts/{account_id}/bank-accounts",
+    {
+        "name": "Cuenta QA",
+        "institution": "CaixaBank",
+        "kind": "checking",
+        "iban_last4": "4821",
+    },
+    {"Idempotency-Key": uuid.uuid4().hex},
+    201,
+)
+bank_id = bank["bank_account"]["id"]
+check(bank["bank_account"]["iban_last4"] == "4821", "POST bank account 201 with only IBAN last4")
+
+call(
+    "POST",
+    f"/api/v1/finances/accounts/{account_id}/members",
+    {"email": member_email, "role": "member"},
+    {"Idempotency-Key": uuid.uuid4().hex},
+)
+members, _, _ = call("GET", f"/api/v1/finances/accounts/{account_id}/members")
+check(len(members["members"]) == 2, "member added by email and listed (owner + member)")
+
+boundary = "----verify" + uuid.uuid4().hex
+parts = []
+for field, value in (("account_id", account_id), ("bank_account_id", bank_id)):
+    parts.append(
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"\r\n\r\n{value}\r\n'.encode()
+    )
+parts.append(
+    f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="sabadell.csv"\r\n'
+    "Content-Type: text/csv\r\n\r\n".encode()
+    + fixture
+    + b"\r\n"
+)
+parts.append(f"--{boundary}--\r\n".encode())
+review, _, _ = call(
+    "POST",
+    "/api/v1/finances/extract",
+    b"".join(parts),
+    {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+)
+check(len(review["rows"]) == 3 and review["checksum_ok"] is True, "POST extract 200 (3 rows, checksum ok)")
+
+imports_before, _, _ = call("GET", f"/api/v1/finances/imports?account_id={account_id}")
+movements_before, _, _ = call("GET", f"/api/v1/finances/movements?account_id={account_id}")
+check(
+    len(imports_before["imports"]) == 0 and movements_before["total"] == 0,
+    "extraction writes nothing before confirmation",
+)
+
+confirm_rows = []
+for row in review["rows"]:
+    positive = row["amount_minor"] > 0
+    confirm_rows.append(
+        {
+            "row_id": row["row_id"],
+            "occurred_on": row["occurred_on"],
+            "amount_minor": row["amount_minor"],
+            "concept": row["concept"],
+            "category_key": row["category_key"] or ("income.salary" if positive else "otros.varios"),
+            "nature": row["nature"] or "one_off",
+            "recurring": row["recurring"] or "no",
+            "cost_type": row["cost_type"] or "variable",
+            "beneficiary": row["beneficiary"] or "household",
+            "reimbursable": row["reimbursable"] or "no",
+            "envelope_id": row["envelope_id"],
+            "learn_rule": True,
+        }
+    )
+confirm_body = {"review_token": review["review_token"], "rows": confirm_rows}
+if review.get("checksum_ack_required"):
+    confirm_body["acknowledge_checksum"] = True
+    confirm_body["reason"] = review["checksum"]["status"]
+confirmed, _, _ = call(
+    "POST",
+    "/api/v1/finances/imports",
+    confirm_body,
+    {"Idempotency-Key": uuid.uuid4().hex},
+    201,
+)
+check(confirmed["created"] == 3 and confirmed["skipped"] == [], "POST imports 201 (3 confirmed)")
+
+movements, _, _ = call(
+    "GET",
+    f"/api/v1/finances/movements?account_id={account_id}&from=2026-11-01&to=2026-11-30",
+)
+check(
+    movements["total"] == 3 and any("MERCADONA" in row["concept"] for row in movements["movements"]),
+    "GET movements 200 (3 filtered movements)",
+)
+
+report, _, _ = call(
+    "GET",
+    "/api/v1/finances/report?from=2026-11-01&to=2026-11-30&group_by=category",
+)
+check(
+    report["personal_total_minor"] == 16250 and report["income"]["total_minor"] == 150000,
+    "GET report 200 (personal 162.50 EUR, income 1500.00 EUR)",
+)
+
+csv_text, csv_headers, _ = call(
+    "GET",
+    "/api/v1/finances/report/export?from=2026-11-01&to=2026-11-30&group_by=category",
+)
+content_type = next((value for key, value in csv_headers.items() if key.lower() == "content-type"), "")
+check(
+    "text/csv" in content_type and b"Personal spending" in csv_text,
+    "GET report/export 200 (text/csv with the same figures)",
+)
+
+catalogue, _, _ = call("GET", "/api/v1/finances/catalogue")
+concepts, _, _ = call("GET", "/api/v1/finances/concepts")
+envelopes, _, _ = call("GET", f"/api/v1/finances/envelopes")
+check(
+    len(catalogue["leaves"]) == 60 and len(concepts["concepts"]) == 27 and "envelopes" in envelopes,
+    "GET catalogue/60 leaves, 27 concepts and envelopes",
+)
+PY
+  then
+    say "  FAIL Finanzas happy path"
+    FAILURES=$((FAILURES + 1))
   fi
 fi
 

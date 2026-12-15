@@ -2036,5 +2036,17 @@
   "Work cost": "Lan-kostua",
   "Variable category: it will not be remembered": "Kategoria aldakorra: ez da gogoratuko",
   "Mark as variable category": "Markatu kategoria aldakor gisa",
-  "This concept is always this category (remember it)": "Kontzeptu hau beti da kategoria hau (gogoratu)"
+  "This concept is always this category (remember it)": "Kontzeptu hau beti da kategoria hau (gogoratu)",
+  "01–06 / WHAT'S INSIDE": "01–06 / ZER DAGO BARNEAN",
+  "01–12 / INCLUDED": "01–12 / BARNE",
+  "Three modules today: OweNo, NotNow and Finances. Categories, members and module management are core.": "Gaur egun hiru modulu daude: OweNo, NotNow eta Finantzak. Kategoriak, kideak eta moduluen kudeaketa nukleoa dira.",
+  "Know where the money goes.": "Jakin dirua nora doan.",
+  "Shared accounts and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Kontu partekatuak eta banku kontuak, CSV, XLSX edo PDF estraktuak eta berrikuspena memorian gordetzen da berresten duzun arte. Estraktutik ezer ez da gordetzen.",
+  "CSV and XLSX parsed locally; PDF with text layer or AI vision fallback": "CSV eta XLSX tokian aztertzen dira; PDF testu geruzarekin edo IA ikusmenaren ordezkoarekin",
+  "In-memory review, checksum acknowledgement and explicit confirmation": "Memoriako berrikuspena, checksumaren onarpena eta berrespen esplizitua",
+  "Learned rules, variable concepts, envelopes and filtered movements": "Ikasketa arauak, kontzeptu aldakorrak, gutun-azalak eta iragazitako mugimenduak",
+  "Yearly cost per envelope, category drill-down and CSV export": "Gutun-azal bakoitzeko urteko kostua, kategoria-desglosea eta CSV esportazioa",
+  "Panel, Android app, PWA and read-only MCP tools": "Panela, Android aplikazioa, PWA eta irakurketa bakarreko MCP tresnak",
+  "Shared accounts, rules and yearly cost per envelope.": "Kontu partekatuak, arauak eta gutun-azal bakoitzeko urteko kostua.",
+  "OweNo, NotNow, Finances, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Finantzak, kategoriak, API… Moduluak aktibatu eta desaktibatzen dira gainerakoa ukitu gabe. Aplikazioak aktiboa dena baino ez du erakusten."
 }

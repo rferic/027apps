@@ -3,7 +3,9 @@
 The module endpoints live under `/api/v1/finances` (`moduleKey: "finanzas"`) and
 require one of the two scopes this module declares. Every read is filtered by
 membership; an active member reads, while `owner`/`member` write and a `viewer`
-only reads.
+only reads. Errors use the Core ADR 0007 envelope and never echo statement
+content or personal data; malformed ids are `validation_failed` (or `not_found`
+on a single-resource read) and hidden resources answer `not_found`.
 
 ## Scopes
 
@@ -12,22 +14,28 @@ only reads.
 - `finanzas:read_write`: every write, including member management, imports,
   concept flag toggles and movement corrections.
 
-## Read endpoints for clients (Android client, task 12)
+## Read endpoints for clients
 
-- `GET /accounts` (`finanzas:read`) and `GET /envelopes` (`finanzas:read`): the
-  shared accounts with their bank accounts and the active report envelopes,
-  used by the app module screen, import selector and review/filter pickers.
+- `GET /accounts` (`finanzas:read`) and `GET /envelopes` (`finanzas:read`):
+  the shared accounts with their bank accounts and the active report envelopes
+  (`id`, `account_id`, `name`, `color_slot`), used by the panel, app, PWA and
+  review/filter pickers. Only `iban_last4` is returned for a bank account;
+  `import_profile` and `opening_balance_minor` are never part of this response.
 - `GET /movements` (`finanzas:read`): confirmed movements visible to the caller,
-  newest first, paginated with `limit`/`offset`. Optional filters: `account_id`,
-  `from`, `to`, `category` (comma-separated leaf keys), `nature`, `recurring`,
-  `cost_type`, `beneficiary`, `reimbursable`, `envelope_id` and `no_envelope`.
-  Returns `{ movements, total, totals }`.
+  newest first, paginated with `limit`/`offset` (limit clamped 1..100, default
+  25). Optional filters: `account_id`, `from`, `to`, `category`
+  (comma-separated leaf keys), `nature`, `recurring`, `cost_type`,
+  `beneficiary`, `reimbursable`, `envelope_id` and `no_envelope` (`true`/`1`).
+  Returns `{ movements, total, totals }` where `totals` sums `amount_minor` per
+  currency over the filtered set.
 - `GET /report` is the report use case below; its `categories` filter accepts a
   category group key (for example `food`) or leaf keys, which powers the app's
   category drill-down while keeping the same date range and filters.
 - `widget_summary(uid)` is not an HTTP route: migration `1.5.0` installs the
   module's SQL resolver for the `finanzas.summary` app home widget (month
-  spending and recent imports).
+  spending and recent imports). `widget_imports(uid)` (migration `1.4.0`) feeds
+  the panel metric `finanzas.metric` (imports this month and monthly
+  consumption spend).
 
 ## Member endpoints
 
@@ -133,20 +141,23 @@ are discarded with the request.
 ## Accounts and bank accounts
 
 - `GET /accounts` (`finanzas:read`): shared accounts visible to the caller with
-  their role, orphaned flag and bank accounts; panel admins receive every
-  account so orphaned ones can be found.
+  their role, orphaned flag and bank accounts; panel admins (`admin`/`super_admin`
+  session) receive every account so orphaned ones can be found.
 - `POST /accounts` (`finanzas:read_write`, `Idempotency-Key` required): creates
   a shared account with the caller as `owner`; the currency must be enabled in
-  the instance.
-- `POST /accounts/{id}/archive` (`finanzas:read_write`, owner only): archives
-  an account (never deletes data).
-- `POST /accounts/{id}/owner` (`finanzas:read_write`, `super_admin` only):
-  assigns an owner to an orphaned account by email and audits
-  `owner_assigned` in `member_events`.
+  the instance. Returns `{ account }` with status 201.
+- `POST /accounts/{id}/archive` (`finanzas:read_write`, `Idempotency-Key`
+  required, owner only): archives an account (never deletes data).
+- `POST /accounts/{id}/owner` (`finanzas:read_write`, `Idempotency-Key`
+  required, `super_admin` only): assigns an owner to an orphaned account by
+  email and audits `owner_assigned` in `member_events`.
 - `GET /accounts/{id}/bank-accounts` (`finanzas:read`): bank accounts of an
   account visible to the caller.
-- `POST /accounts/{id}/bank-accounts` (`finanzas:read_write`, owner or member):
-  adds a bank account; its currency must match the account base currency.
+- `POST /accounts/{id}/bank-accounts` (`finanzas:read_write`,
+  `Idempotency-Key` required, owner or member): adds a bank account; its
+  currency must match the account base currency. `iban_last4` accepts exactly
+  four letters/digits; a full IBAN is rejected with `validation_failed`. Returns
+  `{ bank_account }` with status 201.
 
 ## Rules
 
@@ -158,6 +169,10 @@ are discarded with the request.
 - `DELETE /rules/{id}` (`finanzas:read_write`, `Idempotency-Key` required):
   deletes a manual rule only; learned rules return `conflict` with
   `details.reason = "rule_not_manual"`.
+- There is no separate create-rule route in v1: confirmation creates or updates
+  learned rules (subject to variable concepts), and these routes edit, silence
+  or delete them. Manual rules are seeded/administrative fixtures and can be
+  edited or deleted here.
 
 ## Report and CSV export
 
@@ -185,4 +200,21 @@ are discarded with the request.
   `share_percent`). Every row carries both integer cents and the locale/currency
   formatted amount.
 
-Envelope writes land in their own sprint task.
+## Envelopes
+
+- `GET /envelopes` (`finanzas:read`): active envelopes of the caller's shared
+  accounts, used by the import review and the movement/report filters.
+- Envelope creation and editing are not exposed by the API in v1; the schema,
+  RLS, seed/demo data and report filters support them.
+
+## Rate limits and idempotency
+
+- Every route declares its per-identity rate limit (`120/min` reads, `30/min`
+  writes, `60/min` CSV export); `POST /extract` uses its own bucket of 10
+  requests per hour per user. Extract does not take an idempotency key and
+  writes only `ai_usage` when the vision path runs.
+- `POST /accounts`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/owner`,
+  `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH
+  /movements/{id}`, `PATCH /rules/{id}` and `DELETE /rules/{id}` require
+  `Idempotency-Key`; the same key and payload replays the stored answer without
+  writing twice.

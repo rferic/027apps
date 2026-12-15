@@ -2036,5 +2036,17 @@
   "Work cost": "Cost de feina",
   "Variable category: it will not be remembered": "Categoria variable: no es recordarà",
   "Mark as variable category": "Marcar com a categoria variable",
-  "This concept is always this category (remember it)": "Aquest concepte sempre és aquesta categoria (recorda-ho)"
+  "This concept is always this category (remember it)": "Aquest concepte sempre és aquesta categoria (recorda-ho)",
+  "01–06 / WHAT'S INSIDE": "01–06 / QUÈ HI HA A DINS",
+  "01–12 / INCLUDED": "01–12 / INCLÒS",
+  "Three modules today: OweNo, NotNow and Finances. Categories, members and module management are core.": "Avui hi ha tres mòduls: OweNo, NotNow i Finances. Categories, membres i gestió de mòduls són el nucli.",
+  "Know where the money goes.": "Sap on van els diners.",
+  "Shared accounts and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Comptes compartits i comptes bancaris, extractes en CSV, XLSX o PDF i una revisió que viu en memòria fins que confirmes. Res de l'extracte es desa.",
+  "CSV and XLSX parsed locally; PDF with text layer or AI vision fallback": "CSV i XLSX s'analitzen en local; PDF amb capa de text o alternativa de visió amb IA",
+  "In-memory review, checksum acknowledgement and explicit confirmation": "Revisió en memòria, acusament de checksum i confirmació explícita",
+  "Learned rules, variable concepts, envelopes and filtered movements": "Regles apreses, conceptes variables, sobres i moviments filtrats",
+  "Yearly cost per envelope, category drill-down and CSV export": "Cost anual per sobre, desglossament per categoria i exportació CSV",
+  "Panel, Android app, PWA and read-only MCP tools": "Panell, app Android, PWA i eines MCP de només lectura",
+  "Shared accounts, rules and yearly cost per envelope.": "Comptes compartits, regles i cost anual per sobre.",
+  "OweNo, NotNow, Finances, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Finances, categories, API… Els mòduls s'activen i desactiven sense tocar la resta. L'app només mostra el que està actiu."
 }

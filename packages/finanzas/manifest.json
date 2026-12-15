@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -51,6 +51,13 @@
       "down": "./sql/006-summary.down.sql",
       "digest": "sha256:801ff93776d03b41a6c55ba0de19cc42ec4bd8c556acde01b8ed1d9f7c92a11b",
       "down_digest": "sha256:1dbb493fc4fcd8354b05e7493d77761247399295fb4683fce018f9cdefea3a03"
+    },
+    {
+      "version": "1.6.0",
+      "up": "./sql/007-demo.sql",
+      "down": "./sql/007-demo.down.sql",
+      "digest": "sha256:014ac3da038c955966f52bb8ab061ce91ef8ad1019c47c1d36b5776fdf7090bf",
+      "down_digest": "sha256:c94fcbe33a6184f7d3272da9cb0d39884a1e495e96e2a1def8916065a8e5565c"
     }
   ],
   "settings": [
@@ -256,6 +263,10 @@
       "screen": "finanzas_import"
     }
   ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",

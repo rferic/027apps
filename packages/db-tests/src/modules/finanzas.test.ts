@@ -191,7 +191,7 @@ describe("finanzas package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finanzas'",
       );
-      expect(registry[0]!.version).toBe("1.5.0");
+      expect(registry[0]!.version).toBe("1.6.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -205,6 +205,7 @@ describe("finanzas package", () => {
         "1.3.0",
         "1.4.0",
         "1.5.0",
+        "1.6.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -224,6 +225,19 @@ describe("finanzas package", () => {
           order by proname`,
       );
       expect(widgetFn.map((row) => row.proname)).toEqual(["widget_imports", "widget_summary"]);
+      const { rows: demoFn } = await query(
+        c,
+        `select proname from pg_proc
+          where pronamespace = 'module_finanzas'::regnamespace
+            and proname in ('seed_demo', 'clear_demo')
+          order by proname`,
+      );
+      expect(demoFn.map((row) => row.proname)).toEqual(["clear_demo", "seed_demo"]);
+      const { rows: demoRegistry } = await query(
+        c,
+        "select demo from public.module_registry where key = 'finanzas'",
+      );
+      expect(demoRegistry[0]!.demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
       expect(registry[0]!.public_names).toEqual({
         en: "Finances",
         es: "Finanzas",
@@ -550,6 +564,87 @@ describe("finanzas package", () => {
       );
       expect(String(anchor[0]!.bank_account_id)).toBe(bankAccountId);
       expect(anchor[0]!.amount_minor).toBe("-48000");
+    });
+  });
+
+  it("isolates imports, movements and decisions between accounts and denies writes", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const outsider = await session(c, "user", "ledger-outsider");
+      const { rows: banks } = await query(
+        c,
+        `insert into module_finanzas.bank_accounts (account_id, name, kind, currency)
+         values ($1, 'Cuenta aislamiento', 'checking', 'EUR') returning id`,
+        [accountId],
+      );
+      const bankId = String(banks[0]!.id);
+      const { rows: imports } = await query(
+        c,
+        `insert into module_finanzas.imports
+           (account_id, bank_account_id, period_start, period_end, currency,
+            movements_created, movements_skipped, checksum_ok, created_by)
+         values ($1, $2, '2026-11-01', '2026-11-30', 'EUR', 1, 0, true, $3)
+         returning id`,
+        [accountId, bankId, owner.userId],
+      );
+      const importId = String(imports[0]!.id);
+      const { rows: movements } = await query(
+        c,
+        `insert into module_finanzas.movements
+           (import_id, account_id, bank_account_id, occurred_on, amount_minor, currency,
+            concept, normalized_concept, dedupe_concept, normalization_version,
+            category_key, nature, recurring, cost_type, beneficiary, reimbursable,
+            dedupe_key, occurrence, created_by)
+         values ($1, $2, $3, '2026-11-03', -4250, 'EUR', 'COMPRA MERCADONA',
+                 'mercadona', 'COMPRA MERCADONA', 1, 'food.groceries', 'one_off',
+                 'no', 'variable', 'household', 'no',
+                 repeat(md5('finanzas-rls-movement'), 2), 1, $4)
+         returning id`,
+        [importId, accountId, bankId, owner.userId],
+      );
+      const movementId = String(movements[0]!.id);
+      await query(
+        c,
+        `insert into module_finanzas.movement_decisions
+           (movement_id, account_id, actor_id, action)
+         values ($1, $2, $3, 'override')`,
+        [movementId, accountId, owner.userId],
+      );
+
+      await impersonate(c, owner.userId);
+      expect((await query(c, "select id from module_finanzas.imports")).rows).toHaveLength(1);
+      expect((await query(c, "select id from module_finanzas.movements")).rows).toHaveLength(1);
+      expect(
+        (await query(c, "select id from module_finanzas.movement_decisions")).rows,
+      ).toHaveLength(1);
+      const updated = await c.query(
+        "update module_finanzas.movements set category_key = 'home.goods' where id = $1",
+        [movementId],
+      );
+      expect(updated.rowCount).toBe(0);
+
+      await c.query("reset role");
+      await impersonate(c, outsider.userId);
+      expect((await query(c, "select id from module_finanzas.imports")).rows).toHaveLength(0);
+      expect((await query(c, "select id from module_finanzas.movements")).rows).toHaveLength(0);
+      expect(
+        (await query(c, "select id from module_finanzas.movement_decisions")).rows,
+      ).toHaveLength(0);
+      await c.query("savepoint outsider_ledger");
+      await expect(
+        c.query(
+          `insert into module_finanzas.movements
+             (account_id, bank_account_id, occurred_on, amount_minor, currency,
+              concept, normalized_concept, dedupe_concept, normalization_version,
+              category_key, nature, recurring, cost_type, beneficiary, reimbursable,
+              dedupe_key, occurrence)
+           values ($1, $2, '2026-11-04', -1000, 'EUR', 'OTRO', 'otro', 'OTRO', 1,
+                   'otros.varios', 'one_off', 'no', 'variable', 'household', 'no',
+                   repeat(md5('outsider'), 2), 1)`,
+          [accountId, bankId],
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint outsider_ledger");
     });
   });
 

@@ -2,7 +2,7 @@
 id: sprint-26-finanzas
 titulo: Un módulo de finanzas: extractos bancarios, reglas y sobres
 area: core + web + app
-estado: en curso 2026-12-15 · T1–T8 y T11 mergeadas en staging · PR #403 añade `banca`, `concept_patterns` y endpoints de conceptos · spec actualizada con las decisiones del prototipo · resto de T9, T10 y T12–T15 pendientes
+estado: cerrada 2026-12-15 · 15/15 tareas · T1–T14 mergeadas en staging · T15 (landing, docs, demo y auditoría) en su PR de cierre
 spec: docs/tasks/sprint-26-finanzas/spec.md
 plan: docs/tasks/sprint-26-finanzas/spec.md
 ---
@@ -16,9 +16,9 @@ el extracto, extrae cada movimiento **en la petición**, devuelve la revisión a
 escribe cuando el usuario confirma; de cada confirmación aprende para que el mes siguiente se
 clasifique solo. Nada del extracto se guarda: ni el fichero, ni la respuesta del modelo.
 
-**Estado.** El sprint está en marcha: T1–T8 y T11 ya están mergeadas en `staging` y el PR #403
-añadió el catálogo 14 × 60 con `banca`, la migración 1.3.0 (`concept_patterns`) y los endpoints de
-conceptos. La [spec](spec.md) recoge las decisiones del propietario cerradas con el prototipo
+**Estado.** El sprint queda cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la
+tarea 15 (landing, documentación del paquete, demo y auditoría de seguridad) viaja en su PR de
+cierre. La [spec](spec.md) recoge las decisiones del propietario cerradas con el prototipo
 clicable, que es local y vive fuera del repositorio (sus PNG de pantallas no se versionan). El
 número 26 se asigna con este directorio (regla de
 [`docs/tasks/README.md`](../README.md)); la rama es `sprint/26-finanzas`.
@@ -37,9 +37,10 @@ número 26 se asigna con este directorio (regla de
 - El **Core de IA** ya mergeado: `ai_connectors` y `ai_usage` (0051 y 0052 con los cinco
   proveedores `openai`, `gemini`, `opencode_console`, `anthropic` y `openrouter`), gateway con
   hosts fijos, tope y fallback, y API de administración.
-- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.3.0, catálogo 14 × 60, motor de reglas,
-  extracción CSV/XLSX/PDF, confirmación idempotente, API `/api/v1/finances` con catálogo y conceptos
-  y revisión en memoria del panel.
+- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 60, motor de reglas,
+  extracción CSV/XLSX/PDF con respaldo de visión por IA, confirmación idempotente, API
+  `/api/v1/finances` con catálogo, conceptos, reglas, movimientos, informe y CSV, hooks de demo
+  (1.6.0) y superficies panel, app Android, PWA y MCP de solo lectura.
 
 ## Lotes y tareas
 
@@ -112,8 +113,41 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   ajustes genéricos del módulo y límite de 4 MB; filtros comunes y pantalla Movimientos; CSV real
   de CaixaBank como camino principal.
 - [x] Privacidad confirmada: el extracto no se guarda nunca, ni el fichero ni la respuesta cruda.
-- [x] T1–T8 y T11 mergeadas en `staging`, más el PR #403 (`banca`, `concept_patterns` y endpoints
-  de conceptos). Pendientes el resto de T9, T10 y T12–T15.
+- [x] T1–T14 mergeadas en `staging` (incluidas `banca`, `concept_patterns`, panel, informe,
+  Android, PWA y las tres tools MCP). T15 en su PR de cierre.
 
 Resueltas por el propietario: D1 (nombre **Finances**, slug **`finances`**, `key` **`finanzas`**),
 D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guarda).
+
+## Cierre (2026-12-15)
+
+- **Landing y docs.** `docs/ai/landing.md`, `/` y `/self-host` presentan Finanzas con lo
+  realmente entregado (cuentas compartidas y bancarias, importación CSV/XLSX/PDF con respaldo de
+  visión por IA, revisión en memoria y confirmación explícita, reglas y conceptos variables,
+  sobres, Movimientos con filtros, informe con coste anual/desglose/CSV y superficies panel, app,
+  PWA y MCP de solo lectura). La ficha usa el logo G en `graphite` y texto; no hay maqueta que
+  finja una captura, y las capturas reales quedan pendientes en la próxima tanda conjunta.
+  `packages/finanzas/README.md`, `docs/api.md`, `docs/mcp.md`, `docs/settings.md` y
+  `docs/api/README.md` reflejan el manifest 1.6.0, las migraciones 1.0.0–1.6.0, los cuatro ajustes
+  genéricos sin `ai_connectors` y las rutas realmente implementadas (sobres y reglas manuales sin
+  alta en v1, anotadas en el backlog).
+- **Demo.** Migración 1.6.0 (`sql/007-demo.sql`) con `seed_demo(ids)` y `clear_demo()`, registrados
+  en el manifest: cuenta `Familia Demo` con Ana/Luis/Marta, dos cuentas bancarias, cuatro sobres,
+  una regla aprendida, una importación confirmada y diez movimientos españoles realistas
+  (consumo, ingreso, ahorro `banca`, trabajo y traspaso interno). Idempotente; `clear_demo()` borra
+  solo esa cuenta. Prueba en `packages/db-tests/src/demo/service.test.ts` y contrato/digests en
+  `manifest.test.ts`.
+- **Auditoría.** Informe en [`security-audit.md`](security-audit.md): sin hallazgos críticos,
+  altos ni medios; RLS en las doce tablas, sin fichero/respuesta cruda/IBAN completo/clave
+  expuesta, scopes, idempotencia, rate limit y auditoría respetados. Se añadió la prueba de
+  aislamiento RLS de `imports`, `movements` y `movement_decisions`; quedan anotados dos riesgos
+  residuales aceptados (diccionario global de conceptos y un IBAN que llegara dentro de un
+  concepto tras confirmar).
+- **Verificación local.** `scripts/verify-local.sh` instala/activa Finanzas si hace falta (y
+  restaura el estado al terminar si lo cambió) y recorre el camino feliz: cuenta, cuenta
+  bancaria, miembro por email, extracción del fixture CSV, confirmación idempotente, movimientos,
+  informe con cifras esperadas, exportación CSV, catálogo/conceptos/sobres. Ejecutado contra el
+  stack local (servidor del worktree en el puerto 3104): **todo en verde**; al terminar el módulo
+  volvió a su estado previo (no instalado), se borraron la cuenta QA y los usuarios
+  `qa-verify*`. Las suites `db-tests` de Finanzas (`finanzas.test.ts` 8/8,
+  `finanzas-confirm.test.ts` 9/9) y la prueba nueva de demo (1/1) también en verde.
