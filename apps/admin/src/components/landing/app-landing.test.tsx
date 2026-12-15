@@ -86,6 +86,21 @@ describe("landing platform entry", () => {
     );
   });
 
+  it("presents Finances with the capabilities that are delivered", () => {
+    const html = render("desktop");
+
+    expect(html).toContain("Three modules today: OweNo, NotNow and Finances.");
+    expect(html).toContain("Know where the money goes.");
+    expect(html).toContain("Nothing from the statement is stored.");
+    expect(html).toContain("CSV and XLSX parsed locally; PDF with text layer or AI vision fallback");
+    expect(html).toContain("In-memory review, checksum acknowledgement and explicit confirmation");
+    expect(html).toContain("Learned rules, variable concepts, envelopes and filtered movements");
+    expect(html).toContain("Yearly cost per envelope, category drill-down and CSV export");
+    expect(html).toContain("Panel, Android app, PWA and read-only MCP tools");
+    expect(html).toContain("var(--module-graphite)");
+    expect(html).not.toMatch(/bank sync|direct bank/i);
+  });
+
   it("links the home to the AI integration page", () => {
     const html = render("desktop");
 

@@ -2,12 +2,15 @@
 
 Finances declares three **read-only** tools in `manifest.json` (`mcp_tools`).
 All of them require `finanzas:read`, are `audience: user` and
-`exposure: default`; none requires a write scope. The registry lives in
-`apps/admin/src/lib/mcp/finanzas.ts`, serves the module at `/mcp/finances` and
-reads through `@027apps/finanzas/accounts.js`, `movements.js` and `report.js`.
-Every query filters by active shared-account membership; IBAN, connector keys
-and extraction data are never selected or returned. The module's REST surface
-lives at `/api/v1/finances`.
+`exposure: default`; none requires a write scope, and there is no write or
+admin tool in v1. The registry lives in `apps/admin/src/lib/mcp/finanzas.ts`,
+serves the module at `/mcp/finances` and reads through
+`@027apps/finanzas/accounts.js`, `movements.js` and `report.js`. Every query
+filters by active shared-account membership; IBAN, connector keys and
+extraction data are never selected or returned (accounts list only
+`id, name, institution, kind, currency`, and movements never include `iban` or
+connector fields). The module's REST surface lives at `/api/v1/finances`; its
+errors use the ADR 0007 envelope with no statement content.
 
 ### `finances_list_accounts`
 
@@ -31,11 +34,16 @@ attributes and envelope, paginated by cursor.
   (`me`|`partner`|`children`|`household`|`others`), `reimbursable?`
   (`yes`|`no`|`pending`), `envelope_id?`, `cursor?`.
 - Returns: `{ movements: MovementView[], next_cursor: string | null }`, newest
-  first (`occurred_on desc, created_at desc, id desc`), 50 per page. The
-  opaque cursor is the keyset of the last returned movement; pass
-  `next_cursor` back as `cursor` for the next page. Only active memberships and
-  the requested date range are visible; a foreign `account_id` returns an
-  empty page.
+  first (`occurred_on desc, created_at desc, id desc`), 50 per page. A
+  `MovementView` carries `id`, `import_id`, `account_id`, `bank_account_id`,
+  `occurred_on`, `amount_minor`, `currency`, `concept`, `normalized_concept`,
+  `category_key`, `nature`, `recurring`, `cost_type`, `beneficiary`,
+  `reimbursable`, `envelope_id`, `matched_rule_id`, `occurrence`, `created_at`
+  and `updated_at`; it never carries IBAN or connector/extraction fields. The
+  opaque cursor is the keyset of the last returned movement; pass `next_cursor`
+  back as `cursor` for the next page. Only active memberships and the
+  requested date range are visible; a foreign `account_id` returns an empty
+  page.
 
 ### `finances_report`
 
@@ -48,7 +56,8 @@ which are reported in their own blocks.
   default `category`), optional `categories` (leaf keys, or a group key to
   select all its leaves), `nature`, `recurring`, `cost_type`, `beneficiary`,
   `reimbursable`, `envelope` (UUID or `none`) and `year` (natural year of the
-  yearly block).
+  yearly block). Dates are calendar dates (`YYYY-MM-DD`) and `from <= to` is
+  validated before any query runs.
 - Returns: `{ from, to, group_by, personal_total_minor,
   groups: [{ key, label, amount_minor, movement_count }], category_groups: [{
   key, label, amount_minor, movement_count, leaves }], envelopes, beneficiaries,

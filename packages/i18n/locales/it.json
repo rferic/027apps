@@ -2036,5 +2036,17 @@
   "Work cost": "Costo lavoro",
   "Variable category: it will not be remembered": "Categoria variabile: non verrà ricordata",
   "Mark as variable category": "Segna come categoria variabile",
-  "This concept is always this category (remember it)": "Questo concetto è sempre questa categoria (ricordalo)"
+  "This concept is always this category (remember it)": "Questo concetto è sempre questa categoria (ricordalo)",
+  "01–06 / WHAT'S INSIDE": "01–06 / COSA C'È DENTRO",
+  "01–12 / INCLUDED": "01–12 / INCLUSO",
+  "Three modules today: OweNo, NotNow and Finances. Categories, members and module management are core.": "Oggi ci sono tre moduli: OweNo, NotNow e Finanze. Categorie, membri e gestione dei moduli sono il nucleo.",
+  "Know where the money goes.": "Scopri dove vanno i soldi.",
+  "Shared accounts and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Conti condivisi e conti bancari, estratti conto in CSV, XLSX o PDF e una revisione tenuta in memoria finché non confermi. Niente dell'estratto conto viene salvato.",
+  "CSV and XLSX parsed locally; PDF with text layer or AI vision fallback": "CSV e XLSX analizzati in locale; PDF con livello di testo o fallback di visione IA",
+  "In-memory review, checksum acknowledgement and explicit confirmation": "Revisione in memoria, conferma del checksum e conferma esplicita",
+  "Learned rules, variable concepts, envelopes and filtered movements": "Regole apprese, concetti variabili, buste e movimenti filtrati",
+  "Yearly cost per envelope, category drill-down and CSV export": "Costo annuale per busta, dettaglio per categoria ed esportazione CSV",
+  "Panel, Android app, PWA and read-only MCP tools": "Pannello, app Android, PWA e strumenti MCP di sola lettura",
+  "Shared accounts, rules and yearly cost per envelope.": "Conti condivisi, regole e costo annuale per busta.",
+  "OweNo, NotNow, Finances, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Finanze, categorie, API… I moduli si attivano e disattivano senza toccare il resto. L'app mostra solo ciò che è attivo."
 }

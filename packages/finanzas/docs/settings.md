@@ -22,4 +22,7 @@ There is no storage setting: statements are never persisted.
 
 AI connectors are not a module setting: they are Core instance infrastructure
 configured in Administración → IA (`ai_connectors`), and the module uses the
-ordered active global connectors with the Core gateway fallback.
+ordered active global connectors with the Core gateway fallback. The Core
+supports the five fixed-host providers `openai`, `gemini`, `opencode_console`,
+`anthropic` and `openrouter` (see `docs/infrastructure.md`); there is no
+`finanzas.ai_connectors` setting and no storage setting.

@@ -76,7 +76,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
             <h2 className="display">{t("What you get")}{" "}<br />
               <span className="dim">{t("from one instance.")}</span>
             </h2>
-            <span className="index">{t("01–11 / INCLUDED")}</span>
+            <span className="index">{t("01–12 / INCLUDED")}</span>
           </div>
           <div className="grid-3">
             <article className="module">
@@ -102,6 +102,18 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
               </div>
               <h3>NotNow</h3>
               <p>{t("Lists of shared tasks with planning, deadlines, requests and power seasons.")}</p>
+            </article>
+            <article className="module">
+              <div
+                className="ico"
+                style={s(
+                  "background: color-mix(in srgb, var(--module-graphite) 14%, transparent); color: var(--module-graphite)",
+                )}
+              >
+                <ModuleLogo moduleKey="finanzas" size={20} />
+              </div>
+              <h3>{t("Finances")}</h3>
+              <p>{t("Shared accounts, rules and yearly cost per envelope.")}</p>
             </article>
             <article className="module">
               <div className="ico">

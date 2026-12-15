@@ -112,12 +112,13 @@ Cada módulo declara uno:
 **Regla:** nada `planned` se presenta como disponible. Las tres páginas muestran capturas reales
 (declaradas como tales en su README); la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-12-07)
+## Catálogo actual (2026-12-15)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
+| Finanzas (`finanzas`) | Sí: cuentas y cuentas bancarias, importar extracto CSV/XLSX/PDF con revisión en memoria y confirmación explícita, Movimientos con filtros y corrección, informe con coste anual por sobre y exportación CSV, miembros (owner) | Cuentas, miembros, importaciones, importar, movimientos, reglas y conceptos variables, informe con filtros, drill-down por categoría, coste anual y CSV; ajustes genéricos y widget. Sin selector de conectores: Ajustes → IA es del Core | app `available` (sin widgets ni FCM en la PWA), panel `available`; MCP `available` (tres tools de solo lectura: `finances_list_accounts`, `finances_list_movements`, `finances_report`) |
 | Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
@@ -165,16 +166,27 @@ de la lista con post-its; su tarjeta de `/self-host` dice «Lists of shared task
 deadlines, requests and power seasons». La píldora «In development» se retiró de las dos páginas en
 el mismo cambio que esta tabla.
 
-Los dos módulos implementados —OweNo y NotNow— se presentan con **su propio logo**, no con un icono
-de línea genérico: `packages/<key>/assets/logo.svg`, leído en servidor y teñido con el slot de
-color del manifest (`--module-emerald` y `--module-indigo`). La fila de la app lo lleva delante del
-índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
+Los tres módulos implementados —OweNo, NotNow y Finanzas— se presentan con **su propio logo**, no
+con un icono de línea genérico: `packages/<key>/assets/logo.svg` (o `assets/icon.svg` cuando el
+paquete solo trae el icono, como Finanzas), leído en servidor y teñido con el slot de color del
+manifest (`--module-emerald`, `--module-indigo` y `--module-graphite`). La fila de la app lo lleva
+delante del índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
 `apps/admin/src/components/landing/module-logo.tsx`; si el fichero falta, la página no muestra logo
 en vez de romperse.
 
-La app muestra **dos módulos y el núcleo**: el índice de la sección es «01–05 / WHAT'S INSIDE» y una
-nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra de
-pestañas del hero lista «Overview, OweNo, NotNow, Categories, Members, Modules».
+La ficha de Finanzas en la app se apoya en texto y en su logo, sin maqueta HTML que finja una
+captura: su fila declara solo lo entregado —cuentas compartidas y bancarias, importación
+CSV/XLSX/PDF (capa de texto local o respaldo de visión con IA), revisión en memoria y confirmación
+explícita, reglas y conceptos variables, sobres, Movimientos con filtros, informe con coste anual
+por sobre/desglose por categoría/CSV y superficies panel, app, PWA y MCP de solo lectura—. La
+tarjeta de `/self-host` resume «Shared accounts, rules and yearly cost per envelope». Las capturas
+reales de Finanzas se añadirán en la próxima tanda junto con las demás pantallas, nunca como
+maqueta.
+
+La app muestra **tres módulos y el núcleo**: el índice de la sección es «01–06 / WHAT'S INSIDE» y
+una nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra
+de pestañas del hero lista «Overview, OweNo, NotNow, Categories, Members, Modules»; Finanzas aún
+no tiene captura propia en el hero.
 
 La app **administra la instancia** desde la sección Administración (Ajustes → Administración),
 visible solo para `admin` y `super_admin`: personas y roles, invitaciones, módulos, accesos y
@@ -240,6 +252,8 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 
 ## Pendiente
 
+- Capturas reales de Finanzas (panel, app y PWA) para el hero y la fila de la app, cambiadas en
+  la misma tanda que el resto de capturas; hoy la ficha muestra el logo y el texto, sin maqueta.
 - Verificación en un iPhone real: instalar desde `/app`, cerrar y abrir en modo standalone,
   iniciar sesión, entrar en OweNo y NotNow y ver el aviso de actualización del service worker.
   Es la puerta de cierre del sprint 22 y hasta entonces la tabla dice «verificación pendiente».

@@ -6,15 +6,20 @@ describe("module logo", () => {
   it("renders the module's own mark from its package, tinted with its slot", () => {
     const oweNo = renderToStaticMarkup(<ModuleLogo moduleKey="owe-no" size={16} />);
     const notNow = renderToStaticMarkup(<ModuleLogo moduleKey="todo" size={16} />);
-    for (const html of [oweNo, notNow]) {
+    const finances = renderToStaticMarkup(<ModuleLogo moduleKey="finanzas" size={16} />);
+    for (const html of [oweNo, notNow, finances]) {
       expect(html).toMatch(/<svg[^>]*width="16"[^>]*height="16"/);
       expect(html).toContain('viewBox="0 0 24 24"');
       expect(html).toContain('aria-hidden="true"');
     }
     expect(oweNo).toContain("var(--module-emerald)");
     expect(notNow).toContain("var(--module-indigo)");
+    expect(finances).toContain("var(--module-graphite)");
     // The package logo, never a generic line icon: both carry filled paths.
     expect(oweNo).toContain("<circle");
     expect(notNow).toContain('fill-rule="evenodd"');
+    // Finances ships its monochrome icon.svg and no separate logo.svg.
+    expect(finances).toContain("<rect");
+    expect(finances).toContain("<circle");
   });
 });

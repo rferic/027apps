@@ -31,8 +31,8 @@ instance, so it is declared `write` even though it changes nothing. See
 [`docs/ai/module-system.md`](ai/module-system.md#71-cómo-declara-un-módulo-sus-tools-mcp).
 
 **Delegated keys are the ones that reach module data.** A module scope is named after the module's
-technical key (`todo:read_write`, `owe-no:read_write`), and both shipping modules are user-scoped:
-the tool acts as the person the key belongs to. An instance key (`027_svc_`) may list the catalogue,
+technical key (`todo:read_write`, `owe-no:read_write`, `finanzas:read`), and the shipping modules
+are user-scoped: the tool acts as the person the key belongs to. An instance key (`027_svc_`) may list the catalogue,
 but every `tools/call` on user data answers `insufficient_scope` — exactly like REST. Use a
 `027_usr_` key created for that person, and give the person access to the module.
 
@@ -279,11 +279,11 @@ on a failure:
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
 | The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
 | The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role gets the tools its role and scopes allow in `tools/list`, and every call it makes lands in `admin_actions` |
-| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` |
+| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` (Finances has no write tool; its three reads are covered by `apps/admin/src/lib/mcp/finanzas.test.ts`) |
 | A real write per module | `notnow_create_task` inside a fresh group, `oweno_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
 | The outbox | One `todo.task_created` / `owe_no.movement_created` row after the write |
-| A service key is catalogue-only | `/mcp` lists both modules; a user-scoped tool answers `insufficient_scope` |
+| A service key is catalogue-only | `/mcp` lists the modules; a user-scoped tool answers `insufficient_scope` |
 
 The script bootstraps what it needs through the app's own API: a disposable `qa-mcp-smoke@test.local`
 superadmin, its OweNo grant, two delegated keys (`027_usr_`: one `read`, one `read_write`) and a
@@ -328,7 +328,7 @@ curl -sS https://<instance>/.well-known/oauth-protected-resource/mcp/notnow
 ```
 
 Every MCP endpoint has its own document: `…/oauth-protected-resource` (and `…/mcp`) describe
-`/mcp`; `…/mcp/notnow` and `…/mcp/oweno` describe each module. They are public — a client fetches
+`/mcp`; `…/mcp/notnow`, `…/mcp/oweno` and `…/mcp/finances` describe each module. They are public — a client fetches
 them before it has any credential — and `/mcp/admin` has none, because it stays service-key-only.
 That `scopes_supported` list is exactly the OIDC scopes the **authorization server** accepts at
 `/oauth/authorize`, so a client may request them without being refused. Module scopes
