@@ -42,8 +42,8 @@ Datos por `oweDeps()` y los casos de uso del módulo (`listGroups`, `listMembers
 volver el foco, `visibilitychange` llama a `router.refresh()`, y cada mutación revalida en su propia
 respuesta. Importes con `Intl.NumberFormat` y fechas de calendario formateadas en UTC (ADR 0008); el
 pagador por defecto es el miembro que registra y el alta reparte a partes iguales entre los
-participantes marcados. La edición queda para el autor o el creador del grupo y solo para gastos (los
-pagos no se editan desde esta pantalla).
+participantes marcados. La edición queda para cualquier miembro activo del grupo (actualizado
+2026-12-15; antes, autor o creador); gastos y pagos se editan en su formulario correspondiente.
 
 Tests nuevos: vacío sin listas; balance cero como «All settled» y nunca como `0,00`; color por signo;
 pagador por defecto; formato de moneda y fecha por idioma; sin sesión no se llega; 404 de id inválido

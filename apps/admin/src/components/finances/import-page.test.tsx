@@ -44,6 +44,10 @@ function context(searchParams: Record<string, string> = {}): ModulePageContext {
           };
         }
         if (sql.includes("from module_finances.envelopes")) return { rows: [] };
+        if (sql.includes("from public.currencies")) {
+          return { rows: [{ code: "EUR" }, { code: "USD" }] };
+        }
+        if (sql.includes("from public.settings")) return { rows: [{ value: "EUR" }] };
         if (sql.includes("count(*)")) return { rows: [{ total: 60 }] };
         if (sql.includes("from module_finances.movements")) return { rows: [] };
         throw new Error(`unexpected query: ${sql}`);
@@ -52,8 +56,12 @@ function context(searchParams: Record<string, string> = {}): ModulePageContext {
   };
 }
 
-function Review({ locale }: { locale: string }) {
-  return <p>review:{locale}</p>;
+function Review({ locale, currencies }: { locale: string; currencies: string[] }) {
+  return (
+    <p>
+      review:{locale}:{currencies.join(",")}
+    </p>
+  );
 }
 
 function List({ initialMovements }: { initialMovements: unknown[] }) {
@@ -69,7 +77,7 @@ describe("Finances import page", () => {
         MovementsList: List,
       }),
     );
-    expect(html).toContain("review:es");
+    expect(html).toContain("review:es:EUR,USD");
     expect(html).toContain("movements:0");
     expect(html).toContain('aria-label="Paginación"');
     expect(html).toContain(`/panel/finances/import?account=${ACCOUNT}#movements`);

@@ -366,5 +366,6 @@
   "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Utzi hutsik zeu izateko jabea; idatzi beste pertsona baten emaila kontua haren izenean sortzeko.",
   "You will be the owner of this account; you can invite more people in Members.": "Kontu honen jabea izango zara; beste pertsona batzuk gonbida ditzakezu Kideetan.",
   "Account created for {email}.": "Kontua {email} helbiderako sortu da.",
-  "No user with that email. Invite them from Invitations first.": "Ez dago erabiltzaile bat email horrekin. Gonbidatu lehenengo Gonbidapenetatik."
+  "No user with that email. Invite them from Invitations first.": "Ez dago erabiltzaile bat email horrekin. Gonbidatu lehenengo Gonbidapenetatik.",
+  "+ New bank account": "+ Banku-kontu berria"
 }

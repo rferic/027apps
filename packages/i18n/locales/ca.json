@@ -2109,5 +2109,6 @@
   "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Deixa'l buit per ser tu el propietari; escriu l'email d'una altra persona per crear el compte al seu nom.",
   "You will be the owner of this account; you can invite more people in Members.": "Seràs el propietari d'aquest compte; podràs convidar més persones a Membres.",
   "Account created for {email}.": "Compte creat per a {email}.",
-  "No user with that email. Invite them from Invitations first.": "No hi ha cap usuari amb aquest correu. Convida'l primer des d'Invitacions."
+  "No user with that email. Invite them from Invitations first.": "No hi ha cap usuari amb aquest correu. Convida'l primer des d'Invitacions.",
+  "+ New bank account": "+ Nou compte bancari"
 }

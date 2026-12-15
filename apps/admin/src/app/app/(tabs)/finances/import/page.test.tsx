@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadFinancesImportOptions: vi.fn(),
+  loadFinancesCurrencies: vi.fn(),
   loadAppModules: vi.fn(),
   loadModuleIcon: vi.fn(),
+  createAccountAction: vi.fn(),
+  createBankAccountAction: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -14,9 +17,14 @@ vi.mock("@/lib/app/modules", () => ({ loadAppModules: mocks.loadAppModules }));
 vi.mock("@/lib/app/icons", () => ({ loadModuleIcon: mocks.loadModuleIcon }));
 vi.mock("@/lib/app/finances", () => ({
   loadFinancesImportOptions: mocks.loadFinancesImportOptions,
+  loadFinancesCurrencies: mocks.loadFinancesCurrencies,
+}));
+vi.mock("@/app/app/finances/actions", () => ({
+  createAccountAction: mocks.createAccountAction,
+  createBankAccountAction: mocks.createBankAccountAction,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
 
 import FinancesImportPage from "./page";
@@ -59,6 +67,10 @@ beforeEach(() => {
   mocks.loadAppModules.mockResolvedValue([]);
   mocks.loadModuleIcon.mockResolvedValue({ color: "graphite", svg: "<svg/>" });
   mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+  mocks.loadFinancesCurrencies.mockResolvedValue({
+    default_currency: "EUR",
+    enabled: ["EUR", "USD"],
+  });
 });
 
 describe("/app/finances/import", () => {
@@ -74,11 +86,54 @@ describe("/app/finances/import", () => {
     expect(html).toContain("Extract statement");
   });
 
-  it("links to accounts when the caller has none", async () => {
+  it("offers creating an account inline and keeps the link to accounts when the caller has none", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
     const html = await render();
     expect(html).toContain("There are no accounts yet.");
+    expect(html).toContain('data-testid="finances-import-no-accounts"');
+    expect(html).toContain("Create account");
     expect(html).toContain('href="/app/finances"');
+  });
+
+  it("offers adding a bank account inline when the selected shared account has none", async () => {
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      accounts: [{ ...OPTIONS.accounts[0], bank_accounts: [] }],
+      envelopes: [],
+    });
+    const html = await render({ account: ACCOUNT });
+    expect(html).toContain('data-testid="finances-import-add-bank"');
+    expect(html).toContain("Add bank account");
+    expect(html).toContain("+ New bank account");
+  });
+
+  it("hides bank-account creation from a viewer and keeps the existing notice", async () => {
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      accounts: [{ ...OPTIONS.accounts[0], role: "viewer", bank_accounts: [] }],
+      envelopes: [],
+    });
+    const html = await render({ account: ACCOUNT });
+    expect(html).toContain("A viewer can read this account but cannot import statements.");
+    expect(html).not.toContain('data-testid="finances-import-add-bank"');
+    expect(html).not.toContain("+ New bank account");
+  });
+
+  it("selects a newly created account from ?account= once options include it", async () => {
+    const NEW_ACCOUNT = "44444444-4444-4444-8444-444444444444";
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      accounts: [
+        ...OPTIONS.accounts,
+        {
+          ...OPTIONS.accounts[0],
+          id: NEW_ACCOUNT,
+          name: "Nueva",
+          bank_accounts: [],
+        },
+      ],
+      envelopes: [],
+    });
+    const html = await render({ account: NEW_ACCOUNT });
+    expect(html).toMatch(/<option value="44444444-4444-4444-8444-444444444444" selected="">Nueva<\/option>/);
+    expect(html).toContain('data-testid="finances-import-add-bank"');
   });
 
   it("resolves the same writable account for the tabs and the form when ?account= is missing or unknown", async () => {

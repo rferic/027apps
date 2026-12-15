@@ -68,7 +68,7 @@ presentar OweNo como disponible antes de que existan pantallas reales.
   explican en la revisión.
 - **Un solo `movement`** (D19): un gasto y un pago comparten tabla, historial y política; un pago
   es un movimiento con una sola participación. Editar y eliminar (baja lógica) funciona para
-  ambos, solo para el autor o el creador.
+  ambos, por cualquier miembro activo del grupo (actualizado 2026-12-15; antes, autor o creador).
 - **Entrada del módulo** (D20): `/panel/modules/owe-no` lleva al resumen; la ficha está en
   `/panel/modules/owe-no/settings`; la lista de módulos ofrece Abrir y Ajustes; el widget del panel
   enlaza al resumen.

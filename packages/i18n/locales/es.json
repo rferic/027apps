@@ -2109,5 +2109,6 @@
   "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Déjalo vacío para que seas tú; escribe el email de otra persona para crear la cuenta a su nombre.",
   "You will be the owner of this account; you can invite more people in Members.": "Serás el propietario de esta cuenta; podrás invitar a más personas en Miembros.",
   "Account created for {email}.": "Cuenta creada para {email}.",
-  "No user with that email. Invite them from Invitations first.": "No hay ningún usuario con ese correo. Invítalo primero desde Invitaciones."
+  "No user with that email. Invite them from Invitations first.": "No hay ningún usuario con ese correo. Invítalo primero desde Invitaciones.",
+  "+ New bank account": "+ Nueva cuenta bancaria"
 }

@@ -17,7 +17,8 @@ decide qué diálogo abrir según `kind`, y la actualización reutiliza `store.u
   onSave)`: precarga pagador, receptor, importe (`plainAmount`) y fecha; título «Editar pago»;
   borrado dentro del formulario cuando el usuario puede.
 - [x] La fila de un movimiento con `kind = settlement` abre el diálogo de pago; un gasto sigue
-  abriendo el de gasto. Solo si el usuario puede editar (autor o creador), como hoy.
+  abriendo el de gasto. Solo si el usuario puede editar (hoy, cualquier miembro activo del grupo;
+  actualizado 2026-12-15).
 - [x] Guardar una edición llama a `store.updateMovement(..., kind = "settlement")` con **un**
   participante (el receptor) y el importe completo; crear sigue llamando a `settleUp`.
 - [x] `settlementParticipants(receiver, amount)` compartido por crear, editar y liquidar el plan.

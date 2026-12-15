@@ -21,7 +21,7 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "0.26.2",
+            version = "0.26.3",
             date = "2026-12-15",
             notes = mapOf(
                 "en" to listOf("Finances: create shared accounts and bank accounts from the app, also while importing a statement. The global + button no longer shows Import."),
@@ -33,6 +33,21 @@ object Changelog {
                 "fr" to listOf("Finances : créez des comptes partagés et des comptes bancaires depuis l'application, y compris pendant l'import d'un relevé. Le bouton + global n'affiche plus Importer."),
                 "it" to listOf("Finanze: crea conti condivisi e conti bancari dall'app, anche durante l'importazione di un estratto. Il pulsante + globale non mostra più Importa."),
                 "de" to listOf("Finanzen: Erstelle gemeinsame Konten und Bankkonten in der App, auch beim Import eines Auszugs. Die globale +-Schaltfläche zeigt nicht mehr Importieren."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.26.2",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("OweNo: any active member of a group can now edit or delete its movements."),
+                "es" to listOf("OweNo: cualquier miembro activo del grupo ya puede editar o eliminar sus movimientos."),
+                "ca" to listOf("OweNo: qualsevol membre actiu del grup ja pot editar o eliminar els seus moviments."),
+                "gl" to listOf("OweNo: calquera membro activo do grupo xa pode editar ou eliminar os seus movementos."),
+                "eu" to listOf("OweNo: taldeko edozein kide aktibok taldeko mugimenduak editatu edo ezabatu ditzake orain."),
+                "pt" to listOf("OweNo: qualquer membro ativo do grupo já pode editar ou eliminar os seus movimentos."),
+                "fr" to listOf("OweNo : tout membre actif du groupe peut désormais modifier ou supprimer ses mouvements."),
+                "it" to listOf("OweNo: qualsiasi membro attivo del gruppo può ora modificare o eliminare i suoi movimenti."),
+                "de" to listOf("OweNo: Jedes aktive Gruppenmitglied kann jetzt die Bewegungen der Gruppe bearbeiten oder löschen."),
             ),
         ),
         ChangelogEntry(
