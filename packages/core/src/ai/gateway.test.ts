@@ -13,7 +13,9 @@ import {
 import { aiUsageCallCostMicros, createInMemoryAiUsageStore } from "./usage";
 import {
   AI_PROVIDER_HOSTS,
+  aiProviderUrl,
   createAiGateway,
+  createProviderAdapter,
   type AiTransport,
 } from "./gateway";
 import { testAiConnectorRoute, type AiConnectorRouteDeps } from "./api";
@@ -54,6 +56,26 @@ function geminiCompletion(content: unknown, options: { model?: string; prompt?: 
     usageMetadata: {
       promptTokenCount: options.prompt ?? 40,
       candidatesTokenCount: options.completion ?? 20,
+    },
+  });
+}
+
+function anthropicCompletion(
+  content: unknown,
+  options: { model?: string; input?: number; output?: number } = {},
+) {
+  return jsonResponse(200, {
+    id: "msg_test",
+    type: "message",
+    role: "assistant",
+    model: options.model ?? "claude-sonnet-4-5",
+    content: [
+      { type: "text", text: JSON.stringify(content) },
+      { type: "thinking", thinking: "ignored block" },
+    ],
+    usage: {
+      input_tokens: options.input ?? 40,
+      output_tokens: options.output ?? 20,
     },
   });
 }
@@ -250,6 +272,132 @@ describe("AI gateway providers", () => {
     expect(console_.calls[0]?.headers.authorization).toBe(`Bearer ${KEY}`);
     expect(result.connectorId).toBe(primary.id);
     expect(result.json).toEqual(ROWS);
+  });
+
+  it("uses Anthropic's Messages API with its fixed host, headers and content blocks", async () => {
+    const anthropic = fakeTransport(() => anthropicCompletion(ROWS));
+    const { store, usage, gateway } = harness(anthropic.transport);
+    const primary = await connector(store, {
+      name: "Claude primary",
+      provider: "anthropic",
+      model: "claude-sonnet-4-5",
+    });
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(anthropic.calls).toHaveLength(1);
+    expect(anthropic.calls[0]?.url).toBe(
+      `https://${AI_PROVIDER_HOSTS.anthropic}/v1/messages`,
+    );
+    expect(anthropic.calls[0]?.headers["x-api-key"]).toBe(KEY);
+    expect(anthropic.calls[0]?.headers["anthropic-version"]).toBe("2023-06-01");
+    expect(anthropic.calls[0]?.headers["content-type"]).toBe("application/json");
+    expect(anthropic.calls[0]?.headers.authorization).toBeUndefined();
+    expect(anthropic.calls[0]?.body).toMatchObject({
+      model: "claude-sonnet-4-5",
+      max_tokens: 100,
+      system: "Extract bank movements as JSON.",
+      messages: [{ role: "user", content: "statement text" }],
+    });
+    expect(result).toMatchObject({
+      json: ROWS,
+      connectorId: primary.id,
+      model: "claude-sonnet-4-5",
+      usage: { inputTokens: 40, outputTokens: 20, costMicros: 60 },
+    });
+    expect(usage.rows()[0]).toMatchObject({
+      connectorId: primary.id,
+      inputTokens: 40,
+      outputTokens: 20,
+      costMicros: 60,
+      outcome: "ok",
+    });
+  });
+
+  it("forwards a PDF attachment to Anthropic as a base64 document block", async () => {
+    const anthropic = fakeTransport(() => anthropicCompletion(ROWS));
+    const { store, gateway } = harness(anthropic.transport);
+    const primary = await connector(store, {
+      name: "Claude primary",
+      provider: "anthropic",
+      model: "claude-sonnet-4-5",
+    });
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+
+    const result = await gateway.complete({
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      connectors: { primary: primary.id, fallbacks: [] },
+      system: "Extract bank movements as JSON.",
+      user: "Read the attached statement.",
+      jsonSchema: { type: "object" },
+      maxOutputTokens: 100,
+      file: { bytes, mime: "application/pdf", name: "statement.pdf" },
+    });
+
+    expect(result.json).toEqual(ROWS);
+    expect(anthropic.calls).toHaveLength(1);
+    const body = anthropic.calls[0]?.body as {
+      messages: Array<{ role: string; content: unknown }>;
+    };
+    expect(body.messages[0]?.content).toEqual([
+      { type: "text", text: "Read the attached statement." },
+      {
+        type: "document",
+        source: {
+          type: "base64",
+          media_type: "application/pdf",
+          data: Buffer.from(bytes).toString("base64"),
+        },
+      },
+    ]);
+  });
+
+  it("uses OpenRouter's OpenAI-compatible fixed host and payload", async () => {
+    const openrouter = fakeTransport(() => chatCompletion(ROWS, { model: "anthropic/claude-sonnet-4.5" }));
+    const { store, gateway } = harness(openrouter.transport);
+    const primary = await connector(store, {
+      name: "OpenRouter primary",
+      provider: "openrouter",
+      model: "anthropic/claude-sonnet-4.5",
+    });
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(openrouter.calls).toHaveLength(1);
+    expect(openrouter.calls[0]?.url).toBe(
+      `https://${AI_PROVIDER_HOSTS.openrouter}/api/v1/chat/completions`,
+    );
+    expect(openrouter.calls[0]?.headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(openrouter.calls[0]?.headers["content-type"]).toBe("application/json");
+    expect(openrouter.calls[0]?.body).toMatchObject({
+      model: "anthropic/claude-sonnet-4.5",
+      temperature: 0,
+      max_completion_tokens: 100,
+      messages: [
+        { role: "system", content: "Extract bank movements as JSON." },
+        { role: "user", content: "statement text" },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "response", strict: true, schema: { type: "object" } },
+      },
+    });
+    expect(result).toMatchObject({
+      json: ROWS,
+      connectorId: primary.id,
+      model: "anthropic/claude-sonnet-4.5",
+      usage: { inputTokens: 40, outputTokens: 20, costMicros: 60 },
+    });
+  });
+
+  it("rejects an unknown provider before any request", () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    expect(() => aiProviderUrl("cohere" as never, "command")).toThrow(/Unknown AI provider/);
+    expect(() => createProviderAdapter("cohere" as never, transport.transport)).toThrow(
+      /Unknown AI provider/,
+    );
+    expect(transport.calls).toHaveLength(0);
   });
 
   it("accepts the spec's complete shape as the same port", async () => {
@@ -484,6 +632,40 @@ describe("AI gateway fallback and status", () => {
     });
     expect(usage.rows().at(-1)).toMatchObject({ outcome: "quota" });
   });
+
+  it.each([
+    ["anthropic", 401, { error: { message: "invalid x-api-key" } }, "unauthorized", "error"],
+    ["anthropic", 402, { error: { message: "credit balance is too low" } }, "quota_exhausted", "no_balance"],
+    ["anthropic", 429, { error: { message: "rate limited" } }, "rate_limited", "error"],
+    ["openrouter", 403, { error: { message: "forbidden" } }, "forbidden", "error"],
+    ["openrouter", 429, { error: { message: "insufficient credits" } }, "quota_exhausted", "no_balance"],
+  ] as const)(
+    "maps %s HTTP %i through the shared provider failure classification",
+    async (provider, status, body, lastCode, connectorStatus) => {
+      const transport = fakeTransport(() => jsonResponse(status, body));
+      const { store, usage, gateway } = harness(transport.transport);
+      const primary = await connector(store, {
+        name: `${provider} primary`,
+        provider,
+        model: provider === "anthropic" ? "claude-sonnet-4-5" : "anthropic/claude-sonnet-4.5",
+      });
+
+      await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+        code: "conflict",
+        details: { reason: "ai_unavailable", last_code: lastCode },
+      });
+
+      expect(transport.calls).toHaveLength(1);
+      expect(store.raw()[0]).toMatchObject({
+        status: connectorStatus,
+        statusChangedAt: NOW.toISOString(),
+      });
+      expect(usage.rows().at(-1)).toMatchObject({
+        outcome: connectorStatus === "no_balance" ? "quota" : lastCode === "rate_limited" ? "rate_limited" : "error",
+        costMicros: 0,
+      });
+    },
+  );
 
   it("surfaces ai_unavailable with the last code when every connector fails", async () => {
     const transport = fakeTransport(() => jsonResponse(500, { error: { message: "upstream exploded" } }));

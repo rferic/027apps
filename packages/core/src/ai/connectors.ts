@@ -22,7 +22,14 @@ import { DomainError } from "../errors";
 import type { EncryptionKeyPort } from "../crypto";
 import type { QueryClient } from "../api/rate-limit-storage";
 
-export type AiProvider = "openai" | "gemini" | "opencode_console";
+export const AI_PROVIDER_IDS = [
+  "openai",
+  "gemini",
+  "opencode_console",
+  "anthropic",
+  "openrouter",
+] as const;
+export type AiProvider = (typeof AI_PROVIDER_IDS)[number];
 export type AiKeyStatus = "ok" | "unreadable";
 export type AiConnectorStatus = "active" | "no_balance" | "error";
 

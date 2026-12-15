@@ -43,6 +43,8 @@ export const AI_PROVIDER_HOSTS: Readonly<Record<AiProviderName, string>> = {
   openai: "api.openai.com",
   gemini: "generativelanguage.googleapis.com",
   opencode_console: "opencode.ai",
+  anthropic: "api.anthropic.com",
+  openrouter: "openrouter.ai",
 };
 
 export function aiProviderUrl(provider: AiProviderName, model: string): string {
@@ -53,6 +55,10 @@ export function aiProviderUrl(provider: AiProviderName, model: string): string {
       return `https://${AI_PROVIDER_HOSTS.gemini}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     case "opencode_console":
       return `https://${AI_PROVIDER_HOSTS.opencode_console}/inference/openai/v1/chat/completions`;
+    case "anthropic":
+      return `https://${AI_PROVIDER_HOSTS.anthropic}/v1/messages`;
+    case "openrouter":
+      return `https://${AI_PROVIDER_HOSTS.openrouter}/api/v1/chat/completions`;
     default: {
       const exhausted: never = provider;
       throw new DomainError("validation_failed", `Unknown AI provider: ${String(exhausted)}`);
@@ -284,6 +290,68 @@ async function extractChatCompletion(
   };
 }
 
+function anthropicUserContent(document: AiProviderDocument): string | Array<Record<string, unknown>> {
+  if (!document.file) return document.user;
+  return [
+    { type: "text", text: document.user },
+    {
+      type: "document",
+      source: {
+        type: "base64",
+        media_type: document.file.mime,
+        data: Buffer.from(document.file.bytes).toString("base64"),
+      },
+    },
+  ];
+}
+
+async function extractAnthropic(
+  input: AiProviderExtractInput,
+  transport: AiTransport,
+  url: string,
+): Promise<AiProviderExtractResult> {
+  const { connector, apiKey, document, maxOutputTokens } = input;
+  const body = {
+    model: connector.model,
+    max_tokens: maxOutputTokens,
+    ...(document.system !== "" ? { system: document.system } : {}),
+    messages: [{ role: "user", content: anthropicUserContent(document) }],
+  };
+
+  const response = await callProvider(transport, url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await failFromResponse(response);
+
+  let data: {
+    content?: Array<{ type?: unknown; text?: unknown }>;
+    usage?: { input_tokens?: unknown; output_tokens?: unknown };
+  };
+  try {
+    data = (await response.json()) as typeof data;
+  } catch {
+    throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
+  }
+  const text = (data.content ?? [])
+    .filter((block) => block.type === "text")
+    .map((block) => (typeof block.text === "string" ? block.text : ""))
+    .join("");
+  if (text === "") throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
+
+  return {
+    json: parseModelJson(text),
+    model: connector.model,
+    inputTokens: tokenCount(data.usage?.input_tokens),
+    outputTokens: tokenCount(data.usage?.output_tokens),
+  };
+}
+
 async function extractGemini(
   input: AiProviderExtractInput,
   transport: AiTransport,
@@ -360,6 +428,20 @@ export function createProviderAdapter(
         provider,
         extract: (input) =>
           extractGemini(input, transport, aiProviderUrl(provider, input.connector.model)),
+      };
+    case "anthropic":
+      return {
+        provider,
+        extract: (input) =>
+          extractAnthropic(input, transport, aiProviderUrl(provider, input.connector.model)),
+      };
+    case "openrouter":
+      return {
+        provider,
+        extract: (input) =>
+          extractChatCompletion(input, transport, aiProviderUrl(provider, input.connector.model), {
+            tokenField: "max_completion_tokens",
+          }),
       };
     default: {
       const exhausted: never = provider;

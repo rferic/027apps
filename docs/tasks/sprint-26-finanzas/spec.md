@@ -488,7 +488,7 @@ cruda: no existe porque no se persiste (§4.8).
 |---|---|---|
 | `id` | uuid | pk |
 | `name` | text | not null, 1..80, unique (por instancia) |
-| `provider` | text | not null, `check in ('openai','gemini','opencode_console')` |
+| `provider` | text | not null, `check in ('openai','gemini','opencode_console','anthropic','openrouter')` (0051 fija los tres primeros; 0052 añade `anthropic` y `openrouter`) |
 | `model` | text | not null, 1..120 |
 | `api_key_encrypted` | text | not null, formato `v1:<iv>:<tag>:<ciphertext>` de `packages/core/src/crypto.ts` |
 | `api_key_last4` | char(4) | not null; lo único que devuelve la API |
@@ -512,7 +512,7 @@ cruda: no existe porque no se persiste (§4.8).
 | `created_at`, `updated_at` | timestamptz | not null |
 
 **Sin `base_url` y sin proveedor genérico en v1.** Cada proveedor tiene su host fijo en el código
-(`openai`, `gemini`, `opencode_console`), así que no hay URL que un administrador pueda apuntar a
+(`openai`, `gemini`, `opencode_console`, `anthropic`, `openrouter`), así que no hay URL que un administrador pueda apuntar a
 `169.254.169.254`, a `localhost` o a un host propio para exfiltrar el extracto y la clave. Un
 proveedor compatible genérico exige antes una allowlist de hosts, bloqueo de rangos privados y
 `https` obligatorio, y sería una decisión aparte (D9).
@@ -1348,7 +1348,7 @@ confirmar no las conserva (§4.2). Una importación de CSV determinista no puede
   `status`, `status_changed_at`, `last_test_at` y el gasto del mes frente al tope. Crear, editar,
   **Probar** y **Archivar** por `/api/v1/settings/ai/connectors` (§11.3). Probar hace una llamada
   mínima (un prompt de 8 tokens) y guarda `last_test_ok`/`last_test_error` sin cuerpo de respuesta.
-- Los proveedores de v1 tienen **host fijo en el código** (`openai`, `gemini`, `opencode_console`);
+- Los proveedores de v1 tienen **host fijo en el código** (`openai`, `gemini`, `opencode_console`, `anthropic`, `openrouter`);
   no hay `base_url` que apuntar a otro sitio (§4.7). El módulo guarda el primario y los respaldos en
   un único ajuste `finanzas.ai_connectors` (`{ primary, fallbacks[] }`), validado contra conectores
   existentes y no archivados. El conector y el modelo viajan en el token de revisión y se guardan en
