@@ -75,7 +75,8 @@ de OweNo.
 - El panel usa la conexión de plataforma (`service_role`): las RLS no frenan al panel.
   **La autorización es código**: cada acción comprueba sesión y rol otra vez.
 - El dominio del módulo ya expone `addMovement` y `deleteMovement` para miembros, con
-  reglas (autor o creador del grupo para borrar). Las funciones de administración deben
+  reglas (hoy, cualquier miembro activo del grupo puede editar y borrar; actualizado 2026-12-15).
+  Las funciones de administración deben
   ser explícitas y no relajar las de miembro.
 - Los textos de las páginas de módulo salen de `locales/<locale>.json` (§ páginas de
   admin en `docs/ai/module-system.md`).

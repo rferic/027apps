@@ -199,7 +199,7 @@ receiver who is not the payer).
 
 ### `oweno_update_movement`
 
-Edit a movement (its author or the group creator).
+Edit a movement (any active group member).
 
 - Kind: `write` · Scope: `expenses:read_write`
 - Arguments: `group_id` (uuid), `movement_id` (uuid) and the same body as
@@ -209,7 +209,7 @@ Edit a movement (its author or the group creator).
 
 ### `oweno_delete_movement`
 
-Soft-delete a movement (its author or the group creator). Money is never erased:
+Soft-delete a movement (any active group member). Money is never erased:
 the row is kept out of the lists.
 
 - Kind: `write` · Scope: `expenses:read_write`

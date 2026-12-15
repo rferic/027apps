@@ -108,6 +108,19 @@ internal fun settlementParticipants(receiverId: String, amountMinor: Long): List
     listOf(OweParticipantBody(memberId = receiverId, amountMinor = amountMinor))
 
 /**
+ * Any active member of an open group edits or deletes any of its movements;
+ * the movement's author and the group creator have no special privilege.
+ */
+internal fun canEditMovement(
+    group: OweGroupDto,
+    members: List<OweMemberDto>,
+    userId: String?,
+): Boolean {
+    if (userId == null || group.archived || group.role != "active") return false
+    return members.any { it.userId == userId && it.state == "active" }
+}
+
+/**
  * A new expense is paid by whoever adds it; the same holds for a payment the
  * owner registers. Someone who left the group cannot pay, so the first active
  * member stands in.
@@ -822,7 +835,7 @@ fun OweNoScreen(
             error = store.error,
             editing = editingMovement,
             canDelete = editingMovement != null &&
-                (current.group.createdBy == store.userId || editingMovement?.createdBy == store.userId),
+                canEditMovement(current.group, current.members, store.userId),
             onDelete = {
                 pendingDeleteMovement = editingMovement
                 showExpense = false
@@ -879,7 +892,7 @@ fun OweNoScreen(
             error = store.error,
             editing = settlementEdit,
             canDelete = settlementEdit != null &&
-                (current.group.createdBy == store.userId || settlementEdit.createdBy == store.userId),
+                canEditMovement(current.group, current.members, store.userId),
             onDelete = {
                 pendingDeleteMovement = settlementEdit
                 editingMovement = null
@@ -1375,7 +1388,7 @@ private fun ActivityTab(
         val wanted = query.trim().lowercase()
         store.movements.filter { it.description.lowercase().contains(wanted) }
     }
-    val creator = detail.group.createdBy == store.userId
+    val canEdit = canEditMovement(detail.group, detail.members, store.userId)
     Movements(
         movements = shown,
         members = detail.members,
@@ -1384,7 +1397,7 @@ private fun ActivityTab(
         myMemberId = myMemberId,
         emptyText = strings.activityEmpty,
         loading = store.loading,
-        canEdit = { movement -> creator || movement.createdBy == store.userId },
+        canEdit = { canEdit },
         onEdit = onEdit,
     )
     // A big imported group arrives in slices: ask for the next one on demand.
