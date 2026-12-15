@@ -337,18 +337,50 @@ apuntar la clave ni el extracto a otro host.
 | `anthropic` | `api.anthropic.com` | <https://console.anthropic.com/settings/keys> (Claude) |
 | `openrouter` | `openrouter.ai` | <https://openrouter.ai/keys> |
 
-El `model` del conector viaja en el cuerpo de la petición. La API de inferencia de OpenCode Console
-espera el id básico de la consola (`glm-5.3-flash`, el valor por defecto del panel), sin el prefijo
-`opencode/` que usa la configuración del TUI: el gateway quita ese prefijo antes de enviar (el valor
-guardado no se toca). OpenRouter espera `vendor/model`; OpenAI, Gemini y Anthropic usan su id básico
-sin prefijo.
+El conector es **proveedor + cuenta/credencial + ciclo de vida** (nombre, clave cifrada y
+`last4`, estado, última prueba, tope mensual, moneda de facturación y archivado). No guarda modelo,
+precios ni presupuestos de tokens: el modelo se elige **por módulo** en sus ajustes. En Finanzas es
+`finances.ai` (en la página estándar de ajustes del módulo): el administrador elige el conector y
+después el modelo, cargado del proveedor a través de ese conector con
+`GET /api/v1/settings/ai/connectors/{id}/models`; precios y límites se auto-rellenan desde la
+respuesta del proveedor o la lista curada en código, se pueden sobrescribir en avanzado, y hay
+respaldos ordenados. Si un modelo no trae precio, el panel exige escribirlo antes de guardar: nunca
+se asume un precio incorrecto.
 
-El botón **Probar** hace una llamada mínima con un tope de salida de 512 tokens (acotado por
-`max_output_tokens` del conector) para dejar margen a modelos que gastan parte del presupuesto en
-razonamiento. Solo cuenta el texto del asistente (`content`): si viene vacío y el proveedor devuelve
-solo `reasoning_content`, la prueba falla con `ai_invalid_output`; nunca se usa el razonamiento como
-respuesta. Un objeto JSON envuelto en texto o en un bloque de markdown también se acepta si es JSON
-válido.
+La API de inferencia de OpenCode Console espera el id básico de la consola (`glm-5.3-flash`, el
+modelo de prueba por defecto), sin el prefijo `opencode/` que usa la configuración del TUI: el
+gateway quita ese prefijo solo al enviar la petición. OpenRouter espera `vendor/model`; OpenAI,
+Gemini y Anthropic usan su id básico sin prefijo. El modelo, las cabeceras de inferencia y los
+presupuestos usan la selección de la llamada, no el conector; `ai_usage` guarda conector + modelo +
+tokens + coste y la reserva del tope usa los precios y máximos de esa selección.
+
+Cada proveedor tiene un **modelo de prueba por defecto** en metadatos de código
+(`AI_PROVIDER_PROBE_MODELS`, `packages/core/src/ai/models.ts`) y un presupuesto fijo de 512 tokens
+de salida para dejar margen a modelos con razonamiento:
+
+| `provider` | Modelo de prueba por defecto |
+|---|---|
+| `opencode_console` | `glm-5.3-flash` |
+| `openai` | `gpt-5-nano` |
+| `gemini` | `gemini-2.5-flash-lite` |
+| `anthropic` | `claude-haiku-4-5` |
+| `openrouter` | `openai/gpt-4.1-mini` |
+
+El botón **Probar** hace una llamada mínima con ese modelo y presupuesto fijo. El resultado no
+muestra ningún modelo. Solo cuenta el texto del asistente (`content`): si viene vacío y el
+proveedor devuelve solo `reasoning_content`, la prueba falla con `ai_invalid_output`; nunca se usa
+el razonamiento como respuesta. Un objeto JSON envuelto en texto o en un bloque de markdown también
+se acepta si es JSON válido.
+
+El endpoint de modelos usa siempre el **host fijo** del proveedor y nunca acepta URLs del usuario:
+OpenCode Console `https://opencode.ai/inference/v1/models` (Bearer), OpenAI
+`https://api.openai.com/v1/models` (Bearer), Anthropic `https://api.anthropic.com/v1/models`
+(`x-api-key` + `anthropic-version`), Gemini
+`https://generativelanguage.googleapis.com/v1beta/models` (`x-goog-api-key`, nunca la clave en la
+URL ni en logs) y OpenRouter `https://openrouter.ai/api/v1/models` (Bearer; su precio por token se
+convierte a micros por Mtok). Si el proveedor falla o devuelve vacío, responde la lista curada en
+código por proveedor para que el select siga siendo usable; la clave descifrada nunca se registra
+ni se devuelve.
 
 En Ajustes → IA, tanto el formulario **Nuevo conector** como cada tarjeta de conector ofrecen la
 guía **Cómo conectar** de su proveedor: pasos para crear la clave en su consola, enlace externo
@@ -356,8 +388,11 @@ guía **Cómo conectar** de su proveedor: pasos para crear la clave en su consol
 (`sk-...`, `sk-ant-...`, `sk-or-v1-...`) y nunca una clave completa.
 
 La clave se guarda cifrada (`ai_connectors.api_key_encrypted`) y nunca se muestra ni se registra:
-las APIs solo devuelven `api_key_last4`. Las migraciones `0051` y `0052` mantienen la lista de
-proveedores permitida en la base de datos.
+las APIs solo devuelven `api_key_last4`. Las migraciones `0051`, `0052` y
+`0053_ai_connector_model_selection.sql` mantienen la lista de proveedores permitida en la base de
+datos, quitan del conector las columnas de modelo/precios/máximos y añaden `ai_usage.model`. En
+staging (donde 0051/0052 ya existen pero `public.ai_connectors` no está en producción) la 0053 es
+segura; Finanzas debe reinstalarse para sembrar el nuevo ajuste `finances.ai`.
 
 ## 8. Pendientes
 
