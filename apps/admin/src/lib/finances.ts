@@ -81,11 +81,6 @@ export async function readFinancesAiSelection(db: SettingsDb): Promise<AiSelecti
   return setting ? toAiSelection(setting) : null;
 }
 
-/** Panel admins see every account so they can find and rescue orphaned ones. */
-export function isPanelAdmin(caller: Caller): boolean {
-  return caller.kind === "session" && (caller.role === "admin" || caller.role === "super_admin");
-}
-
 /** Plain JSON at the door boundary. */
 export function json<T>(value: T): JsonValue {
   return value as unknown as JsonValue;

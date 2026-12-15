@@ -309,7 +309,11 @@ describe("finances panel queries", () => {
     expect(options.envelopes).toEqual([
       { id: ENVELOPE, account_id: ACCOUNT, name: "Coche", color_slot: "teal" },
     ]);
+    expect(statements[0]!.sql).toContain("join module_finances.members m");
+    expect(statements[0]!.sql).toContain("m.user_id = $1");
     expect(statements[0]!.sql).toContain("m.state = 'active'");
+    expect(statements[0]!.sql).not.toMatch(/left join module_finances\.members/i);
+    expect(statements[0]!.params).toEqual([USER]);
   });
 
   it("returns empty options without querying banks when the caller has no accounts", async () => {
@@ -329,7 +333,10 @@ describe("finances panel queries", () => {
     expect(result.movements).toHaveLength(1);
     expect(result.movements[0]).toMatchObject({ id: MOVEMENT, amount_minor: -4250 });
     expect(statements[0]!.sql).toContain("count(*)::int as total");
+    expect(statements[0]!.sql).toContain("join module_finances.members m");
+    expect(statements[0]!.sql).toContain("m.user_id = $1");
     expect(statements[0]!.sql).toContain("m.state = 'active'");
+    expect(statements[0]!.sql).not.toMatch(/left join module_finances\.members/i);
     expect(statements[0]!.params).toEqual([USER, ACCOUNT, BANK]);
     expect(statements[1]!.params).toEqual([USER, ACCOUNT, BANK, 25, 25]);
   });

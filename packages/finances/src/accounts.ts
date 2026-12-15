@@ -207,9 +207,11 @@ export async function listBankAccounts(
 }
 
 /**
- * Accounts the caller can see. With `includeAll` (panel admin) every account
- * is returned, with `role = null` when the caller is not an active member, so
- * orphaned accounts can be found for owner assignment.
+ * Accounts the caller can see. By default only active memberships are
+ * returned, which is the public API contract for every client. With
+ * `includeAll` (panel server loaders only, never the public route) every
+ * account is returned, with `role = null` when the caller is not an active
+ * member, so orphaned accounts can be found for owner assignment.
  */
 export async function listAccountsForPanel(
   deps: FinancesDeps,

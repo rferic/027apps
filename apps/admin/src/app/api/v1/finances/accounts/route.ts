@@ -2,7 +2,7 @@ import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { createAccount, listAccountsForPanel } from "@027apps/finances/accounts.js";
-import { financesDeps, isPanelAdmin, json, routeOf } from "@/lib/finances";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 const createAccountSchema = z
   .object({
@@ -30,9 +30,10 @@ export async function GET(req: Request) {
     },
     door,
     async (ctx) => {
-      const accounts = await listAccountsForPanel(finances, callerId(ctx.caller), {
-        includeAll: isPanelAdmin(ctx.caller),
-      });
+      // Public API contract for the panel, PWA and app: only the caller's
+      // active memberships. Panel server pages that need the instance-wide
+      // list (orphaned-account rescue) call the loader with `includeAll`.
+      const accounts = await listAccountsForPanel(finances, callerId(ctx.caller));
       return json({ accounts });
     },
   );
