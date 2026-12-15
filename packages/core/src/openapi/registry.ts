@@ -42,7 +42,11 @@ import {
   reorderModulesSchema,
 } from "../modules/api";
 import { patchSettingBodySchema, patchSettingsBodySchema } from "../settings/api";
-import { createAiConnectorSchema, updateAiConnectorSchema } from "../ai/api";
+import {
+  aiUsageQuerySchema,
+  createAiConnectorSchema,
+  updateAiConnectorSchema,
+} from "../ai/api";
 import { setupSuperAdminSchema } from "../setup/api";
 import { mePatchSchema } from "../users/api";
 import {
@@ -59,6 +63,7 @@ import {
   aiConnectorListSchema,
   aiConnectorResponseSchema,
   aiConnectorTestSchema,
+  aiUsageReportSchema,
   categoryDetailResponseSchema,
   categoryListSchema,
   categoryModulesResponseSchema,
@@ -1396,6 +1401,15 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Archive a connector; never deletes and reports if it is in use.",
     scopes: ["settings:write"],
     response: aiConnectorArchiveSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/settings/ai/usage",
+    summary: "AI usage ledger metadata (admin only): rows, filters and monthly totals.",
+    scopes: ["settings:read"],
+    query: aiUsageQuerySchema,
+    response: aiUsageReportSchema,
     auth: "session",
   },
   {
