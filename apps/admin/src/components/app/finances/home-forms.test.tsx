@@ -132,5 +132,6 @@ describe("Finances home forms", () => {
     );
     expect(opened).toContain('role="dialog"');
     expect(opened).toContain("Add bank account");
+    expect(opened.match(/autoCapitalize="words"/g)?.length).toBe(2);
   });
 });

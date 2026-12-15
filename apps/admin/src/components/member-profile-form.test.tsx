@@ -35,5 +35,6 @@ describe("MemberProfileForm", () => {
 
     expect(html).toMatch(/<form[^>]*rounded-card[^>]*bg-surface/);
     expect(html).toContain("Ana");
+    expect(html).toMatch(/id="member-display-name"[^>]*autoCapitalize="words"/);
   });
 });

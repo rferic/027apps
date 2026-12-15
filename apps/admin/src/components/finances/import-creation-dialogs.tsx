@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { failureLabel } from "@/lib/finances-errors";
+import { capitalizeName } from "@/lib/name-case";
 import {
   freshIdempotencyKey,
   requestAddBankAccount,
@@ -79,8 +80,10 @@ function CreateAccountDialogContent({
     event.preventDefault();
     setBusy(true);
     setFailure(null);
+    const normalizedName = capitalizeName(name);
+    setName(normalizedName);
     const result = await requestCreateAccount(
-      { name, base_currency: currency },
+      { name: normalizedName, base_currency: currency },
       freshIdempotencyKey(),
     );
     setBusy(false);
@@ -110,6 +113,8 @@ function CreateAccountDialogContent({
             value={name}
             maxLength={80}
             required
+            autoCapitalize="words"
+            onBlur={(event) => setName(capitalizeName(event.target.value))}
             onChange={(event) => setName(event.target.value)}
           />
         </FormField>
@@ -180,10 +185,14 @@ function AddBankAccountDialogContent({
     event.preventDefault();
     setBusy(true);
     setFailure(null);
+    const normalizedName = capitalizeName(name);
+    const normalizedInstitution = capitalizeName(institution);
+    setName(normalizedName);
+    setInstitution(normalizedInstitution);
     const payload = {
-      name,
+      name: normalizedName,
       kind,
-      ...(institution.trim() !== "" ? { institution: institution.trim() } : {}),
+      ...(normalizedInstitution !== "" ? { institution: normalizedInstitution } : {}),
       ...(ibanLast4.trim() !== "" ? { iban_last4: ibanLast4.trim() } : {}),
     };
     const result = await requestAddBankAccount(accountId, payload, freshIdempotencyKey());
@@ -217,6 +226,8 @@ function AddBankAccountDialogContent({
             value={name}
             maxLength={80}
             required
+            autoCapitalize="words"
+            onBlur={(event) => setName(capitalizeName(event.target.value))}
             onChange={(event) => setName(event.target.value)}
           />
         </FormField>
@@ -226,6 +237,8 @@ function AddBankAccountDialogContent({
             className={inputClass}
             value={institution}
             maxLength={80}
+            autoCapitalize="words"
+            onBlur={(event) => setInstitution(capitalizeName(event.target.value))}
             onChange={(event) => setInstitution(event.target.value)}
           />
         </FormField>

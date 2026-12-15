@@ -58,7 +58,7 @@ beforeEach(() => {
   mocks.createFinancesAccount.mockResolvedValue({ id: ACCOUNT, name: "Familia", base_currency: "EUR", role: "owner" });
   mocks.createFinancesBankAccount.mockResolvedValue({
     id: BANK,
-    name: "Cuenta nómina",
+    name: "Cuenta Nómina",
     institution: "CaixaBank",
     kind: "checking",
     currency: "EUR",
@@ -94,6 +94,56 @@ describe("Finances PWA server actions", () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("capitalizes name fields before saving and leaves acronyms as typed", async () => {
+    mocks.createFinancesAccount.mockResolvedValueOnce({
+      id: ACCOUNT,
+      name: "Familia",
+      base_currency: "EUR",
+      role: "owner",
+    });
+    await createAccountAction(INITIAL, form({ name: "  familia  ", currency: "eur" }));
+    expect(mocks.createFinancesAccount).toHaveBeenCalledWith(USER.id, {
+      name: "Familia",
+      base_currency: "EUR",
+    });
+
+    await createBankAccountAction(
+      INITIAL,
+      form({
+        account: ACCOUNT,
+        name: "cuenta nómina",
+        institution: "iBERDROLA",
+        kind: "checking",
+        currency: "EUR",
+      }),
+    );
+    expect(mocks.createFinancesBankAccount).toHaveBeenCalledWith(USER.id, ACCOUNT, {
+      name: "Cuenta Nómina",
+      institution: "IBERDROLA",
+      kind: "checking",
+      currency: "EUR",
+      iban_last4: undefined,
+    });
+
+    await createBankAccountAction(
+      INITIAL,
+      form({
+        account: ACCOUNT,
+        name: "mi banco",
+        institution: "  bbva  ",
+        kind: "checking",
+        currency: "EUR",
+      }),
+    );
+    expect(mocks.createFinancesBankAccount).toHaveBeenLastCalledWith(USER.id, ACCOUNT, {
+      name: "Mi Banco",
+      institution: "Bbva",
+      kind: "checking",
+      currency: "EUR",
+      iban_last4: undefined,
+    });
+  });
+
   it("maps the write guard and invalid input without calling the module", async () => {
     mocks.appWriteBlock.mockResolvedValue("maintenance");
     expect(await createAccountAction(INITIAL, form({ name: "Familia", currency: "EUR" }))).toEqual({
@@ -126,7 +176,7 @@ describe("Finances PWA server actions", () => {
       status: "success",
       createdBankAccount: {
         id: BANK,
-        name: "Cuenta nómina",
+        name: "Cuenta Nómina",
         institution: "CaixaBank",
         kind: "checking",
         currency: "EUR",
@@ -134,7 +184,7 @@ describe("Finances PWA server actions", () => {
       },
     });
     expect(mocks.createFinancesBankAccount).toHaveBeenCalledWith(USER.id, ACCOUNT, {
-      name: "Cuenta nómina",
+      name: "Cuenta Nómina",
       institution: "CaixaBank",
       kind: "checking",
       currency: "EUR",

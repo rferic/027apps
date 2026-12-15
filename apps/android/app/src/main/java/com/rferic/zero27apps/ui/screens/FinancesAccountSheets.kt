@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +27,10 @@ import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
+
+/** Keyboard options for Finances name fields: start every word capitalized. */
+internal val financesNameKeyboardOptions =
+    KeyboardOptions(capitalization = KeyboardCapitalization.Words)
 
 /** Bottom-sheet form that creates a shared account; the caller becomes its owner. */
 @Composable
@@ -46,7 +51,9 @@ internal fun FinancesCreateAccountSheet(
 
     fun submit() {
         if (busy) return
-        if (!financesValidAccountName(name)) {
+        val normalizedName = financesCapitalizeName(name)
+        name = normalizedName
+        if (!financesValidAccountName(normalizedName)) {
             error = strings.financesCheckValues
             return
         }
@@ -57,7 +64,7 @@ internal fun FinancesCreateAccountSheet(
         busy = true
         error = null
         scope.launch {
-            runCatching { api.financesCreateAccount(name.trim(), currency.trim().uppercase()) }
+            runCatching { api.financesCreateAccount(normalizedName, currency.trim().uppercase()) }
                 .onSuccess { onCreated(it) }
                 .onFailure { error = financesErrorText(it, strings) }
             busy = false
@@ -81,6 +88,7 @@ internal fun FinancesCreateAccountSheet(
             },
             label = { Text(strings.financesName, fontSize = 12.sp) },
             singleLine = true,
+            keyboardOptions = financesNameKeyboardOptions,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -123,7 +131,11 @@ internal fun FinancesAddBankAccountSheet(
 
     fun submit() {
         if (busy) return
-        if (!financesValidBankName(name)) {
+        val normalizedName = financesCapitalizeName(name)
+        val normalizedInstitution = financesCapitalizeName(institution)
+        name = normalizedName
+        institution = normalizedInstitution
+        if (!financesValidBankName(normalizedName)) {
             error = strings.financesCheckValues
             return
         }
@@ -137,8 +149,8 @@ internal fun FinancesAddBankAccountSheet(
             runCatching {
                 api.financesAddBankAccount(
                     accountId = account.id,
-                    name = name.trim(),
-                    institution = institution.trim().ifBlank { null },
+                    name = normalizedName,
+                    institution = normalizedInstitution.ifBlank { null },
                     kind = kind,
                     currency = account.baseCurrency,
                     ibanLast4 = ibanLast4.trim().ifBlank { null },
@@ -168,6 +180,7 @@ internal fun FinancesAddBankAccountSheet(
             },
             label = { Text(strings.financesName, fontSize = 12.sp) },
             singleLine = true,
+            keyboardOptions = financesNameKeyboardOptions,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -178,6 +191,7 @@ internal fun FinancesAddBankAccountSheet(
             },
             label = { Text(strings.financesInstitution, fontSize = 12.sp) },
             singleLine = true,
+            keyboardOptions = financesNameKeyboardOptions,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(

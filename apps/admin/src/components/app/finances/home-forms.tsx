@@ -9,6 +9,7 @@ import type {
   FinancesWriteFailure,
 } from "@/app/app/finances/actions";
 import type { FinancesHomeLabels } from "@/lib/app/finances-labels";
+import { capitalizeName } from "@/lib/name-case";
 
 export type FinancesSheetAction = (
   state: FinancesFormState,
@@ -16,6 +17,19 @@ export type FinancesSheetAction = (
 ) => Promise<FinancesFormState>;
 type FormAction = FinancesSheetAction;
 const INITIAL: FinancesFormState = { status: "idle" };
+
+function normalizeNameFormData(form: HTMLFormElement, fields: readonly string[]): FormData {
+  const formData = new FormData(form);
+  for (const field of fields) {
+    const value = formData.get(field);
+    if (typeof value !== "string") continue;
+    const normalized = capitalizeName(value);
+    formData.set(field, normalized);
+    const control = form.elements.namedItem(field);
+    if (control instanceof HTMLInputElement) control.value = normalized;
+  }
+  return formData;
+}
 
 function failureMessage(failure: FinancesWriteFailure | undefined, labels: FinancesHomeLabels): string {
   if (failure === "maintenance") return labels.maintenance;
@@ -85,7 +99,7 @@ export function NewAccountSheet({
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const formData = normalizeNameFormData(event.currentTarget, ["name"]);
     startTransition(async () => {
       const result = await action(INITIAL, formData);
       if (result.status === "success") {
@@ -115,6 +129,10 @@ export function NewAccountSheet({
                 required
                 maxLength={80}
                 autoComplete="off"
+                autoCapitalize="words"
+                onBlur={(event) => {
+                  event.currentTarget.value = capitalizeName(event.currentTarget.value);
+                }}
               />
             </label>
             <label className="app-fin-field">
@@ -193,7 +211,7 @@ export function NewBankAccountSheet({
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const formData = normalizeNameFormData(event.currentTarget, ["name", "institution"]);
     startTransition(async () => {
       const result = await action(INITIAL, formData);
       if (result.status === "success") {
@@ -226,11 +244,25 @@ export function NewBankAccountSheet({
                 required
                 maxLength={80}
                 autoComplete="off"
+                autoCapitalize="words"
+                onBlur={(event) => {
+                  event.currentTarget.value = capitalizeName(event.currentTarget.value);
+                }}
               />
             </label>
             <label className="app-fin-field">
               <span className="app-field-label">{labels.institution}</span>
-              <input name="institution" className="app-input" type="text" maxLength={80} autoComplete="off" />
+              <input
+                name="institution"
+                className="app-input"
+                type="text"
+                maxLength={80}
+                autoComplete="off"
+                autoCapitalize="words"
+                onBlur={(event) => {
+                  event.currentTarget.value = capitalizeName(event.currentTarget.value);
+                }}
+              />
             </label>
             <div className="app-fin-field-row">
               <label className="app-fin-field">

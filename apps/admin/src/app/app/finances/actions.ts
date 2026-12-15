@@ -14,6 +14,7 @@ import {
 } from "@/lib/app/finances";
 import { requireAppSession } from "@/lib/app/session";
 import { appWriteBlock } from "@/lib/app/write-guard";
+import { capitalizeName } from "@/lib/name-case";
 
 /**
  * Server actions for the app's Finances screens. They are public POST
@@ -99,6 +100,11 @@ function text(formData: FormData, name: string): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
+function nameText(formData: FormData, name: string): string | undefined {
+  const value = text(formData, name);
+  return value === undefined ? undefined : capitalizeName(value);
+}
+
 const REASON_FAILURES: Record<string, FinancesWriteFailure> = {
   last_owner: "last_owner",
   orphaned: "orphaned",
@@ -133,7 +139,7 @@ export async function createAccountAction(
   const blocked = await appWriteBlock(user.id);
   if (blocked) return { status: "error", failure: blocked };
   const parsed = accountSchema.safeParse({
-    name: text(formData, "name"),
+    name: nameText(formData, "name"),
     base_currency: text(formData, "currency"),
   });
   if (!parsed.success) return { status: "error", failure: "failed" };
@@ -165,8 +171,8 @@ export async function createBankAccountAction(
   const blocked = await blockedOrOrphaned(user.id, accountId.data);
   if (blocked) return { status: "error", failure: blocked };
   const parsed = bankAccountSchema.safeParse({
-    name: text(formData, "name"),
-    institution: text(formData, "institution"),
+    name: nameText(formData, "name"),
+    institution: nameText(formData, "institution"),
     kind: text(formData, "kind"),
     currency: text(formData, "currency"),
     iban_last4: text(formData, "iban_last4"),
