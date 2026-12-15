@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.6",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf(
+                    "Notifications: event reminders show their own name in the notification settings.",
+                ),
+                "es" to listOf(
+                    "Notificaciones: los recordatorios de eventos se muestran con su propio nombre en los ajustes de notificaciones.",
+                ),
+                "ca" to listOf(
+                    "Notificacions: els recordatoris d'esdeveniments es mostren amb el seu propi nom als ajustos de notificacions.",
+                ),
+                "gl" to listOf(
+                    "Notificacións: os lembretes de eventos amósanse co seu propio nome nos axustes de notificacións.",
+                ),
+                "eu" to listOf(
+                    "Jakinarazpenak: gertaeren oroigarriak beren izenarekin erakusten dira jakinarazpen-ezarpenetan.",
+                ),
+                "pt" to listOf(
+                    "Notificações: os lembretes de eventos aparecem com o seu próprio nome nas definições de notificações.",
+                ),
+                "fr" to listOf(
+                    "Notifications : les rappels d'événements s'affichent sous leur propre nom dans les réglages de notifications.",
+                ),
+                "it" to listOf(
+                    "Notifiche: i promemoria eventi compaiono con il proprio nome nelle impostazioni delle notifiche.",
+                ),
+                "de" to listOf(
+                    "Benachrichtigungen: Ereigniserinnerungen erscheinen mit ihrem eigenen Namen in den Benachrichtigungseinstellungen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.5",
             date = "2026-12-10",
             notes = mapOf(
