@@ -330,8 +330,66 @@ describe("finanzas panel queries", () => {
     expect(result.movements[0]).toMatchObject({ id: MOVEMENT, amount_minor: -4250 });
     expect(statements[0]!.sql).toContain("count(*)::int as total");
     expect(statements[0]!.sql).toContain("m.state = 'active'");
-    expect(statements[0]!.params).toEqual([USER, ACCOUNT, BANK, null]);
-    expect(statements[1]!.params).toEqual([USER, ACCOUNT, BANK, null, 25, 25]);
+    expect(statements[0]!.params).toEqual([USER, ACCOUNT, BANK]);
+    expect(statements[1]!.params).toEqual([USER, ACCOUNT, BANK, 25, 25]);
+  });
+
+
+  it("filters movements by date range, categories, closed attributes and envelope", async () => {
+    const { db, statements } = fakeDb({ movements: [movementRow()], total: 1 });
+    const result = await listMovements({ db }, USER, {
+      from: "2026-11-01",
+      to: "2026-11-30",
+      categories: ["food.groceries", "food.cafes"],
+      nature: "one_off",
+      recurring: "no",
+      costType: "variable",
+      beneficiary: "household",
+      reimbursable: "no",
+      envelopeId: ENVELOPE,
+      limit: 25,
+      offset: 0,
+    });
+    expect(result.total).toBe(1);
+    expect(result.movements).toHaveLength(1);
+    const count = statements[0]!;
+    expect(count.sql).toContain("mv.occurred_on >= $2::date");
+    expect(count.sql).toContain("mv.occurred_on <= $3::date");
+    expect(count.sql).toContain("mv.category_key = any($4::text[])");
+    expect(count.sql).toContain("mv.envelope_id = $10::uuid");
+    expect(count.params).toEqual([
+      USER,
+      "2026-11-01",
+      "2026-11-30",
+      ["food.groceries", "food.cafes"],
+      "one_off",
+      "no",
+      "variable",
+      "household",
+      "no",
+      ENVELOPE,
+    ]);
+    expect(statements[2]!.sql).toContain("group by mv.currency");
+    expect(result.totals).toEqual([{ currency: "EUR", amount_minor: -4250 }]);
+
+    const noEnvelope = fakeDb({ movements: [movementRow({ envelope_id: null })] });
+    await listMovements({ db: noEnvelope.db }, USER, { noEnvelope: true });
+    expect(noEnvelope.statements[0]!.sql).toContain("mv.envelope_id is null");
+  });
+
+  it("rejects malformed movement filters before querying the database", async () => {
+    const { db, statements } = fakeDb();
+    for (const query of [
+      { from: "not-a-date" },
+      { from: "2026-11-30", to: "2026-11-01" },
+      { categories: ["not a key"] },
+      { nature: "monthly" },
+      { envelopeId: ENVELOPE, noEnvelope: true },
+    ]) {
+      const error = await domainError(() => listMovements({ db }, USER, query as never));
+      expect(error.code).toBe("validation_failed");
+    }
+    expect(statements).toHaveLength(0);
   });
 
   it("rejects a malformed id before touching the database", async () => {
