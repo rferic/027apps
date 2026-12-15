@@ -10,6 +10,7 @@ import {
   parseDateValue,
   type CellValue,
 } from "./cells";
+import { chronologicalRows } from "./order";
 import {
   locateHeader,
   normalizeHeader,
@@ -183,6 +184,19 @@ function formatDateValue(text: string, dateFormat: string): string | null {
   return parseDateText(text, dateFormat);
 }
 
+/**
+ * Reads a balance cell. Some banks format the balance with a different decimal
+ * convention than the amount column (for example dot-decimal amounts and
+ * Spanish comma-decimal balances), so the profile's separator is tried first
+ * and the opposite one only when that returns `null`. A value that is
+ * malformed in both conventions is still `null`.
+ */
+function parseBalanceValue(value: CellValue, decimal: "," | "."): number | null {
+  const parsed = parseAmountValue(value, decimal);
+  if (parsed !== null) return parsed;
+  return parseAmountValue(value, decimal === "," ? "." : ",");
+}
+
 function parsePeriod(text: string, dateFormat: string): { start: string; end: string } | null {
   const candidates = text.match(/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/g) ?? [];
   const dates = candidates
@@ -223,7 +237,11 @@ function metadataFromRow(row: CellValue[], profile: ImportProfile): Partial<Stat
         const period = parsePeriod(valueText, profile.date_format);
         return period ? { period_start: period.start, period_end: period.end } : {};
       }
-      const amount = parseAmountText(valueText, profile.amount_decimal);
+      const isBalance =
+        entry.field === "opening_balance_minor" || entry.field === "closing_balance_minor";
+      const amount = isBalance
+        ? parseBalanceValue(valueText, profile.amount_decimal)
+        : parseAmountText(valueText, profile.amount_decimal);
       if (amount === null) return {};
       if (entry.field === "total_in_minor") return { total_in_minor: Math.abs(amount) };
       if (entry.field === "total_out_minor") return { total_out_minor: -Math.abs(amount) };
@@ -403,7 +421,7 @@ export function parseMatrix(source: MatrixSource): ParsedStatement {
     if (map.balance !== undefined) {
       const rawBalance = row[map.balance] ?? null;
       if (cellText(rawBalance).trim() !== "") {
-        const parsedBalance = parseAmountValue(rawBalance, profile.amount_decimal);
+        const parsedBalance = parseBalanceValue(rawBalance, profile.amount_decimal);
         if (parsedBalance === null) {
           rowErrors.push(rowError(sourceRow, "invalid_balance"));
           continue;
@@ -451,7 +469,7 @@ export function parseMatrix(source: MatrixSource): ParsedStatement {
     encoding,
     profile,
     profile_detected: storedProfile === null,
-    rows,
+    rows: chronologicalRows(rows),
     metadata,
     row_errors: rowErrors,
     parse_ambiguous: parseAmbiguous,

@@ -141,4 +141,98 @@ class FinancesScreenTest {
         }
         assertTrue(hasSecondAccount)
     }
+
+    @Test
+    fun homeCapitalizesNameFieldsBeforeSubmitting() {
+        val bodies = mutableListOf<String>()
+        var hasBank = false
+        var hasSecondAccount = false
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            val body: String
+            val status: HttpStatusCode
+            if (request.method == HttpMethod.Post) {
+                bodies += (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent)
+                    .bytes()
+                    .decodeToString()
+            }
+            when {
+                request.method == HttpMethod.Get && path == "/api/v1/finances/accounts" -> {
+                    val banks = if (hasBank) {
+                        """[{"id":"b1","name":"Cuenta Nómina","kind":"checking","currency":"EUR"}]"""
+                    } else {
+                        "[]"
+                    }
+                    val second = if (hasSecondAccount) {
+                        ""","{"id":"a2","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":[]}"""
+                    } else {
+                        ""
+                    }
+                    body = """{"accounts":[{"id":"a1","name":"Casa","base_currency":"EUR","role":"owner","bank_accounts":$banks}$second]}"""
+                    status = HttpStatusCode.OK
+                }
+                request.method == HttpMethod.Post && path == "/api/v1/finances/accounts/a1/bank-accounts" -> {
+                    hasBank = true
+                    body = """{"bank_account":{"id":"b1","name":"Cuenta Nómina","institution":"IBERDROLA","kind":"checking","currency":"EUR"}}"""
+                    status = HttpStatusCode.Created
+                }
+                request.method == HttpMethod.Post && path == "/api/v1/finances/accounts" -> {
+                    hasSecondAccount = true
+                    body = """{"account":{"id":"a2","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":[]}}"""
+                    status = HttpStatusCode.Created
+                }
+                path == "/api/v1/finances/envelopes" -> { body = """{"envelopes":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/categories" -> { body = "{}"; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/imports" -> { body = """{"imports":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/accounts/a1/members" ||
+                    path == "/api/v1/finances/accounts/a2/members" -> {
+                    body = """{"members":[]}"""; status = HttpStatusCode.OK
+                }
+                path == "/api/v1/currencies" -> {
+                    body = """{"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true}]}"""
+                    status = HttpStatusCode.OK
+                }
+                else -> { body = "{}"; status = HttpStatusCode.OK }
+            }
+            respond(content = body, status = status, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        FinancesScreen(
+                            api = api,
+                            userId = "u1",
+                            locale = "es",
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Añadir cuenta bancaria").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("cuenta nómina")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("IBERDROLA")
+        compose.waitForIdle()
+        clickDialogAction("Añadir cuenta bancaria")
+        compose.waitUntil(timeoutMillis = 5_000) { hasBank }
+
+        compose.onNodeWithText("Nuevo grupo").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("familia")
+        compose.waitForIdle()
+        clickDialogAction("Crear grupo")
+        compose.waitUntil(timeoutMillis = 5_000) { hasSecondAccount }
+
+        val bankBody = bodies.first { it.contains("institution") }
+        assertTrue(bankBody.contains("\"name\":\"Cuenta Nómina\""))
+        assertTrue(bankBody.contains("\"institution\":\"IBERDROLA\""))
+        val accountBody = bodies.first { it.contains("\"base_currency\"") }
+        assertTrue(accountBody.contains("\"name\":\"Familia\""))
+    }
 }

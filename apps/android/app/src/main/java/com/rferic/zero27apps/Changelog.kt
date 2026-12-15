@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.5",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("Finances: group, bank account and institution names now capitalize the first letter of each word."),
+                "es" to listOf("Finanzas: los nombres de grupo, cuenta bancaria y entidad ahora escriben la primera letra de cada palabra en mayúscula."),
+                "ca" to listOf("Finances: els noms de grup, compte bancari i entitat ara escriuen la primera lletra de cada paraula en majúscula."),
+                "gl" to listOf("Finanzas: os nomes de grupo, conta bancaria e entidade agora escriben a primeira letra de cada palabra en maiúscula."),
+                "eu" to listOf("Finantzak: talde, banku-kontu eta erakunde izenek hitz bakoitzaren lehen letra maiuskulaz idazten dute orain."),
+                "pt" to listOf("Finanças: os nomes de grupo, conta bancária e entidade agora escrevem a primeira letra de cada palavra em maiúscula."),
+                "fr" to listOf("Finances : les noms de groupe, de compte bancaire et d'établissement écrivent désormais la première lettre de chaque mot en majuscule."),
+                "it" to listOf("Finanze: i nomi di gruppo, conto bancario ed ente ora scrivono in maiuscolo la prima lettera di ogni parola."),
+                "de" to listOf("Finanzen: Namen von Gruppen, Bankkonten und Instituten schreiben jetzt den ersten Buchstaben jedes Wortes groß."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.4",
             date = "2026-12-15",
             notes = mapOf(

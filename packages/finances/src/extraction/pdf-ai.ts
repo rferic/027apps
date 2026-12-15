@@ -4,6 +4,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import { FINANCES_CATEGORIES } from "../catalogue.generated";
 import type { CostType, Nature, Recurring, Rule } from "../rules";
 import { parseDateText } from "./cells";
+import { chronologicalRows } from "./order";
 import type {
   AiRowProposal,
   ParsedRow,
@@ -307,7 +308,7 @@ export function parseAiStatementAnswer(
     encoding: null,
     profile: null,
     profile_detected: false,
-    rows,
+    rows: chronologicalRows(rows),
     metadata,
     row_errors: rowErrors,
     parse_ambiguous: false,

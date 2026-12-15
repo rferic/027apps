@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
+import { computeChecksum } from "./checksum";
 import { parseCsvStatement } from "./csv";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -102,6 +103,113 @@ describe("CSV statement parser", () => {
     expect(parsed.metadata.opening_balance_minor).toBeNull();
     expect(parsed.metadata.closing_balance_minor).toBeNull();
     expect(parsed.row_errors).toEqual([]);
+  });
+
+  it("reads dot-decimal amounts with comma-decimal EUR balances", () => {
+    const csv = [
+      "Titular;IBAN;Periodo;Saldo disponible",
+      "EXAMPLE HOLDER;ES0000000000000000000000;01/12/2026-15/12/2026;477.45",
+      "Concepto;Fecha;Importe;Saldo",
+      "ALPHA SHOP;15/12/2026;-19.4;477,45EUR",
+      "TRANSFER BETA;08/12/2026;400.0;1.124,54EUR",
+      "GAMMA DINING;01/12/2026;-32.5;1.362,71EUR",
+      ";;;",
+      ";;;",
+    ].join("\n");
+
+    const parsed = parseCsvStatement(Buffer.from(`\uFEFF${csv}`, "utf8"));
+
+    expect(parsed.encoding).toBe("utf-8-bom");
+    expect(parsed.profile).toMatchObject({
+      amount_column: "Importe",
+      amount_decimal: ".",
+      balance_column: "Saldo",
+    });
+    expect(parsed.rows).toHaveLength(3);
+    expect(parsed.row_errors).toEqual([]);
+    expect(
+      parsed.rows.map((row) => [row.concept, row.amount_minor, row.balance_after_minor]),
+    ).toEqual([
+      ["GAMMA DINING", -3250, 136271],
+      ["TRANSFER BETA", 40000, 112454],
+      ["ALPHA SHOP", -1940, 47745],
+    ]);
+  });
+
+  it("normalises newest-first CaixaBank rows to chronological order and checksum ok", () => {
+    const parsed = parseCsvStatement(fixture("caixabank-descending.csv"));
+
+    expect(parsed.rows.map((row) => [row.source_row, row.occurred_on, row.concept])).toEqual([
+      [8, "2026-12-01", "DELTA REFUND"],
+      [7, "2026-12-08", "GAMMA PAYROLL"],
+      [6, "2026-12-15", "BETA TRANSFER"],
+      [5, "2026-12-15", "ALPHA SHOP"],
+    ]);
+    expect(parsed.rows.map((row) => row.balance_after_minor)).toEqual([
+      99000, 109000, 106450, 106000,
+    ]);
+    expect(parsed.metadata).toMatchObject({
+      opening_balance_minor: 100000,
+      closing_balance_minor: 106000,
+      period_start: "2026-12-01",
+      period_end: "2026-12-15",
+    });
+    expect(parsed.row_errors).toEqual([]);
+
+    const checksum = computeChecksum(parsed.rows, parsed.metadata);
+    expect(checksum.status).toBe("ok");
+    expect(checksum.ok).toBe(true);
+    expect(checksum.continuity).toEqual({ checked: 4, mismatches: 0, ok: true });
+    expect(checksum.opening_balance_minor).toBe(100000);
+    expect(checksum.closing_balance_minor).toBe(106000);
+  });
+
+  it("keeps ascending statements in source order", () => {
+    const csv = [
+      "Concepto;Fecha;Importe;Saldo",
+      "DELTA REFUND;01/12/2026;-10.0;990,00EUR",
+      "GAMMA PAYROLL;08/12/2026;100.0;1.090,00EUR",
+    ].join("\n");
+
+    const parsed = parseCsvStatement(Buffer.from(csv, "utf8"));
+
+    expect(parsed.rows.map((row) => [row.source_row, row.occurred_on])).toEqual([
+      [2, "2026-12-01"],
+      [3, "2026-12-08"],
+    ]);
+  });
+
+  it("reads comma-decimal opening and closing balances when amounts use dots", () => {
+    const csv = [
+      "Saldo inicial;1.000,00EUR",
+      "Concepto;Fecha;Importe;Saldo",
+      "ALPHA SHOP;15/12/2026;-19.4;477,45EUR",
+      "Saldo final;1.124,54EUR",
+    ].join("\n");
+
+    const parsed = parseCsvStatement(Buffer.from(csv, "utf8"));
+
+    expect(parsed.metadata.opening_balance_minor).toBe(100000);
+    expect(parsed.metadata.closing_balance_minor).toBe(112454);
+    expect(parsed.row_errors).toEqual([]);
+  });
+
+  it("still reports a malformed balance as a row error", () => {
+    const csv = [
+      "Concepto;Fecha;Importe;Saldo",
+      "ALPHA SHOP;15/12/2026;-19.4;not-a-balance",
+      "TRANSFER BETA;08/12/2026;400.0;1.124,54EUR",
+    ].join("\n");
+
+    const parsed = parseCsvStatement(Buffer.from(csv, "utf8"));
+
+    expect(parsed.rows).toHaveLength(1);
+    expect(parsed.rows[0]).toMatchObject({
+      concept: "TRANSFER BETA",
+      amount_minor: 40000,
+      balance_after_minor: 112454,
+    });
+    expect(parsed.row_errors).toEqual([{ source_row: 2, reason: "invalid_balance" }]);
   });
 
   it("keeps two identical rows as two rows", () => {

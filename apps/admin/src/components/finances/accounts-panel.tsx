@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
+import { capitalizeName } from "@/lib/name-case";
 import {
   freshIdempotencyKey,
   requestAddBankAccount,
@@ -229,9 +230,11 @@ export function FinancesAccountsPanel({
     setBusy(true);
     setFailure(null);
     const requestedOwner = isAdminCaller ? ownerEmail.trim() : "";
+    const normalizedName = capitalizeName(newName);
+    setNewName(normalizedName);
     const result = await requestCreateAccount(
       {
-        name: newName,
+        name: normalizedName,
         base_currency: newCurrency,
         ...(requestedOwner !== "" ? { owner_email: requestedOwner } : {}),
       },
@@ -252,10 +255,14 @@ export function FinancesAccountsPanel({
     if (!bankTarget) return;
     setBusy(true);
     setFailure(null);
+    const normalizedName = capitalizeName(bankName);
+    const normalizedInstitution = capitalizeName(bankInstitution);
+    setBankName(normalizedName);
+    setBankInstitution(normalizedInstitution);
     const payload = {
-      name: bankName,
+      name: normalizedName,
       kind: bankKind,
-      ...(bankInstitution.trim() !== "" ? { institution: bankInstitution.trim() } : {}),
+      ...(normalizedInstitution !== "" ? { institution: normalizedInstitution } : {}),
       ...(bankLast4.trim() !== "" ? { iban_last4: bankLast4.trim() } : {}),
     };
     const result = await requestAddBankAccount(bankTarget.id, payload, freshIdempotencyKey());
@@ -362,6 +369,8 @@ export function FinancesAccountsPanel({
               value={newName}
               maxLength={80}
               required
+              autoCapitalize="words"
+              onBlur={(event) => setNewName(capitalizeName(event.target.value))}
               onChange={(event) => setNewName(event.target.value)}
             />
           </FormField>
@@ -440,6 +449,8 @@ export function FinancesAccountsPanel({
               value={bankName}
               maxLength={80}
               required
+              autoCapitalize="words"
+              onBlur={(event) => setBankName(capitalizeName(event.target.value))}
               onChange={(event) => setBankName(event.target.value)}
             />
           </FormField>
@@ -449,6 +460,8 @@ export function FinancesAccountsPanel({
               className={inputClass}
               value={bankInstitution}
               maxLength={80}
+              autoCapitalize="words"
+              onBlur={(event) => setBankInstitution(capitalizeName(event.target.value))}
               onChange={(event) => setBankInstitution(event.target.value)}
             />
           </FormField>

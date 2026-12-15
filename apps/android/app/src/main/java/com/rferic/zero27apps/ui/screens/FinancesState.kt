@@ -23,6 +23,7 @@ import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
+import java.util.Locale
 
 /** One row of the in-memory review; owned by the ViewModel, never persisted. */
 data class FinancesReviewRow(
@@ -497,6 +498,36 @@ internal fun financesValidBankName(value: String): Boolean =
 
 internal fun financesValidIbanLast4(value: String): Boolean =
     value.isBlank() || Regex("^[A-Za-z0-9]{4}$").matches(value.trim())
+
+/**
+ * Capitalizes the first letter of each word of a Finances name field and
+ * leaves the rest untouched so acronyms and mixed-case names stay as typed
+ * (`IBERDROLA`, `BBVA`). Words start at the beginning, after whitespace or
+ * after a hyphen; accents are preserved. Trims the value.
+ */
+internal fun financesCapitalizeName(value: String): String {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return ""
+    val result = StringBuilder(trimmed.length)
+    var startOfWord = true
+    var index = 0
+    while (index < trimmed.length) {
+        val codePoint = trimmed.codePointAt(index)
+        val length = Character.charCount(codePoint)
+        val chunk = trimmed.substring(index, index + length)
+        if (Character.isWhitespace(codePoint) || codePoint == '-'.code) {
+            result.append(chunk)
+            startOfWord = true
+        } else if (Character.isLetter(codePoint)) {
+            result.append(if (startOfWord) chunk.uppercase(Locale.ROOT) else chunk)
+            startOfWord = false
+        } else {
+            result.append(chunk)
+        }
+        index += length
+    }
+    return result.toString()
+}
 
 internal fun mergeFinancesAccount(
     accounts: List<FinancesAccountDto>,
