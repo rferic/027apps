@@ -84,13 +84,29 @@ export interface MovementQuery {
   accountId?: string | null;
   bankAccountId?: string | null;
   importId?: string | null;
+  from?: string | null;
+  to?: string | null;
+  categories?: readonly string[] | null;
+  nature?: Nature | null;
+  recurring?: Recurring | null;
+  costType?: CostType | null;
+  beneficiary?: Beneficiary | null;
+  reimbursable?: Reimbursable | null;
+  envelopeId?: string | null;
+  noEnvelope?: boolean;
   limit?: number;
   offset?: number;
+}
+
+export interface MovementCurrencyTotal {
+  currency: string;
+  amount_minor: number;
 }
 
 export interface MovementListResult {
   movements: MovementView[];
   total: number;
+  totals: MovementCurrencyTotal[];
 }
 
 export interface ImportBankAccountOption {
@@ -377,6 +393,43 @@ export async function correctMovement(
   );
 }
 
+const NATURE_VALUES = new Set(["one_off", "subscription", "refund", "fee", "transfer"]);
+const RECURRING_VALUES = new Set(["yes", "no"]);
+const COST_TYPE_VALUES = new Set(["fixed", "variable"]);
+const BENEFICIARY_VALUES = new Set(["me", "partner", "children", "household", "others"]);
+const REIMBURSABLE_VALUES = new Set(["yes", "no", "pending"]);
+const CATEGORY_KEY = /^[a-z_]+\.[a-z_]+$/;
+
+function optionalDate(value: string | null | undefined, name: string): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (!DATE.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+    throw new DomainError("validation_failed", `invalid ${name}`);
+  }
+  return value;
+}
+
+function optionalEnum<T extends string>(
+  value: string | null | undefined,
+  allowed: ReadonlySet<string>,
+  name: string,
+): T | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (!allowed.has(value)) throw new DomainError("validation_failed", `invalid ${name}`);
+  return value as T;
+}
+
+function optionalCategories(value: readonly string[] | null | undefined): string[] | null {
+  if (value === null || value === undefined || value.length === 0) return null;
+  const unique: string[] = [];
+  for (const raw of value) {
+    const key = typeof raw === "string" ? raw.trim() : "";
+    if (!CATEGORY_KEY.test(key)) throw new DomainError("validation_failed", "invalid category key");
+    if (!unique.includes(key)) unique.push(key);
+  }
+  if (unique.length > 60) throw new DomainError("validation_failed", "too many category filters");
+  return unique;
+}
+
 function boundedLimit(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value)) return 25;
   return Math.min(100, Math.max(1, Math.floor(value)));
@@ -397,23 +450,66 @@ export async function listMovements(
   const accountId = optionalId(query.accountId, "account id");
   const bankAccountId = optionalId(query.bankAccountId, "bank account id");
   const importId = optionalId(query.importId, "import id");
+  const envelopeId = optionalId(query.envelopeId, "envelope id");
+  const noEnvelope = query.noEnvelope === true;
+  if (envelopeId && noEnvelope) {
+    throw new DomainError("validation_failed", "Choose either an envelope or no envelope");
+  }
+  const from = optionalDate(query.from, "from date");
+  const to = optionalDate(query.to, "to date");
+  if (from && to && from > to) {
+    throw new DomainError("validation_failed", "from must be on or before to");
+  }
+  const categories = optionalCategories(query.categories);
+  const nature = optionalEnum<Nature>(query.nature, NATURE_VALUES, "nature");
+  const recurring = optionalEnum<Recurring>(query.recurring, RECURRING_VALUES, "recurring");
+  const costType = optionalEnum<CostType>(query.costType, COST_TYPE_VALUES, "cost_type");
+  const beneficiary = optionalEnum<Beneficiary>(query.beneficiary, BENEFICIARY_VALUES, "beneficiary");
+  const reimbursable = optionalEnum<Reimbursable>(
+    query.reimbursable,
+    REIMBURSABLE_VALUES,
+    "reimbursable",
+  );
   const limit = boundedLimit(query.limit);
   const offset = boundedOffset(query.offset);
-  const filters = `
-    join module_finanzas.members m
-      on m.account_id = mv.account_id
-     and m.user_id = $1
-     and m.state = 'active'
-   where ($2::uuid is null or mv.account_id = $2)
-     and ($3::uuid is null or mv.bank_account_id = $3)
-     and ($4::uuid is null or mv.import_id = $4)
-  `;
+
+  const filters: string[] = [
+    `join module_finanzas.members m
+       on m.account_id = mv.account_id
+      and m.user_id = $1
+      and m.state = 'active'`,
+  ];
+  const params: unknown[] = [normalizedUser];
+  const bind = (sql: string, value: unknown): string => {
+    params.push(value);
+    return sql.replace("$?", `$${params.length}`);
+  };
+  const conditions: string[] = [];
+  if (accountId) conditions.push(bind("mv.account_id = $?::uuid", accountId));
+  if (bankAccountId) conditions.push(bind("mv.bank_account_id = $?::uuid", bankAccountId));
+  if (importId) conditions.push(bind("mv.import_id = $?::uuid", importId));
+  if (from) conditions.push(bind("mv.occurred_on >= $?::date", from));
+  if (to) conditions.push(bind("mv.occurred_on <= $?::date", to));
+  if (categories) conditions.push(bind("mv.category_key = any($?::text[])", categories));
+  if (nature) conditions.push(bind("mv.nature = $?", nature));
+  if (recurring) conditions.push(bind("mv.recurring = $?", recurring));
+  if (costType) conditions.push(bind("mv.cost_type = $?", costType));
+  if (beneficiary) conditions.push(bind("mv.beneficiary = $?", beneficiary));
+  if (reimbursable) conditions.push(bind("mv.reimbursable = $?", reimbursable));
+  if (envelopeId) conditions.push(bind("mv.envelope_id = $?::uuid", envelopeId));
+  if (noEnvelope) conditions.push("mv.envelope_id is null");
+  const where = conditions.length > 0 ? `where ${conditions.join(" and ")}` : "";
+  const filterSql = filters.join("\n") + "\n" + where;
+
   const { rows: countRows } = await deps.db.query(
     `select count(*)::int as total
        from module_finanzas.movements mv
-       ${filters}`,
-    [normalizedUser, accountId, bankAccountId, importId],
+       ${filterSql}`,
+    params,
   );
+  const rowParams = [...params, limit, offset];
+  const limitPlaceholder = `$${params.length + 1}`;
+  const offsetPlaceholder = `$${params.length + 2}`;
   const { rows } = await deps.db.query(
     `select mv.id, mv.import_id, mv.account_id, mv.bank_account_id, mv.occurred_on,
             mv.amount_minor, mv.currency, mv.concept, mv.normalized_concept,
@@ -422,14 +518,26 @@ export async function listMovements(
             mv.matched_rule_id, mv.dedupe_key, mv.occurrence, mv.created_by,
             mv.created_at, mv.updated_at
        from module_finanzas.movements mv
-       ${filters}
+       ${filterSql}
       order by mv.occurred_on desc, mv.created_at desc, mv.id desc
-      limit $5 offset $6`,
-    [normalizedUser, accountId, bankAccountId, importId, limit, offset],
+      limit ${limitPlaceholder} offset ${offsetPlaceholder}`,
+    rowParams,
+  );
+  const { rows: totalRows } = await deps.db.query(
+    `select mv.currency, coalesce(sum(mv.amount_minor), 0)::bigint as amount_minor
+       from module_finanzas.movements mv
+       ${filterSql}
+      group by mv.currency
+      order by mv.currency asc`,
+    params,
   );
   return {
     total: Number(countRows[0]?.total ?? 0),
     movements: rows.map(toMovementView),
+    totals: totalRows.map((row) => ({
+      currency: String(row.currency).trim(),
+      amount_minor: Number(row.amount_minor ?? 0),
+    })),
   };
 }
 

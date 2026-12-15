@@ -1,0 +1,383 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import OverviewPage from "@027apps/finanzas/admin/overview/page";
+import MembersPage from "@027apps/finanzas/admin/members/page";
+import ImportsPage from "@027apps/finanzas/admin/imports/page";
+import RulesPage from "@027apps/finanzas/admin/rules/page";
+import MovementsPage from "@027apps/finanzas/admin/movements/page";
+import type { ModulePageContext } from "@027apps/core/modules/pages.js";
+import type { TranslationMap } from "@027apps/i18n/types.js";
+
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const BANK = "22222222-2222-4222-8222-222222222222";
+const IMPORT = "44444444-4444-4444-8444-444444444444";
+const MOVEMENT = "55555555-5555-4555-8555-555555555555";
+const ENVELOPE = "77777777-7777-4777-8777-777777777777";
+const RULE = "66666666-6666-4666-8666-666666666666";
+const CONCEPT = "88888888-8888-4888-8888-888888888888";
+const USER = "33333333-3333-4333-8333-333333333333";
+
+const messages = JSON.parse(
+  readFileSync(
+    new URL("../../../../../packages/finanzas/locales/es.json", import.meta.url),
+    "utf8",
+  ),
+) as TranslationMap;
+
+function accountRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: ACCOUNT,
+    name: "Familia",
+    base_currency: "EUR",
+    created_by: USER,
+    archived_at: null,
+    created_at: "2026-12-01T10:00:00.000Z",
+    updated_at: "2026-12-01T10:00:00.000Z",
+    role: "owner",
+    orphaned: false,
+    ...overrides,
+  };
+}
+
+function bankRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: BANK,
+    account_id: ACCOUNT,
+    name: "Cuenta nómina",
+    institution: "Banco",
+    kind: "checking",
+    currency: "EUR",
+    iban_last4: "1234",
+    archived_at: null,
+    created_at: "2026-12-01T10:00:00.000Z",
+    updated_at: "2026-12-01T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function movementRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: MOVEMENT,
+    import_id: IMPORT,
+    account_id: ACCOUNT,
+    bank_account_id: BANK,
+    occurred_on: "2026-11-03",
+    amount_minor: "-4250",
+    currency: "EUR",
+    concept: "COMPRA MERCADONA",
+    normalized_concept: "mercadona",
+    dedupe_concept: "compra mercadona",
+    normalization_version: 1,
+    category_key: "food.groceries",
+    nature: "one_off",
+    recurring: "no",
+    cost_type: "variable",
+    beneficiary: "household",
+    reimbursable: "no",
+    envelope_id: ENVELOPE,
+    matched_rule_id: RULE,
+    dedupe_key: "a".repeat(64),
+    occurrence: 1,
+    created_by: USER,
+    created_at: "2026-12-01T10:00:00.000Z",
+    updated_at: "2026-12-01T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function fakeDb(options: {
+  accounts?: Record<string, unknown>[];
+  bankAccounts?: Record<string, unknown>[];
+  imports?: Record<string, unknown>[];
+  members?: Record<string, unknown>[];
+  rules?: Record<string, unknown>[];
+  concepts?: Record<string, unknown>[];
+  movements?: Record<string, unknown>[];
+  totals?: Record<string, unknown>[];
+  envelopes?: Record<string, unknown>[];
+  connectors?: Record<string, unknown>[];
+  profiles?: Record<string, unknown>[];
+} = {}) {
+  const statements: { sql: string; params: unknown[] }[] = [];
+  const db = {
+    // One fake router for every query the five pages issue.
+    // eslint-disable-next-line complexity
+    async query(sql: string, params: unknown[] = []) {
+      statements.push({ sql, params });
+      if (sql.includes("from public.currencies")) return { rows: [{ code: "EUR" }, { code: "USD" }] };
+      if (sql.includes("from public.settings")) return { rows: [{ value: "EUR" }] };
+      if (sql.includes("from public.ai_connectors")) return { rows: options.connectors ?? [] };
+      if (sql.includes("from public.profiles")) return { rows: options.profiles ?? [] };
+      if (sql.includes("from module_finanzas.imports")) {
+        return {
+          rows: options.imports ?? [
+            {
+              id: IMPORT,
+              account_id: ACCOUNT,
+              bank_account_id: BANK,
+              period_start: "2026-11-01",
+              period_end: "2026-11-30",
+              currency: "EUR",
+              movements_created: 2,
+              movements_skipped: 1,
+              movements_count: 2,
+              ai_connector_id: null,
+              ai_model: null,
+              ai_prompt_version: null,
+              checksum_ok: true,
+              checksum_ack_reason: null,
+              created_by: USER,
+              created_at: "2026-12-01T10:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (sql.includes("from module_finanzas.rules")) return { rows: options.rules ?? [] };
+      if (sql.includes("from module_finanzas.concept_patterns")) {
+        return {
+          rows: options.concepts ?? [
+            {
+              id: CONCEPT,
+              pattern: "bizum",
+              match: "prefix",
+              category_variable: true,
+              reason: "Generic bank pattern: the category is variable by default.",
+              source: "seed",
+              updated_by: USER,
+              created_at: "2026-12-14T09:00:00.000Z",
+              updated_at: "2026-12-14T10:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (sql.includes("from module_finanzas.movements")) {
+        if (sql.includes("count(*)")) return { rows: [{ total: 30 }] };
+        if (sql.includes("group by mv.currency")) return { rows: options.totals ?? [{ currency: "EUR", amount_minor: "-4250" }] };
+        return { rows: options.movements ?? [movementRow()] };
+      }
+      if (sql.includes("from module_finanzas.memberships") || sql.includes("m.user_id = $2 and m.state = 'active'")) {
+        return { rows: [{ role: "owner" }] };
+      }
+      if (sql.includes("from module_finanzas.accounts a")) {
+        return { rows: options.accounts ?? [accountRow()] };
+      }
+      if (sql.includes("from module_finanzas.members")) {
+        if (sql.includes("count(*)::int as total") && sql.includes("role = 'owner'")) {
+          return { rows: [{ total: 1 }] };
+        }
+        if (sql.includes("from module_finanzas.members m\n  left join public.profiles")) {
+          return {
+            rows: options.members ?? [
+              {
+                id: "99999999-9999-4999-8999-999999999999",
+                account_id: ACCOUNT,
+                user_id: USER,
+                role: "owner",
+                state: "active",
+                display_name: "Ana",
+                email: "ana@example.com",
+                joined_at: "2026-12-01T10:00:00.000Z",
+                left_at: null,
+                created_at: "2026-12-01T10:00:00.000Z",
+                updated_at: "2026-12-01T10:00:00.000Z",
+              },
+            ],
+          };
+        }
+        if (sql.includes("from module_finanzas.members\n      where account_id")) {
+          return { rows: [{ role: "owner" }] };
+        }
+        return { rows: [{ role: "owner" }] };
+      }
+      if (sql.includes("from module_finanzas.bank_accounts")) {
+        return { rows: options.bankAccounts ?? [bankRow()] };
+      }
+      if (sql.includes("from module_finanzas.envelopes")) {
+        return {
+          rows: options.envelopes ?? [
+            { id: ENVELOPE, account_id: ACCOUNT, name: "Coche", color_slot: "teal" },
+          ],
+        };
+      }
+      throw new Error(`unexpected query: ${sql}`);
+    },
+  };
+  return { db, statements };
+}
+
+function context(
+  db: ReturnType<typeof fakeDb>["db"],
+  searchParams: Record<string, string | string[] | undefined> = {},
+  role: "admin" | "super_admin" | "user" = "admin",
+): ModulePageContext {
+  return {
+    moduleKey: "finanzas",
+    caller: { kind: "session", userId: USER, role },
+    locale: "es",
+    messages,
+    searchParams,
+    db,
+  };
+}
+
+describe("Finances panel pages", () => {
+  it("renders the overview with accounts, recent imports and injection", async () => {
+    const { db } = fakeDb();
+    const html = renderToStaticMarkup(
+      await OverviewPage({
+        context: context(db),
+        AccountsPanel: ({ accounts, defaultCurrency }) => (
+          <p>
+            accounts:{accounts.length}:{defaultCurrency}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Resumen de Finanzas");
+    expect(html).toContain("accounts:1:EUR");
+    expect(html).toContain("Importaciones recientes");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Correcto");
+    expect(html).toContain('href="/panel/finanzas/import"');
+  });
+
+  it("renders the overview fallback without injection", async () => {
+    const { db } = fakeDb({ accounts: [], imports: [] });
+    const html = renderToStaticMarkup(await OverviewPage({ context: context(db) }));
+    expect(html).toContain("Cuentas");
+    expect(html).toContain("Aún no hay cuentas. Crea antes una cuenta y una cuenta bancaria.");
+    expect(html).toContain("Aún no hay importaciones confirmadas.");
+  });
+
+  it("renders members for the selected account and lists account selectors", async () => {
+    const { db } = fakeDb();
+    const html = renderToStaticMarkup(
+      await MembersPage({
+        context: context(db, { account: ACCOUNT }),
+        Manager: ({ account, members }) => (
+          <p>
+            manager:{account.name}:{members.length}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Miembros");
+    expect(html).toContain(`/panel/finanzas/members?account=${ACCOUNT}`);
+    expect(html).toContain("manager:Familia:1");
+  });
+
+  it("renders confirmed imports without file or extraction detail", async () => {
+    const { db } = fakeDb({
+      connectors: [{ id: RULE, name: "OpenAI primary" }],
+      imports: [
+        {
+          id: IMPORT,
+          account_id: ACCOUNT,
+          bank_account_id: BANK,
+          period_start: "2026-11-01",
+          period_end: "2026-11-30",
+          currency: "EUR",
+          movements_created: 2,
+          movements_skipped: 1,
+          movements_count: 2,
+          ai_connector_id: RULE,
+          ai_model: "gpt-5",
+          ai_prompt_version: "finanzas.extract.v1",
+          checksum_ok: null,
+          checksum_ack_reason: "unverifiable",
+          created_by: USER,
+          created_at: "2026-12-01T10:00:00.000Z",
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(await ImportsPage({ context: context(db) }));
+    expect(html).toContain("Importaciones");
+    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain("OpenAI primary · gpt-5");
+    expect(html).toContain("No verificable aceptado");
+    expect(html).toContain("Aquí no se guarda ni se muestra ningún fichero de extracto");
+  });
+
+  it("renders rules with the warning and injects rules plus concepts", async () => {
+    const { db } = fakeDb({
+      rules: [
+        {
+          id: RULE,
+          account_id: ACCOUNT,
+          bank_account_id: null,
+          origin: "confirmation",
+          pattern: "mercadona",
+          match: "exact",
+          amount_minor: null,
+          category_key: "food.groceries",
+          nature: "one_off",
+          recurring: "no",
+          cost_type: "variable",
+          beneficiary: "household",
+          reimbursable: "no",
+          envelope_id: null,
+          active: true,
+          precedence: 0,
+          normalization_version: 1,
+          hits: 2,
+          last_hit_at: null,
+          learned_from: null,
+          created_by: USER,
+          created_at: "2026-12-01T10:00:00.000Z",
+          updated_at: "2026-12-01T10:00:00.000Z",
+        },
+      ],
+      profiles: [{ id: USER, display_name: "Ana" }],
+    });
+    const html = renderToStaticMarkup(
+      await RulesPage({
+        context: context(db),
+        Manager: ({ rules, concepts, conceptAuthors }) => (
+          <p>
+            manager:{rules.length}:{concepts.length}:{conceptAuthors[USER]}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Reglas");
+    expect(html).toContain("Cambiar una regla solo afecta a las importaciones futuras");
+    expect(html).toContain("manager:1:1:Ana");
+  });
+
+  it("parses movements filters from the URL and passes totals and pagination", async () => {
+    const { db, statements } = fakeDb();
+    const html = renderToStaticMarkup(
+      await MovementsPage({
+        context: context(db, {
+          from: "2026-11-01",
+          to: "2026-11-30",
+          categories: "food.groceries,food.cafes",
+          nature: "one_off",
+          recurring: "no",
+          cost_type: "variable",
+          beneficiary: "household",
+          reimbursable: "no",
+          envelope: "none",
+          page: "2",
+        }),
+        Screen: ({ movements, total, pages, page, filters, totals, bankAccounts }) => (
+          <p>
+            screen:{movements.length}:{total}:{page}/{pages}:{filters.categories.join("+")}:
+            {filters.envelope}:{totals[0]?.amount_minor}:{bankAccounts[BANK]?.name}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain(
+      `screen:1:30:2/2:food.groceries+food.cafes:none:-4250:Cuenta nómina`,
+    );
+    const movementQuery = statements.find((entry) =>
+      entry.sql.includes("mv.category_key = any"),
+    );
+    expect(movementQuery?.params).toContain("2026-11-01");
+    expect(movementQuery?.params).toContain("2026-11-30");
+    expect(movementQuery?.params).toContainEqual(["food.groceries", "food.cafes"]);
+    expect(movementQuery?.sql).toContain("mv.envelope_id is null");
+  });
+});

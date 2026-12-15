@@ -4,7 +4,13 @@ import { createPostgresAiUsageStore } from "@027apps/core/ai/usage.js";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { extractStatement } from "@027apps/finanzas/extraction.js";
-import { finanzasDeps, json, readFinanzasSettings, routeOf } from "@/lib/finanzas";
+import {
+  finanzasDeps,
+  json,
+  readActiveAiConnectors,
+  readFinanzasSettings,
+  routeOf,
+} from "@/lib/finanzas";
 import { resolveLocale } from "@/lib/locale";
 
 interface UploadedFile {
@@ -112,6 +118,7 @@ export async function POST(req: Request) {
     door,
     async (ctx) => {
       const settings = await readFinanzasSettings(finanzas.db);
+      const aiConnectors = await readActiveAiConnectors(finanzas.db);
       const maxFileBytes = settings.maxFileMb * 1024 * 1024;
       const declaredLength = Number(req.headers.get("content-length") ?? "");
       if (Number.isFinite(declaredLength) && declaredLength > maxFileBytes + 1024 * 1024) {
@@ -130,7 +137,7 @@ export async function POST(req: Request) {
           db: finanzas.db,
           settingsEncryptionKey,
           gateway: extractionGateway(settingsDeps),
-          connectors: settings.aiConnectors,
+          connectors: aiConnectors,
           ocrEnabled: settings.ocrEnabled,
           locale,
         },

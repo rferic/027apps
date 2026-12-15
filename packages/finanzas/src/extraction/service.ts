@@ -35,7 +35,7 @@ import type {
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DEFAULT_MAX_FILE_BYTES = 10 * 1024 * 1024;
+const DEFAULT_MAX_FILE_BYTES = 4 * 1024 * 1024;
 const DEFAULT_MAX_PAGES = 60;
 
 export interface ExtractionDeps {
@@ -47,7 +47,7 @@ export interface ExtractionDeps {
   createRowId?: () => string;
   /** Core gateway used only when a PDF has no text layer (scanned/image). */
   gateway?: Pick<AiGateway, "complete">;
-  /** `finanzas.ai_connectors`: primary and ordered fallbacks for the vision path. */
+  /** Global active AI connectors: primary and ordered fallbacks for the vision path. */
   connectors?: { primary: string; fallbacks: string[] };
   /** `finanzas.ocr_enabled`; false refuses scanned PDFs with `pdf_requires_vision`. */
   ocrEnabled?: boolean;

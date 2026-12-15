@@ -1,5 +1,9 @@
 import type { StatementReview } from "@027apps/finanzas/extraction/types.js";
 import type { MovementView } from "@027apps/finanzas/movements.js";
+import type { AccountView, BankAccountView } from "@027apps/finanzas/accounts.js";
+import type { MemberView, MemberRole } from "@027apps/finanzas/members.js";
+import type { Rule } from "@027apps/finanzas/rules.js";
+import type { ConceptPatternView } from "@027apps/finanzas/concepts.js";
 
 /**
  * Browser calls to the Finanzas API. The review never leaves client memory:
@@ -164,6 +168,217 @@ export async function requestMovementCorrection(
     },
   );
   return result.ok ? { ok: true, value: result.value.movement } : result;
+}
+
+async function requestNoContent(
+  fetchImpl: FetchLike,
+  url: string,
+  init: RequestInit,
+): Promise<FinanzasResult<void>> {
+  try {
+    const response = await fetchImpl(url, init);
+    if (!response.ok) {
+      return { ok: false, failure: await readFailure(response) };
+    }
+    return { ok: true, value: undefined };
+  } catch {
+    return { ok: false, failure: transportFailure() };
+  }
+}
+
+function writeHeaders(idempotencyKey?: string): Record<string, string> {
+  return {
+    "content-type": "application/json",
+    ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+  };
+}
+
+export interface CreateAccountPayload {
+  name: string;
+  base_currency: string;
+}
+
+export interface AddBankAccountPayload {
+  name: string;
+  institution?: string | null;
+  kind: "checking" | "savings" | "card" | "cash";
+  currency?: string;
+  iban_last4?: string | null;
+}
+
+export interface RuleUpdatePayload {
+  pattern?: string;
+  category_key?: string;
+  active?: boolean;
+}
+
+/** POST /api/v1/finances/accounts — create a shared account (caller is owner). */
+export async function requestCreateAccount(
+  payload: CreateAccountPayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<AccountView>> {
+  const result = await requestJson<{ account: AccountView }>(
+    fetchImpl,
+    "/api/v1/finances/accounts",
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/bank-accounts — add a bank account. */
+export async function requestAddBankAccount(
+  accountId: string,
+  payload: AddBankAccountPayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<BankAccountView>> {
+  const result = await requestJson<{ bank_account: BankAccountView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/bank-accounts`,
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.bank_account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/archive — owner archives an account. */
+export async function requestArchiveAccount(
+  accountId: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<AccountView>> {
+  const result = await requestJson<{ account: AccountView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/archive`,
+    { method: "POST", headers: writeHeaders(idempotencyKey) },
+  );
+  return result.ok ? { ok: true, value: result.value.account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/owner — super_admin assigns an owner. */
+export function requestAssignOwner(
+  accountId: string,
+  email: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<{ message: string }>> {
+  return requestJson<{ message: string }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/owner`,
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify({ email }) },
+  );
+}
+
+/** GET /api/v1/finances/accounts/{id}/members — list members. */
+export async function requestListMembers(
+  accountId: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<MemberView[]>> {
+  const result = await requestJson<{ members: MemberView[] }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members`,
+    { method: "GET" },
+  );
+  return result.ok ? { ok: true, value: result.value.members } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/members — owner adds by email (generic answer). */
+export async function requestInviteMember(
+  accountId: string,
+  payload: { email: string; role?: MemberRole },
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<{ message: string }>> {
+  return requestJson<{ message: string }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members`,
+    { method: "POST", headers: writeHeaders(), body: JSON.stringify(payload) },
+  );
+}
+
+/** PATCH /api/v1/finances/accounts/{id}/members/{memberId} — owner changes role. */
+export async function requestChangeMemberRole(
+  accountId: string,
+  memberId: string,
+  role: MemberRole,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<MemberView>> {
+  const result = await requestJson<{ member: MemberView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members/${encodeURIComponent(memberId)}`,
+    { method: "PATCH", headers: writeHeaders(), body: JSON.stringify({ role }) },
+  );
+  return result.ok ? { ok: true, value: result.value.member } : result;
+}
+
+/** DELETE /api/v1/finances/accounts/{id}/members/{memberId} — owner removes a member. */
+export function requestRemoveMember(
+  accountId: string,
+  memberId: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<void>> {
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members/${encodeURIComponent(memberId)}`,
+    { method: "DELETE" },
+  );
+}
+
+/** POST /api/v1/finances/accounts/{id}/leave — caller leaves the account. */
+export function requestLeaveAccount(
+  accountId: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<void>> {
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/leave`,
+    { method: "POST" },
+  );
+}
+
+/** PATCH /api/v1/finances/rules/{id} — edit pattern/category or activate/silence. */
+export async function requestUpdateRule(
+  ruleId: string,
+  payload: RuleUpdatePayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<Rule>> {
+  const result = await requestJson<{ rule: Rule }>(
+    fetchImpl,
+    `/api/v1/finances/rules/${encodeURIComponent(ruleId)}`,
+    { method: "PATCH", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.rule } : result;
+}
+
+/** DELETE /api/v1/finances/rules/{id} — delete a manual rule only. */
+export function requestDeleteRule(
+  ruleId: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<void>> {
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/rules/${encodeURIComponent(ruleId)}`,
+    { method: "DELETE", headers: writeHeaders(idempotencyKey) },
+  );
+}
+
+/** PATCH /api/v1/finances/concepts/{id} — toggle a concept's category_variable flag. */
+export async function requestSetConceptVariable(
+  conceptId: string,
+  categoryVariable: boolean,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinanzasResult<ConceptPatternView>> {
+  const result = await requestJson<{ concept: ConceptPatternView }>(
+    fetchImpl,
+    `/api/v1/finances/concepts/${encodeURIComponent(conceptId)}`,
+    {
+      method: "PATCH",
+      headers: writeHeaders(),
+      body: JSON.stringify({ category_variable: categoryVariable }),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.concept } : result;
 }
 
 /** A fresh Idempotency-Key for one write attempt. */

@@ -113,5 +113,33 @@ are discarded with the request.
   per row with `category_variable: true` (mark variable) or `false` (remember
   the category and create the rule).
 
-The rest of the v1 surface (accounts, bank accounts, rules, envelopes and
-report) lands in its own sprint task.
+## Accounts and bank accounts
+
+- `GET /accounts` (`finanzas:read`): shared accounts visible to the caller with
+  their role, orphaned flag and bank accounts; panel admins receive every
+  account so orphaned ones can be found.
+- `POST /accounts` (`finanzas:read_write`, `Idempotency-Key` required): creates
+  a shared account with the caller as `owner`; the currency must be enabled in
+  the instance.
+- `POST /accounts/{id}/archive` (`finanzas:read_write`, owner only): archives
+  an account (never deletes data).
+- `POST /accounts/{id}/owner` (`finanzas:read_write`, `super_admin` only):
+  assigns an owner to an orphaned account by email and audits
+  `owner_assigned` in `member_events`.
+- `GET /accounts/{id}/bank-accounts` (`finanzas:read`): bank accounts of an
+  account visible to the caller.
+- `POST /accounts/{id}/bank-accounts` (`finanzas:read_write`, owner or member):
+  adds a bank account; its currency must match the account base currency.
+
+## Rules
+
+- `GET /rules` (`finanzas:read`): rules visible through membership, optional
+  `?account_id` filter.
+- `PATCH /rules/{id}` (`finanzas:read_write`, `Idempotency-Key` required): edits
+  `pattern` and/or `category_key`, or silences/reactivates with `active`.
+  Changing a rule never rewrites confirmed movements.
+- `DELETE /rules/{id}` (`finanzas:read_write`, `Idempotency-Key` required):
+  deletes a manual rule only; learned rules return `conflict` with
+  `details.reason = "rule_not_manual"`.
+
+The report and envelope endpoints land in their own sprint task.

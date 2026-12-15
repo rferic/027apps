@@ -19,24 +19,29 @@ closed 14 × 60 category catalogue, including the `banca` savings/investment
 root), the 1.1.0 rules table (learned rules, durable amount-anchored exceptions,
 RLS and `learned_from` traceability) and
 the 1.2.0 confirmation tables (`imports`, `movements` with their batch
-occurrence ordinal and `movement_decisions`, all with RLS) and the 1.3.0
+occurrence ordinal and `movement_decisions`, all with RLS), the 1.3.0
 concept dictionary (`concept_patterns`, seeded with 27 variable generic
-patterns, with RLS), then seeds its settings; activation makes it visible to the
+patterns, with RLS) and the 1.4.0 dashboard widget function
+(`widget_imports`), then seeds its settings; activation makes it visible to the
 users it is granted to. Uninstalling reverses the migrations and drops the
 schema.
 
 ## Capabilities
 
-- Panel pages: overview, members, imports, import, rules (including the
-  variable-concepts section backed by `concept_patterns`) and report.
-- Settings: `finanzas.default_currency`, `finanzas.ai_connectors`,
-  `finanzas.ocr_enabled`, `finanzas.max_file_mb` and `finanzas.max_pages`.
+- Panel pages: overview, members, imports, import, movements, rules (including
+  the variable-concepts section backed by `concept_patterns`) and report.
+- Settings: `finanzas.default_currency`, `finanzas.ocr_enabled`,
+  `finanzas.max_file_mb` (1..4, default 4) and `finanzas.max_pages`. AI
+  connectors come from the Core's Administración → IA (`ai_connectors`), using
+  the ordered active global connectors with the gateway fallback; there is no
+  per-module connector setting.
 - MCP tools (read-only): `finances_list_accounts`, `finances_list_movements`
   and `finances_report`, all requiring `finanzas:read`, served at `/mcp/finances`
   from `apps/admin/src/lib/mcp/finanzas.ts` and reading through
   `@027apps/finanzas/accounts.js`, `movements.js` and `report.js` with active
   membership filtering; see `docs/mcp.md`.
-- Dashboard widgets: `finanzas.summary` (app) and `finanzas.metric` (panel).
+- Dashboard widgets: `finanzas.summary` (app) and `finanzas.metric` (panel,
+  imports this month and monthly consumption spend through `widget_imports`).
 - The statement never persists: files, copies and raw model responses are
   discarded in the request; only confirmed imports and movements are stored.
 - Domain rules engine (`@027apps/finanzas/domain/rules.js`): versioned concept

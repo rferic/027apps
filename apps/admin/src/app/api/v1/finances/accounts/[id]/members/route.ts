@@ -23,7 +23,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       rateLimit: { identity: "user", limit: 120, route: routeOf(req) },
     },
     door,
-    async (ctx) => json({ members: await listMembers(finanzas, callerId(ctx.caller), id) }),
+    async (ctx) => {
+      const allowNonMember =
+        ctx.caller.kind === "session" &&
+        (ctx.caller.role === "admin" || ctx.caller.role === "super_admin");
+      const members = allowNonMember
+        ? await listMembers(finanzas, callerId(ctx.caller), id, { allowNonMember: true })
+        : await listMembers(finanzas, callerId(ctx.caller), id);
+      return json({ members });
+    },
   );
 }
 
