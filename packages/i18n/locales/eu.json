@@ -1976,5 +1976,19 @@
   "We couldn't load the AI usage.": "Ezin izan dugu IA erabilera kargatu.",
   "We couldn't restore the connector.": "Ezin izan dugu konektorea leheneratu.",
   "We couldn't save the connector.": "Ezin izan dugu konektorea gorde.",
-  "Where do I get my key?": "Non lortzen dut nire gakoa?"
+  "Where do I get my key?": "Non lortzen dut nire gakoa?",
+  "Back to report": "Txostenera itzuli",
+  "By reimbursable": "Itzulgarriaren arabera",
+  "Category detail: {category}": "Kategoriaren xehetasuna: {category}",
+  "Excludes internal transfers, work, savings and income.": "Barne-transferentziak, lana, aurrezkiak eta sarrerak kanpo uzten ditu.",
+  "Export CSV": "CSV esportatu",
+  "No spending in this period.": "Ez dago gasturik epe honetan.",
+  "Personal spending": "Gastu pertsonala",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Epealdi honetako gastu pertsonala, barne-transferentziak, lana, aurrezkiak eta sarrerak kanpo.",
+  "Spending by beneficiary": "Gastua onuradunaren arabera",
+  "Spending by envelope": "Gastua gutun-azalaren arabera",
+  "Subcategories": "Azpikategoriak",
+  "Total": "Guztira",
+  "Yearly cost per envelope": "Urteko kostua gutun-azaleko",
+  "Report": "Txostena"
 }

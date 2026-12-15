@@ -1,9 +1,156 @@
+import type { ComponentType } from "react";
+import { t } from "@027apps/i18n/t.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
+import { localizedCatalogue, type LocalizedCatalogue } from "../../src/catalogue";
+import { listImportOptions, type EnvelopeOption } from "../../src/movements";
+import {
+  buildFinancesReport,
+  localizeReport,
+  type FinancesReport,
+  type ReportQuery,
+  type ReportQueryInput,
+} from "../../src/report";
+import {
+  currentYearInTimeZone,
+  parseReportDetail,
+  parseReportFilters,
+  parseReportYear,
+  reportExportQueryString,
+  type FinanzasReportFilters,
+} from "../../src/report-query";
+
+export interface FinanzasReportScreenInjection {
+  report: FinancesReport;
+  /** Active filters exactly as they live in the URL (default dates omitted). */
+  filters: FinanzasReportFilters;
+  /** Effective period the report was built for (defaults to the natural year). */
+  period: { from: string; to: string };
+  year: number;
+  /** Category group key while drilled into a category, else null. */
+  detail: string | null;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  exportHref: string;
+  defaultCurrency: string;
+  messages: TranslationMap;
+  locale: Locale;
+}
+
+export interface FinanzasReportPageProps {
+  context: ModulePageContext;
+  Screen?: ComponentType<FinanzasReportScreenInjection>;
+}
+
+function settingText(value: unknown): string | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  return null;
+}
+
+function settingsValue(
+  rows: Record<string, unknown>[],
+  key: string,
+): string | null {
+  const row = rows.find((entry) => entry.key === key);
+  return row ? settingText(row.value) : null;
+}
 
 /**
- * Placeholder for a Finances panel page. The screen's content lands in its own
- * sprint task; the route exists so the module page contract can be installed.
+ * Finances → Report (spec §6.7, §10.1, task 10): consumption total and blocks
+ * for the effective period (defaults to the natural year in the instance time
+ * zone), the common filters, the category drill-down, the yearly cost per
+ * envelope and the CSV export link. The page reads through the module use case
+ * with the caller's active membership; the client screen only paints.
  */
-export default function FinancesPage(_props: { context: ModulePageContext }) {
-  return null;
+export default async function FinanzasReportPage({
+  context,
+  Screen,
+}: FinanzasReportPageProps) {
+  const locale = context.locale as Locale;
+  const messages = context.messages as TranslationMap;
+  const tr = (text: string, params?: Record<string, string | number>) =>
+    t(text, messages, params);
+  const catalogue = localizedCatalogue(locale);
+  const rawFilters = parseReportFilters(context.searchParams, catalogue);
+  const detail = parseReportDetail(context.searchParams, catalogue);
+  const filters: FinanzasReportFilters = detail
+    ? { ...rawFilters, categories: [detail] }
+    : rawFilters;
+
+  const [{ rows: settingRows }, options] = await Promise.all([
+    context.db.query(
+      "select key, value from public.settings where key in ('finanzas.default_currency', 'localization.timezone')",
+    ),
+    listImportOptions({ db: context.db }, context.caller.userId),
+  ]);
+  const defaultCurrency = settingsValue(settingRows, "finanzas.default_currency") ?? "EUR";
+  const timeZone = settingsValue(settingRows, "localization.timezone");
+  const year = parseReportYear(context.searchParams, rawFilters) ?? currentYearInTimeZone(timeZone);
+
+  const defaultFrom = `${year}-01-01`;
+  const defaultTo = `${year}-12-31`;
+  let from = filters.from ?? defaultFrom;
+  let to = filters.to ?? defaultTo;
+  if (from > to) {
+    from = defaultFrom;
+    to = defaultTo;
+  }
+
+  const query: ReportQueryInput = {
+    from,
+    to,
+    group_by: "category",
+    year,
+  };
+  if (filters.categories.length > 0) query.categories = filters.categories;
+  if (filters.nature) query.nature = filters.nature as NonNullable<ReportQuery["nature"]>;
+  if (filters.recurring) {
+    query.recurring = filters.recurring as NonNullable<ReportQuery["recurring"]>;
+  }
+  if (filters.cost_type) {
+    query.cost_type = filters.cost_type as NonNullable<ReportQuery["cost_type"]>;
+  }
+  if (filters.beneficiary) {
+    query.beneficiary = filters.beneficiary as NonNullable<ReportQuery["beneficiary"]>;
+  }
+  if (filters.reimbursable) {
+    query.reimbursable = filters.reimbursable as NonNullable<ReportQuery["reimbursable"]>;
+  }
+  if (filters.envelope) query.envelope = filters.envelope;
+
+  const report = localizeReport(
+    await buildFinancesReport({ db: context.db }, context.caller.userId, query),
+    locale,
+  );
+  const exportHref = reportExportQueryString(filters, { from, to, year, detail });
+
+  if (!Screen) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h1 className="text-base font-bold">{tr("Report")}</h1>
+        <p className="text-xs text-muted-foreground">
+          {from} → {to}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <Screen
+      report={report}
+      filters={filters}
+      period={{ from, to }}
+      year={year}
+      detail={detail}
+      catalogue={catalogue}
+      envelopes={options.envelopes}
+      exportHref={exportHref}
+      defaultCurrency={defaultCurrency}
+      messages={messages}
+      locale={locale}
+    />
+  );
 }

@@ -548,6 +548,151 @@ export const financeRuleUpdateSchema = component(
 );
 overrideComponent("FinanceRuleUpdate", { minProperties: 1 });
 
+export const financeReportGroupSchema = component(
+  "FinanceReportGroup",
+  z
+    .object({
+      key: z.string().nullable(),
+      label: z.string().nullable(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportCategoryTotalSchema = component(
+  "FinanceReportCategoryTotal",
+  z
+    .object({
+      category_key: z.string(),
+      label: z.string().nullable(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportCategoryGroupSchema = component(
+  "FinanceReportCategoryGroup",
+  z
+    .object({
+      key: z.string(),
+      label: z.string().nullable(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+      leaves: z.array(financeReportCategoryTotalSchema),
+    })
+    .strict(),
+);
+
+export const financeReportReimbursableSchema = component(
+  "FinanceReportReimbursable",
+  z
+    .object({
+      reimbursable: z.enum(["yes", "pending", "no"]),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportSpendingBlockSchema = component(
+  "FinanceReportSpendingBlock",
+  z
+    .object({
+      total_minor: z.number().int(),
+      by_category: z.array(financeReportCategoryTotalSchema),
+    })
+    .strict(),
+);
+
+export const financeReportWorkBlockSchema = component(
+  "FinanceReportWorkBlock",
+  z
+    .object({
+      total_minor: z.number().int(),
+      by_category: z.array(financeReportCategoryTotalSchema),
+      by_reimbursable: z.array(financeReportReimbursableSchema),
+    })
+    .strict(),
+);
+
+export const financeReportMonthlySchema = component(
+  "FinanceReportMonthlyAmount",
+  z
+    .object({
+      month: z.string(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportEnvelopeYearlySchema = component(
+  "FinanceReportEnvelopeYearly",
+  z
+    .object({
+      key: uuid.nullable(),
+      label: z.string().nullable(),
+      months: z.array(financeReportMonthlySchema),
+      total_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportYearlySchema = component(
+  "FinanceReportYearly",
+  z
+    .object({
+      year: z.number().int(),
+      from: isoDate,
+      to: isoDate,
+      envelopes: z.array(financeReportEnvelopeYearlySchema),
+    })
+    .strict(),
+);
+
+export const financeReportSchema = component(
+  "FinanceReport",
+  z
+    .object({
+      from: isoDate,
+      to: isoDate,
+      group_by: z.enum(["category", "envelope", "beneficiary"]),
+      personal_total_minor: z.number().int(),
+      groups: z.array(financeReportGroupSchema),
+      category_groups: z.array(financeReportCategoryGroupSchema),
+      envelopes: z.array(financeReportGroupSchema),
+      beneficiaries: z.array(financeReportGroupSchema),
+      yearly: financeReportYearlySchema,
+      work: financeReportWorkBlockSchema,
+      banca: financeReportSpendingBlockSchema,
+      income: financeReportSpendingBlockSchema,
+      internal: financeReportSpendingBlockSchema,
+      currencies: z.array(z.string()),
+    })
+    .strict(),
+);
+
+/** Query of `GET /finances/report` and `/finances/report/export`. */
+export const financeReportQuerySchema = z
+  .object({
+    from: isoDate,
+    to: isoDate,
+    group_by: z.enum(["category", "envelope", "beneficiary"]).optional(),
+    categories: z.string().optional(),
+    nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+    recurring: z.enum(["yes", "no"]).optional(),
+    cost_type: z.enum(["fixed", "variable"]).optional(),
+    beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+    reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+    envelope: z.string().optional(),
+    year: z.number().int().min(2000).max(2100).optional(),
+    locale: z.string().optional(),
+  })
+  .strict();
+
 export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -748,6 +893,26 @@ export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Alias of /finances/catalogue for clients following the spec's original path.",
     scopes: ["finanzas:read"],
     response: financeCatalogueSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/report",
+    summary:
+      "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves, envelopes (including No envelope), beneficiaries, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+    scopes: ["finanzas:read"],
+    query: financeReportQuerySchema,
+    response: financeReportSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/report/export",
+    summary: "CSV export of the spending report with the exact same filters and figures.",
+    scopes: ["finanzas:read"],
+    query: financeReportQuerySchema,
+    response: z.string(),
+    responseMediaType: "text/csv",
     auth: "session",
   },
 ];

@@ -6720,6 +6720,1045 @@
         ],
         "type": "object"
       },
+      "FinanceReport": {
+        "additionalProperties": false,
+        "properties": {
+          "banca": {
+            "additionalProperties": false,
+            "properties": {
+              "by_category": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount_minor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "category_key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "movement_count": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "category_key",
+                    "label",
+                    "amount_minor",
+                    "movement_count"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "total_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total_minor",
+              "by_category"
+            ],
+            "type": "object"
+          },
+          "beneficiaries": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "category_groups": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "leaves": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount_minor": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "category_key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "movement_count": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "category_key",
+                      "label",
+                      "amount_minor",
+                      "movement_count"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "amount_minor",
+                "movement_count",
+                "leaves"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "envelopes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "group_by": {
+            "enum": [
+              "category",
+              "envelope",
+              "beneficiary"
+            ],
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "income": {
+            "additionalProperties": false,
+            "properties": {
+              "by_category": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount_minor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "category_key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "movement_count": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "category_key",
+                    "label",
+                    "amount_minor",
+                    "movement_count"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "total_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total_minor",
+              "by_category"
+            ],
+            "type": "object"
+          },
+          "internal": {
+            "additionalProperties": false,
+            "properties": {
+              "by_category": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount_minor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "category_key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "movement_count": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "category_key",
+                    "label",
+                    "amount_minor",
+                    "movement_count"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "total_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total_minor",
+              "by_category"
+            ],
+            "type": "object"
+          },
+          "personal_total_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "to": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "work": {
+            "additionalProperties": false,
+            "properties": {
+              "by_category": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount_minor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "category_key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "movement_count": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "category_key",
+                    "label",
+                    "amount_minor",
+                    "movement_count"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "by_reimbursable": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount_minor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "movement_count": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "reimbursable": {
+                      "enum": [
+                        "yes",
+                        "pending",
+                        "no"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reimbursable",
+                    "amount_minor",
+                    "movement_count"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "total_minor": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total_minor",
+              "by_category",
+              "by_reimbursable"
+            ],
+            "type": "object"
+          },
+          "yearly": {
+            "additionalProperties": false,
+            "properties": {
+              "envelopes": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "anyOf": [
+                        {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "months": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount_minor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "month": {
+                            "type": "string"
+                          },
+                          "movement_count": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "month",
+                          "amount_minor",
+                          "movement_count"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "movement_count": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "total_minor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "months",
+                    "total_minor",
+                    "movement_count"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "from": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              "to": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              "year": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "year",
+              "from",
+              "to",
+              "envelopes"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "group_by",
+          "personal_total_minor",
+          "groups",
+          "category_groups",
+          "envelopes",
+          "beneficiaries",
+          "yearly",
+          "work",
+          "banca",
+          "income",
+          "internal",
+          "currencies"
+        ],
+        "type": "object"
+      },
+      "FinanceReportCategoryGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaves": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "category_key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "category_key",
+                "label",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "movement_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "amount_minor",
+          "movement_count",
+          "leaves"
+        ],
+        "type": "object"
+      },
+      "FinanceReportCategoryTotal": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "category_key": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "movement_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category_key",
+          "label",
+          "amount_minor",
+          "movement_count"
+        ],
+        "type": "object"
+      },
+      "FinanceReportEnvelopeYearly": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "months": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "month": {
+                  "type": "string"
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "month",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "movement_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "total_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "months",
+          "total_minor",
+          "movement_count"
+        ],
+        "type": "object"
+      },
+      "FinanceReportGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "movement_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "amount_minor",
+          "movement_count"
+        ],
+        "type": "object"
+      },
+      "FinanceReportMonthlyAmount": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "month": {
+            "type": "string"
+          },
+          "movement_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "amount_minor",
+          "movement_count"
+        ],
+        "type": "object"
+      },
+      "FinanceReportReimbursable": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "movement_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "reimbursable": {
+            "enum": [
+              "yes",
+              "pending",
+              "no"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reimbursable",
+          "amount_minor",
+          "movement_count"
+        ],
+        "type": "object"
+      },
+      "FinanceReportSpendingBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "by_category": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "category_key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "category_key",
+                "label",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "total_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_minor",
+          "by_category"
+        ],
+        "type": "object"
+      },
+      "FinanceReportWorkBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "by_category": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "category_key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "category_key",
+                "label",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "by_reimbursable": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "reimbursable": {
+                  "enum": [
+                    "yes",
+                    "pending",
+                    "no"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "reimbursable",
+                "amount_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "total_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_minor",
+          "by_category",
+          "by_reimbursable"
+        ],
+        "type": "object"
+      },
+      "FinanceReportYearly": {
+        "additionalProperties": false,
+        "properties": {
+          "envelopes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "months": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount_minor": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "month": {
+                        "type": "string"
+                      },
+                      "movement_count": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "month",
+                      "amount_minor",
+                      "movement_count"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "movement_count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "total_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "months",
+                "total_minor",
+                "movement_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "year": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "from",
+          "to",
+          "envelopes"
+        ],
+        "type": "object"
+      },
       "FinanceReviewRow": {
         "additionalProperties": false,
         "properties": {
@@ -23302,6 +24341,354 @@
         "summary": "Correct the classification of a confirmed movement (category, attributes and envelope only); records an audited override decision.",
         "x-027-scopes": [
           "finanzas:read_write"
+        ]
+      }
+    },
+    "/finances/report": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "enum": [
+                "category",
+                "envelope",
+                "beneficiary"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categories",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nature",
+            "required": false,
+            "schema": {
+              "enum": [
+                "one_off",
+                "subscription",
+                "refund",
+                "fee",
+                "transfer"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recurring",
+            "required": false,
+            "schema": {
+              "enum": [
+                "yes",
+                "no"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cost_type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fixed",
+                "variable"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beneficiary",
+            "required": false,
+            "schema": {
+              "enum": [
+                "me",
+                "partner",
+                "children",
+                "household",
+                "others"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reimbursable",
+            "required": false,
+            "schema": {
+              "enum": [
+                "yes",
+                "no",
+                "pending"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "envelope",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceReport"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves, envelopes (including No envelope), beneficiaries, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+        "x-027-scopes": [
+          "finanzas:read"
+        ]
+      }
+    },
+    "/finances/report/export": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "enum": [
+                "category",
+                "envelope",
+                "beneficiary"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categories",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nature",
+            "required": false,
+            "schema": {
+              "enum": [
+                "one_off",
+                "subscription",
+                "refund",
+                "fee",
+                "transfer"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recurring",
+            "required": false,
+            "schema": {
+              "enum": [
+                "yes",
+                "no"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cost_type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fixed",
+                "variable"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beneficiary",
+            "required": false,
+            "schema": {
+              "enum": [
+                "me",
+                "partner",
+                "children",
+                "household",
+                "others"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reimbursable",
+            "required": false,
+            "schema": {
+              "enum": [
+                "yes",
+                "no",
+                "pending"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "envelope",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "CSV export of the spending report with the exact same filters and figures.",
+        "x-027-scopes": [
+          "finanzas:read"
         ]
       }
     },

@@ -1976,5 +1976,19 @@
   "We couldn't load the AI usage.": "No hem pogut carregar l’ús d’IA.",
   "We couldn't restore the connector.": "No hem pogut restaurar el connector.",
   "We couldn't save the connector.": "No hem pogut desar el connector.",
-  "Where do I get my key?": "On aconsegueixo la meva clau?"
+  "Where do I get my key?": "On aconsegueixo la meva clau?",
+  "Back to report": "Tornar a l'informe",
+  "By reimbursable": "Per reemborsable",
+  "Category detail: {category}": "Detall de la categoria: {category}",
+  "Excludes internal transfers, work, savings and income.": "Exclou transferències internes, feina, estalvi i ingressos.",
+  "Export CSV": "Exportar CSV",
+  "No spending in this period.": "No hi ha despesa en aquest període.",
+  "Personal spending": "Despesa personal",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Despesa personal del període, excloent transferències internes, feina, estalvi i ingressos.",
+  "Spending by beneficiary": "Despesa per beneficiari",
+  "Spending by envelope": "Despesa per sobre",
+  "Subcategories": "Subcategories",
+  "Total": "Total",
+  "Yearly cost per envelope": "Cost anual per sobre",
+  "Report": "Informe"
 }

@@ -1976,5 +1976,19 @@
   "We couldn't load the AI usage.": "Nous n’avons pas pu charger l’utilisation de l’IA.",
   "We couldn't restore the connector.": "Nous n’avons pas pu restaurer le connecteur.",
   "We couldn't save the connector.": "Nous n’avons pas pu enregistrer le connecteur.",
-  "Where do I get my key?": "Où trouver ma clé ?"
+  "Where do I get my key?": "Où trouver ma clé ?",
+  "Back to report": "Retour au rapport",
+  "By reimbursable": "Par remboursable",
+  "Category detail: {category}": "Détail de la catégorie : {category}",
+  "Excludes internal transfers, work, savings and income.": "Exclut les virements internes, le travail, l'épargne et les revenus.",
+  "Export CSV": "Exporter en CSV",
+  "No spending in this period.": "Aucune dépense sur cette période.",
+  "Personal spending": "Dépenses personnelles",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Dépenses personnelles de la période, hors virements internes, travail, épargne et revenus.",
+  "Spending by beneficiary": "Dépenses par bénéficiaire",
+  "Spending by envelope": "Dépenses par enveloppe",
+  "Subcategories": "Sous-catégories",
+  "Total": "Total",
+  "Yearly cost per envelope": "Coût annuel par enveloppe",
+  "Report": "Rapport"
 }

@@ -338,5 +338,21 @@
   "A bank account with that name already exists.": "Ein Bankkonto mit diesem Namen existiert bereits.",
   "The currency is not enabled in this instance.": "Die Währung ist in dieser Instanz nicht aktiviert.",
   "Only manual rules can be deleted.": "Nur manuelle Regeln können gelöscht werden.",
-  "The account already has an owner.": "Das Konto hat bereits einen Eigentümer."
+  "The account already has an owner.": "Das Konto hat bereits einen Eigentümer.",
+  "Back to report": "Zurück zum Bericht",
+  "By reimbursable": "Nach erstattungsfähig",
+  "Category detail: {category}": "Kategoriedetails: {category}",
+  "Excludes internal transfers, work, savings and income.": "Schließt interne Überträge, Arbeit, Ersparnisse und Einnahmen aus.",
+  "Export CSV": "CSV exportieren",
+  "No spending in this period.": "In diesem Zeitraum keine Ausgaben.",
+  "Personal spending": "Persönliche Ausgaben",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Persönliche Ausgaben des Zeitraums, ohne interne Überträge, Arbeit, Ersparnisse und Einnahmen.",
+  "Share": "Anteil",
+  "Spending by beneficiary": "Ausgaben nach Begünstigtem",
+  "Spending by category": "Ausgaben nach Kategorie",
+  "Spending by envelope": "Ausgaben nach Umschlag",
+  "Subcategories": "Unterkategorien",
+  "Total": "Gesamt",
+  "Yearly cost per envelope": "Jahreskosten pro Umschlag",
+  "By category": "Nach Kategorie"
 }
