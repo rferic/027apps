@@ -31,6 +31,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 24 | `sprint-24-mcp` | 2026-12-08 | cerrada 2026-12-10 · 10/10 tareas + OAuth (decisión del dueño) · PR #300-#351 · en producción (`4c766b9b`) |
 | 25 | `sprint-25-deuda-y-administracion` | 2026-12-10 | cerrada 2026-12-14 · 9/9 tareas · deuda corta y catálogo MCP de administración · en producción |
 | 26 | `sprint-26-finanzas` | 2026-12-14 | en curso 2026-12-14 · tarea 01 (conectores de IA) en implementación |
+| 27 | `sprint-27-eventos` | 2026-12-14 | en curso 2026-12-15 · tarea 01 (puerto `EventLinkPort`) en implementación |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
