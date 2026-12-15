@@ -1,12 +1,17 @@
-// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 by
+// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 and
+// packages/finances/scripts/icon-palette.mjs by
 // packages/finances/scripts/generate-catalogue.mjs. Do not edit by hand.
 export const FINANCES_LOCALES = ["en","es","ca","it","fr","de","pt","gl","eu"] as const;
 export type FinancesLocale = (typeof FINANCES_LOCALES)[number];
 export type FinancesLabels = Record<FinancesLocale, string>;
+export const FINANCES_COLOR_SLOTS = ["teal","indigo","violet","amber","rose","emerald","sky","slate"] as const;
+export type FinancesColorSlot = (typeof FINANCES_COLOR_SLOTS)[number];
 export interface FinancesGroup {
   readonly key: string;
   readonly label: string;
   readonly sort_order: number;
+  readonly color_slot: FinancesColorSlot;
+  readonly icon: string;
   readonly labels: FinancesLabels;
 }
 export interface FinancesCategory {
@@ -15,6 +20,7 @@ export interface FinancesCategory {
   readonly direction: "expense" | "income" | "internal";
   readonly sort_order: number;
   readonly label: string;
+  readonly icon: string;
   readonly labels: FinancesLabels;
 }
 export const FINANCES_GROUPS: readonly FinancesGroup[] = [
@@ -22,6 +28,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "home",
     "label": "Home",
     "sort_order": 1,
+    "color_slot": "teal",
+    "icon": "house",
     "labels": {
       "en": "Home",
       "es": "Hogar",
@@ -38,6 +46,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "utilities",
     "label": "Utilities",
     "sort_order": 2,
+    "color_slot": "sky",
+    "icon": "plug",
     "labels": {
       "en": "Utilities",
       "es": "Suministros",
@@ -54,6 +64,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "food",
     "label": "Food",
     "sort_order": 3,
+    "color_slot": "amber",
+    "icon": "utensils",
     "labels": {
       "en": "Food",
       "es": "Alimentación",
@@ -70,6 +82,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "vehicle",
     "label": "Vehicle",
     "sort_order": 4,
+    "color_slot": "slate",
+    "icon": "car",
     "labels": {
       "en": "Vehicle",
       "es": "Vehículo",
@@ -86,6 +100,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "health",
     "label": "Health",
     "sort_order": 5,
+    "color_slot": "rose",
+    "icon": "medical-cross",
     "labels": {
       "en": "Health",
       "es": "Salud",
@@ -102,6 +118,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "family",
     "label": "Family and education",
     "sort_order": 6,
+    "color_slot": "emerald",
+    "icon": "users",
     "labels": {
       "en": "Family and education",
       "es": "Familia y educación",
@@ -118,6 +136,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "leisure",
     "label": "Leisure",
     "sort_order": 7,
+    "color_slot": "violet",
+    "icon": "sparkles",
     "labels": {
       "en": "Leisure",
       "es": "Ocio",
@@ -134,6 +154,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "shopping",
     "label": "Shopping",
     "sort_order": 8,
+    "color_slot": "indigo",
+    "icon": "shopping-bag",
     "labels": {
       "en": "Shopping",
       "es": "Compras",
@@ -150,6 +172,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "finance",
     "label": "Finance",
     "sort_order": 9,
+    "color_slot": "teal",
+    "icon": "landmark",
     "labels": {
       "en": "Finance",
       "es": "Finanzas",
@@ -166,6 +190,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "banca",
     "label": "Savings and investment",
     "sort_order": 10,
+    "color_slot": "emerald",
+    "icon": "piggy-bank",
     "labels": {
       "en": "Savings and investment",
       "es": "Ahorro e inversión",
@@ -182,6 +208,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "internal",
     "label": "Internal",
     "sort_order": 11,
+    "color_slot": "slate",
+    "icon": "repeat",
     "labels": {
       "en": "Internal",
       "es": "Internos",
@@ -198,6 +226,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "income",
     "label": "Income",
     "sort_order": 12,
+    "color_slot": "emerald",
+    "icon": "trending-up",
     "labels": {
       "en": "Income",
       "es": "Ingresos",
@@ -214,6 +244,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "otros",
     "label": "Other",
     "sort_order": 13,
+    "color_slot": "slate",
+    "icon": "shapes",
     "labels": {
       "en": "Other",
       "es": "Otros",
@@ -230,6 +262,8 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "trabajo",
     "label": "Work",
     "sort_order": 14,
+    "color_slot": "violet",
+    "icon": "briefcase",
     "labels": {
       "en": "Work",
       "es": "Trabajo",
@@ -250,6 +284,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 1,
     "label": "Rent",
+    "icon": "key",
     "labels": {
       "en": "Rent",
       "es": "Alquiler",
@@ -268,6 +303,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 2,
     "label": "Mortgage",
+    "icon": "house-percent",
     "labels": {
       "en": "Mortgage",
       "es": "Hipoteca",
@@ -286,6 +322,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 3,
     "label": "Community fees",
+    "icon": "buildings",
     "labels": {
       "en": "Community fees",
       "es": "Comunidad de vecinos",
@@ -304,6 +341,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 4,
     "label": "Home insurance",
+    "icon": "shield-house",
     "labels": {
       "en": "Home insurance",
       "es": "Seguro del hogar",
@@ -322,6 +360,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 5,
     "label": "Repairs and maintenance",
+    "icon": "hammer",
     "labels": {
       "en": "Repairs and maintenance",
       "es": "Reparaciones y mantenimiento",
@@ -340,6 +379,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 6,
     "label": "Furniture and household goods",
+    "icon": "sofa",
     "labels": {
       "en": "Furniture and household goods",
       "es": "Muebles y menaje",
@@ -358,6 +398,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 7,
     "label": "Electricity",
+    "icon": "bolt",
     "labels": {
       "en": "Electricity",
       "es": "Luz",
@@ -376,6 +417,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 8,
     "label": "Gas",
+    "icon": "flame",
     "labels": {
       "en": "Gas",
       "es": "Gas",
@@ -394,6 +436,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 9,
     "label": "Water",
+    "icon": "droplet",
     "labels": {
       "en": "Water",
       "es": "Agua",
@@ -412,6 +455,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 10,
     "label": "Internet",
+    "icon": "wifi",
     "labels": {
       "en": "Internet",
       "es": "Internet",
@@ -430,6 +474,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 11,
     "label": "Mobile",
+    "icon": "smartphone",
     "labels": {
       "en": "Mobile",
       "es": "Móvil",
@@ -448,6 +493,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 12,
     "label": "Groceries",
+    "icon": "shopping-cart",
     "labels": {
       "en": "Groceries",
       "es": "Supermercado",
@@ -466,6 +512,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 13,
     "label": "Restaurants and bars",
+    "icon": "plate",
     "labels": {
       "en": "Restaurants and bars",
       "es": "Restaurantes y bares",
@@ -484,6 +531,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 14,
     "label": "Cafés",
+    "icon": "coffee",
     "labels": {
       "en": "Cafés",
       "es": "Cafeterías",
@@ -502,6 +550,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 15,
     "label": "Fuel",
+    "icon": "fuel-pump",
     "labels": {
       "en": "Fuel",
       "es": "Combustible",
@@ -520,6 +569,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 16,
     "label": "Maintenance and repairs",
+    "icon": "wrench",
     "labels": {
       "en": "Maintenance and repairs",
       "es": "Taller y mantenimiento",
@@ -538,6 +588,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 17,
     "label": "Vehicle insurance",
+    "icon": "shield-check",
     "labels": {
       "en": "Vehicle insurance",
       "es": "Seguro del vehículo",
@@ -556,6 +607,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 18,
     "label": "Vehicle tax and inspection",
+    "icon": "file-check",
     "labels": {
       "en": "Vehicle tax and inspection",
       "es": "Impuestos e ITV",
@@ -574,6 +626,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 19,
     "label": "Parking and tolls",
+    "icon": "parking",
     "labels": {
       "en": "Parking and tolls",
       "es": "Aparcamiento y peajes",
@@ -592,6 +645,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 20,
     "label": "Public transport",
+    "icon": "bus",
     "labels": {
       "en": "Public transport",
       "es": "Transporte público",
@@ -610,6 +664,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 21,
     "label": "Pharmacy",
+    "icon": "pill",
     "labels": {
       "en": "Pharmacy",
       "es": "Farmacia",
@@ -628,6 +683,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 22,
     "label": "Doctor and specialists",
+    "icon": "stethoscope",
     "labels": {
       "en": "Doctor and specialists",
       "es": "Médicos y especialistas",
@@ -646,6 +702,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 23,
     "label": "Dental",
+    "icon": "tooth",
     "labels": {
       "en": "Dental",
       "es": "Dental",
@@ -664,6 +721,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 24,
     "label": "Health insurance",
+    "icon": "shield-plus",
     "labels": {
       "en": "Health insurance",
       "es": "Seguro de salud",
@@ -682,6 +740,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 25,
     "label": "Physiotherapy",
+    "icon": "activity",
     "labels": {
       "en": "Physiotherapy",
       "es": "Fisioterapia",
@@ -700,6 +759,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 26,
     "label": "Education",
+    "icon": "graduation-cap",
     "labels": {
       "en": "Education",
       "es": "Educación",
@@ -718,6 +778,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 27,
     "label": "Childcare",
+    "icon": "baby",
     "labels": {
       "en": "Childcare",
       "es": "Cuidados infantiles",
@@ -736,6 +797,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 28,
     "label": "Extracurriculars",
+    "icon": "palette",
     "labels": {
       "en": "Extracurriculars",
       "es": "Actividades extraescolares",
@@ -754,6 +816,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 29,
     "label": "Pets",
+    "icon": "paw",
     "labels": {
       "en": "Pets",
       "es": "Mascotas",
@@ -772,6 +835,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 30,
     "label": "Care",
+    "icon": "hand-heart",
     "labels": {
       "en": "Care",
       "es": "Cuidados a dependientes",
@@ -790,6 +854,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 31,
     "label": "Streaming and subscriptions",
+    "icon": "tv",
     "labels": {
       "en": "Streaming and subscriptions",
       "es": "Streaming y suscripciones",
@@ -808,6 +873,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 32,
     "label": "Travel and holidays",
+    "icon": "plane",
     "labels": {
       "en": "Travel and holidays",
       "es": "Viajes y vacaciones",
@@ -826,6 +892,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 33,
     "label": "Cinema and events",
+    "icon": "film",
     "labels": {
       "en": "Cinema and events",
       "es": "Cine y eventos",
@@ -844,6 +911,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 34,
     "label": "Sport and gym",
+    "icon": "dumbbell",
     "labels": {
       "en": "Sport and gym",
       "es": "Deporte y gimnasio",
@@ -862,6 +930,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 35,
     "label": "Clothing and footwear",
+    "icon": "shirt",
     "labels": {
       "en": "Clothing and footwear",
       "es": "Ropa y calzado",
@@ -880,6 +949,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 36,
     "label": "Electronics",
+    "icon": "laptop",
     "labels": {
       "en": "Electronics",
       "es": "Electrónica",
@@ -898,6 +968,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 37,
     "label": "Personal care",
+    "icon": "spray",
     "labels": {
       "en": "Personal care",
       "es": "Cuidado personal",
@@ -916,6 +987,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 38,
     "label": "Bank fees and commissions",
+    "icon": "percent",
     "labels": {
       "en": "Bank fees and commissions",
       "es": "Comisiones bancarias",
@@ -934,6 +1006,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 39,
     "label": "Interest",
+    "icon": "coins",
     "labels": {
       "en": "Interest",
       "es": "Intereses",
@@ -952,6 +1025,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 40,
     "label": "Taxes",
+    "icon": "receipt",
     "labels": {
       "en": "Taxes",
       "es": "Impuestos",
@@ -970,6 +1044,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 41,
     "label": "Savings",
+    "icon": "wallet",
     "labels": {
       "en": "Savings",
       "es": "Ahorro",
@@ -988,6 +1063,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 42,
     "label": "Savings pots",
+    "icon": "jar",
     "labels": {
       "en": "Savings pots",
       "es": "Huchas",
@@ -1006,6 +1082,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 43,
     "label": "Investments",
+    "icon": "chart-line",
     "labels": {
       "en": "Investments",
       "es": "Inversión",
@@ -1024,6 +1101,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 44,
     "label": "Pensions",
+    "icon": "umbrella",
     "labels": {
       "en": "Pensions",
       "es": "Pensiones",
@@ -1042,6 +1120,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "internal",
     "sort_order": 45,
     "label": "Transfer between accounts",
+    "icon": "arrows-left-right",
     "labels": {
       "en": "Transfer between accounts",
       "es": "Traspaso entre cuentas",
@@ -1060,6 +1139,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "internal",
     "sort_order": 46,
     "label": "Cash withdrawal",
+    "icon": "banknote",
     "labels": {
       "en": "Cash withdrawal",
       "es": "Retirada de efectivo",
@@ -1078,6 +1158,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "internal",
     "sort_order": 47,
     "label": "Balance adjustment",
+    "icon": "scale",
     "labels": {
       "en": "Balance adjustment",
       "es": "Ajuste de saldo",
@@ -1096,6 +1177,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "income",
     "sort_order": 48,
     "label": "Salary",
+    "icon": "money-bag",
     "labels": {
       "en": "Salary",
       "es": "Nómina",
@@ -1114,6 +1196,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "income",
     "sort_order": 49,
     "label": "Pension",
+    "icon": "armchair",
     "labels": {
       "en": "Pension",
       "es": "Pensión",
@@ -1132,6 +1215,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "income",
     "sort_order": 50,
     "label": "Benefits",
+    "icon": "life-buoy",
     "labels": {
       "en": "Benefits",
       "es": "Prestaciones",
@@ -1150,6 +1234,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "income",
     "sort_order": 51,
     "label": "Refunds and reimbursements",
+    "icon": "rotate-ccw",
     "labels": {
       "en": "Refunds and reimbursements",
       "es": "Devoluciones y reembolsos",
@@ -1168,6 +1253,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 52,
     "label": "Donations",
+    "icon": "heart",
     "labels": {
       "en": "Donations",
       "es": "Donaciones",
@@ -1186,6 +1272,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 53,
     "label": "Various",
+    "icon": "more-horizontal",
     "labels": {
       "en": "Various",
       "es": "Varios",
@@ -1204,6 +1291,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 54,
     "label": "Travel",
+    "icon": "route",
     "labels": {
       "en": "Travel",
       "es": "Desplazamientos",
@@ -1222,6 +1310,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 55,
     "label": "Business trips",
+    "icon": "suitcase",
     "labels": {
       "en": "Business trips",
       "es": "Viajes de trabajo",
@@ -1240,6 +1329,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 56,
     "label": "Meals",
+    "icon": "bowl",
     "labels": {
       "en": "Meals",
       "es": "Comidas",
@@ -1258,6 +1348,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 57,
     "label": "Equipment",
+    "icon": "toolbox",
     "labels": {
       "en": "Equipment",
       "es": "Equipamiento",
@@ -1276,6 +1367,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 58,
     "label": "Training",
+    "icon": "book-open",
     "labels": {
       "en": "Training",
       "es": "Formación",
@@ -1294,6 +1386,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 59,
     "label": "Software",
+    "icon": "code",
     "labels": {
       "en": "Software",
       "es": "Software",
@@ -1312,6 +1405,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "direction": "expense",
     "sort_order": 60,
     "label": "Other work",
+    "icon": "clipboard",
     "labels": {
       "en": "Other work",
       "es": "Otros gastos de trabajo",

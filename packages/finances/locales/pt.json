@@ -354,5 +354,11 @@
   "Subcategories": "Subcategorias",
   "Total": "Total",
   "Yearly cost per envelope": "Custo anual por envelope",
-  "By category": "Por categoria"
+  "By category": "Por categoria",
+  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Catálogo fechado de 14 grupos e 60 folhas com os seus ícones e cores.",
+  "Search categories": "Pesquisar categorias",
+  "Name or key": "Nome ou chave",
+  "{groups} groups · {leaves} leaves": "{groups} grupos · {leaves} folhas",
+  "No categories match your search.": "Nenhuma categoria corresponde à pesquisa.",
+  "Clear search": "Limpar pesquisa"
 }

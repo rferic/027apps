@@ -354,5 +354,11 @@
   "Subcategories": "Subcategories",
   "Total": "Total",
   "Yearly cost per envelope": "Cost anual per sobre",
-  "By category": "Per categoria"
+  "By category": "Per categoria",
+  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 60 fulles amb les seves icones i colors.",
+  "Search categories": "Cercar categories",
+  "Name or key": "Nom o clau",
+  "{groups} groups · {leaves} leaves": "{groups} grups · {leaves} fulles",
+  "No categories match your search.": "Cap categoria coincideix amb la cerca.",
+  "Clear search": "Netejar cerca"
 }

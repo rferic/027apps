@@ -330,6 +330,8 @@ export const financeCatalogueGroupSchema = component(
       key: z.string(),
       label: z.string(),
       sort_order: z.number().int(),
+      color_slot: z.enum(["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"]),
+      icon: z.string(),
     })
     .strict(),
 );
@@ -343,6 +345,7 @@ export const financeCatalogueLeafSchema = component(
       direction: z.enum(["expense", "income", "internal"]),
       label: z.string(),
       sort_order: z.number().int(),
+      icon: z.string(),
     })
     .strict(),
 );

@@ -27,10 +27,13 @@ runs, in order:
 
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
-> pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest stays
-> at version 1.6.0). An environment that installed the old key (for example
-> staging) must uninstall `finanzas` with the previous build and then install
-> and activate `finances`; there is no in-place upgrade path from the old key.
+> pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
+> 1.7.0 after the staging category-icon review). An environment that installed
+> the old key (for example staging) must uninstall `finanzas` with the previous
+> build and then install and activate `finances`; there is no in-place upgrade
+> path from the old key. An already-installed `finances` at 1.6.0 needs the
+> module updated/reinstalled to apply migration 1.7.0 and the icon/colour seed;
+> never edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
@@ -49,11 +52,17 @@ runs, in order:
   widget `finances.summary`.
 - `1.6.0` (`sql/007-demo.sql`): the `seed_demo(ids)` and `clear_demo()` hooks
   for the Core demo dataset.
+- `1.7.0` (`sql/008-category-icons.sql`): adds `color_slot` and `icon` to
+  `category_groups` and `icon` to `categories`, and reapplies the curated
+  icon/colour seed to an existing installation (the generated `down` drops the
+  columns; fresh 1.0.0 installs already create them).
 
 Then it seeds its five settings, including `finances.ai`; activation makes the
 module visible to the users it is granted to. Because `finances.ai` was added
-without changing the module version (still 1.6.0), a staging environment with
-an already-installed Finances must reinstall the module to seed that setting.
+without changing the module version (1.6.0 at the time), a staging environment
+with an already-installed Finances must reinstall the module to seed that
+setting; the 1.7.0 icon/colour migration is applied by updating/reinstalling
+the module in staging (never by editing the staging database by hand).
 Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
 first so demo data does not block the uninstall.
 
@@ -66,9 +75,25 @@ first so demo data does not block the uninstall.
   `import` (upload + in-memory review + movements list and correction),
   `movements` (`/panel/finances/movements`: filters, detail, classification
   correction), `rules` (edit/silence/delete manual rules, plus the variable
-  concepts section backed by `concept_patterns`), and `report` (filters,
+  concepts section backed by `concept_patterns`), `report` (filters,
   spending by envelope/category/beneficiary, category drill-down, yearly cost
-  per envelope, work/banca/income/internal blocks and CSV export).
+  per envelope, work/banca/income/internal blocks and CSV export) and
+  `categories` (`/panel/finances/categories`: read-only, searchable list of the
+  14 groups with their colour tile and icon and the 60 nested leaves with
+  icons, showing key, localized label and colour accent).
+- **Catalogue colours and icons (1.7.0):** the 14 groups reuse the eight
+  envelope `color_slot` tokens (teal, indigo, violet, amber, rose, emerald,
+  sky, slate) and every group and leaf carries a stable icon key from a
+  curated 74-icon single-tone palette (24px grid, `currentColor`,
+  `@027apps/finances/icons.js`, generated from `scripts/icon-palette.mjs`).
+  The spec §5.1 table is the curated source; `scripts/generate-catalogue.mjs`
+  regenerates the TS catalogue, the icon map, the locale files (preserving UI
+  copy), the SQL seed, the 1.7.0 migration and manifest digests. Panel and PWA
+  share the icon component; Android mirrors the same keys and paths in
+  `FinancesIcons.kt`. The API returns `group.color_slot`, `group.icon` and
+  `leaf.icon` in `/catalogue` and `/categories`; panel, PWA and Android show
+  icons/colours in pickers, movements and reports (the full category list
+  screen lives in the panel; PWA/Android show them in pickers and report).
 - **Settings:** `finances.default_currency`, `finances.ocr_enabled`,
   `finances.max_file_mb` (1..4, default 4), `finances.max_pages` (default 60)
   and `finances.ai` (connector + model + prices + token limits, with ordered
@@ -180,8 +205,10 @@ first so demo data does not block the uninstall.
   imports and members; owners manage members; import extracts a PDF/CSV/XLSX
   and keeps the review in memory; Movimientos supports filters, detail and
   classification correction; the report supports filters, category drill-down
-  and yearly cost; the app home widget `finances.summary` shows month spending
-  and recent imports.
+  and yearly cost; category pickers, filter sheet, movements and report show
+  each category's icon and group colour (palette mirrored in
+  `FinancesIcons.kt`); the app home widget `finances.summary` shows month
+  spending and recent imports.
 - **PWA** (`/app/finances`, `/app/finances/import`, `/app/finances/movements`,
   `/app/finances/report`): the app's Finances screen lists the caller's shared
   accounts with their bank accounts, recent imports and members; an owner adds
@@ -202,7 +229,9 @@ first so demo data does not block the uninstall.
   the localized closed catalogue and open a drill-down with leaf subcategory
   amounts and shares plus the report filtered to that category, preserving the
   date range and other filters and recomputing the totals, with back
-  navigation. No widgets, FCM, connector configuration or rules editing appear
+  navigation. Category pickers, filters, movements and report show the
+  catalogue icon and group colour; the full category list screen is panel-only.
+  No widgets, FCM, connector configuration or rules editing appear
   in the PWA.
 - **Account, bank-account, filter and report use cases**
   (`@027apps/finances/accounts.js`, `@027apps/finances/filters.js` and

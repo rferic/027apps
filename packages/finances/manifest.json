@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.6.0",
+  "version": "1.7.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -14,7 +14,7 @@
       "version": "1.0.0",
       "up": "./sql/001-init.sql",
       "down": "./sql/001-init.down.sql",
-      "digest": "sha256:cc002a4c8bbce9b5ef73cd650ca594e1c7f5a219c91dedbd7fdcbe32b363e5ec",
+      "digest": "sha256:9ebc57d81cc9cb8a22957eefe6fc495512918c8c47fefde1c876c3dfadc09b5b",
       "down_digest": "sha256:6e5f5bb5039c43d86b585f38b6025af86f69722cf3c1b084424ae72e5bb563e9"
     },
     {
@@ -58,6 +58,13 @@
       "down": "./sql/007-demo.down.sql",
       "digest": "sha256:d34bed5868304250b11cf9466b44c76390ac7ae467573e077971ae9f46078338",
       "down_digest": "sha256:c94fcbe33a6184f7d3272da9cb0d39884a1e495e96e2a1def8916065a8e5565c"
+    },
+    {
+      "version": "1.7.0",
+      "up": "./sql/008-category-icons.sql",
+      "down": "./sql/008-category-icons.down.sql",
+      "digest": "sha256:71971b74a4f225a50a66fdcc85721288475212ef776c731bdade024dd99539ab",
+      "down_digest": "sha256:51e6a0e8af50c70a19c7aeea6aac5c4f395c7d9a0527750dcdf437ec584a924d"
     }
   ],
   "settings": [
@@ -242,6 +249,13 @@
       "route": "report",
       "label": "Report",
       "icon": "chart",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "categories",
+      "label": "Categories",
+      "icon": "tag",
       "group": "module",
       "role": "admin"
     }

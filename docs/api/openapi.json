@@ -4431,6 +4431,9 @@
                 "group_key": {
                   "type": "string"
                 },
+                "icon": {
+                  "type": "string"
+                },
                 "key": {
                   "type": "string"
                 },
@@ -4448,7 +4451,8 @@
                 "group_key",
                 "direction",
                 "label",
-                "sort_order"
+                "sort_order",
+                "icon"
               ],
               "type": "object"
             },
@@ -4458,6 +4462,22 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "color_slot": {
+                  "enum": [
+                    "teal",
+                    "indigo",
+                    "violet",
+                    "amber",
+                    "rose",
+                    "emerald",
+                    "sky",
+                    "slate"
+                  ],
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string"
+                },
                 "key": {
                   "type": "string"
                 },
@@ -4473,7 +4493,9 @@
               "required": [
                 "key",
                 "label",
-                "sort_order"
+                "sort_order",
+                "color_slot",
+                "icon"
               ],
               "type": "object"
             },
@@ -4494,6 +4516,9 @@
                 "group_key": {
                   "type": "string"
                 },
+                "icon": {
+                  "type": "string"
+                },
                 "key": {
                   "type": "string"
                 },
@@ -4511,7 +4536,8 @@
                 "group_key",
                 "direction",
                 "label",
-                "sort_order"
+                "sort_order",
+                "icon"
               ],
               "type": "object"
             },
@@ -4544,6 +4570,22 @@
       "FinanceCatalogueGroup": {
         "additionalProperties": false,
         "properties": {
+          "color_slot": {
+            "enum": [
+              "teal",
+              "indigo",
+              "violet",
+              "amber",
+              "rose",
+              "emerald",
+              "sky",
+              "slate"
+            ],
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
           "key": {
             "type": "string"
           },
@@ -4559,7 +4601,9 @@
         "required": [
           "key",
           "label",
-          "sort_order"
+          "sort_order",
+          "color_slot",
+          "icon"
         ],
         "type": "object"
       },
@@ -4575,6 +4619,9 @@
             "type": "string"
           },
           "group_key": {
+            "type": "string"
+          },
+          "icon": {
             "type": "string"
           },
           "key": {
@@ -4594,7 +4641,8 @@
           "group_key",
           "direction",
           "label",
-          "sort_order"
+          "sort_order",
+          "icon"
         ],
         "type": "object"
       },

@@ -120,10 +120,17 @@ are discarded with the request.
   60 leaves localized in the request locale (`Accept-Language` or `?locale=`),
   including the `banca` savings/investment root and leaving `finance.fees` in
   `finance`, plus the five closed attribute domains (`attribute_domains`:
-  `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable`). The
-  response carries the leaves under both `leaves` and `categories` for client
-  compatibility.
-- `GET /categories` (`finances:read`): alias of the same catalogue response.
+  `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable`). Every
+  group also carries `color_slot` (one of `teal`, `indigo`, `violet`, `amber`,
+  `rose`, `emerald`, `sky`, `slate` — the same eight tokens as envelopes and
+  the module colour slots) and `icon`; every leaf carries its own `icon` and
+  inherits its group's colour. Icon keys are stable names from the shared
+  single-tone palette (keys such as `house`, `shopping-cart`, `piggy-bank`),
+  mirrored by the panel/PWA icon component and the Android
+  `FinancesIcons.kt` map. The response carries the leaves under both `leaves`
+  and `categories` for client compatibility.
+- `GET /categories` (`finances:read`): alias of the same catalogue response,
+  including `group.color_slot`, `group.icon` and `leaf.icon`.
 
 ## Concept dictionary
 
