@@ -204,19 +204,17 @@ describe("/app/owe-no/[id]", () => {
     live.enabled = true;
   });
 
-  it("shows the edit control only to the author or the group creator", async () => {
-    expect(await render()).toContain(">Edit</button>");
-
+  it("shows the edit control to any active member, not only the author or creator", async () => {
     mocks.loadOweGroupDetail.mockResolvedValue(
       detail({
         group: { ...GROUP, created_by: "u-other" },
         movements: [{ ...MOVEMENTS[0], created_by: "u-other" }],
       }),
     );
-    expect(await render()).not.toContain(">Edit</button>");
+    expect(await render()).toContain(">Edit</button>");
   });
 
-  it("lets the author edit a payment, without splitting it", async () => {
+  it("lets any active member edit a payment, without splitting it", async () => {
     mocks.loadOweGroupDetail.mockResolvedValue(
       detail({
         group: { ...GROUP, created_by: "u-other" },
@@ -230,7 +228,7 @@ describe("/app/owe-no/[id]", () => {
             paid_by: "m-ana",
             occurred_on: "2026-12-07",
             category_id: null,
-            created_by: "u-1",
+            created_by: "u-other",
             shares: [{ memberId: "m-luis", amount_minor: 4815 }],
           },
         ],

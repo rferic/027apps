@@ -4,7 +4,7 @@ import type { CreateMovementBody } from "@027apps/owe-no/domain/requests.js";
 import { canonicalOweRoute, oweDeps } from "@/lib/owe-no";
 import { deleteMovementAction, updateMovementAction } from "@/lib/owe-no-operations";
 
-/** PATCH /api/v1/oweno/groups/{id}/movements/{movementId} — author or creator. */
+/** PATCH /api/v1/oweno/groups/{id}/movements/{movementId} — any active member. */
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string; movementId: string }> },

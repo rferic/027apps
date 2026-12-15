@@ -31380,7 +31380,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Soft-delete a movement (author or group creator).",
+        "summary": "Soft-delete a movement (any active group member).",
         "x-027-alias-of": "/oweno/groups/{id}/movements/{movementId}",
         "x-027-scopes": [
           "expenses:read_write"
@@ -31513,7 +31513,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Edit a movement (author or group creator).",
+        "summary": "Edit a movement (any active group member).",
         "x-027-alias-of": "/oweno/groups/{id}/movements/{movementId}",
         "x-027-scopes": [
           "expenses:read_write"
@@ -33144,7 +33144,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Soft-delete a movement (author or group creator).",
+        "summary": "Soft-delete a movement (any active group member).",
         "x-027-scopes": [
           "expenses:read_write"
         ]
@@ -33274,7 +33274,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Edit a movement (author or group creator).",
+        "summary": "Edit a movement (any active group member).",
         "x-027-scopes": [
           "expenses:read_write"
         ]

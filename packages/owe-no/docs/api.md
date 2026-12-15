@@ -26,7 +26,10 @@ who left or was removed sees nothing.
   leave.
 - `GET /groups/{id}/movements`, `POST /groups/{id}/movements`,
   `PATCH /groups/{id}/movements/{movementId}`,
-  `DELETE /groups/{id}/movements/{movementId}`.
+  `DELETE /groups/{id}/movements/{movementId}`. Any active member of an open
+  group may edit or soft-delete a movement; invited, blocked, removed and
+  non-member accounts are refused, and an archived group is read-only. A
+  movement's `kind` never changes.
 - `GET /groups/{id}/balances`, `GET /groups/{id}/settlement`.
 - `GET /groups/{id}/categories`, `POST /groups/{id}/categories`.
 - `POST /groups/{id}/imports/preview`, `POST /groups/{id}/imports`,
