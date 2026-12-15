@@ -11,6 +11,7 @@ const REASON_LABELS: Record<string, string> = {
   unsupported_format: "That file format is not supported. Upload a PDF, CSV or XLSX statement.",
   file_corrupt: "The file is damaged or is not what its extension says.",
   file_too_large: "The statement is larger than the allowed size.",
+  file_too_large_over_4mb: "The file is over 4 MB. Split it by month or export it as CSV.",
   currency_mismatch: "The statement currency does not match the bank account.",
   no_movements: "The statement has no movements to import.",
   ai_unavailable: "The AI provider is unavailable. Wait a moment and try again.",
@@ -24,6 +25,13 @@ const REASON_LABELS: Record<string, string> = {
   checksum_ack_required: "Review and acknowledge the statement checksum first.",
   invalid_rows: "Some rows are not valid. Check their category and attributes.",
   review_token_unavailable: "The review signing key is not configured.",
+  last_owner: "An account must keep at least one owner.",
+  cannot_remove_self: "Use Leave account to exit your own account.",
+  account_archived: "The account is archived.",
+  duplicate_bank_account: "A bank account with that name already exists.",
+  currency_not_enabled: "The currency is not enabled in this instance.",
+  rule_not_manual: "Only manual rules can be deleted.",
+  not_orphaned: "The account already has an owner.",
 };
 
 const CODE_LABELS: Record<string, string> = {

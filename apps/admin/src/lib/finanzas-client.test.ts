@@ -2,8 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   failureOf,
   requestConfirmImport,
+  requestAddBankAccount,
+  requestCreateAccount,
   requestExtractStatement,
   requestMovementCorrection,
+  requestSetConceptVariable,
+  requestUpdateRule,
 } from "./finanzas-client";
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -80,6 +84,45 @@ describe("Finanzas browser client", () => {
       category_key: "vehicle.fuel",
       envelope_id: null,
     });
+  });
+
+  it("sends idempotency keys on account and rule writes and unwraps the answers", async () => {
+    const account = { id: "a1", name: "Familia", bank_accounts: [] };
+    const createFetch = vi.fn(async () => jsonResponse(201, { account }));
+    await expect(
+      requestCreateAccount({ name: "Familia", base_currency: "EUR" }, "idem-a", createFetch),
+    ).resolves.toEqual({ ok: true, value: account });
+    const [createUrl, createInit] = createFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(createUrl).toBe("/api/v1/finances/accounts");
+    expect((createInit.headers as Record<string, string>)["idempotency-key"]).toBe("idem-a");
+
+    const bank = { id: "b1", account_id: "a1", name: "Nómina" };
+    const bankFetch = vi.fn(async () => jsonResponse(201, { bank_account: bank }));
+    await expect(
+      requestAddBankAccount("a1", { name: "Nómina", kind: "checking" }, "idem-b", bankFetch),
+    ).resolves.toEqual({ ok: true, value: bank });
+    expect((bankFetch.mock.calls[0] as unknown as [string])[0]).toBe(
+      "/api/v1/finances/accounts/a1/bank-accounts",
+    );
+
+    const rule = { id: "r1", active: false };
+    const ruleFetch = vi.fn(async () => jsonResponse(200, { rule }));
+    await expect(
+      requestUpdateRule("r1", { active: false }, "idem-r", ruleFetch),
+    ).resolves.toEqual({ ok: true, value: rule });
+    expect((ruleFetch.mock.calls[0] as unknown as [string])[0]).toBe("/api/v1/finances/rules/r1");
+  });
+
+  it("toggles a concept through the concepts endpoint", async () => {
+    const concept = { id: "c1", pattern: "bizum", category_variable: false };
+    const fetchMock = vi.fn(async () => jsonResponse(200, { concept }));
+    await expect(requestSetConceptVariable("c1", false, fetchMock)).resolves.toEqual({
+      ok: true,
+      value: concept,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/v1/finances/concepts/c1");
+    expect(JSON.parse(String(init.body))).toEqual({ category_variable: false });
   });
 
   it("turns a transport failure into a network failure and parses absent envelopes", async () => {
