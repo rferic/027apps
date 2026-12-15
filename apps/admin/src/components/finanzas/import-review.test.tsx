@@ -107,6 +107,7 @@ function row(overrides: Partial<ReviewRow> = {}): ReviewRow {
     confidence: "high",
     confidence_reasons: ["rule_matched", "checksum_ok"],
     identical_in_batch: false,
+    category_variable: false,
     model_estimate: null,
     balance_after_minor: null,
     ...overrides,
