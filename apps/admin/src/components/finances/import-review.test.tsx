@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type {
@@ -172,6 +176,72 @@ afterEach(() => {
 });
 
 describe("Finances import review", () => {
+  it("offers creating an account inline when there are no accounts", () => {
+    const html = renderToStaticMarkup(
+      <FinancesImportReview
+        options={{ accounts: [], envelopes: [] }}
+        catalogue={catalogue}
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain('data-testid="finances-import-no-accounts"');
+    expect(html).toContain("Aún no hay cuentas. Crea antes una cuenta y una cuenta bancaria.");
+    expect(html).toContain('data-testid="finances-import-create-account"');
+    expect(html).toContain("Crear cuenta");
+  });
+
+  it("offers adding a bank account inline and from the selector when the account has none", () => {
+    const html = renderToStaticMarkup(
+      <FinancesImportReview
+        options={{
+          ...options,
+          accounts: [{ ...options.accounts[0]!, bank_accounts: [] }],
+        }}
+        catalogue={catalogue}
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain('data-testid="finances-import-add-bank"');
+    expect(html).toContain("Añadir cuenta bancaria");
+    expect(html).toContain("Sin cuentas bancarias");
+    expect(html).toContain("+ Nueva cuenta bancaria");
+  });
+
+  it("offers adding another bank account from the selector when one already exists", () => {
+    const html = renderToStaticMarkup(
+      <FinancesImportReview
+        options={options}
+        catalogue={catalogue}
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain("+ Nueva cuenta bancaria");
+    expect(html).not.toContain('data-testid="finances-import-add-bank"');
+  });
+
+  it("hides bank-account creation from a viewer and keeps the existing notice", () => {
+    const html = renderToStaticMarkup(
+      <FinancesImportReview
+        options={{
+          ...options,
+          accounts: [
+            { ...options.accounts[0]!, role: "viewer", bank_accounts: [] },
+          ],
+        }}
+        catalogue={catalogue}
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain("Un lector puede ver esta cuenta, pero no puede importar extractos.");
+    expect(html).not.toContain('data-testid="finances-import-add-bank"');
+    expect(html).not.toContain("+ Nueva cuenta bancaria");
+  });
+
   it("shows the empty upload state before any statement is extracted", () => {
     const html = renderToStaticMarkup(
       <FinancesImportReview

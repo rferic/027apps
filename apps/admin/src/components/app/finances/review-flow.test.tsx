@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ReviewRow, StatementReview } from "@027apps/finances/extraction/types.js";
 import type { ImportOptions } from "@027apps/finances/movements.js";
@@ -11,10 +11,20 @@ import {
 } from "@/components/finances/review-state";
 import {
   financesFailureMessages,
+  financesHomeLabels,
   financesImportLabels,
 } from "@/lib/app/finances-labels";
 import { pwaTranslator } from "@/lib/pwa/i18n";
-import { ResultStep, ReviewStep, MAX_STATEMENT_BYTES } from "./review-flow";
+import {
+  FinancesImportFlow,
+  ResultStep,
+  ReviewStep,
+  MAX_STATEMENT_BYTES,
+} from "./review-flow";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const BANK = "22222222-2222-4222-8222-222222222222";
@@ -22,8 +32,10 @@ const ENVELOPE = "77777777-7777-4777-8777-777777777777";
 
 const tr = pwaTranslator("en");
 const labels = financesImportLabels(tr);
+const homeLabels = financesHomeLabels(tr);
 const failureMessages = financesFailureMessages(tr);
 const catalogue = localizedCatalogue("en");
+const noopAction = vi.fn(async () => ({ status: "idle" as const }));
 
 const OPTIONS: ImportOptions = {
   accounts: [
@@ -145,6 +157,70 @@ function renderReview(state: ReviewState): string {
     />,
   );
 }
+
+function renderFlow(options: ImportOptions, initialAccountId?: string | null): string {
+  return renderToStaticMarkup(
+    <FinancesImportFlow
+      options={options}
+      catalogue={catalogue}
+      locale="en"
+      labels={labels}
+      homeLabels={homeLabels}
+      currencies={["EUR", "USD"]}
+      failureMessages={failureMessages}
+      createAccountAction={noopAction}
+      createBankAccountAction={noopAction}
+      initialAccountId={initialAccountId}
+    />,
+  );
+}
+
+describe("Finances PWA import account and bank creation", () => {
+  it("offers creating an account inline when there are none", () => {
+    const html = renderFlow({ accounts: [], envelopes: [] });
+    expect(html).toContain('data-testid="finances-import-no-accounts"');
+    expect(html).toContain("There are no accounts yet.");
+    expect(html).toContain("Create account");
+    expect(html).toContain('href="/app/finances"');
+    expect(html).not.toContain('data-testid="finances-import-add-bank"');
+  });
+
+  it("offers adding a bank account inline when the selected account has none", () => {
+    const html = renderFlow({
+      accounts: [{ ...OPTIONS.accounts[0]!, bank_accounts: [] }],
+      envelopes: OPTIONS.envelopes,
+    });
+    expect(html).toContain('data-testid="finances-import-add-bank"');
+    expect(html).toContain("Add bank account");
+    expect(html).toContain("No bank accounts");
+    expect(html).toContain("+ New bank account");
+    expect(html).toContain("Account");
+    expect(html).toContain("Bank account");
+  });
+
+  it("offers adding another bank account from the selector when some already exist", () => {
+    const html = renderFlow(OPTIONS);
+    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain("+ New bank account");
+    expect(html).not.toContain('data-testid="finances-import-add-bank"');
+  });
+
+  it("hides bank-account creation from a viewer and keeps the existing notice", () => {
+    const html = renderFlow({
+      accounts: [{ ...OPTIONS.accounts[0]!, role: "viewer", bank_accounts: [] }],
+      envelopes: OPTIONS.envelopes,
+    });
+    expect(html).toContain("A viewer can read this account but cannot import statements.");
+    expect(html).not.toContain('data-testid="finances-import-add-bank"');
+    expect(html).not.toContain("+ New bank account");
+  });
+
+  it("preselects the account from ?account= and its first bank account", () => {
+    const html = renderFlow(OPTIONS, ACCOUNT);
+    expect(html).toMatch(/<option value="11111111-1111-4111-8111-111111111111" selected="">Familia<\/option>/);
+    expect(html).toMatch(/<option value="22222222-2222-4222-8222-222222222222" selected="">Cuenta nómina · 4821<\/option>/);
+  });
+});
 
 describe("Finances PWA review flow", () => {
   it("caps uploads at 4 MB and carries the exact Spanish pre-upload message", () => {

@@ -42,6 +42,7 @@ export interface FinancesImportLabels {
   account: string;
   bankAccount: string;
   noBankAccounts: string;
+  newBankAccountOption: string;
   statementFile: string;
   selectedFile: string;
   noStatementYet: string;
@@ -146,6 +147,7 @@ export interface FinancesReportLabels {
 export interface FinancesHomeLabels {
   account: string;
   newAccount: string;
+  createAccount: string;
   name: string;
   currency: string;
   create: string;
@@ -312,6 +314,7 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     account: tr("Account"),
     bankAccount: tr("Bank account"),
     noBankAccounts: tr("No bank accounts"),
+    newBankAccountOption: tr("+ New bank account"),
     statementFile: tr("Statement file"),
     selectedFile: tr("Selected file: {name}"),
     noStatementYet: tr("No statement uploaded yet."),
@@ -428,6 +431,7 @@ export function financesHomeLabels(tr: Translator): FinancesHomeLabels {
   return {
     account: tr("Account"),
     newAccount: tr("New account"),
+    createAccount: tr("Create account"),
     name: tr("Name"),
     currency: tr("Currency"),
     create: tr("Create"),

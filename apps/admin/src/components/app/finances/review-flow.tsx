@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type {
@@ -14,7 +14,14 @@ import { CategoryIcon } from "@/components/finances/category-icon";
 import { financesCategoryLookup } from "@/lib/finances-category";
 import type { EnvelopeOption, ImportOptions } from "@027apps/finances/movements.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
-import { importDestination, resolveImportAccount } from "@/lib/app/finances-import";
+import {
+  addImportAccount,
+  addImportBankAccount,
+  importDestination,
+  resolveImportAccount,
+  type CreatedAccountOption,
+  type CreatedBankAccountOption,
+} from "@/lib/app/finances-import";
 import {
   emptyFinancesFilters,
   matchesFinancesFilters,
@@ -24,7 +31,7 @@ import {
   financesAttributeSummary,
   financesCategoryLabel,
 } from "@/lib/app/finances-format";
-import type { FinancesImportLabels } from "@/lib/app/finances-labels";
+import type { FinancesHomeLabels, FinancesImportLabels } from "@/lib/app/finances-labels";
 import { failureLabel } from "@/lib/finances-errors";
 import {
   freshIdempotencyKey,
@@ -48,8 +55,15 @@ import {
   type FinancesClassificationPatch,
 } from "./classification-fields";
 import { LocalFinancesFilters } from "./filters";
+import {
+  NewAccountSheet,
+  NewBankAccountSheet,
+  type FinancesSheetAction,
+} from "./home-forms";
 
 export const MAX_STATEMENT_BYTES = 4 * 1024 * 1024;
+
+const NEW_BANK_OPTION = "__new_bank__";
 
 function FailureAlert({
   failure,
@@ -105,15 +119,19 @@ function AccountFields({
   accountId,
   bankAccountId,
   labels,
+  canAddBank,
   onAccountChange,
   onBankChange,
+  onRequestNewBank,
 }: {
   options: ImportOptions;
   accountId: string;
   bankAccountId: string;
   labels: FinancesImportLabels;
+  canAddBank: boolean;
   onAccountChange: (value: string) => void;
   onBankChange: (value: string) => void;
+  onRequestNewBank: () => void;
 }) {
   const account = options.accounts.find((entry) => entry.id === accountId) ?? null;
   const banks = account?.bank_accounts ?? [];
@@ -138,7 +156,13 @@ function AccountFields({
           id="finances-bank"
           className="app-input app-fin-select"
           value={bankAccountId}
-          onChange={(event) => onBankChange(event.target.value)}
+          onChange={(event) => {
+            if (event.target.value === NEW_BANK_OPTION) {
+              onRequestNewBank();
+              return;
+            }
+            onBankChange(event.target.value);
+          }}
         >
           {banks.length === 0 ? <option value="">{labels.noBankAccounts}</option> : null}
           {banks.map((bank) => (
@@ -147,6 +171,9 @@ function AccountFields({
               {bank.iban_last4 ? ` · ${bank.iban_last4}` : ""}
             </option>
           ))}
+          {canAddBank ? (
+            <option value={NEW_BANK_OPTION}>{labels.newBankAccountOption}</option>
+          ) : null}
         </select>
       </Field>
     </div>
@@ -247,7 +274,12 @@ function UploadStep({
   busy,
   failure,
   labels,
+  homeLabels,
+  currencies,
   failureMessages,
+  createAccountAction,
+  onAccountCreated,
+  onRequestNewBank,
   onAccountChange,
   onBankChange,
   onFileChange,
@@ -261,7 +293,12 @@ function UploadStep({
   busy: boolean;
   failure: FinancesFailure | null;
   labels: FinancesImportLabels;
+  homeLabels: FinancesHomeLabels;
+  currencies: readonly string[];
   failureMessages: TranslationMap;
+  createAccountAction: FinancesSheetAction;
+  onAccountCreated: (account: CreatedAccountOption) => void;
+  onRequestNewBank: () => void;
   onAccountChange: (value: string) => void;
   onBankChange: (value: string) => void;
   onFileChange: (file: File | null) => void;
@@ -269,17 +306,30 @@ function UploadStep({
 }) {
   if (options.accounts.length === 0) {
     return (
-      <section className="app-fin-card">
+      <section className="app-fin-card" data-testid="finances-import-no-accounts">
         <p role="status" className="app-fin-note">
           {labels.noAccountsYet}
         </p>
-        <Link className="app-btn app-btn--primary" href="/app/finances">
-          {labels.goToAccounts}
-        </Link>
+        <div className="app-fin-actions">
+          <NewAccountSheet
+            action={createAccountAction}
+            currencies={currencies}
+            labels={homeLabels}
+            triggerLabel={homeLabels.createAccount}
+            triggerClassName="app-btn app-btn--primary"
+            onCreated={onAccountCreated}
+          />
+          <Link className="app-btn app-btn--ghost" href="/app/finances">
+            {labels.goToAccounts}
+          </Link>
+        </div>
       </section>
     );
   }
+  const account = options.accounts.find((entry) => entry.id === accountId) ?? null;
+  const banks = account?.bank_accounts ?? [];
   const viewer = isViewer(options, accountId);
+  const canAddBank = account !== null && !viewer;
   const ready = canUpload({ accountId, bankAccountId, file, oversize, busy, viewer });
   return (
     <section className="app-fin-card">
@@ -292,9 +342,23 @@ function UploadStep({
         accountId={accountId}
         bankAccountId={bankAccountId}
         labels={labels}
+        canAddBank={canAddBank}
         onAccountChange={onAccountChange}
         onBankChange={onBankChange}
+        onRequestNewBank={onRequestNewBank}
       />
+      {banks.length === 0 && canAddBank ? (
+        <div className="app-fin-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--ghost"
+            data-testid="finances-import-add-bank"
+            onClick={onRequestNewBank}
+          >
+            {homeLabels.addBankAccount}
+          </button>
+        </div>
+      ) : null}
       <Field id="finances-file" label={labels.statementFile}>
         <input
           id="finances-file"
@@ -847,20 +911,41 @@ export function FinancesImportFlow({
   catalogue,
   locale,
   labels,
+  homeLabels,
+  currencies,
   failureMessages,
+  createAccountAction,
+  createBankAccountAction,
   initialAccountId,
 }: {
   options: ImportOptions;
   catalogue: LocalizedCatalogue;
   locale: Locale;
   labels: FinancesImportLabels;
+  homeLabels: FinancesHomeLabels;
+  currencies: readonly string[];
   failureMessages: TranslationMap;
+  createAccountAction: FinancesSheetAction;
+  createBankAccountAction: FinancesSheetAction;
   initialAccountId?: string | null;
 }) {
   const router = useRouter();
   const startAccount = initialAccount(options, initialAccountId);
+  const [createdAccounts, setCreatedAccounts] = useState<CreatedAccountOption[]>([]);
+  const [createdBanks, setCreatedBanks] = useState<
+    Array<{ accountId: string; bank: CreatedBankAccountOption }>
+  >([]);
+  const importOptions = useMemo(() => {
+    let next = options;
+    for (const created of createdAccounts) next = addImportAccount(next, created);
+    for (const { accountId: target, bank } of createdBanks) {
+      next = addImportBankAccount(next, target, bank);
+    }
+    return next;
+  }, [options, createdAccounts, createdBanks]);
   const [accountId, setAccountId] = useState(startAccount);
   const [bankAccountId, setBankAccountId] = useState(() => firstBankOf(options, startAccount));
+  const [bankSheetOpen, setBankSheetOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [oversize, setOversize] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -878,15 +963,35 @@ export function FinancesImportFlow({
     return () => window.removeEventListener("beforeunload", guard);
   }, [review]);
 
-  function chooseAccount(nextAccountId: string): void {
+  function chooseAccount(nextAccountId: string, source: ImportOptions = importOptions): void {
     setAccountId(nextAccountId);
-    setBankAccountId(firstBankOf(options, nextAccountId));
+    setBankAccountId(firstBankOf(source, nextAccountId));
+    setBankSheetOpen(false);
     setFailure(null);
     const query = new URLSearchParams(window.location.search);
     query.set("account", nextAccountId);
     router.replace(`${window.location.pathname}?${query.toString()}${window.location.hash}`, {
       scroll: false,
     });
+  }
+
+  function accountCreated(created: CreatedAccountOption): void {
+    setCreatedAccounts((current) => [...current, created]);
+    chooseAccount(created.id, addImportAccount(importOptions, created));
+    router.refresh();
+  }
+
+  function bankAccountCreated(created: CreatedBankAccountOption): void {
+    setCreatedBanks((current) => [...current, { accountId, bank: created }]);
+    setBankAccountId(created.id);
+    setBankSheetOpen(false);
+    setFailure(null);
+    router.refresh();
+  }
+
+  function requestNewBank(): void {
+    if (isViewer(importOptions, accountId)) return;
+    setBankSheetOpen(true);
   }
 
   function chooseFile(next: File | null): void {
@@ -939,7 +1044,7 @@ export function FinancesImportFlow({
         result={review.result}
         accountId={review.source.account_id}
         bankAccountId={review.source.bank_account_id}
-        options={options}
+        options={importOptions}
         labels={labels}
         locale={locale}
         onReset={reset}
@@ -952,8 +1057,8 @@ export function FinancesImportFlow({
       <ReviewStep
         state={review}
         catalogue={catalogue}
-        envelopes={options.envelopes}
-        options={options}
+        envelopes={importOptions.envelopes}
+        options={importOptions}
         labels={labels}
         failureMessages={failureMessages}
         locale={locale}
@@ -964,22 +1069,44 @@ export function FinancesImportFlow({
     );
   }
 
+  const activeAccount =
+    importOptions.accounts.find((entry) => entry.id === accountId) ?? null;
   return (
-    <UploadStep
-      key={inputVersion}
-      options={options}
-      accountId={accountId}
-      bankAccountId={bankAccountId}
-      file={file}
-      oversize={oversize}
-      busy={busy}
-      failure={failure}
-      labels={labels}
-      failureMessages={failureMessages}
-      onAccountChange={chooseAccount}
-      onBankChange={setBankAccountId}
-      onFileChange={chooseFile}
-      onExtract={() => void extract()}
-    />
+    <>
+      <UploadStep
+        key={inputVersion}
+        options={importOptions}
+        accountId={accountId}
+        bankAccountId={bankAccountId}
+        file={file}
+        oversize={oversize}
+        busy={busy}
+        failure={failure}
+        labels={labels}
+        homeLabels={homeLabels}
+        currencies={currencies}
+        failureMessages={failureMessages}
+        createAccountAction={createAccountAction}
+        onAccountCreated={accountCreated}
+        onRequestNewBank={requestNewBank}
+        onAccountChange={chooseAccount}
+        onBankChange={setBankAccountId}
+        onFileChange={chooseFile}
+        onExtract={() => void extract()}
+      />
+      {activeAccount && activeAccount.role !== "viewer" ? (
+        <NewBankAccountSheet
+          key={activeAccount.id}
+          accountId={activeAccount.id}
+          baseCurrency={activeAccount.base_currency}
+          action={createBankAccountAction}
+          labels={homeLabels}
+          open={bankSheetOpen}
+          onOpenChange={setBankSheetOpen}
+          hideTrigger
+          onCreated={bankAccountCreated}
+        />
+      ) : null}
+    </>
   );
 }

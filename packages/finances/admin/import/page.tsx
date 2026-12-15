@@ -3,6 +3,7 @@ import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import { localizedCatalogue, type LocalizedCatalogue } from "../../src/catalogue";
+import { listCurrencyOptions } from "../../src/accounts";
 import {
   listImportOptions,
   listMovements,
@@ -19,6 +20,8 @@ export interface FinancesImportReviewInjection {
   catalogue: LocalizedCatalogue;
   messages: TranslationMap;
   locale: Locale;
+  currencies: string[];
+  defaultCurrency: string;
 }
 
 export interface FinancesMovementsInjection {
@@ -117,7 +120,10 @@ export default async function FinancesImportPage({
   const locale = context.locale as Locale;
   const messages = context.messages as TranslationMap;
   const catalogue = localizedCatalogue(locale);
-  const options = await listImportOptions({ db: context.db }, context.caller.userId);
+  const [options, currencyOptions] = await Promise.all([
+    listImportOptions({ db: context.db }, context.caller.userId),
+    listCurrencyOptions({ db: context.db }),
+  ]);
   const account = uuidParam(context.searchParams.account);
   const page = pageParam(context.searchParams.mpage);
   const movements = await listMovements({ db: context.db }, context.caller.userId, {
@@ -134,6 +140,8 @@ export default async function FinancesImportPage({
           catalogue={catalogue}
           messages={messages}
           locale={locale}
+          currencies={currencyOptions.enabled}
+          defaultCurrency={currencyOptions.default_currency}
         />
       ) : null}
       {MovementsList ? (

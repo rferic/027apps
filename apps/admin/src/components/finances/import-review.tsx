@@ -2,9 +2,11 @@
 
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { financesCategoryLookup } from "@/lib/finances-category";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
+import type { AccountView, BankAccountView } from "@027apps/finances/accounts.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ConfidenceLevel } from "@027apps/finances/extraction/types.js";
 import type {
@@ -12,7 +14,18 @@ import type {
   ImportOptions,
 } from "@027apps/finances/movements.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
-import { importDestination, resolveImportAccount } from "@/lib/app/finances-import";
+import {
+  addImportAccount,
+  addImportBankAccount,
+  importDestination,
+  resolveImportAccount,
+  type CreatedAccountOption,
+  type CreatedBankAccountOption,
+} from "@/lib/app/finances-import";
+import {
+  AddBankAccountDialog,
+  CreateAccountDialog,
+} from "@/components/finances/import-creation-dialogs";
 import { failureLabel } from "@/lib/finances-errors";
 import {
   freshIdempotencyKey,
@@ -118,22 +131,30 @@ export interface UploadStepProps {
   onBankChange: (bankAccountId: string) => void;
   onFileChange: (file: File | null) => void;
   onExtract: () => void;
+  onCreateAccount?: () => void;
+  onAddBank?: () => void;
 }
+
+const NEW_BANK_OPTION = "__new_bank__";
 
 function AccountFields({
   options,
   accountId,
   bankAccountId,
   messages,
+  canAddBank,
   onAccountChange,
   onBankChange,
+  onAddBank,
 }: {
   options: ImportOptions;
   accountId: string;
   bankAccountId: string;
   messages: TranslationMap;
+  canAddBank: boolean;
   onAccountChange: (accountId: string) => void;
   onBankChange: (bankAccountId: string) => void;
+  onAddBank: () => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   if (options.accounts.length === 0) {
@@ -164,7 +185,13 @@ function AccountFields({
         <Select
           id="finances-bank"
           value={bankAccountId}
-          onChange={(event) => onBankChange(event.target.value)}
+          onChange={(event) => {
+            if (event.target.value === NEW_BANK_OPTION) {
+              onAddBank();
+              return;
+            }
+            onBankChange(event.target.value);
+          }}
         >
           {banks.length === 0 ? <option value="">{tr("No bank accounts")}</option> : null}
           {banks.map((bank) => (
@@ -173,6 +200,7 @@ function AccountFields({
               {bank.iban_last4 ? ` · ${bank.iban_last4}` : ""}
             </option>
           ))}
+          {canAddBank ? <option value={NEW_BANK_OPTION}>{tr("+ New bank account")}</option> : null}
         </Select>
       </Field>
     </div>
@@ -249,6 +277,94 @@ function UploadActions({
   );
 }
 
+function NoAccountsStep({
+  messages,
+  onCreateAccount,
+}: {
+  messages: TranslationMap;
+  onCreateAccount?: () => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  return (
+    <section
+      data-testid="finances-import-no-accounts"
+      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4"
+    >
+      <header className="flex flex-col gap-1">
+        <h2 className="text-sm font-bold">{tr("Import a statement")}</h2>
+      </header>
+      <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
+        {tr("There are no accounts yet. Create an account and a bank account first.")}
+      </p>
+      {onCreateAccount ? (
+        <div>
+          <Button
+            type="button"
+            className="min-h-11"
+            data-testid="finances-import-create-account"
+            onClick={onCreateAccount}
+          >
+            {tr("Create account")}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function InlineAddBank({
+  visible,
+  messages,
+  onAddBank,
+}: {
+  visible: boolean;
+  messages: TranslationMap;
+  onAddBank?: () => void;
+}) {
+  if (!visible || !onAddBank) return null;
+  return (
+    <div>
+      <Button
+        type="button"
+        variant="secondary"
+        className="min-h-11"
+        data-testid="finances-import-add-bank"
+        onClick={onAddBank}
+      >
+        {t("Add bank account", messages)}
+      </Button>
+    </div>
+  );
+}
+
+function uploadAccountState(options: ImportOptions, accountId: string) {
+  const account = options.accounts.find((entry) => entry.id === accountId) ?? null;
+  const bankAccounts = account?.bank_accounts ?? [];
+  const viewer = account?.role === "viewer";
+  return {
+    bankAccounts,
+    viewer,
+    canAddBank: account !== null && !viewer,
+    hasNoBankAccounts: bankAccounts.length === 0,
+  };
+}
+
+function uploadReady(input: {
+  accountId: string;
+  bankAccountId: string;
+  file: File | null;
+  busy: boolean;
+  viewer: boolean;
+}): boolean {
+  return (
+    input.accountId !== "" &&
+    input.bankAccountId !== "" &&
+    input.file !== null &&
+    !input.busy &&
+    !input.viewer
+  );
+}
+
 /** Step 1: choose the account and bank account, pick a statement and extract. */
 export function UploadStep({
   options,
@@ -258,15 +374,19 @@ export function UploadStep({
   file,
   busy,
   failure,
+  onCreateAccount,
+  onAddBank,
   onAccountChange,
   onBankChange,
   onFileChange,
   onExtract,
 }: UploadStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const account = options.accounts.find((entry) => entry.id === accountId) ?? null;
-  const viewer = account?.role === "viewer";
-  const ready = accountId !== "" && bankAccountId !== "" && file !== null && !busy && !viewer;
+  if (options.accounts.length === 0) {
+    return <NoAccountsStep messages={messages} onCreateAccount={onCreateAccount} />;
+  }
+  const state = uploadAccountState(options, accountId);
+  const ready = uploadReady({ accountId, bankAccountId, file, busy, viewer: state.viewer });
   return (
     <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
       <header className="flex flex-col gap-1">
@@ -280,10 +400,17 @@ export function UploadStep({
         accountId={accountId}
         bankAccountId={bankAccountId}
         messages={messages}
+        canAddBank={state.canAddBank}
         onAccountChange={onAccountChange}
         onBankChange={onBankChange}
+        onAddBank={() => onAddBank?.()}
       />
-      {viewer ? (
+      <InlineAddBank
+        visible={state.hasNoBankAccounts && state.canAddBank}
+        messages={messages}
+        onAddBank={onAddBank}
+      />
+      {state.viewer ? (
         <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
           {tr("A viewer can read this account but cannot import statements.")}
         </p>
@@ -964,6 +1091,8 @@ export interface FinancesImportReviewProps {
   catalogue: LocalizedCatalogue;
   messages: TranslationMap;
   locale: Locale;
+  currencies?: string[];
+  defaultCurrency?: string;
 }
 
 function initialSelection(options: ImportOptions): { accountId: string; bankAccountId: string } {
@@ -997,10 +1126,27 @@ export function FinancesImportReview({
   catalogue,
   messages,
   locale,
+  currencies = ["EUR"],
+  defaultCurrency = currencies[0] ?? "EUR",
 }: FinancesImportReviewProps) {
+  const router = useRouter();
   const initial = initialSelection(options);
+  const [createdAccounts, setCreatedAccounts] = useState<CreatedAccountOption[]>([]);
+  const [createdBanks, setCreatedBanks] = useState<
+    Array<{ accountId: string; bank: CreatedBankAccountOption }>
+  >([]);
+  const importOptions = useMemo(() => {
+    let next = options;
+    for (const created of createdAccounts) next = addImportAccount(next, created);
+    for (const { accountId: target, bank } of createdBanks) {
+      next = addImportBankAccount(next, target, bank);
+    }
+    return next;
+  }, [options, createdAccounts, createdBanks]);
   const [accountId, setAccountId] = useState(initial.accountId);
   const [bankAccountId, setBankAccountId] = useState(initial.bankAccountId);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [bankOpen, setBankOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
@@ -1018,10 +1164,50 @@ export function FinancesImportReview({
     setFailure(null);
   }
 
-  function chooseAccount(nextAccountId: string) {
+  function chooseAccount(nextAccountId: string, source: ImportOptions = importOptions) {
     setAccountId(nextAccountId);
-    setBankAccountId(firstBankOf(options, nextAccountId));
+    setBankAccountId(firstBankOf(source, nextAccountId));
+    setBankOpen(false);
     setFailure(null);
+  }
+
+  function accountCreated(account: AccountView) {
+    if (account.role === null || !account.is_member) {
+      router.refresh();
+      return;
+    }
+    const created: CreatedAccountOption = {
+      id: account.id,
+      name: account.name,
+      base_currency: account.base_currency,
+      role: account.role,
+    };
+    setCreatedAccounts((current) => [...current, created]);
+    chooseAccount(account.id, addImportAccount(importOptions, created));
+    setCreateOpen(false);
+    router.refresh();
+  }
+
+  function bankAccountCreated(bank: BankAccountView) {
+    const created: CreatedBankAccountOption = {
+      id: bank.id,
+      name: bank.name,
+      institution: bank.institution,
+      kind: bank.kind,
+      currency: bank.currency,
+      iban_last4: bank.iban_last4,
+    };
+    setCreatedBanks((current) => [...current, { accountId, bank: created }]);
+    setBankAccountId(bank.id);
+    setBankOpen(false);
+    setFailure(null);
+    router.refresh();
+  }
+
+  function requestNewBank() {
+    const account = importOptions.accounts.find((entry) => entry.id === accountId) ?? null;
+    if (!account || account.role === "viewer") return;
+    setBankOpen(true);
   }
 
   async function extract() {
@@ -1068,7 +1254,7 @@ export function FinancesImportReview({
         result={confirmed}
         accountId={review!.source.account_id}
         bankAccountId={review!.source.bank_account_id}
-        options={options}
+        options={importOptions}
         messages={messages}
         locale={locale}
         onReset={reset}
@@ -1081,8 +1267,8 @@ export function FinancesImportReview({
       <ReviewStep
         state={review}
         catalogue={catalogue}
-        envelopes={options.envelopes}
-        options={options}
+        envelopes={importOptions.envelopes}
+        options={importOptions}
         messages={messages}
         locale={locale}
         onAction={dispatch}
@@ -1093,19 +1279,119 @@ export function FinancesImportReview({
   }
 
   return (
-    <UploadStep
-      key={inputVersion}
-      options={options}
-      messages={messages}
+    <UploadScreen
+      importOptions={importOptions}
       accountId={accountId}
       bankAccountId={bankAccountId}
       file={file}
       busy={busy}
       failure={failure}
+      messages={messages}
+      currencies={currencies}
+      defaultCurrency={defaultCurrency}
+      inputVersion={inputVersion}
+      createOpen={createOpen}
+      bankOpen={bankOpen}
+      onCreateOpenChange={setCreateOpen}
+      onBankOpenChange={setBankOpen}
+      onCreateAccount={() => setCreateOpen(true)}
+      onAddBank={requestNewBank}
       onAccountChange={chooseAccount}
       onBankChange={setBankAccountId}
       onFileChange={chooseFile}
       onExtract={() => void extract()}
+      onAccountCreated={accountCreated}
+      onBankAccountCreated={bankAccountCreated}
     />
+  );
+}
+
+interface UploadScreenProps {
+  importOptions: ImportOptions;
+  accountId: string;
+  bankAccountId: string;
+  file: File | null;
+  busy: boolean;
+  failure: FinancesFailure | null;
+  messages: TranslationMap;
+  currencies: string[];
+  defaultCurrency: string;
+  inputVersion: number;
+  createOpen: boolean;
+  bankOpen: boolean;
+  onCreateOpenChange: (open: boolean) => void;
+  onBankOpenChange: (open: boolean) => void;
+  onCreateAccount: () => void;
+  onAddBank: () => void;
+  onAccountChange: (accountId: string) => void;
+  onBankChange: (bankAccountId: string) => void;
+  onFileChange: (file: File | null) => void;
+  onExtract: () => void;
+  onAccountCreated: (account: AccountView) => void;
+  onBankAccountCreated: (bank: BankAccountView) => void;
+}
+
+function UploadScreen({
+  importOptions,
+  accountId,
+  bankAccountId,
+  file,
+  busy,
+  failure,
+  messages,
+  currencies,
+  defaultCurrency,
+  inputVersion,
+  createOpen,
+  bankOpen,
+  onCreateOpenChange,
+  onBankOpenChange,
+  onCreateAccount,
+  onAddBank,
+  onAccountChange,
+  onBankChange,
+  onFileChange,
+  onExtract,
+  onAccountCreated,
+  onBankAccountCreated,
+}: UploadScreenProps) {
+  const activeAccount =
+    importOptions.accounts.find((entry) => entry.id === accountId) ?? null;
+  return (
+    <>
+      <UploadStep
+        key={inputVersion}
+        options={importOptions}
+        messages={messages}
+        accountId={accountId}
+        bankAccountId={bankAccountId}
+        file={file}
+        busy={busy}
+        failure={failure}
+        onCreateAccount={onCreateAccount}
+        onAddBank={onAddBank}
+        onAccountChange={onAccountChange}
+        onBankChange={onBankChange}
+        onFileChange={onFileChange}
+        onExtract={onExtract}
+      />
+      <CreateAccountDialog
+        open={createOpen}
+        onOpenChange={onCreateOpenChange}
+        currencies={currencies}
+        defaultCurrency={defaultCurrency}
+        messages={messages}
+        onCreated={onAccountCreated}
+      />
+      <AddBankAccountDialog
+        key={activeAccount?.id ?? "none"}
+        open={bankOpen && activeAccount !== null}
+        onOpenChange={onBankOpenChange}
+        accountId={activeAccount?.id ?? ""}
+        accountName={activeAccount?.name ?? ""}
+        messages={messages}
+        onCreated={onBankAccountCreated}
+      />
+    </>
   );
 }

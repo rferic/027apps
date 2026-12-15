@@ -34,10 +34,29 @@ export type FinancesWriteFailure =
   | "currency_mismatch"
   | "not_allowed";
 
+export interface FinancesCreatedAccount {
+  id: string;
+  name: string;
+  base_currency: string;
+  role: "owner" | "member" | "viewer";
+}
+
+export interface FinancesCreatedBankAccount {
+  id: string;
+  name: string;
+  institution: string | null;
+  kind: string;
+  currency: string;
+  iban_last4: string | null;
+}
+
 export interface FinancesFormState {
   status: "idle" | "success" | "error";
   failure?: FinancesWriteFailure;
   message?: string;
+  /** Present after a successful creation so the caller can select it without waiting for a reload. */
+  createdAccount?: FinancesCreatedAccount;
+  createdBankAccount?: FinancesCreatedBankAccount;
 }
 
 const roleSchema = z.enum(["owner", "member", "viewer"]);
@@ -119,12 +138,20 @@ export async function createAccountAction(
   });
   if (!parsed.success) return { status: "error", failure: "failed" };
   try {
-    await createFinancesAccount(user.id, parsed.data);
+    const account = await createFinancesAccount(user.id, parsed.data);
+    refresh();
+    return {
+      status: "success",
+      createdAccount: {
+        id: account.id,
+        name: account.name,
+        base_currency: account.base_currency,
+        role: account.role ?? "owner",
+      },
+    };
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }
-  refresh();
-  return { status: "success" };
 }
 
 /** Adds a bank account to a shared account (owner or member). */
@@ -146,12 +173,22 @@ export async function createBankAccountAction(
   });
   if (!parsed.success) return { status: "error", failure: "failed" };
   try {
-    await createFinancesBankAccount(user.id, accountId.data, parsed.data);
+    const bankAccount = await createFinancesBankAccount(user.id, accountId.data, parsed.data);
+    refresh();
+    return {
+      status: "success",
+      createdBankAccount: {
+        id: bankAccount.id,
+        name: bankAccount.name,
+        institution: bankAccount.institution,
+        kind: bankAccount.kind,
+        currency: bankAccount.currency,
+        iban_last4: bankAccount.iban_last4,
+      },
+    };
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }
-  refresh();
-  return { status: "success" };
 }
 
 /** Invites a registered person by email; the answer is intentionally generic. */
