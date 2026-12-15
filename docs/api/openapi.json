@@ -122,7 +122,9 @@
             "enum": [
               "openai",
               "gemini",
-              "opencode_console"
+              "opencode_console",
+              "anthropic",
+              "openrouter"
             ],
             "type": "string"
           },
@@ -337,7 +339,9 @@
                 "enum": [
                   "openai",
                   "gemini",
-                  "opencode_console"
+                  "opencode_console",
+                  "anthropic",
+                  "openrouter"
                 ],
                 "type": "string"
               },
@@ -513,7 +517,9 @@
             "enum": [
               "openai",
               "gemini",
-              "opencode_console"
+              "opencode_console",
+              "anthropic",
+              "openrouter"
             ],
             "type": "string"
           },
@@ -663,7 +669,9 @@
                   "enum": [
                     "openai",
                     "gemini",
-                    "opencode_console"
+                    "opencode_console",
+                    "anthropic",
+                    "openrouter"
                   ],
                   "type": "string"
                 },
@@ -882,7 +890,9 @@
                 "enum": [
                   "openai",
                   "gemini",
-                  "opencode_console"
+                  "opencode_console",
+                  "anthropic",
+                  "openrouter"
                 ],
                 "type": "string"
               },
@@ -1099,7 +1109,9 @@
                 "enum": [
                   "openai",
                   "gemini",
-                  "opencode_console"
+                  "opencode_console",
+                  "anthropic",
+                  "openrouter"
                 ],
                 "type": "string"
               },

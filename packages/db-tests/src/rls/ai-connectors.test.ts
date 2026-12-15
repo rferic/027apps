@@ -16,6 +16,14 @@ import { count, createTestUser, impersonate, impersonateAnon, query, withClient 
 const migrations = new URL("../../../../supabase/migrations/", import.meta.url);
 const UP = readFileSync(fileURLToPath(new URL("0051_ai_connectors.sql", migrations)), "utf8");
 const DOWN = readFileSync(fileURLToPath(new URL("down/0051_ai_connectors.sql", migrations)), "utf8");
+const UP_PROVIDERS = readFileSync(
+  fileURLToPath(new URL("0052_ai_provider_anthropic_openrouter.sql", migrations)),
+  "utf8",
+);
+const DOWN_PROVIDERS = readFileSync(
+  fileURLToPath(new URL("down/0052_ai_provider_anthropic_openrouter.sql", migrations)),
+  "utf8",
+);
 
 const CONNECTOR_COLUMNS = [
   "id",
@@ -76,6 +84,18 @@ function insertConnector(c: ClientBase, name = "Primary", overrides = "") {
      values ($1, 'openai', 'gpt-test', $2, '1234', 3, 15) ${overrides}
      returning id`,
     [name, ENCRYPTED],
+  );
+}
+
+function insertProvider(c: ClientBase, name: string, provider: string) {
+  return query(
+    c,
+    `insert into public.ai_connectors
+       (name, provider, model, api_key_encrypted, api_key_last4,
+        input_price_micros_per_mtok, output_price_micros_per_mtok)
+     values ($1, $2, 'test-model', $3, '1234', 3, 15)
+     returning id`,
+    [name, provider, ENCRYPTED],
   );
 }
 
@@ -146,6 +166,58 @@ describe("ai_connectors: the migration applies and reverses", () => {
             ]),
           ).toBe(0);
         }
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+});
+
+describe("ai_connectors: migration 0052 widens the provider check", () => {
+  it("accepts the five providers, rejects unknown ones and reverses honestly", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        await c.query(DOWN_PROVIDERS);
+        await c.query("SET LOCAL ROLE service_role");
+        await denies(
+          c,
+          () => insertProvider(c, "Before 0052", "anthropic"),
+          /ai_connectors_provider_check/,
+        );
+        await c.query("RESET ROLE");
+
+        await c.query(UP_PROVIDERS);
+        await c.query("SET LOCAL ROLE service_role");
+        for (const provider of ["openai", "gemini", "opencode_console", "anthropic", "openrouter"]) {
+          await insertProvider(c, `Allowed ${provider}`, provider);
+        }
+        await denies(
+          c,
+          () => insertProvider(c, "Unknown provider", "cohere"),
+          /ai_connectors_provider_check/,
+        );
+        await c.query("RESET ROLE");
+
+        // The reversal refuses while a row still uses a provider it would drop.
+        await denies(c, () => c.query(DOWN_PROVIDERS), /ai_connectors_provider_check/);
+        await c.query(
+          "DELETE FROM public.ai_connectors WHERE provider IN ('anthropic', 'openrouter')",
+        );
+
+        await c.query(DOWN_PROVIDERS);
+        await c.query("SET LOCAL ROLE service_role");
+        await denies(
+          c,
+          () => insertProvider(c, "After down 0052", "anthropic"),
+          /ai_connectors_provider_check/,
+        );
+        await c.query("RESET ROLE");
+
+        await c.query(UP_PROVIDERS);
+        await c.query("SET LOCAL ROLE service_role");
+        await insertProvider(c, "After up 0052 again", "anthropic");
+        await c.query("RESET ROLE");
       } finally {
         await c.query("ROLLBACK");
       }
@@ -232,7 +304,7 @@ describe("ai_connectors: constraints that keep a connector honest", () => {
               `insert into public.ai_connectors
                  (name, provider, model, api_key_encrypted, api_key_last4,
                   input_price_micros_per_mtok, output_price_micros_per_mtok)
-               values ('Unknown provider', 'anthropic', 'claude', $1, '1234', 3, 15)`,
+               values ('Unknown provider', 'cohere', 'command', $1, '1234', 3, 15)`,
               [ENCRYPTED],
             ),
           /ai_connectors_provider_check/,
