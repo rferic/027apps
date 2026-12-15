@@ -2,9 +2,9 @@
 
 **Fecha:** 2026-12-14 · **Actualizada:** 2026-12-15
 **Estado:** Aprobada por el propietario y actualizada con las decisiones del prototipo clicable.
-En `staging` ya están mergeadas T1–T8 y T11 y, desde el PR #403, el catálogo 14 × 60 con `banca`,
-la migración 1.3.0 (`concept_patterns`) y los endpoints de conceptos. El resto de T9, T10 y
-T12–T15 sigue pendiente.
+Sprint cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la tarea 15 (landing, docs
+del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.6.0
+(migraciones 1.0.0–1.6.0, con los hooks de demo `seed_demo`/`clear_demo`).
 **Sprint:** [`sprint-26-finanzas`](README.md) · **Rama:** `sprint/26-finanzas`
 **Base:** [sistema de módulos](../../ai/module-system.md) · [spec de diseño](../../superpowers/specs/2026-10-24-027apps-design.md) ·
 [paridad de clientes](../../conventions/client-parity.md) · [DoD](../../conventions/definition-of-done.md) ·
