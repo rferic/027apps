@@ -40,9 +40,12 @@ import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.UpdateState
 import androidx.compose.material3.Surface
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /**
@@ -106,6 +109,8 @@ fun HomeScreen(
                 val open = { widget.moduleKey?.let(onOpenModule) ?: Unit }
                 if (widget.moduleKey == "owe-no") {
                     OweNoHomeCard(onOpen = open, onAddExpense = onAddExpense)
+                } else if (widget.moduleKey == "finanzas" || widget.key == "finanzas.summary") {
+                    FinanzasHomeCard(widget, onOpen = open, locale = user.locale)
                 } else {
                     WidgetCard(widget, onOpen = open)
                 }
@@ -412,6 +417,103 @@ private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The Finanzas home widget (`finanzas.summary`): what the month costs and the
+ * latest confirmed imports, read from the dashboard widget data the Core
+ * resolves from `module_finanzas.widget_summary`.
+ */
+@Composable
+private fun FinanzasHomeCard(widget: WidgetDto, onOpen: () -> Unit, locale: String = "en") {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val privacyMasked = com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked.current
+    val data = widget.data as? JsonObject
+    val currency = (data?.get("currency") as? JsonPrimitive)?.contentOrNull ?: "EUR"
+    val monthTotal = (data?.get("month_total_minor") as? JsonPrimitive)?.longOrNull ?: 0L
+    val importsThisMonth = (data?.get("imports_this_month") as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+    val recent = (data?.get("recent_imports") as? JsonArray)
+        ?.mapNotNull { it as? JsonObject }
+        ?.take(2)
+        .orEmpty()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                modifier = Modifier.size(32.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("€", color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Text(strings.finanzasWidgetTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Spacer(Modifier.weight(1f))
+            Text(
+                strings.widgetBadge,
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier
+                    .background(palette.muted, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            Text("›", fontSize = 18.sp, color = palette.mutedForeground)
+        }
+        Column {
+            Text(strings.finanzasWidgetSpentMonth, fontSize = 11.sp, color = palette.mutedForeground)
+            Text(
+                moneyText(monthTotal, currency, locale, privacyMasked),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.foreground,
+            )
+        }
+        Text(
+            strings.finanzasWidgetImportsMonth.replace("{count}", importsThisMonth.toString()),
+            fontSize = 12.sp,
+            color = palette.mutedForeground,
+        )
+        if (recent.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    strings.finanzasWidgetRecent.uppercase(),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                for (item in recent) {
+                    val from = (item["period_start"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val to = (item["period_end"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val created = (item["movements_created"] as? JsonPrimitive)?.contentOrNull ?: "0"
+                    val skipped = (item["movements_skipped"] as? JsonPrimitive)?.contentOrNull ?: "0"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            strings.finanzasPeriod
+                                .replace("{from}", formatDay(from, locale))
+                                .replace("{to}", formatDay(to, locale)),
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            strings.finanzasImportSummary
+                                .replace("{created}", created)
+                                .replace("{skipped}", skipped),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                }
             }
         }
     }

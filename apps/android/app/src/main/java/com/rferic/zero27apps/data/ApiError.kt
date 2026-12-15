@@ -15,6 +15,8 @@ class ApiException(
     val detailsCode: String? = null,
     /** True when the request never reached the server (offline, DNS, TLS). */
     val network: Boolean = false,
+    /** Domain reason (`review_expired`, `last_owner`, `checksum_ack_required`…), when present. */
+    val reason: String? = null,
 ) : Exception(message) {
     companion object {
         fun networkFailure(cause: IOException): ApiException =

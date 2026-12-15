@@ -548,6 +548,159 @@ export const financeRuleUpdateSchema = component(
 );
 overrideComponent("FinanceRuleUpdate", { minProperties: 1 });
 
+
+export const financeEnvelopeSchema = component(
+  "FinanceEnvelope",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid,
+      name: z.string(),
+      color_slot: z.string(),
+    })
+    .strict(),
+);
+
+export const financeEnvelopesResponseSchema = component(
+  "FinanceEnvelopesResponse",
+  z.object({ envelopes: z.array(financeEnvelopeSchema) }).strict(),
+);
+
+export const financeMovementListSchema = component(
+  "FinanceMovementList",
+  z
+    .object({
+      movements: z.array(financeMovementSchema),
+      total: z.number().int(),
+      totals: z.array(
+        z
+          .object({
+            currency: z.string().regex(/^[A-Z]{3}$/),
+            amount_minor: z.number().int(),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+);
+
+export const financeReportEntrySchema = component(
+  "FinanceReportEntry",
+  z
+    .object({
+      key: z.string().nullable(),
+      label: z.string().nullable(),
+      total_minor: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeYearlyEnvelopeSchema = component(
+  "FinanceYearlyEnvelope",
+  z
+    .object({
+      envelope_id: uuid.nullable(),
+      name: z.string().nullable(),
+      months: z.array(z.number().int()),
+      total_minor: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportSchema = component(
+  "FinanceReport",
+  z
+    .object({
+      account_id: uuid,
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      from: isoDate,
+      to: isoDate,
+      group_by: z.enum(["envelope", "category", "beneficiary"]),
+      year: z.number().int(),
+      personal_total_minor: z.number().int(),
+      income_total_minor: z.number().int(),
+      internal_total_minor: z.number().int(),
+      banca_total_minor: z.number().int(),
+      work_total_minor: z.number().int(),
+      by_envelope: z.array(financeReportEntrySchema),
+      by_category: z.array(financeReportEntrySchema),
+      by_beneficiary: z.array(financeReportEntrySchema),
+      yearly: z
+        .object({
+          year: z.number().int(),
+          envelopes: z.array(financeYearlyEnvelopeSchema),
+        })
+        .strict(),
+      work: z
+        .object({
+          total_minor: z.number().int(),
+          by_category: z.array(financeReportEntrySchema),
+          by_reimbursable: z
+            .object({
+              yes: z.number().int(),
+              pending: z.number().int(),
+              no: z.number().int(),
+            })
+            .strict(),
+          refunds_minor: z.number().int(),
+        })
+        .strict(),
+      banca: z
+        .object({
+          total_minor: z.number().int(),
+          by_category: z.array(financeReportEntrySchema),
+        })
+        .strict(),
+      internal: z
+        .object({
+          total_minor: z.number().int(),
+          by_category: z.array(financeReportEntrySchema),
+        })
+        .strict(),
+    })
+    .strict(),
+);
+
+const financeFilterQueryFields = {
+  category: z.string().optional(),
+  nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+  recurring: z.enum(["yes", "no"]).optional(),
+  cost_type: z.enum(["fixed", "variable"]).optional(),
+  beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+  reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+  envelope_id: uuid.optional(),
+};
+
+export const financeMovementsQuerySchema = component(
+  "FinanceMovementsQuery",
+  z
+    .object({
+      account_id: uuid.optional(),
+      from: isoDate.optional(),
+      to: isoDate.optional(),
+      ...financeFilterQueryFields,
+      no_envelope: z.enum(["true", "false", "1", "0"]).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+      offset: z.coerce.number().int().min(0).optional(),
+    })
+    .strict(),
+);
+
+export const financeReportQuerySchema = component(
+  "FinanceReportQuery",
+  z
+    .object({
+      account_id: uuid,
+      from: isoDate,
+      to: isoDate,
+      year: z.coerce.number().int().min(1900).max(9999).optional(),
+      group_by: z.enum(["envelope", "category", "beneficiary"]).optional(),
+      ...financeFilterQueryFields,
+      locale: z.string().optional(),
+    })
+    .strict(),
+);
+
 export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -748,6 +901,34 @@ export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Alias of /finances/catalogue for clients following the spec's original path.",
     scopes: ["finanzas:read"],
     response: financeCatalogueSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/envelopes",
+    summary: "Active report envelopes visible to the caller.",
+    scopes: ["finanzas:read"],
+    response: financeEnvelopesResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/movements",
+    summary:
+      "Confirmed movements visible to the caller, newest first, with optional date range, category, closed attribute and envelope filters.",
+    scopes: ["finanzas:read"],
+    query: financeMovementsQuerySchema,
+    response: financeMovementListSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/report",
+    summary:
+      "Spending report with envelope, category, beneficiary, yearly cost per envelope and the separate work, savings and internal blocks.",
+    scopes: ["finanzas:read"],
+    query: financeReportQuerySchema,
+    response: financeReportSchema,
     auth: "session",
   },
 ];

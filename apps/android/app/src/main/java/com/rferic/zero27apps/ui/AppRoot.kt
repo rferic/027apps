@@ -82,6 +82,7 @@ import com.rferic.zero27apps.ui.screens.LoginScreen
 import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
+import com.rferic.zero27apps.ui.screens.FinanzasScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
 import com.rferic.zero27apps.ui.screens.ConnectionsScreen
 import com.rferic.zero27apps.ui.screens.SettingsScreen
@@ -797,6 +798,20 @@ private fun Shell(
                         onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
+                openModule == "finanzas" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    FinanzasScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        locale = language,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "finanzas" }?.name ?: "Finanzas",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("finanzas"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { openModule = null },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                    )
+                }
                 tab == 1 -> ModulesScreen(
                     modules = state.modules,
                     onOpen = { key -> openModule = key },
@@ -854,6 +869,9 @@ private fun Shell(
                         } else if (key == "todo") {
                             startAction = null
                             openModule = "todo"
+                        } else if (key == "finanzas") {
+                            startAction = null
+                            openModule = "finanzas"
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }
@@ -896,6 +914,10 @@ private fun Shell(
                                         startAction = "new_task"
                                         openModule = "todo"
                                     }
+                                    "finanzas_import" -> {
+                                        startAction = "finanzas_import"
+                                        openModule = "finanzas"
+                                    }
                                     else -> scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                                 }
                             }
@@ -936,6 +958,7 @@ private fun actionLabel(
 ): String = when (action.key) {
     "add_expense" -> strings.addExpense
     "new_task" -> strings.todoNewTask
+    "finanzas_import" -> strings.finanzasTabImport
     else -> action.label
 }
 

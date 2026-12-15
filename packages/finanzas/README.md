@@ -40,8 +40,15 @@ schema.
   from `apps/admin/src/lib/mcp/finanzas.ts` and reading through
   `@027apps/finanzas/accounts.js`, `movements.js` and `report.js` with active
   membership filtering; see `docs/mcp.md`.
-- Dashboard widgets: `finanzas.summary` (app) and `finanzas.metric` (panel,
-  imports this month and monthly consumption spend through `widget_imports`).
+- Dashboard widgets: `finanzas.summary` (app; resolved by `widget_summary(uid)`
+  installed in migration 1.5.0, with month spending and recent imports) and
+  `finanzas.metric` (panel, imports this month and monthly consumption spend
+  through `widget_imports`, migration 1.4.0).
+- Read API for clients: `GET /accounts` and `GET /envelopes` (accounts, bank
+  accounts and envelopes), `GET /movements` (filters by account, date range,
+  categories, the five closed attributes and envelope, paginated) and
+  `GET /report` (spending by envelope/category/beneficiary, yearly cost per
+  envelope, separate work, savings and internal blocks).
 - The statement never persists: files, copies and raw model responses are
   discarded in the request; only confirmed imports and movements are stored.
 - Domain rules engine (`@027apps/finanzas/domain/rules.js`): versioned concept
