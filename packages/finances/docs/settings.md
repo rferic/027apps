@@ -18,11 +18,31 @@ Integer between 1 and 4: maximum statement file size in MB. Default: `4`
 
 Integer between 1 and 200: maximum pages per statement. Default: `60`.
 
-There is no storage setting: statements are never persisted.
+## `finances.ai`
 
-AI connectors are not a module setting: they are Core instance infrastructure
-configured in Administración → IA (`ai_connectors`), and the module uses the
-ordered active global connectors with the Core gateway fallback. The Core
-supports the five fixed-host providers `openai`, `gemini`, `opencode_console`,
-`anthropic` and `openrouter` (see `docs/infrastructure.md`); there is no
-`finances.ai_connectors` setting and no storage setting.
+JSON selection of the connector and model used for scanned statements, edited
+on the standard module settings page with a proper control (connector → model
+loaded from the provider through that connector, prices and token limits
+auto-filled from the provider catalogue or the curated fallback and editable
+under advanced options, ordered fallbacks). Shape:
+
+```json
+{
+  "primary": {
+    "connector_id": "uuid",
+    "model": "gemini-2.5-flash-lite",
+    "input_price_micros_per_mtok": 75000,
+    "output_price_micros_per_mtok": 300000,
+    "max_input_tokens": 1048576,
+    "max_output_tokens": 65536
+  },
+  "fallbacks": []
+}
+```
+
+Connectors (provider account + encrypted credential + lifecycle) are Core
+instance infrastructure configured in Administración → Ajustes → IA
+(`ai_connectors`); the module stores only this per-call selection and never a
+key. A model without known pricing must have its prices entered manually before
+saving: no price is ever assumed. There is no `finances.ai_connectors` setting
+and no storage setting: statements are never persisted.

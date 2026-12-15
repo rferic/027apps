@@ -23,6 +23,13 @@ const PRICES = {
   outputPriceMicrosPerMtok: 15_000_000,
 };
 
+const SELECTION = {
+  model: "gpt-5-mini",
+  ...PRICES,
+  maxInputTokens: 32000,
+  maxOutputTokens: 8000,
+};
+
 async function connector(
   store: AiConnectorStore,
   overrides: Record<string, unknown> = {},
@@ -36,9 +43,7 @@ async function connector(
     {
       name: "OpenAI",
       provider: "openai",
-      model: "gpt-5",
       apiKey: "sk-live-0123456789abcdefwxyz",
-      ...PRICES,
       ...overrides,
     },
   );
@@ -83,6 +88,7 @@ describe("reserveAiUsage", () => {
       connectorId: id,
       moduleKey: "finances",
       operation: "extract_statement",
+      ...SELECTION,
     });
 
     expect(reservation).toMatchObject({
@@ -100,6 +106,7 @@ describe("reserveAiUsage", () => {
     const id = await connector(connectors, { monthlyCapMicros: 400000 });
     await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 30000,
@@ -116,6 +123,7 @@ describe("reserveAiUsage", () => {
           connectorId: id,
           moduleKey: "finances",
           operation: "extract_statement",
+          ...SELECTION,
         });
         called = true;
       })(),
@@ -135,6 +143,7 @@ describe("reserveAiUsage", () => {
       connectorId: id,
       moduleKey: "finances",
       operation: "extract_statement",
+      ...SELECTION,
     });
 
     expect(reservation).toMatchObject({ estimatedMicros: 216000, spentMicros: 0, remainingMicros: null });
@@ -146,6 +155,7 @@ describe("reserveAiUsage", () => {
     const id = await connector(connectors, { monthlyCapMicros: 500000 });
     usage.seed({
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
@@ -157,6 +167,7 @@ describe("reserveAiUsage", () => {
     });
     await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
@@ -170,6 +181,7 @@ describe("reserveAiUsage", () => {
       connectorId: id,
       moduleKey: "finances",
       operation: "extract_statement",
+      ...SELECTION,
     });
 
     expect(reservation.spentMicros).toBe(100000);
@@ -185,6 +197,7 @@ describe("consumeAiUsage", () => {
 
     const row = await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1234,
@@ -213,6 +226,7 @@ describe("consumeAiUsage", () => {
     const id = await connector(connectors);
     usage.seed({
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
@@ -225,6 +239,7 @@ describe("consumeAiUsage", () => {
 
     await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1,
@@ -245,6 +260,7 @@ describe("readAiUsageReport", () => {
     const id = await connector(connectors, { name: "OpenAI" });
     usage.seed({
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1000,
@@ -256,6 +272,7 @@ describe("readAiUsageReport", () => {
     });
     usage.seed({
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "notnow",
       operation: "suggest",
       inputTokens: 0,
@@ -267,6 +284,7 @@ describe("readAiUsageReport", () => {
     });
     usage.seed({
       connectorId: id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,

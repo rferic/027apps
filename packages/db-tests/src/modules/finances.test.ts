@@ -813,7 +813,17 @@ describe("finances package", () => {
               usage: { inputTokens: 500, outputTokens: 120, costMicros: 440 },
             }),
           },
-          connectors: { primary: "66666666-6666-4666-8666-111111111111", fallbacks: [] },
+          selection: {
+            primary: {
+              connectorId: "66666666-6666-4666-8666-111111111111",
+              model: "gpt-4.1-mini",
+              inputPriceMicrosPerMtok: 1_000_000,
+              outputPriceMicrosPerMtok: 1_000_000,
+              maxInputTokens: 8000,
+              maxOutputTokens: 2000,
+            },
+            fallbacks: [],
+          },
         },
         {
           accountId,

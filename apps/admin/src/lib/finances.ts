@@ -1,8 +1,10 @@
 import { routeOf, withDoor } from "@027apps/core/api/door.js";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { DomainError } from "@027apps/core/errors.js";
+import type { AiSelection } from "@027apps/core/ai/gateway.js";
 import type { Caller, JsonValue } from "@027apps/core/api/types.js";
 import type { FinancesDeps } from "@027apps/finances/service.js";
+import { parseFinancesAiSetting, toAiSelection } from "@/lib/finances-ai";
 
 /** Finances speaks through the door with its own module scopes, never Core roles. */
 export async function financesDeps(): Promise<{
@@ -35,11 +37,6 @@ export interface FinancesSettings {
   maxPages: number;
 }
 
-export interface AiConnectorsSetting {
-  primary: string;
-  fallbacks: string[];
-}
-
 interface SettingsDb {
   query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 }
@@ -70,19 +67,18 @@ export async function readFinancesSettings(db: SettingsDb): Promise<FinancesSett
 }
 
 /**
- * Active AI connectors are instance infrastructure (Administración → IA), not
- * a per-module setting: the ordered non-archived connectors become the
- * gateway's primary and fallback chain. The gateway itself skips connectors
- * that are no_balance, error or unreadable.
+ * The module's AI selection (`finances.ai`): chosen connector + model, prices
+ * and token budgets, plus ordered fallbacks. Connectors/credentials remain
+ * Core-global (`public.ai_connectors`); only this per-call selection lives in
+ * the module. A missing or malformed setting returns `null` (no AI configured)
+ * instead of guessing prices.
  */
-export async function readActiveAiConnectors(db: SettingsDb): Promise<AiConnectorsSetting> {
+export async function readFinancesAiSelection(db: SettingsDb): Promise<AiSelection | null> {
   const { rows } = await db.query(
-    `select id from public.ai_connectors
-      where archived_at is null
-      order by sort_order asc, created_at asc, id asc`,
+    `select value from public.settings where key = 'finances.ai'`,
   );
-  const ids = rows.map((row) => String(row.id));
-  return { primary: ids[0] ?? "", fallbacks: ids.slice(1) };
+  const setting = parseFinancesAiSetting(rows[0]?.value);
+  return setting ? toAiSelection(setting) : null;
 }
 
 /** Panel admins see every account so they can find and rescue orphaned ones. */

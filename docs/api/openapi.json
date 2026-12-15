@@ -44,11 +44,6 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
           },
-          "inputPriceMicrosPerMtok": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer"
-          },
           "keyStatus": {
             "enum": [
               "ok",
@@ -80,19 +75,6 @@
               "null"
             ]
           },
-          "maxInputTokens": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer"
-          },
-          "maxOutputTokens": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer"
-          },
-          "model": {
-            "type": "string"
-          },
           "monthlyCapMicros": {
             "anyOf": [
               {
@@ -112,11 +94,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "outputPriceMicrosPerMtok": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer"
           },
           "provider": {
             "enum": [
@@ -187,7 +164,6 @@
           "id",
           "name",
           "provider",
-          "model",
           "apiKeyLast4",
           "keyStatus",
           "status",
@@ -195,10 +171,6 @@
           "lastTestAt",
           "lastTestOk",
           "lastTestError",
-          "inputPriceMicrosPerMtok",
-          "outputPriceMicrosPerMtok",
-          "maxInputTokens",
-          "maxOutputTokens",
           "monthlyCapMicros",
           "billingCurrency",
           "zeroRetentionConfirmedAt",
@@ -261,11 +233,6 @@
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string"
               },
-              "inputPriceMicrosPerMtok": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
               "keyStatus": {
                 "enum": [
                   "ok",
@@ -297,19 +264,6 @@
                   "null"
                 ]
               },
-              "maxInputTokens": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              "maxOutputTokens": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              "model": {
-                "type": "string"
-              },
               "monthlyCapMicros": {
                 "anyOf": [
                   {
@@ -329,11 +283,6 @@
               },
               "name": {
                 "type": "string"
-              },
-              "outputPriceMicrosPerMtok": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
               },
               "provider": {
                 "enum": [
@@ -404,7 +353,6 @@
               "id",
               "name",
               "provider",
-              "model",
               "apiKeyLast4",
               "keyStatus",
               "status",
@@ -412,10 +360,6 @@
               "lastTestAt",
               "lastTestOk",
               "lastTestError",
-              "inputPriceMicrosPerMtok",
-              "outputPriceMicrosPerMtok",
-              "maxInputTokens",
-              "maxOutputTokens",
               "monthlyCapMicros",
               "billingCurrency",
               "zeroRetentionConfirmedAt",
@@ -471,26 +415,6 @@
             "pattern": "^[A-Z]{3}$",
             "type": "string"
           },
-          "input_price_micros_per_mtok": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "max_input_tokens": {
-            "maximum": 9007199254740991,
-            "minimum": 1000,
-            "type": "integer"
-          },
-          "max_output_tokens": {
-            "maximum": 9007199254740991,
-            "minimum": 100,
-            "type": "integer"
-          },
-          "model": {
-            "maxLength": 120,
-            "minLength": 1,
-            "type": "string"
-          },
           "monthly_cap_micros": {
             "anyOf": [
               {
@@ -507,11 +431,6 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
-          },
-          "output_price_micros_per_mtok": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
           },
           "provider": {
             "enum": [
@@ -536,10 +455,7 @@
         "required": [
           "name",
           "provider",
-          "model",
           "api_key",
-          "input_price_micros_per_mtok",
-          "output_price_micros_per_mtok",
           "zero_retention_confirmed"
         ],
         "type": "object"
@@ -591,11 +507,6 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "type": "string"
                 },
-                "inputPriceMicrosPerMtok": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
-                },
                 "keyStatus": {
                   "enum": [
                     "ok",
@@ -627,19 +538,6 @@
                     "null"
                   ]
                 },
-                "maxInputTokens": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
-                },
-                "maxOutputTokens": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
-                },
-                "model": {
-                  "type": "string"
-                },
                 "monthlyCapMicros": {
                   "anyOf": [
                     {
@@ -659,11 +557,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "outputPriceMicrosPerMtok": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
                 },
                 "provider": {
                   "enum": [
@@ -734,7 +627,6 @@
                 "id",
                 "name",
                 "provider",
-                "model",
                 "apiKeyLast4",
                 "keyStatus",
                 "status",
@@ -742,10 +634,6 @@
                 "lastTestAt",
                 "lastTestOk",
                 "lastTestError",
-                "inputPriceMicrosPerMtok",
-                "outputPriceMicrosPerMtok",
-                "maxInputTokens",
-                "maxOutputTokens",
                 "monthlyCapMicros",
                 "billingCurrency",
                 "zeroRetentionConfirmedAt",
@@ -812,11 +700,6 @@
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string"
               },
-              "inputPriceMicrosPerMtok": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
               "keyStatus": {
                 "enum": [
                   "ok",
@@ -848,19 +731,6 @@
                   "null"
                 ]
               },
-              "maxInputTokens": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              "maxOutputTokens": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              "model": {
-                "type": "string"
-              },
               "monthlyCapMicros": {
                 "anyOf": [
                   {
@@ -880,11 +750,6 @@
               },
               "name": {
                 "type": "string"
-              },
-              "outputPriceMicrosPerMtok": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
               },
               "provider": {
                 "enum": [
@@ -955,7 +820,6 @@
               "id",
               "name",
               "provider",
-              "model",
               "apiKeyLast4",
               "keyStatus",
               "status",
@@ -963,10 +827,6 @@
               "lastTestAt",
               "lastTestOk",
               "lastTestError",
-              "inputPriceMicrosPerMtok",
-              "outputPriceMicrosPerMtok",
-              "maxInputTokens",
-              "maxOutputTokens",
               "monthlyCapMicros",
               "billingCurrency",
               "zeroRetentionConfirmedAt",
@@ -1031,11 +891,6 @@
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string"
               },
-              "inputPriceMicrosPerMtok": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
               "keyStatus": {
                 "enum": [
                   "ok",
@@ -1067,19 +922,6 @@
                   "null"
                 ]
               },
-              "maxInputTokens": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              "maxOutputTokens": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              "model": {
-                "type": "string"
-              },
               "monthlyCapMicros": {
                 "anyOf": [
                   {
@@ -1099,11 +941,6 @@
               },
               "name": {
                 "type": "string"
-              },
-              "outputPriceMicrosPerMtok": {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
               },
               "provider": {
                 "enum": [
@@ -1174,7 +1011,6 @@
               "id",
               "name",
               "provider",
-              "model",
               "apiKeyLast4",
               "keyStatus",
               "status",
@@ -1182,10 +1018,6 @@
               "lastTestAt",
               "lastTestOk",
               "lastTestError",
-              "inputPriceMicrosPerMtok",
-              "outputPriceMicrosPerMtok",
-              "maxInputTokens",
-              "maxOutputTokens",
               "monthlyCapMicros",
               "billingCurrency",
               "zeroRetentionConfirmedAt",
@@ -1211,9 +1043,6 @@
                 "maximum": 9007199254740991,
                 "minimum": 0,
                 "type": "integer"
-              },
-              "model": {
-                "type": "string"
               },
               "ok": {
                 "type": "boolean"
@@ -1248,26 +1077,6 @@
             "pattern": "^[A-Z]{3}$",
             "type": "string"
           },
-          "input_price_micros_per_mtok": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "max_input_tokens": {
-            "maximum": 9007199254740991,
-            "minimum": 1000,
-            "type": "integer"
-          },
-          "max_output_tokens": {
-            "maximum": 9007199254740991,
-            "minimum": 100,
-            "type": "integer"
-          },
-          "model": {
-            "maxLength": 120,
-            "minLength": 1,
-            "type": "string"
-          },
           "monthly_cap_micros": {
             "anyOf": [
               {
@@ -1285,17 +1094,119 @@
             "minLength": 1,
             "type": "string"
           },
-          "output_price_micros_per_mtok": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
-          },
           "sort_order": {
             "maximum": 9007199254740991,
             "minimum": -9007199254740991,
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "AiModelCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "models": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "input_price_micros_per_mtok": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "max_input_tokens": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "max_output_tokens": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "output_price_micros_per_mtok": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "recommended": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "model"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "provider": {
+            "enum": [
+              "openai",
+              "gemini",
+              "opencode_console",
+              "anthropic",
+              "openrouter"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "provider",
+              "curated"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "source",
+          "models"
+        ],
+        "type": "object"
+      },
+      "AiModelOption": {
+        "additionalProperties": false,
+        "properties": {
+          "input_price_micros_per_mtok": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "max_input_tokens": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "max_output_tokens": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "output_price_micros_per_mtok": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "recommended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model"
+        ],
         "type": "object"
       },
       "AiUsageReport": {
@@ -1505,6 +1416,9 @@
                   "minimum": -9007199254740991,
                   "type": "integer"
                 },
+                "model": {
+                  "type": "string"
+                },
                 "moduleKey": {
                   "type": "string"
                 },
@@ -1530,6 +1444,7 @@
               "required": [
                 "id",
                 "connectorId",
+                "model",
                 "connectorName",
                 "connectorProvider",
                 "billingCurrency",
@@ -33830,9 +33745,57 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Edit an AI connector, its prices, cap or key.",
+        "summary": "Edit an AI connector, its cap, currency or key.",
         "x-027-scopes": [
           "settings:write"
+        ]
+      }
+    },
+    "/settings/ai/connectors/{id}/models": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelCatalog"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Provider model catalogue through the connector (curated fallback on failure); admin only, never returns the key.",
+        "x-027-scopes": [
+          "settings:read"
         ]
       }
     },
@@ -33878,7 +33841,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Probar: a minimal call that records the last test result.",
+        "summary": "Probar: a minimal call with the provider default probe model that records the last test result.",
         "x-027-scopes": [
           "settings:write"
         ]

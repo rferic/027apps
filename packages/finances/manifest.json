@@ -110,6 +110,17 @@
           "is_secret": false,
           "mcp_access": "none",
           "sort_order": 60
+        },
+        {
+          "key": "ai",
+          "type": "json",
+          "default": null,
+          "label": "AI connector and model",
+          "help": "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings → AI.",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 70
         }
       ]
     }

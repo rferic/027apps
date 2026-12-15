@@ -4,6 +4,10 @@ import { useActionState, useState } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { saveSettingAction, type SaveState } from "@/lib/module-settings-actions";
+import {
+  FinancesAiSetting,
+  type FinancesAiConnectorChoice,
+} from "@/components/finances-ai-setting";
 
 export type ModuleSettingItem = {
   key: string;
@@ -190,24 +194,42 @@ export function ModuleSettingsForm({
   items,
   messages,
   labels,
+  aiConnectors,
 }: {
   moduleKey: string;
   items: ModuleSettingItem[];
   messages: TranslationMap;
   labels: { save: string; saved: string; failed: string };
+  aiConnectors?: FinancesAiConnectorChoice[];
 }) {
   if (items.length === 0) return null;
   return (
     <div className="flex flex-col">
-      {items.map((item) => (
-        <SettingRow
-          key={item.key}
-          moduleKey={moduleKey}
-          item={item}
-          messages={messages}
-          labels={labels}
-        />
-      ))}
+      {items.map((item) => {
+        if (item.key === "finances.ai") {
+          return (
+            <FinancesAiSetting
+              key={item.key}
+              moduleKey={moduleKey}
+              settingKey={item.key}
+              initialValue={item.value}
+              connectors={aiConnectors ?? []}
+              label={item.label}
+              help={item.help}
+              messages={messages}
+            />
+          );
+        }
+        return (
+          <SettingRow
+            key={item.key}
+            moduleKey={moduleKey}
+            item={item}
+            messages={messages}
+            labels={labels}
+          />
+        );
+      })}
     </div>
   );
 }

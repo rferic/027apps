@@ -7,7 +7,7 @@ import { extractStatement } from "@027apps/finances/extraction.js";
 import {
   financesDeps,
   json,
-  readActiveAiConnectors,
+  readFinancesAiSelection,
   readFinancesSettings,
   routeOf,
 } from "@/lib/finances";
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
     door,
     async (ctx) => {
       const settings = await readFinancesSettings(finances.db);
-      const aiConnectors = await readActiveAiConnectors(finances.db);
+      const aiSelection = await readFinancesAiSelection(finances.db);
       const maxFileBytes = settings.maxFileMb * 1024 * 1024;
       const declaredLength = Number(req.headers.get("content-length") ?? "");
       if (Number.isFinite(declaredLength) && declaredLength > maxFileBytes + 1024 * 1024) {
@@ -137,7 +137,7 @@ export async function POST(req: Request) {
           db: finances.db,
           settingsEncryptionKey,
           gateway: extractionGateway(settingsDeps),
-          connectors: aiConnectors,
+          ...(aiSelection ? { selection: aiSelection } : {}),
           ocrEnabled: settings.ocrEnabled,
           locale,
         },

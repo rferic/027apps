@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AiGateway } from "@027apps/core/ai/gateway.js";
+import type { AiGateway, AiSelection } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { FINANCES_CATEGORIES } from "../catalogue.generated";
 import type { CostType, Nature, Recurring, Rule } from "../rules";
@@ -320,8 +320,7 @@ export interface ScannedPdfExtractionInput {
   rules: readonly Rule[];
   locale: string;
   gateway: Pick<AiGateway, "complete">;
-  connectors: { primary: string; fallbacks: string[] };
-  maxOutputTokens?: number;
+  selection: AiSelection;
 }
 
 /** Calls the Core gateway with the PDF attached and turns its answer into review rows. */
@@ -334,11 +333,10 @@ export async function extractScannedPdf(input: ScannedPdfExtractionInput): Promi
   const completion = await input.gateway.complete({
     moduleKey: "finances",
     operation: "extract_statement",
-    connectors: input.connectors,
+    selection: input.selection,
     system: prompt.system,
     user: prompt.user,
     jsonSchema: STATEMENT_JSON_SCHEMA,
-    maxOutputTokens: input.maxOutputTokens ?? 8000,
     file: {
       bytes: input.file.bytes,
       mime: "application/pdf",

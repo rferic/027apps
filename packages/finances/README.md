@@ -12,7 +12,8 @@ API lives at `/api/v1/finances`. MCP tools live at `/mcp/finances` with the
   platform, and the Core's `currencies`, `profiles`, `settings`,
   `api_idempotency` and module tables.
 - For scanned PDFs: a Core AI connector configured in Administración → IA
-  (`public.ai_connectors`). CSV, XLSX and PDFs with a text layer use no AI.
+  (`public.ai_connectors`) and the connector/model selected in the module's
+  `finances.ai` setting. CSV, XLSX and PDFs with a text layer use no AI.
 - `SETTINGS_ENCRYPTION_KEY`: signs the 2-hour review token and is reused by the
   Core to encrypt connector keys. Missing or malformed keys fail closed.
 - The module owns its schema (`module_finances`) and never reads another
@@ -49,9 +50,12 @@ runs, in order:
 - `1.6.0` (`sql/007-demo.sql`): the `seed_demo(ids)` and `clear_demo()` hooks
   for the Core demo dataset.
 
-Then it seeds its four settings; activation makes the module visible to the
-users it is granted to. Uninstalling reverses the migrations and drops the
-schema; `clear_demo()` runs first so demo data does not block the uninstall.
+Then it seeds its five settings, including `finances.ai`; activation makes the
+module visible to the users it is granted to. Because `finances.ai` was added
+without changing the module version (still 1.6.0), a staging environment with
+an already-installed Finances must reinstall the module to seed that setting.
+Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
+first so demo data does not block the uninstall.
 
 ## Capabilities
 
@@ -66,11 +70,14 @@ schema; `clear_demo()` runs first so demo data does not block the uninstall.
   spending by envelope/category/beneficiary, category drill-down, yearly cost
   per envelope, work/banca/income/internal blocks and CSV export).
 - **Settings:** `finances.default_currency`, `finances.ocr_enabled`,
-  `finances.max_file_mb` (1..4, default 4) and `finances.max_pages` (default
-  60). AI connectors come from the Core's Administración → IA
-  (`ai_connectors`), using the ordered active global connectors with the
-  gateway fallback; there is **no** `finances.ai_connectors` setting and no
-  connector picker in the module. There is no storage setting: statements are
+  `finances.max_file_mb` (1..4, default 4), `finances.max_pages` (default 60)
+  and `finances.ai` (connector + model + prices + token limits, with ordered
+  fallbacks, edited on the standard module settings page with a connector →
+  model control loaded from the provider through the connector and a link to
+  Settings → AI to create connectors). Connectors (provider account and
+  credential) come from the Core's Administración → IA (`ai_connectors`); the
+  module never stores a key. There is **no** `finances.ai_connectors` setting
+  and no separate settings page. There is no storage setting: statements are
   never persisted.
 - **MCP tools (read-only):** `finances_list_accounts`,
   `finances_list_movements` and `finances_report`, all requiring
@@ -114,8 +121,8 @@ schema; `clear_demo()` runs first so demo data does not block the uninstall.
     tokens.
   - **A PDF without a real text layer** (scanned/image or only hidden text) is
     sent through the Core AI gateway with the PDF attached when
-    `finances.ocr_enabled` is true and an active connector exists. There is no
-    local OCR engine in v1; without a connector the extraction fails with
+    `finances.ocr_enabled` is true and `finances.ai` selects a connector/model.
+    There is no local OCR engine in v1; without a selection the extraction fails with
     `pdf_requires_vision`. The model's answer is validated with zod against the
     spec §8.3 schema, invalid rows are dropped and counted (`dropped_rows` +
     `ai_rows_dropped:N` warning), and an unknown category becomes `null` (never

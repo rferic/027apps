@@ -5,6 +5,7 @@
  */
 
 import type { AiConnectorView } from "@027apps/core/ai/connectors.js";
+import type { AiModelCatalog, AiModelOption } from "@027apps/core/ai/models.js";
 import {
   failureFrom,
   withoutBody,
@@ -152,7 +153,6 @@ export interface ConnectorTestOutcome {
   ok: boolean;
   error: string | null;
   latencyMs?: number;
-  model?: string;
 }
 
 export type TestConnectorMutation =
@@ -167,7 +167,6 @@ function parseTestOutcome(
     ok: rawTest.ok,
     error: typeof rawTest.error === "string" ? rawTest.error : null,
     ...(typeof rawTest.latencyMs === "number" ? { latencyMs: rawTest.latencyMs } : {}),
-    ...(typeof rawTest.model === "string" ? { model: rawTest.model } : {}),
   };
 }
 
@@ -191,4 +190,64 @@ export async function testAiConnector(
   const test = parseTestOutcome(parsed.body.test);
   if (!connector || !test) return { ok: false };
   return { ok: true, connector, test };
+}
+
+export type ConnectorModelsMutation =
+  | { ok: true; catalog: AiModelCatalog }
+  | MutationFailure;
+
+function parseModelOption(value: unknown): AiModelOption | null {
+  if (!isRecord(value) || typeof value.model !== "string" || value.model === "") return null;
+  const option: AiModelOption = { model: value.model };
+  if (typeof value.label === "string") option.label = value.label;
+  if (typeof value.input_price_micros_per_mtok === "number") {
+    option.input_price_micros_per_mtok = value.input_price_micros_per_mtok;
+  }
+  if (typeof value.output_price_micros_per_mtok === "number") {
+    option.output_price_micros_per_mtok = value.output_price_micros_per_mtok;
+  }
+  if (typeof value.max_input_tokens === "number") {
+    option.max_input_tokens = value.max_input_tokens;
+  }
+  if (typeof value.max_output_tokens === "number") {
+    option.max_output_tokens = value.max_output_tokens;
+  }
+  if (value.recommended === true) option.recommended = true;
+  return option;
+}
+
+export async function loadAiConnectorModels(
+  id: string,
+  fetcher: typeof fetch = fetch,
+): Promise<ConnectorModelsMutation> {
+  let res: Response;
+  try {
+    res = await fetcher(`${BASE}/${encodeURIComponent(id)}/models`, {
+      credentials: "same-origin",
+    });
+  } catch {
+    return { ok: false };
+  }
+  if (!res.ok) return parseFailure(res);
+  const parsed = await readJsonObject(res);
+  if (!parsed.ok) return parsed.failure;
+  const provider = parsed.body.provider;
+  const source = parsed.body.source;
+  if (typeof provider !== "string" || (source !== "provider" && source !== "curated")) {
+    return { ok: false };
+  }
+  const models = Array.isArray(parsed.body.models)
+    ? parsed.body.models.flatMap((entry) => {
+        const option = parseModelOption(entry);
+        return option ? [option] : [];
+      })
+    : [];
+  return {
+    ok: true,
+    catalog: {
+      provider: provider as AiModelCatalog["provider"],
+      source,
+      models,
+    },
+  };
 }

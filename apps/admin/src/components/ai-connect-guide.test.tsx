@@ -25,7 +25,6 @@ function connector(overrides: Partial<AiConnectorManagerRow> = {}): AiConnectorM
     id: "00000000-0000-4000-8000-000000000001",
     name: "Gemini",
     provider: "gemini",
-    model: "gemini-2.5-flash",
     apiKeyLast4: "wxyz",
     keyStatus: "ok",
     status: "active",
@@ -33,10 +32,6 @@ function connector(overrides: Partial<AiConnectorManagerRow> = {}): AiConnectorM
     lastTestAt: null,
     lastTestOk: null,
     lastTestError: null,
-    inputPriceMicrosPerMtok: 3_000_000,
-    outputPriceMicrosPerMtok: 15_000_000,
-    maxInputTokens: 32000,
-    maxOutputTokens: 8000,
     monthlyCapMicros: 100_000_000,
     monthlySpentMicros: 60_000_000,
     billingCurrency: "EUR",
@@ -101,9 +96,8 @@ describe("aiConnectGuide", () => {
     expect(opencode.steps.join(" ")).toContain("console.opencode.ai");
     expect(opencode.steps.join(" ")).toContain("API keys");
     expect(opencode.summary).toContain("OpenCode Console");
-    expect(opencode.note).toContain("bare OpenCode Console id");
-    expect(opencode.note).toContain("without the opencode/ prefix");
-    expect(opencode.note).toContain("advanced options");
+    expect(opencode.note).toContain("choose the model later in the module settings");
+    expect(opencode.note).toContain("after picking this connector");
   });
 
   it("renders the translated Spanish guide with Probar as the button", () => {

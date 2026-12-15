@@ -38,7 +38,6 @@ export interface AiConnectorRecord {
   id: string;
   name: string;
   provider: AiProvider;
-  model: string;
   apiKeyEncrypted: string;
   apiKeyLast4: string;
   keyStatus: AiKeyStatus;
@@ -47,10 +46,6 @@ export interface AiConnectorRecord {
   lastTestAt: string | null;
   lastTestOk: boolean | null;
   lastTestError: string | null;
-  inputPriceMicrosPerMtok: number;
-  outputPriceMicrosPerMtok: number;
-  maxInputTokens: number;
-  maxOutputTokens: number;
   monthlyCapMicros: number | null;
   billingCurrency: string;
   zeroRetentionConfirmedAt: string | null;
@@ -71,12 +66,7 @@ export type AiConnectorView = Omit<AiConnectorRecord, "apiKeyEncrypted"> & {
 export interface CreateAiConnectorInput {
   name: string;
   provider: AiProvider;
-  model: string;
   apiKey: string;
-  inputPriceMicrosPerMtok: number;
-  outputPriceMicrosPerMtok: number;
-  maxInputTokens?: number;
-  maxOutputTokens?: number;
   monthlyCapMicros?: number | null;
   billingCurrency?: string;
   zeroRetentionConfirmed?: boolean;
@@ -88,12 +78,7 @@ export interface UpdateAiConnectorInput {
   name?: string;
   /** Restores (`false`) or archives (`true`) the connector; omitted leaves it. */
   archived?: boolean;
-  model?: string;
   apiKey?: string;
-  inputPriceMicrosPerMtok?: number;
-  outputPriceMicrosPerMtok?: number;
-  maxInputTokens?: number;
-  maxOutputTokens?: number;
   /** `null` removes the cap; `undefined` leaves it untouched. */
   monthlyCapMicros?: number | null;
   billingCurrency?: string;
@@ -106,15 +91,12 @@ export interface AiConnectorTestResult {
   error?: string | null;
   /** Round-trip time of the minimal probe, when the caller measured it. */
   latencyMs?: number;
-  /** Model that answered, when the caller knows it. */
-  model?: string;
 }
 
 export type AiConnectorTestRecord = {
   ok: boolean;
   error: string | null;
   latencyMs?: number;
-  model?: string;
 };
 
 /** A minimal provider call: one prompt, one answer, no streaming. */
@@ -154,7 +136,6 @@ export interface AiConnectorDeps {
 /** Mutable half of a connector, as the service hands it to the store. */
 export interface AiConnectorMutable {
   name: string;
-  model: string;
   apiKeyEncrypted: string;
   apiKeyLast4: string;
   keyStatus: AiKeyStatus;
@@ -163,10 +144,6 @@ export interface AiConnectorMutable {
   lastTestAt: string | null;
   lastTestOk: boolean | null;
   lastTestError: string | null;
-  inputPriceMicrosPerMtok: number;
-  outputPriceMicrosPerMtok: number;
-  maxInputTokens: number;
-  maxOutputTokens: number;
   monthlyCapMicros: number | null;
   billingCurrency: string;
   zeroRetentionConfirmedAt: string | null;
@@ -227,12 +204,9 @@ async function encryptOrFail(
   return { encrypted, last4: last4(apiKey) };
 }
 
-function assertBounds(value: { name: string; model: string; apiKey?: string }): void {
+function assertBounds(value: { name: string; apiKey?: string }): void {
   if (value.name.length < 1 || value.name.length > 80) {
     throw new DomainError("validation_failed", "name must be 1..80 characters");
-  }
-  if (value.model.length < 1 || value.model.length > 120) {
-    throw new DomainError("validation_failed", "model must be 1..120 characters");
   }
   if (value.apiKey !== undefined && (value.apiKey.length < 4 || value.apiKey.length > 512)) {
     throw new DomainError("validation_failed", "api_key must be 4..512 characters");
@@ -247,7 +221,7 @@ export async function createAiConnector(
   deps: AiConnectorDeps,
   input: CreateAiConnectorInput,
 ): Promise<{ record: AiConnectorRecord; view: AiConnectorView }> {
-  assertBounds({ name: input.name, model: input.model, apiKey: input.apiKey });
+  assertBounds({ name: input.name, apiKey: input.apiKey });
   const id = randomUUID();
   const encrypted = await encryptOrFail(deps, id, input.apiKey);
   const at = nowIso(deps);
@@ -256,7 +230,6 @@ export async function createAiConnector(
     id,
     name: input.name,
     provider: input.provider,
-    model: input.model,
     apiKeyEncrypted: encrypted.encrypted,
     apiKeyLast4: encrypted.last4,
     keyStatus: "ok",
@@ -265,10 +238,6 @@ export async function createAiConnector(
     lastTestAt: null,
     lastTestOk: null,
     lastTestError: null,
-    inputPriceMicrosPerMtok: input.inputPriceMicrosPerMtok,
-    outputPriceMicrosPerMtok: input.outputPriceMicrosPerMtok,
-    maxInputTokens: input.maxInputTokens ?? 32000,
-    maxOutputTokens: input.maxOutputTokens ?? 8000,
     monthlyCapMicros: input.monthlyCapMicros ?? null,
     billingCurrency: input.billingCurrency ?? "EUR",
     zeroRetentionConfirmedAt: input.zeroRetentionConfirmed ? at : null,
@@ -325,8 +294,7 @@ export async function updateAiConnector(
   if (!current) throw new DomainError("not_found");
 
   const nextName = input.name ?? current.name;
-  const nextModel = input.model ?? current.model;
-  assertBounds({ name: nextName, model: nextModel, ...(input.apiKey !== undefined ? { apiKey: input.apiKey } : {}) });
+  assertBounds({ name: nextName, ...(input.apiKey !== undefined ? { apiKey: input.apiKey } : {}) });
 
   let encrypted: { encrypted: string; last4: string } = {
     encrypted: current.apiKeyEncrypted,
@@ -345,7 +313,6 @@ export async function updateAiConnector(
 
   const updated = await deps.store.update(id, {
     name: nextName,
-    model: nextModel,
     apiKeyEncrypted: encrypted.encrypted,
     apiKeyLast4: encrypted.last4,
     keyStatus,
@@ -354,10 +321,6 @@ export async function updateAiConnector(
     lastTestAt: current.lastTestAt,
     lastTestOk: current.lastTestOk,
     lastTestError: current.lastTestError,
-    inputPriceMicrosPerMtok: input.inputPriceMicrosPerMtok ?? current.inputPriceMicrosPerMtok,
-    outputPriceMicrosPerMtok: input.outputPriceMicrosPerMtok ?? current.outputPriceMicrosPerMtok,
-    maxInputTokens: input.maxInputTokens ?? current.maxInputTokens,
-    maxOutputTokens: input.maxOutputTokens ?? current.maxOutputTokens,
     monthlyCapMicros:
       input.monthlyCapMicros === undefined ? current.monthlyCapMicros : input.monthlyCapMicros,
     billingCurrency: input.billingCurrency ?? current.billingCurrency,
@@ -397,7 +360,6 @@ export async function archiveAiConnector(
     const at = nowIso(deps);
     const updated = await deps.store.update(id, {
       name: current.name,
-      model: current.model,
       apiKeyEncrypted: current.apiKeyEncrypted,
       apiKeyLast4: current.apiKeyLast4,
       keyStatus: current.keyStatus,
@@ -406,10 +368,6 @@ export async function archiveAiConnector(
       lastTestAt: current.lastTestAt,
       lastTestOk: current.lastTestOk,
       lastTestError: current.lastTestError,
-      inputPriceMicrosPerMtok: current.inputPriceMicrosPerMtok,
-      outputPriceMicrosPerMtok: current.outputPriceMicrosPerMtok,
-      maxInputTokens: current.maxInputTokens,
-      maxOutputTokens: current.maxOutputTokens,
       monthlyCapMicros: current.monthlyCapMicros,
       billingCurrency: current.billingCurrency,
       zeroRetentionConfirmedAt: current.zeroRetentionConfirmedAt,
@@ -489,7 +447,6 @@ export async function recordAiConnectorTest(
       ok: result.ok,
       error,
       ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
-      ...(result.model !== undefined ? { model: result.model } : {}),
     },
   };
 }
@@ -526,26 +483,67 @@ export async function probeAiConnector(
   return recordAiConnectorTest(deps, id, result);
 }
 
+interface ModuleAiSettingValue {
+  primary?: unknown;
+  fallbacks?: unknown;
+}
+
+function connectorIdOf(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as { connector_id?: unknown; connectorId?: unknown };
+  const id = record.connector_id ?? record.connectorId;
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
+function parseModuleAiSetting(raw: unknown): { primary: string | null; fallbacks: string[] } | null {
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object") return null;
+  const record = value as ModuleAiSettingValue;
+  const primary = connectorIdOf(record.primary);
+  if (!primary) return null;
+  const fallbacks = Array.isArray(record.fallbacks)
+    ? record.fallbacks
+        .map(connectorIdOf)
+        .filter((id): id is string => id !== null && id !== primary)
+    : [];
+  return { primary, fallbacks };
+}
+
 /**
- * Reads the global ordered pool of active (non-archived) connectors, so
- * archiving can report whether the connector is still in the instance's
- * fallback chain. AI connectors are instance infrastructure: the first one in
- * `sort_order` order is the primary and the rest are the ordered fallbacks.
+ * References from the modules' AI selection settings (`<module>.ai`), so
+ * archiving can report whether a connector is still chosen as primary or as a
+ * fallback. There is no global connector pool anymore: models are selected per
+ * module, with its own connector and ordered fallbacks.
  */
-export function connectorReferencesFromPool(
+export function connectorReferencesFromSettings(
   db: QueryClient,
 ): (connectorId: string) => Promise<AiConnectorReferences> {
   return async (connectorId) => {
     const { rows } = await db.query(
-      `select id from public.ai_connectors
-        where archived_at is null
-        order by sort_order asc, created_at asc, id asc`,
+      `select key, value from public.settings where key like '%.ai' order by key`,
     );
-    const ids = rows.map((row) => String(row.id));
-    if (ids[0] === connectorId) {
-      return { primary: true, fallbacks: ids.slice(1) };
+    let isPrimary = false;
+    const fallbacks = new Set<string>();
+    for (const row of rows) {
+      const chain = parseModuleAiSetting(row.value);
+      if (!chain) continue;
+      if (chain.primary === connectorId) {
+        isPrimary = true;
+        for (const fallback of chain.fallbacks) fallbacks.add(fallback);
+      } else if (chain.fallbacks.includes(connectorId)) {
+        // It is referenced only as a fallback: archiving is allowed but the
+        // caller still reports it as in use.
+        fallbacks.add(connectorId);
+      }
     }
-    return { primary: false, fallbacks: ids.includes(connectorId) ? [connectorId] : [] };
+    return { primary: isPrimary, fallbacks: [...fallbacks] };
   };
 }
 
@@ -558,7 +556,6 @@ function recordFromRow(row: ConnectorRow): AiConnectorRecord {
     id: String(row.id),
     name: String(row.name),
     provider: String(row.provider) as AiProvider,
-    model: String(row.model),
     apiKeyEncrypted: String(row.api_key_encrypted),
     apiKeyLast4: String(row.api_key_last4).trim(),
     keyStatus: String(row.key_status) as AiKeyStatus,
@@ -567,10 +564,6 @@ function recordFromRow(row: ConnectorRow): AiConnectorRecord {
     lastTestAt: row.last_test_at ? new Date(row.last_test_at as string).toISOString() : null,
     lastTestOk: row.last_test_ok === null || row.last_test_ok === undefined ? null : Boolean(row.last_test_ok),
     lastTestError: row.last_test_error ? String(row.last_test_error) : null,
-    inputPriceMicrosPerMtok: Number(row.input_price_micros_per_mtok),
-    outputPriceMicrosPerMtok: Number(row.output_price_micros_per_mtok),
-    maxInputTokens: Number(row.max_input_tokens),
-    maxOutputTokens: Number(row.max_output_tokens),
     monthlyCapMicros: row.monthly_cap_micros === null || row.monthly_cap_micros === undefined
       ? null
       : Number(row.monthly_cap_micros),
@@ -589,14 +582,13 @@ function recordFromRow(row: ConnectorRow): AiConnectorRecord {
 
 const INSERT_SQL = `
   INSERT INTO public.ai_connectors
-    (id, name, provider, model, api_key_encrypted, api_key_last4, key_status, status,
+    (id, name, provider, api_key_encrypted, api_key_last4, key_status, status,
      status_changed_at, last_test_at, last_test_ok, last_test_error,
-     input_price_micros_per_mtok, output_price_micros_per_mtok,
-     max_input_tokens, max_output_tokens, monthly_cap_micros, billing_currency,
+     monthly_cap_micros, billing_currency,
      zero_retention_confirmed_at, zero_retention_confirmed_by,
      sort_order, archived_at, created_by, created_at, updated_at)
-  VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-          $17, $18, $19, $20::uuid, $21, $22, $23::uuid, $24, $25)
+  VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+          $12, $13, $14, $15::uuid, $16, $17, $18::uuid, $19, $20)
   RETURNING *
 `;
 
@@ -609,14 +601,13 @@ const GET_SQL = `SELECT * FROM public.ai_connectors WHERE id = $1::uuid`;
 
 const UPDATE_SQL = `
   UPDATE public.ai_connectors
-     SET name = $2, model = $3, api_key_encrypted = $4, api_key_last4 = $5,
-         key_status = $6, status = $7, status_changed_at = $8,
-         last_test_at = $9, last_test_ok = $10, last_test_error = $11,
-         input_price_micros_per_mtok = $12, output_price_micros_per_mtok = $13,
-         max_input_tokens = $14, max_output_tokens = $15, monthly_cap_micros = $16,
-         billing_currency = $17, zero_retention_confirmed_at = $18,
-         zero_retention_confirmed_by = $19::uuid, sort_order = $20,
-         archived_at = $21, updated_at = $22
+     SET name = $2, api_key_encrypted = $3, api_key_last4 = $4,
+         key_status = $5, status = $6, status_changed_at = $7,
+         last_test_at = $8, last_test_ok = $9, last_test_error = $10,
+         monthly_cap_micros = $11,
+         billing_currency = $12, zero_retention_confirmed_at = $13,
+         zero_retention_confirmed_by = $14::uuid, sort_order = $15,
+         archived_at = $16, updated_at = $17
    WHERE id = $1::uuid
    RETURNING *
 `;
@@ -640,7 +631,6 @@ export function createPostgresAiConnectorStore(client: QueryClient): AiConnector
           record.id,
           record.name,
           record.provider,
-          record.model,
           record.apiKeyEncrypted,
           record.apiKeyLast4,
           record.keyStatus,
@@ -649,10 +639,6 @@ export function createPostgresAiConnectorStore(client: QueryClient): AiConnector
           record.lastTestAt,
           record.lastTestOk,
           record.lastTestError,
-          record.inputPriceMicrosPerMtok,
-          record.outputPriceMicrosPerMtok,
-          record.maxInputTokens,
-          record.maxOutputTokens,
           record.monthlyCapMicros,
           record.billingCurrency,
           record.zeroRetentionConfirmedAt,
@@ -679,7 +665,6 @@ export function createPostgresAiConnectorStore(client: QueryClient): AiConnector
         const { rows } = await client.query(UPDATE_SQL, [
           id,
           values.name,
-          values.model,
           values.apiKeyEncrypted,
           values.apiKeyLast4,
           values.keyStatus,
@@ -688,10 +673,6 @@ export function createPostgresAiConnectorStore(client: QueryClient): AiConnector
           values.lastTestAt,
           values.lastTestOk,
           values.lastTestError,
-          values.inputPriceMicrosPerMtok,
-          values.outputPriceMicrosPerMtok,
-          values.maxInputTokens,
-          values.maxOutputTokens,
           values.monthlyCapMicros,
           values.billingCurrency,
           values.zeroRetentionConfirmedAt,

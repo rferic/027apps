@@ -310,6 +310,7 @@ export default async function AiUsagePage({
                     <tr>
                       <th className="px-3 py-2 font-medium">{t("Module", messages)}</th>
                       <th className="px-3 py-2 font-medium">{t("Connector", messages)}</th>
+                      <th className="px-3 py-2 font-medium">{t("Model", messages)}</th>
                       <th className="px-3 py-2 font-medium">{t("Operation", messages)}</th>
                       <th className="px-3 py-2 font-medium">{t("Outcome", messages)}</th>
                       <th className="px-3 py-2 text-right font-medium">{t("Input tokens", messages)}</th>
@@ -332,6 +333,7 @@ export default async function AiUsagePage({
                             <span>{row.connectorName}</span>
                           </span>
                         </td>
+                        <td className="px-3 py-2 font-mono text-xs">{row.model}</td>
                         <td className="px-3 py-2 font-mono text-xs">{row.operation}</td>
                         <td className="px-3 py-2">
                           <Badge variant={outcomeVariant(row.outcome)}>{row.outcome}</Badge>

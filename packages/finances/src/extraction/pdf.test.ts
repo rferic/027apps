@@ -9,7 +9,12 @@ import {
   createInMemoryAiConnectorStore,
   type AiConnectorDeps,
 } from "@027apps/core/ai/connectors.js";
-import { createAiGateway, type AiTransport } from "@027apps/core/ai/gateway.js";
+import {
+  createAiGateway,
+  type AiModelSelection,
+  type AiSelection,
+  type AiTransport,
+} from "@027apps/core/ai/gateway.js";
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
 import { extractStatement, type ExtractionDeps } from "./service";
@@ -94,14 +99,24 @@ function fakeDb(options: {
   return { db, statements, writes };
 }
 
+const SELECTED_MODEL: AiModelSelection = {
+  connectorId: CONNECTOR,
+  model: "gpt-4.1-mini",
+  inputPriceMicrosPerMtok: 1_000_000,
+  outputPriceMicrosPerMtok: 1_000_000,
+  maxInputTokens: 8000,
+  maxOutputTokens: 2000,
+};
+
+const SELECTION: AiSelection = { primary: SELECTED_MODEL, fallbacks: [] };
+
 interface CompleteCall {
   moduleKey: string;
   operation: string;
-  connectors: { primary: string; fallbacks: string[] };
+  selection: AiSelection;
   system: string;
   user: string;
   jsonSchema: unknown;
-  maxOutputTokens: number;
   file?: { bytes: Uint8Array; mime: string; name: string } | null;
 }
 
@@ -133,7 +148,7 @@ function deps(db: QueryClient, overrides: Partial<ExtractionDeps> = {}): Extract
     db,
     now: () => NOW,
     settingsEncryptionKey: MASTER_KEY,
-    connectors: { primary: CONNECTOR, fallbacks: [] },
+    selection: SELECTION,
     ...overrides,
   };
 }
@@ -292,7 +307,7 @@ describe("PDF statement extraction", () => {
     const call = fake.calls[0]!;
     expect(call.moduleKey).toBe("finances");
     expect(call.operation).toBe("extract_statement");
-    expect(call.connectors).toEqual({ primary: CONNECTOR, fallbacks: [] });
+    expect(call.selection).toEqual(SELECTION);
     expect(call.file).toBeDefined();
     expect(call.file!.mime).toBe("application/pdf");
     expect(call.file!.name).toBe("statement-scanned.pdf");
@@ -444,12 +459,7 @@ describe("PDF statement extraction", () => {
       {
         name: "Fake OpenAI",
         provider: "openai",
-        model: "gpt-4.1-mini",
         apiKey: "sk-live-test-key-123456",
-        inputPriceMicrosPerMtok: 1_000_000,
-        outputPriceMicrosPerMtok: 1_000_000,
-        maxInputTokens: 8000,
-        maxOutputTokens: 2000,
       },
     );
     const calls: Array<{ url: string; body: unknown }> = [];
@@ -477,14 +487,18 @@ describe("PDF statement extraction", () => {
     const review = await extractStatement(
       deps(db, {
         gateway,
-        connectors: { primary: created.view.id, fallbacks: [] },
+        selection: {
+          primary: { ...SELECTED_MODEL, connectorId: created.view.id },
+          fallbacks: [],
+        },
       }),
       pdfInput("statement-scanned.pdf"),
     );
 
     expect(review.rows).toHaveLength(2);
     expect(calls).toHaveLength(1);
-    const body = calls[0]!.body as { messages?: Array<{ content?: unknown }> };
+    const body = calls[0]!.body as { model?: string; messages?: Array<{ content?: unknown }> };
+    expect(body.model).toBe("gpt-4.1-mini");
     expect(body.messages?.[1]?.content).toEqual([
       expect.objectContaining({ type: "text" }),
       {
@@ -500,10 +514,13 @@ describe("PDF statement extraction", () => {
     expect(usage.rows()).toHaveLength(1);
     expect(usage.rows()[0]).toMatchObject({
       connectorId: created.view.id,
+      model: "gpt-4.1-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 700,
       outputTokens: 90,
+      estimatedMicros: 10_000,
+      costMicros: 790,
       outcome: "ok",
     });
     // The module tables stay empty: only SELECTs on the module schema, no writes anywhere.

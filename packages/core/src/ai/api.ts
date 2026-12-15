@@ -37,6 +37,7 @@ import {
   type AiConnectorDeps,
   type AiConnectorProbe,
 } from "./connectors";
+import { readAiConnectorModels, type AiTransport } from "./models";
 import { AI_USAGE_OUTCOMES, type AiUsageOutcome } from "./usage";
 import {
   readAiUsageReport,
@@ -50,6 +51,8 @@ export interface AiConnectorRouteDeps {
   actions: AdminActionStore;
   /** Injected by the gateway (task 02); absent until then. */
   probe?: AiConnectorProbe;
+  /** Injected in tests for the provider model-list calls. */
+  modelsTransport?: AiTransport;
   /** Read side of the usage ledger (Platform → AI usage). */
   usageReport: AiUsageReportReader;
   cors?: CorsOptions;
@@ -63,12 +66,7 @@ export const createAiConnectorSchema = z
   .object({
     name: z.string().trim().min(DOMAIN[0]).max(DOMAIN[1]),
     provider: z.enum(AI_PROVIDER_IDS),
-    model: z.string().trim().min(1).max(120),
     api_key: z.string().trim().min(4).max(512),
-    input_price_micros_per_mtok: z.number().int().min(0),
-    output_price_micros_per_mtok: z.number().int().min(0),
-    max_input_tokens: z.number().int().min(1000).optional(),
-    max_output_tokens: z.number().int().min(100).optional(),
     monthly_cap_micros: z.number().int().min(0).nullable().optional(),
     billing_currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     zero_retention_confirmed: z.literal(true),
@@ -80,12 +78,7 @@ export const updateAiConnectorSchema = z
   .object({
     name: z.string().trim().min(DOMAIN[0]).max(DOMAIN[1]).optional(),
     archived: z.boolean().optional(),
-    model: z.string().trim().min(1).max(120).optional(),
     api_key: z.string().trim().min(4).max(512).optional(),
-    input_price_micros_per_mtok: z.number().int().min(0).optional(),
-    output_price_micros_per_mtok: z.number().int().min(0).optional(),
-    max_input_tokens: z.number().int().min(1000).optional(),
-    max_output_tokens: z.number().int().min(100).optional(),
     monthly_cap_micros: z.number().int().min(0).nullable().optional(),
     billing_currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     sort_order: z.number().int().optional(),
@@ -273,7 +266,7 @@ function writeOptions(deps: AiConnectorRouteDeps, schema?: z.ZodType) {
   };
 }
 
-/** GET /settings/ai/connectors — masked list with provider, model and spend. */
+/** GET /settings/ai/connectors — masked list with provider, status and spend. */
 export function listAiConnectorsRoute(deps: AiConnectorRouteDeps) {
   return (req: Request): Promise<Response> =>
     withDoor(req, readOptions(deps), deps.door, async () => ({
@@ -292,12 +285,7 @@ export function createAiConnectorRoute(deps: AiConnectorRouteDeps) {
           const { record, view } = await createAiConnector(deps.connectors, {
             name: input.name,
             provider: input.provider,
-            model: input.model,
             apiKey: input.api_key,
-            inputPriceMicrosPerMtok: input.input_price_micros_per_mtok,
-            outputPriceMicrosPerMtok: input.output_price_micros_per_mtok,
-            ...(input.max_input_tokens !== undefined ? { maxInputTokens: input.max_input_tokens } : {}),
-            ...(input.max_output_tokens !== undefined ? { maxOutputTokens: input.max_output_tokens } : {}),
             ...(input.monthly_cap_micros !== undefined ? { monthlyCapMicros: input.monthly_cap_micros } : {}),
             ...(input.billing_currency !== undefined ? { billingCurrency: input.billing_currency } : {}),
             zeroRetentionConfirmed: true,
@@ -310,7 +298,7 @@ export function createAiConnectorRoute(deps: AiConnectorRouteDeps) {
     });
 }
 
-/** PATCH /settings/ai/connectors/{id} — edit name, model, prices, cap or key. */
+/** PATCH /settings/ai/connectors/{id} — edit name, cap, currency or key. */
 export function updateAiConnectorRoute(deps: AiConnectorRouteDeps) {
   return (req: Request, rawId: string): Promise<Response> =>
     withDoor(req, writeOptions(deps, updateAiConnectorSchema), deps.door, async (ctx) => {
@@ -320,22 +308,27 @@ export function updateAiConnectorRoute(deps: AiConnectorRouteDeps) {
         const { view } = await updateAiConnector(deps.connectors, id, {
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.archived !== undefined ? { archived: input.archived } : {}),
-          ...(input.model !== undefined ? { model: input.model } : {}),
           ...(input.api_key !== undefined ? { apiKey: input.api_key } : {}),
-          ...(input.input_price_micros_per_mtok !== undefined
-            ? { inputPriceMicrosPerMtok: input.input_price_micros_per_mtok }
-            : {}),
-          ...(input.output_price_micros_per_mtok !== undefined
-            ? { outputPriceMicrosPerMtok: input.output_price_micros_per_mtok }
-            : {}),
-          ...(input.max_input_tokens !== undefined ? { maxInputTokens: input.max_input_tokens } : {}),
-          ...(input.max_output_tokens !== undefined ? { maxOutputTokens: input.max_output_tokens } : {}),
           ...(input.monthly_cap_micros !== undefined ? { monthlyCapMicros: input.monthly_cap_micros } : {}),
           ...(input.billing_currency !== undefined ? { billingCurrency: input.billing_currency } : {}),
           ...(input.sort_order !== undefined ? { sortOrder: input.sort_order } : {}),
         });
         return { value: { connector: view } };
       });
+    });
+}
+
+/**
+ * GET /settings/ai/connectors/{id}/models — decrypt the connector key and ask
+ * its fixed provider host for the model catalogue; on failure or an empty
+ * answer, return the curated catalogue so the module select stays usable.
+ */
+export function listAiConnectorModelsRoute(deps: AiConnectorRouteDeps) {
+  return (req: Request, rawId: string): Promise<Response> =>
+    withDoor(req, readOptions(deps), deps.door, async () => {
+      const id = uuid(rawId);
+      const catalog = await readAiConnectorModels(deps.connectors, id, deps.modelsTransport);
+      return catalog as unknown as JsonValue;
     });
 }
 

@@ -9,33 +9,27 @@ import {
 } from "./ai-connector-form";
 
 describe("AI connector form values", () => {
-  it("preselects a default model, placeholder-friendly empty key and default pricing", () => {
+  it("starts with no model or pricing fields, a placeholder-friendly empty key and default currency", () => {
     const values = initialConnectorFormValues("gemini");
 
     expect(values).toMatchObject({
       provider: "gemini",
-      model: "gemini-2.5-flash",
+      name: "",
       apiKey: "",
       monthlyCapEuros: "",
-      inputPriceEuros: "0",
-      outputPriceEuros: "0",
-      maxInputTokens: "32000",
-      maxOutputTokens: "8000",
       billingCurrency: "EUR",
     });
+    expect(values).not.toHaveProperty("model");
+    expect(values).not.toHaveProperty("inputPriceEuros");
+    expect(values).not.toHaveProperty("maxInputTokens");
   });
 
-  it("converts euros per Mtok and the monthly cap into micros", () => {
+  it("builds a provider-account payload with cap and currency, never a model or prices", () => {
     const built = buildCreateConnectorPayload({
       provider: "openai",
       name: "",
-      model: "gpt-5",
       apiKey: "sk-test-1234",
       monthlyCapEuros: "20,5",
-      inputPriceEuros: "3",
-      outputPriceEuros: "15.5",
-      maxInputTokens: "40000",
-      maxOutputTokens: "5000",
       billingCurrency: "usd",
     });
 
@@ -44,16 +38,20 @@ describe("AI connector form values", () => {
     expect(built.payload).toEqual({
       name: "OpenAI",
       provider: "openai",
-      model: "gpt-5",
       api_key: "sk-test-1234",
-      input_price_micros_per_mtok: 3_000_000,
-      output_price_micros_per_mtok: 15_500_000,
       monthly_cap_micros: 20_500_000,
-      max_input_tokens: 40000,
-      max_output_tokens: 5000,
       billing_currency: "USD",
       zero_retention_confirmed: true,
     });
+    for (const key of [
+      "model",
+      "input_price_micros_per_mtok",
+      "output_price_micros_per_mtok",
+      "max_input_tokens",
+      "max_output_tokens",
+    ]) {
+      expect(built.payload).not.toHaveProperty(key);
+    }
   });
 
   it("sends a null cap when the field is left empty", () => {
@@ -106,20 +104,13 @@ describe("AI connector form values", () => {
     if (built.ok) expect(built.payload.api_key).toBe("sk-new-key-9999");
   });
 
-  it("rejects malformed prices, tokens and currencies", () => {
-    const badPrice = buildCreateConnectorPayload({
+  it("rejects malformed cap and currencies", () => {
+    const badCap = buildCreateConnectorPayload({
       ...initialConnectorFormValues("openai"),
       apiKey: "sk-1234",
-      inputPriceEuros: "three",
+      monthlyCapEuros: "three",
     });
-    expect(badPrice.ok).toBe(false);
-
-    const smallTokens = buildCreateConnectorPayload({
-      ...initialConnectorFormValues("openai"),
-      apiKey: "sk-1234",
-      maxInputTokens: "10",
-    });
-    expect(smallTokens.ok).toBe(false);
+    expect(badCap.ok).toBe(false);
 
     const badCurrency = buildCreateConnectorPayload({
       ...initialConnectorFormValues("openai"),
@@ -137,7 +128,6 @@ describe("AI connector form values", () => {
       id: "00000000-0000-4000-8000-000000000001",
       name: "OpenAI",
       provider: "openai",
-      model: "gpt-5",
       apiKeyLast4: "wxyz",
       keyStatus: "ok",
       status: "active",
@@ -145,10 +135,6 @@ describe("AI connector form values", () => {
       lastTestAt: null,
       lastTestOk: null,
       lastTestError: null,
-      inputPriceMicrosPerMtok: 3_000_000,
-      outputPriceMicrosPerMtok: 15_000_000,
-      maxInputTokens: 32000,
-      maxOutputTokens: 8000,
       monthlyCapMicros: 25_000_000,
       billingCurrency: "EUR",
       zeroRetentionConfirmedAt: null,
@@ -163,13 +149,8 @@ describe("AI connector form values", () => {
     expect(values).toMatchObject({
       provider: "openai",
       name: "OpenAI",
-      model: "gpt-5",
       apiKey: "",
       monthlyCapEuros: "25",
-      inputPriceEuros: "3",
-      outputPriceEuros: "15",
-      maxInputTokens: "32000",
-      maxOutputTokens: "8000",
       billingCurrency: "EUR",
     });
   });
