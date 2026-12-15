@@ -41,7 +41,6 @@ import com.rferic.zero27apps.data.FinanzasCatalogueDto
 import com.rferic.zero27apps.data.FinanzasEnvelopeDto
 import com.rferic.zero27apps.data.FinanzasMovementDto
 import com.rferic.zero27apps.data.FinanzasReportDto
-import com.rferic.zero27apps.data.FinanzasReportEntryDto
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -580,6 +579,7 @@ internal fun FinanzasReportContent(
 ) {
     val palette = LocalPalette.current
     val account = vm.selectedAccount
+    val accountCurrency = account?.baseCurrency ?: "EUR"
     val yearStart = remember { LocalDate.now().withDayOfYear(1).toString() }
     val today = remember { LocalDate.now().toString() }
     var filters by remember {
@@ -594,14 +594,18 @@ internal fun FinanzasReportContent(
     var detailLoading by remember(account?.id, selectedGroupKey) { mutableStateOf(false) }
     var detailError by remember(account?.id, selectedGroupKey) { mutableStateOf<String?>(null) }
     val envelopes = vm.envelopes.filter { it.accountId == account?.id }
-    val selectedGroupLeaves: Set<String> = selectedGroupKey?.let { groupKey ->
-        val groupLeaves = vm.catalogue.allLeaves.filter { it.groupKey == groupKey }.map { it.key }
-        val active = if (filters.categories.isEmpty()) {
-            groupLeaves
+    val selectedGroupLeafKeys: List<String> = vm.catalogue.allLeaves
+        .filter { it.groupKey == selectedGroupKey }
+        .map { it.key }
+    val activeGroupLeaves: Set<String>? = selectedGroupKey?.let {
+        if (filters.categories.isEmpty()) {
+            null
         } else {
-            groupLeaves.filter { it in filters.categories }.ifEmpty { groupLeaves }
+            selectedGroupLeafKeys.filter { key -> key in filters.categories }.toSet().ifEmpty { null }
         }
-        active.toSet()
+    }
+    val detailCategories: List<String> = selectedGroupKey?.let { groupKey ->
+        activeGroupLeaves?.sorted() ?: listOf(groupKey)
     }.orEmpty()
 
     LaunchedEffect(account?.id, filters) {
@@ -613,7 +617,6 @@ internal fun FinanzasReportContent(
         error = null
         runCatching {
             api.finanzasReport(
-                accountId = accountId,
                 from = from,
                 to = to,
                 categories = filters.categories.sorted(),
@@ -624,6 +627,7 @@ internal fun FinanzasReportContent(
                 reimbursable = filters.reimbursable,
                 envelopeId = filters.envelopeId,
                 year = to.take(4).toIntOrNull(),
+                groupBy = "category",
                 locale = locale,
             )
         }.onSuccess { report = it }
@@ -631,20 +635,19 @@ internal fun FinanzasReportContent(
         loading = false
     }
 
-    LaunchedEffect(account?.id, filters, selectedGroupKey, selectedGroupLeaves) {
+    LaunchedEffect(account?.id, filters, selectedGroupKey, detailCategories) {
         val accountId = account?.id ?: return@LaunchedEffect
         if (selectedGroupKey == null) return@LaunchedEffect
-        if (!finanzasFiltersValid(filters) || selectedGroupLeaves.isEmpty()) return@LaunchedEffect
+        if (!finanzasFiltersValid(filters) || detailCategories.isEmpty()) return@LaunchedEffect
         val from = filters.from.ifBlank { yearStart }
         val to = filters.to.ifBlank { today }
         detailLoading = true
         detailError = null
         runCatching {
             api.finanzasReport(
-                accountId = accountId,
                 from = from,
                 to = to,
-                categories = selectedGroupLeaves.sorted(),
+                categories = detailCategories,
                 nature = filters.nature,
                 recurring = filters.recurring,
                 costType = filters.costType,
@@ -652,6 +655,7 @@ internal fun FinanzasReportContent(
                 reimbursable = filters.reimbursable,
                 envelopeId = filters.envelopeId,
                 year = to.take(4).toIntOrNull(),
+                groupBy = "category",
                 locale = locale,
             )
         }.onSuccess { detailReport = it }
@@ -704,10 +708,11 @@ internal fun FinanzasReportContent(
                     catalogue = vm.catalogue,
                     groupKey = groupKey,
                     report = detail,
-                    allowedLeafKeys = selectedGroupLeaves,
+                    allowedLeafKeys = activeGroupLeaves,
                     personalTotal = detail.personalTotalMinor,
                 )
-                CategoryDetailBody(breakdown, detail, vm, strings, locale)
+                val currency = detail.currencies.firstOrNull() ?: accountCurrency
+                CategoryDetailBody(breakdown, detail, vm, strings, locale, currency)
             }
             Spacer(Modifier.height(16.dp))
         } else {
@@ -730,11 +735,13 @@ internal fun FinanzasReportContent(
                     LoadingIndicator()
                 }
             } else if (current != null) {
+                val currency = current.currencies.firstOrNull() ?: accountCurrency
                 ReportBody(
                     report = current,
                     vm = vm,
                     strings = strings,
                     locale = locale,
+                    currency = currency,
                     onCategoryClick = { selectedGroupKey = it },
                 )
             }
@@ -780,9 +787,9 @@ private fun CategoryDetailBody(
     vm: FinanzasViewModel,
     strings: Strings,
     locale: String,
+    currency: String,
 ) {
     val palette = LocalPalette.current
-    val currency = report.currency
     FinanzasSectionTitle(strings.finanzasSubcategories)
     FinanzasCard {
         if (group == null || group.leaves.isEmpty()) {
@@ -818,6 +825,7 @@ private fun CategoryDetailBody(
         vm = vm,
         strings = strings,
         locale = locale,
+        currency = currency,
         onCategoryClick = {},
         showCategoryBreakdown = false,
     )
@@ -829,11 +837,11 @@ private fun ReportBody(
     vm: FinanzasViewModel,
     strings: Strings,
     locale: String,
+    currency: String,
     onCategoryClick: (String) -> Unit = {},
     showCategoryBreakdown: Boolean = true,
 ) {
     val palette = LocalPalette.current
-    val currency = report.currency
     FinanzasCard {
         Text(strings.finanzasPersonalSpending, fontSize = 12.sp, color = palette.mutedForeground)
         FinanzasAmount(
@@ -844,27 +852,29 @@ private fun ReportBody(
             fontWeight = FontWeight.Bold,
         )
         Text(strings.finanzasPersonalSpendingNote, fontSize = 11.sp, color = palette.mutedForeground)
-        ReportAmountLine(strings.finanzasIncome, report.incomeTotalMinor, currency, locale, strings)
-        if (report.internalTotalMinor != 0L) {
-            ReportAmountLine(strings.finanzasInternal, report.internalTotalMinor, currency, locale, strings)
+        if (report.income.totalMinor != 0L) {
+            ReportAmountLine(strings.finanzasIncome, report.income.totalMinor, currency, locale, strings)
         }
-        if (report.bancaTotalMinor != 0L) {
-            ReportAmountLine(strings.finanzasBanca, report.bancaTotalMinor, currency, locale, strings)
+        if (report.internal.totalMinor != 0L) {
+            ReportAmountLine(strings.finanzasInternal, report.internal.totalMinor, currency, locale, strings)
         }
-        if (report.workTotalMinor != 0L) {
-            ReportAmountLine(strings.finanzasWork, report.workTotalMinor, currency, locale, strings)
+        if (report.banca.totalMinor != 0L) {
+            ReportAmountLine(strings.finanzasBanca, report.banca.totalMinor, currency, locale, strings)
+        }
+        if (report.work.totalMinor != 0L) {
+            ReportAmountLine(strings.finanzasWork, report.work.totalMinor, currency, locale, strings)
         }
     }
 
     FinanzasSectionTitle(strings.finanzasByEnvelope)
     FinanzasCard {
-        if (report.byEnvelope.isEmpty()) {
+        if (report.envelopes.isEmpty()) {
             Text(strings.finanzasNoData, fontSize = 12.sp, color = palette.mutedForeground)
         }
-        for (entry in report.byEnvelope) {
+        for (entry in report.envelopes) {
             ReportEntryLine(
-                label = entry.label ?: strings.finanzasNoEnvelope,
-                amountMinor = entry.totalMinor,
+                label = entry.label ?: if (entry.key == null) strings.finanzasNoEnvelope else (entry.key ?: "—"),
+                amountMinor = entry.amountMinor,
                 currency = currency,
                 locale = locale,
                 strings = strings,
@@ -919,13 +929,16 @@ private fun ReportBody(
 
     FinanzasSectionTitle(strings.finanzasByBeneficiary)
     FinanzasCard {
-        if (report.byBeneficiary.isEmpty()) {
+        if (report.beneficiaries.isEmpty()) {
             Text(strings.finanzasNoData, fontSize = 12.sp, color = palette.mutedForeground)
         }
-        for (entry in report.byBeneficiary) {
+        for (entry in report.beneficiaries) {
+            val label = entry.key?.let { finanzasBeneficiaryLabel(it, strings) }
+                ?: entry.label
+                ?: "—"
             ReportEntryLine(
-                label = finanzasBeneficiaryLabel(entry.key, strings),
-                amountMinor = entry.totalMinor,
+                label = label,
+                amountMinor = entry.amountMinor,
                 currency = currency,
                 locale = locale,
                 strings = strings,
@@ -933,9 +946,11 @@ private fun ReportBody(
         }
     }
 
-    FinanzasSectionTitle(strings.finanzasYearlyCost.replace("{year}", report.year.toString()))
+    FinanzasSectionTitle(strings.finanzasYearlyCost.replace("{year}", report.yearly.year.toString()))
     FinanzasCard {
-        val yearly = report.yearly.envelopes.filter { it.totalMinor != 0L || report.yearly.envelopes.size <= 6 }
+        val yearly = report.yearly.envelopes.filter {
+            it.totalMinor != 0L || report.yearly.envelopes.size <= 6
+        }
         if (yearly.isEmpty()) {
             Text(strings.finanzasNoData, fontSize = 12.sp, color = palette.mutedForeground)
         }
@@ -943,7 +958,7 @@ private fun ReportBody(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        envelope.name ?: strings.finanzasNoEnvelope,
+                        if (envelope.key == null) strings.finanzasNoEnvelope else envelope.label ?: envelope.key ?: "—",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
@@ -956,7 +971,7 @@ private fun ReportBody(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                val months = List(12) { index -> envelope.months.getOrElse(index) { 0L } }
+                val months = List(12) { index -> envelope.months.getOrNull(index)?.amountMinor ?: 0L }
                 val max = (months.maxOrNull() ?: 0L).coerceAtLeast(1L)
                 Row(
                     modifier = Modifier.fillMaxWidth().height(26.dp),
@@ -986,55 +1001,48 @@ private fun ReportBody(
             ReportAmountLine(strings.finanzasTotal, report.work.totalMinor, currency, locale, strings)
             for (entry in report.work.byCategory) {
                 ReportEntryLine(
-                    label = entry.label ?: entry.key ?: "—",
-                    amountMinor = entry.totalMinor,
+                    label = entry.label ?: entry.categoryKey,
+                    amountMinor = entry.amountMinor,
                     currency = currency,
                     locale = locale,
                     strings = strings,
                 )
             }
             FinanzasSectionTitle(strings.finanzasWorkReimbursable)
+            fun reimbursableAmount(code: String): Long =
+                report.work.byReimbursable.firstOrNull { it.reimbursable == code }?.amountMinor ?: 0L
             ReportAmountLine(
                 strings.finanzasReimbAdvance,
-                report.work.byReimbursable["yes"] ?: 0L,
+                reimbursableAmount("yes"),
                 currency,
                 locale,
                 strings,
             )
             ReportAmountLine(
                 strings.finanzasReimbPending,
-                report.work.byReimbursable["pending"] ?: 0L,
+                reimbursableAmount("pending"),
                 currency,
                 locale,
                 strings,
             )
             ReportAmountLine(
                 strings.finanzasReimbReal,
-                report.work.byReimbursable["no"] ?: 0L,
+                reimbursableAmount("no"),
                 currency,
                 locale,
                 strings,
             )
-            if (report.work.refundsMinor != 0L) {
-                ReportAmountLine(
-                    strings.finanzasWorkRefunds,
-                    report.work.refundsMinor,
-                    currency,
-                    locale,
-                    strings,
-                )
-            }
         }
     }
 
-    if (report.banca.byCategory.isNotEmpty() || report.bancaTotalMinor != 0L) {
+    if (report.banca.byCategory.isNotEmpty() || report.banca.totalMinor != 0L) {
         FinanzasSectionTitle(strings.finanzasBanca)
         FinanzasCard {
             ReportAmountLine(strings.finanzasTotal, report.banca.totalMinor, currency, locale, strings)
             for (entry in report.banca.byCategory) {
                 ReportEntryLine(
-                    label = entry.label ?: entry.key ?: "—",
-                    amountMinor = entry.totalMinor,
+                    label = entry.label ?: entry.categoryKey,
+                    amountMinor = entry.amountMinor,
                     currency = currency,
                     locale = locale,
                     strings = strings,
@@ -1043,14 +1051,14 @@ private fun ReportBody(
         }
     }
 
-    if (report.internal.byCategory.isNotEmpty() || report.internalTotalMinor != 0L) {
+    if (report.internal.byCategory.isNotEmpty() || report.internal.totalMinor != 0L) {
         FinanzasSectionTitle(strings.finanzasInternal)
         FinanzasCard {
             ReportAmountLine(strings.finanzasTotal, report.internal.totalMinor, currency, locale, strings)
             for (entry in report.internal.byCategory) {
                 ReportEntryLine(
-                    label = entry.label ?: entry.key ?: "—",
-                    amountMinor = entry.totalMinor,
+                    label = entry.label ?: entry.categoryKey,
+                    amountMinor = entry.amountMinor,
                     currency = currency,
                     locale = locale,
                     strings = strings,

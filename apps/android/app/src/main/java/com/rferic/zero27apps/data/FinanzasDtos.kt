@@ -303,58 +303,88 @@ data class FinanzasMovementsResponse(
 data class FinanzasMovementResponse(val movement: FinanzasMovementDto)
 
 @Serializable
-data class FinanzasReportEntryDto(
+data class FinanzasReportGroupDto(
     val key: String? = null,
     val label: String? = null,
-    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
 )
 
 @Serializable
-data class FinanzasYearlyEnvelopeDto(
-    @SerialName("envelope_id") val envelopeId: String? = null,
-    val name: String? = null,
-    val months: List<Long> = emptyList(),
-    @SerialName("total_minor") val totalMinor: Long = 0,
+data class FinanzasReportCategoryTotalDto(
+    @SerialName("category_key") val categoryKey: String = "",
+    val label: String? = null,
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
 )
 
 @Serializable
-data class FinanzasWorkBlockDto(
-    @SerialName("total_minor") val totalMinor: Long = 0,
-    @SerialName("by_category") val byCategory: List<FinanzasReportEntryDto> = emptyList(),
-    @SerialName("by_reimbursable") val byReimbursable: Map<String, Long> = emptyMap(),
-    @SerialName("refunds_minor") val refundsMinor: Long = 0,
+data class FinanzasReportCategoryGroupDto(
+    val key: String = "",
+    val label: String? = null,
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+    val leaves: List<FinanzasReportCategoryTotalDto> = emptyList(),
 )
 
 @Serializable
-data class FinanzasEntryListBlockDto(
+data class FinanzasReportReimbursableDto(
+    val reimbursable: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinanzasReportMonthlyDto(
+    val month: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinanzasReportEnvelopeYearlyDto(
+    val key: String? = null,
+    val label: String? = null,
+    val months: List<FinanzasReportMonthlyDto> = emptyList(),
     @SerialName("total_minor") val totalMinor: Long = 0,
-    @SerialName("by_category") val byCategory: List<FinanzasReportEntryDto> = emptyList(),
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinanzasReportYearlyDto(
+    val year: Int = 0,
+    val from: String = "",
+    val to: String = "",
+    val envelopes: List<FinanzasReportEnvelopeYearlyDto> = emptyList(),
+)
+
+@Serializable
+data class FinanzasReportSpendingBlockDto(
+    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("by_category") val byCategory: List<FinanzasReportCategoryTotalDto> = emptyList(),
+)
+
+@Serializable
+data class FinanzasReportWorkBlockDto(
+    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("by_category") val byCategory: List<FinanzasReportCategoryTotalDto> = emptyList(),
+    @SerialName("by_reimbursable") val byReimbursable: List<FinanzasReportReimbursableDto> = emptyList(),
 )
 
 @Serializable
 data class FinanzasReportDto(
-    @SerialName("account_id") val accountId: String = "",
-    val currency: String = "EUR",
     val from: String = "",
     val to: String = "",
-    @SerialName("group_by") val groupBy: String = "envelope",
-    val year: Int = 0,
+    @SerialName("group_by") val groupBy: String = "category",
     @SerialName("personal_total_minor") val personalTotalMinor: Long = 0,
-    @SerialName("income_total_minor") val incomeTotalMinor: Long = 0,
-    @SerialName("internal_total_minor") val internalTotalMinor: Long = 0,
-    @SerialName("banca_total_minor") val bancaTotalMinor: Long = 0,
-    @SerialName("work_total_minor") val workTotalMinor: Long = 0,
-    @SerialName("by_envelope") val byEnvelope: List<FinanzasReportEntryDto> = emptyList(),
-    @SerialName("by_category") val byCategory: List<FinanzasReportEntryDto> = emptyList(),
-    @SerialName("by_beneficiary") val byBeneficiary: List<FinanzasReportEntryDto> = emptyList(),
-    val yearly: FinanzasYearlyDto = FinanzasYearlyDto(),
-    val work: FinanzasWorkBlockDto = FinanzasWorkBlockDto(),
-    val banca: FinanzasEntryListBlockDto = FinanzasEntryListBlockDto(),
-    val internal: FinanzasEntryListBlockDto = FinanzasEntryListBlockDto(),
-)
-
-@Serializable
-data class FinanzasYearlyDto(
-    val year: Int = 0,
-    val envelopes: List<FinanzasYearlyEnvelopeDto> = emptyList(),
+    val groups: List<FinanzasReportGroupDto> = emptyList(),
+    @SerialName("category_groups") val categoryGroups: List<FinanzasReportCategoryGroupDto> = emptyList(),
+    val envelopes: List<FinanzasReportGroupDto> = emptyList(),
+    val beneficiaries: List<FinanzasReportGroupDto> = emptyList(),
+    val yearly: FinanzasReportYearlyDto = FinanzasReportYearlyDto(),
+    val work: FinanzasReportWorkBlockDto = FinanzasReportWorkBlockDto(),
+    val banca: FinanzasReportSpendingBlockDto = FinanzasReportSpendingBlockDto(),
+    val income: FinanzasReportSpendingBlockDto = FinanzasReportSpendingBlockDto(),
+    val internal: FinanzasReportSpendingBlockDto = FinanzasReportSpendingBlockDto(),
+    val currencies: List<String> = emptyList(),
 )

@@ -197,31 +197,44 @@ class FinanzasApiTest {
 
         val reportEngine = jsonOk(
             """
-            {"account_id":"$account","currency":"EUR","from":"2026-01-01","to":"2026-12-31",
-             "group_by":"envelope","year":2026,"personal_total_minor":1234,
-             "income_total_minor":0,"internal_total_minor":0,"banca_total_minor":0,"work_total_minor":0,
-             "by_envelope":[{"key":null,"label":null,"total_minor":1234}],
-             "by_category":[],"by_beneficiary":[],
-             "yearly":{"year":2026,"envelopes":[{"envelope_id":null,"name":null,"months":[0,0,0,0,0,0,0,0,0,0,0,1234],"total_minor":1234}]},
-             "work":{"total_minor":0,"by_category":[],"by_reimbursable":{"yes":0,"pending":0,"no":0},"refunds_minor":0},
-             "banca":{"total_minor":0,"by_category":[]},"internal":{"total_minor":0,"by_category":[]}}
+            {"from":"2026-01-01","to":"2026-12-31","group_by":"category","personal_total_minor":1234,
+             "groups":[],"category_groups":[{"key":"food","label":"Alimentación","amount_minor":1234,
+               "movement_count":1,"leaves":[{"category_key":"food.groceries","label":"Supermercado",
+               "amount_minor":1234,"movement_count":1}]}],
+             "envelopes":[{"key":null,"label":"No envelope","amount_minor":1234,"movement_count":1}],
+             "beneficiaries":[{"key":"household","label":"household","amount_minor":1234,"movement_count":1}],
+             "yearly":{"year":2026,"from":"2026-01-01","to":"2026-12-31",
+               "envelopes":[{"key":null,"label":"No envelope",
+                 "months":[{"month":"2026-12-01","amount_minor":1234,"movement_count":1}],
+                 "total_minor":1234,"movement_count":1}]},
+             "work":{"total_minor":0,"by_category":[],"by_reimbursable":[]},
+             "banca":{"total_minor":0,"by_category":[]},
+             "income":{"total_minor":0,"by_category":[]},
+             "internal":{"total_minor":0,"by_category":[]},
+             "currencies":["EUR"]}
             """,
         )
         val report = client(reportEngine).finanzasReport(
-            accountId = account,
             from = "2026-01-01",
             to = "2026-12-31",
-            categories = listOf("food.groceries", "food.restaurants"),
+            categories = listOf("food", "vehicle.fuel"),
+            envelopeId = envelope,
             year = 2026,
+            groupBy = "category",
             locale = "es",
         )
         assertEquals(1234L, report.personalTotalMinor)
-        assertEquals(1234L, report.yearly.envelopes.single().months[11])
+        assertEquals("Alimentación", report.categoryGroups.single().label)
+        assertEquals("food.groceries", report.categoryGroups.single().leaves.single().categoryKey)
+        assertEquals(1234L, report.yearly.envelopes.single().months.single().amountMinor)
         val reportReq = reportEngine.requestHistory.single()
         assertEquals("/api/v1/finances/report", reportReq.url.encodedPath)
-        assertEquals("food.groceries,food.restaurants", reportReq.url.parameters["category"])
+        assertEquals("food,vehicle.fuel", reportReq.url.parameters["categories"])
+        assertEquals(envelope, reportReq.url.parameters["envelope"])
+        assertEquals("category", reportReq.url.parameters["group_by"])
         assertEquals("es", reportReq.url.parameters["locale"])
         assertEquals("2026", reportReq.url.parameters["year"])
+        assertNull(reportReq.url.parameters["account_id"])
     }
 
     @Test

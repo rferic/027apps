@@ -690,7 +690,6 @@ class ApiClient(
     }
 
     suspend fun finanzasReport(
-        accountId: String,
         from: String,
         to: String,
         categories: List<String> = emptyList(),
@@ -707,8 +706,7 @@ class ApiClient(
         read(
             request(
                 HttpMethod.Get,
-                "/api/v1/finances/report?" + finanzasQuery(
-                    accountId = accountId,
+                "/api/v1/finances/report?" + finanzasReportQuery(
                     from = from,
                     to = to,
                     categories = categories,
@@ -724,6 +722,40 @@ class ApiClient(
                 ),
             ),
         )
+
+    private fun finanzasReportQuery(
+        from: String,
+        to: String,
+        categories: List<String>,
+        nature: String?,
+        recurring: String?,
+        costType: String?,
+        beneficiary: String?,
+        reimbursable: String?,
+        envelopeId: String?,
+        year: Int?,
+        groupBy: String?,
+        locale: String?,
+    ): String {
+        val parts = buildList {
+            fun add(name: String, value: String?) {
+                if (!value.isNullOrEmpty()) add("$name=${value.encodeURLParameter()}")
+            }
+            add("from", from)
+            add("to", to)
+            add("group_by", groupBy ?: "category")
+            if (categories.isNotEmpty()) add("categories", categories.joinToString(","))
+            add("nature", nature)
+            add("recurring", recurring)
+            add("cost_type", costType)
+            add("beneficiary", beneficiary)
+            add("reimbursable", reimbursable)
+            add("envelope", envelopeId)
+            if (year != null) add("year", year.toString())
+            add("locale", locale)
+        }
+        return parts.joinToString("&")
+    }
 
     private fun finanzasQuery(
         accountId: String? = null,

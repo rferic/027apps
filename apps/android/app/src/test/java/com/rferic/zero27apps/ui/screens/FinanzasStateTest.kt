@@ -5,7 +5,8 @@ import com.rferic.zero27apps.data.FinanzasCatalogueDto
 import com.rferic.zero27apps.data.FinanzasCatalogueGroupDto
 import com.rferic.zero27apps.data.FinanzasCatalogueLeafDto
 import com.rferic.zero27apps.data.FinanzasReportDto
-import com.rferic.zero27apps.data.FinanzasReportEntryDto
+import com.rferic.zero27apps.data.FinanzasReportCategoryGroupDto
+import com.rferic.zero27apps.data.FinanzasReportCategoryTotalDto
 import com.rferic.zero27apps.data.FinanzasChecksumCalculatedDto
 import com.rferic.zero27apps.data.FinanzasChecksumDeclaredDto
 import com.rferic.zero27apps.data.FinanzasChecksumDto
@@ -237,12 +238,27 @@ class FinanzasStateTest {
             ),
         )
         val report = FinanzasReportDto(
-            currency = "EUR",
             personalTotalMinor = 4500,
-            byCategory = listOf(
-                FinanzasReportEntryDto("food.groceries", "Supermercado", 3000),
-                FinanzasReportEntryDto("food.restaurants", "Restaurantes", 1000),
-                FinanzasReportEntryDto("vehicle.fuel", "Combustible", 500),
+            categoryGroups = listOf(
+                FinanzasReportCategoryGroupDto(
+                    key = "food",
+                    label = "Alimentación",
+                    amountMinor = 4000,
+                    movementCount = 2,
+                    leaves = listOf(
+                        FinanzasReportCategoryTotalDto("food.groceries", "Supermercado", 3000, 1),
+                        FinanzasReportCategoryTotalDto("food.restaurants", "Restaurantes", 1000, 1),
+                    ),
+                ),
+                FinanzasReportCategoryGroupDto(
+                    key = "vehicle",
+                    label = "Vehículo",
+                    amountMinor = 500,
+                    movementCount = 1,
+                    leaves = listOf(
+                        FinanzasReportCategoryTotalDto("vehicle.fuel", "Combustible", 500, 1),
+                    ),
+                ),
             ),
         )
 
@@ -260,11 +276,18 @@ class FinanzasStateTest {
             catalogue = catalogue,
             groupKey = "food",
             report = FinanzasReportDto(
-                currency = "EUR",
                 personalTotalMinor = 4000,
-                byCategory = listOf(
-                    FinanzasReportEntryDto("food.groceries", "Supermercado", 3000),
-                    FinanzasReportEntryDto("food.restaurants", "Restaurantes", 1000),
+                categoryGroups = listOf(
+                    FinanzasReportCategoryGroupDto(
+                        key = "food",
+                        label = "Alimentación",
+                        amountMinor = 4000,
+                        movementCount = 2,
+                        leaves = listOf(
+                            FinanzasReportCategoryTotalDto("food.groceries", "Supermercado", 3000, 1),
+                            FinanzasReportCategoryTotalDto("food.restaurants", "Restaurantes", 1000, 1),
+                        ),
+                    ),
                 ),
             ),
             allowedLeafKeys = setOf("food.groceries", "food.restaurants"),
@@ -288,9 +311,18 @@ class FinanzasStateTest {
             catalogue = catalogue,
             groupKey = "food",
             report = FinanzasReportDto(
-                currency = "EUR",
                 personalTotalMinor = 2000,
-                byCategory = listOf(FinanzasReportEntryDto("food.groceries", "Supermercado", 2000)),
+                categoryGroups = listOf(
+                    FinanzasReportCategoryGroupDto(
+                        key = "food",
+                        label = "Alimentación",
+                        amountMinor = 2000,
+                        movementCount = 1,
+                        leaves = listOf(
+                            FinanzasReportCategoryTotalDto("food.groceries", "Supermercado", 2000, 1),
+                        ),
+                    ),
+                ),
             ),
         )
         requireNotNull(detail)

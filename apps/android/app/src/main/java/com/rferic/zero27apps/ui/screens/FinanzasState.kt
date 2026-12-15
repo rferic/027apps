@@ -434,36 +434,80 @@ data class FinanzasCategoryGroupSummary(
     val leaves: List<FinanzasCategoryLeafSummary>,
 )
 
-private fun reportCategoryAmounts(report: FinanzasReportDto): Map<String, Long> =
-    report.byCategory.mapNotNull { entry ->
-        entry.key?.let { key -> key to entry.totalMinor }
-    }.toMap()
-
 /**
- * Builds the two-level category breakdown from the localized closed catalogue
- * and the report's leaf totals. The app never bundles category labels: every
- * group and leaf label comes from the localized catalogue returned by the API.
+ * Builds the two-level category breakdown from the report's localized
+ * `category_groups` and the localized closed catalogue. Labels always come
+ * from the API (report localization / catalogue), never from bundled copy.
  */
 internal fun finanzasCategoryGroups(
     catalogue: FinanzasCatalogueDto,
     report: FinanzasReportDto,
 ): List<FinanzasCategoryGroupSummary> {
-    val amounts = reportCategoryAmounts(report)
-    val leafToGroup = catalogue.allLeaves.associate { it.key to it.groupKey }
-    val groupKeys = amounts.keys
-        .map { key -> leafToGroup[key] ?: key.substringBefore('.') }
-        .toSet()
-    return groupKeys.mapNotNull { groupKey ->
-        finanzasCategoryGroup(catalogue, groupKey, report, personalTotal = report.personalTotalMinor)
-    }
-        .filter { it.totalMinor != 0L }
+    val personal = report.personalTotalMinor
+    return report.categoryGroups
+        .filter { it.amountMinor != 0L }
+        .mapNotNull { group ->
+            val summary = finanzasGroupFromReport(catalogue, report, group, null)
+            summary?.copy(
+                share = if (personal != 0L) summary.totalMinor.toDouble() / personal else 0.0,
+            )
+        }
         .sortedWith(compareByDescending<FinanzasCategoryGroupSummary> { it.totalMinor }.thenBy { it.label })
+}
+
+private fun finanzasGroupFromReport(
+    catalogue: FinanzasCatalogueDto,
+    report: FinanzasReportDto,
+    serverGroup: com.rferic.zero27apps.data.FinanzasReportCategoryGroupDto?,
+    allowedLeafKeys: Set<String>?,
+): FinanzasCategoryGroupSummary? {
+    val groupKey = serverGroup?.key ?: return null
+    val catalogueGroup = catalogue.groups.firstOrNull { it.key == groupKey }
+    val label = serverGroup.label ?: catalogueGroup?.label ?: groupKey
+    val serverLeaves = serverGroup.leaves.associateBy { it.categoryKey }
+    val catalogueLeaves = catalogue.allLeaves.filter { leaf ->
+        leaf.groupKey == groupKey && (allowedLeafKeys == null || leaf.key in allowedLeafKeys)
+    }
+    val rows = if (catalogueLeaves.isNotEmpty()) {
+        catalogueLeaves.map { leaf ->
+            FinanzasCategoryLeafSummary(
+                key = leaf.key,
+                label = leaf.label,
+                amountMinor = serverLeaves[leaf.key]?.amountMinor ?: 0L,
+                share = 0.0,
+            )
+        }
+    } else {
+        serverGroup.leaves
+            .filter { allowedLeafKeys == null || it.categoryKey in allowedLeafKeys }
+            .map { leaf ->
+                FinanzasCategoryLeafSummary(
+                    key = leaf.categoryKey,
+                    label = leaf.label ?: leaf.categoryKey,
+                    amountMinor = leaf.amountMinor,
+                    share = 0.0,
+                )
+            }
+    }
+    if (rows.isEmpty()) return null
+    val total = rows.sumOf { it.amountMinor }
+    val denominator = if (total != 0L) total else serverGroup.amountMinor
+    val withShares = rows.map { row ->
+        row.copy(share = if (denominator != 0L) row.amountMinor.toDouble() / denominator else 0.0)
+    }
+    return FinanzasCategoryGroupSummary(
+        key = groupKey,
+        label = label,
+        totalMinor = if (total != 0L) total else serverGroup.amountMinor,
+        share = 0.0,
+        leaves = withShares,
+    )
 }
 
 /**
  * The leaves of one catalogue group with their amounts and share within the
- * category. [allowedLeafKeys] narrows the leaves to the active category filters
- * (or to a category group's leaves) while preserving the other report filters.
+ * category, using the filtered report returned for that category. [allowedLeafKeys]
+ * narrows the leaves to the active category filters.
  */
 internal fun finanzasCategoryGroup(
     catalogue: FinanzasCatalogueDto,
@@ -472,30 +516,24 @@ internal fun finanzasCategoryGroup(
     allowedLeafKeys: Set<String>? = null,
     personalTotal: Long = report.personalTotalMinor,
 ): FinanzasCategoryGroupSummary? {
-    val group = catalogue.groups.firstOrNull { it.key == groupKey } ?: return null
-    val leaves = catalogue.allLeaves.filter { leaf ->
-        leaf.groupKey == groupKey && (allowedLeafKeys == null || leaf.key in allowedLeafKeys)
-    }
-    if (leaves.isEmpty()) return null
-    val amounts = reportCategoryAmounts(report)
-    val rows = leaves.map { leaf ->
-        FinanzasCategoryLeafSummary(
-            key = leaf.key,
-            label = leaf.label,
-            amountMinor = amounts[leaf.key] ?: 0L,
+    val serverGroup = report.categoryGroups.firstOrNull { it.key == groupKey }
+    if (serverGroup == null) {
+        val catalogueGroup = catalogue.groups.firstOrNull { it.key == groupKey } ?: return null
+        val leaves = catalogue.allLeaves
+            .filter { it.groupKey == groupKey && (allowedLeafKeys == null || it.key in allowedLeafKeys) }
+            .map { FinanzasCategoryLeafSummary(it.key, it.label, 0L, 0.0) }
+        if (leaves.isEmpty()) return null
+        return FinanzasCategoryGroupSummary(
+            key = groupKey,
+            label = catalogueGroup.label,
+            totalMinor = 0L,
             share = 0.0,
+            leaves = leaves,
         )
     }
-    val total = rows.sumOf { it.amountMinor }
-    val withShares = rows.map { row ->
-        row.copy(share = if (total != 0L) row.amountMinor.toDouble() / total else 0.0)
-    }
-    return FinanzasCategoryGroupSummary(
-        key = group.key,
-        label = group.label,
-        totalMinor = total,
-        share = if (personalTotal != 0L) total.toDouble() / personalTotal else 0.0,
-        leaves = withShares,
+    val summary = finanzasGroupFromReport(catalogue, report, serverGroup, allowedLeafKeys) ?: return null
+    return summary.copy(
+        share = if (personalTotal != 0L) summary.totalMinor.toDouble() / personalTotal else 0.0,
     )
 }
 
