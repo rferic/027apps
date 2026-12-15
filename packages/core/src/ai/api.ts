@@ -26,6 +26,7 @@ import {
 import { DomainError } from "../errors";
 import type { Caller, CorsOptions, DoorDeps, RequestContext } from "../api/types";
 import {
+  AI_PROVIDER_IDS,
   archiveAiConnector,
   createAiConnector,
   listAiConnectors,
@@ -53,7 +54,7 @@ const DOMAIN = [1, 80] as const;
 export const createAiConnectorSchema = z
   .object({
     name: z.string().trim().min(DOMAIN[0]).max(DOMAIN[1]),
-    provider: z.enum(["openai", "gemini", "opencode_console"]),
+    provider: z.enum(AI_PROVIDER_IDS),
     model: z.string().trim().min(1).max(120),
     api_key: z.string().trim().min(4).max(512),
     input_price_micros_per_mtok: z.number().int().min(0),

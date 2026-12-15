@@ -149,10 +149,22 @@ describe("POST /settings/ai/connectors", () => {
   it("refuses an unknown provider before writing or auditing", async () => {
     const { deps, actions } = harness();
 
-    const response = await createAiConnectorRoute(deps)(request("POST", "", body({ provider: "anthropic" })));
+    const response = await createAiConnectorRoute(deps)(request("POST", "", body({ provider: "cohere" })));
 
     expect(response.status).toBe(400);
     expect(actions.rows()).toHaveLength(0);
+  });
+
+  it.each(["anthropic", "openrouter"])("accepts the %s provider", async (provider) => {
+    const { deps } = harness();
+
+    const response = await createAiConnectorRoute(deps)(
+      request("POST", "", body({ name: `Connector ${provider}`, provider })),
+    );
+    const json = (await response.json()) as { connector: { provider: string } };
+
+    expect(response.status).toBe(201);
+    expect(json.connector.provider).toBe(provider);
   });
 
   it("requires the zero-retention confirmation", async () => {

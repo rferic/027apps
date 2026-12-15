@@ -1398,13 +1398,13 @@ confirmar no las conserva (§4.2). Una importación de CSV determinista no puede
   una rejilla de proveedores con logos oficiales (OpenAI, Google Gemini, Claude/Anthropic,
   OpenRouter y OpenCode Console), campo de clave visible con mostrar/ocultar que nunca se devuelve
   (solo `last4` se guarda en `char(4)` y se muestra como `····last4`), modelo por defecto sensato
-  por proveedor y opciones avanzadas plegables (modelo, tope mensual, precios de entrada y salida por Mtok, máximos de
-  tokens de entrada y salida y moneda de facturación). Crear, editar, **Probar** y **Archivar** por
-  `/api/v1/settings/ai/connectors` (§11.3). Probar hace una llamada mínima (un prompt de 8 tokens) y
-  guarda `last_test_ok`/`last_test_error` sin cuerpo de respuesta. **Uso de IA** está en la sección
-  Platform del panel (junto a Modules y Backups) con el libro global entre módulos: filtro por
-  módulo, resultados `ok|cap_blocked|quota|rate_limited|error`, tokens y coste estimado/reservado y
-  real en €; 13 meses y nunca el contenido (§4.7).
+  por proveedor y opciones avanzadas plegables (modelo, tope mensual, precios de entrada y salida
+  por Mtok, máximos de tokens de entrada y salida y moneda de facturación). Crear, editar,
+  **Probar** y **Archivar** por `/api/v1/settings/ai/connectors` (§11.3). Probar hace una llamada
+  mínima (un prompt de 8 tokens) y guarda `last_test_ok`/`last_test_error` sin cuerpo de respuesta.
+  **Uso de IA** está en la sección Platform del panel (junto a Modules y Backups) con el libro
+  global entre módulos: filtro por módulo, resultados `ok|cap_blocked|quota|rate_limited|error`,
+  tokens y coste estimado/reservado y real en €; 13 meses y nunca el contenido (§4.7).
 - Los cinco proveedores de v1 tienen **host fijo en el código** (`openai`, `gemini`,
   `opencode_console`, `anthropic` en `api.anthropic.com` con la Messages API y `openrouter` en
   `openrouter.ai` compatible con OpenAI); no hay `base_url` que apuntar a otro sitio (§4.7).

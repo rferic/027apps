@@ -17,7 +17,7 @@ import type { JobRunResult } from "../modules/jobs";
 import type { DashboardWidget } from "../modules/widgets";
 import type { DemoStatus } from "../demo/service";
 import type { SettingView } from "../settings/service";
-import type { AiConnectorView } from "../ai/connectors";
+import { AI_PROVIDER_IDS, type AiConnectorView } from "../ai/connectors";
 import type { SettingCategoryMeta } from "../settings/catalog";
 import type { CurrencyView } from "../currencies/service";
 import type { MaintenanceResult } from "../maintenance/service";
@@ -907,7 +907,7 @@ export const aiConnectorSchema = component(
     .object({
       id: z.uuid(),
       name: z.string(),
-      provider: z.enum(["openai", "gemini", "opencode_console"]),
+      provider: z.enum(AI_PROVIDER_IDS),
       model: z.string(),
       apiKeyLast4: z.string(),
       keyStatus: z.enum(["ok", "unreadable"]),

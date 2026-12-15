@@ -322,6 +322,25 @@ reciente:
 - **Bajas**: si se abandona una instancia, borrar bucket y secrets, y destruir las copias
   en papel de la contraseña.
 
+### Conectores de IA
+
+Ajustes → IA administra los conectores de instancia (Core). Cada conector tiene un `provider` de
+esta lista cerrada y un **host fijo en código** (`AI_PROVIDER_HOSTS` en
+`packages/core/src/ai/gateway.ts`): no existe `base_url` configurable, así que un conector no puede
+apuntar la clave ni el extracto a otro host.
+
+| `provider` | Host fijo | Dónde se obtiene la clave |
+|---|---|---|
+| `openai` | `api.openai.com` | <https://platform.openai.com/api-keys> |
+| `gemini` | `generativelanguage.googleapis.com` | <https://aistudio.google.com/app/apikey> |
+| `opencode_console` | `opencode.ai` | consola de OpenCode Console (<https://opencode.ai>) |
+| `anthropic` | `api.anthropic.com` | <https://console.anthropic.com/settings/keys> (Claude) |
+| `openrouter` | `openrouter.ai` | <https://openrouter.ai/keys> |
+
+La clave se guarda cifrada (`ai_connectors.api_key_encrypted`) y nunca se muestra ni se registra:
+las APIs solo devuelven `api_key_last4`. Las migraciones `0051` y `0052` mantienen la lista de
+proveedores permitida en la base de datos.
+
 ## 8. Pendientes
 
 | Pieza | Estado |
