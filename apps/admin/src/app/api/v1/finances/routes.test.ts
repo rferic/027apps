@@ -5,8 +5,8 @@ import { DELETE as removeMember, PATCH as changeRole } from "./accounts/[id]/mem
 import { POST as leaveAccount } from "./accounts/[id]/leave/route";
 
 /**
- * Finances member routes at the door: reads need `finanzas:read`, writes need
- * `finanzas:read_write`, and the handlers delegate the rules to the module.
+ * Finances member routes at the door: reads need `finances:read`, writes need
+ * `finances:read_write`, and the handlers delegate the rules to the module.
  */
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const MEMBER = "22222222-2222-4222-8222-222222222222";
@@ -42,7 +42,7 @@ vi.mock("@/lib/api/door", () => ({
   runInTransaction: vi.fn(),
 }));
 
-vi.mock("@027apps/finanzas/service.js", () => service);
+vi.mock("@027apps/finances/service.js", () => service);
 
 function request(path: string, method = "GET", body?: unknown): Request {
   return new Request(`http://localhost/api/v1/finances${path}`, {
@@ -59,7 +59,7 @@ function params<T extends Record<string, string>>(value: T): { params: Promise<T
 beforeEach(() => {
   vi.clearAllMocks();
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   service.listMembers.mockResolvedValue([]);
   service.inviteMember.mockResolvedValue({
     message: "If that person has an account, they are now a member.",
@@ -74,14 +74,14 @@ describe("Finances member routes", () => {
     infra.caller = session;
     infra.scopes = null;
     expect((await listMembers(request(`/accounts/${ACCOUNT}/members`), params({ id: ACCOUNT }))).status).toBe(403);
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     expect(
       (await inviteMember(request(`/accounts/${ACCOUNT}/members`, "POST", { email: "a@b.c" }), params({ id: ACCOUNT }))).status,
     ).toBe(403);
     expect(service.inviteMember).not.toHaveBeenCalled();
   });
 
-  it("lists members with finanzas:read", async () => {
+  it("lists members with finances:read", async () => {
     const response = await listMembers(
       request(`/accounts/${ACCOUNT}/members`),
       params({ id: ACCOUNT }),
@@ -126,8 +126,8 @@ describe("Finances member routes", () => {
     expect(service.inviteMember).not.toHaveBeenCalled();
   });
 
-  it("requires finanzas:read_write for role changes, removals and leave", async () => {
-    infra.scopes = ["finanzas:read"];
+  it("requires finances:read_write for role changes, removals and leave", async () => {
+    infra.scopes = ["finances:read"];
     expect(
       (
         await changeRole(
@@ -152,7 +152,7 @@ describe("Finances member routes", () => {
     expect(service.removeMember).not.toHaveBeenCalled();
     expect(service.leaveAccount).not.toHaveBeenCalled();
 
-    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    infra.scopes = ["finances:read", "finances:read_write"];
     const malformed = await changeRole(
       request(`/accounts/${ACCOUNT}/members/${MEMBER}`, "PATCH", { role: "admin" }),
       params({ id: ACCOUNT, memberId: MEMBER }),

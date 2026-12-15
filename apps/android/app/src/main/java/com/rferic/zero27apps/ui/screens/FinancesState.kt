@@ -1,0 +1,578 @@
+package com.rferic.zero27apps.ui.screens
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesCatalogueDto
+import com.rferic.zero27apps.data.FinancesChecksumDto
+import com.rferic.zero27apps.data.FinancesConfirmBody
+import com.rferic.zero27apps.data.FinancesConfirmResponse
+import com.rferic.zero27apps.data.FinancesConfirmRowBody
+import com.rferic.zero27apps.data.FinancesEnvelopeDto
+import com.rferic.zero27apps.data.FinancesImportDto
+import com.rferic.zero27apps.data.FinancesMemberDto
+import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesReviewDto
+import com.rferic.zero27apps.data.FinancesReviewRowDto
+import com.rferic.zero27apps.ui.i18n.Strings
+import java.time.LocalDate
+
+/** One row of the in-memory review; owned by the ViewModel, never persisted. */
+data class FinancesReviewRow(
+    val rowId: String,
+    val occurredOn: String,
+    val amountMinor: Long,
+    val concept: String,
+    val categoryKey: String?,
+    val nature: String?,
+    val recurring: String?,
+    val costType: String?,
+    val beneficiary: String?,
+    val reimbursable: String?,
+    val envelopeId: String?,
+    val matchedRuleId: String?,
+    val confidence: String,
+    val confidenceReasons: List<String>,
+    val identicalInBatch: Boolean,
+    val categoryVariable: Boolean,
+    val categoryVariableEdited: Boolean = false,
+    val modelEstimate: Double?,
+    val learnRule: Boolean,
+)
+
+/** The client-side review (spec §6.2): a statement review lives only in memory. */
+data class FinancesReviewState(
+    val accountId: String,
+    val bankAccountId: String,
+    val periodStart: String,
+    val periodEnd: String,
+    val currency: String,
+    val reviewToken: String,
+    val checksum: FinancesChecksumDto,
+    val checksumOk: Boolean?,
+    val checksumAckRequired: Boolean,
+    val rows: List<FinancesReviewRow>,
+    val acknowledged: Boolean = false,
+    val submitting: Boolean = false,
+    val idempotencyKey: String,
+    val result: FinancesConfirmResponse? = null,
+    val expired: Boolean = false,
+)
+
+data class FinancesReviewBlockers(
+    val noRows: Boolean,
+    val missingCategory: Int,
+    val missingAttributes: Int,
+    val ackMissing: Boolean,
+    val ackRequired: Boolean,
+)
+
+private const val EMPTY_NATURE = "one_off"
+private const val EMPTY_RECURRING = "no"
+private const val EMPTY_COST = "variable"
+private const val EMPTY_BENEFICIARY = "household"
+private const val EMPTY_REIMBURSABLE = "no"
+
+internal fun financesIdentityKey(row: FinancesReviewRow): String =
+    "${row.occurredOn}|${row.amountMinor}|${row.concept.trim().lowercase().replace(Regex("\\s+"), " ")}"
+
+internal fun financesRecomputeIdentical(rows: List<FinancesReviewRow>): List<FinancesReviewRow> {
+    val counts = rows.groupingBy(::financesIdentityKey).eachCount()
+    return rows.map { row -> row.copy(identicalInBatch = (counts[financesIdentityKey(row)] ?: 0) > 1) }
+}
+
+internal fun financesRowFromDto(dto: FinancesReviewRowDto): FinancesReviewRow =
+    FinancesReviewRow(
+        rowId = dto.rowId,
+        occurredOn = dto.occurredOn,
+        amountMinor = dto.amountMinor,
+        concept = dto.concept,
+        categoryKey = dto.categoryKey,
+        nature = dto.nature,
+        recurring = dto.recurring,
+        costType = dto.costType,
+        beneficiary = dto.beneficiary,
+        reimbursable = dto.reimbursable,
+        envelopeId = dto.envelopeId,
+        matchedRuleId = dto.matchedRuleId,
+        confidence = dto.confidence,
+        confidenceReasons = dto.confidenceReasons,
+        identicalInBatch = dto.identicalInBatch,
+        categoryVariable = dto.categoryVariable,
+        categoryVariableEdited = false,
+        modelEstimate = dto.modelEstimate,
+        learnRule = dto.matchedRuleId == null && !dto.categoryVariable,
+    )
+
+internal fun createReviewState(
+    review: FinancesReviewDto,
+    idempotencyKey: String,
+): FinancesReviewState =
+    FinancesReviewState(
+        accountId = review.accountId,
+        bankAccountId = review.bankAccountId,
+        periodStart = review.periodStart,
+        periodEnd = review.periodEnd,
+        currency = review.currency,
+        reviewToken = review.reviewToken,
+        checksum = review.checksum,
+        checksumOk = review.checksumOk,
+        checksumAckRequired = review.checksumAckRequired,
+        rows = financesRecomputeIdentical(review.rows.map(::financesRowFromDto)),
+        idempotencyKey = idempotencyKey,
+    )
+
+/** A checksum that is not `ok` always needs the explicit acknowledgement. */
+internal fun FinancesReviewState.needsChecksumAck(): Boolean =
+    checksumAckRequired || checksum.status != "ok"
+
+internal fun FinancesReviewState.blockers(): FinancesReviewBlockers {
+    val ackRequired = needsChecksumAck()
+    return FinancesReviewBlockers(
+        noRows = rows.isEmpty(),
+        missingCategory = rows.count { it.categoryKey.isNullOrBlank() },
+        missingAttributes = rows.count { row ->
+            row.categoryKey != null && (
+                row.nature == null || row.recurring == null || row.costType == null ||
+                    row.beneficiary == null || row.reimbursable == null
+                )
+        },
+        ackMissing = ackRequired && !acknowledged,
+        ackRequired = ackRequired,
+    )
+}
+
+internal fun FinancesReviewState.canConfirm(): Boolean {
+    if (submitting || result != null || expired) return false
+    val blockers = blockers()
+    return !blockers.noRows &&
+        blockers.missingCategory == 0 &&
+        blockers.missingAttributes == 0 &&
+        !blockers.ackMissing
+}
+
+internal fun FinancesReviewRow.withCategory(categoryKey: String): FinancesReviewRow {
+    val work = categoryKey.startsWith("trabajo.")
+    val currentReimbursable = reimbursable
+    return copy(
+        categoryKey = categoryKey,
+        nature = if (categoryKey == "internal.transfer") "transfer" else (nature ?: EMPTY_NATURE),
+        recurring = recurring ?: EMPTY_RECURRING,
+        costType = costType ?: EMPTY_COST,
+        beneficiary = beneficiary ?: EMPTY_BENEFICIARY,
+        reimbursable = when {
+            work -> currentReimbursable ?: EMPTY_REIMBURSABLE
+            currentReimbursable == "yes" || currentReimbursable == "pending" -> "no"
+            else -> currentReimbursable ?: EMPTY_REIMBURSABLE
+        },
+    )
+}
+
+internal fun FinancesReviewState.withUpdatedRow(
+    rowId: String,
+    transform: (FinancesReviewRow) -> FinancesReviewRow,
+): FinancesReviewState =
+    copy(rows = rows.map { row -> if (row.rowId == rowId) transform(row) else row })
+
+internal fun FinancesReviewState.withCategory(rowId: String, categoryKey: String): FinancesReviewState =
+    withUpdatedRow(rowId) { it.withCategory(categoryKey) }
+
+internal fun FinancesReviewState.withRemovedRow(rowId: String): FinancesReviewState =
+    copy(rows = financesRecomputeIdentical(rows.filterNot { it.rowId == rowId }))
+
+internal fun FinancesReviewState.withLearnRule(rowId: String, value: Boolean): FinancesReviewState =
+    withUpdatedRow(rowId) { it.copy(learnRule = value) }
+
+/**
+ * Marks or unmarks a concept as a variable category. Marking it variable
+ * disables the concept rule; unmarking it ("this concept is always X") lets the
+ * confirmation remember the category as a rule.
+ */
+internal fun FinancesReviewState.withCategoryVariable(
+    rowId: String,
+    variable: Boolean,
+): FinancesReviewState =
+    withUpdatedRow(rowId) { row ->
+        row.copy(
+            categoryVariable = variable,
+            categoryVariableEdited = true,
+            learnRule = if (variable) false else true,
+        )
+    }
+
+internal fun FinancesReviewState.withAcknowledged(value: Boolean): FinancesReviewState =
+    copy(acknowledged = value)
+
+internal fun buildConfirmBody(state: FinancesReviewState): FinancesConfirmBody {
+    val ackRequired = state.needsChecksumAck()
+    val reason = when {
+        !ackRequired -> null
+        state.checksum.status == "mismatch" -> "mismatch"
+        else -> "unverifiable"
+    }
+    return FinancesConfirmBody(
+        reviewToken = state.reviewToken,
+        rows = state.rows.map { row ->
+            FinancesConfirmRowBody(
+                rowId = row.rowId,
+                occurredOn = row.occurredOn,
+                amountMinor = row.amountMinor,
+                concept = row.concept,
+                categoryKey = row.categoryKey,
+                nature = row.nature,
+                recurring = row.recurring,
+                costType = row.costType,
+                beneficiary = row.beneficiary,
+                reimbursable = row.reimbursable,
+                envelopeId = row.envelopeId,
+                learnRule = row.learnRule,
+                categoryVariable = if (row.categoryVariableEdited) row.categoryVariable else null,
+            )
+        },
+        acknowledgeChecksum = if (ackRequired) state.acknowledged else null,
+        reason = reason,
+    )
+}
+
+/**
+ * The module's in-memory state: accounts, catalogue, review and members.
+ * The review is created here and lost when the screen/process goes away;
+ * nothing about the statement is written to the server before confirmation.
+ */
+class FinancesViewModel : ViewModel() {
+    var accounts by mutableStateOf<List<FinancesAccountDto>>(emptyList())
+    var envelopes by mutableStateOf<List<FinancesEnvelopeDto>>(emptyList())
+    var catalogue by mutableStateOf(FinancesCatalogueDto())
+    var imports by mutableStateOf<List<FinancesImportDto>>(emptyList())
+    var members by mutableStateOf<List<FinancesMemberDto>>(emptyList())
+    var loading by mutableStateOf(false)
+    var membersLoading by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
+    var notice by mutableStateOf<String?>(null)
+
+    /** The statement review lives only in this ViewModel, never on disk. */
+    var review by mutableStateOf<FinancesReviewState?>(null)
+        private set
+
+    fun openReview(review: FinancesReviewDto, idempotencyKey: String) {
+        this.review = createReviewState(review, idempotencyKey)
+        notice = null
+    }
+
+    fun updateReview(transform: (FinancesReviewState) -> FinancesReviewState) {
+        val current = review ?: return
+        review = transform(current)
+    }
+
+    fun setReviewSubmitting() {
+        val current = review ?: return
+        review = current.copy(submitting = true)
+    }
+
+    fun reviewFailed(message: String, expired: Boolean = false) {
+        val current = review ?: return
+        review = if (expired) null else current.copy(submitting = false)
+        error = message
+    }
+
+    fun reviewConfirmed(result: FinancesConfirmResponse) {
+        val current = review ?: return
+        review = current.copy(submitting = false, result = result)
+    }
+
+    fun clearReview() {
+        review = null
+    }
+
+    fun discardReview() {
+        review = null
+        error = null
+    }
+
+    fun selectAccount(accountId: String) {
+        selectedAccountId = accountId
+    }
+
+    var selectedAccountId by mutableStateOf<String?>(null)
+
+    val selectedAccount: FinancesAccountDto?
+        get() = accounts.firstOrNull { it.id == selectedAccountId } ?: accounts.firstOrNull()
+
+    fun accountEnvelopes(accountId: String): List<FinancesEnvelopeDto> =
+        envelopes.filter { it.accountId == accountId }
+
+    fun bankAccount(bankAccountId: String): String? =
+        accounts.flatMap { it.bankAccounts }.firstOrNull { it.id == bankAccountId }?.name
+
+    fun clear() {
+        accounts = emptyList()
+        envelopes = emptyList()
+        catalogue = FinancesCatalogueDto()
+        imports = emptyList()
+        members = emptyList()
+        selectedAccountId = null
+        review = null
+        error = null
+        notice = null
+    }
+}
+
+/** Filters shared by the movements list and the report (spec §6.7, owner decisions). */
+data class FinancesMovementFilters(
+    val from: String = "",
+    val to: String = "",
+    val categories: Set<String> = emptySet(),
+    val nature: String? = null,
+    val recurring: String? = null,
+    val costType: String? = null,
+    val beneficiary: String? = null,
+    val reimbursable: String? = null,
+    val envelopeId: String? = null,
+) {
+    val activeCount: Int
+        get() = (if (from.isNotBlank() || to.isNotBlank()) 1 else 0) +
+            (if (categories.isNotEmpty()) 1 else 0) +
+            listOf(nature, recurring, costType, beneficiary, reimbursable).count { it != null } +
+            (if (envelopeId != null) 1 else 0)
+
+    fun isEmpty(): Boolean = activeCount == 0
+
+    fun toggleCategory(key: String): FinancesMovementFilters =
+        copy(categories = if (key in categories) categories - key else categories + key)
+
+    fun clearCategory(key: String): FinancesMovementFilters = copy(categories = categories - key)
+
+    fun clearAll(): FinancesMovementFilters = FinancesMovementFilters()
+}
+
+internal fun isValidIsoDate(value: String): Boolean {
+    if (value.isBlank()) return true
+    if (!Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(value)) return false
+    return runCatching { LocalDate.parse(value) }.isSuccess
+}
+
+internal fun financesFiltersValid(filters: FinancesMovementFilters): Boolean =
+    isValidIsoDate(filters.from) &&
+        isValidIsoDate(filters.to) &&
+        (filters.from.isBlank() || filters.to.isBlank() || filters.to >= filters.from)
+
+internal fun financesCategoryLabel(key: String?, catalogue: FinancesCatalogueDto, strings: Strings): String =
+    when {
+        key == null -> strings.financesUncategorised
+        else -> catalogue.allLeaves.firstOrNull { it.key == key }?.label ?: key
+    }
+
+internal fun financesEnvelopeLabel(id: String?, envelopes: List<FinancesEnvelopeDto>, strings: Strings): String =
+    if (id == null) strings.financesNoEnvelope else envelopes.firstOrNull { it.id == id }?.name ?: id
+
+internal fun financesNatureLabel(value: String?, strings: Strings): String = when (value) {
+    "one_off" -> strings.financesNatureOneOff
+    "subscription" -> strings.financesNatureSubscription
+    "refund" -> strings.financesNatureRefund
+    "fee" -> strings.financesNatureFee
+    "transfer" -> strings.financesNatureTransfer
+    else -> strings.financesNotSet
+}
+
+internal fun financesRecurringLabel(value: String?, strings: Strings): String = when (value) {
+    "yes" -> strings.financesYes
+    "no" -> strings.financesNo
+    else -> strings.financesNotSet
+}
+
+internal fun financesCostTypeLabel(value: String?, strings: Strings): String = when (value) {
+    "fixed" -> strings.financesFixed
+    "variable" -> strings.financesVariable
+    else -> strings.financesNotSet
+}
+
+internal fun financesBeneficiaryLabel(value: String?, strings: Strings): String = when (value) {
+    "me" -> strings.financesBeneficiaryMe
+    "partner" -> strings.financesBeneficiaryPartner
+    "children" -> strings.financesBeneficiaryChildren
+    "household" -> strings.financesBeneficiaryHousehold
+    "others" -> strings.financesBeneficiaryOthers
+    else -> strings.financesNotSet
+}
+
+internal fun financesReimbursableLabel(value: String?, strings: Strings): String = when (value) {
+    "yes" -> strings.financesYes
+    "no" -> strings.financesNo
+    "pending" -> strings.financesPending
+    else -> strings.financesNotSet
+}
+
+internal fun financesConfidenceLabel(value: String, strings: Strings): String = when (value) {
+    "high" -> strings.financesConfidenceHigh
+    "medium" -> strings.financesConfidenceMedium
+    else -> strings.financesConfidenceLow
+}
+
+internal fun financesRoleLabel(value: String, strings: Strings): String = when (value) {
+    "owner" -> strings.financesRoleOwner
+    "viewer" -> strings.financesRoleViewer
+    else -> strings.financesRoleMember
+}
+
+/** One leaf inside a category group, with its share of the category's spend. */
+data class FinancesCategoryLeafSummary(
+    val key: String,
+    val label: String,
+    val amountMinor: Long,
+    val share: Double,
+)
+
+/** A first-level catalogue group and its leaf breakdown (spec §5.1, owner feedback). */
+data class FinancesCategoryGroupSummary(
+    val key: String,
+    val label: String,
+    val totalMinor: Long,
+    val share: Double,
+    val leaves: List<FinancesCategoryLeafSummary>,
+)
+
+/**
+ * Builds the two-level category breakdown from the report's localized
+ * `category_groups` and the localized closed catalogue. Labels always come
+ * from the API (report localization / catalogue), never from bundled copy.
+ */
+internal fun financesCategoryGroups(
+    catalogue: FinancesCatalogueDto,
+    report: FinancesReportDto,
+): List<FinancesCategoryGroupSummary> {
+    val personal = report.personalTotalMinor
+    return report.categoryGroups
+        .filter { it.amountMinor != 0L }
+        .mapNotNull { group ->
+            val summary = financesGroupFromReport(catalogue, report, group, null)
+            summary?.copy(
+                share = if (personal != 0L) summary.totalMinor.toDouble() / personal else 0.0,
+            )
+        }
+        .sortedWith(compareByDescending<FinancesCategoryGroupSummary> { it.totalMinor }.thenBy { it.label })
+}
+
+private fun financesGroupFromReport(
+    catalogue: FinancesCatalogueDto,
+    report: FinancesReportDto,
+    serverGroup: com.rferic.zero27apps.data.FinancesReportCategoryGroupDto?,
+    allowedLeafKeys: Set<String>?,
+): FinancesCategoryGroupSummary? {
+    val groupKey = serverGroup?.key ?: return null
+    val catalogueGroup = catalogue.groups.firstOrNull { it.key == groupKey }
+    val label = serverGroup.label ?: catalogueGroup?.label ?: groupKey
+    val serverLeaves = serverGroup.leaves.associateBy { it.categoryKey }
+    val catalogueLeaves = catalogue.allLeaves.filter { leaf ->
+        leaf.groupKey == groupKey && (allowedLeafKeys == null || leaf.key in allowedLeafKeys)
+    }
+    val rows = if (catalogueLeaves.isNotEmpty()) {
+        catalogueLeaves.map { leaf ->
+            FinancesCategoryLeafSummary(
+                key = leaf.key,
+                label = leaf.label,
+                amountMinor = serverLeaves[leaf.key]?.amountMinor ?: 0L,
+                share = 0.0,
+            )
+        }
+    } else {
+        serverGroup.leaves
+            .filter { allowedLeafKeys == null || it.categoryKey in allowedLeafKeys }
+            .map { leaf ->
+                FinancesCategoryLeafSummary(
+                    key = leaf.categoryKey,
+                    label = leaf.label ?: leaf.categoryKey,
+                    amountMinor = leaf.amountMinor,
+                    share = 0.0,
+                )
+            }
+    }
+    if (rows.isEmpty()) return null
+    val total = rows.sumOf { it.amountMinor }
+    val denominator = if (total != 0L) total else serverGroup.amountMinor
+    val withShares = rows.map { row ->
+        row.copy(share = if (denominator != 0L) row.amountMinor.toDouble() / denominator else 0.0)
+    }
+    return FinancesCategoryGroupSummary(
+        key = groupKey,
+        label = label,
+        totalMinor = if (total != 0L) total else serverGroup.amountMinor,
+        share = 0.0,
+        leaves = withShares,
+    )
+}
+
+/**
+ * The leaves of one catalogue group with their amounts and share within the
+ * category, using the filtered report returned for that category. [allowedLeafKeys]
+ * narrows the leaves to the active category filters.
+ */
+internal fun financesCategoryGroup(
+    catalogue: FinancesCatalogueDto,
+    groupKey: String,
+    report: FinancesReportDto,
+    allowedLeafKeys: Set<String>? = null,
+    personalTotal: Long = report.personalTotalMinor,
+): FinancesCategoryGroupSummary? {
+    val serverGroup = report.categoryGroups.firstOrNull { it.key == groupKey }
+    if (serverGroup == null) {
+        val catalogueGroup = catalogue.groups.firstOrNull { it.key == groupKey } ?: return null
+        val leaves = catalogue.allLeaves
+            .filter { it.groupKey == groupKey && (allowedLeafKeys == null || it.key in allowedLeafKeys) }
+            .map { FinancesCategoryLeafSummary(it.key, it.label, 0L, 0.0) }
+        if (leaves.isEmpty()) return null
+        return FinancesCategoryGroupSummary(
+            key = groupKey,
+            label = catalogueGroup.label,
+            totalMinor = 0L,
+            share = 0.0,
+            leaves = leaves,
+        )
+    }
+    val summary = financesGroupFromReport(catalogue, report, serverGroup, allowedLeafKeys) ?: return null
+    return summary.copy(
+        share = if (personalTotal != 0L) summary.totalMinor.toDouble() / personalTotal else 0.0,
+    )
+}
+
+/** Maps the Finances errors (ADR 0007 envelope + details.reason) to actionable copy. */
+internal fun financesErrorText(error: Throwable, strings: Strings): String {
+    val api = error as? ApiException
+    if (api?.network == true || api?.code == "network_error") return strings.failureNetwork
+    if (api == null) return strings.financesErrorGeneric
+    return when (api.reason ?: api.detailsCode ?: api.code) {
+        "pdf_encrypted" -> strings.financesErrorPdfEncrypted
+        "pdf_requires_vision" -> strings.financesErrorPdfRequiresVision
+        "ocr_failed" -> strings.financesErrorOcrFailed
+        "parser_error" -> strings.financesErrorParser
+        "unsupported_format" -> strings.financesErrorUnsupported
+        "file_corrupt" -> strings.financesErrorCorrupt
+        "file_too_large", "payload_too_large" -> strings.financesFileTooBig
+        "currency_mismatch" -> strings.financesErrorCurrency
+        "no_movements" -> strings.financesErrorNoMovements
+        "ai_unavailable" -> strings.financesErrorAiUnavailable
+        "ai_key_unavailable" -> strings.financesErrorAiKey
+        "ai_cap_exceeded" -> strings.financesErrorAiCap
+        "ai_invalid_output" -> strings.financesErrorAiInvalid
+        "statement_too_large_for_connector" -> strings.financesErrorTooLargeConnector
+        "review_expired" -> strings.financesErrorReviewExpired
+        "forbidden" -> strings.financesErrorForbidden
+        "last_owner" -> strings.financesErrorLastOwner
+        "cannot_remove_self" -> strings.financesErrorCannotRemoveSelf
+        "uncategorised_movements" -> strings.financesErrorUncategorised
+        "checksum_ack_required" -> strings.financesErrorAckRequired
+        "invalid_rows" -> strings.financesErrorInvalidRows
+        "invalid_category" -> strings.financesErrorInvalidCategory
+        "invalid_nature_for_category" -> strings.financesErrorInvalidNature
+        "reimbursable_requires_work_category" -> strings.financesErrorReimbursableWork
+        "invalid_envelope" -> strings.financesErrorInvalidEnvelope
+        "rate_limited" -> strings.financesErrorRateLimited
+        "not_found" -> strings.financesErrorNotFound
+        "validation_failed" -> strings.financesCheckValues
+        "conflict" -> strings.financesErrorConflict
+        "insufficient_scope" -> strings.financesErrorForbidden
+        else -> strings.financesErrorGeneric
+    }
+}

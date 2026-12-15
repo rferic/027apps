@@ -1,17 +1,17 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
-import { correctMovement, movementCorrectionSchema } from "@027apps/finanzas/movements.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { correctMovement, movementCorrectionSchema } from "@027apps/finances/movements.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 /** PATCH /api/v1/finances/movements/{id} — audited classification correction. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       schema: movementCorrectionSchema,
       rateLimit: { identity: "user", limit: 30, route: routeOf(req) },
@@ -22,7 +22,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (idempotencyKey === "") {
         throw new DomainError("validation_failed", "Idempotency-Key header is required");
       }
-      const movement = await correctMovement(finanzas, callerId(ctx.caller), id, ctx.body, {
+      const movement = await correctMovement(finances, callerId(ctx.caller), id, ctx.body, {
         idempotencyKey,
       });
       return json({ movement });

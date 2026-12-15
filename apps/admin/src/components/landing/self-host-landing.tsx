@@ -110,7 +110,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
                   "background: color-mix(in srgb, var(--module-graphite) 14%, transparent); color: var(--module-graphite)",
                 )}
               >
-                <ModuleLogo moduleKey="finanzas" size={20} />
+                <ModuleLogo moduleKey="finances" size={20} />
               </div>
               <h3>{t("Finances")}</h3>
               <p>{t("Shared accounts, rules and yearly cost per envelope.")}</p>

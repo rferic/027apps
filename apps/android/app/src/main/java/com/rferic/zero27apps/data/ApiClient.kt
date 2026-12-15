@@ -499,53 +499,53 @@ class ApiClient(
             ),
         )
 
-    // --- Finanzas module (slug `finances`) ----------------------------------
+    // --- Finances module (slug `finances`) ----------------------------------
 
     /** Accounts, bank accounts and envelopes the caller can still use. */
-    suspend fun finanzasAccounts(): FinanzasAccountsResponse {
-        val accounts = read<FinanzasAccountsResponse>(
+    suspend fun financesAccounts(): FinancesAccountsResponse {
+        val accounts = read<FinancesAccountsResponse>(
             request(HttpMethod.Get, "/api/v1/finances/accounts"),
         ).accounts
-        val envelopes = read<FinanzasEnvelopesResponse>(
+        val envelopes = read<FinancesEnvelopesResponse>(
             request(HttpMethod.Get, "/api/v1/finances/envelopes"),
         ).envelopes
-        return FinanzasAccountsResponse(accounts, envelopes)
+        return FinancesAccountsResponse(accounts, envelopes)
     }
 
-    suspend fun finanzasMembers(accountId: String): List<FinanzasMemberDto> =
-        read<FinanzasMembersResponse>(
+    suspend fun financesMembers(accountId: String): List<FinancesMemberDto> =
+        read<FinancesMembersResponse>(
             request(HttpMethod.Get, "/api/v1/finances/accounts/$accountId/members"),
         ).members
 
-    suspend fun finanzasInviteMember(
+    suspend fun financesInviteMember(
         accountId: String,
         email: String,
         role: String? = null,
-    ): FinanzasInviteResponse =
+    ): FinancesInviteResponse =
         read(
             request(
                 HttpMethod.Post,
                 "/api/v1/finances/accounts/$accountId/members",
-                FinanzasInviteBody(email, role),
+                FinancesInviteBody(email, role),
                 headers = idempotency(),
             ),
         )
 
-    suspend fun finanzasChangeRole(
+    suspend fun financesChangeRole(
         accountId: String,
         memberId: String,
         role: String,
-    ): FinanzasMemberDto =
-        read<FinanzasMemberResponse>(
+    ): FinancesMemberDto =
+        read<FinancesMemberResponse>(
             request(
                 HttpMethod.Patch,
                 "/api/v1/finances/accounts/$accountId/members/$memberId",
-                FinanzasRoleBody(role),
+                FinancesRoleBody(role),
                 headers = idempotency(),
             ),
         ).member
 
-    suspend fun finanzasRemoveMember(accountId: String, memberId: String) {
+    suspend fun financesRemoveMember(accountId: String, memberId: String) {
         expectSuccess(
             request(
                 HttpMethod.Delete,
@@ -555,7 +555,7 @@ class ApiClient(
         )
     }
 
-    suspend fun finanzasLeaveAccount(accountId: String) {
+    suspend fun financesLeaveAccount(accountId: String) {
         expectSuccess(
             request(
                 HttpMethod.Post,
@@ -566,7 +566,7 @@ class ApiClient(
         )
     }
 
-    suspend fun finanzasCatalogue(locale: String): FinanzasCatalogueDto =
+    suspend fun financesCatalogue(locale: String): FinancesCatalogueDto =
         read(
             request(
                 HttpMethod.Get,
@@ -574,20 +574,20 @@ class ApiClient(
             ),
         )
 
-    suspend fun finanzasImports(accountId: String? = null): List<FinanzasImportDto> {
+    suspend fun financesImports(accountId: String? = null): List<FinancesImportDto> {
         val query = if (accountId.isNullOrEmpty()) "" else "?account_id=${accountId.encodeURLParameter()}"
-        return read<FinanzasImportsResponse>(
+        return read<FinancesImportsResponse>(
             request(HttpMethod.Get, "/api/v1/finances/imports$query"),
         ).imports
     }
 
-    suspend fun finanzasExtract(
+    suspend fun financesExtract(
         accountId: String,
         bankAccountId: String,
         fileName: String,
         mime: String,
         bytes: ByteArray,
-    ): FinanzasReviewDto {
+    ): FinancesReviewDto {
         val safeName = fileName.replace("\"", "").ifBlank { "extracto" }
         val content = MultiPartFormDataContent(
             formData {
@@ -608,10 +608,10 @@ class ApiClient(
         )
     }
 
-    suspend fun finanzasConfirm(
-        body: FinanzasConfirmBody,
+    suspend fun financesConfirm(
+        body: FinancesConfirmBody,
         idempotencyKey: String,
-    ): FinanzasConfirmResponse =
+    ): FinancesConfirmResponse =
         read(
             request(
                 HttpMethod.Post,
@@ -621,7 +621,7 @@ class ApiClient(
             ),
         )
 
-    suspend fun finanzasMovements(
+    suspend fun financesMovements(
         accountId: String?,
         from: String? = null,
         to: String? = null,
@@ -634,11 +634,11 @@ class ApiClient(
         envelopeId: String? = null,
         limit: Int = 100,
         offset: Int = 0,
-    ): FinanzasMovementsResponse =
+    ): FinancesMovementsResponse =
         read(
             request(
                 HttpMethod.Get,
-                "/api/v1/finances/movements?" + finanzasQuery(
+                "/api/v1/finances/movements?" + financesQuery(
                     accountId = accountId,
                     from = from,
                     to = to,
@@ -656,7 +656,7 @@ class ApiClient(
         )
 
     /** PATCH /movements/{id}: classification only, audited, requires Idempotency-Key. */
-    suspend fun finanzasCorrectMovement(
+    suspend fun financesCorrectMovement(
         movementId: String,
         categoryKey: String,
         nature: String,
@@ -666,7 +666,7 @@ class ApiClient(
         reimbursable: String,
         envelopeId: String?,
         idempotencyKey: String,
-    ): FinanzasMovementDto {
+    ): FinancesMovementDto {
         val body = buildJsonObject {
             put("category_key", categoryKey)
             put("nature", nature)
@@ -679,7 +679,7 @@ class ApiClient(
                 if (envelopeId == null) JsonNull else JsonPrimitive(envelopeId),
             )
         }
-        return read<FinanzasMovementResponse>(
+        return read<FinancesMovementResponse>(
             request(
                 HttpMethod.Patch,
                 "/api/v1/finances/movements/$movementId",
@@ -689,7 +689,7 @@ class ApiClient(
         ).movement
     }
 
-    suspend fun finanzasReport(
+    suspend fun financesReport(
         from: String,
         to: String,
         categories: List<String> = emptyList(),
@@ -702,11 +702,11 @@ class ApiClient(
         year: Int? = null,
         groupBy: String? = null,
         locale: String? = null,
-    ): FinanzasReportDto =
+    ): FinancesReportDto =
         read(
             request(
                 HttpMethod.Get,
-                "/api/v1/finances/report?" + finanzasReportQuery(
+                "/api/v1/finances/report?" + financesReportQuery(
                     from = from,
                     to = to,
                     categories = categories,
@@ -723,7 +723,7 @@ class ApiClient(
             ),
         )
 
-    private fun finanzasReportQuery(
+    private fun financesReportQuery(
         from: String,
         to: String,
         categories: List<String>,
@@ -757,7 +757,7 @@ class ApiClient(
         return parts.joinToString("&")
     }
 
-    private fun finanzasQuery(
+    private fun financesQuery(
         accountId: String? = null,
         from: String? = null,
         to: String? = null,

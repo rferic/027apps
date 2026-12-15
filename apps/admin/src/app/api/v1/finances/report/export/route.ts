@@ -1,11 +1,11 @@
 import { withDoor } from "@027apps/core/api/door.js";
-import { finanzasDeps, routeOf } from "@/lib/finanzas";
+import { financesDeps, routeOf } from "@/lib/finances";
 import {
   buildLocalizedReport,
   parseReportSearchParams,
   readDefaultCurrency,
   reportCsvResponse,
-} from "@/lib/finanzas-report-route";
+} from "@/lib/finances-report-route";
 import { resolveLocale } from "@/lib/locale";
 
 /**
@@ -13,12 +13,12 @@ import { resolveLocale } from "@/lib/locale";
  * exact same filters and figures as `GET /finances/report`.
  */
 export async function GET(req: Request) {
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 60, route: routeOf(req) },
     },
@@ -30,12 +30,12 @@ export async function GET(req: Request) {
         acceptLanguage: req.headers.get("accept-language"),
       });
       const report = await buildLocalizedReport(
-        finanzas,
+        finances,
         callerId(ctx.caller),
         query,
         locale,
       );
-      const currency = report.currencies[0] ?? (await readDefaultCurrency(finanzas.db));
+      const currency = report.currencies[0] ?? (await readDefaultCurrency(finances.db));
       return reportCsvResponse(report, locale, currency);
     },
   );

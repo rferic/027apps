@@ -371,7 +371,7 @@ describe("GET /settings/ai/usage", () => {
     const { json } = await create(deps);
     usage.seed({
       connectorId: json.connector.id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1200,
       outputTokens: 300,
@@ -408,9 +408,9 @@ describe("GET /settings/ai/usage", () => {
 
     expect(response.status).toBe(200);
     expect(body.total).toBe(2);
-    expect(body.rows.map((row) => row.moduleKey)).toEqual(["notnow", "finanzas"]);
+    expect(body.rows.map((row) => row.moduleKey)).toEqual(["notnow", "finances"]);
     expect(body.rows[0]).toMatchObject({ outcome: "cap_blocked", connectorName: "OpenAI" });
-    expect(body.modules).toEqual(["finanzas", "notnow"]);
+    expect(body.modules).toEqual(["finances", "notnow"]);
     expect(body.connectors).toEqual([{ id: json.connector.id, name: "OpenAI", provider: "openai" }]);
     expect(body.monthly.byConnector[0]).toMatchObject({
       connectorName: "OpenAI",
@@ -428,7 +428,7 @@ describe("GET /settings/ai/usage", () => {
     const { json } = await create(deps);
     usage.seed({
       connectorId: json.connector.id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -439,7 +439,7 @@ describe("GET /settings/ai/usage", () => {
     });
     usage.seed({
       connectorId: json.connector.id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -450,7 +450,7 @@ describe("GET /settings/ai/usage", () => {
     });
     usage.seed({
       connectorId: json.connector.id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -462,7 +462,7 @@ describe("GET /settings/ai/usage", () => {
 
     const filtered = await aiUsageRoute(deps)(
       usageRequest(
-        `?module_key=finanzas&connector_id=${json.connector.id}&outcome=ok&from=2026-12-01&to=2026-12-31&limit=1&offset=0`,
+        `?module_key=finances&connector_id=${json.connector.id}&outcome=ok&from=2026-12-01&to=2026-12-31&limit=1&offset=0`,
       ),
     );
     const body = (await filtered.json()) as {

@@ -237,7 +237,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <article className="feature-row">
               <div className="copy">
                 <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
-                  <ModuleLogo moduleKey="finanzas" size={16} />
+                  <ModuleLogo moduleKey="finances" size={16} />
                   <strong>03</strong>{" / "}{t("Finances").toUpperCase()}
                 </p>
                 <h3>{t("Know where the money goes.")}</h3>
@@ -256,7 +256,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                     "display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 340px; padding: 30px 24px; border: 1px solid var(--border); border-radius: 28px; background: var(--surface); box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65); text-align: center",
                   )}
                 >
-                  <ModuleLogo moduleKey="finanzas" size={72} />
+                  <ModuleLogo moduleKey="finances" size={72} />
                   <strong style={s("font-size: 14px; letter-spacing: -0.01em")}>{t("Finances")}</strong>
                   <span style={s("font-size: 11px; color: var(--muted)")}>{t("Shared accounts, rules and yearly cost per envelope.")}</span>
                 </div>

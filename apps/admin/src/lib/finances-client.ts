@@ -1,0 +1,392 @@
+import type { StatementReview } from "@027apps/finances/extraction/types.js";
+import type { MovementView } from "@027apps/finances/movements.js";
+import type { AccountView, BankAccountView } from "@027apps/finances/accounts.js";
+import type { MemberView, MemberRole } from "@027apps/finances/members.js";
+import type { Rule } from "@027apps/finances/rules.js";
+import type { ConceptPatternView } from "@027apps/finances/concepts.js";
+
+/**
+ * Browser calls to the Finances API. The review never leaves client memory:
+ * these helpers only carry the multipart upload, the confirmed batch and a
+ * movement correction. Nothing here touches localStorage, sessionStorage,
+ * cookies or the URL.
+ */
+
+export interface FinancesFailure {
+  code: string;
+  reason: string | null;
+  requestId: string | null;
+  details?: Record<string, unknown>;
+}
+
+export type FinancesResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; failure: FinancesFailure };
+
+export interface ConfirmImportPayload {
+  review_token: string;
+  rows: Array<{
+    row_id: string;
+    occurred_on: string;
+    amount_minor: number;
+    concept: string;
+    category_key: string | null;
+    nature: string | null;
+    recurring: string | null;
+    cost_type: string | null;
+    beneficiary: string | null;
+    reimbursable: string | null;
+    envelope_id: string | null;
+    learn_rule: boolean;
+    /** Sent only when the reviewer explicitly marks or unmarks the concept variable. */
+    category_variable?: boolean;
+  }>;
+  acknowledge_checksum?: boolean;
+  reason?: "mismatch" | "unverifiable" | null;
+}
+
+export interface ConfirmImportResult {
+  import_id: string;
+  created: number;
+  skipped: Array<{ row_id: string; reason: "already_imported" }>;
+}
+
+export interface MovementCorrectionPayload {
+  category_key?: string;
+  nature?: string;
+  recurring?: string;
+  cost_type?: string;
+  beneficiary?: string;
+  reimbursable?: string;
+  envelope_id?: string | null;
+}
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function stringOf(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function defaultCode(status: number): string {
+  if (status === 404) return "not_found";
+  if (status >= 500) return "internal";
+  return "failed";
+}
+
+/** Maps the ADR 0007 envelope (or a transport failure) into one shape. */
+export function failureOf(status: number, body: unknown): FinancesFailure {
+  const error = isRecord(body) && isRecord(body.error) ? body.error : {};
+  const details = isRecord(error.details) ? error.details : undefined;
+  return {
+    code: stringOf(error.code) ?? defaultCode(status),
+    reason: stringOf(error.reason) ?? stringOf(details?.reason),
+    requestId: stringOf(error.request_id) ?? stringOf(error.requestId),
+    ...(details ? { details } : {}),
+  };
+}
+
+async function readFailure(response: Response): Promise<FinancesFailure> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    body = undefined;
+  }
+  return failureOf(response.status, body);
+}
+
+function transportFailure(): FinancesFailure {
+  return { code: "network", reason: null, requestId: null };
+}
+
+async function requestJson<T>(
+  fetchImpl: FetchLike,
+  url: string,
+  init: RequestInit,
+): Promise<FinancesResult<T>> {
+  try {
+    const response = await fetchImpl(url, init);
+    if (!response.ok) {
+      return { ok: false, failure: await readFailure(response) };
+    }
+    return { ok: true, value: (await response.json()) as T };
+  } catch {
+    return { ok: false, failure: transportFailure() };
+  }
+}
+
+/** POST /api/v1/finances/extract — multipart, returns the in-memory review. */
+export function requestExtractStatement(
+  input: { accountId: string; bankAccountId: string; file: File },
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<StatementReview>> {
+  const form = new FormData();
+  form.set("account_id", input.accountId);
+  form.set("bank_account_id", input.bankAccountId);
+  form.set("file", input.file);
+  return requestJson<StatementReview>(fetchImpl, "/api/v1/finances/extract", {
+    method: "POST",
+    body: form,
+  });
+}
+
+/** POST /api/v1/finances/imports — one confirmed batch with an Idempotency-Key. */
+export function requestConfirmImport(
+  payload: ConfirmImportPayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<ConfirmImportResult>> {
+  return requestJson<ConfirmImportResult>(fetchImpl, "/api/v1/finances/imports", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "idempotency-key": idempotencyKey,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** PATCH /api/v1/finances/movements/{id} — audited classification correction. */
+export async function requestMovementCorrection(
+  movementId: string,
+  payload: MovementCorrectionPayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<MovementView>> {
+  const result = await requestJson<{ movement: MovementView }>(
+    fetchImpl,
+    `/api/v1/finances/movements/${encodeURIComponent(movementId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        "idempotency-key": idempotencyKey,
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.movement } : result;
+}
+
+async function requestNoContent(
+  fetchImpl: FetchLike,
+  url: string,
+  init: RequestInit,
+): Promise<FinancesResult<void>> {
+  try {
+    const response = await fetchImpl(url, init);
+    if (!response.ok) {
+      return { ok: false, failure: await readFailure(response) };
+    }
+    return { ok: true, value: undefined };
+  } catch {
+    return { ok: false, failure: transportFailure() };
+  }
+}
+
+function writeHeaders(idempotencyKey?: string): Record<string, string> {
+  return {
+    "content-type": "application/json",
+    ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+  };
+}
+
+export interface CreateAccountPayload {
+  name: string;
+  base_currency: string;
+}
+
+export interface AddBankAccountPayload {
+  name: string;
+  institution?: string | null;
+  kind: "checking" | "savings" | "card" | "cash";
+  currency?: string;
+  iban_last4?: string | null;
+}
+
+export interface RuleUpdatePayload {
+  pattern?: string;
+  category_key?: string;
+  active?: boolean;
+}
+
+/** POST /api/v1/finances/accounts — create a shared account (caller is owner). */
+export async function requestCreateAccount(
+  payload: CreateAccountPayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<AccountView>> {
+  const result = await requestJson<{ account: AccountView }>(
+    fetchImpl,
+    "/api/v1/finances/accounts",
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/bank-accounts — add a bank account. */
+export async function requestAddBankAccount(
+  accountId: string,
+  payload: AddBankAccountPayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<BankAccountView>> {
+  const result = await requestJson<{ bank_account: BankAccountView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/bank-accounts`,
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.bank_account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/archive — owner archives an account. */
+export async function requestArchiveAccount(
+  accountId: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<AccountView>> {
+  const result = await requestJson<{ account: AccountView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/archive`,
+    { method: "POST", headers: writeHeaders(idempotencyKey) },
+  );
+  return result.ok ? { ok: true, value: result.value.account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/owner — super_admin assigns an owner. */
+export function requestAssignOwner(
+  accountId: string,
+  email: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<{ message: string }>> {
+  return requestJson<{ message: string }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/owner`,
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify({ email }) },
+  );
+}
+
+/** GET /api/v1/finances/accounts/{id}/members — list members. */
+export async function requestListMembers(
+  accountId: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<MemberView[]>> {
+  const result = await requestJson<{ members: MemberView[] }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members`,
+    { method: "GET" },
+  );
+  return result.ok ? { ok: true, value: result.value.members } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/members — owner adds by email (generic answer). */
+export async function requestInviteMember(
+  accountId: string,
+  payload: { email: string; role?: MemberRole },
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<{ message: string }>> {
+  return requestJson<{ message: string }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members`,
+    { method: "POST", headers: writeHeaders(), body: JSON.stringify(payload) },
+  );
+}
+
+/** PATCH /api/v1/finances/accounts/{id}/members/{memberId} — owner changes role. */
+export async function requestChangeMemberRole(
+  accountId: string,
+  memberId: string,
+  role: MemberRole,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<MemberView>> {
+  const result = await requestJson<{ member: MemberView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members/${encodeURIComponent(memberId)}`,
+    { method: "PATCH", headers: writeHeaders(), body: JSON.stringify({ role }) },
+  );
+  return result.ok ? { ok: true, value: result.value.member } : result;
+}
+
+/** DELETE /api/v1/finances/accounts/{id}/members/{memberId} — owner removes a member. */
+export function requestRemoveMember(
+  accountId: string,
+  memberId: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<void>> {
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/members/${encodeURIComponent(memberId)}`,
+    { method: "DELETE" },
+  );
+}
+
+/** POST /api/v1/finances/accounts/{id}/leave — caller leaves the account. */
+export function requestLeaveAccount(
+  accountId: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<void>> {
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/leave`,
+    { method: "POST" },
+  );
+}
+
+/** PATCH /api/v1/finances/rules/{id} — edit pattern/category or activate/silence. */
+export async function requestUpdateRule(
+  ruleId: string,
+  payload: RuleUpdatePayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<Rule>> {
+  const result = await requestJson<{ rule: Rule }>(
+    fetchImpl,
+    `/api/v1/finances/rules/${encodeURIComponent(ruleId)}`,
+    { method: "PATCH", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.rule } : result;
+}
+
+/** DELETE /api/v1/finances/rules/{id} — delete a manual rule only. */
+export function requestDeleteRule(
+  ruleId: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<void>> {
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/rules/${encodeURIComponent(ruleId)}`,
+    { method: "DELETE", headers: writeHeaders(idempotencyKey) },
+  );
+}
+
+/** PATCH /api/v1/finances/concepts/{id} — toggle a concept's category_variable flag. */
+export async function requestSetConceptVariable(
+  conceptId: string,
+  categoryVariable: boolean,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<ConceptPatternView>> {
+  const result = await requestJson<{ concept: ConceptPatternView }>(
+    fetchImpl,
+    `/api/v1/finances/concepts/${encodeURIComponent(conceptId)}`,
+    {
+      method: "PATCH",
+      headers: writeHeaders(),
+      body: JSON.stringify({ category_variable: categoryVariable }),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.concept } : result;
+}
+
+/** A fresh Idempotency-Key for one write attempt. */
+export function freshIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}

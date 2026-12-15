@@ -46,7 +46,7 @@ const REPORT = {
       connectorName: "OpenAI",
       connectorProvider: "openai",
       billingCurrency: "EUR",
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1200,
       outputTokens: 300,
@@ -72,7 +72,7 @@ const REPORT = {
     },
   ],
   total: 2,
-  modules: ["finanzas", "notnow"],
+  modules: ["finances", "notnow"],
   connectors: [{ id: CONNECTOR_ID, name: "OpenAI", provider: "openai" }],
   monthly: {
     since: "2026-12-01T00:00:00.000Z",
@@ -91,7 +91,7 @@ const REPORT = {
     ],
     byModule: [
       {
-        moduleKey: "finanzas",
+        moduleKey: "finances",
         calls: 1,
         inputTokens: 1200,
         outputTokens: 300,
@@ -133,7 +133,7 @@ describe("AiUsagePage", () => {
     const html = renderToStaticMarkup(
       await AiUsagePage(
         props({
-          module: "finanzas",
+          module: "finances",
           outcome: "ok",
           from: "2026-12-01",
           to: "2026-12-31",
@@ -143,7 +143,7 @@ describe("AiUsagePage", () => {
 
     expect(requirePanelMock).toHaveBeenCalledWith("admin");
     expect(loadAiUsageReportMock).toHaveBeenCalledWith({
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       outcome: "ok",
       from: "2026-12-01",
       to: "2026-12-31",

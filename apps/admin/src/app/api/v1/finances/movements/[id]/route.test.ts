@@ -28,8 +28,8 @@ vi.mock("@/lib/api/door", () => ({
   runInTransaction: vi.fn(),
 }));
 
-vi.mock("@027apps/finanzas/movements.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@027apps/finanzas/movements.js")>();
+vi.mock("@027apps/finances/movements.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@027apps/finances/movements.js")>();
   return { ...actual, correctMovement: movements.correctMovement };
 });
 
@@ -73,12 +73,12 @@ function params(value: Record<string, string>): { params: Promise<{ id: string }
 beforeEach(() => {
   vi.clearAllMocks();
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   movements.correctMovement.mockResolvedValue(corrected);
 });
 
 describe("PATCH /finances/movements/{id}", () => {
-  it("requires finanzas:read_write and never calls the use case without it", async () => {
+  it("requires finances:read_write and never calls the use case without it", async () => {
     infra.caller = { kind: "anon" };
     const anonymous = await correctMovementRoute(
       patchRequest({ category_key: "vehicle.fuel" }, { "idempotency-key": "key-1" }),
@@ -88,7 +88,7 @@ describe("PATCH /finances/movements/{id}", () => {
     expect(movements.correctMovement).not.toHaveBeenCalled();
 
     infra.caller = session;
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     const readOnly = await correctMovementRoute(
       patchRequest({ category_key: "vehicle.fuel" }, { "idempotency-key": "key-1" }),
       params({ id: MOVEMENT }),

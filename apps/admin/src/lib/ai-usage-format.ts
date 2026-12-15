@@ -132,7 +132,7 @@ export function formatDateTime(
 }
 
 const MODULE_LABELS: Record<string, string> = {
-  finanzas: "Finanzas",
+  finances: "Finanzas",
   notnow: "NotNow",
   todo: "NotNow",
   oweno: "OweNo",

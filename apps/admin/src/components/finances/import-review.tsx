@@ -1,0 +1,1047 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { t } from "@027apps/i18n/t.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
+import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import type { ConfidenceLevel } from "@027apps/finances/extraction/types.js";
+import type {
+  EnvelopeOption,
+  ImportOptions,
+} from "@027apps/finances/movements.js";
+import { formatCalendarDate, formatMoney } from "@/lib/app/format";
+import { failureLabel } from "@/lib/finances-errors";
+import {
+  freshIdempotencyKey,
+  requestConfirmImport,
+  requestExtractStatement,
+} from "@/lib/finances-client";
+import type { FinancesFailure } from "@/lib/finances-client";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import {
+  ClassificationFields,
+  attributeSummary,
+  categoryLabel,
+} from "@/components/finances/classification-fields";
+import {
+  buildConfirmPayload,
+  canConfirm,
+  confirmBlockers,
+  createReviewState,
+  reviewReducer,
+  visibleRows,
+  type ConfirmResultView,
+  type ReviewAction,
+  type ReviewRowDraft,
+  type ReviewState,
+} from "@/components/finances/review-state";
+
+type Translate = (text: string, params?: Record<string, string | number>) => string;
+
+/** Vercel Functions cap the request body at 4.5 MB; statements are checked at 4 MB. */
+export const MAX_STATEMENT_MB = 4;
+export const MAX_STATEMENT_BYTES = MAX_STATEMENT_MB * 1024 * 1024;
+
+/** Pre-upload size check: an oversized file fails before any request is made. */
+export function statementFileFailure(file: Pick<File, "size"> | null): FinancesFailure | null {
+  if (!file || file.size <= MAX_STATEMENT_BYTES) return null;
+  return { code: "payload_too_large", reason: "file_too_large_over_4mb", requestId: null };
+}
+
+function confidenceVariant(level: ConfidenceLevel): BadgeVariant {
+  if (level === "high") return "success";
+  if (level === "medium") return "warning";
+  return "destructive";
+}
+
+function confidenceLabel(level: ConfidenceLevel, tr: Translate): string {
+  if (level === "high") return tr("High");
+  if (level === "medium") return tr("Medium");
+  return tr("Low");
+}
+
+export function FailureAlert({
+  failure,
+  messages,
+}: {
+  failure: FinancesFailure;
+  messages: TranslationMap;
+}) {
+  return (
+    <div
+      role="alert"
+      data-testid="finances-failure"
+      className="flex flex-col gap-1 rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive"
+    >
+      <span className="font-semibold">{failureLabel(failure, messages)}</span>
+      <span className="text-[11px] text-muted-foreground">
+        {failure.reason ?? failure.code}
+        {failure.requestId ? ` · ${failure.requestId}` : ""}
+      </span>
+    </div>
+  );
+}
+
+function Field({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-semibold">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+export interface UploadStepProps {
+  options: ImportOptions;
+  messages: TranslationMap;
+  accountId: string;
+  bankAccountId: string;
+  file: File | null;
+  busy: boolean;
+  failure: FinancesFailure | null;
+  onAccountChange: (accountId: string) => void;
+  onBankChange: (bankAccountId: string) => void;
+  onFileChange: (file: File | null) => void;
+  onExtract: () => void;
+}
+
+function AccountFields({
+  options,
+  accountId,
+  bankAccountId,
+  messages,
+  onAccountChange,
+  onBankChange,
+}: {
+  options: ImportOptions;
+  accountId: string;
+  bankAccountId: string;
+  messages: TranslationMap;
+  onAccountChange: (accountId: string) => void;
+  onBankChange: (bankAccountId: string) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  if (options.accounts.length === 0) {
+    return (
+      <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
+        {tr("There are no accounts yet. Create an account and a bank account first.")}
+      </p>
+    );
+  }
+  const account = options.accounts.find((entry) => entry.id === accountId) ?? null;
+  const banks = account?.bank_accounts ?? [];
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Field id="finances-account" label={tr("Account")}>
+        <Select
+          id="finances-account"
+          value={accountId}
+          onChange={(event) => onAccountChange(event.target.value)}
+        >
+          {options.accounts.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field id="finances-bank" label={tr("Bank account")}>
+        <Select
+          id="finances-bank"
+          value={bankAccountId}
+          onChange={(event) => onBankChange(event.target.value)}
+        >
+          {banks.length === 0 ? <option value="">{tr("No bank accounts")}</option> : null}
+          {banks.map((bank) => (
+            <option key={bank.id} value={bank.id}>
+              {bank.name}
+              {bank.iban_last4 ? ` · ${bank.iban_last4}` : ""}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </div>
+  );
+}
+
+function UploadActions({
+  file,
+  busy,
+  ready,
+  messages,
+  onExtract,
+}: {
+  file: File | null;
+  busy: boolean;
+  ready: boolean;
+  messages: TranslationMap;
+  onExtract: () => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const label = busy ? tr("Extracting statement…") : tr("Extract statement");
+  const showEmpty = !file && !busy;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        type="button"
+        className="min-h-11"
+        data-testid="finances-extract"
+        disabled={!ready}
+        aria-busy={busy}
+        onClick={onExtract}
+      >
+        {label}
+      </Button>
+      {showEmpty ? (
+        <span className="text-[11px] text-muted-foreground">
+          {tr("No statement uploaded yet.")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Step 1: choose the account and bank account, pick a statement and extract. */
+export function UploadStep({
+  options,
+  messages,
+  accountId,
+  bankAccountId,
+  file,
+  busy,
+  failure,
+  onAccountChange,
+  onBankChange,
+  onFileChange,
+  onExtract,
+}: UploadStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const account = options.accounts.find((entry) => entry.id === accountId) ?? null;
+  const viewer = account?.role === "viewer";
+  const ready = accountId !== "" && bankAccountId !== "" && file !== null && !busy && !viewer;
+  return (
+    <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
+      <header className="flex flex-col gap-1">
+        <h2 className="text-sm font-bold">{tr("Import a statement")}</h2>
+        <p className="text-xs text-muted-foreground">
+          {tr("PDF, CSV or XLSX · maximum 4 MB per statement")}
+        </p>
+      </header>
+      <AccountFields
+        options={options}
+        accountId={accountId}
+        bankAccountId={bankAccountId}
+        messages={messages}
+        onAccountChange={onAccountChange}
+        onBankChange={onBankChange}
+      />
+      {viewer ? (
+        <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
+          {tr("A viewer can read this account but cannot import statements.")}
+        </p>
+      ) : null}
+      <Field id="finances-file" label={tr("Statement file")}>
+        <input
+          id="finances-file"
+          type="file"
+          accept=".pdf,.csv,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          className="min-h-11 rounded-control border border-border bg-background px-2.5 py-2 text-base text-foreground file:mr-3 file:rounded-control file:border file:border-border file:bg-muted file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+          onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+        />
+      </Field>
+      {file ? (
+        <p className="text-xs text-muted-foreground">{tr("Selected file: {name}", { name: file.name })}</p>
+      ) : null}
+      {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+      <UploadActions
+        file={file}
+        busy={busy}
+        ready={ready}
+        messages={messages}
+        onExtract={onExtract}
+      />
+    </section>
+  );
+}
+
+function MoneyCell({
+  value,
+  currency,
+  locale,
+}: {
+  value: number | null;
+  currency: string;
+  locale: Locale;
+}) {
+  return (
+    <span className="font-mono tabular-nums">
+      {value === null ? "—" : formatMoney(value, currency, locale)}
+    </span>
+  );
+}
+
+function ChecksumChecks({
+  state,
+  messages,
+  locale,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+  locale: Locale;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const { checksum, currency } = state.source;
+  const rows = checksum.checks.map((entry) => ({
+    key: entry.key,
+    label:
+      entry.key === "balance"
+        ? tr("Balance change")
+        : entry.key === "total_in"
+          ? tr("Money in")
+          : tr("Money out"),
+    declared: entry.declared,
+    calculated: entry.calculated,
+    difference: entry.difference,
+  }));
+  if (rows.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {tr("The statement gives no balances or totals.")}
+      </p>
+    );
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th scope="col" className="py-1 pr-3">{tr("Check")}</th>
+            <th scope="col" className="py-1 pr-3">{tr("Statement says")}</th>
+            <th scope="col" className="py-1 pr-3">{tr("The sum gives")}</th>
+            <th scope="col" className="py-1">{tr("Difference")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((entry) => (
+            <tr key={entry.key} className="border-t border-border">
+              <td className="py-1 pr-3">{entry.label}</td>
+              <td className="py-1 pr-3"><MoneyCell value={entry.declared} currency={currency} locale={locale} /></td>
+              <td className="py-1 pr-3"><MoneyCell value={entry.calculated} currency={currency} locale={locale} /></td>
+              <td className="py-1"><MoneyCell value={entry.difference} currency={currency} locale={locale} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ChecksumPanel({
+  state,
+  messages,
+  locale,
+  onAcknowledge,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+  locale: Locale;
+  onAcknowledge: (value: boolean) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const { checksum, currency } = state.source;
+  if (checksum.status === "ok") return null;
+  const mismatch = checksum.status === "mismatch";
+  return (
+    <section
+      role="group"
+      aria-label={tr("Statement checksum")}
+      className={`flex flex-col gap-3 rounded-card border p-4 ${
+        mismatch
+          ? "border-destructive bg-destructive/10"
+          : "border-border bg-muted"
+      }`}
+    >
+      <div className="flex flex-col gap-1">
+        <h3 className="text-sm font-bold text-foreground">
+          {mismatch
+            ? tr("The statement does not add up.")
+            : tr("The statement cannot be verified.")}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {mismatch
+            ? tr("The balances or totals declared by the bank differ from the extracted rows.")
+            : tr("The bank gives no balances or totals to compare with the sum.")}
+        </p>
+      </div>
+      <ChecksumChecks state={state} messages={messages} locale={locale} />
+      <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+        <div className="flex flex-col rounded-control border border-border bg-surface p-2">
+          <dt className="text-muted-foreground">{tr("The sum gives")}</dt>
+          <dd><MoneyCell value={checksum.calculated.sum_minor} currency={currency} locale={locale} /></dd>
+        </div>
+        <div className="flex flex-col rounded-control border border-border bg-surface p-2">
+          <dt className="text-muted-foreground">{tr("Money in")}</dt>
+          <dd><MoneyCell value={checksum.calculated.in_minor} currency={currency} locale={locale} /></dd>
+        </div>
+        <div className="flex flex-col rounded-control border border-border bg-surface p-2">
+          <dt className="text-muted-foreground">{tr("Money out")}</dt>
+          <dd><MoneyCell value={checksum.calculated.out_minor} currency={currency} locale={locale} /></dd>
+        </div>
+      </dl>
+      <label className="flex items-start gap-2 text-xs font-semibold">
+        <input
+          type="checkbox"
+          data-testid="finances-acknowledge-checksum"
+          className="mt-0.5 h-5 w-5"
+          checked={state.acknowledged}
+          onChange={(event) => onAcknowledge(event.target.checked)}
+        />
+        <span>
+          {mismatch
+            ? tr("I have reviewed the difference")
+            : tr("The bank does not allow verification")}
+        </span>
+      </label>
+    </section>
+  );
+}
+
+function BulkToolbar({
+  state,
+  messages,
+  onAction,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const blockers = confirmBlockers(state);
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-surface p-3 text-xs">
+      <Field id="finances-filter-confidence" label={tr("Confidence")}>
+        <Select
+          id="finances-filter-confidence"
+          value={state.filters.confidence}
+          onChange={(event) =>
+            onAction({
+              type: "setFilter",
+              filters: { confidence: event.target.value as ReviewState["filters"]["confidence"] },
+            })
+          }
+        >
+          <option value="all">{tr("All")}</option>
+          <option value="high">{tr("High")}</option>
+          <option value="medium">{tr("Medium")}</option>
+          <option value="low">{tr("Low")}</option>
+        </Select>
+      </Field>
+      <label className="flex min-h-11 items-center gap-2 font-semibold">
+        <input
+          type="checkbox"
+          className="h-5 w-5"
+          checked={state.filters.identicalOnly}
+          onChange={(event) =>
+            onAction({ type: "setFilter", filters: { identicalOnly: event.target.checked } })
+          }
+        />
+        {tr("Only identical rows")}
+      </label>
+      <Button
+        type="button"
+        variant="secondary"
+        className="min-h-11"
+        onClick={() => onAction({ type: "acceptHighConfidence" })}
+      >
+        {tr("Accept all high confidence")}
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        className="min-h-11"
+        onClick={() => onAction({ type: "selectAll" })}
+      >
+        {tr("Select all")}
+      </Button>
+      <span className="text-muted-foreground">
+        {tr("{selected} of {total} selected", {
+          selected: blockers.selectedCount,
+          total: state.rows.length,
+        })}
+      </span>
+    </div>
+  );
+}
+
+function Cell({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <td className="block py-1 sm:table-cell sm:border-b sm:border-border sm:px-2 sm:py-2 sm:align-top">
+      <span className="mr-2 text-[11px] font-semibold uppercase text-muted-foreground sm:hidden">
+        {label}
+      </span>
+      {children}
+    </td>
+  );
+}
+
+function IdenticalWarning({
+  row,
+  messages,
+  onDropOne,
+}: {
+  row: ReviewRowDraft;
+  messages: TranslationMap;
+  onDropOne: () => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  if (!row.identical_in_batch) return null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 rounded-control border border-warning/40 bg-warning/10 px-2 py-1 text-[11px] text-foreground"
+    >
+      <span>{tr("Two identical movements in this extract, are they correct?")}</span>
+      <Button
+        type="button"
+        variant="ghost"
+        className="min-h-9 px-1"
+        data-testid={`finances-drop-one-${row.row_id}`}
+        onClick={onDropOne}
+      >
+        {tr("Drop one")}
+      </Button>
+    </div>
+  );
+}
+
+function ReviewRow({
+  row,
+  state,
+  catalogue,
+  envelopes,
+  messages,
+  locale,
+  onAction,
+}: {
+  row: ReviewRowDraft;
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
+  const rowEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  return (
+    <tr data-testid={`review-row-${row.row_id}`} className="block border-b border-border py-3 sm:table-row sm:border-0">
+      <Cell label={tr("Include")}>
+        <input
+          type="checkbox"
+          aria-label={tr("Include {concept}", { concept: row.concept })}
+          className="h-5 w-5"
+          checked={row.selected}
+          onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
+        />
+      </Cell>
+      <Cell label={tr("Date")}>
+        <span className="whitespace-nowrap">{formatCalendarDate(row.occurred_on, locale)}</span>
+      </Cell>
+      <Cell label={tr("Concept")}>
+        <div className="flex min-w-40 flex-col gap-1">
+          <span className="font-semibold">{row.concept}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {row.direction === "debit" ? tr("Out") : tr("In")}
+          </span>
+          <IdenticalWarning
+            row={row}
+            messages={messages}
+            onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+          />
+        </div>
+      </Cell>
+      <Cell label={tr("Amount")}>
+        <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
+      </Cell>
+      <Cell label={tr("Category and attributes")}>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold">
+              {categoryLabel(row.category_key, catalogue, tr)}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {attributeSummary(row, tr)}
+            </span>
+          </div>
+          <details className="rounded-control border border-border bg-background px-2 py-1">
+            <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold text-accent">
+              {tr("Correct")}
+            </summary>
+            <div className="pb-2">
+              <ClassificationFields
+                idPrefix={`review-${row.row_id}`}
+                value={row}
+                catalogue={catalogue}
+                envelopes={rowEnvelopes}
+                messages={messages}
+                onChange={(patch) =>
+                  onAction({ type: "updateRow", rowId: row.row_id, patch })
+                }
+              />
+            </div>
+          </details>
+        </div>
+      </Cell>
+      <Cell label={tr("Confidence")}>
+        <div className="flex flex-col items-start gap-1">
+          <Badge
+            variant={confidenceVariant(row.confidence)}
+            data-testid={`finances-confidence-${row.row_id}`}
+          >
+            {confidenceLabel(row.confidence, tr)}
+          </Badge>
+          {row.model_estimate !== null ? (
+            <span className="text-[11px] text-muted-foreground">
+              {tr("Model estimate: {value}%", {
+                value: Math.round(row.model_estimate * 100),
+              })}
+            </span>
+          ) : null}
+        </div>
+      </Cell>
+      <Cell label={tr("Envelope")}>
+        <span>{envelope ? envelope.name : tr("No envelope")}</span>
+      </Cell>
+      <Cell label={tr("Actions")}>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={row.learn_rule}
+              onChange={() => onAction({ type: "toggleLearnRule", rowId: row.row_id })}
+            />
+            {tr("Learn rule")}
+          </label>
+          <Button
+            type="button"
+            variant="destructive"
+            className="min-h-11"
+            data-testid={`finances-drop-${row.row_id}`}
+            onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+          >
+            {tr("Drop")}
+          </Button>
+        </div>
+      </Cell>
+    </tr>
+  );
+}
+
+function BlockerNotice({
+  state,
+  messages,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const blockers = confirmBlockers(state);
+  if (blockers.noSelection) {
+    return <p role="status" className="text-xs text-muted-foreground">{tr("Select at least one row to import.")}</p>;
+  }
+  if (blockers.missingCategory > 0) {
+    return (
+      <p role="status" className="text-xs text-destructive">
+        {tr("{count} selected rows have no category.", { count: blockers.missingCategory })}
+      </p>
+    );
+  }
+  if (blockers.missingAttributes > 0) {
+    return (
+      <p role="status" className="text-xs text-destructive">
+        {tr("{count} selected rows are missing attributes.", { count: blockers.missingAttributes })}
+      </p>
+    );
+  }
+  if (blockers.ackMissing) {
+    return (
+      <p role="status" className="text-xs text-destructive">
+        {tr("Acknowledge the statement checksum before confirming.")}
+      </p>
+    );
+  }
+  return null;
+}
+
+export interface ReviewStepProps {
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onConfirm: () => void;
+  onReset: () => void;
+}
+
+/** Step 2: the in-memory review table, checksum acknowledgement and confirm. */
+export function ReviewStep({
+  state,
+  catalogue,
+  envelopes,
+  messages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: ReviewStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const rows = visibleRows(state);
+  const submitting = state.status === "submitting";
+  const confirmEnabled = canConfirm(state);
+  return (
+    <div className="flex flex-col gap-4">
+      <section
+        role="status"
+        className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
+      >
+        <p className="font-semibold">
+          {tr("This review lives only in this browser tab.")}
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
+        </p>
+      </section>
+
+      <ChecksumPanel
+        state={state}
+        messages={messages}
+        locale={locale}
+        onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
+      />
+
+      <BulkToolbar state={state} messages={messages} onAction={onAction} />
+
+      {rows.length === 0 ? (
+        <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
+          {tr("No rows match this filter.")}
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-card border border-border bg-surface p-3">
+          <table className="block w-full border-collapse text-left text-xs sm:table">
+            <caption className="sr-only">{tr("Statement review")}</caption>
+            <thead className="hidden text-[11px] uppercase text-muted-foreground sm:table-header-group">
+              <tr>
+                <th scope="col" className="px-2 py-2">{tr("Include")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Date")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Concept")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Amount")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Category and attributes")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Confidence")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Envelope")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
+              </tr>
+            </thead>
+            <tbody className="block sm:table-row-group">
+              {rows.map((row) => (
+                <ReviewRow
+                  key={row.row_id}
+                  row={row}
+                  state={state}
+                  catalogue={catalogue}
+                  envelopes={envelopes}
+                  messages={messages}
+                  locale={locale}
+                  onAction={onAction}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
+
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <BlockerNotice state={state} messages={messages} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" className="min-h-11" onClick={onReset}>
+            {tr("Discard review")}
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11"
+            data-testid="finances-import-confirm"
+            disabled={!confirmEnabled}
+            aria-busy={submitting}
+            onClick={onConfirm}
+          >
+            {submitting ? tr("Confirming…") : tr("Confirm import")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SkippedList({
+  result,
+  messages,
+  locale,
+}: {
+  result: ConfirmResultView;
+  messages: TranslationMap;
+  locale: Locale;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  if (result.skipped.length === 0) {
+    return <p className="text-xs text-muted-foreground">{tr("No rows were skipped.")}</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {result.skipped.map((entry) => (
+        <li
+          key={entry.row_id}
+          data-testid={`skipped-${entry.row_id}`}
+          className="flex flex-col gap-0.5 rounded-control border border-border bg-background px-3 py-2 text-xs"
+        >
+          <span className="font-semibold">
+            {entry.row ? entry.row.concept : entry.row_id}
+          </span>
+          {entry.row ? (
+            <span className="text-muted-foreground">
+              {formatCalendarDate(entry.row.occurred_on, locale)} ·{" "}
+              {formatMoney(entry.row.amount_minor, result.currency, locale)}
+            </span>
+          ) : null}
+          <span className="text-muted-foreground">{tr("Already imported")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export interface ImportResultStepProps {
+  result: ConfirmResultView;
+  accountId: string;
+  messages: TranslationMap;
+  locale: Locale;
+  onReset: () => void;
+}
+
+/** Step 3: what was created, what was skipped and the link to movements. */
+export function ImportResultStep({
+  result,
+  accountId,
+  messages,
+  locale,
+  onReset,
+}: ImportResultStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const href = `/panel/finances/import?account=${encodeURIComponent(accountId)}#movements`;
+  return (
+    <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
+      <header className="flex flex-col gap-1">
+        <h2 className="text-sm font-bold">{tr("Import complete")}</h2>
+        <p className="text-xs text-muted-foreground">
+          {tr("Created {count} movements.", { count: result.created })}
+        </p>
+      </header>
+      <dl className="grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-control border border-border bg-background p-3">
+          <dt className="text-muted-foreground">{tr("Created")}</dt>
+          <dd className="font-mono text-lg font-semibold">{result.created}</dd>
+        </div>
+        <div className="rounded-control border border-border bg-background p-3">
+          <dt className="text-muted-foreground">{tr("Skipped")}</dt>
+          <dd className="font-mono text-lg font-semibold">{result.skipped.length}</dd>
+        </div>
+      </dl>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-xs font-semibold">{tr("Skipped rows")}</h3>
+        <SkippedList result={result} messages={messages} locale={locale} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href={href}
+          data-testid="finances-movements-link"
+          className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {tr("View movements")}
+        </a>
+        <Button type="button" variant="secondary" className="min-h-11" onClick={onReset}>
+          {tr("Import another statement")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+export interface FinancesImportReviewProps {
+  options: ImportOptions;
+  catalogue: LocalizedCatalogue;
+  messages: TranslationMap;
+  locale: Locale;
+}
+
+function initialSelection(options: ImportOptions): { accountId: string; bankAccountId: string } {
+  const account =
+    options.accounts.find((entry) => entry.role !== "viewer") ?? options.accounts[0] ?? null;
+  return {
+    accountId: account?.id ?? "",
+    bankAccountId: account?.bank_accounts[0]?.id ?? "",
+  };
+}
+
+function firstBankOf(options: ImportOptions, accountId: string): string {
+  const account = options.accounts.find((entry) => entry.id === accountId);
+  return account?.bank_accounts[0]?.id ?? "";
+}
+
+function canExtract(
+  input: { busy: boolean; accountId: string; bankAccountId: string; file: File | null },
+): boolean {
+  if (input.busy) return false;
+  if (input.accountId === "" || input.bankAccountId === "") return false;
+  return input.file !== null;
+}
+
+/**
+ * The module's import screen in the panel: extraction upload, in-memory
+ * review and one-shot confirmation. The review is React state only; closing
+ * or reloading loses it, and no storage API is ever called.
+ */
+export function FinancesImportReview({
+  options,
+  catalogue,
+  messages,
+  locale,
+}: FinancesImportReviewProps) {
+  const initial = initialSelection(options);
+  const [accountId, setAccountId] = useState(initial.accountId);
+  const [bankAccountId, setBankAccountId] = useState(initial.bankAccountId);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<FinancesFailure | null>(null);
+  const [review, setReview] = useState<ReviewState | null>(null);
+  const [inputVersion, setInputVersion] = useState(0);
+
+  function chooseFile(nextFile: File | null) {
+    const tooLarge = statementFileFailure(nextFile);
+    if (tooLarge) {
+      setFile(null);
+      setFailure(tooLarge);
+      return;
+    }
+    setFile(nextFile);
+    setFailure(null);
+  }
+
+  function chooseAccount(nextAccountId: string) {
+    setAccountId(nextAccountId);
+    setBankAccountId(firstBankOf(options, nextAccountId));
+    setFailure(null);
+  }
+
+  async function extract() {
+    if (!canExtract({ busy, accountId, bankAccountId, file }) || !file) return;
+    setBusy(true);
+    setFailure(null);
+    const result = await requestExtractStatement({ accountId, bankAccountId, file });
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    setReview(createReviewState(result.value));
+  }
+
+  function dispatch(action: ReviewAction) {
+    setReview((current) => (current ? reviewReducer(current, action) : current));
+  }
+
+  function reset() {
+    setReview(null);
+    setFailure(null);
+    setFile(null);
+    setInputVersion((value) => value + 1);
+  }
+
+  async function confirm() {
+    if (!review) return;
+    if (!canConfirm(review)) return;
+    const payload = buildConfirmPayload(review);
+    dispatch({ type: "startSubmit" });
+    const result = await requestConfirmImport(payload, freshIdempotencyKey());
+    if (result.ok) {
+      dispatch({ type: "submitSucceeded", result: result.value });
+    } else {
+      dispatch({ type: "submitFailed", failure: result.failure });
+    }
+  }
+
+  const confirmed = review?.status === "confirmed" ? review.result : null;
+  if (confirmed) {
+    return (
+      <ImportResultStep
+        result={confirmed}
+        accountId={review!.source.account_id}
+        messages={messages}
+        locale={locale}
+        onReset={reset}
+      />
+    );
+  }
+
+  if (review) {
+    return (
+      <ReviewStep
+        state={review}
+        catalogue={catalogue}
+        envelopes={options.envelopes}
+        messages={messages}
+        locale={locale}
+        onAction={dispatch}
+        onConfirm={() => void confirm()}
+        onReset={reset}
+      />
+    );
+  }
+
+  return (
+    <UploadStep
+      key={inputVersion}
+      options={options}
+      messages={messages}
+      accountId={accountId}
+      bankAccountId={bankAccountId}
+      file={file}
+      busy={busy}
+      failure={failure}
+      onAccountChange={chooseAccount}
+      onBankChange={setBankAccountId}
+      onFileChange={chooseFile}
+      onExtract={() => void extract()}
+    />
+  );
+}

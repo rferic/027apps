@@ -81,7 +81,7 @@ describe("reserveAiUsage", () => {
 
     const reservation = await reserveAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
     });
 
@@ -100,7 +100,7 @@ describe("reserveAiUsage", () => {
     const id = await connector(connectors, { monthlyCapMicros: 400000 });
     await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 30000,
       outputTokens: 7000,
@@ -114,7 +114,7 @@ describe("reserveAiUsage", () => {
       (async () => {
         await reserveAiUsage(usageDeps(connectors, usage), {
           connectorId: id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
         });
         called = true;
@@ -133,7 +133,7 @@ describe("reserveAiUsage", () => {
 
     const reservation = await reserveAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
     });
 
@@ -146,7 +146,7 @@ describe("reserveAiUsage", () => {
     const id = await connector(connectors, { monthlyCapMicros: 500000 });
     usage.seed({
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -157,7 +157,7 @@ describe("reserveAiUsage", () => {
     });
     await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -168,7 +168,7 @@ describe("reserveAiUsage", () => {
 
     const reservation = await reserveAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
     });
 
@@ -185,7 +185,7 @@ describe("consumeAiUsage", () => {
 
     const row = await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1234,
       outputTokens: 567,
@@ -196,7 +196,7 @@ describe("consumeAiUsage", () => {
 
     expect(row).toMatchObject({
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1234,
       outputTokens: 567,
@@ -213,7 +213,7 @@ describe("consumeAiUsage", () => {
     const id = await connector(connectors);
     usage.seed({
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -225,7 +225,7 @@ describe("consumeAiUsage", () => {
 
     await consumeAiUsage(usageDeps(connectors, usage), {
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1,
       outputTokens: 1,
@@ -245,7 +245,7 @@ describe("readAiUsageReport", () => {
     const id = await connector(connectors, { name: "OpenAI" });
     usage.seed({
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1000,
       outputTokens: 200,
@@ -267,7 +267,7 @@ describe("readAiUsageReport", () => {
     });
     usage.seed({
       connectorId: id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
       outputTokens: 0,
@@ -281,7 +281,7 @@ describe("readAiUsageReport", () => {
     const report = await readAiUsageReport(
       reader,
       {
-        moduleKey: "finanzas",
+        moduleKey: "finances",
         outcome: "ok",
         from: new Date("2026-12-01T00:00:00.000Z"),
         to: new Date("2026-12-31T23:59:59.999Z"),
@@ -296,7 +296,7 @@ describe("readAiUsageReport", () => {
       connectorId: id,
       connectorName: "OpenAI",
       connectorProvider: "openai",
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1000,
       outputTokens: 200,
@@ -306,14 +306,14 @@ describe("readAiUsageReport", () => {
       billingCurrency: "EUR",
     });
     expect(report.total).toBe(1);
-    expect(report.modules).toEqual(["finanzas", "notnow"]);
+    expect(report.modules).toEqual(["finances", "notnow"]);
     expect(report.connectors).toEqual([{ id, name: "OpenAI", provider: "openai" }]);
     expect(report.monthly.since).toBe("2026-12-01T00:00:00.000Z");
     expect(report.monthly.byConnector).toEqual([
       expect.objectContaining({ connectorName: "OpenAI", calls: 2, costMicros: 120000 }),
     ]);
     expect(report.monthly.byModule).toEqual([
-      expect.objectContaining({ moduleKey: "finanzas", calls: 1, costMicros: 120000 }),
+      expect.objectContaining({ moduleKey: "finances", calls: 1, costMicros: 120000 }),
       expect.objectContaining({ moduleKey: "notnow", calls: 1, costMicros: 0 }),
     ]);
   });

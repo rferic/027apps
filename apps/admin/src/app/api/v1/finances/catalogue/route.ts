@@ -1,16 +1,16 @@
 import { withDoor } from "@027apps/core/api/door.js";
-import { localizedCatalogue } from "@027apps/finanzas/catalogue.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 import { resolveLocale } from "@/lib/locale";
 
 /** GET /api/v1/finances/catalogue — closed catalogue and attribute domains in the request locale. */
 export async function GET(req: Request) {
-  const { door, auth } = await finanzasDeps();
+  const { door, auth } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 120, route: routeOf(req) },
     },

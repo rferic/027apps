@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
-import { deleteRule, updateRule } from "@027apps/finanzas/rules-admin.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { deleteRule, updateRule } from "@027apps/finances/rules-admin.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 const updateRuleSchema = z
   .object({
@@ -24,12 +24,12 @@ function requireIdempotencyKey(req: Request): string {
 /** PATCH /api/v1/finances/rules/{id} — edit pattern/category or silence/reactivate a rule. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       schema: updateRuleSchema,
       rateLimit: { identity: "user", limit: 30, route: routeOf(req) },
@@ -38,7 +38,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     async (ctx) => {
       const idempotencyKey = requireIdempotencyKey(req);
       const body = ctx.body as { pattern?: string; category_key?: string; active?: boolean };
-      const rule = await updateRule(finanzas, callerId(ctx.caller), id, body, {
+      const rule = await updateRule(finances, callerId(ctx.caller), id, body, {
         idempotencyKey,
       });
       return json({ rule });
@@ -49,19 +49,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 /** DELETE /api/v1/finances/rules/{id} — delete a manual rule only. */
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 30, route: routeOf(req) },
     },
     door,
     async (ctx) => {
       const idempotencyKey = requireIdempotencyKey(req);
-      await deleteRule(finanzas, callerId(ctx.caller), id, { idempotencyKey });
+      await deleteRule(finances, callerId(ctx.caller), id, { idempotencyKey });
       return new Response(null, { status: 204 });
     },
   );

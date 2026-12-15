@@ -1,16 +1,16 @@
 import { DomainError } from "@027apps/core/errors.js";
 import { withDoor } from "@027apps/core/api/door.js";
-import { listConceptPatterns } from "@027apps/finanzas/concepts.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { listConceptPatterns } from "@027apps/finances/concepts.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 /** GET /api/v1/finances/concepts — concept dictionary with its category_variable flag. */
 export async function GET(req: Request) {
-  const { door, auth, finanzas } = await finanzasDeps();
+  const { door, auth, finances } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 120, route: routeOf(req) },
     },
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
           throw new DomainError("validation_failed", "category_variable must be true or false");
         }
       }
-      const concepts = await listConceptPatterns(finanzas, { categoryVariable });
+      const concepts = await listConceptPatterns(finances, { categoryVariable });
       return json({ concepts });
     },
   );

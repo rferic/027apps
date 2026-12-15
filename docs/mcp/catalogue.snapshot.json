@@ -2,7 +2,7 @@
   "version": 1,
   "modules": [
     {
-      "key": "finanzas",
+      "key": "finances",
       "name": "Finances",
       "tools": [
         {
@@ -11,7 +11,7 @@
           "audience": "user",
           "exposure": "default",
           "scopes": [
-            "finanzas:read"
+            "finances:read"
           ]
         },
         {
@@ -20,7 +20,7 @@
           "audience": "user",
           "exposure": "default",
           "scopes": [
-            "finanzas:read"
+            "finances:read"
           ]
         },
         {
@@ -29,7 +29,7 @@
           "audience": "user",
           "exposure": "default",
           "scopes": [
-            "finanzas:read"
+            "finances:read"
           ]
         }
       ]

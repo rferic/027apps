@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
-import { inviteMember, listMembers } from "@027apps/finanzas/service.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { inviteMember, listMembers } from "@027apps/finances/service.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 const inviteSchema = z
   .object({
@@ -13,12 +13,12 @@ const inviteSchema = z
 /** GET /api/v1/finances/accounts/{id}/members — members and roles. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 120, route: routeOf(req) },
     },
@@ -28,8 +28,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         ctx.caller.kind === "session" &&
         (ctx.caller.role === "admin" || ctx.caller.role === "super_admin");
       const members = allowNonMember
-        ? await listMembers(finanzas, callerId(ctx.caller), id, { allowNonMember: true })
-        : await listMembers(finanzas, callerId(ctx.caller), id);
+        ? await listMembers(finances, callerId(ctx.caller), id, { allowNonMember: true })
+        : await listMembers(finances, callerId(ctx.caller), id);
       return json({ members });
     },
   );
@@ -38,12 +38,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 /** POST /api/v1/finances/accounts/{id}/members — owner adds a person by email. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       schema: inviteSchema,
       rateLimit: { identity: "user", limit: 30, route: routeOf(req) },
@@ -51,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     door,
     async (ctx) => {
       const body = ctx.body as { email: string; role?: "owner" | "member" | "viewer" };
-      return json(await inviteMember(finanzas, callerId(ctx.caller), id, body));
+      return json(await inviteMember(finances, callerId(ctx.caller), id, body));
     },
   );
 }

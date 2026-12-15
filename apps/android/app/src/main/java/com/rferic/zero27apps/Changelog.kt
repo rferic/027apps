@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.25.1",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("Finances: the module's internal key is now `finances`; no visible changes."),
+                "es" to listOf("Finanzas: la clave interna del módulo ahora es `finances`; sin cambios visibles."),
+                "ca" to listOf("Finances: la clau interna del mòdul ara és `finances`; sense canvis visibles."),
+                "gl" to listOf("Finanzas: a clave interna do módulo agora é `finances`; sen cambios visibles."),
+                "eu" to listOf("Finantzak: moduluaren barne-gakoa `finances` da orain; ez dago aldaketa ikusgarririk."),
+                "pt" to listOf("Finanças: a chave interna do módulo agora é `finances`; sem alterações visíveis."),
+                "fr" to listOf("Finances : la clé interne du module est désormais `finances` ; aucun changement visible."),
+                "it" to listOf("Finanze: la chiave interna del modulo ora è `finances`; nessun cambiamento visibile."),
+                "de" to listOf("Finanzen: Der interne Modulschlüssel heißt jetzt `finances`; keine sichtbaren Änderungen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.25.0",
             date = "2026-12-15",
             notes = mapOf(

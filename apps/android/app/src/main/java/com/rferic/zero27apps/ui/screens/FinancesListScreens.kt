@@ -1,0 +1,1112 @@
+package com.rferic.zero27apps.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.FinancesCatalogueDto
+import com.rferic.zero27apps.data.FinancesEnvelopeDto
+import com.rferic.zero27apps.data.FinancesMovementDto
+import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
+import com.rferic.zero27apps.ui.privacy.maskedMoney
+import com.rferic.zero27apps.ui.theme.LocalPalette
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.launch
+
+private fun filterChips(
+    filters: FinancesMovementFilters,
+    catalogue: FinancesCatalogueDto,
+    envelopes: List<FinancesEnvelopeDto>,
+    strings: Strings,
+    onChange: (FinancesMovementFilters) -> Unit,
+): List<Pair<String, () -> Unit>> {
+    val chips = mutableListOf<Pair<String, () -> Unit>>()
+    if (filters.from.isNotBlank() || filters.to.isNotBlank()) {
+        chips += (
+            "${strings.financesFrom} ${filters.from.ifBlank { "…" }} – ${strings.financesTo} ${filters.to.ifBlank { "…" }}"
+            ) to { onChange(filters.copy(from = "", to = "")) }
+    }
+    for (category in filters.categories.sorted()) {
+        chips += financesCategoryLabel(category, catalogue, strings) to {
+            onChange(filters.clearCategory(category))
+        }
+    }
+    filters.nature?.let { value ->
+        chips += "${strings.financesNature}: ${financesNatureLabel(value, strings)}" to {
+            onChange(filters.copy(nature = null))
+        }
+    }
+    filters.recurring?.let { value ->
+        chips += "${strings.financesRecurring}: ${financesRecurringLabel(value, strings)}" to {
+            onChange(filters.copy(recurring = null))
+        }
+    }
+    filters.costType?.let { value ->
+        chips += "${strings.financesCostType}: ${financesCostTypeLabel(value, strings)}" to {
+            onChange(filters.copy(costType = null))
+        }
+    }
+    filters.beneficiary?.let { value ->
+        chips += "${strings.financesBeneficiary}: ${financesBeneficiaryLabel(value, strings)}" to {
+            onChange(filters.copy(beneficiary = null))
+        }
+    }
+    filters.reimbursable?.let { value ->
+        chips += "${strings.financesReimbursable}: ${financesReimbursableLabel(value, strings)}" to {
+            onChange(filters.copy(reimbursable = null))
+        }
+    }
+    filters.envelopeId?.let { id ->
+        chips += "${strings.financesEnvelope}: ${financesEnvelopeLabel(id, envelopes, strings)}" to {
+            onChange(filters.copy(envelopeId = null))
+        }
+    }
+    return chips
+}
+
+@Composable
+private fun FinancesFilterChipsRow(chips: List<Pair<String, () -> Unit>>) {
+    if (chips.isEmpty()) return
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for ((label, remove) in chips) {
+            FinancesRemovableChip(label, remove)
+        }
+    }
+}
+
+@Composable
+private fun FinancesFiltersButton(
+    filters: FinancesMovementFilters,
+    strings: Strings,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(onClick = onClick) {
+        Text(
+            if (filters.activeCount > 0) {
+                strings.financesFiltersCount.replace("{count}", filters.activeCount.toString())
+            } else {
+                strings.financesFilters
+            },
+            fontSize = 12.sp,
+        )
+    }
+}
+
+@Composable
+internal fun FinancesMovementsContent(
+    api: ApiClient,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+) {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val account = vm.selectedAccount
+    var filters by remember { mutableStateOf(FinancesMovementFilters()) }
+    var showFilters by remember { mutableStateOf(false) }
+    var items by remember(account?.id) { mutableStateOf<List<FinancesMovementDto>>(emptyList()) }
+    var total by remember(account?.id) { mutableStateOf(0) }
+    var loading by remember(account?.id) { mutableStateOf(false) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var error by remember(account?.id) { mutableStateOf<String?>(null) }
+    var detail by remember { mutableStateOf<FinancesMovementDto?>(null) }
+    val envelopes = vm.envelopes.filter { it.accountId == account?.id }
+
+    LaunchedEffect(account?.id) {
+        filters = FinancesMovementFilters()
+    }
+
+    LaunchedEffect(account?.id, filters) {
+        val accountId = account?.id ?: return@LaunchedEffect
+        if (!financesFiltersValid(filters)) return@LaunchedEffect
+        loading = true
+        error = null
+        runCatching {
+            api.financesMovements(
+                accountId = accountId,
+                from = filters.from.ifBlank { null },
+                to = filters.to.ifBlank { null },
+                categories = filters.categories.sorted(),
+                nature = filters.nature,
+                recurring = filters.recurring,
+                costType = filters.costType,
+                beneficiary = filters.beneficiary,
+                reimbursable = filters.reimbursable,
+                envelopeId = filters.envelopeId,
+                limit = 100,
+                offset = 0,
+            )
+        }.onSuccess {
+            items = it.movements
+            total = it.total
+        }.onFailure {
+            error = financesErrorText(it, strings)
+        }
+        loading = false
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (account == null) {
+            FinancesCard {
+                Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
+            }
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                strings.financesMovementsCount.replace("{count}", total.toString()),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            FinancesFiltersButton(filters, strings) { showFilters = true }
+        }
+        FinancesFilterChipsRow(
+            filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
+        )
+        error?.let { FinancesErrorBanner(it) }
+        if (loading && items.isEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                LoadingIndicator()
+            }
+        } else if (items.isEmpty()) {
+            Text(strings.financesMovementsEmpty, fontSize = 13.sp, color = palette.mutedForeground)
+        } else {
+            for (movement in items) {
+                MovementCard(movement, vm, strings, locale) { detail = movement }
+            }
+            if (items.size < total) {
+                OutlinedButton(
+                    onClick = {
+                        val accountId = account.id
+                        if (loadingMore) return@OutlinedButton
+                        loadingMore = true
+                        scope.launch {
+                            runCatching {
+                                api.financesMovements(
+                                    accountId = accountId,
+                                    from = filters.from.ifBlank { null },
+                                    to = filters.to.ifBlank { null },
+                                    categories = filters.categories.sorted(),
+                                    nature = filters.nature,
+                                    recurring = filters.recurring,
+                                    costType = filters.costType,
+                                    beneficiary = filters.beneficiary,
+                                    reimbursable = filters.reimbursable,
+                                    envelopeId = filters.envelopeId,
+                                    limit = 100,
+                                    offset = items.size,
+                                )
+                            }.onSuccess {
+                                items = items + it.movements
+                                total = it.total
+                            }.onFailure { error = financesErrorText(it, strings) }
+                            loadingMore = false
+                        }
+                    },
+                    enabled = !loadingMore,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(strings.financesLoadMore) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
+    if (showFilters) {
+        FinancesMovementFiltersSheet(
+            initial = filters,
+            catalogue = vm.catalogue,
+            envelopes = envelopes,
+            strings = strings,
+            onApply = {
+                filters = it
+                showFilters = false
+            },
+            onDismiss = { showFilters = false },
+        )
+    }
+
+    detail?.let { movement ->
+        MovementDetailSheet(
+            api = api,
+            movement = movement,
+            vm = vm,
+            strings = strings,
+            locale = locale,
+            canEdit = account != null && account.effectiveRole != "viewer",
+            onUpdated = { updated ->
+                items = items.map { item -> if (item.id == updated.id) updated else item }
+                detail = updated
+            },
+            onDismiss = { detail = null },
+        )
+    }
+}
+
+@Composable
+private fun MovementCard(
+    movement: FinancesMovementDto,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    FinancesCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(formatDay(movement.occurredOn, locale), fontSize = 11.sp, color = palette.mutedForeground)
+                Text(movement.concept, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    financesCategoryLabel(movement.categoryKey, vm.catalogue, strings),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+            FinancesAmount(
+                amountMinor = movement.amountMinor,
+                currency = movement.currency,
+                locale = locale,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (movement.amountMinor > 0) palette.success else palette.foreground,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MovementDetailSheet(
+    api: ApiClient,
+    movement: FinancesMovementDto,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    canEdit: Boolean,
+    onUpdated: (FinancesMovementDto) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val envelopes = vm.envelopes.filter { it.accountId == movement.accountId }
+    val masked = LocalPrivacyMasked.current
+    var editing by remember(movement.id) { mutableStateOf(false) }
+    var draft by remember(movement.id) { mutableStateOf(movement) }
+    var picker by remember(movement.id) { mutableStateOf<String?>(null) }
+    var saving by remember(movement.id) { mutableStateOf(false) }
+    var error by remember(movement.id) { mutableStateOf<String?>(null) }
+    var retryKey by remember(movement.id) { mutableStateOf<String?>(null) }
+
+    if (picker != null) {
+        when (picker) {
+            "category" -> FinancesCategorySheet(
+                catalogue = vm.catalogue,
+                selectedKey = draft.categoryKey,
+                strings = strings,
+                onSelect = { key ->
+                    draft = draft.withCategorySelection(key)
+                    picker = null
+                    retryKey = null
+                },
+                onDismiss = { picker = null },
+            )
+            "envelope" -> FinancesPickerSheet(
+                title = strings.financesEnvelope,
+                options = listOf("" to strings.financesNoEnvelope) + envelopes.map { it.id to it.name },
+                selectedKey = draft.envelopeId ?: "",
+                onSelect = { value ->
+                    draft = draft.copy(envelopeId = value.ifBlank { null })
+                    picker = null
+                    retryKey = null
+                },
+                onDismiss = { picker = null },
+            )
+            "nature" -> FinancesPickerSheet(
+                title = strings.financesNature,
+                options = listOf(
+                    "one_off" to financesNatureLabel("one_off", strings),
+                    "subscription" to financesNatureLabel("subscription", strings),
+                    "refund" to financesNatureLabel("refund", strings),
+                    "fee" to financesNatureLabel("fee", strings),
+                    "transfer" to financesNatureLabel("transfer", strings),
+                ),
+                selectedKey = draft.nature,
+                onSelect = { draft = draft.copy(nature = it); picker = null; retryKey = null },
+                onDismiss = { picker = null },
+            )
+            "recurring" -> FinancesPickerSheet(
+                title = strings.financesRecurring,
+                options = listOf("yes" to strings.financesYes, "no" to strings.financesNo),
+                selectedKey = draft.recurring,
+                onSelect = { draft = draft.copy(recurring = it); picker = null; retryKey = null },
+                onDismiss = { picker = null },
+            )
+            "cost_type" -> FinancesPickerSheet(
+                title = strings.financesCostType,
+                options = listOf("fixed" to strings.financesFixed, "variable" to strings.financesVariable),
+                selectedKey = draft.costType,
+                onSelect = { draft = draft.copy(costType = it); picker = null; retryKey = null },
+                onDismiss = { picker = null },
+            )
+            "beneficiary" -> FinancesPickerSheet(
+                title = strings.financesBeneficiary,
+                options = listOf(
+                    "me" to financesBeneficiaryLabel("me", strings),
+                    "partner" to financesBeneficiaryLabel("partner", strings),
+                    "children" to financesBeneficiaryLabel("children", strings),
+                    "household" to financesBeneficiaryLabel("household", strings),
+                    "others" to financesBeneficiaryLabel("others", strings),
+                ),
+                selectedKey = draft.beneficiary,
+                onSelect = { draft = draft.copy(beneficiary = it); picker = null; retryKey = null },
+                onDismiss = { picker = null },
+            )
+            "reimbursable" -> FinancesPickerSheet(
+                title = strings.financesReimbursable,
+                options = listOf(
+                    "yes" to financesReimbursableLabel("yes", strings),
+                    "pending" to financesReimbursableLabel("pending", strings),
+                    "no" to financesReimbursableLabel("no", strings),
+                ),
+                selectedKey = draft.reimbursable,
+                onSelect = {
+                    draft = draft.withReimbursableSelection(it)
+                    picker = null
+                    retryKey = null
+                },
+                onDismiss = { picker = null },
+            )
+        }
+        return
+    }
+
+    AppSheet(
+        onDismissRequest = onDismiss,
+        title = strings.financesMovementDetail,
+        subtitle = movement.concept,
+    ) {
+        FinancesInfoRow(strings.financesDate, formatDay(movement.occurredOn, locale))
+        FinancesInfoRow(
+            strings.financesAmount,
+            maskedMoney(masked, movement.amountMinor, movement.currency, locale),
+        )
+        if (!editing) {
+            FinancesInfoRow(strings.financesCategory, financesCategoryLabel(movement.categoryKey, vm.catalogue, strings))
+            FinancesInfoRow(strings.financesEnvelope, financesEnvelopeLabel(movement.envelopeId, envelopes, strings))
+            FinancesInfoRow(strings.financesNature, financesNatureLabel(movement.nature, strings))
+            FinancesInfoRow(strings.financesRecurring, financesRecurringLabel(movement.recurring, strings))
+            FinancesInfoRow(strings.financesCostType, financesCostTypeLabel(movement.costType, strings))
+            FinancesInfoRow(strings.financesBeneficiary, financesBeneficiaryLabel(movement.beneficiary, strings))
+            FinancesInfoRow(strings.financesReimbursable, financesReimbursableLabel(movement.reimbursable, strings))
+            if (movement.normalizedConcept.isNotBlank()) {
+                FinancesInfoRow(strings.financesNormalizedConcept, movement.normalizedConcept)
+            }
+            if (movement.occurrence > 1) {
+                FinancesInfoRow(
+                    strings.financesOccurrence.replace("{number}", movement.occurrence.toString()),
+                    "",
+                )
+            }
+            if (canEdit) {
+                Button(
+                    onClick = { editing = true; error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(strings.edit) }
+            }
+        } else {
+            error?.let { FinancesErrorBanner(it) }
+            FinancesSelectField(
+                label = strings.financesCategory,
+                value = financesCategoryLabel(draft.categoryKey, vm.catalogue, strings),
+                onClick = { picker = "category" },
+            )
+            FinancesSelectField(
+                label = strings.financesEnvelope,
+                value = financesEnvelopeLabel(draft.envelopeId, envelopes, strings),
+                onClick = { picker = "envelope" },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FinancesSelectField(
+                    label = strings.financesBeneficiary,
+                    value = financesBeneficiaryLabel(draft.beneficiary, strings),
+                    onClick = { picker = "beneficiary" },
+                    modifier = Modifier.weight(1f),
+                )
+                FinancesSelectField(
+                    label = strings.financesReimbursable,
+                    value = financesReimbursableLabel(draft.reimbursable, strings),
+                    onClick = { picker = "reimbursable" },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FinancesSelectField(
+                    label = strings.financesNature,
+                    value = financesNatureLabel(draft.nature, strings),
+                    onClick = { picker = "nature" },
+                    modifier = Modifier.weight(1f),
+                )
+                FinancesSelectField(
+                    label = strings.financesRecurring,
+                    value = financesRecurringLabel(draft.recurring, strings),
+                    onClick = { picker = "recurring" },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            FinancesSelectField(
+                label = strings.financesCostType,
+                value = financesCostTypeLabel(draft.costType, strings),
+                onClick = { picker = "cost_type" },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = {
+                        editing = false
+                        draft = movement
+                        error = null
+                        retryKey = null
+                    },
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f),
+                ) { Text(strings.cancel) }
+                Button(
+                    onClick = {
+                        if (saving) return@Button
+                        saving = true
+                        error = null
+                        val key = retryKey ?: UUID.randomUUID().toString().also { retryKey = it }
+                        scope.launch {
+                            runCatching {
+                                api.financesCorrectMovement(
+                                    movementId = movement.id,
+                                    categoryKey = draft.categoryKey,
+                                    nature = draft.nature,
+                                    recurring = draft.recurring,
+                                    costType = draft.costType,
+                                    beneficiary = draft.beneficiary,
+                                    reimbursable = draft.reimbursable,
+                                    envelopeId = draft.envelopeId,
+                                    idempotencyKey = key,
+                                )
+                            }.onSuccess { updated ->
+                                draft = updated
+                                editing = false
+                                retryKey = null
+                                onUpdated(updated)
+                            }.onFailure { failure ->
+                                error = financesErrorText(failure, strings)
+                            }
+                            saving = false
+                        }
+                    },
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f),
+                ) { Text(strings.save) }
+            }
+        }
+    }
+}
+
+private fun FinancesMovementDto.withCategorySelection(categoryKey: String): FinancesMovementDto {
+    val work = categoryKey.startsWith("trabajo.")
+    val reimbursable = when {
+        work -> reimbursable
+        reimbursable == "yes" || reimbursable == "pending" -> "no"
+        else -> reimbursable
+    }
+    return copy(
+        categoryKey = categoryKey,
+        nature = if (categoryKey == "internal.transfer") "transfer" else nature,
+        reimbursable = reimbursable,
+    )
+}
+
+private fun FinancesMovementDto.withReimbursableSelection(value: String): FinancesMovementDto {
+    val work = categoryKey.startsWith("trabajo.")
+    return if (work || value == "no") copy(reimbursable = value) else copy(reimbursable = "no")
+}
+
+@Composable
+internal fun FinancesReportContent(
+    api: ApiClient,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+) {
+    val palette = LocalPalette.current
+    val account = vm.selectedAccount
+    val accountCurrency = account?.baseCurrency ?: "EUR"
+    val yearStart = remember { LocalDate.now().withDayOfYear(1).toString() }
+    val today = remember { LocalDate.now().toString() }
+    var filters by remember {
+        mutableStateOf(FinancesMovementFilters(from = yearStart, to = today))
+    }
+    var showFilters by remember { mutableStateOf(false) }
+    var report by remember(account?.id) { mutableStateOf<FinancesReportDto?>(null) }
+    var loading by remember(account?.id) { mutableStateOf(false) }
+    var error by remember(account?.id) { mutableStateOf<String?>(null) }
+    var selectedGroupKey by remember(account?.id) { mutableStateOf<String?>(null) }
+    var detailReport by remember(account?.id, selectedGroupKey) { mutableStateOf<FinancesReportDto?>(null) }
+    var detailLoading by remember(account?.id, selectedGroupKey) { mutableStateOf(false) }
+    var detailError by remember(account?.id, selectedGroupKey) { mutableStateOf<String?>(null) }
+    val envelopes = vm.envelopes.filter { it.accountId == account?.id }
+    val selectedGroupLeafKeys: List<String> = vm.catalogue.allLeaves
+        .filter { it.groupKey == selectedGroupKey }
+        .map { it.key }
+    val activeGroupLeaves: Set<String>? = selectedGroupKey?.let {
+        if (filters.categories.isEmpty()) {
+            null
+        } else {
+            selectedGroupLeafKeys.filter { key -> key in filters.categories }.toSet().ifEmpty { null }
+        }
+    }
+    val detailCategories: List<String> = selectedGroupKey?.let { groupKey ->
+        activeGroupLeaves?.sorted() ?: listOf(groupKey)
+    }.orEmpty()
+
+    LaunchedEffect(account?.id, filters) {
+        val accountId = account?.id ?: return@LaunchedEffect
+        if (!financesFiltersValid(filters)) return@LaunchedEffect
+        val from = filters.from.ifBlank { yearStart }
+        val to = filters.to.ifBlank { today }
+        loading = true
+        error = null
+        runCatching {
+            api.financesReport(
+                from = from,
+                to = to,
+                categories = filters.categories.sorted(),
+                nature = filters.nature,
+                recurring = filters.recurring,
+                costType = filters.costType,
+                beneficiary = filters.beneficiary,
+                reimbursable = filters.reimbursable,
+                envelopeId = filters.envelopeId,
+                year = to.take(4).toIntOrNull(),
+                groupBy = "category",
+                locale = locale,
+            )
+        }.onSuccess { report = it }
+            .onFailure { error = financesErrorText(it, strings) }
+        loading = false
+    }
+
+    LaunchedEffect(account?.id, filters, selectedGroupKey, detailCategories) {
+        val accountId = account?.id ?: return@LaunchedEffect
+        if (selectedGroupKey == null) return@LaunchedEffect
+        if (!financesFiltersValid(filters) || detailCategories.isEmpty()) return@LaunchedEffect
+        val from = filters.from.ifBlank { yearStart }
+        val to = filters.to.ifBlank { today }
+        detailLoading = true
+        detailError = null
+        runCatching {
+            api.financesReport(
+                from = from,
+                to = to,
+                categories = detailCategories,
+                nature = filters.nature,
+                recurring = filters.recurring,
+                costType = filters.costType,
+                beneficiary = filters.beneficiary,
+                reimbursable = filters.reimbursable,
+                envelopeId = filters.envelopeId,
+                year = to.take(4).toIntOrNull(),
+                groupBy = "category",
+                locale = locale,
+            )
+        }.onSuccess { detailReport = it }
+            .onFailure { detailError = financesErrorText(it, strings) }
+        detailLoading = false
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (account == null) {
+            FinancesCard {
+                Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
+            }
+            return@Column
+        }
+        val groupKey = selectedGroupKey
+        if (groupKey != null) {
+            val groupLabel = vm.catalogue.groups.firstOrNull { it.key == groupKey }?.label ?: groupKey
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selectedGroupKey = null }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = strings.back,
+                        tint = palette.foreground,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(groupLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        reportPeriodLabel(filters, yearStart, today, locale, strings),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
+                FinancesFiltersButton(filters, strings) { showFilters = true }
+            }
+            FinancesFilterChipsRow(
+                filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
+            )
+            detailError?.let { FinancesErrorBanner(it) }
+            val detail = detailReport
+            if (detailLoading && detail == null) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            } else if (detail != null) {
+                val breakdown = financesCategoryGroup(
+                    catalogue = vm.catalogue,
+                    groupKey = groupKey,
+                    report = detail,
+                    allowedLeafKeys = activeGroupLeaves,
+                    personalTotal = detail.personalTotalMinor,
+                )
+                val currency = detail.currencies.firstOrNull() ?: accountCurrency
+                CategoryDetailBody(breakdown, detail, vm, strings, locale, currency)
+            }
+            Spacer(Modifier.height(16.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    strings.financesReportTitle,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                FinancesFiltersButton(filters, strings) { showFilters = true }
+            }
+            FinancesFilterChipsRow(
+                filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
+            )
+            error?.let { FinancesErrorBanner(it) }
+            val current = report
+            if (loading && current == null) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            } else if (current != null) {
+                val currency = current.currencies.firstOrNull() ?: accountCurrency
+                ReportBody(
+                    report = current,
+                    vm = vm,
+                    strings = strings,
+                    locale = locale,
+                    currency = currency,
+                    onCategoryClick = { selectedGroupKey = it },
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    if (showFilters) {
+        FinancesMovementFiltersSheet(
+            initial = filters,
+            catalogue = vm.catalogue,
+            envelopes = envelopes,
+            strings = strings,
+            onApply = {
+                filters = it
+                showFilters = false
+            },
+            onDismiss = { showFilters = false },
+        )
+    }
+}
+
+private fun reportPeriodLabel(
+    filters: FinancesMovementFilters,
+    yearStart: String,
+    today: String,
+    locale: String,
+    strings: Strings,
+): String = strings.financesPeriod
+    .replace("{from}", formatDay(filters.from.ifBlank { yearStart }, locale))
+    .replace("{to}", formatDay(filters.to.ifBlank { today }, locale))
+
+private fun formatShare(share: Double, locale: String): String = runCatching {
+    val format = java.text.NumberFormat.getPercentInstance(java.util.Locale.forLanguageTag(locale))
+    format.maximumFractionDigits = 1
+    format.format(share)
+}.getOrDefault("${(share * 100).toInt()}%")
+
+@Composable
+private fun CategoryDetailBody(
+    group: FinancesCategoryGroupSummary?,
+    report: FinancesReportDto,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    currency: String,
+) {
+    val palette = LocalPalette.current
+    FinancesSectionTitle(strings.financesSubcategories)
+    FinancesCard {
+        if (group == null || group.leaves.isEmpty()) {
+            Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            for (leaf in group.leaves) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(leaf.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            formatShare(leaf.share, locale),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinancesAmount(
+                        amountMinor = leaf.amountMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+    FinancesSectionTitle(strings.financesReportTitle)
+    ReportBody(
+        report = report,
+        vm = vm,
+        strings = strings,
+        locale = locale,
+        currency = currency,
+        onCategoryClick = {},
+        showCategoryBreakdown = false,
+    )
+}
+
+@Composable
+private fun ReportBody(
+    report: FinancesReportDto,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    currency: String,
+    onCategoryClick: (String) -> Unit = {},
+    showCategoryBreakdown: Boolean = true,
+) {
+    val palette = LocalPalette.current
+    FinancesCard {
+        Text(strings.financesPersonalSpending, fontSize = 12.sp, color = palette.mutedForeground)
+        FinancesAmount(
+            amountMinor = report.personalTotalMinor,
+            currency = currency,
+            locale = locale,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(strings.financesPersonalSpendingNote, fontSize = 11.sp, color = palette.mutedForeground)
+        if (report.income.totalMinor != 0L) {
+            ReportAmountLine(strings.financesIncome, report.income.totalMinor, currency, locale, strings)
+        }
+        if (report.internal.totalMinor != 0L) {
+            ReportAmountLine(strings.financesInternal, report.internal.totalMinor, currency, locale, strings)
+        }
+        if (report.banca.totalMinor != 0L) {
+            ReportAmountLine(strings.financesBanca, report.banca.totalMinor, currency, locale, strings)
+        }
+        if (report.work.totalMinor != 0L) {
+            ReportAmountLine(strings.financesWork, report.work.totalMinor, currency, locale, strings)
+        }
+    }
+
+    FinancesSectionTitle(strings.financesByEnvelope)
+    FinancesCard {
+        if (report.envelopes.isEmpty()) {
+            Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+        }
+        for (entry in report.envelopes) {
+            ReportEntryLine(
+                label = entry.label ?: if (entry.key == null) strings.financesNoEnvelope else (entry.key ?: "—"),
+                amountMinor = entry.amountMinor,
+                currency = currency,
+                locale = locale,
+                strings = strings,
+            )
+        }
+    }
+
+    if (showCategoryBreakdown) {
+        FinancesSectionTitle(strings.financesByCategory)
+        FinancesCard {
+            val groups = financesCategoryGroups(vm.catalogue, report)
+            if (groups.isEmpty()) {
+                Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+            }
+            for ((index, group) in groups.withIndex()) {
+                if (index > 0) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(palette.border),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCategoryClick(group.key) }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(group.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            formatShare(group.share, locale),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinancesAmount(
+                        amountMinor = group.totalMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text("›", fontSize = 16.sp, color = palette.mutedForeground)
+                }
+            }
+        }
+    }
+
+    FinancesSectionTitle(strings.financesByBeneficiary)
+    FinancesCard {
+        if (report.beneficiaries.isEmpty()) {
+            Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+        }
+        for (entry in report.beneficiaries) {
+            val label = entry.key?.let { financesBeneficiaryLabel(it, strings) }
+                ?: entry.label
+                ?: "—"
+            ReportEntryLine(
+                label = label,
+                amountMinor = entry.amountMinor,
+                currency = currency,
+                locale = locale,
+                strings = strings,
+            )
+        }
+    }
+
+    FinancesSectionTitle(strings.financesYearlyCost.replace("{year}", report.yearly.year.toString()))
+    FinancesCard {
+        val yearly = report.yearly.envelopes.filter {
+            it.totalMinor != 0L || report.yearly.envelopes.size <= 6
+        }
+        if (yearly.isEmpty()) {
+            Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+        }
+        for (envelope in yearly) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (envelope.key == null) strings.financesNoEnvelope else envelope.label ?: envelope.key ?: "—",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FinancesAmount(
+                        amountMinor = envelope.totalMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                val months = List(12) { index -> envelope.months.getOrNull(index)?.amountMinor ?: 0L }
+                val max = (months.maxOrNull() ?: 0L).coerceAtLeast(1L)
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(26.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    for (month in months) {
+                        val barHeight = if (month <= 0L) 2f else (4f + (month.toFloat() / max) * 22f)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(barHeight.dp)
+                                .background(
+                                    if (month > 0L) palette.accent else palette.muted,
+                                    RoundedCornerShape(2.dp),
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (report.work.totalMinor != 0L || report.work.byCategory.isNotEmpty()) {
+        FinancesSectionTitle("${strings.financesWork} · ${strings.financesWorkNote}")
+        FinancesCard {
+            ReportAmountLine(strings.financesTotal, report.work.totalMinor, currency, locale, strings)
+            for (entry in report.work.byCategory) {
+                ReportEntryLine(
+                    label = entry.label ?: entry.categoryKey,
+                    amountMinor = entry.amountMinor,
+                    currency = currency,
+                    locale = locale,
+                    strings = strings,
+                )
+            }
+            FinancesSectionTitle(strings.financesWorkReimbursable)
+            fun reimbursableAmount(code: String): Long =
+                report.work.byReimbursable.firstOrNull { it.reimbursable == code }?.amountMinor ?: 0L
+            ReportAmountLine(
+                strings.financesReimbAdvance,
+                reimbursableAmount("yes"),
+                currency,
+                locale,
+                strings,
+            )
+            ReportAmountLine(
+                strings.financesReimbPending,
+                reimbursableAmount("pending"),
+                currency,
+                locale,
+                strings,
+            )
+            ReportAmountLine(
+                strings.financesReimbReal,
+                reimbursableAmount("no"),
+                currency,
+                locale,
+                strings,
+            )
+        }
+    }
+
+    if (report.banca.byCategory.isNotEmpty() || report.banca.totalMinor != 0L) {
+        FinancesSectionTitle(strings.financesBanca)
+        FinancesCard {
+            ReportAmountLine(strings.financesTotal, report.banca.totalMinor, currency, locale, strings)
+            for (entry in report.banca.byCategory) {
+                ReportEntryLine(
+                    label = entry.label ?: entry.categoryKey,
+                    amountMinor = entry.amountMinor,
+                    currency = currency,
+                    locale = locale,
+                    strings = strings,
+                )
+            }
+        }
+    }
+
+    if (report.internal.byCategory.isNotEmpty() || report.internal.totalMinor != 0L) {
+        FinancesSectionTitle(strings.financesInternal)
+        FinancesCard {
+            ReportAmountLine(strings.financesTotal, report.internal.totalMinor, currency, locale, strings)
+            for (entry in report.internal.byCategory) {
+                ReportEntryLine(
+                    label = entry.label ?: entry.categoryKey,
+                    amountMinor = entry.amountMinor,
+                    currency = currency,
+                    locale = locale,
+                    strings = strings,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportAmountLine(
+    label: String,
+    amountMinor: Long,
+    currency: String,
+    locale: String,
+    strings: Strings,
+) {
+    val palette = LocalPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
+        FinancesAmount(
+            amountMinor = amountMinor,
+            currency = currency,
+            locale = locale,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun ReportEntryLine(
+    label: String,
+    amountMinor: Long,
+    currency: String,
+    locale: String,
+    strings: Strings,
+) {
+    val palette = LocalPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        FinancesAmount(
+            amountMinor = amountMinor,
+            currency = currency,
+            locale = locale,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (amountMinor < 0) palette.destructive else palette.foreground,
+        )
+    }
+}
