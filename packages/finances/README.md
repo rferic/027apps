@@ -186,6 +186,13 @@ first so demo data does not block the uninstall.
   uploaded statement in memory.
   - **CSV and XLSX** use a stored or detected bank profile (delimiter,
     encoding, date and decimal formats, signed amount or debit/credit columns).
+    After the deterministic parse and rules run, unmatched rows (no rule match,
+    not silenced) may be sent as compact text — never the file — to the
+    configured AI connector (`classify_movements`, `finances.classify.v1`) for
+    category and attribute proposals, bounded to 3 batches of 60 rows. Rules
+    always win, confidence stays computed, an unknown category becomes `null`
+    (`unknown_category`), and an AI failure leaves those rows unclassified with
+    the non-blocking `ai_classification_failed` warning.
   - **PDF with a visible text layer** is read locally with `unpdf` and goes
     through the same tabular pipeline and per-bank profile, so it costs no AI
     tokens.

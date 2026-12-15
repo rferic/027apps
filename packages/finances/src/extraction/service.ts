@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { AiGateway, AiSelection } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { isVariableConcept, resolveMovement } from "../rules";
+import { isVariableConcept, resolveMovement, type MovementDirection } from "../rules";
 import { conceptPatternFromRow } from "../concepts";
 import { dedupeMaterial } from "../dedupe";
 import { ruleFromRow } from "../rule-row";
+import { classifyUnmatchedRows, type ClassificationProposal } from "./classify-ai";
 import { computeChecksum } from "./checksum";
 import { computeConfidence } from "./confidence";
 import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf";
@@ -15,6 +16,7 @@ import { parseMatrix } from "./matrix";
 import { parseStatementFile } from "./tabular";
 import { deriveReviewKey, signReviewToken } from "./token";
 import type {
+  AiRowProposal,
   ParsedStatement,
   ReviewRow,
   StatementMetadata,
@@ -27,11 +29,14 @@ import type {
  * One entry point for every statement format. CSV/XLSX and PDFs with a real
  * text layer are parsed locally and deterministically; a scanned/image PDF
  * without a text layer goes to the configured AI connector through the Core
- * gateway. Every path parses in memory, applies the account's rules, computes
- * the checksum and each row's confidence, and returns the review plus a signed
- * metadata-only token. The module writes nothing to its tables: only the Core
- * gateway records `ai_usage` when the vision path runs. The file bytes, rows
- * and raw model answer are discarded when the request returns.
+ * gateway. For CSV/XLSX, rows that no rule matched may also be sent as compact
+ * text to the configured AI for classification proposals (rules always win and
+ * an AI failure only adds a warning). Every path parses in memory, applies the
+ * account's rules, computes the checksum and each row's confidence, and
+ * returns the review plus a signed metadata-only token. The module writes
+ * nothing to its tables: only the Core gateway records `ai_usage` when an AI
+ * path runs. The file bytes, rows and raw model answer are discarded when the
+ * request returns.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -258,8 +263,8 @@ export async function extractStatement(
   }
 
   const createRowId = deps.createRowId ?? randomUUID;
-  const rows: ReviewRow[] = parsed.rows.map((row) => {
-    const direction = row.amount_minor < 0 ? "debit" : "credit";
+  const resolved = parsed.rows.map((row) => {
+    const direction: MovementDirection = row.amount_minor < 0 ? "debit" : "credit";
     const resolution = resolveMovement(
       {
         account_id: accountId,
@@ -271,7 +276,53 @@ export async function extractStatement(
       },
       rules,
     );
+    return { row, direction, resolution };
+  });
+
+  const warnings = [...parsed.warnings];
+  let proposals = new Map<number, ClassificationProposal>();
+  let aiMetadata = parsed.ai;
+  const aiGateway = deps.gateway;
+  const aiSelection = deps.selection;
+  if (
+    (parsed.format === "csv" || parsed.format === "xlsx") &&
+    deps.ocrEnabled !== false &&
+    aiGateway &&
+    aiSelection &&
+    aiSelection.primary.connectorId !== "" &&
+    aiSelection.primary.model !== ""
+  ) {
+    // Rules always win: matched, silenced and exception rows are never sent.
+    const unmatched = resolved
+      .filter(
+        ({ row, resolution }) =>
+          resolution.classification === null && !resolution.silenced && !row.proposal,
+      )
+      .map(({ row }) => row);
+    if (unmatched.length > 0) {
+      const classified = await classifyUnmatchedRows({
+        rows: unmatched,
+        currency,
+        rules,
+        locale: deps.locale ?? "es",
+        gateway: aiGateway,
+        selection: aiSelection,
+      });
+      proposals = classified.proposals;
+      warnings.push(...classified.warnings);
+      if (classified.ai) {
+        aiMetadata = classified.ai;
+        parsed.ai = classified.ai;
+      }
+    }
+  }
+
+  const rows: ReviewRow[] = resolved.map(({ row, direction, resolution }) => {
     const classification = resolution.classification;
+    const proposal:
+      | (AiRowProposal & { model_estimate?: number | null; unknown_category?: boolean })
+      | null =
+      classification === null ? (row.proposal ?? proposals.get(row.source_row) ?? null) : null;
     let categoryKey = classification?.category_key ?? null;
     let nature = classification?.nature ?? null;
     let recurring = classification?.recurring ?? null;
@@ -279,13 +330,13 @@ export async function extractStatement(
     let beneficiary = classification?.beneficiary ?? null;
     let reimbursable = classification?.reimbursable ?? null;
     let envelopeId = classification?.envelope_id ?? null;
-    if (!classification && row.proposal?.category_key) {
+    if (!classification && proposal?.category_key) {
       // The model may propose a category and the three attributes it knows;
       // beneficiary and reimbursable keep their neutral defaults (spec §8.3).
-      categoryKey = row.proposal.category_key;
-      nature = row.proposal.nature;
-      recurring = row.proposal.recurring;
-      costType = row.proposal.cost_type;
+      categoryKey = proposal.category_key;
+      nature = proposal.nature;
+      recurring = proposal.recurring;
+      costType = proposal.cost_type;
       beneficiary = "household";
       reimbursable = "no";
     }
@@ -305,7 +356,9 @@ export async function extractStatement(
       category_variable: categoryVariable,
       parse_ambiguous: parsed.parse_ambiguous,
       ocr: parsed.ocr_used,
-      unknown_category: row.unknown_category === true && classification === null,
+      unknown_category:
+        classification === null &&
+        (row.unknown_category === true || proposal?.unknown_category === true),
       missing_concept: row.empty_concept === true,
     });
     const key = reviewKey({
@@ -336,7 +389,7 @@ export async function extractStatement(
       confidence_reasons: confidence.reasons,
       identical_in_batch: (counts.get(key) ?? 0) > 1,
       category_variable: categoryVariable,
-      model_estimate: row.model_estimate ?? null,
+      model_estimate: row.model_estimate ?? proposal?.model_estimate ?? null,
       balance_after_minor: row.balance_after_minor,
     };
   });
@@ -358,9 +411,9 @@ export async function extractStatement(
       account_id: accountId,
       bank_account_id: bankAccountId,
       user_id: userId,
-      connector_id: parsed.ai?.connector_id ?? null,
-      model: parsed.ai?.model ?? null,
-      prompt_version: parsed.ai?.prompt_version ?? null,
+      connector_id: aiMetadata?.connector_id ?? null,
+      model: aiMetadata?.model ?? null,
+      prompt_version: aiMetadata?.prompt_version ?? null,
       period_start: periodRange.start,
       period_end: periodRange.end,
       currency,
@@ -386,7 +439,7 @@ export async function extractStatement(
     checksum_ack_required: checksum.ack_required,
     profile: parsed.profile,
     profile_detected: parsed.profile_detected,
-    warnings: parsed.warnings,
+    warnings,
     dropped_rows: parsed.dropped_rows,
     review_token: signed.token,
     token_expires_at: signed.expires_at,

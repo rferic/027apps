@@ -70,8 +70,9 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   `finances.max_file_mb` and `finances.max_pages`). It runs the extraction use
   case, returns the review rows, checksum, confidence and the signed two-hour
   `review_token`, and writes nothing to the module tables (only the Core
-  `ai_usage` row when the AI vision path runs). The extraction bucket is limited
-  to 10 requests per hour per user.
+  `ai_usage` row when the AI vision path or the CSV/XLSX classification
+  proposals run). The extraction bucket is limited to 10 requests per hour per
+  user.
 - `POST /imports` (`finances:read_write`): confirms the reviewed rows and review
   token in one transaction. The `Idempotency-Key` header is **mandatory**; the
   same key and payload replay the stored `{ import_id, created, skipped }`
@@ -121,6 +122,35 @@ ran), and writes nothing to the module tables. A concept marked variable in
 flagged `category_variable` and its confidence never goes above `medium`, even
 when an amount-anchored rule matches. The file bytes and the raw model answer
 are discarded with the request.
+
+**AI classification proposals for CSV/XLSX.** After the deterministic parse
+and the rule engine (`resolveMovement`) run, if `finances.ai` selects a
+connector and model and `finances.ocr_enabled` is not false, the unmatched
+rows of a CSV/XLSX statement (no rule match, not silenced, not already
+proposed) are sent to the configured provider through the Core gateway
+(`moduleKey: "finances"`, operation `classify_movements`, prompt version
+`finances.classify.v1`). Only the compact row fields travel — source `row`,
+`occurred_on`, `concept`, `amount_minor`, `direction` and `currency` — together
+with the closed category catalogue, the allowed attribute domains and the
+account's active learned rules as hints; the statement file is never attached.
+The bounded payload is at most 3 batches of 60 unmatched rows (180 rows); any
+remaining unmatched row stays unclassified and adds the
+`ai_classification_truncated` warning. The answer is validated with zod: a
+proposal may set `category_key` (closed catalogue or null — an unknown key
+becomes null and flags `unknown_category`, lowering confidence), `nature`,
+`recurring`, `cost_type` and `model_estimate`; it never sets `beneficiary`,
+`reimbursable` or an envelope. Rules always win: matched, exception and
+silenced rows are not sent and get no AI proposal, and an AI answer never
+overrides a rule. Confidence stays computed by `computeConfidence` (an
+unmatched row is `medium`/`low`, never `high`). If the AI call fails or
+returns malformed output, the import is not failed: those rows stay
+unclassified, the deterministic review is returned and the non-blocking
+warning `ai_classification_failed` is added. With no connector/model
+configured (or AI disabled), behaviour is unchanged: no gateway call, no
+warning. When an AI call happened, the review token and confirmed import
+history carry the connector id, model and prompt version, while `format`
+remains `csv`/`xlsx` and `ocr_used` stays false. Confirmation still learns
+rules through `learn_rule` as usual.
 
 ## Catalogue
 

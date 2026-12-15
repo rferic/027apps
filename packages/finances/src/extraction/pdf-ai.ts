@@ -28,12 +28,40 @@ export const FINANCES_PROMPT_VERSION = "finances.extract.v1";
 
 const CATALOGUE_KEYS = new Set(FINANCES_CATEGORIES.map((category) => category.key));
 
-const NATURE_VALUES = ["one_off", "subscription", "refund", "fee", "transfer"] as const;
-const RECURRING_VALUES = ["yes", "no"] as const;
-const COST_TYPE_VALUES = ["fixed", "variable"] as const;
+export const NATURE_VALUES = ["one_off", "subscription", "refund", "fee", "transfer"] as const;
+export const RECURRING_VALUES = ["yes", "no"] as const;
+export const COST_TYPE_VALUES = ["fixed", "variable"] as const;
 
 const nullableInteger = { type: ["integer", "null"] as const };
 const nullableString = { type: ["string", "null"] as const };
+
+/**
+ * Shared zod shape of the fields the model may propose (spec §8.3). Both the
+ * scanned-PDF extraction and the CSV/XLSX classification proposals validate
+ * with this shape so the allowed domains never drift apart.
+ */
+export const proposalAttributeShape = {
+  category_key: z.string().nullable().optional(),
+  nature: z.enum(NATURE_VALUES).nullable().optional(),
+  recurring: z.enum(RECURRING_VALUES).nullable().optional(),
+  cost_type: z.enum(COST_TYPE_VALUES).nullable().optional(),
+  model_estimate: z.number().min(0).max(1).nullable().optional(),
+} as const;
+
+/**
+ * Resolves one raw model category against the closed catalogue (spec §8.3):
+ * empty becomes `null` silently, an unknown key becomes `null` and is flagged
+ * so the review lowers confidence instead of guessing.
+ */
+export function resolveProposedCategory(rawCategory: string | null | undefined): {
+  category_key: string | null;
+  unknown_category: boolean;
+} {
+  const raw = rawCategory?.trim() ?? "";
+  if (raw === "") return { category_key: null, unknown_category: false };
+  if (CATALOGUE_KEYS.has(raw)) return { category_key: raw, unknown_category: false };
+  return { category_key: null, unknown_category: true };
+}
 
 /** The exact response schema of spec §8.3 (nullable fields included). */
 export const STATEMENT_JSON_SCHEMA = {
@@ -179,11 +207,7 @@ const movementSchema = z.object({
     .refine((value) => value !== 0, "amount_minor must not be zero"),
   balance_after_minor: z.number().int().nullable().optional(),
   concept: z.string(),
-  category_key: z.string().nullable().optional(),
-  nature: z.enum(NATURE_VALUES).nullable().optional(),
-  recurring: z.enum(RECURRING_VALUES).nullable().optional(),
-  cost_type: z.enum(COST_TYPE_VALUES).nullable().optional(),
-  model_estimate: z.number().min(0).max(1).nullable().optional(),
+  ...proposalAttributeShape,
 });
 
 const envelopeSchema = z.object({
@@ -264,10 +288,8 @@ export function parseAiStatementAnswer(
     const movement = parsedMovement.data;
     const concept = movement.concept.trim();
     const emptyConcept = concept === "";
-    const rawCategory = movement.category_key?.trim() ?? "";
-    const category =
-      rawCategory === "" ? null : CATALOGUE_KEYS.has(rawCategory) ? rawCategory : null;
-    const unknownCategory = rawCategory !== "" && category === null;
+    const { category_key: category, unknown_category: unknownCategory } =
+      resolveProposedCategory(movement.category_key);
     const proposal: AiRowProposal = {
       category_key: category,
       nature: (movement.nature ?? null) as Nature | null,

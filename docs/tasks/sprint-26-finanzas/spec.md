@@ -1214,8 +1214,22 @@ Para una fila de la revisión, en este orden:
    4. Patrón más largo.
    5. `precedence` más alto (ajuste manual).
    6. `updated_at` más reciente.
-3. **Sin regla** → propuesta: la IA si el extracto es PDF; sin categoría en CSV/XLSX. Es el estado
-   «sin clasificar» de la revisión, no una categoría; el usuario la elige antes de confirmar.
+3. **Sin regla** → propuesta: la IA si el extracto es PDF; en CSV/XLSX, propuesta de la IA para las
+   filas sin coincidencia cuando hay conector y modelo configurados (`finances.ai`, con el
+   interruptor de IA activo) y sin categoría si no hay IA. Es el estado «sin clasificar» de la
+   revisión, no una categoría; el usuario la elige antes de confirmar.
+
+En CSV/XLSX la propuesta de IA solo cubre filas sin regla: las filas con regla, excepción o
+silenciadas no se envían y la regla siempre gana. Se envían en texto compacto (fila de origen,
+fecha, concepto, importe con signo/dirección y moneda) junto al catálogo cerrado, los dominios de
+atributos y las reglas aprendidas activas como pista; nunca el fichero. La respuesta se valida con
+zod y solo puede proponer `category_key`, `nature`, `recurring`, `cost_type` y `model_estimate`
+(nunca `beneficiary`, `reimbursable` ni sobre); una categoría desconocida queda `null` y baja la
+confianza con `unknown_category`. La confianza sigue siendo calculada (sin regla nunca es `high`).
+Si la IA falla o responde inválido, la importación no falla: las filas quedan sin clasificar y se
+añade el aviso no bloqueante `ai_classification_failed`. Sin IA configurada el comportamiento no
+cambia. El envío se acota a 3 lotes de 60 filas sin regla (180 filas) por extracto; el resto queda
+sin clasificar con el aviso `ai_classification_truncated`.
 
 Una regla `active = false` no clasifica pero **silencia** el comercio: no se vuelve a proponer una
 regla nueva para ese patrón; la fila llega **sin categoría** a la revisión y el usuario decide. Es la
