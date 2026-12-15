@@ -951,6 +951,14 @@ El servidor:
 2. Detecta el formato por firma y MIME (PDF, CSV, XLSX; un PDF con contraseña es `pdf_encrypted`).
 3. Parsea: CSV/XLSX determinista (§6.6); PDF con capa de texto o, si no la hay, OCR del proveedor y
    IA (§8). La llamada al proveedor ocurre aquí y **sus bytes no se guardan**.
+   **Fallback de IA para CSV/XLSX:** solo si el parser determinista falla con `parser_error`
+   (cabecera desconocida, demasiadas filas ilegibles o formato de fecha/importe indetectable),
+   `finances.ocr_enabled` está activo y `finances.ai` tiene conector/modelo, el contenido del
+   extracto se envía como texto en el mensaje de usuario (CSV decodificado o filas XLSX visibles en
+   TSV, nunca el fichero) con el mismo prompt y esquema de §8. La revisión conserva el `format`
+   original, añade el aviso `ai_fallback` y aplica la misma confianza `ocr`/`low` que un PDF
+   escaneado. Sin conector/modelo se devuelve el `parser_error` original; los ficheros corruptos,
+   vacíos, de formato no soportado, demasiado grandes o PDF nunca usan este camino.
 4. Valida las filas, aplica el **motor de reglas** para proponer categoría y atributos (§7), calcula
    el **checksum** contra los saldos/totales declarados (§6.4) y la **confianza** de cada fila (alta,
    media, baja) con sus motivos.
@@ -1380,8 +1388,8 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
   signo (negativo salida, positivo entrada), el formato de fecha ISO y la prohibición de inventar.
 - El prompt de usuario incluye: idioma, el **catálogo cerrado** (clave + etiqueta), los dominios de
   atributos, las reglas ya aprendidas del comercio si se conocen (como pista, no como verdad) y el
-  PDF. **Nunca** incluye identidad, correo ni el IBAN completo; el número de cuenta se omite o se
-  trunca a 4.
+  PDF (o el texto del extracto en el fallback de IA para CSV/XLSX, §6.2). **Nunca** incluye
+  identidad, correo ni el IBAN completo; el número de cuenta se omite o se trunca a 4.
 - La petición pide `response_format: json_schema` cuando el proveedor lo soporta; si no, se valida
   igual. `temperature = 0`.
 - Versión `finances.extract.v1`. Un cambio de prompt sube la versión; viaja en el token de revisión y
@@ -1447,7 +1455,7 @@ guarda** en ninguna tabla. Se usa para construir la revisión y se descarta con 
 |---|---|
 | `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no marcado como variable (`category_variable = false`) |
 | `medium` | Sin regla (propuesta del modelo o sin categoría), **o** checksum `null`, **o** categoría variable (§7.6), con fila consistente |
-| `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, OCR usado, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
+| `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, OCR usado (incluido el fallback de IA de CSV/XLSX), concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
 
 `confidence_reasons` lleva los códigos (`rule_matched`, `no_rule`, `checksum_ok`, `checksum_null`,
 `checksum_failed`, `ocr`, `date_outside_period`, `opaque_concept`, `rule_ambiguous`,

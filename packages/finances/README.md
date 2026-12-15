@@ -159,6 +159,16 @@ first so demo data does not block the uninstall.
   uploaded statement in memory.
   - **CSV and XLSX** use a stored or detected bank profile (delimiter,
     encoding, date and decimal formats, signed amount or debit/credit columns).
+  - **CSV/XLSX AI fallback:** deterministic first. Only when that parser fails
+    with `parser_error` (unknown header, too many unreadable rows or
+    undetectable date/amount formats), `finances.ocr_enabled` is true and
+    `finances.ai` selects a connector/model, the statement is sent as text in
+    the user message (decoded CSV or visible XLSX rows as TSV, never the raw
+    file) through the Core gateway with the same extraction prompt and schema.
+    It keeps the original `format`, adds the `ai_fallback` warning and gives
+    rows the same `ocr`/low confidence as the scanned-PDF path. Without a
+    connector/model the original `parser_error` is returned unchanged; corrupt,
+    empty, unsupported, oversized files and PDFs never take this path.
   - **PDF with a visible text layer** is read locally with `unpdf` and goes
     through the same tabular pipeline and per-bank profile, so it costs no AI
     tokens.
@@ -176,7 +186,7 @@ first so demo data does not block the uninstall.
     for variable-category concepts) and marks `identical_in_batch` rows without
     dropping them. It returns the review plus an HMAC-SHA256 token (2 h)
     carrying metadata only. The module writes nothing during extraction: only
-    the Core gateway records `ai_usage` on the vision path. The XLSX reader is
+    the Core gateway records `ai_usage` on an AI path. The XLSX reader is
     built on Node's `zlib`; the PDF text-layer reader is `unpdf` 3.1.0 (MIT,
     with its bundled serverless PDF.js build under Apache-2.0 and its
     sub-licences in the package), with no native binary and no network access of

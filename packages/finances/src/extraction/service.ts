@@ -12,6 +12,7 @@ import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf";
 import { extractScannedPdf } from "./pdf-ai";
 import { parseImportProfile } from "./profile";
 import { parseMatrix } from "./matrix";
+import { extractTabularWithAi, tabularFormatOf } from "./tabular-ai";
 import { parseStatementFile } from "./tabular";
 import { deriveReviewKey, signReviewToken } from "./token";
 import type {
@@ -26,12 +27,13 @@ import type {
  *
  * One entry point for every statement format. CSV/XLSX and PDFs with a real
  * text layer are parsed locally and deterministically; a scanned/image PDF
- * without a text layer goes to the configured AI connector through the Core
- * gateway. Every path parses in memory, applies the account's rules, computes
- * the checksum and each row's confidence, and returns the review plus a signed
- * metadata-only token. The module writes nothing to its tables: only the Core
- * gateway records `ai_usage` when the vision path runs. The file bytes, rows
- * and raw model answer are discarded when the request returns.
+ * without a text layer, or a CSV/XLSX the deterministic parser cannot
+ * understand (`parser_error`), goes to the configured AI connector through the
+ * Core gateway. Every path parses in memory, applies the account's rules,
+ * computes the checksum and each row's confidence, and returns the review plus
+ * a signed metadata-only token. The module writes nothing to its tables: only
+ * the Core gateway records `ai_usage` when an AI path runs. The file bytes,
+ * rows and raw model answer are discarded when the request returns.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,15 +47,21 @@ export interface ExtractionDeps {
   settingsEncryptionKey?: string;
   /** Tests inject a deterministic id generator for `row_id`. */
   createRowId?: () => string;
-  /** Core gateway used only when a PDF has no text layer (scanned/image). */
+  /**
+   * Core gateway used when a PDF has no text layer (scanned/image) or when the
+   * deterministic CSV/XLSX parser cannot understand the layout.
+   */
   gateway?: Pick<AiGateway, "complete">;
   /**
    * The module's AI selection (`finances.ai`): connector + model, prices and
-   * token budgets, with ordered fallbacks for the vision path. The connector
+   * token budgets, with ordered fallbacks for the AI paths. The connector
    * credential itself is resolved by the Core gateway.
    */
   selection?: AiSelection;
-  /** `finances.ocr_enabled`; false refuses scanned PDFs with `pdf_requires_vision`. */
+  /**
+   * `finances.ocr_enabled`; false refuses scanned PDFs with
+   * `pdf_requires_vision` and disables the CSV/XLSX AI fallback.
+   */
   ocrEnabled?: boolean;
   /** Language included in the extraction prompt. */
   locale?: string;
@@ -75,6 +83,21 @@ export interface ExtractStatementInput {
 function requireId(value: string, name: string): string {
   if (!UUID.test(value)) throw new DomainError("validation_failed", `invalid ${name}`);
   return value;
+}
+
+function hasAi(
+  deps: ExtractionDeps,
+): deps is ExtractionDeps & {
+  gateway: Pick<AiGateway, "complete">;
+  selection: AiSelection;
+} {
+  return (
+    deps.ocrEnabled !== false &&
+    deps.gateway !== undefined &&
+    deps.selection !== undefined &&
+    deps.selection.primary.connectorId !== "" &&
+    deps.selection.primary.model !== ""
+  );
 }
 
 function reviewKey(input: {
@@ -192,13 +215,7 @@ export async function extractStatement(
         storedProfile,
       });
     } else {
-      if (
-        deps.ocrEnabled === false ||
-        !deps.gateway ||
-        !deps.selection ||
-        deps.selection.primary.connectorId === "" ||
-        deps.selection.primary.model === ""
-      ) {
+      if (!hasAi(deps)) {
         throw new DomainError(
           "validation_failed",
           "This PDF has no text layer and no AI connector is configured",
@@ -219,10 +236,24 @@ export async function extractStatement(
       });
     }
   } else {
-    parsed = parseStatementFile(
-      { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime },
-      { profile: storedProfile },
-    );
+    try {
+      parsed = parseStatementFile(
+        { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime },
+        { profile: storedProfile },
+      );
+    } catch (error) {
+      const parserError = error instanceof DomainError && error.details?.reason === "parser_error";
+      if (!parserError || !hasAi(deps)) throw error;
+      parsed = await extractTabularWithAi({
+        format: tabularFormatOf(input.file.bytes),
+        bytes: input.file.bytes,
+        currency,
+        rules,
+        locale: deps.locale ?? "es",
+        gateway: deps.gateway,
+        selection: deps.selection,
+      });
+    }
   }
 
   if (parsed.rows.length === 0) {

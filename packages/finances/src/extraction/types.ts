@@ -78,7 +78,7 @@ export interface ParsedRow {
   amount_minor: number;
   balance_after_minor: number | null;
   currency: string | null;
-  /** Classification proposed by the vision model (scanned PDF only). */
+  /** Classification proposed by the model on an AI path (scanned PDF or CSV/XLSX fallback). */
   proposal?: AiRowProposal | null;
   /** Estimated model confidence, 0..1, shown as "model estimate", never as confidence. */
   model_estimate?: number | null;
@@ -109,7 +109,7 @@ export interface ParsedStatement {
   warnings: string[];
   /** Rows the path could not read or validate and therefore dropped. */
   dropped_rows: number;
-  /** True only on the provider vision path (a scanned/image PDF). */
+  /** True on an AI path: a scanned/image PDF or the CSV/XLSX AI fallback. */
   ocr_used: boolean;
   /** Set only when the rows came from the AI connector. */
   ai: AiExtractionMetadata | null;
