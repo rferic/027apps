@@ -156,7 +156,15 @@ are discarded with the request.
   `listAccountsForPanel` with `includeAll` directly.
 - `POST /accounts` (`finances:read_write`, `Idempotency-Key` required): creates
   a shared account with the caller as `owner`; the currency must be enabled in
-  the instance. Returns `{ account }` with status 201.
+  the instance. Optional `owner_email`: empty/omitted or the caller's own email
+  keeps the caller as `owner`; only a panel `admin`/`super_admin` session may
+  name another existing active user, who becomes the `owner` (the admin is not
+  added as a member and `created_by` keeps the actor; an unknown email answers
+  `not_found` with `details.reason = "owner_not_found"`). Any other caller
+  naming a different email is `forbidden` and nothing is created. The
+  normalized `owner_email` is part of the idempotency payload, so a replay
+  returns the same account without creating rows again. Returns `{ account }`
+  with status 201.
 - `POST /accounts/{id}/archive` (`finances:read_write`, `Idempotency-Key`
   required, owner only): archives an account (never deletes data).
 - `POST /accounts/{id}/owner` (`finances:read_write`, `Idempotency-Key`

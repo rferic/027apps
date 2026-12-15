@@ -224,19 +224,20 @@ function context(
 
 describe("Finances panel pages", () => {
   it("renders the overview with accounts, recent imports and injection", async () => {
-    const { db } = fakeDb();
+    const { db, statements } = fakeDb();
     const html = renderToStaticMarkup(
       await OverviewPage({
         context: context(db),
-        AccountsPanel: ({ accounts, defaultCurrency }) => (
+        AccountsPanel: ({ accounts, defaultCurrency, callerRole }) => (
           <p>
-            accounts:{accounts.length}:{defaultCurrency}
+            accounts:{accounts.length}:{defaultCurrency}:{callerRole}
           </p>
         ),
       }),
     );
     expect(html).toContain("Resumen de Finanzas");
-    expect(html).toContain("accounts:1:EUR");
+    expect(html).toContain("accounts:1:EUR:admin");
+    expect(statements.some((entry) => entry.sql.includes("left join module_finances.members"))).toBe(true);
     expect(html).toContain("Importaciones recientes");
     expect(html).toContain("Familia");
     expect(html).toContain("Correcto");

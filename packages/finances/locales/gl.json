@@ -361,5 +361,10 @@
   "Name or key": "Nome ou clave",
   "{groups} groups · {leaves} leaves": "{groups} grupos · {leaves} follas",
   "No categories match your search.": "Ningunha categoría coincide coa busca.",
-  "Clear search": "Limpar busca"
+  "Clear search": "Limpar busca",
+  "Owner (email)": "Propietario (email)",
+  "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Déixao baleiro para ser ti o propietario; escribe o email doutra persoa para crear a conta no seu nome.",
+  "You will be the owner of this account; you can invite more people in Members.": "Serás o propietario desta conta; poderás convidar máis persoas en Membros.",
+  "Account created for {email}.": "Conta creada para {email}.",
+  "No user with that email. Invite them from Invitations first.": "Non hai ningún usuario con ese correo. Invídao primeiro desde Invitacións."
 }

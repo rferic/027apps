@@ -97,6 +97,23 @@ function toMemberView(row: Record<string, unknown>): MemberView {
   };
 }
 
+/** Resolves an email to an active user's id, or null when no active profile matches. */
+export async function findActiveUserIdByEmail(
+  db: QueryClient,
+  email: string,
+): Promise<string | null> {
+  const { rows } = await db.query(
+    `select u.id
+       from auth.users u
+       join public.profiles p on p.id = u.id
+      where lower(u.email) = lower($1)
+        and p.deactivated_at is null
+      limit 1`,
+    [email],
+  );
+  return rows[0]?.id === undefined ? null : String(rows[0].id);
+}
+
 const MEMBER_SELECT = `
   select m.id, m.account_id, m.user_id, m.role, m.state,
          coalesce(p.display_name, '') as display_name,
@@ -216,16 +233,7 @@ export async function inviteMember(
     if (actor.role !== "owner") throw new DomainError("forbidden");
     await lockAccount(db, accountId);
 
-    const { rows: users } = await db.query(
-      `select u.id
-         from auth.users u
-         join public.profiles p on p.id = u.id
-        where lower(u.email) = lower($1)
-          and p.deactivated_at is null
-        limit 1`,
-      [email],
-    );
-    const targetUserId = users[0]?.id === undefined ? null : String(users[0].id);
+    const targetUserId = await findActiveUserIdByEmail(db, email);
     if (!targetUserId) return { message: INVITE_RESPONSE_MESSAGE };
 
     const { rows: existing } = await db.query(

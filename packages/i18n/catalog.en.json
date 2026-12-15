@@ -2104,5 +2104,10 @@
   "Your settings will appear here.",
   "Your space",
   "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime.",
-  "Yours"
+  "Yours",
+  "Owner (email)",
+  "Leave empty to make yourself the owner; enter another person's email to create the account in their name.",
+  "You will be the owner of this account; you can invite more people in Members.",
+  "Account created for {email}.",
+  "No user with that email. Invite them from Invitations first."
 ]

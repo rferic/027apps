@@ -204,7 +204,7 @@ describe("listCurrencyOptions", () => {
 describe("createAccount", () => {
   it("creates the account with the caller as owner and audits the membership", async () => {
     const { db, statements } = fakeDb();
-    const created = await createAccount({ db, now: () => new Date(NOW) }, USER, {
+    const created = await createAccount({ db, now: () => new Date(NOW) }, { userId: USER, role: "user" }, {
       name: "  Familia  ",
       base_currency: "eur",
     });
@@ -233,7 +233,7 @@ describe("createAccount", () => {
   it("rejects a currency that is not enabled or malformed, and an empty name", async () => {
     const disabled = fakeDb({ currencies: [{ enabled: false }] });
     const disabledError = await domainError(() =>
-      createAccount({ db: disabled.db }, USER, { name: "Familia", base_currency: "USD" }),
+      createAccount({ db: disabled.db }, { userId: USER, role: "user" }, { name: "Familia", base_currency: "USD" }),
     );
     expect(disabledError.code).toBe("validation_failed");
     expect(disabledError.details?.reason).toBe("currency_not_enabled");
@@ -241,10 +241,10 @@ describe("createAccount", () => {
 
     const { db } = fakeDb();
     expect(
-      (await domainError(() => createAccount({ db }, USER, { name: "Familia", base_currency: "EURO" }))).code,
+      (await domainError(() => createAccount({ db }, { userId: USER, role: "user" }, { name: "Familia", base_currency: "EURO" }))).code,
     ).toBe("validation_failed");
     expect(
-      (await domainError(() => createAccount({ db }, USER, { name: "   ", base_currency: "EUR" }))).code,
+      (await domainError(() => createAccount({ db }, { userId: USER, role: "user" }, { name: "   ", base_currency: "EUR" }))).code,
     ).toBe("validation_failed");
   });
 });

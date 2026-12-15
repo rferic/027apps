@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { AccountView } from "@027apps/finances/accounts.js";
@@ -8,7 +9,7 @@ import type { MemberView } from "@027apps/finances/members.js";
 import type { Rule } from "@027apps/finances/rules.js";
 import type { ConceptPatternView } from "@027apps/finances/concepts.js";
 import type { EnvelopeOption, MovementView } from "@027apps/finances/movements.js";
-import { FinancesAccountsPanel } from "./accounts-panel";
+import { FinancesAccountsPanel, accountCreatedNotice } from "./accounts-panel";
 import { FinancesMembersManager } from "./members-manager";
 import { FinancesRulesManager } from "./rules-manager";
 import { FinancesMovementsScreen, movementsQueryString } from "./movements-screen";
@@ -165,6 +166,7 @@ describe("Finances accounts panel", () => {
         accounts={accounts}
         currencies={["EUR", "USD"]}
         defaultCurrency="EUR"
+        callerRole="admin"
         messages={messages}
         locale="es"
       />,
@@ -176,6 +178,57 @@ describe("Finances accounts panel", () => {
     expect(html).toContain("Cuentas archivadas");
     expect(html).toContain("Antigua");
     expect(html).toContain("Nueva cuenta");
+  });
+
+  it("shows the owner email field only to panel admins", () => {
+    for (const role of ["admin", "super_admin"] as const) {
+      const html = renderToStaticMarkup(
+        <FinancesAccountsPanel
+          accounts={accounts}
+          currencies={["EUR"]}
+          defaultCurrency="EUR"
+          callerRole={role}
+          messages={messages}
+          locale="es"
+        />,
+      );
+      expect(html).toContain("Propietario (email)");
+      expect(html).toContain("Déjalo vacío para que seas tú; escribe el email de otra persona para crear la cuenta a su nombre.");
+      expect(html).toContain('data-testid="finances-account-owner-email"');
+      expect(html).toMatch(/data-testid="finances-account-owner-email"[^>]*value=""/);
+      expect(html).not.toContain("Serás el propietario de esta cuenta; podrás invitar a más personas en Miembros.");
+    }
+
+    const userHtml = renderToStaticMarkup(
+      <FinancesAccountsPanel
+        accounts={accounts}
+        currencies={["EUR"]}
+        defaultCurrency="EUR"
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(userHtml).toContain("Serás el propietario de esta cuenta; podrás invitar a más personas en Miembros.");
+    expect(userHtml).not.toContain('data-testid="finances-account-owner-email"');
+    expect(userHtml).not.toContain("Propietario (email)");
+  });
+
+  it("announces an account created for another owner and keeps the self notice", () => {
+    const tr = (text: string, params?: Record<string, string | number>) =>
+      t(text, messages, params);
+    const otherOwner = {
+      ...accounts[0]!,
+      role: null,
+      is_member: false,
+    };
+    expect(accountCreatedNotice({ account: otherOwner, ownerEmail: "ana@example.com" }, tr)).toBe(
+      "Cuenta creada para ana@example.com.",
+    );
+    expect(accountCreatedNotice({ account: accounts[0]!, ownerEmail: "ana@example.com" }, tr)).toBe(
+      "Cuenta creada.",
+    );
+    expect(accountCreatedNotice({ account: accounts[0]! }, tr)).toBe("Cuenta creada.");
   });
 
   it("hides write actions from a viewer and shows the empty state", () => {
@@ -190,6 +243,7 @@ describe("Finances accounts panel", () => {
         accounts={[viewer]}
         currencies={["EUR"]}
         defaultCurrency="EUR"
+        callerRole="user"
         messages={messages}
         locale="es"
       />,

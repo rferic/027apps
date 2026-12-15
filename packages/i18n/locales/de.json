@@ -2104,5 +2104,10 @@
   "Search categories": "Kategorien suchen",
   "Name or key": "Name oder Schlüssel",
   "{groups} groups · {leaves} leaves": "{groups} Gruppen · {leaves} Blätter",
-  "No categories match your search.": "Keine Kategorie entspricht Ihrer Suche."
+  "No categories match your search.": "Keine Kategorie entspricht Ihrer Suche.",
+  "Owner (email)": "Eigentümer (E-Mail)",
+  "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Leer lassen, um selbst Eigentümer zu werden; E-Mail einer anderen Person eingeben, um das Konto in deren Namen zu erstellen.",
+  "You will be the owner of this account; you can invite more people in Members.": "Sie werden Eigentümer dieses Kontos; Sie können weitere Personen unter Mitglieder einladen.",
+  "Account created for {email}.": "Konto für {email} erstellt.",
+  "No user with that email. Invite them from Invitations first.": "Kein Benutzer mit dieser E-Mail. Laden Sie ihn zuerst über Einladungen ein."
 }

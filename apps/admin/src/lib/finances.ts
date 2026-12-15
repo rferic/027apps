@@ -81,6 +81,13 @@ export async function readFinancesAiSelection(db: SettingsDb): Promise<AiSelecti
   return setting ? toAiSelection(setting) : null;
 }
 
+type PanelAdminCaller = Caller & { kind: "session"; role: "admin" | "super_admin" };
+
+/** Panel admins may name another existing user as owner of an account they create. */
+export function isPanelAdmin(caller: Caller): caller is PanelAdminCaller {
+  return caller.kind === "session" && (caller.role === "admin" || caller.role === "super_admin");
+}
+
 /** Plain JSON at the door boundary. */
 export function json<T>(value: T): JsonValue {
   return value as unknown as JsonValue;
