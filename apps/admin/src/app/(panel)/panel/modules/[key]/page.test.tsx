@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sha256 } from "@027apps/core/modules/manifest.js";
 
 const requirePanelMock = vi.fn();
 const loadModuleDetailMock = vi.fn();
@@ -405,7 +406,7 @@ describe("ModuleDetailPage", () => {
     expect(html).not.toContain('href="/panel/modules/inventory"');
   });
 
-  it("offers an update only when the package is newer than the installed version", async () => {
+  it("offers an update when the package is newer or its manifest changed at the same version", async () => {
     loadModuleManifestMock.mockResolvedValue({
       key: "inventory",
       version: "2.0.0",
@@ -415,18 +416,25 @@ describe("ModuleDetailPage", () => {
     });
 
     const html = renderToStaticMarkup(await render());
-    expect(html).toContain("Update");
-    expect(html).toContain("v2.0.0");
+    expect(html).toContain("Update v2.0.0");
 
-    loadModuleManifestMock.mockResolvedValue({
+    const sameVersion = {
       key: "inventory",
       version: "1.0.0",
       branding: { description: "Inventory", icon: "assets/icon.svg", color: "indigo" },
       admin_pages: [],
       settings: [],
+    };
+    loadModuleManifestMock.mockResolvedValue(sameVersion);
+    const changed = renderToStaticMarkup(await render());
+    expect(changed).toContain("Update v1.0.0");
+
+    loadModuleDetailMock.mockResolvedValue({
+      ok: true,
+      module: { ...MODULE, manifest_digest: sha256(JSON.stringify(sameVersion)) },
     });
     const same = renderToStaticMarkup(await render());
-    expect(same).not.toContain("v2.0.0");
+    expect(same).not.toContain("Update v");
   });
 
   it("offers the public switch and explains what it changes", async () => {

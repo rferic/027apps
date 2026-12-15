@@ -64,14 +64,20 @@ function demoManifest() {
 
 function readFile(path: string): Promise<string> {
   if (path.endsWith("README.md")) return Promise.resolve("# Demo");
-  if (path.endsWith("docs/settings.md")) return Promise.resolve("enabled");
+  if (path.endsWith("docs/settings.md")) {
+    return Promise.resolve("enabled legacy ai");
+  }
   if (path.endsWith("assets/icon.svg")) {
     return Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg"><path fill="currentColor"/></svg>');
   }
   return Promise.reject(new Error(`missing ${path}`));
 }
 
-function deps(c: ClientBase, who: Caller): ModulesRouteDeps {
+function deps(
+  c: ClientBase,
+  who: Caller,
+  manifestValue: unknown = demoManifest(),
+): ModulesRouteDeps {
   const door: DoorDeps = {
     rateLimitStorage: { increment: async () => ({ count: 1 }) },
     logger: () => {},
@@ -80,7 +86,7 @@ function deps(c: ClientBase, who: Caller): ModulesRouteDeps {
   return {
     door,
     auth: async () => who,
-    manifest: async (key) => (key === "demo-module" ? demoManifest() : null),
+    manifest: async (key) => (key === "demo-module" ? manifestValue : null),
     modules: {
       db,
       withTransaction: (fn) => fn(db),
@@ -214,6 +220,130 @@ describe("modules API", () => {
         "demo-module",
       );
       expect(updated.status).toBe(200);
+    });
+  });
+
+  it("reconciles settings added, relabelled or removed by a same-version manifest", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const boolSetting = (key: string, label: string) => ({
+        key,
+        type: "bool",
+        default: true,
+        label,
+        is_public: false,
+        is_secret: false,
+        mcp_access: "read",
+        sort_order: 10,
+      });
+      const manifestA = {
+        ...demoManifest(),
+        settings: [
+          {
+            category: "demo_module",
+            label: "Demo",
+            sort_order: 10,
+            settings: [boolSetting("enabled", "Enabled"), boolSetting("legacy", "Legacy")],
+          },
+        ],
+      };
+      const manifestB = {
+        ...demoManifest(),
+        // Same version 1.0.0: only the manifest content changed.
+        settings: [
+          {
+            category: "demo_module",
+            label: "Demo settings",
+            sort_order: 10,
+            settings: [
+              {
+                ...boolSetting("enabled", "Module enabled"),
+                help: "Turns the module on or off.",
+              },
+              {
+                key: "ai",
+                type: "json",
+                default: null,
+                label: "AI connector and model",
+                is_public: false,
+                is_secret: false,
+                mcp_access: "none",
+                sort_order: 70,
+              },
+            ],
+          },
+        ],
+      };
+      const routeA = deps(c, admin, manifestA);
+      await installModuleRoute(routeA)(
+        new Request("http://local/api/v1/modules/demo-module/install", post()),
+        "demo-module",
+      );
+      const saved = await updateModuleSettingRoute(routeA)(
+        new Request(
+          "http://local/api/v1/modules/demo-module/settings",
+          {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ key: "enabled", value: false }),
+          },
+        ),
+        "demo-module",
+      );
+      expect(saved.status).toBe(200);
+
+      const routeB = deps(c, admin, manifestB);
+      const read = await moduleSettingsRoute(routeB)(
+        new Request("http://local/api/v1/modules/demo-module/settings"),
+        "demo-module",
+      );
+      expect(read.status).toBe(200);
+      const body = (await read.json()) as {
+        settings: {
+          key: string;
+          label: string;
+          help: string | null;
+          value: unknown;
+        }[];
+      };
+      expect(body.settings).toEqual([
+        expect.objectContaining({
+          key: "demo_module.enabled",
+          label: "Module enabled",
+          help: "Turns the module on or off.",
+          value: false,
+        }),
+        expect.objectContaining({
+          key: "demo_module.ai",
+          label: "AI connector and model",
+          value: null,
+        }),
+      ]);
+      const { rows: stored } = await query(
+        c,
+        "select key, value from public.settings where category_key = 'demo_module' order by key",
+      );
+      expect(stored).toEqual([
+        { key: "demo_module.ai", value: null },
+        { key: "demo_module.enabled", value: false },
+      ]);
+
+      // The new setting is writable right away through the same update path.
+      const written = await updateModuleSettingRoute(routeB)(
+        new Request(
+          "http://local/api/v1/modules/demo-module/settings",
+          {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ key: "ai", value: { model: "demo" } }),
+          },
+        ),
+        "demo-module",
+      );
+      expect(written.status).toBe(200);
+      expect(
+        ((await written.json()) as { setting: { value: unknown } }).setting.value,
+      ).toEqual({ model: "demo" });
     });
   });
 

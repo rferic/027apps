@@ -393,6 +393,12 @@ local y falla en el preview. Nunca se copian `.env` ni secretos.
 - **Ajustes y reinstalación**: el instalador escribe `settings_categories` y `settings` con
   `upsert` (`syncModuleSettings`). Viven en `public`, así que un intento fallido las deja escritas
   aunque el DDL de su esquema se revierta; reinstalar debe funcionar sin limpiar a mano.
+- **Cambios de manifest sin subir la versión**: `manifest_digest` detecta que el paquete cambió
+  aunque conserve `version`. Al leer o guardar ajustes (`GET`/`PATCH`
+  `/api/v1/modules/{key}/settings`) y en un `upgrade` explícito con la misma versión y otro digest,
+  `syncModuleManifest` reconcilia ajustes, traducciones, canales y metadatos del registry: los
+  ajustes nuevos entran con su `default`, los existentes conservan su valor y los eliminados se
+  borran como en un upgrade. Un cambio de versión sigue siendo lo que aporta migraciones de DDL.
 - **Scopes por ruta**: la ruta declara `moduleKey`; el door comprueba módulo `active`, acceso
   (admin, público o grant activo) y que el scope esté declarado. Sin acceso → `403` uniforme.
 

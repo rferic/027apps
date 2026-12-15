@@ -20,6 +20,7 @@ import { loadDemoStatus } from "@/lib/demo";
 import { loadAiConnectors } from "@/lib/ai-connectors";
 import { readMcpTools } from "@/lib/module-mcp";
 import { loadModuleManifest } from "@/lib/module-manifests";
+import { manifestDigest } from "@027apps/core/modules/manifest.js";
 import { compareVersions } from "@027apps/core/modules/service.js";
 import { formatDate } from "@/lib/format-date";
 import { loadPanelMessages } from "@/lib/panel-i18n";
@@ -630,7 +631,10 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
         state={installedModule.state}
         canUninstall={gate.user.role === "super_admin"}
         updateTo={
-          manifest?.version && compareVersions(manifest.version, installedModule.version) > 0
+          manifest?.version &&
+          (compareVersions(manifest.version, installedModule.version) > 0 ||
+            (compareVersions(manifest.version, installedModule.version) === 0 &&
+              manifestDigest(manifest) !== installedModule.manifest_digest))
             ? manifest.version
             : undefined
         }

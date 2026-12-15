@@ -20,6 +20,7 @@ import {
   readModuleIcon,
   revokeUserModule,
   reorderModules,
+  syncModuleManifest,
   uninstallModule,
   updateModule,
   upgradeModule,
@@ -409,14 +410,22 @@ export function moduleSettingsRoute(deps: ModulesRouteDeps) {
       req,
       readOptions(deps, ["modules:read", "settings:read"]),
       deps.door,
-      async (ctx) => ({
-        settings: await getModuleSettings(
-          deps.modules,
-          ctx.caller,
-          moduleKey(rawKey),
-          await requestLocale(deps, ctx),
-        ),
-      }),
+      async (ctx) => {
+        const key = moduleKey(rawKey);
+        // Reading the settings page reconciles a package whose manifest changed
+        // without a version bump, so a newly declared setting is not missing
+        // from the database until someone reinstalls or upgrades.
+        const manifest = await deps.manifest(key);
+        if (manifest) await syncModuleManifest(deps.modules, ctx.caller, key, manifest);
+        return {
+          settings: await getModuleSettings(
+            deps.modules,
+            ctx.caller,
+            key,
+            await requestLocale(deps, ctx),
+          ),
+        };
+      },
     );
 }
 
@@ -429,6 +438,7 @@ export function updateModuleSettingRoute(deps: ModulesRouteDeps) {
       async (ctx) => {
         const key = moduleKey(rawKey);
         const manifest = validateManifest(await loadManifest(deps, key));
+        await syncModuleManifest(deps.modules, ctx.caller, key, manifest);
         const body = ctx.body as { key: string; value: unknown };
         const category = key.replace(/-/g, "_");
         const fullKey = body.key.includes(".") ? body.key : `${category}.${body.key}`;
