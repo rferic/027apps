@@ -97,4 +97,40 @@ describe("Finances home forms", () => {
     );
     expect(bank).toContain("Add bank account");
   });
+
+  it("lets the import screen relabel the triggers and render controlled sheets without a trigger", () => {
+    const account = renderToStaticMarkup(
+      <NewAccountSheet
+        action={noop}
+        currencies={["EUR", "USD"]}
+        labels={labels}
+        triggerLabel="Create account"
+        triggerClassName="app-btn app-btn--primary"
+      />,
+    );
+    expect(account).toContain("Create account");
+    expect(account).toContain("app-btn--primary");
+    const hidden = renderToStaticMarkup(
+      <NewBankAccountSheet
+        accountId="11111111-1111-4111-8111-111111111111"
+        baseCurrency="EUR"
+        action={noop}
+        labels={labels}
+        hideTrigger
+      />,
+    );
+    expect(hidden).not.toContain("Add bank account");
+    const opened = renderToStaticMarkup(
+      <NewBankAccountSheet
+        accountId="11111111-1111-4111-8111-111111111111"
+        baseCurrency="EUR"
+        action={noop}
+        labels={labels}
+        open
+        hideTrigger
+      />,
+    );
+    expect(opened).toContain('role="dialog"');
+    expect(opened).toContain("Add bank account");
+  });
 });

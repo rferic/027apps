@@ -38,6 +38,7 @@ import {
 
 const USER = { id: "33333333-3333-4333-8333-333333333333" };
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const BANK = "22222222-2222-4222-8222-222222222222";
 const MEMBER = "44444444-4444-4444-8444-444444444444";
 const INITIAL = { status: "idle" as const };
 
@@ -55,7 +56,14 @@ beforeEach(() => {
     { id: ACCOUNT, name: "Familia", base_currency: "EUR", role: "owner", orphaned: false, bank_accounts: [] },
   ]);
   mocks.createFinancesAccount.mockResolvedValue({ id: ACCOUNT, name: "Familia", base_currency: "EUR", role: "owner" });
-  mocks.createFinancesBankAccount.mockResolvedValue({});
+  mocks.createFinancesBankAccount.mockResolvedValue({
+    id: BANK,
+    name: "Cuenta nómina",
+    institution: "CaixaBank",
+    kind: "checking",
+    currency: "EUR",
+    iban_last4: "4821",
+  });
   mocks.inviteFinancesMember.mockResolvedValue({
     message: "If that person has an account, they are now a member.",
   });
@@ -70,7 +78,15 @@ describe("Finances PWA server actions", () => {
       INITIAL,
       form({ name: "  Familia ", currency: "eur" }),
     );
-    expect(state).toEqual({ status: "success" });
+    expect(state).toEqual({
+      status: "success",
+      createdAccount: {
+        id: ACCOUNT,
+        name: "Familia",
+        base_currency: "EUR",
+        role: "owner",
+      },
+    });
     expect(mocks.createFinancesAccount).toHaveBeenCalledWith(USER.id, {
       name: "Familia",
       base_currency: "EUR",
@@ -106,7 +122,17 @@ describe("Finances PWA server actions", () => {
         iban_last4: "4821",
       }),
     );
-    expect(state).toEqual({ status: "success" });
+    expect(state).toEqual({
+      status: "success",
+      createdBankAccount: {
+        id: BANK,
+        name: "Cuenta nómina",
+        institution: "CaixaBank",
+        kind: "checking",
+        currency: "EUR",
+        iban_last4: "4821",
+      },
+    });
     expect(mocks.createFinancesBankAccount).toHaveBeenCalledWith(USER.id, ACCOUNT, {
       name: "Cuenta nómina",
       institution: "CaixaBank",
@@ -125,6 +151,16 @@ describe("Finances PWA server actions", () => {
       ),
     ).toEqual({ status: "error", failure: "orphaned" });
     expect(mocks.createFinancesBankAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a viewer adding a bank account with the existing failure mapping", async () => {
+    mocks.createFinancesBankAccount.mockRejectedValueOnce(new DomainError("forbidden"));
+    expect(
+      await createBankAccountAction(
+        INITIAL,
+        form({ account: ACCOUNT, name: "Visa", kind: "card", currency: "EUR" }),
+      ),
+    ).toEqual({ status: "error", failure: "forbidden" });
   });
 
   it("maps module refusals: duplicate bank account, currency mismatch and last owner", async () => {

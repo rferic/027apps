@@ -3,12 +3,18 @@
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import type { MemberRole, MemberView } from "@027apps/finances/service.js";
 import type {
+  FinancesCreatedAccount,
+  FinancesCreatedBankAccount,
   FinancesFormState,
   FinancesWriteFailure,
 } from "@/app/app/finances/actions";
 import type { FinancesHomeLabels } from "@/lib/app/finances-labels";
 
-type FormAction = (state: FinancesFormState, formData: FormData) => Promise<FinancesFormState>;
+export type FinancesSheetAction = (
+  state: FinancesFormState,
+  formData: FormData,
+) => Promise<FinancesFormState>;
+type FormAction = FinancesSheetAction;
 const INITIAL: FinancesFormState = { status: "idle" };
 
 function failureMessage(failure: FinancesWriteFailure | undefined, labels: FinancesHomeLabels): string {
@@ -56,10 +62,16 @@ export function NewAccountSheet({
   action,
   currencies,
   labels,
+  triggerLabel,
+  triggerClassName = "app-btn app-btn--ghost",
+  onCreated,
 }: {
   action: FormAction;
   currencies: readonly string[];
   labels: FinancesHomeLabels;
+  triggerLabel?: string;
+  triggerClassName?: string;
+  onCreated?: (account: FinancesCreatedAccount) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -79,6 +91,7 @@ export function NewAccountSheet({
       if (result.status === "success") {
         setOpen(false);
         setState(INITIAL);
+        if (result.createdAccount) onCreated?.(result.createdAccount);
       } else {
         setState(result);
       }
@@ -87,8 +100,8 @@ export function NewAccountSheet({
 
   return (
     <>
-      <button type="button" className="app-btn app-btn--ghost" onClick={() => setOpen(true)}>
-        {labels.newAccount}
+      <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
+        {triggerLabel ?? labels.newAccount}
       </button>
       {open ? (
         <SheetShell title={labels.newAccount} closeLabel={labels.cancel} onClose={close}>
@@ -144,15 +157,33 @@ export function NewBankAccountSheet({
   baseCurrency,
   action,
   labels,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+  triggerLabel,
+  triggerClassName = "app-btn app-btn--ghost",
+  onCreated,
 }: {
   accountId: string;
   baseCurrency: string;
   action: FormAction;
   labels: FinancesHomeLabels;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+  triggerLabel?: string;
+  triggerClassName?: string;
+  onCreated?: (bankAccount: FinancesCreatedBankAccount) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<FinancesFormState>(INITIAL);
+
+  function setOpen(next: boolean): void {
+    if (onOpenChange) onOpenChange(next);
+    else setInternalOpen(next);
+  }
 
   function close(): void {
     if (pending) return;
@@ -168,6 +199,7 @@ export function NewBankAccountSheet({
       if (result.status === "success") {
         setOpen(false);
         setState(INITIAL);
+        if (result.createdBankAccount) onCreated?.(result.createdBankAccount);
       } else {
         setState(result);
       }
@@ -176,9 +208,11 @@ export function NewBankAccountSheet({
 
   return (
     <>
-      <button type="button" className="app-btn app-btn--ghost" onClick={() => setOpen(true)}>
-        {labels.addBankAccount}
-      </button>
+      {hideTrigger ? null : (
+        <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
+          {triggerLabel ?? labels.addBankAccount}
+        </button>
+      )}
       {open ? (
         <SheetShell title={labels.addBankAccount} closeLabel={labels.cancel} onClose={close}>
           <form className="app-fin-form" onSubmit={submit}>

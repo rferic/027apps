@@ -1,13 +1,18 @@
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import { FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesImportFlow } from "@/components/app/finances/review-flow";
-import { loadFinancesImportOptions } from "@/lib/app/finances";
+import { loadFinancesCurrencies, loadFinancesImportOptions } from "@/lib/app/finances";
 import { resolveImportAccount } from "@/lib/app/finances-import";
 import {
   financesFailureMessages,
+  financesHomeLabels,
   financesImportLabels,
   financesTabLabels,
 } from "@/lib/app/finances-labels";
+import {
+  createAccountAction,
+  createBankAccountAction,
+} from "@/app/app/finances/actions";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
 import { loadAppModules } from "@/lib/app/modules";
@@ -35,7 +40,10 @@ export default async function FinancesImportPage({
     loadModuleIcon("finances"),
     loadAppModules(),
   ]);
-  const options = await loadFinancesImportOptions(user.id);
+  const [options, currencies] = await Promise.all([
+    loadFinancesImportOptions(user.id),
+    loadFinancesCurrencies(),
+  ]);
   const tr = pwaTranslator(locale);
   const title = appModuleFor(modules, "finances")?.name ?? "Finanzas";
   const requested = firstValue(query.account) ?? null;
@@ -54,7 +62,11 @@ export default async function FinancesImportPage({
         catalogue={localizedCatalogue(locale)}
         locale={locale}
         labels={financesImportLabels(tr)}
+        homeLabels={financesHomeLabels(tr)}
+        currencies={currencies.enabled}
         failureMessages={financesFailureMessages(tr)}
+        createAccountAction={createAccountAction}
+        createBankAccountAction={createBankAccountAction}
         initialAccountId={selectedAccount?.id ?? null}
       />
     </div>

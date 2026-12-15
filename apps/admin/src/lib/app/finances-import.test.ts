@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ImportOptions } from "@027apps/finances/movements.js";
-import { importDestination, resolveImportAccount } from "./finances-import";
+import {
+  addImportAccount,
+  addImportBankAccount,
+  importDestination,
+  resolveImportAccount,
+} from "./finances-import";
 
 const VIEWER = "11111111-1111-4111-8111-111111111111";
 const OWNER = "22222222-2222-4222-8222-222222222222";
@@ -58,5 +63,34 @@ describe("finances import account resolution", () => {
       accountName: "—",
       bankName: "—",
     });
+  });
+
+  it("adds a newly created account to empty options and resolves it as the selection", () => {
+    const created = {
+      id: OWNER,
+      name: "Familia",
+      base_currency: "EUR",
+      role: "owner" as const,
+    };
+    const empty: ImportOptions = { accounts: [], envelopes: [] };
+    const next = addImportAccount(empty, created);
+    expect(next.accounts).toEqual([{ ...created, bank_accounts: [] }]);
+    expect(resolveImportAccount(next, created.id)?.id).toBe(OWNER);
+    expect(addImportAccount(next, created)).toBe(next);
+  });
+
+  it("adds a newly created bank account to its account and keeps the destination names", () => {
+    const created = {
+      id: "44444444-4444-4444-8444-444444444444",
+      name: "Cuenta ahorro",
+      institution: "CaixaBank",
+      kind: "savings",
+      currency: "EUR",
+      iban_last4: "4821",
+    };
+    const next = addImportBankAccount(OPTIONS, OWNER, created);
+    expect(next.accounts.find((entry) => entry.id === OWNER)?.bank_accounts).toContainEqual(created);
+    expect(importDestination(next, OWNER, created.id).bankName).toBe("Cuenta ahorro");
+    expect(addImportBankAccount(next, OWNER, created)).toBe(next);
   });
 });
