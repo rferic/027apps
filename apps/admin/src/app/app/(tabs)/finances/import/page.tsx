@@ -2,6 +2,7 @@ import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import { FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesImportFlow } from "@/components/app/finances/review-flow";
 import { loadFinancesImportOptions } from "@/lib/app/finances";
+import { resolveImportAccount } from "@/lib/app/finances-import";
 import {
   financesFailureMessages,
   financesImportLabels,
@@ -38,8 +39,7 @@ export default async function FinancesImportPage({
   const tr = pwaTranslator(locale);
   const title = appModuleFor(modules, "finances")?.name ?? "Finanzas";
   const requested = firstValue(query.account) ?? null;
-  const selectedAccount =
-    options.accounts.find((account) => account.id === requested) ?? options.accounts[0] ?? null;
+  const selectedAccount = resolveImportAccount(options, requested);
 
   return (
     <div className="app-page app-fin">
@@ -55,7 +55,7 @@ export default async function FinancesImportPage({
         locale={locale}
         labels={financesImportLabels(tr)}
         failureMessages={financesFailureMessages(tr)}
-        initialAccountId={requested}
+        initialAccountId={selectedAccount?.id ?? null}
       />
     </div>
   );

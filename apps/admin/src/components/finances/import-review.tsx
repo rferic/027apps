@@ -12,6 +12,7 @@ import type {
   ImportOptions,
 } from "@027apps/finances/movements.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
+import { importDestination, resolveImportAccount } from "@/lib/app/finances-import";
 import { failureLabel } from "@/lib/finances-errors";
 import {
   freshIdempotencyKey,
@@ -175,6 +176,39 @@ function AccountFields({
         </Select>
       </Field>
     </div>
+  );
+}
+
+function ImportDestination({
+  accountName,
+  bankName,
+  messages,
+}: {
+  accountName: string;
+  bankName: string;
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  return (
+    <section
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-xs"
+      data-testid="finances-import-destination"
+      aria-label={tr("Import destination")}
+    >
+      <h2 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {tr("Import destination")}
+      </h2>
+      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-muted-foreground">{tr("Account")}</dt>
+          <dd className="break-words font-semibold">{accountName}</dd>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-muted-foreground">{tr("Bank account")}</dt>
+          <dd className="break-words font-semibold">{bankName}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -711,6 +745,7 @@ export interface ReviewStepProps {
   state: ReviewState;
   catalogue: LocalizedCatalogue;
   envelopes: EnvelopeOption[];
+  options: ImportOptions;
   messages: TranslationMap;
   locale: Locale;
   onAction: (action: ReviewAction) => void;
@@ -723,6 +758,7 @@ export function ReviewStep({
   state,
   catalogue,
   envelopes,
+  options,
   messages,
   locale,
   onAction,
@@ -733,8 +769,14 @@ export function ReviewStep({
   const rows = visibleRows(state);
   const submitting = state.status === "submitting";
   const confirmEnabled = canConfirm(state);
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
   return (
     <div className="flex flex-col gap-4">
+      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
       <section
         role="status"
         className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
@@ -858,6 +900,8 @@ function SkippedList({
 export interface ImportResultStepProps {
   result: ConfirmResultView;
   accountId: string;
+  bankAccountId: string;
+  options: ImportOptions;
   messages: TranslationMap;
   locale: Locale;
   onReset: () => void;
@@ -867,12 +911,15 @@ export interface ImportResultStepProps {
 export function ImportResultStep({
   result,
   accountId,
+  bankAccountId,
+  options,
   messages,
   locale,
   onReset,
 }: ImportResultStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const href = `/panel/finances/import?account=${encodeURIComponent(accountId)}#movements`;
+  const { accountName, bankName } = importDestination(options, accountId, bankAccountId);
   return (
     <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
       <header className="flex flex-col gap-1">
@@ -881,6 +928,7 @@ export function ImportResultStep({
           {tr("Created {count} movements.", { count: result.created })}
         </p>
       </header>
+      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
       <dl className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-control border border-border bg-background p-3">
           <dt className="text-muted-foreground">{tr("Created")}</dt>
@@ -919,8 +967,7 @@ export interface FinancesImportReviewProps {
 }
 
 function initialSelection(options: ImportOptions): { accountId: string; bankAccountId: string } {
-  const account =
-    options.accounts.find((entry) => entry.role !== "viewer") ?? options.accounts[0] ?? null;
+  const account = resolveImportAccount(options, null);
   return {
     accountId: account?.id ?? "",
     bankAccountId: account?.bank_accounts[0]?.id ?? "",
@@ -1020,6 +1067,8 @@ export function FinancesImportReview({
       <ImportResultStep
         result={confirmed}
         accountId={review!.source.account_id}
+        bankAccountId={review!.source.bank_account_id}
+        options={options}
         messages={messages}
         locale={locale}
         onReset={reset}
@@ -1033,6 +1082,7 @@ export function FinancesImportReview({
         state={review}
         catalogue={catalogue}
         envelopes={options.envelopes}
+        options={options}
         messages={messages}
         locale={locale}
         onAction={dispatch}

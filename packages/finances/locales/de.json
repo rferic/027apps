@@ -118,6 +118,7 @@
   "Import a statement": "Kontoauszug importieren",
   "Import another statement": "Weiteren Kontoauszug importieren",
   "Import complete": "Import abgeschlossen",
+  "Import destination": "Importziel",
   "In": "Eingang",
   "Include": "Einbeziehen",
   "Include {concept}": "{concept} einbeziehen",

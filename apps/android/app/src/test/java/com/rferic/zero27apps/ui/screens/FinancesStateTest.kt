@@ -1,6 +1,8 @@
 package com.rferic.zero27apps.ui.screens
 
 import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
 import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
@@ -339,5 +341,29 @@ class FinancesStateTest {
         assertEquals("food.cafes", vm.review?.rows?.single()?.categoryKey)
         vm.clearReview()
         assertNull(vm.review)
+    }
+
+    @Test
+    fun `extract needs the shared account, the bank account and a file from a writer`() {
+        val account = FinancesAccountDto(id = "a1", name = "Familia")
+        val bank = FinancesBankAccountDto(id = "b1", name = "Nómina")
+        assertTrue(financesCanExtract(account, bank, hasFile = true, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(null, bank, hasFile = true, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(account, null, hasFile = true, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(account, bank, hasFile = false, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(account, bank, hasFile = true, viewer = true, extracting = false))
+        assertFalse(financesCanExtract(account, bank, hasFile = true, viewer = false, extracting = true))
+    }
+
+    @Test
+    fun `selecting an account keeps the shared account selection synced`() {
+        val vm = FinancesViewModel()
+        vm.accounts = listOf(
+            FinancesAccountDto(id = "a1", name = "Familia"),
+            FinancesAccountDto(id = "a2", name = "Ahorros"),
+        )
+        vm.selectAccount("a2")
+        assertEquals("a2", vm.selectedAccountId)
+        assertEquals("Ahorros", vm.selectedAccount?.name)
     }
 }

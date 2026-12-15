@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ReviewRow, StatementReview } from "@027apps/finances/extraction/types.js";
+import type { ImportOptions } from "@027apps/finances/movements.js";
 import {
   applyActions,
   buildConfirmPayload,
@@ -23,6 +24,28 @@ const tr = pwaTranslator("en");
 const labels = financesImportLabels(tr);
 const failureMessages = financesFailureMessages(tr);
 const catalogue = localizedCatalogue("en");
+
+const OPTIONS: ImportOptions = {
+  accounts: [
+    {
+      id: ACCOUNT,
+      name: "Familia",
+      base_currency: "EUR",
+      role: "owner",
+      bank_accounts: [
+        {
+          id: BANK,
+          name: "Cuenta nómina",
+          institution: "CaixaBank",
+          kind: "checking",
+          currency: "EUR",
+          iban_last4: "4821",
+        },
+      ],
+    },
+  ],
+  envelopes: [{ id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" }],
+};
 
 function row(overrides: Partial<ReviewRow> = {}): ReviewRow {
   return {
@@ -112,6 +135,7 @@ function renderReview(state: ReviewState): string {
       state={state}
       catalogue={catalogue}
       envelopes={[{ id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" }]}
+      options={OPTIONS}
       labels={labels}
       failureMessages={failureMessages}
       locale="en"
@@ -223,7 +247,17 @@ describe("Finances PWA review flow", () => {
     expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
   });
 
-  it("renders the result step with created and skipped counts and a link to the movements screen", () => {
+  it("shows the account and bank account explicitly in the review summary", () => {
+    const html = renderReview(reviewState());
+    expect(html).toContain('data-testid="finances-import-destination"');
+    expect(html).toContain("Import destination");
+    expect(html).toContain("Account");
+    expect(html).toContain("Bank account");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Cuenta nómina");
+  });
+
+  it("renders the result step with the destination, created and skipped counts and a link to the movements screen", () => {
     const html = renderToStaticMarkup(
       <ResultStep
         result={{
@@ -243,12 +277,17 @@ describe("Finances PWA review flow", () => {
           ],
         }}
         accountId={ACCOUNT}
+        bankAccountId={BANK}
+        options={OPTIONS}
         labels={labels}
         locale="en"
         onReset={() => undefined}
       />,
     );
     expect(html).toContain("Import complete");
+    expect(html).toContain("Import destination");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Cuenta nómina");
     expect(html).toContain("Created 2 movements.");
     expect(html).toContain("COMPRA MERCADONA");
     expect(html).toContain("Already imported");

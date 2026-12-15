@@ -142,6 +142,11 @@ describe("/app/finances", () => {
     expect(html).toContain("Checksum OK");
     expect(html).toContain("38");
     expect(html).toContain("2");
+    const card = /<li class="app-fin-import-card">[\s\S]*?<\/li>/.exec(html)?.[0] ?? "";
+    expect(card).toContain("Familia");
+    expect(card).toContain("Cuenta nómina");
+    expect(card).toContain("Account");
+    expect(card).toContain("Bank account");
   });
 
   it("shows the owner's member management with email invite and role controls", async () => {

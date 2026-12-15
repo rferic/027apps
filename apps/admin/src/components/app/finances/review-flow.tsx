@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
@@ -13,6 +14,7 @@ import { CategoryIcon } from "@/components/finances/category-icon";
 import { financesCategoryLookup } from "@/lib/finances-category";
 import type { EnvelopeOption, ImportOptions } from "@027apps/finances/movements.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
+import { importDestination, resolveImportAccount } from "@/lib/app/finances-import";
 import {
   emptyFinancesFilters,
   matchesFinancesFilters,
@@ -148,6 +150,36 @@ function AccountFields({
         </select>
       </Field>
     </div>
+  );
+}
+
+function ImportDestination({
+  accountName,
+  bankName,
+  labels,
+}: {
+  accountName: string;
+  bankName: string;
+  labels: FinancesImportLabels;
+}) {
+  return (
+    <section
+      className="app-fin-destination"
+      data-testid="finances-import-destination"
+      aria-label={labels.importDestination}
+    >
+      <h2 className="app-fin-destination-title">{labels.importDestination}</h2>
+      <dl className="app-fin-destination-grid">
+        <div>
+          <dt>{labels.account}</dt>
+          <dd>{accountName}</dd>
+        </div>
+        <div>
+          <dt>{labels.bankAccount}</dt>
+          <dd>{bankName}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -605,19 +637,25 @@ function BlockerNotice({
 export function ResultStep({
   result,
   accountId,
+  bankAccountId,
+  options,
   labels,
   locale,
   onReset,
 }: {
   result: ConfirmResultView;
   accountId: string;
+  bankAccountId: string;
+  options: ImportOptions;
   labels: FinancesImportLabels;
   locale: Locale;
   onReset: () => void;
 }) {
+  const { accountName, bankName } = importDestination(options, accountId, bankAccountId);
   return (
     <section className="app-fin-card" data-testid="finances-import-result">
       <h2 className="app-fin-card-title">{labels.importComplete}</h2>
+      <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
       <p className="app-fin-note">
         {t(labels.createdCount, undefined, { count: result.created })}
       </p>
@@ -669,6 +707,7 @@ export function ReviewStep({
   state,
   catalogue,
   envelopes,
+  options,
   labels,
   failureMessages,
   locale,
@@ -679,6 +718,7 @@ export function ReviewStep({
   state: ReviewState;
   catalogue: LocalizedCatalogue;
   envelopes: readonly EnvelopeOption[];
+  options: ImportOptions;
   labels: FinancesImportLabels;
   failureMessages: TranslationMap;
   locale: Locale;
@@ -694,9 +734,15 @@ export function ReviewStep({
   const blockers = confirmBlockers(state);
   const identical = state.rows.filter((row) => row.selected && row.identical_in_batch).length;
   const low = state.rows.filter((row) => row.selected && row.confidence === "low").length;
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
 
   return (
     <div className="app-fin-review">
+      <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
       <p role="status" className="app-fin-memory-warning">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </p>
@@ -787,10 +833,7 @@ function firstBankOf(options: ImportOptions, accountId: string): string {
 }
 
 function initialAccount(options: ImportOptions, requested: string | null | undefined): string {
-  const found = requested ? options.accounts.find((entry) => entry.id === requested) : null;
-  if (found) return found.id;
-  const writable = options.accounts.find((entry) => entry.role !== "viewer");
-  return writable?.id ?? options.accounts[0]?.id ?? "";
+  return resolveImportAccount(options, requested)?.id ?? "";
 }
 
 /**
@@ -814,6 +857,7 @@ export function FinancesImportFlow({
   failureMessages: TranslationMap;
   initialAccountId?: string | null;
 }) {
+  const router = useRouter();
   const startAccount = initialAccount(options, initialAccountId);
   const [accountId, setAccountId] = useState(startAccount);
   const [bankAccountId, setBankAccountId] = useState(() => firstBankOf(options, startAccount));
@@ -838,6 +882,11 @@ export function FinancesImportFlow({
     setAccountId(nextAccountId);
     setBankAccountId(firstBankOf(options, nextAccountId));
     setFailure(null);
+    const query = new URLSearchParams(window.location.search);
+    query.set("account", nextAccountId);
+    router.replace(`${window.location.pathname}?${query.toString()}${window.location.hash}`, {
+      scroll: false,
+    });
   }
 
   function chooseFile(next: File | null): void {
@@ -889,6 +938,8 @@ export function FinancesImportFlow({
       <ResultStep
         result={review.result}
         accountId={review.source.account_id}
+        bankAccountId={review.source.bank_account_id}
+        options={options}
         labels={labels}
         locale={locale}
         onReset={reset}
@@ -902,6 +953,7 @@ export function FinancesImportFlow({
         state={review}
         catalogue={catalogue}
         envelopes={options.envelopes}
+        options={options}
         labels={labels}
         failureMessages={failureMessages}
         locale={locale}

@@ -38,6 +38,7 @@ export interface FinancesFilterLabels {
 export interface FinancesImportLabels {
   importStatement: string;
   uploadIntro: string;
+  importDestination: string;
   account: string;
   bankAccount: string;
   noBankAccounts: string;
@@ -154,6 +155,7 @@ export interface FinancesHomeLabels {
   rateLimited: string;
   forbidden: string;
   bankAccounts: string;
+  bankAccount: string;
   addBankAccount: string;
   noBankAccounts: string;
   institution: string;
@@ -306,6 +308,7 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
   return {
     importStatement: tr("Import a statement"),
     uploadIntro: tr("Upload a PDF, CSV or XLSX statement. The file is read in the request and never stored."),
+    importDestination: tr("Import destination"),
     account: tr("Account"),
     bankAccount: tr("Bank account"),
     noBankAccounts: tr("No bank accounts"),
@@ -434,6 +437,7 @@ export function financesHomeLabels(tr: Translator): FinancesHomeLabels {
     rateLimited: tr("Too many requests. Wait a moment and try again."),
     forbidden: tr("You do not have permission to do that."),
     bankAccounts: tr("Bank accounts"),
+    bankAccount: tr("Bank account"),
     addBankAccount: tr("Add bank account"),
     noBankAccounts: tr("No bank accounts yet."),
     institution: tr("Bank"),

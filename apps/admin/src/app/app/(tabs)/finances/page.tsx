@@ -88,9 +88,11 @@ function ImportsList({
               <span className={`app-fin-badge app-fin-badge--${badge.tone}`}>{badge.label}</span>
             </div>
             <p className="app-fin-note">
+              {labels.account}: {account.name} · {labels.bankAccount}: {bank ? bank.name : "—"}
+            </p>
+            <p className="app-fin-note">
               {entry.movements_created} {labels.created} · {entry.movements_skipped}{" "}
               {labels.skipped}
-              {bank ? ` · ${bank.name}` : ""}
             </p>
             <p className="app-fin-note">
               {source} · {formatCalendarDate(entry.created_at.slice(0, 10), locale)}
