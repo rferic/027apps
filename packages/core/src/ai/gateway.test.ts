@@ -50,6 +50,20 @@ function chatCompletion(content: unknown, options: { model?: string; prompt?: nu
   });
 }
 
+function chatMessage(
+  message: Record<string, unknown>,
+  options: { model?: string; prompt?: number; completion?: number } = {},
+) {
+  return jsonResponse(200, {
+    model: options.model ?? "gpt-5",
+    choices: [{ message }],
+    usage: {
+      prompt_tokens: options.prompt ?? 40,
+      completion_tokens: options.completion ?? 20,
+    },
+  });
+}
+
 function geminiCompletion(content: unknown, options: { model?: string; prompt?: number; completion?: number } = {}) {
   return jsonResponse(200, {
     modelVersion: options.model ?? "gemini-2.5-flash",
@@ -550,6 +564,46 @@ describe("AI gateway providers", () => {
     });
     expect(usage.rows().at(-1)).toMatchObject({ outcome: "error", costMicros: 0 });
   });
+
+  it.each([
+    ["prose", 'Result: {"ok":true}'],
+    ["markdown fence", '```json\n{"ok":true}\n```'],
+    ["prose with a fenced object", 'Here you go:\n```\n{"ok":true}\n```\nDone.'],
+  ])("extracts a JSON object wrapped in %s", async (_label, content) => {
+    const transport = fakeTransport(() => chatCompletion(content));
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(result.json).toEqual({ ok: true });
+  });
+
+  it("still fails ai_invalid_output for prose with only a non-JSON or truncated brace", async () => {
+    const transport = fakeTransport(() => chatCompletion('The answer is {"ok": true'));
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+
+    await expect(gateway.extract(extractInput(primary.id))).rejects.toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_unavailable", last_code: "ai_invalid_output" },
+    });
+  });
+
+  it("joins array content text parts and ignores a separate reasoning field", async () => {
+    const transport = fakeTransport(() =>
+      chatMessage({
+        content: [{ type: "text", text: '{"ok":' }, { type: "text", text: "true}" }],
+        reasoning_content: 'not the answer: {"ok":false}',
+      }),
+    );
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+
+    const result = await gateway.extract(extractInput(primary.id));
+
+    expect(result.json).toEqual({ ok: true });
+  });
 });
 
 describe("AI gateway fallback and status", () => {
@@ -913,6 +967,65 @@ describe("POST /settings/ai/connectors/{id}/test wired to the gateway", () => {
     expect(transport.calls).toHaveLength(1);
     expect(JSON.stringify(body)).not.toContain(KEY);
     expect(actions.rows().at(-1)).toMatchObject({ action: "ai_connector.test", outcome: "succeeded" });
+  });
+
+  it.each([
+    ["empty", ""],
+    ["whitespace", "   "],
+    ["null", null],
+    ["empty array", [] as unknown[]],
+  ] as const)(
+    "gives the probe a reasoning-friendly budget and fails ai_invalid_output when content is %s even with reasoning_content",
+    async (_label, content) => {
+      const transport = fakeTransport(() =>
+        chatMessage(
+          {
+            content,
+            reasoning_content: 'I should answer with {"ok":true}',
+          },
+          { model: "glm-5.3-flash" },
+        ),
+      );
+      const { store, actions, deps } = await routeHarness(transport.transport);
+      const created = await connector(store, {
+        name: "OpenCode Console",
+        provider: "opencode_console",
+        model: "glm-5.3-flash",
+        maxOutputTokens: 8000,
+      });
+
+      const response = await testAiConnectorRoute(deps)(request(), created.id);
+      const body = (await response.json()) as {
+        connector: { lastTestOk: boolean | null; lastTestError: string | null };
+        test: { ok: boolean; error: string | null; model?: string };
+      };
+
+      expect(response.status).toBe(200);
+      expect(transport.calls).toHaveLength(1);
+      const callBody = transport.calls[0]?.body as Record<string, unknown>;
+      expect(callBody.model).toBe("glm-5.3-flash");
+      expect(callBody.max_tokens).toBeGreaterThan(32);
+      expect(callBody).not.toHaveProperty("max_completion_tokens");
+      expect(body.test).toMatchObject({
+        ok: false,
+        error: "ai_invalid_output",
+        model: "glm-5.3-flash",
+      });
+      expect(body.connector.lastTestOk).toBe(false);
+      expect(body.connector.lastTestError).toBe("ai_invalid_output");
+      expect(actions.rows().at(-1)).toMatchObject({ action: "ai_connector.test", outcome: "failed" });
+    },
+  );
+
+  it("keeps the probe budget within the connector's maxOutputTokens", async () => {
+    const transport = fakeTransport(() => chatCompletion({ ok: true }, { model: "gpt-5" }));
+    const { store, deps } = await routeHarness(transport.transport);
+    const created = await connector(store, { maxOutputTokens: 64 });
+
+    const response = await testAiConnectorRoute(deps)(request(), created.id);
+
+    expect(response.status).toBe(200);
+    expect(transport.calls[0]?.body).toMatchObject({ max_completion_tokens: 64 });
   });
 
   it("returns an honest failed probe with a short reason and model", async () => {
