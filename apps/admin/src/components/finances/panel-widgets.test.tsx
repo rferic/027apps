@@ -174,10 +174,10 @@ describe("Finances accounts panel", () => {
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("Añadir cuenta bancaria");
-    expect(html).toContain("Archivar cuenta");
-    expect(html).toContain("Cuentas archivadas");
+    expect(html).toContain("Archivar grupo");
+    expect(html).toContain("Grupos archivados");
     expect(html).toContain("Antigua");
-    expect(html).toContain("Nueva cuenta");
+    expect(html).toContain("Nuevo grupo");
   });
 
   it("shows the owner email field only to panel admins", () => {
@@ -193,10 +193,10 @@ describe("Finances accounts panel", () => {
         />,
       );
       expect(html).toContain("Propietario (email)");
-      expect(html).toContain("Déjalo vacío para que seas tú; escribe el email de otra persona para crear la cuenta a su nombre.");
+      expect(html).toContain("Déjalo vacío para que seas tú; escribe el email de otra persona para crear el grupo a su nombre.");
       expect(html).toContain('data-testid="finances-account-owner-email"');
       expect(html).toMatch(/data-testid="finances-account-owner-email"[^>]*value=""/);
-      expect(html).not.toContain("Serás el propietario de esta cuenta; podrás invitar a más personas en Miembros.");
+      expect(html).not.toContain("Serás el propietario de este grupo; podrás invitar a más personas en Miembros.");
     }
 
     const userHtml = renderToStaticMarkup(
@@ -209,7 +209,7 @@ describe("Finances accounts panel", () => {
         locale="es"
       />,
     );
-    expect(userHtml).toContain("Serás el propietario de esta cuenta; podrás invitar a más personas en Miembros.");
+    expect(userHtml).toContain("Serás el propietario de este grupo; podrás invitar a más personas en Miembros.");
     expect(userHtml).not.toContain('data-testid="finances-account-owner-email"');
     expect(userHtml).not.toContain("Propietario (email)");
   });
@@ -223,12 +223,12 @@ describe("Finances accounts panel", () => {
       is_member: false,
     };
     expect(accountCreatedNotice({ account: otherOwner, ownerEmail: "ana@example.com" }, tr)).toBe(
-      "Cuenta creada para ana@example.com.",
+      "Grupo creado para ana@example.com.",
     );
     expect(accountCreatedNotice({ account: accounts[0]!, ownerEmail: "ana@example.com" }, tr)).toBe(
-      "Cuenta creada.",
+      "Grupo creado.",
     );
-    expect(accountCreatedNotice({ account: accounts[0]! }, tr)).toBe("Cuenta creada.");
+    expect(accountCreatedNotice({ account: accounts[0]! }, tr)).toBe("Grupo creado.");
   });
 
   it("hides write actions from a viewer and shows the empty state", () => {
@@ -269,7 +269,7 @@ describe("Finances members manager", () => {
     );
     expect(html).toContain("Miembros de Familia");
     expect(html).toContain("Añadir miembro por correo");
-    expect(html).toContain("Salir de la cuenta");
+    expect(html).toContain("Salir del grupo");
     expect(html).toContain("/panel/invitations");
     expect(html).toContain("Ana");
   });
@@ -288,7 +288,7 @@ describe("Finances members manager", () => {
     );
     expect(readOnly).toContain("Lector");
     expect(readOnly).not.toContain("Añadir miembro por correo");
-    expect(readOnly).not.toContain("Salir de la cuenta");
+    expect(readOnly).not.toContain("Salir del grupo");
 
     const orphaned = renderToStaticMarkup(
       <FinancesMembersManager
@@ -300,7 +300,7 @@ describe("Finances members manager", () => {
         locale="es"
       />,
     );
-    expect(orphaned).toContain("Esta cuenta no tiene propietario activo.");
+    expect(orphaned).toContain("Este grupo no tiene propietario activo.");
     expect(orphaned).toContain("Asignar propietario por correo");
     expect(orphaned).toContain("Como superadministrador");
   });

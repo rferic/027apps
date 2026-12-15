@@ -37,10 +37,10 @@ describe("Finances import creation dialogs", () => {
         onCreated={vi.fn()}
       />,
     );
-    expect(html).toContain("Nueva cuenta");
+    expect(html).toContain("Nuevo grupo");
     expect(html).toContain('data-testid="finances-import-account-name"');
     expect(html).toContain("Moneda");
-    expect(html).toContain("Crear cuenta");
+    expect(html).toContain("Crear grupo");
     expect(html).toContain("Cancelar");
   });
 

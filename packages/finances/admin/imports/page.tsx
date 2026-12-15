@@ -88,7 +88,7 @@ export default async function FinancesImportsPage({ context }: { context: Module
             <thead className="text-[11px] uppercase text-muted-foreground">
               <tr>
                 <th scope="col" className="px-2 py-2">{tr("Period")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Account")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Group")}</th>
                 <th scope="col" className="px-2 py-2">{tr("Bank account")}</th>
                 <th scope="col" className="px-2 py-2">{tr("Created")}</th>
                 <th scope="col" className="px-2 py-2">{tr("Skipped")}</th>

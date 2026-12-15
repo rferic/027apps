@@ -213,7 +213,13 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 
 ### 4.2 Tablas del módulo (`module_finances`)
 
-**`accounts`** — la cuenta compartida («Familia», «Casa»).
+**Terminología de interfaz.** Los textos de usuario (panel, PWA y Android) llaman **Grupo** (o
+«grupo compartido») al contenedor compartido de miembros, reglas, sobres e informes; la API, los
+campos JSON (`account_id`, `account`, `accounts`), las tablas y los identificadores internos siguen
+usando `account`/`accounts`. La cuenta real del banco se llama siempre **Cuenta bancaria**. Este
+glosario no renombra rutas, campos, tablas ni semillas.
+
+**`accounts`** — el grupo compartido («Familia», «Casa»); en la interfaz, «Grupo».
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -251,7 +257,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `detail` | jsonb | null; `{role_before, role_after}` acotado |
 | `created_at` | timestamptz | not null default `now()` |
 
-**`bank_accounts`** — la cuenta del banco dentro de la cuenta compartida.
+**`bank_accounts`** — la cuenta del banco dentro del grupo compartido; en la interfaz, «Cuenta bancaria».
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -663,7 +669,7 @@ payload no se guarda. Un fallo de la llamada de prueba se audita con `outcome = 
 
 ### 4.10 Miembros, roles y altas de una cuenta
 
-Una cuenta compartida no sirve sin poder meter y sacar personas. v1 lo resuelve con dos caminos y
+Un grupo compartido (en la API y la base de datos, `accounts`) no sirve sin poder meter y sacar personas. v1 lo resuelve con dos caminos y
 sin inventar correo propio:
 
 1. **La persona ya tiene cuenta en la instancia.** El `owner` la añade por email desde el panel; el
@@ -1619,7 +1625,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Miembros** (`/panel/finances/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
 | **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar; el modal de Nueva cuenta pide «Propietario (email)» opcional a `admin`/`super_admin` (vacío = el propio admin; otro email = cuenta a nombre de esa persona) y muestra el aviso de que quien llama será propietario al resto |
 | **Importaciones** (`/panel/finances/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
-| **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin cuentas ofrece **Crear cuenta** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona la cuenta o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
+| **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
 | **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color |
@@ -1655,7 +1661,7 @@ inglés).
 | Pantalla | Qué ofrece |
 |---|---|
 | `/app/finances` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
-| `/app/finances/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña; cuenta y cuenta bancaria explícitas en la revisión y el resultado. Sin cuentas ofrece **Crear cuenta** con la hoja existente del inicio (el usuario queda como `owner`) y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona la cuenta o cuenta bancaria nueva. El `viewer` no ve las acciones de añadir cuenta bancaria y conserva el aviso existente |
+| `/app/finances/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña; cuenta y cuenta bancaria explícitas en la revisión y el resultado. Sin grupos ofrece **Crear grupo** con la hoja existente del inicio (el usuario queda como `owner`) y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva. El `viewer` no ve las acciones de añadir cuenta bancaria y conserva el aviso existente |
 | `/app/finances/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`) |
 | `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) |
 
@@ -1740,7 +1746,7 @@ scope de escritura y con la política de instancia.
 
 | Tool | Entrada | Qué responde |
 |---|---|---|
-| `finances_list_accounts` | — | Las cuentas compartidas y sus cuentas bancarias que el llamante puede ver |
+| `finances_list_accounts` | — | Los grupos compartidos y sus cuentas bancarias que el llamante puede ver |
 | `finances_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
 | `finances_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo; el total de consumo **excluye `internal.*`, `trabajo.*` y `banca.*`** y trabajo y banca van en sus bloques. Es el informe que el propietario quiere preguntarle a un asistente |
 
@@ -1753,7 +1759,7 @@ scope de escritura y con la política de instancia.
   ya en producción y con su propia decisión escrita.
 - Las tres leen por el caso de uso (no por SQL), filtran por pertenencia a la cuenta y no devuelven
   IBAN, clave de conector ni extracción cruda.
-- `mcp.description`: «Shared accounts, confirmed bank movements and spending reports.»
+- `mcp.description`: «Shared groups, confirmed bank movements and spending reports.»
   `mcp.questions`: «How much did we spend on fuel this year?», «What does the car cost us per
   year?», «Which category grew the most between two dates?», «How much did we spend per envelope
   last year?», «How much went to the children this year?».
@@ -1786,7 +1792,7 @@ modelo y coste estimado/reservado y real en €; 13 meses y nunca el contenido (
   "key": "finances",
   "name": "Finances",
   "branding": {
-    "description": "Shared bank accounts, statement imports, learned rules and yearly cost per envelope.",
+    "description": "Shared groups, bank accounts, statement imports, learned rules and yearly cost per envelope.",
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
@@ -1817,7 +1823,7 @@ modelo y coste estimado/reservado y real en €; 13 meses y nunca el contenido (
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
   "scopes": ["finances:read", "finances:read_write"],
   "mcp": {
-    "description": "Shared accounts, confirmed bank movements and spending reports.",
+    "description": "Shared groups, confirmed bank movements and spending reports.",
     "questions": [
       "How much did we spend on fuel this year?",
       "What does the car cost us per year?",
@@ -1830,16 +1836,16 @@ modelo y coste estimado/reservado y real en €; 13 meses y nunca el contenido (
     {
       "name": "finances_list_accounts",
       "kind": "read",
-      "description": "List the shared accounts and bank accounts the caller can see.",
+      "description": "List the shared groups and bank accounts the caller can see.",
       "scopes": ["finances:read"],
       "audience": "user",
       "exposure": "default",
-      "examples": ["Which shared accounts can I see?", "What bank accounts do we have?"]
+      "examples": ["Which shared groups can I see?", "What bank accounts do we have?"]
     },
     {
       "name": "finances_list_movements",
       "kind": "read",
-      "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
+      "description": "List confirmed movements for a group, filtered by date range, category, attributes and envelope, paginated by cursor.",
       "scopes": ["finances:read"],
       "audience": "user",
       "exposure": "default",

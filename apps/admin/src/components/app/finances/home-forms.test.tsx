@@ -58,7 +58,7 @@ describe("Finances home forms", () => {
     expect(html).toContain("Add member");
     expect(html).toContain("Save role");
     expect(html).toContain("Remove");
-    expect(html).toContain("Leave account");
+    expect(html).toContain("Leave group");
     // Self has a role badge, not a role form or a remove button.
     expect(html).toContain("app-fin-role-badge");
   });
@@ -68,25 +68,25 @@ describe("Finances home forms", () => {
     expect(html).toContain("Only an owner can manage members.");
     expect(html).not.toContain("Add member");
     expect(html).not.toContain("Save role");
-    expect(html).toContain("Leave account");
+    expect(html).toContain("Leave group");
   });
 
   it("hides every action from a viewer and disables all writes for an orphaned account", () => {
     const viewer = renderMembers("viewer");
-    expect(viewer).not.toContain("Leave account");
+    expect(viewer).not.toContain("Leave group");
     expect(viewer).not.toContain("Add member");
 
     const orphaned = renderMembers("owner", true);
-    expect(orphaned).toContain("This account has no active owner.");
+    expect(orphaned).toContain("This group has no active owner.");
     expect(orphaned).not.toContain("Add member");
-    expect(orphaned).not.toContain("Leave account");
+    expect(orphaned).not.toContain("Leave group");
   });
 
   it("renders the new-account and new-bank-account triggers", () => {
     const account = renderToStaticMarkup(
       <NewAccountSheet action={noop} currencies={["EUR", "USD"]} labels={labels} />,
     );
-    expect(account).toContain("New account");
+    expect(account).toContain("New group");
     const bank = renderToStaticMarkup(
       <NewBankAccountSheet
         accountId="11111111-1111-4111-8111-111111111111"
@@ -104,11 +104,11 @@ describe("Finances home forms", () => {
         action={noop}
         currencies={["EUR", "USD"]}
         labels={labels}
-        triggerLabel="Create account"
+        triggerLabel="Create group"
         triggerClassName="app-btn app-btn--primary"
       />,
     );
-    expect(account).toContain("Create account");
+    expect(account).toContain("Create group");
     expect(account).toContain("app-btn--primary");
     const hidden = renderToStaticMarkup(
       <NewBankAccountSheet

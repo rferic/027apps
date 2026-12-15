@@ -241,7 +241,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                   <strong>03</strong>{" / "}{t("Finances").toUpperCase()}
                 </p>
                 <h3>{t("Know where the money goes.")}</h3>
-                <p>{t("Shared accounts and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
+                <p>{t("Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
                 <ul className="check-list">
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("CSV and XLSX parsed locally; PDF with text layer or AI vision fallback")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("In-memory review, checksum acknowledgement and explicit confirmation")}</li>
@@ -258,7 +258,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 >
                   <ModuleLogo moduleKey="finances" size={72} />
                   <strong style={s("font-size: 14px; letter-spacing: -0.01em")}>{t("Finances")}</strong>
-                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Shared accounts, rules and yearly cost per envelope.")}</span>
+                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Shared groups, rules and yearly cost per envelope.")}</span>
                 </div>
               </div>
             </article>

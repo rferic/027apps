@@ -118,7 +118,7 @@ Cada módulo declara uno:
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
-| Finanzas (`finances`) | Sí: cuentas y cuentas bancarias, importar extracto CSV/XLSX/PDF con revisión en memoria y confirmación explícita, Movimientos con filtros y corrección, informe con coste anual por sobre y exportación CSV, miembros (owner) | Cuentas, miembros, importaciones, importar, movimientos, reglas y conceptos variables, informe con filtros, drill-down por categoría, coste anual y CSV; ajustes genéricos y widget. Sin selector de conectores: Ajustes → IA es del Core | app `available` (sin widgets ni FCM en la PWA), panel `available`; MCP `available` (tres tools de solo lectura: `finances_list_accounts`, `finances_list_movements`, `finances_report`) |
+| Finanzas (`finances`) | Sí: grupos y cuentas bancarias, importar extracto CSV/XLSX/PDF con revisión en memoria y confirmación explícita, Movimientos con filtros y corrección, informe con coste anual por sobre y exportación CSV, miembros (owner) | Cuentas, miembros, importaciones, importar, movimientos, reglas y conceptos variables, informe con filtros, drill-down por categoría, coste anual y CSV; ajustes genéricos y widget. Sin selector de conectores: Ajustes → IA es del Core | app `available` (sin widgets ni FCM en la PWA), panel `available`; MCP `available` (tres tools de solo lectura: `finances_list_accounts`, `finances_list_movements`, `finances_report`) |
 | Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
@@ -175,11 +175,11 @@ delante del índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleL
 en vez de romperse.
 
 La ficha de Finanzas en la app se apoya en texto y en su logo, sin maqueta HTML que finja una
-captura: su fila declara solo lo entregado —cuentas compartidas y bancarias, importación
+captura: su fila declara solo lo entregado —grupos compartidos y cuentas bancarias, importación
 CSV/XLSX/PDF (capa de texto local o respaldo de visión con IA), revisión en memoria y confirmación
 explícita, reglas y conceptos variables, sobres, Movimientos con filtros, informe con coste anual
 por sobre/desglose por categoría/CSV y superficies panel, app, PWA y MCP de solo lectura—. La
-tarjeta de `/self-host` resume «Shared accounts, rules and yearly cost per envelope». Las capturas
+tarjeta de `/self-host` resume «Shared groups, rules and yearly cost per envelope». Las capturas
 reales de Finanzas se añadirán en la próxima tanda junto con las demás pantallas, nunca como
 maqueta.
 

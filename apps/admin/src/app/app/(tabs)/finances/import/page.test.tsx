@@ -89,9 +89,9 @@ describe("/app/finances/import", () => {
   it("offers creating an account inline and keeps the link to accounts when the caller has none", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
     const html = await render();
-    expect(html).toContain("There are no accounts yet.");
+    expect(html).toContain("There are no groups yet.");
     expect(html).toContain('data-testid="finances-import-no-accounts"');
-    expect(html).toContain("Create account");
+    expect(html).toContain("Create group");
     expect(html).toContain('href="/app/finances"');
   });
 
@@ -112,7 +112,7 @@ describe("/app/finances/import", () => {
       envelopes: [],
     });
     const html = await render({ account: ACCOUNT });
-    expect(html).toContain("A viewer can read this account but cannot import statements.");
+    expect(html).toContain("A viewer can read this group but cannot import statements.");
     expect(html).not.toContain('data-testid="finances-import-add-bank"');
     expect(html).not.toContain("+ New bank account");
   });
@@ -146,7 +146,7 @@ describe("/app/finances/import", () => {
     expect(html).not.toContain(`/app/finances/movements?account=${VIEWER}`);
     const requested = await render({ account: VIEWER });
     expect(requested).toContain(`/app/finances/movements?account=${VIEWER}`);
-    expect(requested).toContain("A viewer can read this account but cannot import statements.");
+    expect(requested).toContain("A viewer can read this group but cannot import statements.");
   });
 
   it("tells a viewer that the account cannot import statements", async () => {
@@ -155,6 +155,6 @@ describe("/app/finances/import", () => {
       envelopes: [],
     });
     const html = await render();
-    expect(html).toContain("A viewer can read this account but cannot import statements.");
+    expect(html).toContain("A viewer can read this group but cannot import statements.");
   });
 });

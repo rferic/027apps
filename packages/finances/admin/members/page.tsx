@@ -59,17 +59,17 @@ export default async function FinancesMembersPage({
           {tr("Members")}
         </h1>
         <p className="text-xs text-muted-foreground">
-          {tr("Shared accounts and who belongs to each one.")}
+          {tr("Shared groups and who belongs to each one.")}
         </p>
       </header>
 
       {accounts.length === 0 ? (
         <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
-          {tr("There are no accounts yet. Create an account and a bank account first.")}
+          {tr("There are no groups yet. Create a group and a bank account first.")}
         </p>
       ) : (
         <>
-          <nav aria-label={tr("Accounts")} className="flex flex-wrap gap-1.5">
+          <nav aria-label={tr("Groups")} className="flex flex-wrap gap-1.5">
             {accounts.map((account) => {
               const current = selected?.id === account.id;
               return (

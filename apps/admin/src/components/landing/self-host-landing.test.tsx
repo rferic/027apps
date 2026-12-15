@@ -14,7 +14,7 @@ describe("self-host landing module cards", () => {
 
     expect(html).toContain("01–12 / INCLUDED");
     expect(html).toContain("Finances");
-    expect(html).toContain("Shared accounts, rules and yearly cost per envelope.");
+    expect(html).toContain("Shared groups, rules and yearly cost per envelope.");
     expect(html).toContain("var(--module-graphite)");
   });
 });

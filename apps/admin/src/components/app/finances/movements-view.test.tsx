@@ -70,7 +70,7 @@ describe("FinancesMovementsView", () => {
   it("is read-only for a viewer and shows no edit action", () => {
     const html = render(false);
     expect(html).not.toContain(`movement-edit-${MOVEMENT.id}`);
-    expect(html).toContain("A viewer can read this account but cannot correct movements.");
+    expect(html).toContain("A viewer can read this group but cannot correct movements.");
   });
 
   it("shows the empty state without confirmed movements", () => {

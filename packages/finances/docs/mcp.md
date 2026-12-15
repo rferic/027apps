@@ -1,12 +1,20 @@
 # MCP tools — Finances
 
+## Terminology
+
+The user interface calls the shared container a **group** (Spanish «Grupo», English
+«Group»): it holds members, rules, envelopes and reports. The API, JSON fields
+(`account_id`, `account`, `accounts`) and database tables keep the `accounts`
+name. The real bank account is always **Cuenta bancaria** (Bank account); it is
+never renamed to group.
+
 Finances declares three **read-only** tools in `manifest.json` (`mcp_tools`).
 All of them require `finances:read`, are `audience: user` and
 `exposure: default`; none requires a write scope, and there is no write or
 admin tool in v1. The registry lives in `apps/admin/src/lib/mcp/finances.ts`,
 serves the module at `/mcp/finances` and reads through
 `@027apps/finances/accounts.js`, `movements.js` and `report.js`. Every query
-filters by active shared-account membership; IBAN, connector keys and
+filters by active shared-group membership; IBAN, connector keys and
 extraction data are never selected or returned (accounts list only
 `id, name, institution, kind, currency`, and movements never include `iban` or
 connector fields). The module's REST surface lives at `/api/v1/finances`; its
@@ -14,7 +22,7 @@ errors use the ADR 0007 envelope with no statement content.
 
 ### `finances_list_accounts`
 
-List the shared accounts and bank accounts the caller can see.
+List the shared groups and bank accounts the caller can see.
 
 - Kind: `read` · Scope: `finances:read`
 - Arguments: none.
@@ -24,7 +32,7 @@ List the shared accounts and bank accounts the caller can see.
 
 ### `finances_list_movements`
 
-List confirmed movements for an account, filtered by date range, category,
+List confirmed movements for a group, filtered by date range, category,
 attributes and envelope, paginated by cursor.
 
 - Kind: `read` · Scope: `finances:read`

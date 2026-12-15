@@ -153,8 +153,8 @@ function MovementsBody({
   if (!selected) {
     return (
       <EmptyState
-        title={tr("No accounts yet.")}
-        message={tr("Create the first shared account to start importing statements.")}
+        title={tr("No groups yet.")}
+        message={tr("Create the first group to start importing statements.")}
       />
     );
   }
@@ -208,7 +208,7 @@ function PageHead({
     <>
       <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
       <FinancesTabs current="movements" accountId={selectedId} labels={tabs} />
-      <FinancesAccountPicker label={tr("Accounts")} accounts={accounts} selectedId={selectedId} />
+      <FinancesAccountPicker label={tr("Groups")} accounts={accounts} selectedId={selectedId} />
     </>
   );
 }

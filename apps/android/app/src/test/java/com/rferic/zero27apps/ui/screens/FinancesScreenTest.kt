@@ -130,12 +130,12 @@ class FinancesScreenTest {
             compose.onAllNodesWithText("Nómina").fetchSemanticsNodes().isNotEmpty()
         }
 
-        compose.onNodeWithText("Nueva cuenta").performClick()
+        compose.onNodeWithText("Nuevo grupo").performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Nueva cuenta") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNode(hasText("Nuevo grupo") and hasAnyAncestor(isDialog())).assertExists()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("Personal")
         compose.waitForIdle()
-        clickDialogAction("Crear cuenta")
+        clickDialogAction("Crear grupo")
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText("Personal").fetchSemanticsNodes().size >= 2
         }

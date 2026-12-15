@@ -179,8 +179,8 @@ describe("Finances PWA import account and bank creation", () => {
   it("offers creating an account inline when there are none", () => {
     const html = renderFlow({ accounts: [], envelopes: [] });
     expect(html).toContain('data-testid="finances-import-no-accounts"');
-    expect(html).toContain("There are no accounts yet.");
-    expect(html).toContain("Create account");
+    expect(html).toContain("There are no groups yet.");
+    expect(html).toContain("Create group");
     expect(html).toContain('href="/app/finances"');
     expect(html).not.toContain('data-testid="finances-import-add-bank"');
   });
@@ -194,7 +194,7 @@ describe("Finances PWA import account and bank creation", () => {
     expect(html).toContain("Add bank account");
     expect(html).toContain("No bank accounts");
     expect(html).toContain("+ New bank account");
-    expect(html).toContain("Account");
+    expect(html).toContain("Group");
     expect(html).toContain("Bank account");
   });
 
@@ -210,7 +210,7 @@ describe("Finances PWA import account and bank creation", () => {
       accounts: [{ ...OPTIONS.accounts[0]!, role: "viewer", bank_accounts: [] }],
       envelopes: OPTIONS.envelopes,
     });
-    expect(html).toContain("A viewer can read this account but cannot import statements.");
+    expect(html).toContain("A viewer can read this group but cannot import statements.");
     expect(html).not.toContain('data-testid="finances-import-add-bank"');
     expect(html).not.toContain("+ New bank account");
   });
@@ -327,7 +327,7 @@ describe("Finances PWA review flow", () => {
     const html = renderReview(reviewState());
     expect(html).toContain('data-testid="finances-import-destination"');
     expect(html).toContain("Import destination");
-    expect(html).toContain("Account");
+    expect(html).toContain("Group");
     expect(html).toContain("Bank account");
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");

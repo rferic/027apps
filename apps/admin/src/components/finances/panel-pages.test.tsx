@@ -247,8 +247,8 @@ describe("Finances panel pages", () => {
   it("renders the overview fallback without injection", async () => {
     const { db } = fakeDb({ accounts: [], imports: [] });
     const html = renderToStaticMarkup(await OverviewPage({ context: context(db) }));
-    expect(html).toContain("Cuentas");
-    expect(html).toContain("Aún no hay cuentas. Crea antes una cuenta y una cuenta bancaria.");
+    expect(html).toContain("Grupos");
+    expect(html).toContain("Aún no hay grupos. Crea antes un grupo y una cuenta bancaria.");
     expect(html).toContain("Aún no hay importaciones confirmadas.");
   });
 

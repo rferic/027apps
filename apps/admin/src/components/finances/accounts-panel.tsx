@@ -36,9 +36,9 @@ export function accountCreatedNotice(
 ): string {
   const ownerEmail = input.ownerEmail?.trim() ?? "";
   if (ownerEmail !== "" && !input.account.is_member) {
-    return tr("Account created for {email}.", { email: ownerEmail });
+    return tr("Group created for {email}.", { email: ownerEmail });
   }
-  return tr("Account created.");
+  return tr("Group created.");
 }
 
 function roleLabel(role: AccountView["role"], tr: Translate): string {
@@ -148,7 +148,7 @@ function AccountCard({
               data-testid={`finances-archive-account-${account.id}`}
               onClick={() => onArchive(account)}
             >
-              {tr("Archive account")}
+              {tr("Archive group")}
             </Button>
           ) : null}
         </div>
@@ -288,7 +288,7 @@ export function FinancesAccountsPanel({
       return;
     }
     refresh(result.value);
-    setNotice(tr("Account archived."));
+    setNotice(tr("Group archived."));
     archiveRef.current?.close();
   }
 
@@ -296,10 +296,10 @@ export function FinancesAccountsPanel({
     <section aria-labelledby="finances-accounts-title" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="finances-accounts-title" className="text-sm font-bold">
-          {tr("Accounts")}
+          {tr("Groups")}
         </h2>
         <Button type="button" className="min-h-11" data-testid="finances-new-account" onClick={openCreate}>
-          {tr("New account")}
+          {tr("New group")}
         </Button>
       </div>
 
@@ -312,7 +312,7 @@ export function FinancesAccountsPanel({
 
       {active.length === 0 ? (
         <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
-          {tr("There are no accounts yet. Create an account and a bank account first.")}
+          {tr("There are no groups yet. Create a group and a bank account first.")}
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -331,7 +331,7 @@ export function FinancesAccountsPanel({
       {archived.length > 0 ? (
         <section aria-labelledby="finances-archived-title" className="flex flex-col gap-2">
           <h2 id="finances-archived-title" className="text-sm font-semibold text-muted-foreground">
-            {tr("Archived accounts")}
+            {tr("Archived groups")}
           </h2>
           <ul className="flex flex-col gap-2">
             {archived.map((account) => (
@@ -353,7 +353,7 @@ export function FinancesAccountsPanel({
       <Dialog ref={createRef} labelledBy="finances-new-account-title" onClose={() => setFailure(null)}>
         <form onSubmit={submitCreate} className="flex flex-col gap-3">
           <h2 id="finances-new-account-title" className="text-sm font-bold">
-            {tr("New account")}
+            {tr("New group")}
           </h2>
           <FormField id="finances-account-name" label={tr("Name")}>
             <input
@@ -383,7 +383,7 @@ export function FinancesAccountsPanel({
               id="finances-account-owner-email"
               label={tr("Owner (email)")}
               hint={tr(
-                "Leave empty to make yourself the owner; enter another person's email to create the account in their name.",
+                "Leave empty to make yourself the owner; enter another person's email to create the group in their name.",
               )}
             >
               <input
@@ -403,7 +403,7 @@ export function FinancesAccountsPanel({
               className="text-xs text-muted-foreground"
             >
               {tr(
-                "You will be the owner of this account; you can invite more people in Members.",
+                "You will be the owner of this group; you can invite more people in Members.",
               )}
             </p>
           )}
@@ -419,7 +419,7 @@ export function FinancesAccountsPanel({
               {tr("Cancel")}
             </Button>
             <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
-              {busy ? tr("Saving…") : tr("Create account")}
+              {busy ? tr("Saving…") : tr("Create group")}
             </Button>
           </div>
         </form>
@@ -498,11 +498,11 @@ export function FinancesAccountsPanel({
       >
         <div className="flex flex-col gap-3">
           <h2 id="finances-archive-account-title" className="text-sm font-bold">
-            {tr("Archive account")}
+            {tr("Archive group")}
           </h2>
           <p className="text-xs text-muted-foreground">
             {tr(
-              "Archive {name}? Its movements and imports stay saved, but the account moves to the archived section.",
+              "Archive {name}? Its movements and imports stay saved, but the group moves to the archived section.",
               { name: archiveTarget?.name ?? "" },
             )}
           </p>
@@ -526,7 +526,7 @@ export function FinancesAccountsPanel({
               disabled={busy}
               aria-busy={busy}
             >
-              {busy ? tr("Saving…") : tr("Archive account")}
+              {busy ? tr("Saving…") : tr("Archive group")}
             </Button>
           </div>
         </div>

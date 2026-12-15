@@ -100,7 +100,7 @@ function CreateAccountDialogContent({
     >
       <form onSubmit={submit} className="flex flex-col gap-3">
         <h2 id="finances-import-new-account-title" className="text-sm font-bold">
-          {tr("New account")}
+          {tr("New group")}
         </h2>
         <FormField id="finances-import-account-name" label={tr("Name")}>
           <input
@@ -138,7 +138,7 @@ function CreateAccountDialogContent({
             {tr("Cancel")}
           </Button>
           <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
-            {busy ? tr("Saving…") : tr("Create account")}
+            {busy ? tr("Saving…") : tr("Create group")}
           </Button>
         </div>
       </form>

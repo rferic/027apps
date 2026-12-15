@@ -145,7 +145,7 @@ describe("/app/finances", () => {
     const card = /<li class="app-fin-import-card">[\s\S]*?<\/li>/.exec(html)?.[0] ?? "";
     expect(card).toContain("Familia");
     expect(card).toContain("Cuenta nómina");
-    expect(card).toContain("Account");
+    expect(card).toContain("Group");
     expect(card).toContain("Bank account");
   });
 
@@ -157,7 +157,7 @@ describe("/app/finances", () => {
     expect(html).toContain("Add member");
     expect(html).toContain("Save role");
     expect(html).toContain("Remove");
-    expect(html).toContain("Leave account");
+    expect(html).toContain("Leave group");
   });
 
   it("offers an empty state and a new-account form when the caller has no accounts", async () => {
@@ -165,8 +165,8 @@ describe("/app/finances", () => {
       home({ accounts: [], selectedAccountId: null, imports: [], members: [] }),
     );
     const html = await render();
-    expect(html).toContain("No accounts yet.");
-    expect(html).toContain("New account");
+    expect(html).toContain("No groups yet.");
+    expect(html).toContain("New group");
     expect(html).not.toContain("Recent imports");
   });
 
@@ -191,7 +191,7 @@ describe("/app/finances", () => {
     );
     const html = await render({ account: other.id });
     expect(mocks.loadFinancesHome).toHaveBeenCalledWith(USER.id, other.id);
-    expect(html).toContain("This account has no active owner.");
+    expect(html).toContain("This group has no active owner.");
     expect(html).not.toContain("Add bank account");
     expect(html).not.toContain("Add member");
   });

@@ -51,7 +51,7 @@ slug and the technical key are both `finances`). OweNo's and Finances' tools are
 and `finances_*` for the same reason.
 
 Finances exposes three read-only tools, all requiring `finances:read`:
-`finances_list_accounts` (the caller's shared accounts and bank accounts),
+`finances_list_accounts` (the caller's shared groups and bank accounts),
 `finances_list_movements` (confirmed movements filtered by date range, account, category, closed
 attributes and envelope, paginated by cursor) and `finances_report` (totals by category, envelope
 or beneficiary for a period; personal spending excludes `internal.*`, `trabajo.*`, `banca.*` and

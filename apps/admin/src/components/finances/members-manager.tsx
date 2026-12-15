@@ -127,7 +127,7 @@ export function FinancesMembersManager({
       return;
     }
     setMembers((current) => current.filter((entry) => entry.id !== me?.id));
-    setNotice(tr("You left the account."));
+    setNotice(tr("You left the group."));
   }
 
   async function assignOwner(event: FormEvent<HTMLFormElement>) {
@@ -143,7 +143,7 @@ export function FinancesMembersManager({
     }
     setOwnerEmail("");
     setOrphaned(false);
-    setNotice(tr("The account now has an owner."));
+    setNotice(tr("The group now has an owner."));
     await reloadMembers(account.id);
   }
 
@@ -154,7 +154,7 @@ export function FinancesMembersManager({
           {tr("Members of {name}", { name: account.name })}
         </h2>
         <p className="text-xs text-muted-foreground">
-          {tr("Members of a shared account and their role.")}{" "}
+          {tr("Members of a shared group and their role.")}{" "}
           <Link
             href="/panel/invitations"
             className="font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -169,7 +169,7 @@ export function FinancesMembersManager({
           role="status"
           className="flex flex-col gap-2 rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-xs"
         >
-          <p className="font-semibold">{tr("This account has no active owner.")}</p>
+          <p className="font-semibold">{tr("This group has no active owner.")}</p>
           <p className="text-muted-foreground">
             {isSuperAdmin
               ? tr("As a super administrator you can assign a new owner by email.")
@@ -318,7 +318,7 @@ export function FinancesMembersManager({
             disabled={busy}
             onClick={() => void leave()}
           >
-            {tr("Leave account")}
+            {tr("Leave group")}
           </Button>
         </div>
       ) : null}

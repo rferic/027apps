@@ -1,5 +1,13 @@
 # Finances API
 
+## Terminology
+
+The user interface calls the shared container a **group** (Spanish «Grupo», English
+«Group»): it holds members, rules, envelopes and reports. The API, JSON fields
+(`account_id`, `account`, `accounts`) and database tables keep the `accounts`
+name. The real bank account is always **Cuenta bancaria** (Bank account); it is
+never renamed to group.
+
 The module endpoints live under `/api/v1/finances` (`moduleKey: "finances"`) and
 require one of the two scopes this module declares. Every read is filtered by
 membership; an active member reads, while `owner`/`member` write and a `viewer`

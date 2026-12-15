@@ -2,7 +2,7 @@
   "key": "finances",
   "name": "Finances",
   "branding": {
-    "description": "Shared bank accounts, statement imports, learned rules and yearly cost per envelope.",
+    "description": "Shared groups, bank accounts, statement imports, learned rules and yearly cost per envelope.",
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
@@ -155,7 +155,7 @@
     "finances:read_write"
   ],
   "mcp": {
-    "description": "Shared accounts, confirmed bank movements and spending reports.",
+    "description": "Shared groups, confirmed bank movements and spending reports.",
     "questions": [
       "How much did we spend on fuel this year?",
       "What does the car cost us per year?",
@@ -168,21 +168,21 @@
     {
       "name": "finances_list_accounts",
       "kind": "read",
-      "description": "List the shared accounts and bank accounts the caller can see.",
+      "description": "List the shared groups and bank accounts the caller can see.",
       "scopes": [
         "finances:read"
       ],
       "audience": "user",
       "exposure": "default",
       "examples": [
-        "Which shared accounts can I see?",
+        "Which shared groups can I see?",
         "What bank accounts do we have?"
       ]
     },
     {
       "name": "finances_list_movements",
       "kind": "read",
-      "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
+      "description": "List confirmed movements for a group, filtered by date range, category, attributes and envelope, paginated by cursor.",
       "scopes": [
         "finances:read"
       ],
