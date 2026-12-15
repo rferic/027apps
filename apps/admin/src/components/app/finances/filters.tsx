@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { CategoryIcon } from "@/components/finances/category-icon";
 import { formatCalendarDate } from "@/lib/app/format";
 import {
   FINANCES_FILTER_ATTRIBUTE_FIELDS,
@@ -144,13 +145,23 @@ function CategoryChecks({
           if (leaves.length === 0) return null;
           return (
             <div key={group.key} className="app-fin-category-group">
-              <p className="app-fin-category-group-title">{group.label}</p>
+              <p className="app-fin-category-group-title app-fin-category-group-head">
+                <CategoryIcon icon={group.icon} colorSlot={group.color_slot} size={20} iconSize={12} />
+                <span>{group.label}</span>
+              </p>
               {leaves.map((leaf) => (
                 <label key={leaf.key} className="app-fin-check">
                   <input
                     type="checkbox"
                     checked={selected.includes(leaf.key)}
                     onChange={() => onToggle(leaf.key)}
+                  />
+                  <CategoryIcon
+                    icon={leaf.icon}
+                    colorSlot={group.color_slot}
+                    size={20}
+                    iconSize={12}
+                    testId={`finances-pwa-filter-leaf-icon-${leaf.key}`}
                   />
                   <span>{leaf.label}</span>
                 </label>

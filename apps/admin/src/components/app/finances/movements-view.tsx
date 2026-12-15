@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 import type {
   EnvelopeOption,
   MovementView,
@@ -69,10 +71,24 @@ function MovementCard({
             <span className="app-fin-concept">{movement.concept}</span>
           </div>
           <div className="app-fin-movement-meta">
-            <span>
-              {financesCategoryLabel(movement.category_key, catalogue, labels.classification)}
-              {" · "}
-              {envelope ? envelope.name : labels.classification.noEnvelope}
+            <span className="app-fin-category-inline">
+              {(() => {
+                const selected = financesCategoryLookup(movement.category_key, catalogue);
+                return selected ? (
+                  <CategoryIcon
+                    icon={selected.leaf.icon}
+                    colorSlot={selected.group.color_slot}
+                    size={20}
+                    iconSize={12}
+                    testId={`finances-pwa-movement-icon-${movement.id}`}
+                  />
+                ) : null;
+              })()}
+              <span>
+                {financesCategoryLabel(movement.category_key, catalogue, labels.classification)}
+                {" · "}
+                {envelope ? envelope.name : labels.classification.noEnvelope}
+              </span>
             </span>
             <span>{financesAttributeSummary(movement, labels.classification)}</span>
           </div>

@@ -28,6 +28,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -278,7 +280,21 @@ function MovementDetailDialog({
         </div>
         <div className="flex flex-col">
           <dt className="text-[11px] font-semibold uppercase text-muted-foreground">{tr("Category")}</dt>
-          <dd>{categoryGroupLabel(movement.category_key, catalogue, tr)}</dd>
+          <dd className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {(() => {
+              const selected = financesCategoryLookup(movement.category_key, catalogue);
+              return selected ? (
+                <CategoryIcon
+                  icon={selected.leaf.icon}
+                  colorSlot={selected.group.color_slot}
+                  size={22}
+                  iconSize={13}
+                  testId="finances-movement-detail-category-icon"
+                />
+              ) : null;
+            })()}
+            {categoryGroupLabel(movement.category_key, catalogue, tr)}
+          </dd>
         </div>
         <div className="flex flex-col">
           <dt className="text-[11px] font-semibold uppercase text-muted-foreground">{tr("Attributes")}</dt>
@@ -601,7 +617,21 @@ export function FinancesMovementsScreen({
                     </td>
                     <td className="px-2 py-2 font-semibold">{movement.concept}</td>
                     <td className="px-2 py-2">
-                      {categoryGroupLabel(movement.category_key, catalogue, tr)}
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        {(() => {
+                          const selected = financesCategoryLookup(movement.category_key, catalogue);
+                          return selected ? (
+                            <CategoryIcon
+                              icon={selected.leaf.icon}
+                              colorSlot={selected.group.color_slot}
+                              size={22}
+                              iconSize={13}
+                              testId={`finances-movement-category-icon-${movement.id}`}
+                            />
+                          ) : null;
+                        })()}
+                        <span>{categoryGroupLabel(movement.category_key, catalogue, tr)}</span>
+                      </span>
                     </td>
                     <td className="px-2 py-2 text-[11px] text-muted-foreground">
                       {attributeSummary(movement, tr)}
@@ -736,6 +766,13 @@ export function FinancesMovementsScreen({
                         aria-label={tr("Select all {group}", { group: group.label })}
                         onChange={() => toggleGroup(keys)}
                       />
+                      <CategoryIcon
+                        icon={group.icon}
+                        colorSlot={group.color_slot}
+                        size={22}
+                        iconSize={13}
+                        testId={`finances-filter-group-icon-${group.key}`}
+                      />
                       <span>{group.label}</span>
                       <span className="text-[11px] font-normal text-muted-foreground">
                         ({tr("Select all")})
@@ -749,6 +786,13 @@ export function FinancesMovementsScreen({
                             className="h-4 w-4"
                             checked={draft.categories.includes(leaf.key)}
                             onChange={() => toggleCategory(leaf.key)}
+                          />
+                          <CategoryIcon
+                            icon={leaf.icon}
+                            colorSlot={group.color_slot}
+                            size={20}
+                            iconSize={12}
+                            testId={`finances-filter-leaf-icon-${leaf.key}`}
                           />
                           <span>{leaf.label}</span>
                         </label>

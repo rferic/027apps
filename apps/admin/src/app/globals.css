@@ -87,3 +87,38 @@ body {
   :root:not(.light) .brand-wordmark-light { display: none; }
   :root:not(.light) .brand-wordmark-dark { display: block; }
 }
+
+/*
+ * Finances catalogue colour slots (1.7.0): the same eight palette tokens as
+ * envelopes, mapped to module branding colours so light-dark() follows the
+ * semantic theme. Every group tile and leaf icon paints with currentColor.
+ */
+.fin-slot { --fin-slot: var(--module-slate); }
+.fin-slot-teal { --fin-slot: var(--module-teal); }
+.fin-slot-indigo { --fin-slot: var(--module-indigo); }
+.fin-slot-violet { --fin-slot: var(--module-violet); }
+.fin-slot-amber { --fin-slot: var(--module-amber); }
+.fin-slot-rose { --fin-slot: var(--module-rose); }
+.fin-slot-emerald { --fin-slot: var(--module-emerald); }
+.fin-slot-sky { --fin-slot: var(--module-sky); }
+.fin-slot-slate { --fin-slot: var(--module-slate); }
+
+.fin-slot-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--fin-slot) 38%, transparent);
+  background: color-mix(in srgb, var(--fin-slot) 14%, transparent);
+  color: var(--fin-slot);
+}
+
+.fin-slot-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fin-slot);
+}

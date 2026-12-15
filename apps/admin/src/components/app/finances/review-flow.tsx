@@ -9,6 +9,8 @@ import type {
   StatementReview,
 } from "@027apps/finances/extraction/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 import type { EnvelopeOption, ImportOptions } from "@027apps/finances/movements.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
 import {
@@ -475,10 +477,24 @@ function RowCard({
             <span className="app-fin-concept">{row.concept}</span>
           </div>
           <div className="app-fin-movement-meta">
-            <span>
-              {financesCategoryLabel(row.category_key, catalogue, labels.classification)}
-              {" · "}
-              {envelope ? envelope.name : labels.classification.noEnvelope}
+            <span className="app-fin-category-inline">
+              {(() => {
+                const selected = financesCategoryLookup(row.category_key, catalogue);
+                return selected ? (
+                  <CategoryIcon
+                    icon={selected.leaf.icon}
+                    colorSlot={selected.group.color_slot}
+                    size={20}
+                    iconSize={12}
+                    testId={`finances-pwa-review-icon-${row.row_id}`}
+                  />
+                ) : null;
+              })()}
+              <span>
+                {financesCategoryLabel(row.category_key, catalogue, labels.classification)}
+                {" · "}
+                {envelope ? envelope.name : labels.classification.noEnvelope}
+              </span>
             </span>
             <span>{financesAttributeSummary(row, labels.classification)}</span>
           </div>

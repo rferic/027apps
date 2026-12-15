@@ -13,6 +13,8 @@ import {
   type FinancesClassificationLabels,
   type FinancesClassificationValue,
 } from "@/lib/app/finances-format";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 
 export type {
   FinancesClassificationLabels,
@@ -110,6 +112,7 @@ export function FinancesClassificationFields({
   labels: FinancesClassificationLabels;
   onChange: (patch: FinancesClassificationPatch) => void;
 }) {
+  const selectedCategory = financesCategoryLookup(value.category_key, catalogue);
   return (
     <div className="app-fin-classification">
       <Field id={`${idPrefix}-category`} label={labels.category}>
@@ -136,6 +139,21 @@ export function FinancesClassificationFields({
             );
           })}
         </select>
+        {selectedCategory ? (
+          <span
+            data-testid={`${idPrefix}-category-preview`}
+            data-color-slot={selectedCategory.group.color_slot}
+            className="app-fin-category-preview"
+          >
+            <CategoryIcon
+              icon={selectedCategory.leaf.icon}
+              colorSlot={selectedCategory.group.color_slot}
+              size={20}
+              iconSize={12}
+            />
+            <span>{selectedCategory.leaf.label}</span>
+          </span>
+        ) : null}
       </Field>
 
       <div className="app-fin-field-row">

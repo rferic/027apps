@@ -2098,5 +2098,10 @@
   "Showing the built-in model list for this provider.": "Es wird die integrierte Modellliste dieses Anbieters angezeigt.",
   "You choose the model later in the module settings, after picking this connector.": "Sie wählen das Modell später in den Moduleinstellungen aus, nachdem Sie diesen Connector gewählt haben.",
   "AI connector and model": "KI-Connector und Modell",
-  "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings → AI.": "Connector und Modell für gescannte Kontoauszüge, mit geordneten Fallbacks. Wählen Sie sie hier; erstellen Sie Connectoren unter Einstellungen → KI."
+  "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings → AI.": "Connector und Modell für gescannte Kontoauszüge, mit geordneten Fallbacks. Wählen Sie sie hier; erstellen Sie Connectoren unter Einstellungen → KI.",
+  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Geschlossener Katalog aus 14 Gruppen und 60 Blättern mit ihren Symbolen und Farben.",
+  "Search categories": "Kategorien suchen",
+  "Name or key": "Name oder Schlüssel",
+  "{groups} groups · {leaves} leaves": "{groups} Gruppen · {leaves} Blätter",
+  "No categories match your search.": "Keine Kategorie entspricht Ihrer Suche."
 }

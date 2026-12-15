@@ -56,6 +56,9 @@ describe("movements list and edit dialog", () => {
     expect(html).toContain("COMPRA MERCADONA");
     expect(html).toContain("Supermercado");
     expect(html).toContain("Coche");
+    expect(html).toContain(`data-testid="movements-list-category-icon-${MOVEMENT}"`);
+    expect(html).toContain('data-icon="shopping-cart"');
+    expect(html).toContain('data-color-slot="amber"');
     expect(html).toContain(`data-testid="movement-edit-${MOVEMENT}"`);
     expect(html).toContain("Editar");
     expect(html).toContain('id="movements"');

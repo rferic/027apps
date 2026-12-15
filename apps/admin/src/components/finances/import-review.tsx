@@ -1,5 +1,7 @@
 "use client";
 
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 import { useState, type ReactNode } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
@@ -585,8 +587,20 @@ function ReviewRow({
       <Cell label={tr("Category and attributes")}>
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-0.5">
-            <span className="font-semibold">
-              {categoryLabel(row.category_key, catalogue, tr)}
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
+              {(() => {
+                const selected = financesCategoryLookup(row.category_key, catalogue);
+                return selected ? (
+                  <CategoryIcon
+                    icon={selected.leaf.icon}
+                    colorSlot={selected.group.color_slot}
+                    size={22}
+                    iconSize={13}
+                    testId={`finances-review-category-icon-${row.row_id}`}
+                  />
+                ) : null;
+              })()}
+              <span>{categoryLabel(row.category_key, catalogue, tr)}</span>
             </span>
             <span className="text-[11px] text-muted-foreground">
               {attributeSummary(row, tr)}
