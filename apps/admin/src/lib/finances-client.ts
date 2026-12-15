@@ -198,6 +198,8 @@ function writeHeaders(idempotencyKey?: string): Record<string, string> {
 export interface CreateAccountPayload {
   name: string;
   base_currency: string;
+  /** Optional owner email; only a panel admin may name another existing user. */
+  owner_email?: string;
 }
 
 export interface AddBankAccountPayload {
@@ -214,7 +216,7 @@ export interface RuleUpdatePayload {
   active?: boolean;
 }
 
-/** POST /api/v1/finances/accounts — create a shared account (caller is owner). */
+/** POST /api/v1/finances/accounts — create a shared account (caller is owner unless an admin names another). */
 export async function requestCreateAccount(
   payload: CreateAccountPayload,
   idempotencyKey: string,

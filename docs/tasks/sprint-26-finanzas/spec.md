@@ -687,13 +687,24 @@ Reglas:
   miembros la ven en solo lectura y un `super_admin` asigna un owner nuevo con
   `POST /api/v1/finances/accounts/{id}/owner` (auditado). No hay hook ni proceso oculto: el estado se
   deriva de la propia tabla y el panel lo muestra.
+- **Alta de cuenta a nombre de otra persona (panel).** La app y la PWA crean la cuenta con quien
+  llama como `owner`. En el panel, un `admin`/`super_admin` puede indicar `owner_email` al crear:
+  el caso de uso resuelve el email con el mismo directorio activo que el alta de miembros y crea la
+  cuenta (`created_by` = actor) con una membresía `(user_id = objetivo, role = 'owner',
+  state = 'active')` y su evento `added` (`actor_id` = admin). El admin no entra como miembro ni
+  se auto-selecciona la cuenta; un email inexistente responde `not_found` con
+  `details.reason = 'owner_not_found'` y un llamante no admin con otro email recibe `forbidden` sin
+  crear filas. El email normalizado forma parte del payload idempotente. El campo «Propietario
+  (email)» solo aparece en el modal de Nueva cuenta para administradores; el resto ve el aviso de
+  que será el propietario.
 - Cada alta, cambio de rol, baja y asignación de owner deja fila en `member_events`
   (`account_id`, `member_id`, `action`, `actor_id`, `created_at`) para poder responder «quién me
   quitó de la cuenta».
-- Superficies: el **panel** (admin) lista y gestiona cualquier cuenta; la **app y la PWA**
-  gestionan miembros cuando el llamante es `owner` (añadir por email, rol, baja, salir), porque un
-  `owner` de familia no tiene por qué ser administrador de la instancia. Todos los clientes listan
-  miembros; la diferencia está escrita, no olvidada.
+- Superficies: el **panel** (admin) lista y gestiona cualquier cuenta y permite crear una cuenta
+  para otra persona como propietaria; la **app y la PWA** crean la cuenta con quien llama como
+  `owner` (sin campo de propietario) y gestionan miembros cuando el llamante es `owner` (añadir por
+  email, rol, baja, salir), porque un `owner` de familia no tiene por qué ser administrador de la
+  instancia. Todos los clientes listan miembros; la diferencia está escrita, no olvidada.
 
 ## 5. Catálogo de categorías y atributos
 
@@ -1606,7 +1617,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Uso de IA** (sección Platform, junto a Modules y Backups) | Libro global de `ai_usage` entre módulos: filtro por módulo, resultados `ok|cap_blocked|quota|rate_limited|error`, tokens y coste estimado/reservado y real en €; 13 meses y nunca el contenido del extracto |
 | **Ajustes del módulo** (`/panel/modules/finances`, página estándar) | Ajustes estándar del módulo (`default_currency`, `ocr_enabled`, `max_file_mb` mínimo 1 máximo 4 por defecto 4, `max_pages` por defecto 60) y el control propio de `finances.ai`: conector → select de modelo cargado del proveedor a través del conector, precios y límites auto-rellenados con override avanzado y «otro modelo» manual, respaldos ordenados (añadir/quitar/subir/bajar) y enlace a Administración → IA. Sin página propia de ajustes ni `finances.ai_connectors`. No hay ajuste de almacenamiento: nada se guarda (§4.8) |
 | **Miembros** (`/panel/finances/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
-| **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar |
+| **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar; el modal de Nueva cuenta pide «Propietario (email)» opcional a `admin`/`super_admin` (vacío = el propio admin; otro email = cuenta a nombre de esa persona) y muestra el aviso de que quien llama será propietario al resto |
 | **Importaciones** (`/panel/finances/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
 | **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña |
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada |
@@ -1670,7 +1681,7 @@ paginación por cursor donde hay listas.
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
 | GET | `/accounts` | `finances:read` | Cuentas del llamante y rol |
-| POST | `/accounts` | `finances:read_write` | Crea cuenta; el llamante es `owner` |
+| POST | `/accounts` | `finances:read_write` | Crea cuenta; el llamante es `owner`, o un `admin`/`super_admin` indica `owner_email` de otro usuario activo (que pasa a ser `owner`; el admin no es miembro) |
 | GET | `/accounts/{id}/bank-accounts` | `finances:read` | Cuentas bancarias |
 | POST | `/accounts/{id}/bank-accounts` | `finances:read_write` | Alta de cuenta bancaria |
 | GET | `/accounts/{id}/members` | `finances:read` | Miembros y roles |

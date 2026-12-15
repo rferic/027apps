@@ -95,6 +95,20 @@ describe("Finances browser client", () => {
     const [createUrl, createInit] = createFetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(createUrl).toBe("/api/v1/finances/accounts");
     expect((createInit.headers as Record<string, string>)["idempotency-key"]).toBe("idem-a");
+    expect(JSON.parse(String(createInit.body))).toEqual({ name: "Familia", base_currency: "EUR" });
+
+    const ownerFetch = vi.fn(async () => jsonResponse(201, { account }));
+    await requestCreateAccount(
+      { name: "Familia", base_currency: "EUR", owner_email: "ana@example.com" },
+      "idem-owner",
+      ownerFetch,
+    );
+    const [, ownerInit] = ownerFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(ownerInit.body))).toEqual({
+      name: "Familia",
+      base_currency: "EUR",
+      owner_email: "ana@example.com",
+    });
 
     const bank = { id: "b1", account_id: "a1", name: "Nómina" };
     const bankFetch = vi.fn(async () => jsonResponse(201, { bank_account: bank }));

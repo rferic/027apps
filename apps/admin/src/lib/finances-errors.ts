@@ -32,6 +32,7 @@ const REASON_LABELS: Record<string, string> = {
   currency_not_enabled: "The currency is not enabled in this instance.",
   rule_not_manual: "Only manual rules can be deleted.",
   not_orphaned: "The account already has an owner.",
+  owner_not_found: "No user with that email. Invite them from Invitations first.",
 };
 
 const CODE_LABELS: Record<string, string> = {

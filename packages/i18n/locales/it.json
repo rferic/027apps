@@ -2104,5 +2104,10 @@
   "Search categories": "Cerca categorie",
   "Name or key": "Nome o chiave",
   "{groups} groups · {leaves} leaves": "{groups} gruppi · {leaves} foglie",
-  "No categories match your search.": "Nessuna categoria corrisponde alla ricerca."
+  "No categories match your search.": "Nessuna categoria corrisponde alla ricerca.",
+  "Owner (email)": "Proprietario (email)",
+  "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Lascialo vuoto per essere tu il proprietario; inserisci l'email di un'altra persona per creare il conto a suo nome.",
+  "You will be the owner of this account; you can invite more people in Members.": "Sarai il proprietario di questo conto; potrai invitare altre persone in Membri.",
+  "Account created for {email}.": "Conto creato per {email}.",
+  "No user with that email. Invite them from Invitations first.": "Nessun utente con quella email. Invitalo prima da Inviti."
 }

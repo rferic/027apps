@@ -129,10 +129,69 @@ describe("Finances account and rule routes", () => {
     await expect(created.json()).resolves.toEqual({ account });
     expect(accounts.createAccount).toHaveBeenCalledWith(
       expect.anything(),
-      USER,
+      { userId: USER, role: "user" },
       { name: "Familia", base_currency: "EUR" },
       { idempotencyKey: "k1" },
     );
+  });
+
+  it("passes the panel admin role and owner_email on account creation", async () => {
+    for (const [caller, role] of [
+      [admin, "admin"],
+      [superAdmin, "super_admin"],
+      [session, "user"],
+    ] as const) {
+      infra.caller = caller;
+      const response = await createAccountRoute(
+        request(
+          "/accounts",
+          "POST",
+          { name: "Familia", base_currency: "EUR", owner_email: "  ana@example.com " },
+          { "idempotency-key": "k-owner" },
+        ),
+      );
+      expect(response.status).toBe(201);
+      expect(accounts.createAccount).toHaveBeenLastCalledWith(
+        expect.anything(),
+        { userId: USER, role },
+        { name: "Familia", base_currency: "EUR", owner_email: "ana@example.com" },
+        { idempotencyKey: "k-owner" },
+      );
+    }
+
+    infra.caller = {
+      kind: "delegated",
+      keyId: "key-1",
+      scopes: ["finances:read_write"],
+      roleCap: "admin",
+      userId: USER,
+    };
+    const delegated = await createAccountRoute(
+      request(
+        "/accounts",
+        "POST",
+        { name: "Familia", base_currency: "EUR", owner_email: "ana@example.com" },
+        { "idempotency-key": "k-owner" },
+      ),
+    );
+    expect(delegated.status).toBe(201);
+    expect(accounts.createAccount).toHaveBeenLastCalledWith(
+      expect.anything(),
+      { userId: USER, role: "user" },
+      { name: "Familia", base_currency: "EUR", owner_email: "ana@example.com" },
+      { idempotencyKey: "k-owner" },
+    );
+
+    infra.caller = admin;
+    const invalid = await createAccountRoute(
+      request(
+        "/accounts",
+        "POST",
+        { name: "Familia", base_currency: "EUR", owner_email: "not-an-email" },
+        { "idempotency-key": "k-owner" },
+      ),
+    );
+    expect(invalid.status).toBe(400);
   });
 
   it("lists only the caller's accounts for every caller, without includeAll on the route", async () => {

@@ -123,7 +123,7 @@ export async function createFinancesAccount(
   userId: string,
   input: CreateAccountInput,
 ): Promise<AccountView> {
-  return createAccount(await financesAppDeps(), userId, input);
+  return createAccount(await financesAppDeps(), { userId, role: "user" }, input);
 }
 
 export async function createFinancesBankAccount(

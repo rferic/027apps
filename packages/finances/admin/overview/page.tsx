@@ -9,6 +9,7 @@ export interface FinancesAccountsPanelInjection {
   accounts: AccountView[];
   currencies: string[];
   defaultCurrency: string;
+  callerRole: "user" | "admin" | "super_admin";
   messages: TranslationMap;
   locale: Locale;
 }
@@ -59,8 +60,12 @@ export default async function FinancesOverviewPage({
   const tr = (text: string, params?: Record<string, string | number>) =>
     t(text, messages, params);
   const Link = context.linkComponent ?? "a";
+  const isPanelAdmin =
+    context.caller.role === "admin" || context.caller.role === "super_admin";
   const [accounts, allImports, currencyResult, settingResult] = await Promise.all([
-    listAccountsForPanel({ db: context.db }, context.caller.userId),
+    listAccountsForPanel({ db: context.db }, context.caller.userId, {
+      includeAll: isPanelAdmin,
+    }),
     listImports({ db: context.db }, context.caller.userId),
     context.db.query(
       "select code from public.currencies where enabled = true order by code asc",
@@ -115,6 +120,7 @@ export default async function FinancesOverviewPage({
           accounts={accounts}
           currencies={currencies}
           defaultCurrency={defaultCurrency}
+          callerRole={context.caller.role}
           messages={messages}
           locale={locale}
         />

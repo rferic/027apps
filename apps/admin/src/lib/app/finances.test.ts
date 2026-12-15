@@ -102,7 +102,7 @@ describe("Finances PWA data loaders", () => {
   it("forwards writes and queries to the module use cases", async () => {
     mocks.createAccount.mockResolvedValue({ id: ACCOUNT });
     await createFinancesAccount(USER, { name: "Familia", base_currency: "EUR" });
-    expect(mocks.createAccount).toHaveBeenCalledWith(DEPS, USER, {
+    expect(mocks.createAccount).toHaveBeenCalledWith(DEPS, { userId: USER, role: "user" }, {
       name: "Familia",
       base_currency: "EUR",
     });

@@ -361,5 +361,10 @@
   "Name or key": "Name or key",
   "{groups} groups · {leaves} leaves": "{groups} groups · {leaves} leaves",
   "No categories match your search.": "No categories match your search.",
-  "Clear search": "Clear search"
+  "Clear search": "Clear search",
+  "Owner (email)": "Owner (email)",
+  "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Leave empty to make yourself the owner; enter another person's email to create the account in their name.",
+  "You will be the owner of this account; you can invite more people in Members.": "You will be the owner of this account; you can invite more people in Members.",
+  "Account created for {email}.": "Account created for {email}.",
+  "No user with that email. Invite them from Invitations first.": "No user with that email. Invite them from Invitations first."
 }

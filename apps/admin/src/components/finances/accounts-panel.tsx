@@ -24,8 +24,21 @@ export interface FinancesAccountsPanelProps {
   accounts: AccountView[];
   currencies: string[];
   defaultCurrency: string;
+  callerRole: "user" | "admin" | "super_admin";
   messages: TranslationMap;
   locale: Locale;
+}
+
+/** Notice after creating an account: named owner when an admin created it for someone else. */
+export function accountCreatedNotice(
+  input: { account: AccountView; ownerEmail?: string },
+  tr: Translate,
+): string {
+  const ownerEmail = input.ownerEmail?.trim() ?? "";
+  if (ownerEmail !== "" && !input.account.is_member) {
+    return tr("Account created for {email}.", { email: ownerEmail });
+  }
+  return tr("Account created.");
 }
 
 function roleLabel(role: AccountView["role"], tr: Translate): string {
@@ -154,15 +167,18 @@ export function FinancesAccountsPanel({
   accounts: initialAccounts,
   currencies,
   defaultCurrency,
+  callerRole,
   messages,
 }: FinancesAccountsPanelProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const isAdminCaller = callerRole === "admin" || callerRole === "super_admin";
   const [accounts, setAccounts] = useState<AccountView[]>(() => sortAccounts(initialAccounts));
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [newName, setNewName] = useState("");
   const [newCurrency, setNewCurrency] = useState(defaultCurrency || currencies[0] || "EUR");
+  const [ownerEmail, setOwnerEmail] = useState("");
   const [bankTarget, setBankTarget] = useState<AccountView | null>(null);
   const [bankName, setBankName] = useState("");
   const [bankInstitution, setBankInstitution] = useState("");
@@ -186,6 +202,7 @@ export function FinancesAccountsPanel({
     setNotice(null);
     setNewName("");
     setNewCurrency(defaultCurrency || currencyOptions[0] || "EUR");
+    setOwnerEmail("");
     createRef.current?.showModal();
   }
 
@@ -211,8 +228,13 @@ export function FinancesAccountsPanel({
     event.preventDefault();
     setBusy(true);
     setFailure(null);
+    const requestedOwner = isAdminCaller ? ownerEmail.trim() : "";
     const result = await requestCreateAccount(
-      { name: newName, base_currency: newCurrency },
+      {
+        name: newName,
+        base_currency: newCurrency,
+        ...(requestedOwner !== "" ? { owner_email: requestedOwner } : {}),
+      },
       freshIdempotencyKey(),
     );
     setBusy(false);
@@ -221,7 +243,7 @@ export function FinancesAccountsPanel({
       return;
     }
     setAccounts((current) => sortAccounts([...current, result.value]));
-    setNotice(tr("Account created."));
+    setNotice(accountCreatedNotice({ account: result.value, ownerEmail: requestedOwner }, tr));
     createRef.current?.close();
   }
 
@@ -356,6 +378,35 @@ export function FinancesAccountsPanel({
               ))}
             </Select>
           </FormField>
+          {isAdminCaller ? (
+            <FormField
+              id="finances-account-owner-email"
+              label={tr("Owner (email)")}
+              hint={tr(
+                "Leave empty to make yourself the owner; enter another person's email to create the account in their name.",
+              )}
+            >
+              <input
+                id="finances-account-owner-email"
+                data-testid="finances-account-owner-email"
+                type="email"
+                className={inputClass}
+                value={ownerEmail}
+                maxLength={320}
+                aria-describedby="finances-account-owner-email-hint"
+                onChange={(event) => setOwnerEmail(event.target.value)}
+              />
+            </FormField>
+          ) : (
+            <p
+              data-testid="finances-account-owner-note"
+              className="text-xs text-muted-foreground"
+            >
+              {tr(
+                "You will be the owner of this account; you can invite more people in Members.",
+              )}
+            </p>
+          )}
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button

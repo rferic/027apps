@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import type { IdempotencyStore } from "@027apps/core/api/idempotency.js";
 import {
   addBankAccount,
   archiveAccount,
@@ -12,6 +13,7 @@ import {
 
 const USER = "33333333-3333-4333-8333-333333333333";
 const ADMIN = "33333333-3333-4333-8333-444444444444";
+const OTHER = "33333333-3333-4333-8333-777777777777";
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const BANK = "22222222-2222-4222-8222-222222222222";
 const NOW = new Date("2026-12-15T10:00:00.000Z");
@@ -61,6 +63,7 @@ function fakeDb(options: {
   currencyEnabled?: boolean;
   owners?: number;
   userFound?: boolean;
+  resolvedUserId?: string;
   existingMember?: Record<string, unknown> | null;
   duplicateBank?: boolean;
 } = {}): { db: QueryClient; statements: Statement[] } {
@@ -123,7 +126,8 @@ function fakeDb(options: {
         return { rows: [{ id: ACCOUNT, archived_at: null }] };
       }
       if (sql.includes("select u.id") && sql.includes("from auth.users")) {
-        return { rows: options.userFound === false ? [] : [{ id: USER }] };
+        if (options.userFound === false) return { rows: [] };
+        return { rows: [{ id: options.resolvedUserId ?? USER }] };
       }
       if (sql.includes("select id, role, state") && sql.includes("from module_finances.members")) {
         return { rows: options.existingMember ? [options.existingMember] : [] };
@@ -133,9 +137,9 @@ function fakeDb(options: {
           rows: [
             {
               id: ACCOUNT,
-              name: "Familia",
-              base_currency: "EUR",
-              created_by: USER,
+              name: params[0],
+              base_currency: params[1],
+              created_by: params[2],
               archived_at: null,
               created_at: NOW.toISOString(),
               updated_at: NOW.toISOString(),
@@ -173,6 +177,33 @@ async function domainError(run: () => Promise<unknown>): Promise<DomainError> {
       throw error;
     },
   );
+}
+
+function memoryIdempotency(): IdempotencyStore {
+  const rows = new Map<string, { fingerprint: string; response?: unknown }>();
+  return {
+    async claim(scope, fingerprint) {
+      const at = `${scope.callerKind}:${scope.callerId}:${scope.endpoint}:${scope.key}`;
+      const existing = rows.get(at);
+      if (!existing) {
+        rows.set(at, { fingerprint });
+        return { status: "claimed" };
+      }
+      if (existing.fingerprint !== fingerprint) {
+        return { status: "conflict", reason: "payload_mismatch" };
+      }
+      if ("response" in existing) return { status: "replay", response: existing.response };
+      return { status: "conflict", reason: "in_flight" };
+    },
+    async complete(scope, fingerprint, response) {
+      const at = `${scope.callerKind}:${scope.callerId}:${scope.endpoint}:${scope.key}`;
+      if (rows.get(at)?.fingerprint === fingerprint) rows.set(at, { fingerprint, response });
+    },
+    async release(scope, fingerprint) {
+      const at = `${scope.callerKind}:${scope.callerId}:${scope.endpoint}:${scope.key}`;
+      if (rows.get(at)?.fingerprint === fingerprint) rows.delete(at);
+    },
+  };
 }
 
 describe("accounts use cases", () => {
@@ -222,12 +253,12 @@ describe("accounts use cases", () => {
     const { db, statements } = fakeDb({ banks: [] });
     const account = await createAccount(
       { db, now: () => NOW },
-      USER,
+      { userId: USER, role: "user" },
       { name: "  Casa  ", base_currency: "eur" },
     );
     expect(account).toMatchObject({
       id: ACCOUNT,
-      name: "Familia",
+      name: "Casa",
       base_currency: "EUR",
       role: "owner",
       is_member: true,
@@ -242,11 +273,165 @@ describe("accounts use cases", () => {
   it("rejects a currency that is not enabled in the instance", async () => {
     const { db, statements } = fakeDb({ currencyEnabled: false });
     const error = await domainError(() =>
-      createAccount({ db }, USER, { name: "Casa", base_currency: "USD" }),
+      createAccount({ db }, { userId: USER, role: "user" }, { name: "Casa", base_currency: "USD" }),
     );
     expect(error.code).toBe("validation_failed");
     expect(error.details).toMatchObject({ reason: "currency_not_enabled" });
     expect(statements.some((entry) => /^(insert|update|delete)/i.test(entry.sql.trim()))).toBe(false);
+  });
+
+  it("keeps the caller as owner when owner_email is empty or matches the caller", async () => {
+    const empty = fakeDb({ banks: [] });
+    const emptyAccount = await createAccount(
+      { db: empty.db, now: () => NOW },
+      { userId: USER, role: "user" },
+      { name: "Casa", base_currency: "EUR", owner_email: "  " },
+    );
+    expect(emptyAccount).toMatchObject({ role: "owner", is_member: true, orphaned: false });
+    expect(empty.statements.some((entry) => entry.sql.includes("from auth.users"))).toBe(false);
+
+    const own = fakeDb({ banks: [], resolvedUserId: USER });
+    const ownAccount = await createAccount(
+      { db: own.db, now: () => NOW },
+      { userId: USER, role: "user" },
+      { name: "Casa", base_currency: "EUR", owner_email: "USER@Example.com" },
+    );
+    expect(ownAccount).toMatchObject({ role: "owner", is_member: true, orphaned: false });
+    const memberInsert = own.statements.find((entry) =>
+      entry.sql.includes("insert into module_finances.members"),
+    );
+    expect(memberInsert?.params).toEqual([ACCOUNT, USER, NOW.toISOString()]);
+  });
+
+  it("lets an admin or super_admin create an account for another existing user as its owner", async () => {
+    for (const role of ["admin", "super_admin"] as const) {
+      const { db, statements } = fakeDb({ banks: [], resolvedUserId: OTHER });
+      const account = await createAccount(
+        { db, now: () => NOW },
+        { userId: ADMIN, role },
+        { name: "Casa de Ana", base_currency: "EUR", owner_email: "Ana@Example.com" },
+      );
+      expect(account).toMatchObject({
+        name: "Casa de Ana",
+        base_currency: "EUR",
+        role: null,
+        is_member: false,
+        orphaned: false,
+        created_by: ADMIN,
+      });
+      const accountInsert = statements.find((entry) =>
+        entry.sql.includes("insert into module_finances.accounts"),
+      );
+      expect(accountInsert?.params).toEqual(["Casa de Ana", "EUR", ADMIN, NOW.toISOString()]);
+      const memberInsert = statements.find((entry) =>
+        entry.sql.includes("insert into module_finances.members"),
+      );
+      expect(memberInsert?.sql).toContain("'owner'");
+      expect(memberInsert?.params).toEqual([ACCOUNT, OTHER, NOW.toISOString()]);
+      expect(
+        statements.filter((entry) => entry.sql.includes("insert into module_finances.members")),
+      ).toHaveLength(1);
+      const event = statements.find((entry) =>
+        entry.sql.includes("insert into module_finances.member_events"),
+      );
+      expect(event?.params).toEqual([
+        ACCOUNT,
+        "55555555-5555-4555-8555-555555555555",
+        ADMIN,
+        JSON.stringify({ role_after: "owner" }),
+        NOW.toISOString(),
+      ]);
+    }
+  });
+
+  it("rejects a non-admin naming another owner and never creates rows", async () => {
+    const other = fakeDb({ banks: [], resolvedUserId: OTHER });
+    const forbidden = await domainError(() =>
+      createAccount(
+        { db: other.db },
+        { userId: USER, role: "user" },
+        { name: "Casa", base_currency: "EUR", owner_email: "ana@example.com" },
+      ),
+    );
+    expect(forbidden.code).toBe("forbidden");
+    expect(other.statements.some((entry) => /^(insert|update|delete)/i.test(entry.sql.trim()))).toBe(false);
+
+    const missing = fakeDb({ banks: [], userFound: false });
+    const hidden = await domainError(() =>
+      createAccount(
+        { db: missing.db },
+        { userId: USER, role: "user" },
+        { name: "Casa", base_currency: "EUR", owner_email: "nobody@example.com" },
+      ),
+    );
+    expect(hidden.code).toBe("forbidden");
+    expect(missing.statements.some((entry) => /^(insert|update|delete)/i.test(entry.sql.trim()))).toBe(false);
+
+    const delegated = fakeDb({ banks: [], resolvedUserId: OTHER });
+    const delegatedError = await domainError(() =>
+      createAccount(
+        { db: delegated.db },
+        { userId: USER, role: "" },
+        { name: "Casa", base_currency: "EUR", owner_email: "ana@example.com" },
+      ),
+    );
+    expect(delegatedError.code).toBe("forbidden");
+  });
+
+  it("fails clearly for an admin when the owner email has no active account", async () => {
+    const missing = fakeDb({ banks: [], userFound: false });
+    const error = await domainError(() =>
+      createAccount(
+        { db: missing.db },
+        { userId: ADMIN, role: "admin" },
+        { name: "Casa", base_currency: "EUR", owner_email: "nobody@example.com" },
+      ),
+    );
+    expect(error.code).toBe("not_found");
+    expect(error.message).toBe("No user with that email. Invite them from Invitations first.");
+    expect(error.details).toMatchObject({ reason: "owner_not_found" });
+    expect(missing.statements.some((entry) => /^(insert|update|delete)/i.test(entry.sql.trim()))).toBe(false);
+  });
+
+  it("rejects a malformed owner email before creating anything", async () => {
+    const { db, statements } = fakeDb({ banks: [] });
+    const error = await domainError(() =>
+      createAccount(
+        { db },
+        { userId: ADMIN, role: "admin" },
+        { name: "Casa", base_currency: "EUR", owner_email: "not-an-email" },
+      ),
+    );
+    expect(error.code).toBe("validation_failed");
+    expect(statements.some((entry) => /^(insert|update|delete)/i.test(entry.sql.trim()))).toBe(false);
+  });
+
+  it("replays an idempotent account creation without duplicating rows or mixing payloads", async () => {
+    const store = memoryIdempotency();
+    const { db, statements } = fakeDb({ banks: [], resolvedUserId: OTHER });
+    const deps = { db, now: () => NOW, idempotencyStore: store };
+    const actor = { userId: ADMIN, role: "admin" };
+    const input = { name: "Casa", base_currency: "EUR", owner_email: "ana@example.com" };
+    const first = await createAccount(deps, actor, input, { idempotencyKey: "key-1" });
+    const replay = await createAccount(deps, actor, input, { idempotencyKey: "key-1" });
+    expect(replay).toEqual(first);
+    const inserts = (needle: string) =>
+      statements.filter((entry) => entry.sql.includes(needle)).length;
+    expect(inserts("insert into module_finances.accounts")).toBe(1);
+    expect(inserts("insert into module_finances.members")).toBe(1);
+    expect(inserts("insert into module_finances.member_events")).toBe(1);
+
+    const mismatch = await domainError(() =>
+      createAccount(
+        deps,
+        actor,
+        { ...input, owner_email: "other@example.com" },
+        { idempotencyKey: "key-1" },
+      ),
+    );
+    expect(mismatch.code).toBe("conflict");
+    expect(mismatch.details).toMatchObject({ idempotency: "payload_mismatch" });
+    expect(inserts("insert into module_finances.accounts")).toBe(1);
   });
 
   it("adds a bank account for an owner or member and rejects viewers and currency mismatch", async () => {

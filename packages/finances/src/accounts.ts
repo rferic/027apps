@@ -6,7 +6,7 @@ import {
   type IdempotencyStore,
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import type { FinancesDeps, MemberRole } from "./members";
+import { findActiveUserIdByEmail, type FinancesDeps, type MemberRole } from "./members";
 
 /**
  * Shared accounts and their bank accounts (spec §4.2, §4.6, §4.10, §10.1).
@@ -50,6 +50,17 @@ export interface AccountView {
 export interface CreateAccountInput {
   name: string;
   base_currency: string;
+  /**
+   * Optional owner email. Empty/omitted (or the caller's own email) makes the
+   * caller the owner; a different email is only accepted from a panel admin
+   * (`admin`/`super_admin`) and must match an active user.
+   */
+  owner_email?: string | null;
+}
+
+export interface CreateAccountActor {
+  userId: string;
+  role: string;
 }
 
 export interface AddBankAccountInput {
@@ -291,14 +302,19 @@ async function assertCurrencyEnabled(db: QueryClient, currency: string): Promise
   }
 }
 
-/** Creates a shared account and makes the caller its effective owner. */
+/**
+ * Creates a shared account and makes the caller its effective owner. A panel
+ * `admin`/`super_admin` may instead name another existing active user with
+ * `owner_email`: the target becomes the owner, the actor is not a member and
+ * `created_by` keeps the actor for traceability.
+ */
 export async function createAccount(
   deps: AccountWriteDeps,
-  actorId: string,
+  actor: CreateAccountActor,
   input: CreateAccountInput,
   options: WriteOptions = {},
 ): Promise<AccountView> {
-  const normalizedActor = requireId(actorId, "user id");
+  const normalizedActor = requireId(actor.userId, "user id");
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (name.length < 1 || name.length > 80) {
     throw new DomainError("validation_failed", "name must be 1..80 characters");
@@ -307,8 +323,38 @@ export async function createAccount(
   if (!CURRENCY.test(currency)) {
     throw new DomainError("validation_failed", "base_currency must be an ISO 4217 code");
   }
-  return idempotent(deps, normalizedActor, "finances/accounts", options, { ...input, base_currency: currency }, () => run(deps, async (db) => {
+  if (
+    input.owner_email !== undefined &&
+    input.owner_email !== null &&
+    typeof input.owner_email !== "string"
+  ) {
+    throw new DomainError("validation_failed", "invalid email");
+  }
+  const ownerEmail =
+    typeof input.owner_email === "string" ? input.owner_email.trim().toLowerCase() : "";
+  if (ownerEmail !== "" && !EMAIL.test(ownerEmail)) {
+    throw new DomainError("validation_failed", "invalid email");
+  }
+  const canAssignOtherOwner = actor.role === "admin" || actor.role === "super_admin";
+  const payload = { name, base_currency: currency, owner_email: ownerEmail };
+  return idempotent(deps, normalizedActor, "finances/accounts", options, payload, () => run(deps, async (db) => {
     await assertCurrencyEnabled(db, currency);
+    let ownerUserId = normalizedActor;
+    if (ownerEmail !== "") {
+      const targetUserId = await findActiveUserIdByEmail(db, ownerEmail);
+      if (!canAssignOtherOwner) {
+        if (targetUserId !== normalizedActor) throw new DomainError("forbidden");
+      } else if (targetUserId === null) {
+        throw new DomainError(
+          "not_found",
+          "No user with that email. Invite them from Invitations first.",
+          { reason: "owner_not_found" },
+        );
+      } else if (targetUserId !== normalizedActor) {
+        ownerUserId = targetUserId;
+      }
+    }
+    const createsForOther = ownerUserId !== normalizedActor;
     const now = nowOf(deps).toISOString();
     const { rows: accounts } = await db.query(
       `insert into module_finances.accounts
@@ -323,7 +369,7 @@ export async function createAccount(
          (account_id, user_id, role, state, joined_at, created_at, updated_at)
        values ($1, $2, 'owner', 'active', $3, $3, $3)
        returning id`,
-      [String(account.id), normalizedActor, now],
+      [String(account.id), ownerUserId, now],
     );
     await db.query(
       `insert into module_finances.member_events
@@ -337,7 +383,10 @@ export async function createAccount(
         now,
       ],
     );
-    return toAccountView({ ...account, role: "owner", orphaned: false }, []);
+    return toAccountView(
+      { ...account, role: createsForOther ? null : "owner", orphaned: false },
+      [],
+    );
   }));
 }
 
@@ -509,16 +558,7 @@ export async function assignOwner(
         reason: "not_orphaned",
       });
     }
-    const { rows: users } = await db.query(
-      `select u.id
-         from auth.users u
-         join public.profiles p on p.id = u.id
-        where lower(u.email) = lower($1)
-          and p.deactivated_at is null
-        limit 1`,
-      [email],
-    );
-    const targetUserId = users[0]?.id === undefined ? null : String(users[0].id);
+    const targetUserId = await findActiveUserIdByEmail(db, email);
     if (!targetUserId) throw new DomainError("not_found", "No registered account matches that email");
     const { rows: existing } = await db.query(
       `select id, role, state

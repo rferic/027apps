@@ -476,6 +476,12 @@ export const financeCreateAccountSchema = component(
     .object({
       name: z.string().trim().min(1).max(80),
       base_currency: z.string().regex(/^[A-Za-z]{3}$/),
+      owner_email: z
+        .string()
+        .trim()
+        .max(320)
+        .regex(/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/)
+        .optional(),
     })
     .strict(),
 );
@@ -784,7 +790,8 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "post",
     path: "/finances/accounts",
-    summary: "Create a shared account; the caller becomes its owner. Requires Idempotency-Key.",
+    summary:
+      "Create a shared account; the caller becomes its owner, or a panel admin may name another existing user by email. Requires Idempotency-Key.",
     scopes: ["finances:read_write"],
     request: financeCreateAccountSchema,
     response: financeAccountResponseSchema,

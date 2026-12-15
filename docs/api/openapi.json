@@ -5513,6 +5513,11 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+          },
+          "owner_email": {
+            "maxLength": 320,
+            "pattern": "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+            "type": "string"
           }
         },
         "required": [
@@ -23803,7 +23808,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Create a shared account; the caller becomes its owner. Requires Idempotency-Key.",
+        "summary": "Create a shared account; the caller becomes its owner, or a panel admin may name another existing user by email. Requires Idempotency-Key.",
         "x-027-scopes": [
           "finances:read_write"
         ]

@@ -2104,5 +2104,10 @@
   "Search categories": "Kategoriak bilatu",
   "Name or key": "Izena edo gakoa",
   "{groups} groups · {leaves} leaves": "{groups} talde · {leaves} hosto",
-  "No categories match your search.": "Ez dago bilaketarekin bat datorren kategoriarik."
+  "No categories match your search.": "Ez dago bilaketarekin bat datorren kategoriarik.",
+  "Owner (email)": "Jabea (emaila)",
+  "Leave empty to make yourself the owner; enter another person's email to create the account in their name.": "Utzi hutsik zeu izateko jabea; idatzi beste pertsona baten emaila kontua haren izenean sortzeko.",
+  "You will be the owner of this account; you can invite more people in Members.": "Kontu honen jabea izango zara; beste pertsona batzuk gonbida ditzakezu Kideetan.",
+  "Account created for {email}.": "Kontua {email} helbiderako sortu da.",
+  "No user with that email. Invite them from Invitations first.": "Ez dago erabiltzaile bat email horrekin. Gonbidatu lehenengo Gonbidapenetatik."
 }
