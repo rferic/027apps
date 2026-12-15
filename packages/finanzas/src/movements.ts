@@ -433,6 +433,162 @@ export async function listMovements(
   };
 }
 
+/** Fixed page size of the cursor-paginated read used by MCP and reports. */
+export const MOVEMENT_PAGE_SIZE = 50;
+
+export const movementListQuerySchema = z
+  .object({
+    account_id: z.uuid().optional(),
+    from: z.iso.date(),
+    to: z.iso.date(),
+    category_key: z
+      .union([
+        z.string().trim().min(1).max(64),
+        z.array(z.string().trim().min(1).max(64)).min(1).max(20),
+      ])
+      .optional(),
+    nature: natureSchema.optional(),
+    recurring: recurringSchema.optional(),
+    cost_type: costTypeSchema.optional(),
+    beneficiary: beneficiarySchema.optional(),
+    reimbursable: reimbursableSchema.optional(),
+    envelope_id: z.uuid().optional(),
+    cursor: z.string().min(1).max(512).optional(),
+  })
+  .strict()
+  .refine((value) => value.from <= value.to, {
+    message: "from must not be after to",
+    path: ["from"],
+  });
+
+export type MovementListQueryInput = z.input<typeof movementListQuerySchema>;
+export type MovementListQuery = z.output<typeof movementListQuerySchema>;
+
+export interface MovementPage {
+  movements: MovementView[];
+  next_cursor: string | null;
+}
+
+interface CursorPosition {
+  occurred_on: string;
+  created_at: string;
+  id: string;
+}
+
+function encodeCursor(row: Record<string, unknown>): string {
+  const position: CursorPosition & { v: 1 } = {
+    v: 1,
+    occurred_on: toDateOnly(row.occurred_on),
+    created_at: toIso(row.created_at),
+    id: String(row.id),
+  };
+  return Buffer.from(JSON.stringify(position), "utf8").toString("base64url");
+}
+
+function decodeCursor(raw: string): CursorPosition {
+  const invalid = () =>
+    new DomainError("validation_failed", "Invalid movement cursor", { reason: "invalid_cursor" });
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+  } catch {
+    throw invalid();
+  }
+  if (typeof parsed !== "object" || parsed === null) throw invalid();
+  const cursor = parsed as Record<string, unknown>;
+  if (
+    cursor.v !== 1 ||
+    typeof cursor.occurred_on !== "string" ||
+    !DATE.test(cursor.occurred_on) ||
+    typeof cursor.created_at !== "string" ||
+    Number.isNaN(Date.parse(cursor.created_at)) ||
+    typeof cursor.id !== "string" ||
+    !UUID.test(cursor.id)
+  ) {
+    throw invalid();
+  }
+  return {
+    occurred_on: cursor.occurred_on,
+    created_at: cursor.created_at,
+    id: cursor.id,
+  };
+}
+
+/**
+ * Confirmed movements visible to the caller, filtered by membership, date
+ * range, account, category, closed attributes and envelope, paginated with an
+ * opaque keyset cursor over `(occurred_on, created_at, id)` descending.
+ */
+export async function listMovementPage(
+  deps: FinanzasDeps,
+  userId: string,
+  rawQuery: unknown,
+): Promise<MovementPage> {
+  const normalizedUser = requireId(userId, "user id");
+  const parsed = movementListQuerySchema.safeParse(rawQuery);
+  if (!parsed.success) {
+    throw new DomainError("validation_failed", "Invalid movement query", parsed.error.flatten());
+  }
+  const query = parsed.data;
+  const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+  const categoryKeys =
+    query.category_key === undefined
+      ? null
+      : Array.isArray(query.category_key)
+        ? query.category_key
+        : [query.category_key];
+  const { rows } = await deps.db.query(
+    `select mv.id, mv.import_id, mv.account_id, mv.bank_account_id, mv.occurred_on,
+            mv.amount_minor, mv.currency, mv.concept, mv.normalized_concept,
+            mv.category_key, mv.nature, mv.recurring, mv.cost_type, mv.beneficiary,
+            mv.reimbursable, mv.envelope_id, mv.matched_rule_id, mv.occurrence,
+            mv.created_at, mv.updated_at
+       from module_finanzas.movements mv
+       join module_finanzas.members m
+         on m.account_id = mv.account_id
+        and m.user_id = $1
+        and m.state = 'active'
+      where mv.occurred_on >= $2::date
+        and mv.occurred_on <= $3::date
+        and ($4::uuid is null or mv.account_id = $4)
+        and ($5::text[] is null or mv.category_key = any($5::text[]))
+        and ($6::text is null or mv.nature = $6)
+        and ($7::text is null or mv.recurring = $7)
+        and ($8::text is null or mv.cost_type = $8)
+        and ($9::text is null or mv.beneficiary = $9)
+        and ($10::text is null or mv.reimbursable = $10)
+        and ($11::uuid is null or mv.envelope_id = $11)
+        and ($12::date is null
+             or (mv.occurred_on, mv.created_at, mv.id)
+                < ($12::date, $13::timestamptz, $14::uuid))
+      order by mv.occurred_on desc, mv.created_at desc, mv.id desc
+      limit $15`,
+    [
+      normalizedUser,
+      query.from,
+      query.to,
+      query.account_id ?? null,
+      categoryKeys,
+      query.nature ?? null,
+      query.recurring ?? null,
+      query.cost_type ?? null,
+      query.beneficiary ?? null,
+      query.reimbursable ?? null,
+      query.envelope_id ?? null,
+      cursor?.occurred_on ?? null,
+      cursor?.created_at ?? null,
+      cursor?.id ?? null,
+      MOVEMENT_PAGE_SIZE + 1,
+    ],
+  );
+  const hasMore = rows.length > MOVEMENT_PAGE_SIZE;
+  const pageRows = rows.slice(0, MOVEMENT_PAGE_SIZE);
+  return {
+    movements: pageRows.map(toMovementView),
+    next_cursor: hasMore && pageRows.length > 0 ? encodeCursor(pageRows[pageRows.length - 1]!) : null,
+  };
+}
+
 /**
  * Accounts, bank accounts and envelopes the caller can import into. A viewer
  * still sees the accounts (marked with their role) so the page can explain
