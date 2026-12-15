@@ -512,6 +512,48 @@ class ApiClient(
         return FinancesAccountsResponse(accounts, envelopes)
     }
 
+    /** Enabled currencies and the instance default, for the account form. */
+    suspend fun currencies(): CurrenciesResponse =
+        read(request(HttpMethod.Get, "/api/v1/currencies"))
+
+    /** Creates a shared account; the caller becomes its owner. */
+    suspend fun financesCreateAccount(name: String, baseCurrency: String): FinancesAccountDto =
+        read<FinancesAccountResponse>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts",
+                FinancesCreateAccountBody(
+                    name = name.trim(),
+                    baseCurrency = baseCurrency.trim().uppercase(),
+                ),
+                headers = idempotency(),
+            ),
+        ).account
+
+    /** Adds a bank account to a shared account (owner or member). */
+    suspend fun financesAddBankAccount(
+        accountId: String,
+        name: String,
+        institution: String? = null,
+        kind: String = "checking",
+        currency: String? = null,
+        ibanLast4: String? = null,
+    ): FinancesBankAccountDto =
+        read<FinancesBankAccountResponse>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts/$accountId/bank-accounts",
+                FinancesAddBankAccountBody(
+                    name = name.trim(),
+                    institution = institution?.trim()?.ifBlank { null },
+                    kind = kind,
+                    currency = currency?.trim()?.ifBlank { null }?.uppercase(),
+                    ibanLast4 = ibanLast4?.trim()?.ifBlank { null }?.uppercase(),
+                ),
+                headers = idempotency(),
+            ),
+        ).bankAccount
+
     suspend fun financesMembers(accountId: String): List<FinancesMemberDto> =
         read<FinancesMembersResponse>(
             request(HttpMethod.Get, "/api/v1/finances/accounts/$accountId/members"),

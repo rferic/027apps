@@ -27,6 +27,31 @@ data class FinancesAccountDto(
     val effectiveRole: String get() = role ?: "member"
 }
 
+/** Body of `POST /api/v1/finances/accounts`; the caller becomes the owner. */
+@Serializable
+data class FinancesCreateAccountBody(
+    val name: String,
+    @SerialName("base_currency") val baseCurrency: String,
+)
+
+@Serializable
+data class FinancesAccountResponse(val account: FinancesAccountDto)
+
+/** Body of `POST /api/v1/finances/accounts/{id}/bank-accounts`. */
+@Serializable
+data class FinancesAddBankAccountBody(
+    val name: String,
+    val institution: String? = null,
+    val kind: String = "checking",
+    val currency: String? = null,
+    @SerialName("iban_last4") val ibanLast4: String? = null,
+)
+
+@Serializable
+data class FinancesBankAccountResponse(
+    @SerialName("bank_account") val bankAccount: FinancesBankAccountDto,
+)
+
 @Serializable
 data class FinancesEnvelopeDto(
     val id: String,

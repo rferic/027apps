@@ -1,0 +1,144 @@
+package com.rferic.zero27apps.ui.screens
+
+import android.app.Application
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.ui.i18n.AppStrings
+import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.theme.ThemePreference
+import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The Home tab creates accounts and adds bank accounts without leaving the app. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
+class FinancesScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val strings = AppStrings.es
+
+    private fun clickDialogAction(text: String) {
+        compose.onNode(
+            hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()),
+        ).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun homeCreatesAnAccountAndAddsABankAccount() {
+        var hasBank = false
+        var hasSecondAccount = false
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            val body: String
+            val status: HttpStatusCode
+            when {
+                request.method == HttpMethod.Get && path == "/api/v1/finances/accounts" -> {
+                    val banks = if (hasBank) """[{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR"}]""" else "[]"
+                    val second = if (hasSecondAccount) {
+                        """{"id":"a2","name":"Personal","base_currency":"EUR","role":"owner","bank_accounts":[]}"""
+                    } else {
+                        ""
+                    }
+                    val accounts = """{"id":"a1","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":$banks}""" +
+                        (if (second.isNotEmpty()) ",$second" else "")
+                    body = """{"accounts":[$accounts]}"""
+                    status = HttpStatusCode.OK
+                }
+                request.method == HttpMethod.Post && path == "/api/v1/finances/accounts/a1/bank-accounts" -> {
+                    hasBank = true
+                    body = """{"bank_account":{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR"}}"""
+                    status = HttpStatusCode.Created
+                }
+                request.method == HttpMethod.Post && path == "/api/v1/finances/accounts" -> {
+                    hasSecondAccount = true
+                    body = """{"account":{"id":"a2","name":"Personal","base_currency":"EUR","role":"owner","bank_accounts":[]}}"""
+                    status = HttpStatusCode.Created
+                }
+                path == "/api/v1/finances/envelopes" -> { body = """{"envelopes":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/categories" -> { body = "{}"; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/imports" -> { body = """{"imports":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/accounts/a1/members" ||
+                    path == "/api/v1/finances/accounts/a2/members" -> {
+                    body = """{"members":[]}"""; status = HttpStatusCode.OK
+                }
+                path == "/api/v1/currencies" -> {
+                    body = """{"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true}]}"""
+                    status = HttpStatusCode.OK
+                }
+                else -> { body = "{}"; status = HttpStatusCode.OK }
+            }
+            respond(content = body, status = status, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        FinancesScreen(
+                            api = api,
+                            userId = "u1",
+                            locale = "es",
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Familia").fetchSemanticsNodes().let { nodes ->
+            assertTrue("account is listed and selected", nodes.isNotEmpty())
+        }
+        compose.onNodeWithText("Sin cuentas bancarias").assertExists()
+
+        compose.onNodeWithText("Añadir cuenta bancaria").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Nómina")
+        compose.waitForIdle()
+        clickDialogAction("Añadir cuenta bancaria")
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Nómina").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        compose.onNodeWithText("Nueva cuenta").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Nueva cuenta") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Personal")
+        compose.waitForIdle()
+        clickDialogAction("Crear cuenta")
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Personal").fetchSemanticsNodes().size >= 2
+        }
+        assertTrue(hasSecondAccount)
+    }
+}

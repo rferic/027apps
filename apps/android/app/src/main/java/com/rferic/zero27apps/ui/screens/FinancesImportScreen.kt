@@ -167,6 +167,8 @@ private fun FinancesUploadContent(
     val accounts = vm.accounts
     val account = vm.selectedAccount
     var accountPicker by remember { mutableStateOf(false) }
+    var showCreateAccount by remember { mutableStateOf(false) }
+    var addBankForId by remember { mutableStateOf<String?>(null) }
     var bankId by remember(account?.id) { mutableStateOf(account?.bankAccounts?.firstOrNull()?.id) }
     var bankPicker by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<FinancesPickedFile?>(null) }
@@ -215,6 +217,10 @@ private fun FinancesUploadContent(
             Text(strings.financesImportLead, fontSize = 12.sp, color = palette.mutedForeground)
             if (account == null) {
                 Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
+                Button(
+                    onClick = { showCreateAccount = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(strings.financesCreateAccount, fontSize = 13.sp) }
                 return@FinancesCard
             }
             if (viewer) {
@@ -229,8 +235,19 @@ private fun FinancesUploadContent(
                 label = strings.financesBankAccount,
                 value = bank?.let { listOfNotNull(it.name, it.ibanLast4?.let { last -> "····$last" }).joinToString(" · ") }
                     ?: strings.financesNoBankAccounts,
-                onClick = { if (account.bankAccounts.isNotEmpty()) bankPicker = true },
+                onClick = {
+                    if (account.bankAccounts.isNotEmpty() || financesCanAddBankAccount(account)) {
+                        bankPicker = true
+                    }
+                },
             )
+            if (account.bankAccounts.isEmpty() && financesCanAddBankAccount(account)) {
+                OutlinedButton(
+                    onClick = { addBankForId = account.id },
+                    enabled = !extracting,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(strings.financesAddBankAccount) }
+            }
             OutlinedButton(
                 onClick = {
                     picker.launch(
@@ -319,6 +336,11 @@ private fun FinancesUploadContent(
                 }
             },
             onDismiss = { accountPicker = false },
+            actionLabel = "+ ${strings.financesNewAccount}",
+            onAction = {
+                accountPicker = false
+                showCreateAccount = true
+            },
         )
     }
 
@@ -338,7 +360,48 @@ private fun FinancesUploadContent(
                 bankPicker = false
             },
             onDismiss = { bankPicker = false },
+            actionLabel = if (financesCanAddBankAccount(account)) "+ ${strings.financesAddBankAccount}" else null,
+            onAction = {
+                bankPicker = false
+                addBankForId = account.id
+            },
         )
+    }
+
+    if (showCreateAccount) {
+        FinancesCreateAccountSheet(
+            api = api,
+            strings = strings,
+            defaultCurrency = account?.baseCurrency ?: vm.defaultCurrency,
+            onCreated = { created ->
+                showCreateAccount = false
+                scope.launch {
+                    runCatching { vm.refreshAccounts(api, selectAccountId = created.id) }
+                        .onFailure { vm.applyCreatedAccount(created) }
+                }
+            },
+            onDismiss = { showCreateAccount = false },
+        )
+    }
+
+    addBankForId?.let { accountId ->
+        val target = vm.accounts.firstOrNull { it.id == accountId }
+        if (target != null) {
+            FinancesAddBankAccountSheet(
+                api = api,
+                account = target,
+                strings = strings,
+                onCreated = { createdBank ->
+                    addBankForId = null
+                    scope.launch {
+                        runCatching { vm.refreshAccounts(api, selectAccountId = accountId) }
+                            .onFailure { vm.applyCreatedBankAccount(accountId, createdBank) }
+                        bankId = createdBank.id
+                    }
+                },
+                onDismiss = { addBankForId = null },
+            )
+        }
     }
 }
 

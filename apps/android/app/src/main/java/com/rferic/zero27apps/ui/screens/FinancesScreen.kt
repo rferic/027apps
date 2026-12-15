@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesMemberDto
@@ -83,6 +84,8 @@ fun FinancesScreen(
     var tabKey by rememberSaveable { mutableStateOf(FinancesTab.HOME.key) }
     val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.HOME
     var accountPicker by remember { mutableStateOf(false) }
+    var showCreateAccount by remember { mutableStateOf(false) }
+    var addBankFor by remember { mutableStateOf<FinancesAccountDto?>(null) }
 
     LaunchedEffect(startAction) {
         if (startAction == "finances_import" || startAction == "import") {
@@ -103,6 +106,7 @@ fun FinancesScreen(
             }
             vm.catalogue = runCatching { api.financesCatalogue(locale) }
                 .getOrDefault(FinancesCatalogueDto())
+            vm.refreshDefaultCurrency(api)
             val accountId = vm.selectedAccountId
             if (accountId != null) {
                 vm.imports = runCatching { api.financesImports(accountId) }.getOrDefault(emptyList())
@@ -127,6 +131,24 @@ fun FinancesScreen(
                 .onFailure { vm.error = financesErrorText(it, strings) }
             runCatching { api.financesMembers(accountId) }
                 .onSuccess { vm.members = it }
+        }
+    }
+
+    fun onAccountCreated(account: FinancesAccountDto) {
+        showCreateAccount = false
+        vm.error = null
+        scope.launch {
+            runCatching { vm.refreshAccounts(api, selectAccountId = account.id) }
+                .onFailure { vm.applyCreatedAccount(account) }
+            chooseAccount(vm.selectedAccount?.id ?: account.id)
+        }
+    }
+
+    fun onBankAccountCreated(accountId: String, bank: FinancesBankAccountDto) {
+        addBankFor = null
+        scope.launch {
+            runCatching { vm.refreshAccounts(api, selectAccountId = accountId) }
+                .onFailure { vm.applyCreatedBankAccount(accountId, bank) }
         }
     }
 
@@ -229,6 +251,8 @@ fun FinancesScreen(
                         strings = strings,
                         locale = locale,
                         onChooseAccount = ::chooseAccount,
+                        onNewAccount = { showCreateAccount = true },
+                        onAddBankAccount = { addBankFor = it },
                         onImport = { tabKey = FinancesTab.IMPORT.key },
                         onMovements = { tabKey = FinancesTab.MOVEMENTS.key },
                     )
@@ -270,6 +294,31 @@ fun FinancesScreen(
             selectedKey = vm.selectedAccountId,
             onSelect = { chooseAccount(it) },
             onDismiss = { accountPicker = false },
+            actionLabel = "+ ${strings.financesNewAccount}",
+            onAction = {
+                accountPicker = false
+                showCreateAccount = true
+            },
+        )
+    }
+
+    if (showCreateAccount) {
+        FinancesCreateAccountSheet(
+            api = api,
+            strings = strings,
+            defaultCurrency = vm.defaultCurrency,
+            onCreated = ::onAccountCreated,
+            onDismiss = { showCreateAccount = false },
+        )
+    }
+
+    addBankFor?.let { target ->
+        FinancesAddBankAccountSheet(
+            api = api,
+            account = vm.accounts.firstOrNull { it.id == target.id } ?: target,
+            strings = strings,
+            onCreated = { bank -> onBankAccountCreated(target.id, bank) },
+            onDismiss = { addBankFor = null },
         )
     }
 }
@@ -281,6 +330,8 @@ private fun FinancesOverviewContent(
     strings: Strings,
     locale: String,
     onChooseAccount: (String) -> Unit,
+    onNewAccount: () -> Unit,
+    onAddBankAccount: (FinancesAccountDto) -> Unit,
     onImport: () -> Unit,
     onMovements: () -> Unit,
 ) {
@@ -293,15 +344,27 @@ private fun FinancesOverviewContent(
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.error = null }) { Text(strings.close) }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FinancesSectionTitle(strings.financesAccounts)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onNewAccount) {
+                Text(strings.financesNewAccount, fontSize = 12.sp)
+            }
+        }
         if (vm.accounts.isEmpty()) {
             FinancesCard {
                 Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
+                Button(onClick = onNewAccount, modifier = Modifier.fillMaxWidth()) {
+                    Text(strings.financesCreateAccount, fontSize = 13.sp)
+                }
             }
             return@Column
         }
 
         val selected = vm.selectedAccount
-        FinancesSectionTitle(strings.financesAccounts)
         for (account in vm.accounts) {
             val active = account.id == selected?.id
             FinancesCard(onClick = { onChooseAccount(account.id) }) {
@@ -347,6 +410,14 @@ private fun FinancesOverviewContent(
                                 color = palette.mutedForeground,
                             )
                         }
+                    }
+                }
+                if (financesCanAddBankAccount(account)) {
+                    TextButton(
+                        onClick = { onAddBankAccount(account) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(strings.financesAddBankAccount, fontSize = 12.sp)
                     }
                 }
             }

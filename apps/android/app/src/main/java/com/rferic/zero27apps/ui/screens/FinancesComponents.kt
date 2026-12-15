@@ -232,6 +232,8 @@ internal fun FinancesPickerSheet(
     selectedKey: String?,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     AppSheet(onDismissRequest = onDismiss, title = title, subtitle = subtitle) {
@@ -253,6 +255,22 @@ internal fun FinancesPickerSheet(
                 if (key == selectedKey) {
                     Text("✓", color = palette.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+        if (actionLabel != null && onAction != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onAction() }
+                    .padding(vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    actionLabel,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.accent,
+                )
             }
         }
     }

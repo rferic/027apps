@@ -282,6 +282,108 @@ class FinancesApiTest {
     }
 
     @Test
+    fun `creates a shared account and adds a bank account with Idempotency-Key`() = runTest {
+        val createEngine = MockEngine { request ->
+            val body = Json.parseToJsonElement(
+                (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+            ).jsonObject
+            assertEquals("Familia", body["name"]?.jsonPrimitive?.content)
+            assertEquals("EUR", body["base_currency"]?.jsonPrimitive?.content)
+            assertTrue(request.headers["Idempotency-Key"]?.isNotBlank() == true)
+            respond(
+                content =
+                    """
+                    {"account":{"id":"$account","name":"Familia","base_currency":"EUR","role":"owner",
+                     "is_member":true,"orphaned":false,"created_by":"u1","archived_at":null,
+                     "created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z","bank_accounts":[]}}
+                    """,
+                status = HttpStatusCode.Created,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val created = client(createEngine).financesCreateAccount(" Familia ", "eur")
+        assertEquals(account, created.id)
+        assertEquals("Familia", created.name)
+        assertEquals("owner", created.effectiveRole)
+        val createReq = createEngine.requestHistory.single()
+        assertEquals(HttpMethod.Post, createReq.method)
+        assertEquals("/api/v1/finances/accounts", createReq.url.encodedPath)
+
+        val bankEngine = MockEngine { request ->
+            val body = Json.parseToJsonElement(
+                (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+            ).jsonObject
+            assertEquals("Nómina", body["name"]?.jsonPrimitive?.content)
+            assertEquals("savings", body["kind"]?.jsonPrimitive?.content)
+            assertEquals("CaixaBank", body["institution"]?.jsonPrimitive?.content)
+            assertEquals("4821", body["iban_last4"]?.jsonPrimitive?.content)
+            assertEquals("EUR", body["currency"]?.jsonPrimitive?.content)
+            assertTrue(request.headers["Idempotency-Key"]?.isNotBlank() == true)
+            respond(
+                content =
+                    """
+                    {"bank_account":{"id":"$bank","account_id":"$account","name":"Nómina","institution":"CaixaBank",
+                     "kind":"savings","currency":"EUR","iban_last4":"4821","archived_at":null,
+                     "created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z"}}
+                    """,
+                status = HttpStatusCode.Created,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val bankAccount = client(bankEngine).financesAddBankAccount(
+            accountId = account,
+            name = " Nómina ",
+            institution = "CaixaBank",
+            kind = "savings",
+            currency = "eur",
+            ibanLast4 = "4821",
+        )
+        assertEquals(bank, bankAccount.id)
+        assertEquals("4821", bankAccount.ibanLast4)
+        val bankReq = bankEngine.requestHistory.single()
+        assertEquals(HttpMethod.Post, bankReq.method)
+        assertEquals("/api/v1/finances/accounts/$account/bank-accounts", bankReq.url.encodedPath)
+    }
+
+    @Test
+    fun `adds a bank account with only the required fields and omits nulls`() = runTest {
+        val engine = jsonOk(
+            """
+            {"bank_account":{"id":"$bank","account_id":"$account","name":"Efectivo","kind":"cash",
+             "currency":"EUR","created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z"}}
+            """,
+        )
+        val bankAccount = client(engine).financesAddBankAccount(account, "Efectivo", kind = "cash")
+        assertEquals("Efectivo", bankAccount.name)
+        val body = Json.parseToJsonElement(
+            (engine.requestHistory.single().body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+        ).jsonObject
+        assertEquals("Efectivo", body["name"]?.jsonPrimitive?.content)
+        assertEquals("cash", body["kind"]?.jsonPrimitive?.content)
+        assertNull(body["institution"])
+        assertNull(body["iban_last4"])
+        assertNull(body["currency"])
+    }
+
+    @Test
+    fun `loads the enabled currencies and default for the account form`() = runTest {
+        val engine = jsonOk(
+            """
+            {"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true},
+             {"code":"USD","enabled":false,"isDefault":false}]}
+            """,
+        )
+        val currencies = client(engine).currencies()
+        assertEquals("EUR", currencies.default)
+        assertEquals(listOf("EUR", "USD"), currencies.currencies.map { it.code })
+        assertTrue(currencies.currencies.first().isDefault)
+        assertTrue(!currencies.currencies.last().enabled)
+        val req = engine.requestHistory.single()
+        assertEquals(HttpMethod.Get, req.method)
+        assertEquals("/api/v1/currencies", req.url.encodedPath)
+    }
+
+    @Test
     fun `error envelopes expose details reason for Finances errors`() = runTest {
         val engine = MockEngine {
             respond(
