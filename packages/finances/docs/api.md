@@ -121,9 +121,10 @@ are discarded with the request.
   including the `banca` savings/investment root and leaving `finance.fees` in
   `finance`, plus the five closed attribute domains (`attribute_domains`:
   `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable`). Every
-  group also carries `color_slot` (one of `teal`, `indigo`, `violet`, `amber`,
-  `rose`, `emerald`, `sky`, `slate` — the same eight tokens as envelopes and
-  the module colour slots) and `icon`; every leaf carries its own `icon` and
+  group also carries `color_slot` (one of `teal`, `cyan`, `amber`, `orange`,
+  `rose`, `emerald`, `violet`, `fuchsia`, `blue`, `sky`, `slate`, `red`,
+  `indigo`, `lime` — 14 tokens, one distinct per group; envelopes keep their
+  own eight-token palette) and `icon`; every leaf carries its own `icon` and
   inherits its group's colour. Icon keys are stable names from the shared
   single-tone palette (keys such as `house`, `shopping-cart`, `piggy-bank`),
   mirrored by the panel/PWA icon component and the Android

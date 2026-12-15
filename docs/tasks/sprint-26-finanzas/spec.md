@@ -1,11 +1,12 @@
 # Spec — Sprint 26: módulo de finanzas (extractos, reglas y sobres)
 
-**Fecha:** 2026-12-14 · **Actualizada:** 2026-12-15 (separación conector/modelo)
+**Fecha:** 2026-12-14 · **Actualizada:** 2026-12-15 (revisión del propietario: 14 colores únicos)
 **Estado:** Aprobada por el propietario y actualizada con las decisiones del prototipo clicable.
 Sprint cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la tarea 15 (landing, docs
-del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.7.0
-(migraciones 1.0.0–1.7.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0 e icono/color del
-catálogo en 1.7.0, revisión de staging del 2026-12-15).
+del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.8.0
+(migraciones 1.0.0–1.8.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
+catálogo en 1.7.0 y paleta de 14 colores únicos por grupo en 1.8.0, revisión del propietario del
+2026-12-15).
 **Sprint:** [`sprint-26-finanzas`](README.md) · **Rama:** `sprint/26-finanzas`
 **Base:** [sistema de módulos](../../ai/module-system.md) · [spec de diseño](../../superpowers/specs/2026-10-24-027apps-design.md) ·
 [paridad de clientes](../../conventions/client-parity.md) · [DoD](../../conventions/definition-of-done.md) ·
@@ -192,12 +193,14 @@ tarea puede contradecirlas sin una decisión nueva escrita.
   `1.0.0` (cuentas, miembros, cuentas bancarias, catálogo, sobres), `1.1.0` (reglas), `1.2.0`
   (importaciones confirmadas, movimientos, deduplicación y decisiones), `1.3.0` (diccionario
   `concept_patterns` de categoría variable y su semilla), `1.4.0` (widget de panel), `1.5.0`
-  (widget de app), `1.6.0` (hooks de demo) y **`1.7.0`** (icono por grupo y hoja y `color_slot`
-  por grupo; `sql/008-category-icons.sql`, con su `down`). Los ficheros son
-  `packages/finances/sql/001-init.sql` … `008-category-icons.sql` con su `NNN-*.down.sql`, con
+  (widget de app), `1.6.0` (hooks de demo), `1.7.0` (icono por grupo y hoja y `color_slot` por
+  grupo; `sql/008-category-icons.sql`, con su `down`) y **`1.8.0`** (amplía `color_slot` de
+  `category_groups` a 14 tokens y asigna uno distinto a cada uno de los 14 grupos;
+  `sql/009-category-palette.sql`, con su `down`). Los ficheros son
+  `packages/finances/sql/001-init.sql` … `009-category-palette.sql` con su `NNN-*.down.sql`, con
   `digest` y `down_digest`; el generador del catálogo actualiza ambos digests al regenerar.
-  **Staging:** la migración `1.7.0` y la semilla de iconos/colores exigen actualizar/reinstalar el
-  módulo (no se edita la base de staging a mano).
+  **Staging:** las migraciones `1.7.0` y `1.8.0` y la semilla de iconos/colores exigen
+  actualizar/reinstalar el módulo (no se edita la base de staging a mano).
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
   la tabla en `1.2.0`.
@@ -273,7 +276,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `key` | text | pk, `~ '^[a-z_]+$'` (`vehicle`), sin punto |
 | `label` | text | not null; **texto inglés**, clave del i18n del módulo |
 | `sort_order` | int | not null, único |
-| `color_slot` | text | not null, `check in ('teal','indigo','violet','amber','rose','emerald','sky','slate')`; mismos tokens que `envelopes.color_slot` |
+| `color_slot` | text | not null, `check in ('teal','cyan','amber','orange','rose','emerald','violet','fuchsia','blue','sky','slate','red','indigo','lime')`; 14 tokens propios, uno distinto por grupo (`envelopes.color_slot` conserva sus ocho tokens) |
 | `icon` | text | not null, `~ '^[a-z][a-z0-9-]*$'`; clave estable de la paleta de iconos |
 
 **`categories`** — las 60 hojas del catálogo, sembradas por migración (no editables).
@@ -700,12 +703,16 @@ La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `so
 `color_slot`, `icon`) y las hojas (`categories`: `key`, `group_key`, `direction`, `sort_order`,
 `label`, `icon`) con el **texto inglés** como clave del i18n del módulo. La migración `1.7.0`
 (`008-category-icons.sql`) añade `color_slot` e `icon` a los grupos y `icon` a las hojas sobre una
-instalación existente y reafirma la semilla; el `down` revierte las columnas. Las etiquetas de los
-nueve idiomas viven en `packages/finances/locales/<locale>.json` con el texto inglés como clave,
-tal como exige el sistema de módulos. Las tablas siguientes son el contenido exacto de esos
-ficheros y del generador: **14 grupos y 60 hojas**, cada grupo con su `color_slot` (uno de los
-ocho tokens de sobre) y su icono, y cada hoja con su icono (el color de la hoja es el del grupo
-al que pertenece). Las columnas `Color` e `Icono` son la fuente curada de la que
+instalación existente y reafirma la semilla; el `down` revierte las columnas. La migración `1.8.0`
+(`009-category-palette.sql`) amplía el `check` de `category_groups.color_slot` a los 14 tokens y
+asigna un color distinto a cada grupo sobre una instalación existente; su `down` restaura los ocho
+tokens y los colores de 1.7.0. Las etiquetas de los nueve idiomas viven en
+`packages/finances/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
+de módulos. Las tablas siguientes son el contenido exacto de esos ficheros y del generador:
+**14 grupos y 60 hojas**, cada grupo con su `color_slot` (uno de los 14 tokens propios, único por
+grupo) y su icono, y cada hoja con su icono (el color de la hoja es el del grupo al que pertenece).
+`envelopes.color_slot` mantiene sus ocho tokens independientes. Las columnas `Color` e `Icono` son
+la fuente curada de la que
 `scripts/generate-catalogue.mjs` produce la semilla SQL, `catalogue.generated.ts` y
 `icons.generated.ts`; los trazos SVG viven en `scripts/icon-palette.mjs` (24 px, un solo tono con
 `currentColor`, trazo redondeado) y los clientes los consumen desde `@027apps/finances/icons.js`.
@@ -717,19 +724,19 @@ además de las etiquetas localizadas (el color de la hoja se deriva de su grupo)
 | Clave | en | es | ca | it | fr | de | pt | gl | eu | Color | Icono |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `home` | Home | Hogar | Llar | Casa | Logement | Wohnen | Casa | Fogar | Etxea | teal | `house` |
-| `utilities` | Utilities | Suministros | Subministraments | Utenze | Charges | Energieversorgung | Utilidades | Subministracións | Argindarrak | sky | `plug` |
+| `utilities` | Utilities | Suministros | Subministraments | Utenze | Charges | Energieversorgung | Utilidades | Subministracións | Argindarrak | cyan | `plug` |
 | `food` | Food | Alimentación | Alimentació | Alimentari | Alimentation | Lebensmittel | Alimentação | Alimentación | Elikadura | amber | `utensils` |
-| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua | slate | `car` |
+| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua | orange | `car` |
 | `health` | Health | Salud | Salut | Salute | Santé | Gesundheit | Saúde | Saúde | Osasuna | rose | `medical-cross` |
 | `family` | Family and education | Familia y educación | Família i educació | Famiglia e istruzione | Famille et éducation | Familie und Bildung | Família e educação | Familia e educación | Familia eta hezkuntza | emerald | `users` |
 | `leisure` | Leisure | Ocio | Oci | Tempo libero | Loisirs | Freizeit | Lazer | Lecer | Ostia | violet | `sparkles` |
-| `shopping` | Shopping | Compras | Compres | Acquisti | Achats | Einkaufen | Compras | Compras | Erosketak | indigo | `shopping-bag` |
-| `finance` | Finance | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak | teal | `landmark` |
-| `banca` | Savings and investment | Ahorro e inversión | Estalvi i inversió | Risparmio e investimento | Épargne et investissement | Sparen und Investieren | Poupança e investimento | Aforro e investimento | Aurrezki eta inbertsioa | emerald | `piggy-bank` |
+| `shopping` | Shopping | Compras | Compres | Acquisti | Achats | Einkaufen | Compras | Compras | Erosketak | fuchsia | `shopping-bag` |
+| `finance` | Finance | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak | blue | `landmark` |
+| `banca` | Savings and investment | Ahorro e inversión | Estalvi i inversió | Risparmio e investimento | Épargne et investissement | Sparen und Investieren | Poupança e investimento | Aforro e investimento | Aurrezki eta inbertsioa | sky | `piggy-bank` |
 | `internal` | Internal | Internos | Interns | Interni | Internes | Intern | Internos | Internos | Barnekoak | slate | `repeat` |
-| `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak | emerald | `trending-up` |
-| `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak | slate | `shapes` |
-| `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana | violet | `briefcase` |
+| `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak | lime | `trending-up` |
+| `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak | red | `shapes` |
+| `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana | indigo | `briefcase` |
 
 **Hojas (60).**
 
@@ -821,13 +828,16 @@ responde el coste anual sin tocar el catálogo.
   comisión es un coste real, no ahorro: no se mueven a `banca`.
 
 **Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas en `category_groups` y
-60 en `categories`** y la `1.7.0` reafirma iconos y colores; el test del catálogo (en el paquete y
-en la suite de base de datos) cuenta 14 y 60 y falla si una clave falta, sobra o no tiene etiqueta
-en los nueve locales. `locales/<locale>.json` tiene 60 claves de hoja y 14 de grupo. El test de la
-paleta recorre el catálogo y comprueba que cada grupo tiene un `color_slot` válido y que los 74
-iconos (14 de grupo y 60 de hoja, únicos) existen en `icons.generated.ts` y en el mapa espejo de
-Android (`FinancesIcons.kt`); la semilla SQL, la migración `1.7.0` y los catálogos generados se
-comparan entre sí.
+60 en `categories`**, la `1.7.0` reafirma iconos y colores y la `1.8.0` amplía la paleta de grupos
+a 14 tokens únicos; el test del catálogo (en el paquete y en la suite de base de datos) cuenta 14 y
+60 y falla si una clave falta, sobra o no tiene etiqueta en los nueve locales.
+`locales/<locale>.json` tiene 60 claves de hoja y 14 de grupo. El test de la paleta recorre el
+catálogo y comprueba que cada grupo tiene un `color_slot` válido y **distinto** (14 grupos, 14
+tokens), que los 14 tokens tienen su variable y clase CSS en panel/PWA con hex distintos por tema y
+contraste legible, que Android mapea los 14 con colores distintos por tema, y que los 74 iconos (14
+de grupo y 60 de hoja, únicos) existen en `icons.generated.ts` y en el mapa espejo de Android
+(`FinancesIcons.kt`); la semilla SQL, las migraciones `1.7.0` y `1.8.0` y los catálogos generados
+se comparan entre sí.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -1928,7 +1938,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Dominio (90/80) | Normalización, prioridad de reglas, confianza de la revisión, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la extracción y del confirm, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
-| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene `color_slot` válido (ocho tokens de sobre) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
+| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene un `color_slot` válido y distinto (14 tokens propios, uno por grupo) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
 | Conceptos variables | Diccionario `concept_patterns` con **27 filas** sembradas marcadas `category_variable = true` (nueve patrones genéricos y variantes), con `reason`, `updated_by` y `updated_at`; un concepto variable confirmado dos veces con categorías distintas no crea regla y el segundo no hereda el primero; al desmarcarlo, la siguiente confirmación crea la regla; una regla explícita con ancla de importe sigue ganando y aplicándose; la revisión marca `category_variable` con «categoría variable: no se recordará», la confianza nunca pasa de `medium` y la extracción nunca propone `high`; `GET /concepts` lee y `PATCH /concepts/{id}` alterna la marca |
 | Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), incluido el formato CaixaBank (`Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), XLSX y PDF con capa de texto |
@@ -1939,7 +1949,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Lote idéntico | La revisión marca `identical_in_batch` y el cliente avisa «Dos movimientos idénticos en este extracto, ¿son correctos?»; quitar una antes de confirmar deja un solo movimiento |
 | Filtros y Movimientos | Toda lista y el informe aplican rango de fechas, varias categorías, atributos cerrados y sobre con botón «Filtros» y chips quitables; la pantalla Movimientos y la corrección `PATCH /movements/{id}` funcionan en panel, app y PWA donde la API lo permite; el límite de 4 MB se valida antes de subir con el aviso exacto |
 | E2E | Extraer → revisar en cliente → confirmar → informe; recargar la revisión la pierde y volver a extraer funciona |
-| Migraciones | `up` y `down`, instalación/desinstalación y digests; Core 0051, 0052 (check de proveedor) y 0053 (separación conector/modelo y `ai_usage.model`) y módulo 1.0.0–1.7.0 (1.7.0 añade icono/color del catálogo) |
+| Migraciones | `up` y `down`, instalación/desinstalación y digests; Core 0051, 0052 (check de proveedor) y 0053 (separación conector/modelo y `ai_usage.model`) y módulo 1.0.0–1.8.0 (1.7.0 añade icono/color del catálogo y 1.8.0 la paleta de 14 colores únicos por grupo, con up/down) |
 
 ### 14.2 Criterios de aceptación del sprint
 

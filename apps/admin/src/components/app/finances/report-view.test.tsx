@@ -76,7 +76,7 @@ describe("FinancesReportView", () => {
     expect(html).toContain("Vehicle");
     expect(html).toContain('data-testid="finances-pwa-report-category-icon-vehicle"');
     expect(html).toContain('data-icon="car"');
-    expect(html).toContain('data-color-slot="slate"');
+    expect(html).toContain('data-color-slot="orange"');
     expect(html).toContain("Spend per beneficiary");
     expect(html).toContain("Children");
   });

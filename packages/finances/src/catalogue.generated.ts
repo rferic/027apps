@@ -4,7 +4,7 @@
 export const FINANCES_LOCALES = ["en","es","ca","it","fr","de","pt","gl","eu"] as const;
 export type FinancesLocale = (typeof FINANCES_LOCALES)[number];
 export type FinancesLabels = Record<FinancesLocale, string>;
-export const FINANCES_COLOR_SLOTS = ["teal","indigo","violet","amber","rose","emerald","sky","slate"] as const;
+export const FINANCES_COLOR_SLOTS = ["teal","cyan","amber","orange","rose","emerald","violet","fuchsia","blue","sky","slate","red","indigo","lime"] as const;
 export type FinancesColorSlot = (typeof FINANCES_COLOR_SLOTS)[number];
 export interface FinancesGroup {
   readonly key: string;
@@ -46,7 +46,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "utilities",
     "label": "Utilities",
     "sort_order": 2,
-    "color_slot": "sky",
+    "color_slot": "cyan",
     "icon": "plug",
     "labels": {
       "en": "Utilities",
@@ -82,7 +82,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "vehicle",
     "label": "Vehicle",
     "sort_order": 4,
-    "color_slot": "slate",
+    "color_slot": "orange",
     "icon": "car",
     "labels": {
       "en": "Vehicle",
@@ -154,7 +154,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "shopping",
     "label": "Shopping",
     "sort_order": 8,
-    "color_slot": "indigo",
+    "color_slot": "fuchsia",
     "icon": "shopping-bag",
     "labels": {
       "en": "Shopping",
@@ -172,7 +172,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "finance",
     "label": "Finance",
     "sort_order": 9,
-    "color_slot": "teal",
+    "color_slot": "blue",
     "icon": "landmark",
     "labels": {
       "en": "Finance",
@@ -190,7 +190,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "banca",
     "label": "Savings and investment",
     "sort_order": 10,
-    "color_slot": "emerald",
+    "color_slot": "sky",
     "icon": "piggy-bank",
     "labels": {
       "en": "Savings and investment",
@@ -226,7 +226,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "income",
     "label": "Income",
     "sort_order": 12,
-    "color_slot": "emerald",
+    "color_slot": "lime",
     "icon": "trending-up",
     "labels": {
       "en": "Income",
@@ -244,7 +244,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "otros",
     "label": "Other",
     "sort_order": 13,
-    "color_slot": "slate",
+    "color_slot": "red",
     "icon": "shapes",
     "labels": {
       "en": "Other",
@@ -262,7 +262,7 @@ export const FINANCES_GROUPS: readonly FinancesGroup[] = [
     "key": "trabajo",
     "label": "Work",
     "sort_order": 14,
-    "color_slot": "violet",
+    "color_slot": "indigo",
     "icon": "briefcase",
     "labels": {
       "en": "Work",

@@ -156,6 +156,14 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   regenerado; pruebas de catálogo, iconos, API, UI, Android y OpenAPI. Staging debe
   actualizar/reinstalar el módulo para aplicar la migración y la semilla (la base de staging no se
   toca desde este PR).
+- **Revisión del propietario — 14 colores únicos (1.8.0).** Manifest 1.8.0 con la migración
+  `009-category-palette.sql`/down (amplía `category_groups.color_slot` a 14 tokens y asigna un
+  color distinto a cada grupo; `envelopes.color_slot` conserva sus ocho tokens) y digests; semilla
+  de 1.0.0 y catálogo regenerados desde §5.1; tokens CSS `--module-*`/`.fin-slot-*` de panel y PWA
+  con luz/oscuridad y colores distintos por tema; mapa de Android con los 14 slots; OpenAPI con el
+  enum de 14 tokens; pruebas de catálogo (14 grupos/14 colores únicos, contraste y duplicados),
+  migración 1.7.0→1.8.0 y `down`, API, componente de panel y Android. Staging debe
+  actualizar/reinstalar el módulo para aplicar 1.8.0 (la base de staging no se toca desde este PR).
 - **Verificación local.** `scripts/verify-local.sh` instala/activa Finanzas si hace falta (y
   restaura el estado al terminar si lo cambió) y recorre el camino feliz: cuenta, cuenta
   bancaria, miembro por email, extracción del fixture CSV, confirmación idempotente, movimientos,

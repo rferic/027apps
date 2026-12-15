@@ -89,17 +89,25 @@ describe("finances category catalogue", () => {
     ).toEqual(categories);
   });
 
-  it("gives every group a valid colour slot and every group and leaf a real palette icon", () => {
+  it("gives every group a distinct valid colour slot and every group and leaf a real palette icon", () => {
     expect(FINANCES_COLOR_SLOTS).toEqual([
       "teal",
-      "indigo",
-      "violet",
+      "cyan",
       "amber",
+      "orange",
       "rose",
       "emerald",
+      "violet",
+      "fuchsia",
+      "blue",
       "sky",
       "slate",
+      "red",
+      "indigo",
+      "lime",
     ]);
+    expect(new Set(FINANCES_COLOR_SLOTS).size).toBe(FINANCES_COLOR_SLOTS.length);
+    expect(new Set(FINANCES_GROUPS.map((group) => group.color_slot)).size).toBe(14);
     const used = new Set<string>();
     for (const group of FINANCES_GROUPS) {
       expect(FINANCES_COLOR_SLOTS, group.key).toContain(group.color_slot);
@@ -107,6 +115,9 @@ describe("finances category catalogue", () => {
       expect(financesIconPaths(group.icon).length, group.key).toBeGreaterThan(0);
       used.add(group.icon);
     }
+    expect(new Set(FINANCES_GROUPS.map((group) => group.color_slot))).toEqual(
+      new Set(FINANCES_COLOR_SLOTS),
+    );
     for (const category of FINANCES_CATEGORIES) {
       expect(isFinancesIconKey(category.icon), `${category.key} ${category.icon}`).toBe(true);
       expect(financesIconPaths(category.icon).length, category.key).toBeGreaterThan(0);
@@ -183,7 +194,7 @@ describe("finances category catalogue", () => {
       key: "banca",
       label: "Ahorro e inversión",
       sort_order: 10,
-      color_slot: "emerald",
+      color_slot: "sky",
       icon: "piggy-bank",
     });
     expect(spanish.leaves.filter((leaf) => leaf.group_key === "banca")).toMatchObject([
@@ -223,14 +234,120 @@ describe("finances category catalogue", () => {
     }
   });
 
-  it("keeps the 1.7.0 upgrade SQL in sync with the curated icon/colour mapping", () => {
-    const upgrade = readFileSync(resolve(ROOT, "sql/008-category-icons.sql"), "utf8");
+  it("keeps the frozen 1.7.0 upgrade and the 1.8.0 palette migration in sync", () => {
+    const legacyColors: Record<string, string> = {
+      home: "teal",
+      utilities: "sky",
+      food: "amber",
+      vehicle: "slate",
+      health: "rose",
+      family: "emerald",
+      leisure: "violet",
+      shopping: "indigo",
+      finance: "teal",
+      banca: "emerald",
+      internal: "slate",
+      income: "emerald",
+      otros: "slate",
+      trabajo: "violet",
+    };
+    const legacy = readFileSync(resolve(ROOT, "sql/008-category-icons.sql"), "utf8");
     for (const group of FINANCES_GROUPS) {
-      expect(upgrade).toContain(`('${group.key}', '${group.color_slot}', '${group.icon}')`);
+      expect(legacy).toContain(`('${group.key}', '${legacyColors[group.key]}', '${group.icon}')`);
     }
     for (const category of FINANCES_CATEGORIES) {
-      expect(upgrade).toContain(`('${category.key}', '${category.icon}')`);
+      expect(legacy).toContain(`('${category.key}', '${category.icon}')`);
     }
+
+    const upgrade = readFileSync(resolve(ROOT, "sql/009-category-palette.sql"), "utf8");
+    const downgrade = readFileSync(resolve(ROOT, "sql/009-category-palette.down.sql"), "utf8");
+    expect(upgrade).toContain(
+      FINANCES_COLOR_SLOTS.map((slot) => `'${slot}'`).join(", "),
+    );
+    for (const group of FINANCES_GROUPS) {
+      expect(upgrade).toContain(`('${group.key}', '${group.color_slot}')`);
+      expect(downgrade).toContain(`('${group.key}', '${legacyColors[group.key]}')`);
+    }
+    expect(downgrade).toContain(
+      "check (color_slot in ('teal', 'indigo', 'violet', 'amber', 'rose', 'emerald', 'sky', 'slate'))",
+    );
+  });
+
+  it("maps all 14 slots in panel/PWA CSS with distinct readable light and dark colours", () => {
+    const css = readFileSync(resolve(ROOT, "../../apps/admin/src/app/globals.css"), "utf8");
+    const light = new Map<string, string>();
+    const dark = new Map<string, string>();
+    for (const slot of FINANCES_COLOR_SLOTS) {
+      expect(css, `--module-${slot}`).toMatch(
+        new RegExp(`--module-${slot}:\\s*light-dark\\(#([0-9a-fA-F]{6}),\\s*#([0-9a-fA-F]{6})\\);`),
+      );
+      const match = new RegExp(
+        `--module-${slot}:\\s*light-dark\\(#([0-9a-fA-F]{6}),\\s*#([0-9a-fA-F]{6})\\);`,
+      ).exec(css)!;
+      light.set(slot, match[1]!.toLowerCase());
+      dark.set(slot, match[2]!.toLowerCase());
+      expect(css, `.fin-slot-${slot}`).toMatch(
+        new RegExp(`\\.fin-slot-${slot}\\s*\\{\\s*--fin-slot:\\s*var\\(--module-${slot}\\);\\s*\\}`),
+      );
+    }
+    expect(new Set(light.values()).size).toBe(14);
+    expect(new Set(dark.values()).size).toBe(14);
+
+    const luminance = (hex: string): number => {
+      const raw = hex.replace("#", "");
+      const channels = [0, 2, 4].map((index) => {
+        const value = parseInt(raw.slice(index, index + 2), 16) / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+    };
+    const contrast = (left: string, right: string): number => {
+      const a = luminance(left);
+      const b = luminance(right);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+    for (const slot of FINANCES_COLOR_SLOTS) {
+      for (const surface of ["#ffffff", "#f6f7f8"]) {
+        expect(contrast(light.get(slot)!, surface), `${slot} light ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const surface of ["#0e0f11", "#08090a"]) {
+        expect(contrast(dark.get(slot)!, surface), `${slot} dark ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("mirrors all 14 slot colours in Android with the same light/dark hex values", () => {
+    const kotlin = readFileSync(
+      resolve(
+        ROOT,
+        "../../apps/android/app/src/main/java/com/rferic/zero27apps/ui/screens/FinancesIcons.kt",
+      ),
+      "utf8",
+    );
+    const css = readFileSync(resolve(ROOT, "../../apps/admin/src/app/globals.css"), "utf8");
+    const lightStart = kotlin.indexOf("financesSlotLightColors");
+    const darkStart = kotlin.indexOf("financesSlotDarkColors");
+    expect(lightStart).toBeGreaterThanOrEqual(0);
+    expect(darkStart).toBeGreaterThan(lightStart);
+    const lightBlock = kotlin.slice(lightStart, darkStart);
+    const darkBlock = kotlin.slice(darkStart, kotlin.indexOf("/** Colour token for a catalogue colour slot"));
+    const light = new Map<string, string>();
+    const dark = new Map<string, string>();
+    for (const slot of FINANCES_COLOR_SLOTS) {
+      const cssMatch = new RegExp(
+        `--module-${slot}:\\s*light-dark\\(#([0-9a-fA-F]{6}),\\s*#([0-9a-fA-F]{6})\\);`,
+      ).exec(css)!;
+      const lightMatch = new RegExp(`"${slot}" to Color\\(0xFF([0-9A-F]{6})\\)`).exec(lightBlock);
+      const darkMatch = new RegExp(`"${slot}" to Color\\(0xFF([0-9A-F]{6})\\)`).exec(darkBlock);
+      expect(lightMatch, `${slot} light`).not.toBeNull();
+      expect(darkMatch, `${slot} dark`).not.toBeNull();
+      expect(lightMatch![1]!.toLowerCase(), `${slot} light parity`).toBe(cssMatch[1]!.toLowerCase());
+      expect(darkMatch![1]!.toLowerCase(), `${slot} dark parity`).toBe(cssMatch[2]!.toLowerCase());
+      light.set(slot, lightMatch![1]!.toLowerCase());
+      dark.set(slot, darkMatch![1]!.toLowerCase());
+    }
+    expect(new Set(light.values()).size).toBe(14);
+    expect(new Set(dark.values()).size).toBe(14);
   });
 
   it("keeps the SQL seed in sync with the generated catalogue", () => {

@@ -149,20 +149,51 @@ internal fun FinancesIcon(
     )
 }
 
-/** Colour token for the eight catalogue colour slots, light/dark aware. */
+/**
+ * Colour tokens for the 14 catalogue colour slots, light/dark aware. Mirrors
+ * apps/admin/src/app/globals.css (--module-* and .fin-slot-*): one distinct
+ * value per slot in each theme, readable on the app's surfaces.
+ */
+internal val financesSlotLightColors: Map<String, Color> = mapOf(
+    "teal" to Color(0xFF09795F),
+    "cyan" to Color(0xFF0E7490),
+    "amber" to Color(0xFFB45309),
+    "orange" to Color(0xFFC2410C),
+    "rose" to Color(0xFFBE123C),
+    "emerald" to Color(0xFF047857),
+    "violet" to Color(0xFF7624F4),
+    "fuchsia" to Color(0xFFA21CAF),
+    "blue" to Color(0xFF1D4ED8),
+    "sky" to Color(0xFF035ADE),
+    "slate" to Color(0xFF5B6472),
+    "red" to Color(0xFFB91C1C),
+    "indigo" to Color(0xFF4F46E5),
+    "lime" to Color(0xFF4D7C0F),
+)
+
+internal val financesSlotDarkColors: Map<String, Color> = mapOf(
+    "teal" to Color(0xFF1CC29F),
+    "cyan" to Color(0xFF22D3EE),
+    "amber" to Color(0xFFFBBF24),
+    "orange" to Color(0xFFFB923C),
+    "rose" to Color(0xFFFB7185),
+    "emerald" to Color(0xFF34D399),
+    "violet" to Color(0xFF9D6CFF),
+    "fuchsia" to Color(0xFFE879F9),
+    "blue" to Color(0xFF60A5FA),
+    "sky" to Color(0xFF5B9BFF),
+    "slate" to Color(0xFF8A8F98),
+    "red" to Color(0xFFF87171),
+    "indigo" to Color(0xFF818CF8),
+    "lime" to Color(0xFFA3E635),
+)
+
+/** Colour token for a catalogue colour slot, light/dark aware. */
 @Composable
 internal fun financesSlotColor(slot: String?): Color {
     val dark = LocalIsDark.current
-    return when (slot) {
-        "teal" -> if (dark) Color(0xFF1CC29F) else Color(0xFF09795F)
-        "indigo" -> if (dark) Color(0xFF818CF8) else Color(0xFF4F46E5)
-        "violet" -> if (dark) Color(0xFF9D6CFF) else Color(0xFF7624F4)
-        "amber" -> if (dark) Color(0xFFFBBF24) else Color(0xFFB45309)
-        "rose" -> if (dark) Color(0xFFFB7185) else Color(0xFFBE123C)
-        "emerald" -> if (dark) Color(0xFF34D399) else Color(0xFF047857)
-        "sky" -> if (dark) Color(0xFF5B9BFF) else Color(0xFF035ADE)
-        else -> if (dark) Color(0xFF8A8F98) else Color(0xFF5B6472)
-    }
+    val palette = if (dark) financesSlotDarkColors else financesSlotLightColors
+    return palette[slot] ?: palette.getValue("slate")
 }
 
 /** A rounded colour tile with the catalogue icon, shared across screens. */
