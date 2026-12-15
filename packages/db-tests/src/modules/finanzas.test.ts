@@ -191,7 +191,7 @@ describe("finanzas package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finanzas'",
       );
-      expect(registry[0]!.version).toBe("1.4.0");
+      expect(registry[0]!.version).toBe("1.5.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -204,6 +204,7 @@ describe("finanzas package", () => {
         "1.2.0",
         "1.3.0",
         "1.4.0",
+        "1.5.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -219,9 +220,10 @@ describe("finanzas package", () => {
         c,
         `select proname from pg_proc
           where pronamespace = 'module_finanzas'::regnamespace
-            and proname = 'widget_imports'`,
+            and proname in ('widget_imports', 'widget_summary')
+          order by proname`,
       );
-      expect(widgetFn.map((row) => row.proname)).toEqual(["widget_imports"]);
+      expect(widgetFn.map((row) => row.proname)).toEqual(["widget_imports", "widget_summary"]);
       expect(registry[0]!.public_names).toEqual({
         en: "Finances",
         es: "Finanzas",
