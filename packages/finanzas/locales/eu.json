@@ -338,5 +338,21 @@
   "A bank account with that name already exists.": "Izen horrekin banku-kontu bat dago jada.",
   "The currency is not enabled in this instance.": "Moneta ez dago gaituta instantzia honetan.",
   "Only manual rules can be deleted.": "Eskuzko arauak baino ezin dira ezabatu.",
-  "The account already has an owner.": "Kontuak jabea du jada."
+  "The account already has an owner.": "Kontuak jabea du jada.",
+  "Back to report": "Txostenera itzuli",
+  "By reimbursable": "Itzulgarriaren arabera",
+  "Category detail: {category}": "Kategoriaren xehetasuna: {category}",
+  "Excludes internal transfers, work, savings and income.": "Barne-transferentziak, lana, aurrezkiak eta sarrerak kanpo uzten ditu.",
+  "Export CSV": "CSV esportatu",
+  "No spending in this period.": "Ez dago gasturik epe honetan.",
+  "Personal spending": "Gastu pertsonala",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Epealdi honetako gastu pertsonala, barne-transferentziak, lana, aurrezkiak eta sarrerak kanpo.",
+  "Share": "Kuota",
+  "Spending by beneficiary": "Gastua onuradunaren arabera",
+  "Spending by category": "Gastua kategoriaren arabera",
+  "Spending by envelope": "Gastua gutun-azalaren arabera",
+  "Subcategories": "Azpikategoriak",
+  "Total": "Guztira",
+  "Yearly cost per envelope": "Urteko kostua gutun-azaleko",
+  "By category": "Kategoriaren arabera"
 }

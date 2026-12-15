@@ -44,17 +44,25 @@ excludes internal transfers, work spending and banking savings/investment,
 which are reported in their own blocks.
 
 - Kind: `read` · Scope: `finanzas:read`
-- Arguments: `from`, `to`, `group_by` (`category`|`envelope`|`beneficiary`).
+- Arguments: `from`, `to`, `group_by` (`category`|`envelope`|`beneficiary`,
+  default `category`), optional `categories` (leaf keys, or a group key to
+  select all its leaves), `nature`, `recurring`, `cost_type`, `beneficiary`,
+  `reimbursable`, `envelope` (UUID or `none`) and `year` (natural year of the
+  yearly block).
 - Returns: `{ from, to, group_by, personal_total_minor,
-  groups: [{ key, label, amount_minor, movement_count }], work: {
-  total_minor, by_category, by_reimbursable }, banca: { total_minor,
+  groups: [{ key, label, amount_minor, movement_count }], category_groups: [{
+  key, label, amount_minor, movement_count, leaves }], envelopes, beneficiaries,
+  yearly: { year, from, to, envelopes: [{ key, label, months, total_minor }] },
+  work: { total_minor, by_category, by_reimbursable }, banca: { total_minor,
   by_category }, income: { total_minor, by_category }, internal: { total_minor,
   by_category }, currencies }`. `personal_total_minor` and `groups` are the
   consumption total and grouped spending (positive céntimos; a positive
   movement with `nature = "refund"` reduces its group) over the caller's
   visible accounts and exclude `internal.*`, `trabajo.*`, `banca.*` and
-  `income.*`. Work spending is broken down by `trabajo.*` category and by
+  `income.*`. `category_groups` carries the group/leaf breakdown, `envelopes`
+  always includes `No envelope`, `beneficiaries` lists the five closed domains,
+  and `yearly` holds the twelve monthly buckets of the natural year per
+  envelope. Work spending is broken down by `trabajo.*` category and by
   `reimbursable` (`yes` advance, `pending` receivable, `no` real work cost);
   `banca.*` savings/investment, `income.*` and `internal.*` each have their own
-  block (banking reported above internal), and movements without an envelope
-  fall in `No envelope`.
+  block (banking reported above internal).

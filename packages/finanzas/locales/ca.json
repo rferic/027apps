@@ -338,5 +338,21 @@
   "A bank account with that name already exists.": "Ja existeix un compte bancari amb aquest nom.",
   "The currency is not enabled in this instance.": "La moneda no està habilitada en aquesta instància.",
   "Only manual rules can be deleted.": "Només es poden eliminar les regles manuals.",
-  "The account already has an owner.": "El compte ja té propietari."
+  "The account already has an owner.": "El compte ja té propietari.",
+  "Back to report": "Tornar a l'informe",
+  "By reimbursable": "Per reemborsable",
+  "Category detail: {category}": "Detall de la categoria: {category}",
+  "Excludes internal transfers, work, savings and income.": "Exclou transferències internes, feina, estalvi i ingressos.",
+  "Export CSV": "Exportar CSV",
+  "No spending in this period.": "No hi ha despesa en aquest període.",
+  "Personal spending": "Despesa personal",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Despesa personal del període, excloent transferències internes, feina, estalvi i ingressos.",
+  "Share": "Quota",
+  "Spending by beneficiary": "Despesa per beneficiari",
+  "Spending by category": "Despesa per categoria",
+  "Spending by envelope": "Despesa per sobre",
+  "Subcategories": "Subcategories",
+  "Total": "Total",
+  "Yearly cost per envelope": "Cost anual per sobre",
+  "By category": "Per categoria"
 }

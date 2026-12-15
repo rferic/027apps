@@ -338,5 +338,21 @@
   "A bank account with that name already exists.": "A bank account with that name already exists.",
   "The currency is not enabled in this instance.": "The currency is not enabled in this instance.",
   "Only manual rules can be deleted.": "Only manual rules can be deleted.",
-  "The account already has an owner.": "The account already has an owner."
+  "The account already has an owner.": "The account already has an owner.",
+  "Back to report": "Back to report",
+  "By reimbursable": "By reimbursable",
+  "Category detail: {category}": "Category detail: {category}",
+  "Excludes internal transfers, work, savings and income.": "Excludes internal transfers, work, savings and income.",
+  "Export CSV": "Export CSV",
+  "No spending in this period.": "No spending in this period.",
+  "Personal spending": "Personal spending",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Personal spending for the period, excluding internal transfers, work, savings and income.",
+  "Share": "Share",
+  "Spending by beneficiary": "Spending by beneficiary",
+  "Spending by category": "Spending by category",
+  "Spending by envelope": "Spending by envelope",
+  "Subcategories": "Subcategories",
+  "Total": "Total",
+  "Yearly cost per envelope": "Yearly cost per envelope",
+  "By category": "By category"
 }

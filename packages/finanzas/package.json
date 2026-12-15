@@ -24,6 +24,8 @@
     "./movements.js": "./src/movements.ts",
     "./accounts.js": "./src/accounts.ts",
     "./report.js": "./src/report.ts",
+    "./report-csv.js": "./src/report-csv.ts",
+    "./report-query.js": "./src/report-query.ts",
     "./extraction.js": "./src/extraction/service.ts",
     "./extraction/*.js": "./src/extraction/*.ts",
     "./catalogue.js": "./src/catalogue.ts",
