@@ -18,7 +18,7 @@ import {
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
 import { extractStatement, type ExtractionDeps } from "./service";
-import { AI_FALLBACK_WARNING } from "./tabular-ai";
+import { DETERMINISTIC_FALLBACK_WARNING } from "./tabular-ai";
 import { extractXlsxText } from "./xlsx";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -42,10 +42,10 @@ function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> 
     pattern: "mercadona",
     match: "exact",
     amount_minor: null,
-    category_key: "food.groceries",
-    nature: "one_off",
-    recurring: "no",
-    cost_type: "variable",
+    category_key: "home.insurance",
+    nature: "subscription",
+    recurring: "yes",
+    cost_type: "fixed",
     beneficiary: "household",
     reimbursable: "no",
     envelope_id: null,
@@ -111,7 +111,7 @@ interface CompleteCall {
 
 function fakeGateway(
   answer: unknown | ((input: CompleteCall) => unknown),
-  options: { connectorId?: string; model?: string } = {},
+  options: { connectorId?: string; model?: string; fail?: () => Error } = {},
 ): {
   gateway: Required<Pick<ExtractionDeps, "gateway">>["gateway"];
   calls: CompleteCall[];
@@ -120,6 +120,7 @@ function fakeGateway(
   const gateway = {
     complete: async (input: CompleteCall) => {
       calls.push(input);
+      if (options.fail) throw options.fail();
       return {
         json: typeof answer === "function" ? answer(input) : answer,
         connectorId: options.connectorId ?? CONNECTOR,
@@ -147,6 +148,15 @@ function csvInput(name: string, bytes: Uint8Array = fixture("unknown-layout.csv"
     bankAccountId: BANK,
     userId: USER,
     file: { bytes, name, mime: "text/csv" },
+  };
+}
+
+function xlsxInput() {
+  return {
+    accountId: ACCOUNT,
+    bankAccountId: BANK,
+    userId: USER,
+    file: { bytes: fixture("statement.xlsx"), name: "extracto.xlsx" },
   };
 }
 
@@ -206,22 +216,8 @@ function tokenPayload(token: string): Record<string, unknown> {
   return JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8")) as Record<string, unknown>;
 }
 
-const MISMATCHED_PROFILE = {
-  date_column: "Fecha inexistente",
-  date_format: "dd/MM/yyyy",
-  concept_column: "Concepto",
-  amount_sign: "signed",
-  amount_column: "Importe",
-  amount_decimal: ",",
-  debit_column: null,
-  credit_column: null,
-  balance_column: "Saldo",
-  currency_column: null,
-  skip_rows: 0,
-};
-
-describe("CSV/XLSX AI fallback", () => {
-  it("calls the gateway for a CSV with unknown headers and keeps the original format", async () => {
+describe("CSV/XLSX AI-first extraction", () => {
+  it("interprets a CSV with unknown headers through the AI gateway first and keeps format csv", async () => {
     const { db, writes } = fakeDb({ rules: [rule()] });
     const fake = fakeGateway(VALID_ANSWER);
 
@@ -237,6 +233,9 @@ describe("CSV/XLSX AI fallback", () => {
     expect(call.selection).toEqual(SELECTION);
     expect(call.file).toBeUndefined();
     expect(call.system).toMatch(/extractor/i);
+    expect(call.system).toMatch(/any bank/i);
+    expect(call.system).toMatch(/decimal comma or dot/i);
+    expect(call.system).toMatch(/dd\/MM\/yyyy/i);
     expect(call.user).toContain("alpha;beta;gamma");
     expect(call.user).toContain("food.groceries");
     expect(call.jsonSchema).toMatchObject({ type: "object" });
@@ -246,7 +245,7 @@ describe("CSV/XLSX AI fallback", () => {
     expect(review.row_count).toBe(2);
     expect(review.dropped_rows).toBe(0);
     expect(review.checksum.status).toBe("ok");
-    expect(review.warnings).toContain(AI_FALLBACK_WARNING);
+    expect(review.warnings).toEqual([]);
     expect(review.rows[0]).toMatchObject({
       occurred_on: "2026-11-02",
       amount_minor: -1250,
@@ -255,7 +254,7 @@ describe("CSV/XLSX AI fallback", () => {
       category_key: "food.groceries",
       model_estimate: 0.91,
     });
-    // AI rows lower confidence exactly like the scanned-PDF path.
+    // AI rows lower confidence exactly like the PDF path.
     expect(review.rows[0]!.confidence).toBe("low");
     expect(review.rows[0]!.confidence_reasons).toContain("ocr");
     expect(review.rows[1]).toMatchObject({
@@ -266,60 +265,96 @@ describe("CSV/XLSX AI fallback", () => {
     expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v1",
+      prompt_version: "finances.extract.v2",
       checksum_ok: true,
       row_count: 2,
     });
     expect(writes).toEqual([]);
   });
 
-  it("rethrows the original parser_error unchanged when no AI connector is configured", async () => {
-    const { db } = fakeDb();
-    const baseline = await domainError(() =>
-      extractStatement(
-        { db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
-        csvInput("raro.csv"),
-      ),
-    );
-    expect(baseline.code).toBe("validation_failed");
-    expect(baseline.details).toMatchObject({ reason: "parser_error" });
-
+  it("interprets even a deterministically readable CSV through the AI gateway first", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
     const fake = fakeGateway(VALID_ANSWER);
-    const withoutSelection = await domainError(() =>
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("sabadell.csv", fixture("sabadell.csv")),
+    );
+
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]!.user).toContain("COMPRA TARJETA MERCADONA");
+    expect(review.format).toBe("csv");
+    expect(review.rows).toHaveLength(2);
+  });
+
+  it("converts XLSX rows to TSV text and interprets them through the AI gateway first", async () => {
+    const text = extractXlsxText(fixture("statement.xlsx"));
+    expect(text).toContain("Resumen anual");
+    expect(text).toContain("Fecha\tConcepto\tImporte\tSaldo");
+    expect(text).toContain("2026-11-03\tCOMPRA TARJETA MERCADONA 03/11/2026\t-35.1\t964.9");
+    expect(text).toContain("2026-11-05\tBIZUM RECIBIDO\t50\t1014.9");
+    expect(() => extractXlsxText(fixture("statement.xlsx"), { maxTextBytes: 10 })).toThrow(
+      DomainError,
+    );
+
+    const { db, writes } = fakeDb({ rules: [rule()] });
+    const fake = fakeGateway(VALID_ANSWER);
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      xlsxInput(),
+    );
+
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]!.file).toBeUndefined();
+    expect(fake.calls[0]!.user).toContain("COMPRA TARJETA MERCADONA 03/11/2026");
+    expect(fake.calls[0]!.user).toContain("2026-11-03\tCOMPRA TARJETA MERCADONA");
+    expect(review.format).toBe("xlsx");
+    expect(review.rows).toHaveLength(2);
+    expect(review.warnings).toEqual([]);
+    expect(review.rows.every((row) => row.confidence === "low")).toBe(true);
+    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
+    expect(writes).toEqual([]);
+  });
+
+  it("keeps deterministic CSV/XLSX behavior when no AI connector is configured", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
+    const fake = fakeGateway(VALID_ANSWER);
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: undefined }),
+      csvInput("sabadell.csv", fixture("sabadell.csv")),
+    );
+    expect(fake.calls).toHaveLength(0);
+    expect(review.format).toBe("csv");
+    expect(review.rows).toHaveLength(3);
+    expect(review.rows[0]).toMatchObject({ category_key: "home.insurance", confidence: "high" });
+
+    const xlsx = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: undefined }),
+      xlsxInput(),
+    );
+    expect(fake.calls).toHaveLength(0);
+    expect(xlsx.format).toBe("xlsx");
+    expect(xlsx.rows).toHaveLength(2);
+
+    const disabled = await extractStatement(
+      deps(db, { gateway: fake.gateway, ocrEnabled: false }),
+      xlsxInput(),
+    );
+    expect(fake.calls).toHaveLength(0);
+    expect(disabled.rows).toHaveLength(2);
+
+    const unknown = await domainError(() =>
       extractStatement(
         { db, now: () => NOW, settingsEncryptionKey: MASTER_KEY, gateway: fake.gateway },
         csvInput("raro.csv"),
       ),
     );
-    expect(withoutSelection.code).toBe(baseline.code);
-    expect(withoutSelection.message).toBe(baseline.message);
-    expect(withoutSelection.details).toEqual(baseline.details);
-
-    const ocrDisabled = await domainError(() =>
-      extractStatement(
-        deps(db, { gateway: fake.gateway, ocrEnabled: false }),
-        csvInput("raro.csv"),
-      ),
-    );
-    expect(ocrDisabled.details).toEqual(baseline.details);
-
-    const emptyModel = await domainError(() =>
-      extractStatement(
-        deps(db, {
-          gateway: fake.gateway,
-          selection: {
-            primary: { ...SELECTED_MODEL, connectorId: "" },
-            fallbacks: [],
-          },
-        }),
-        csvInput("raro.csv"),
-      ),
-    );
-    expect(emptyModel.details).toEqual(baseline.details);
+    expect(unknown.code).toBe("validation_failed");
+    expect(unknown.details).toMatchObject({ reason: "parser_error" });
     expect(fake.calls).toHaveLength(0);
   });
 
-  it("never calls the gateway for corrupt, empty, unsupported, oversized or PDF files", async () => {
+  it("never calls the gateway for corrupt, empty, unsupported or oversized files", async () => {
     const fake = fakeGateway(VALID_ANSWER);
     const configured = () => deps(fakeDb().db, { gateway: fake.gateway });
 
@@ -353,58 +388,87 @@ describe("CSV/XLSX AI fallback", () => {
     expect(truncatedZip.details).toMatchObject({ reason: "file_corrupt" });
 
     const oversized = await domainError(() =>
-      extractStatement(
-        configured(),
-        { ...csvInput("grande.csv"), maxFileBytes: 8 },
-      ),
+      extractStatement(configured(), { ...csvInput("grande.csv"), maxFileBytes: 8 }),
     );
     expect(oversized.code).toBe("payload_too_large");
     expect(oversized.details).toMatchObject({ reason: "file_too_large" });
-
-    // A PDF parser_error (too many pages) is not a tabular fallback case.
-    const pdfParserError = await domainError(() =>
-      extractStatement(configured(), {
-        accountId: ACCOUNT,
-        bankAccountId: BANK,
-        userId: USER,
-        file: { bytes: fixture("statement-text.pdf"), name: "statement.pdf", mime: "application/pdf" },
-        maxPages: 0,
-      }),
-    );
-    expect(pdfParserError.details).toMatchObject({ reason: "parser_error" });
     expect(fake.calls).toHaveLength(0);
   });
 
-  it("converts XLSX rows to TSV text and falls back to AI when a saved profile mismatches", async () => {
-    const text = extractXlsxText(fixture("statement.xlsx"));
-    expect(text).toContain("Resumen anual");
-    expect(text).toContain("Fecha\tConcepto\tImporte\tSaldo");
-    expect(text).toContain("2026-11-03\tCOMPRA TARJETA MERCADONA 03/11/2026\t-35.1\t964.9");
-    expect(text).toContain("2026-11-05\tBIZUM RECIBIDO\t50\t1014.9");
-
-    expect(() => extractXlsxText(fixture("statement.xlsx"), { maxTextBytes: 10 })).toThrow(
-      DomainError,
-    );
-
-    const { db, writes } = fakeDb({ profile: MISMATCHED_PROFILE });
-    const fake = fakeGateway(VALID_ANSWER);
-    const review = await extractStatement(deps(db, { gateway: fake.gateway }), {
-      accountId: ACCOUNT,
-      bankAccountId: BANK,
-      userId: USER,
-      file: { bytes: fixture("statement.xlsx"), name: "extracto.xlsx" },
+  it("falls back to the deterministic parser with a warning when the AI call fails", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
+    const failed = fakeGateway(VALID_ANSWER, {
+      fail: () =>
+        new DomainError("conflict", "No AI connector could complete the request", {
+          reason: "ai_unavailable",
+        }),
     });
 
-    expect(fake.calls).toHaveLength(1);
-    expect(fake.calls[0]!.file).toBeUndefined();
-    expect(fake.calls[0]!.user).toContain("COMPRA TARJETA MERCADONA 03/11/2026");
-    expect(fake.calls[0]!.user).toContain("2026-11-03\tCOMPRA TARJETA MERCADONA");
-    expect(review.format).toBe("xlsx");
-    expect(review.rows).toHaveLength(2);
-    expect(review.warnings).toContain(AI_FALLBACK_WARNING);
-    expect(review.rows.every((row) => row.confidence === "low")).toBe(true);
-    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
-    expect(writes).toEqual([]);
+    const csv = await extractStatement(
+      deps(db, { gateway: failed.gateway }),
+      csvInput("sabadell.csv", fixture("sabadell.csv")),
+    );
+    expect(failed.calls).toHaveLength(1);
+    expect(csv.format).toBe("csv");
+    expect(csv.rows).toHaveLength(3);
+    expect(csv.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
+    expect(tokenPayload(csv.review_token)).toMatchObject({
+      connector_id: null,
+      model: null,
+      prompt_version: null,
+    });
+
+    const invalid = fakeGateway({
+      statement: {},
+      movements: [],
+      warnings: [],
+    });
+    const xlsx = await extractStatement(
+      deps(db, { gateway: invalid.gateway }),
+      xlsxInput(),
+    );
+    expect(invalid.calls).toHaveLength(1);
+    expect(xlsx.format).toBe("xlsx");
+    expect(xlsx.rows).toHaveLength(2);
+    expect(xlsx.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
+
+    const unknown = await domainError(() =>
+      extractStatement(deps(db, { gateway: failed.gateway }), csvInput("raro.csv")),
+    );
+    expect(unknown.code).toBe("conflict");
+    expect(unknown.details).toMatchObject({ reason: "ai_unavailable" });
+  });
+
+  it("lets a matched rule win over the AI category proposal", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
+    const answer = {
+      ...VALID_ANSWER,
+      movements: [
+        {
+          ...VALID_ANSWER.movements[0],
+          concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+          category_key: "food.groceries",
+          nature: "one_off",
+          recurring: "no",
+          cost_type: "variable",
+        },
+      ],
+    };
+    const fake = fakeGateway(answer);
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("raro.csv"),
+    );
+
+    expect(review.rows[0]).toMatchObject({
+      concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+      category_key: "home.insurance",
+      nature: "subscription",
+      recurring: "yes",
+      cost_type: "fixed",
+      matched_rule_id: "55555555-5555-4555-8555-111111111111",
+      rule_source: "rule",
+    });
   });
 
   it("drops bad AI amounts and dates like the PDF path and reports the count", async () => {
@@ -429,11 +493,11 @@ describe("CSV/XLSX AI fallback", () => {
     expect(review.row_count).toBe(1);
     expect(review.rows.map((row) => row.concept)).toEqual(["PANADERIA"]);
     expect(review.dropped_rows).toBe(3);
-    expect(review.warnings).toEqual(["model note", "ai_rows_dropped:3", AI_FALLBACK_WARNING]);
+    expect(review.warnings).toEqual(["model note", "ai_rows_dropped:3"]);
     expect(tokenPayload(review.review_token).row_count).toBe(1);
   });
 
-  it("keeps the currency mismatch check on AI fallback rows", async () => {
+  it("keeps the currency mismatch check on AI rows", async () => {
     const { db } = fakeDb();
     const fake = fakeGateway({
       ...VALID_ANSWER,

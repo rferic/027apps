@@ -19,6 +19,7 @@ import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
 import { parseAiStatementAnswer } from "./pdf-ai";
 import { extractStatement, type ExtractionDeps } from "./service";
+import { DETERMINISTIC_FALLBACK_WARNING } from "./tabular-ai";
 import { deriveReviewKey, verifyReviewToken } from "./token";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -220,7 +221,7 @@ function tokenPayload(token: string): Record<string, unknown> {
 }
 
 describe("PDF statement extraction", () => {
-  it("extracts a PDF with a text layer locally without calling the AI gateway", async () => {
+  it("interprets a text-layer PDF through the AI when configured", async () => {
     const { db, statements, writes } = fakeDb({ rules: [rule()] });
     const fake = fakeGateway(VALID_ANSWER);
 
@@ -229,6 +230,73 @@ describe("PDF statement extraction", () => {
       pdfInput("statement-text.pdf"),
     );
 
+    expect(fake.calls).toHaveLength(1);
+    const call = fake.calls[0]!;
+    expect(call.moduleKey).toBe("finances");
+    expect(call.operation).toBe("extract_statement");
+    expect(call.file).toBeDefined();
+    expect(call.file!.mime).toBe("application/pdf");
+    expect(call.file!.name).toBe("statement-text.pdf");
+    expect(call.system).toMatch(/any bank/i);
+    expect(call.system).toMatch(/decimal comma or dot/i);
+    expect(call.user).toContain("food.groceries");
+
+    expect(review.format).toBe("pdf");
+    expect(review.rows).toHaveLength(2);
+    expect(review.row_count).toBe(2);
+    expect(review.period_start).toBe("2026-11-01");
+    expect(review.period_end).toBe("2026-11-30");
+    expect(review.checksum.status).toBe("ok");
+    expect(review.checksum_ok).toBe(true);
+    expect(review.profile).toBeNull();
+    expect(review.rows[0]).toMatchObject({
+      occurred_on: "2026-11-02",
+      amount_minor: -1250,
+      direction: "debit",
+      concept: "PANADERIA",
+      category_key: "food.groceries",
+      model_estimate: 0.91,
+    });
+    expect(review.rows[0]!.confidence).toBe("low");
+    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
+
+    const payload = tokenPayload(review.review_token);
+    expect(payload).toMatchObject({
+      account_id: ACCOUNT,
+      bank_account_id: BANK,
+      user_id: USER,
+      connector_id: CONNECTOR,
+      model: "gpt-4.1-mini",
+      prompt_version: "finances.extract.v2",
+      period_start: "2026-11-01",
+      period_end: "2026-11-30",
+      checksum_ok: true,
+      row_count: 2,
+    });
+    expect(JSON.stringify(payload)).not.toContain("PANADERIA");
+    expect(JSON.stringify(payload)).not.toContain("1250");
+    expect(
+      verifyReviewToken(review.review_token, deriveReviewKey(MASTER_KEY)!, {
+        now: NOW,
+        expected: { account_id: ACCOUNT, bank_account_id: BANK, user_id: USER },
+      }),
+    ).toMatchObject({ row_count: 2 });
+
+    // Every module table stays empty: the use case only ever reads.
+    expect(writes).toEqual([]);
+    expect(statements.every((statement) => /^\s*select\b/i.test(statement.sql))).toBe(true);
+  });
+
+  it("extracts a text-layer PDF locally when no AI connector is configured", async () => {
+    const { db, statements, writes } = fakeDb({ rules: [rule()] });
+    const fake = fakeGateway(VALID_ANSWER);
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: undefined }),
+      pdfInput("statement-text.pdf"),
+    );
+
+    expect(fake.calls).toHaveLength(0);
     expect(review.format).toBe("pdf");
     expect(review.rows).toHaveLength(3);
     expect(review.row_count).toBe(3);
@@ -264,33 +332,12 @@ describe("PDF statement extraction", () => {
       amount_minor: -12000,
       concept: "ADEUDO SEGURO MAPFRE POLIZA 88213",
     });
-
-    // The text-layer path must not touch the configured AI at all.
-    expect(fake.calls).toHaveLength(0);
-
-    const payload = tokenPayload(review.review_token);
-    expect(payload).toMatchObject({
-      account_id: ACCOUNT,
-      bank_account_id: BANK,
-      user_id: USER,
+    expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: null,
       model: null,
       prompt_version: null,
-      period_start: "2026-11-01",
-      period_end: "2026-11-30",
-      checksum_ok: true,
       row_count: 3,
     });
-    expect(JSON.stringify(payload)).not.toContain("MERCADONA");
-    expect(JSON.stringify(payload)).not.toContain("4250");
-    expect(
-      verifyReviewToken(review.review_token, deriveReviewKey(MASTER_KEY)!, {
-        now: NOW,
-        expected: { account_id: ACCOUNT, bank_account_id: BANK, user_id: USER },
-      }),
-    ).toMatchObject({ row_count: 3 });
-
-    // Every module table stays empty: the use case only ever reads.
     expect(writes).toEqual([]);
     expect(statements.every((statement) => /^\s*select\b/i.test(statement.sql))).toBe(true);
   });
@@ -356,7 +403,7 @@ describe("PDF statement extraction", () => {
     expect(payload).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v1",
+      prompt_version: "finances.extract.v2",
       period_start: "2026-11-01",
       period_end: "2026-11-30",
       checksum_ok: true,
@@ -365,6 +412,35 @@ describe("PDF statement extraction", () => {
     expect(JSON.stringify(payload)).not.toContain("PANADERIA");
     expect(JSON.stringify(payload)).not.toContain("1250");
     expect(writes).toEqual([]);
+  });
+
+  it("falls back to the deterministic text-layer PDF when AI fails, and surfaces the AI error for a scanned PDF", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
+    const failed = fakeGateway(VALID_ANSWER);
+    failed.gateway.complete = async (input) => {
+      failed.calls.push(input);
+      throw new DomainError("conflict", "No AI connector could complete the request", {
+        reason: "ai_unavailable",
+      });
+    };
+
+    const review = await extractStatement(
+      deps(db, { gateway: failed.gateway }),
+      pdfInput("statement-text.pdf"),
+    );
+    expect(failed.calls).toHaveLength(1);
+    expect(review.format).toBe("pdf");
+    expect(review.rows).toHaveLength(3);
+    expect(review.profile).toMatchObject({ date_column: "Fecha", concept_column: "Concepto" });
+    expect(review.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
+    expect(tokenPayload(review.review_token).connector_id).toBeNull();
+
+    const scanned = await domainError(() =>
+      extractStatement(deps(db, { gateway: failed.gateway }), pdfInput("statement-scanned.pdf")),
+    );
+    expect(failed.calls).toHaveLength(2);
+    expect(scanned.code).toBe("conflict");
+    expect(scanned.details).toMatchObject({ reason: "ai_unavailable" });
   });
 
   it("drops only the malformed model rows and reports how many", async () => {

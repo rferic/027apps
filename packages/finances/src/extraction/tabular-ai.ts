@@ -12,16 +12,17 @@ import type { ParsedStatement } from "./types";
 import { extractXlsxText } from "./xlsx";
 
 /**
- * AI fallback for CSV/XLSX statements: deterministic first, AI only when the
- * local tabular parser cannot understand the layout (`parser_error`) and the
- * module has an AI connector/model configured. The decoded statement travels
- * as text in the user message because the Core gateway's `file` field is
- * PDF-only. The model answer is validated with the same schema and zod parser
- * as the scanned-PDF path; it is used to build the review and discarded.
+ * AI first interpretation of CSV/XLSX statements: when the module has an AI
+ * connector/model configured the statement is read by the model without a
+ * deterministic parser attempt. The decoded statement travels as text in the
+ * user message because the Core gateway's `file` field is PDF-only. The model
+ * answer is validated with the same schema and zod parser as the PDF path; it
+ * is used to build the review and discarded. If the AI call fails the service
+ * falls back to the deterministic parser and marks the review.
  */
 
 export const MAX_TABULAR_AI_TEXT_BYTES = 4 * 1024 * 1024;
-export const AI_FALLBACK_WARNING = "ai_fallback";
+export const DETERMINISTIC_FALLBACK_WARNING = "deterministic_fallback";
 
 export interface TabularAiExtractionInput {
   format: "csv" | "xlsx";
@@ -46,17 +47,6 @@ function unreadableStatement(): DomainError {
     reason: "parser_error",
     hint: "The statement has no readable rows. Upload a CSV or XLSX statement with movements.",
   });
-}
-
-/** Detects the tabular format the same way `parseStatementFile` routes it. */
-export function tabularFormatOf(bytes: Uint8Array): "csv" | "xlsx" {
-  const zip =
-    bytes.length >= 4 &&
-    bytes[0] === 0x50 &&
-    bytes[1] === 0x4b &&
-    bytes[2] === 0x03 &&
-    bytes[3] === 0x04;
-  return zip ? "xlsx" : "csv";
 }
 
 /** The statement content as sent to the model: CSV text or XLSX rows as TSV. */
@@ -113,6 +103,5 @@ export async function extractTabularWithAi(
   return {
     ...parsed,
     format: input.format,
-    warnings: [...parsed.warnings, AI_FALLBACK_WARNING],
   };
 }

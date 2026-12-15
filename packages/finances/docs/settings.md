@@ -15,8 +15,10 @@ instance's currency catalogue. Default: `EUR`.
 
 ## `finances.ocr_enabled`
 
-Boolean: AI fallback through the AI gateway for scanned PDFs and for CSV/XLSX
-statements the deterministic parser cannot understand. Default: `true`.
+Boolean: AI interpretation through the AI gateway for CSV, XLSX and PDF
+statements when `finances.ai` selects a connector/model. When false, CSV/XLSX
+and text-layer PDFs use the deterministic parser and scanned PDFs fail with
+`pdf_requires_vision`. Default: `true`.
 
 ## `finances.max_file_mb`
 
@@ -29,9 +31,9 @@ Integer between 1 and 200: maximum pages per statement. Default: `60`.
 
 ## `finances.ai`
 
-JSON selection of the connector and model used for scanned statements and the
-CSV/XLSX AI fallback, edited
-on the standard module settings page with a proper control (connector → model
+JSON selection of the connector and model used for AI-first interpretation of
+CSV, XLSX and PDF statements (with deterministic fallback when the AI call
+fails), edited on the standard module settings page with a proper control (connector → model
 loaded from the provider through that connector, prices and token limits
 auto-filled from the provider catalogue or the curated fallback and editable
 under advanced options, ordered fallbacks). Shape:

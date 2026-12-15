@@ -281,7 +281,7 @@ function workbookParts(files: Map<string, Uint8Array>): {
 }
 
 /**
- * Converts the visible worksheets into tabular text (TSV) for the AI fallback.
+ * Converts the visible worksheets into tabular text (TSV) for AI extraction.
  * Cells are flattened to one line per row, empty rows and sheets are skipped,
  * and a statement larger than the allowed text size fails closed instead of
  * being truncated.

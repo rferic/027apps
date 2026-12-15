@@ -70,8 +70,8 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   `finances.max_file_mb` and `finances.max_pages`). It runs the extraction use
   case, returns the review rows, checksum, confidence and the signed two-hour
   `review_token`, and writes nothing to the module tables (only the Core
-  `ai_usage` row when an AI path runs: a scanned PDF or the CSV/XLSX fallback).
-  The extraction bucket is limited to 10 requests per hour per user.
+  `ai_usage` row when a statement is interpreted by AI). The extraction bucket
+  is limited to 10 requests per hour per user.
 - `POST /imports` (`finances:read_write`): confirms the reviewed rows and review
   token in one transaction. The `Idempotency-Key` header is **mandatory**; the
   same key and payload replay the stored `{ import_id, created, skipped }`
@@ -109,33 +109,34 @@ missing acknowledgement for `mismatch` or `unverifiable` is `conflict`
 foreign review token is `conflict` with `review_expired` or `forbidden`.
 
 The statement extraction use case (`@027apps/finances/extraction.js`,
-`extractStatement`) detects the format by signature and routes it
-deterministically first. CSV, XLSX and PDFs with a visible text layer are
-parsed locally (the text PDF through the same tabular profile pipeline); a
-scanned/image PDF without a text layer goes to the configured AI connector
-through the Core gateway with the PDF attached and the answer validated by
-zod. When the deterministic parser cannot understand a CSV/XLSX layout
-(`parser_error`: unknown header, too many unreadable rows or undetectable date
-or amount formats), and only then, if `finances.ocr_enabled` is true and
-`finances.ai` selects a connector/model, the statement content is sent as text
-in the user message through the same gateway call and extraction prompt/schema
-(the decoded CSV text with its BOM/encoding handling, or the visible XLSX rows
-as TSV; never the raw file) and the answer is validated identically. That
-fallback keeps the original `format` (`csv` or `xlsx`), adds the `ai_fallback`
-warning alongside `ai_rows_dropped:N` when rows are dropped, signs the AI
-connector and model in the review token, and gives rows the same `ocr`
-confidence reason and low confidence as the scanned-PDF path. If no
-connector/model is configured the original deterministic `parser_error` is
-re-thrown unchanged; corrupt, empty, unsupported (legacy `.xls`,
-password-protected), oversized files and PDFs never use this fallback. Every
-path parses in memory, applies the account rules, computes the checksum and
-confidence, returns the review with a signed two-hour metadata-only token
-(connector id and model included when AI ran), and writes nothing to the
-module tables; only the Core gateway records `ai_usage` when an AI path runs.
-A concept marked variable in `concept_patterns` (Bizum, transfer, card
-settlement, direct debit...) is flagged `category_variable` and its confidence
-never goes above `medium`, even when an amount-anchored rule matches. The file
-bytes and the raw model answer are discarded with the request.
+`extractStatement`) detects the format by signature. When
+`finances.ocr_enabled` is true and `finances.ai` selects a connector/model, the
+AI interprets every statement first through the Core gateway operation
+`extract_statement`: PDFs (with or without a text layer) are attached, CSV is
+sent as decoded text (BOM/encoding handled) and XLSX as the visible workbook
+rows converted to TSV (bounded), never the raw CSV/XLSX file. All formats use
+the same extraction prompt v2 (any bank or language, decimal comma or dot,
+thousands separators, currency symbols or suffixes, `dd/MM/yyyy` or other
+dates, preamble/footer lines, newest-first or oldest-first rows, never invent
+data) and the same zod validation. The review keeps the original `format`
+(`csv`, `xlsx` or `pdf`), records the connector, model and prompt version in
+the signed token, drops invalid rows (`ai_rows_dropped:N`) and gives AI rows
+the same `ocr` confidence reason and low confidence; matched account rules
+still win over the AI category proposal. If the AI call fails, CSV/XLSX and
+text-layer PDFs fall back to the deterministic parser when it succeeds and the
+review carries the `deterministic_fallback` warning; otherwise the AI error is
+surfaced. Without AI configured, CSV/XLSX and text-layer PDFs are parsed
+locally as before and a scanned PDF fails with `pdf_requires_vision`. Empty,
+corrupt, legacy `.xls`/password-protected and oversized files are rejected
+before any provider call. Every path parses in memory, applies the account
+rules, computes the checksum and confidence, returns the review with a signed
+two-hour metadata-only token (connector id and model included when AI ran),
+and writes nothing to the module tables; only the Core gateway records
+`ai_usage` when a statement is interpreted by AI. A concept marked variable in
+`concept_patterns` (Bizum, transfer, card settlement, direct debit...) is
+flagged `category_variable` and its confidence never goes above `medium`, even
+when an amount-anchored rule matches. The file bytes and the raw model answer
+are discarded with the request.
 
 ## Catalogue
 

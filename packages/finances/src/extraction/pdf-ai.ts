@@ -13,10 +13,11 @@ import type {
 } from "./types";
 
 /**
- * Scanned/image PDF path (spec §8): the module owns the prompt, the exact
- * output schema, the zod validation and the review; the Core gateway owns the
- * provider, the key, the fallback and `ai_usage`. The document is attached to
- * the call and never stored, and neither is the model's raw answer: it is
+ * AI extraction path (spec §8): the module owns the prompt, the exact output
+ * schema, the zod validation and the review; the Core gateway owns the
+ * provider, the key, the fallback and `ai_usage`. A PDF document is attached
+ * to the call when the model interprets a PDF; CSV/XLSX content is passed as
+ * text. Neither the document nor the model's raw answer is stored: it is
  * validated, used to build the review and discarded with the request.
  *
  * A row the model returns that does not validate is dropped and counted. It is
@@ -24,7 +25,7 @@ import type {
  * (spec §8.3): it becomes `null` (uncategorised) and lowers confidence.
  */
 
-export const FINANCES_PROMPT_VERSION = "finances.extract.v1";
+export const FINANCES_PROMPT_VERSION = "finances.extract.v2";
 
 const CATALOGUE_KEYS = new Set(FINANCES_CATEGORIES.map((category) => category.key));
 
@@ -128,15 +129,21 @@ export function buildStatementPrompt(input: StatementPromptInput): { system: str
     system:
       "You are a bank-statement movement extractor, not a classifier. " +
       (tabular
-        ? "Read the statement text in the user message and return only the JSON object required by the schema. "
-        : "Read the attached PDF and return only the JSON object required by the schema. ") +
-      "Money is signed integer minor units: " +
-      "negative for money out (debit), positive for money in (credit). Dates are ISO calendar " +
-      "days (YYYY-MM-DD). Never invent a movement, an amount or a value; if a total, balance or " +
-      "field is not in the statement, return null. Omit any full IBAN: at most the last four " +
-      "characters of the account may be returned. The category_key must be one of the closed " +
-      "catalogue keys or null; do not invent a key. Only propose nature, recurring and cost_type " +
-      "from their domains; never propose beneficiary, reimbursable or an envelope.",
+        ? "Read the statement text in the user message"
+        : "Read the attached PDF") +
+      " and return only the JSON object required by the schema. The statement may come from " +
+      "any bank: headers may be in any language, amounts may use a decimal comma or dot, " +
+      "thousands separators, currency symbols or suffixes, dates may be dd/MM/yyyy or other " +
+      "common date formats, and the file may include preamble and footer lines with movements " +
+      "ordered newest-first or oldest-first. Read every movement in the statement and use the " +
+      "statement period, currency, balances and totals when they are present. Money is signed " +
+      "integer minor units: negative for money out (debit), positive for money in (credit). " +
+      "Dates are ISO calendar days (YYYY-MM-DD). Never invent a movement, an amount or a value; " +
+      "if a total, balance or field is not in the statement, return null. Omit any full IBAN: " +
+      "at most the last four characters of the account may be returned. The category_key must " +
+      "be one of the closed catalogue keys or null; do not invent a key. Only propose nature, " +
+      "recurring and cost_type from their domains; never propose beneficiary, reimbursable or " +
+      "an envelope.",
     user: [
       `Language for labels: ${input.locale}.`,
       `Statement currency: ${input.currency}.`,
