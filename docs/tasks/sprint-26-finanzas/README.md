@@ -2,7 +2,7 @@
 id: sprint-26-finanzas
 titulo: Un módulo de finanzas: extractos bancarios, reglas y sobres
 area: core + web + app
-estado: planificado 2026-12-14 · spec escrita, pendiente de aprobación del propietario
+estado: en curso 2026-12-15 · T1–T8 y T11 mergeadas en staging · PR #403 añade `banca`, `concept_patterns` y endpoints de conceptos · spec actualizada con las decisiones del prototipo · resto de T9, T10 y T12–T15 pendientes
 spec: docs/tasks/sprint-26-finanzas/spec.md
 plan: docs/tasks/sprint-26-finanzas/spec.md
 ---
@@ -11,14 +11,17 @@ plan: docs/tasks/sprint-26-finanzas/spec.md
 
 El propietario quiere saber **dónde se va el dinero** sin llevar una hoja de cálculo. La familia
 tiene una o varias cuentas compartidas, dentro de ellas cuentas bancarias, y cada mes llegan
-extractos en PDF o en CSV. Hoy eso se lee a mano. Este sprint diseña un módulo que sube el
-extracto, extrae cada movimiento **en la petición**, devuelve la revisión al cliente y solo escribe
-cuando el usuario confirma; de cada confirmación aprende para que el mes siguiente se clasifique
-solo. Nada del extracto se guarda: ni el fichero, ni la respuesta del modelo.
+extractos en PDF o en CSV. Hoy eso se lee a mano. Este sprint diseña e implementa un módulo que sube
+el extracto, extrae cada movimiento **en la petición**, devuelve la revisión al cliente y solo
+escribe cuando el usuario confirma; de cada confirmación aprende para que el mes siguiente se
+clasifique solo. Nada del extracto se guarda: ni el fichero, ni la respuesta del modelo.
 
-**Este sprint es de diseño.** No hay código, ni migraciones aplicadas, ni pantallas: el entregable
-es la [spec](spec.md) aprobable y el desglose de tareas. El número 26 se asigna con este
-directorio (regla de [`docs/tasks/README.md`](../README.md)); la rama es `sprint/26-finanzas`.
+**Estado.** El sprint está en marcha: T1–T8 y T11 ya están mergeadas en `staging` y el PR #403
+añadió el catálogo 14 × 60 con `banca`, la migración 1.3.0 (`concept_patterns`) y los endpoints de
+conceptos. La [spec](spec.md) recoge las decisiones del propietario cerradas con el prototipo
+clicable, que es local y vive fuera del repositorio (sus PNG de pantallas no se versionan). El
+número 26 se asigna con este directorio (regla de
+[`docs/tasks/README.md`](../README.md)); la rama es `sprint/26-finanzas`.
 
 ## Lo que ya existe (no se reinventa)
 
@@ -31,6 +34,12 @@ directorio (regla de [`docs/tasks/README.md`](../README.md)); la rama es `sprint
 - La **auditoría de acciones de administración** (`public.admin_actions`, migración 0050) y la
   **idempotencia** de escrituras (`public.api_idempotency`, 0047).
 - La **puerta de errores** (ADR 0007) y el **contrato de API** con su check de OpenAPI.
+- El **Core de IA** ya mergeado: `ai_connectors` y `ai_usage` (0051 y 0052 con los cinco
+  proveedores `openai`, `gemini`, `opencode_console`, `anthropic` y `openrouter`), gateway con
+  hosts fijos, tope y fallback, y API de administración.
+- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.3.0, catálogo 14 × 60, motor de reglas,
+  extracción CSV/XLSX/PDF, confirmación idempotente, API `/api/v1/finances` con catálogo y conceptos
+  y revisión en memoria del panel.
 
 ## Lotes y tareas
 
@@ -42,17 +51,17 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 01 | `ai_connectors` y `ai_usage`: migración 0051 | Tablas, RLS cerrada y revoke, clave cifrada, `key_status`, estados, tope, archivo, API de administración y auditoría | La clave no sale nunca en claro; `revoke all` + RLS sin política; archivar un conector en uso avisa; cada escritura deja `admin_actions` |
-| 02 | Gateway de IA: hosts fijos, fallback, sin-saldo y tope | Una interfaz interna; 401/402/429 detectados, estado «sin saldo» con fecha, sin bucles; tope con cota superior antes de llamar; clave que no descifra falla cerrada | Con dos conectores falsos, un 402 cae al segundo; sin tope no hay llamada; sin clave no hay petición |
+| 01 | `ai_connectors` y `ai_usage`: migraciones 0051 y 0052 (check de proveedor para `anthropic` y `openrouter`) | Tablas, RLS cerrada y revoke, clave cifrada, `key_status`, estados, tope, archivo, API de administración, auditoría, Ajustes → IA con rejilla de proveedores y Uso de IA en Platform | Rejilla de cinco proveedores con logos oficiales, clave visible con mostrar/ocultar que nunca se devuelve y solo `last4` guardado/mostrado como `····last4`, modelo por defecto por proveedor, opciones avanzadas plegables, Probar/Editar/Archivar; Uso de IA global con filtro de módulo, outcomes `ok|cap_blocked|quota|rate_limited|error`, tokens y coste estimado/reservado y real en €, 13 meses sin contenido; la clave no sale nunca en claro; `revoke all` + RLS sin política; cada escritura deja `admin_actions` |
+| 02 | Gateway de IA: hosts fijos de los cinco proveedores, fallback, sin-saldo y tope | Una interfaz interna; 401/402/429 detectados, estado «sin saldo» con fecha, sin bucles; tope con cota superior antes de llamar; clave que no descifra falla cerrada | Con dos conectores falsos, un 402 cae al segundo; sin tope no hay llamada; sin clave no hay petición; `api.anthropic.com` (Messages API) y `openrouter.ai` (compatible OpenAI) son hosts fijos, sin `base_url` |
 
 ### Lote 1 — Módulo, reglas y extracción
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 03 | Manifest (1.2.0, dos scopes), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (14 × 60), cinco atributos, API de miembros, RLS, `MODULE_PAGES`, icono y slot `graphite` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; 14 grupos y 60 hojas en la semilla, los nueve locales y el test que cuenta (con `banca` y `finance.fees` en `finance`); `public_names` en los nueve; `assets/icon.svg` es la G copiada sin cambios y el test del manifest comprueba icono y `graphite`; `graphite` es el noveno slot en `MODULE_COLORS`, esquema, `module-system.md`, `--module-graphite` y el DS; alta por email sin filtrar existencia; último owner protegido |
+| 03 | Manifest (1.3.0, dos scopes) con ajustes genéricos (sin `ai_connectors`; `max_file_mb` 1–4, defecto 4; `max_pages` 60), paquete y migración 1.0.0 | Cuentas, miembros y `member_events`, cuentas bancarias, sobres, `category_groups` + catálogo (14 × 60), cinco atributos, API de miembros, RLS, `MODULE_PAGES`, icono y slot `graphite` | Instalar/activar/desinstalar limpio; RLS en todas las tablas; 14 grupos y 60 hojas en la semilla, los nueve locales y el test que cuenta (con `banca` y `finance.fees` en `finance`); `public_names` en los nueve; `assets/icon.svg` es la G copiada sin cambios y el test del manifest comprueba icono y `graphite`; `graphite` es el noveno slot en `MODULE_COLORS`, esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia; último owner protegido |
 | 04 | Motor de reglas y migración 1.1.0 | Normalización versionada, prioridad, excepciones ancladas a cuenta e importe, conceptos variables según el diccionario `concept_patterns` sin regla de concepto | Tabla de casos en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; al desmarcar el concepto, la siguiente confirmación crea la regla; una regla explícita con ancla de importe o contraparte sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos variables |
-| 05 | Extracción CSV/XLSX | Parser determinista, checksum, confianza, `identical_in_batch`, revisión y token firmado; **no escribe nada** | Un CSV de fixture extrae y revisa; dos filas idénticas llegan marcadas; un concepto variable lleva `category_variable` y nunca sale `high`; antes de confirmar la base sigue vacía (salvo `ai_usage`); el token caduca |
-| 06 | Extracción PDF/OCR | Capa de texto, OCR, IA, esquema zod y dependencias con licencia; no se retiene la respuesta | Un PDF de fixture extrae; categoría desconocida queda sin categoría; un concepto variable nunca sale `high`; la respuesta cruda no se guarda |
+| 05 | Extracción CSV/XLSX (camino principal; incluido el CSV real de CaixaBank `Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto) | Parser determinista, checksum, confianza, `identical_in_batch`, revisión y token firmado; **no escribe nada** | Un CSV de fixture (y uno de CaixaBank) extrae y revisa; dos filas idénticas llegan marcadas; un concepto variable lleva `category_variable` y nunca sale `high`; antes de confirmar la base sigue vacía (salvo `ai_usage`); el token caduca |
+| 06 | Extracción PDF/OCR (respaldo del CSV/XLSX) | Capa de texto, OCR, IA, esquema zod y dependencias con licencia; no se retiene la respuesta | Un PDF de fixture extrae; categoría desconocida queda sin categoría; un concepto variable nunca sale `high`; la respuesta cruda no se guarda |
 
 ### Lote 2 — Confirmación
 
@@ -65,11 +74,11 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 08 | Revisión en cliente (panel) y corrección | Editar/quitar filas, aviso de idénticas, aviso de categoría variable e interruptor variable / «este concepto siempre es X, recuérdalo», pastillas de grupo (con «no es gasto» en `banca.*`), `learn_rule`, acuse de checksum, confirmar; `PATCH /movements` después | 20 filas se confirman en una acción; el aviso permite quitar una idéntica; la fila variable muestra «categoría variable: no se recordará» y sus dos toggles; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
-| 09 | Panel: cuentas, miembros, importaciones, reglas, ajustes, conceptos variables y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, selector de conectores, ajustes, widget; migración 1.3.0 (`concept_patterns`, 27 patrones sembrados marcados variables) y API `GET /concepts` + `PATCH /concepts/{id}` | Cada ruta abre con sesión; miembros y roles funcionan; el picker guarda ids válidos; la sección «Conceptos variables» lista patrón, motivo, autor y fecha y permite quitar la marca; el toggle registra `updated_by`/`updated_at` y la siguiente importación se comporta como se espera |
-| 10 | Informe por sobre y año, con exportación | Rango de fechas, coste anual por sobre, bloque de trabajo, bloque de banca, agrupación por beneficiario, CSV | El informe cuadra con los movimientos y excluye los internos, el trabajo y la banca del total de consumo; banca va junto a trabajo y por encima de internos |
-| 11 | API `/api/v1/finances` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, conceptos variables, idempotencia, envelope | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados |
-| 12 | App Android | Pantalla del módulo, miembros (owner), extracción, revisión en ViewModel, informe y widget | APK con `versionName` y `Changelog.kt`; extraer un PDF deja la revisión en memoria; recargar la pierde |
-| 13 | PWA (`/app`) | Extracción, revisión en memoria, informe y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; categorías en el idioma de la petición |
+| 09 | Panel: cuentas, miembros, importaciones, Movimientos (`/panel/finanzas/movements`), reglas, ajustes genéricos del módulo, conceptos variables y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, ajustes estándar (sin picker de conectores), widget, filtros comunes con botón «Filtros»/modal/chips; migración 1.3.0 (`concept_patterns`, 27 patrones sembrados marcados variables) y API `GET /concepts` + `PATCH /concepts/{id}` | Cada ruta abre con sesión, incluida `/panel/finanzas/movements` en `admin_pages`; miembros y roles funcionan; ajustes genéricos con `max_file_mb` 1–4 y aviso exacto de 4 MB antes de subir; Movimientos tiene listado filtrado, detalle y corrección; la sección «Conceptos variables» lista patrón, motivo, autor y fecha y permite quitar la marca; el toggle registra `updated_by`/`updated_at` y la siguiente importación se comporta como se espera |
+| 10 | Informe por sobre y año, con exportación y filtros comunes | Filtros por rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre (botón «Filtros» y chips quitables); coste anual por sobre, bloque de trabajo, bloque de banca, agrupación por beneficiario, CSV | El informe cuadra con los movimientos y excluye los internos, el trabajo y la banca del total de consumo; banca va junto a trabajo y por encima de internos; CSV con las mismas cifras y filtros |
+| 11 | API `/api/v1/finances` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, conceptos variables, idempotencia, envelope y filtros comunes del informe | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados; `POST /extract` limita a `finanzas.max_file_mb` (1–4, defecto 4 MB) y por encima de 4,5 MB responde 413 |
+| 12 | App Android | Pantalla del módulo, miembros (owner), extracción, revisión en ViewModel, Movimientos con filtros/detalle/corrección, informe con filtros y widget | APK con `versionName` y `Changelog.kt`; extraer un PDF deja la revisión en memoria; el owner echa y cambia roles; Movimientos e informe usan botón «Filtros» con hoja inferior y chips; corrección donde la API lo permite; recargar la pierde |
+| 13 | PWA (`/app`) | Extracción, revisión en memoria, Movimientos con filtros/detalle/corrección, informe con filtros y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; botón «Filtros» con hoja inferior y chips quitables; corrección donde la API lo permite; categorías en el idioma de la petición |
 
 ### Lote 4 — Cierre
 
@@ -96,10 +105,15 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   la confirmación y las reglas en producción y una decisión aparte (spec §11.2).
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
 
-## Antes de arrancar
+## Estado de arranque
 
-1. Aprobación de la [spec](spec.md) por el propietario.
-2. Confirmación de los ajustes de privacidad recomendados (sin guardar extractos).
+- [x] [Spec](spec.md) aprobada por el propietario y actualizada con las decisiones del prototipo
+  clicable (2026-12-15): conectores de IA como administración del Core con Uso de IA en Platform;
+  ajustes genéricos del módulo y límite de 4 MB; filtros comunes y pantalla Movimientos; CSV real
+  de CaixaBank como camino principal.
+- [x] Privacidad confirmada: el extracto no se guarda nunca, ni el fichero ni la respuesta cruda.
+- [x] T1–T8 y T11 mergeadas en `staging`, más el PR #403 (`banca`, `concept_patterns` y endpoints
+  de conceptos). Pendientes el resto de T9, T10 y T12–T15.
 
 Resueltas por el propietario: D1 (nombre **Finances**, slug **`finances`**, `key` **`finanzas`**),
 D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guarda).

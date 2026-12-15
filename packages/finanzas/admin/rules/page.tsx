@@ -4,7 +4,7 @@ import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import { localizedCatalogue, type LocalizedCatalogue } from "../../src/catalogue";
 import { listConceptPatterns, type ConceptPatternView } from "../../src/concepts";
-import { listAccounts } from "../../src/accounts";
+import { listAccountsForPanel } from "../../src/accounts";
 import { listRules } from "../../src/rules-admin";
 import type { Rule } from "../../src/rules";
 
@@ -39,7 +39,7 @@ export default async function FinanzasRulesPage({
   const catalogue = localizedCatalogue(locale);
   const [rules, accounts, concepts] = await Promise.all([
     listRules({ db: context.db }, context.caller.userId),
-    listAccounts({ db: context.db }, context.caller.userId),
+    listAccountsForPanel({ db: context.db }, context.caller.userId),
     listConceptPatterns({ db: context.db }),
   ]);
   const authorIds = [

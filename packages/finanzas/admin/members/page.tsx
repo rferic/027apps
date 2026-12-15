@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
-import { listAccounts, type AccountView } from "../../src/accounts";
+import { listAccountsForPanel, type AccountView } from "../../src/accounts";
 import { listMembers, type MemberView } from "../../src/members";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,7 +35,7 @@ export default async function FinanzasMembersPage({
     t(text, messages, params);
   const Link = context.linkComponent ?? "a";
   const isSuperAdmin = context.caller.role === "super_admin";
-  const accounts = await listAccounts({ db: context.db }, context.caller.userId, {
+  const accounts = await listAccountsForPanel({ db: context.db }, context.caller.userId, {
     includeAll: true,
   });
   const rawAccount = context.searchParams.account;

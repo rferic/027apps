@@ -20,6 +20,7 @@ describe("settings sections", () => {
       ["rate_limit", "rate-limits"],
       ["invitations", "invitations"],
       ["backups", "backups"],
+      ["ai", "ai"],
     ];
     for (const [category, slug] of expected) {
       expect(settingsSectionByCategory(category)?.slug, category).toBe(slug);
@@ -43,6 +44,7 @@ describe("settings sections", () => {
       "rate-limits",
       "invitations",
       "backups",
+      "ai",
     ]);
     expect(visibleSettingsSections(root).map((section) => section.slug)).toEqual([
       "instance",
@@ -52,9 +54,18 @@ describe("settings sections", () => {
       "rate-limits",
       "invitations",
       "backups",
+      "ai",
     ]);
     expect(canSeeSettingsSection(admin, settingsSectionBySlug("security")!)).toBe(false);
     expect(canSeeSettingsSection(root, settingsSectionBySlug("security")!)).toBe(true);
+  });
+
+  it("labels the AI section AI", () => {
+    const section = settingsSectionBySlug("ai")!;
+
+    expect(section.label).toBe("AI");
+    expect(section.minRole).toBe("admin");
+    expect(settingsSectionLabel(section, {})).toBe("AI");
   });
 
   it("labels the backups section Backups", () => {

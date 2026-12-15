@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
-import { createAccount, listAccounts } from "@027apps/finanzas/accounts.js";
+import { createAccount, listAccountsForPanel } from "@027apps/finanzas/accounts.js";
 import { finanzasDeps, isPanelAdmin, json, routeOf } from "@/lib/finanzas";
 
 const createAccountSchema = z
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     },
     door,
     async (ctx) => {
-      const accounts = await listAccounts(finanzas, callerId(ctx.caller), {
+      const accounts = await listAccountsForPanel(finanzas, callerId(ctx.caller), {
         includeAll: isPanelAdmin(ctx.caller),
       });
       return json({ accounts });

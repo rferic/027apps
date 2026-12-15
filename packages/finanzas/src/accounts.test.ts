@@ -6,7 +6,7 @@ import {
   archiveAccount,
   assignOwner,
   createAccount,
-  listAccounts,
+  listAccountsForPanel,
   listBankAccounts,
 } from "./accounts";
 
@@ -178,7 +178,7 @@ async function domainError(run: () => Promise<unknown>): Promise<DomainError> {
 describe("accounts use cases", () => {
   it("lists accounts through active membership with their bank accounts", async () => {
     const { db, statements } = fakeDb();
-    const accounts = await listAccounts({ db }, USER);
+    const accounts = await listAccountsForPanel({ db }, USER);
     expect(accounts).toEqual([
       {
         id: ACCOUNT,
@@ -213,7 +213,7 @@ describe("accounts use cases", () => {
 
   it("lists instance-wide accounts for a panel admin with non-member role null", async () => {
     const { db, statements } = fakeDb({ accounts: [accountRow({ role: null, orphaned: true })] });
-    const accounts = await listAccounts({ db }, ADMIN, { includeAll: true });
+    const accounts = await listAccountsForPanel({ db }, ADMIN, { includeAll: true });
     expect(accounts[0]).toMatchObject({ role: null, is_member: false, orphaned: true });
     expect(statements[0]!.sql).toContain("left join module_finanzas.members");
   });

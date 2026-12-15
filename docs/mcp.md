@@ -44,9 +44,20 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 | `https://<instance>/mcp/<module_slug>` | That module's curated tools, plus `<slug>_list_tools` |
 | `https://<instance>/mcp/admin` | The 20 administration tools of §12, filtered to what the key role and scopes allow (service key with an admin role only) |
 
-For example, the NotNow module connects at `https://<instance>/mcp/notnow` and OweNo at
-`https://<instance>/mcp/oweno`: the segment is the module's public slug, not its technical key
-(`notnow`/`todo`, `oweno`/`owe-no`). OweNo's tools are named `oweno_*` for the same reason.
+For example, the NotNow module connects at `https://<instance>/mcp/notnow`, OweNo at
+`https://<instance>/mcp/oweno` and Finances at `https://<instance>/mcp/finances`: the segment is the
+module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`,
+`finances`/`finanzas`). OweNo's and Finances' tools are named `oweno_*` and `finances_*` for the
+same reason.
+
+Finances exposes three read-only tools, all requiring `finanzas:read`:
+`finances_list_accounts` (the caller's shared accounts and bank accounts),
+`finances_list_movements` (confirmed movements filtered by date range, account, category, closed
+attributes and envelope, paginated by cursor) and `finances_report` (totals by category, envelope
+or beneficiary for a period; personal spending excludes `internal.*`, `trabajo.*`, `banca.*` and
+`income.*`, with work, banking, income and internal blocks reported separately). There is no
+Finances write tool. The package's [`packages/finanzas/docs/mcp.md`](../packages/finanzas/docs/mcp.md)
+documents every argument and answer.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and
@@ -262,7 +273,7 @@ on a failure:
 
 | What it proves | How |
 |---|---|
-| The catalogue the server builds | `/mcp` lists exactly the four platform tools (never the 57 module tools aggregated); `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo), each with its `inputSchema` and an `enabled` flag; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` (15 NotNow, 12 OweNo) |
+| The catalogue the server builds | `/mcp` lists exactly the four platform tools (never the 60 module tools aggregated); `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo, 3 Finances), each with its `inputSchema` and an `enabled` flag; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` (15 NotNow, 12 OweNo, 4 Finances) |
 | Discovery and dispatch | `module_call` runs an optional tool the instance left off (a read) and answers `validation_failed` with the expected schema in `details.schema` for bad arguments |
 | The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated reads and both a direct `tools/call` and `module_call` of a write answer `Tool … not found`; with `read_write` the curated writes appear |
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |

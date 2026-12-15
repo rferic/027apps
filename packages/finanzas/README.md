@@ -36,7 +36,10 @@ schema.
   the ordered active global connectors with the gateway fallback; there is no
   per-module connector setting.
 - MCP tools (read-only): `finances_list_accounts`, `finances_list_movements`
-  and `finances_report`, all requiring `finanzas:read`.
+  and `finances_report`, all requiring `finanzas:read`, served at `/mcp/finances`
+  from `apps/admin/src/lib/mcp/finanzas.ts` and reading through
+  `@027apps/finanzas/accounts.js`, `movements.js` and `report.js` with active
+  membership filtering; see `docs/mcp.md`.
 - Dashboard widgets: `finanzas.summary` (app) and `finanzas.metric` (panel,
   imports this month and monthly consumption spend through `widget_imports`).
 - The statement never persists: files, copies and raw model responses are

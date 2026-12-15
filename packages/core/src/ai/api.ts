@@ -15,6 +15,7 @@
 import { z } from "zod";
 import { withDoor } from "../api/door";
 import { DEFAULT_READ_LIMIT, DEFAULT_WRITE_LIMIT } from "../api/rate-limits";
+import { pageParams } from "../api/pagination";
 import { fingerprintOf } from "../api/idempotency";
 import {
   type AdminActionResolution,
@@ -24,8 +25,9 @@ import {
   type AdminActionVia,
 } from "../api/admin-actions";
 import { DomainError } from "../errors";
-import type { Caller, CorsOptions, DoorDeps, RequestContext } from "../api/types";
+import type { Caller, CorsOptions, DoorDeps, JsonValue, RequestContext } from "../api/types";
 import {
+  AI_PROVIDER_IDS,
   archiveAiConnector,
   createAiConnector,
   listAiConnectors,
@@ -35,6 +37,11 @@ import {
   type AiConnectorDeps,
   type AiConnectorProbe,
 } from "./connectors";
+import { AI_USAGE_OUTCOMES, type AiUsageOutcome } from "./usage";
+import {
+  readAiUsageReport,
+  type AiUsageReportReader,
+} from "./usage-report";
 
 export interface AiConnectorRouteDeps {
   door: DoorDeps;
@@ -43,6 +50,8 @@ export interface AiConnectorRouteDeps {
   actions: AdminActionStore;
   /** Injected by the gateway (task 02); absent until then. */
   probe?: AiConnectorProbe;
+  /** Read side of the usage ledger (Platform → AI usage). */
+  usageReport: AiUsageReportReader;
   cors?: CorsOptions;
   rateLimits?: { read?: number; write?: number };
 }
@@ -53,7 +62,7 @@ const DOMAIN = [1, 80] as const;
 export const createAiConnectorSchema = z
   .object({
     name: z.string().trim().min(DOMAIN[0]).max(DOMAIN[1]),
-    provider: z.enum(["openai", "gemini", "opencode_console"]),
+    provider: z.enum(AI_PROVIDER_IDS),
     model: z.string().trim().min(1).max(120),
     api_key: z.string().trim().min(4).max(512),
     input_price_micros_per_mtok: z.number().int().min(0),
@@ -70,6 +79,7 @@ export const createAiConnectorSchema = z
 export const updateAiConnectorSchema = z
   .object({
     name: z.string().trim().min(DOMAIN[0]).max(DOMAIN[1]).optional(),
+    archived: z.boolean().optional(),
     model: z.string().trim().min(1).max(120).optional(),
     api_key: z.string().trim().min(4).max(512).optional(),
     input_price_micros_per_mtok: z.number().int().min(0).optional(),
@@ -82,6 +92,81 @@ export const updateAiConnectorSchema = z
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "at least one field is required" });
+
+/**
+ * `GET /settings/ai/usage` filters. Dates accept a calendar day (`YYYY-MM-DD`,
+ * expanded to the UTC day boundaries) or an ISO instant; `limit`/`offset` are
+ * clamped by `pageParams` like every paginated list.
+ */
+export const aiUsageQuerySchema = z
+  .object({
+    from: z.string().optional().describe("Start of the range: YYYY-MM-DD (UTC day start) or an ISO instant."),
+    to: z.string().optional().describe("End of the range: YYYY-MM-DD (UTC day end) or an ISO instant."),
+    module_key: z.string().trim().min(1).max(120).optional().describe("Filter by module key."),
+    connector_id: z.string().optional().describe("Filter by connector id (uuid)."),
+    outcome: z.enum(AI_USAGE_OUTCOMES).optional().describe("Filter by outcome."),
+  })
+  .strict();
+
+function queryDate(raw: string | null, edge: "start" | "end"): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const date = day
+    ? new Date(`${trimmed}T${edge === "start" ? "00:00:00.000" : "23:59:59.999"}Z`)
+    : new Date(trimmed);
+  if (Number.isNaN(date.getTime())) {
+    throw new DomainError("validation_failed", "invalid date filter");
+  }
+  if (day) {
+    // Reject calendar days that roll over (2026-02-31 becomes March).
+    const check = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(date);
+    if (check !== trimmed) throw new DomainError("validation_failed", "invalid date filter");
+  }
+  return date;
+}
+
+function usageFilters(
+  searchParams: URLSearchParams,
+  page: { limit: number; offset: number },
+): {
+  from?: Date;
+  to?: Date;
+  moduleKey?: string;
+  connectorId?: string;
+  outcome?: AiUsageOutcome;
+  limit: number;
+  offset: number;
+} {
+  const parsed = aiUsageQuerySchema.safeParse({
+    from: searchParams.get("from") || undefined,
+    to: searchParams.get("to") || undefined,
+    module_key: searchParams.get("module_key") || undefined,
+    connector_id: searchParams.get("connector_id") || undefined,
+    outcome: searchParams.get("outcome") || undefined,
+  });
+  if (!parsed.success) {
+    throw new DomainError("validation_failed", "invalid usage filters", parsed.error.flatten());
+  }
+  const connectorId = parsed.data.connector_id;
+  if (connectorId !== undefined && !UUID.test(connectorId)) {
+    throw new DomainError("validation_failed", "invalid connector_id");
+  }
+  const from = queryDate(parsed.data.from ?? null, "start");
+  const to = queryDate(parsed.data.to ?? null, "end");
+  if (from && to && from.getTime() > to.getTime()) {
+    throw new DomainError("validation_failed", "from must not be after to");
+  }
+  return {
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+    ...(parsed.data.module_key ? { moduleKey: parsed.data.module_key } : {}),
+    ...(connectorId ? { connectorId } : {}),
+    ...(parsed.data.outcome ? { outcome: parsed.data.outcome } : {}),
+    limit: page.limit,
+    offset: page.offset,
+  };
+}
 
 function uuid(value: string): string {
   if (!UUID.test(value)) throw new DomainError("validation_failed", "invalid connector id");
@@ -234,6 +319,7 @@ export function updateAiConnectorRoute(deps: AiConnectorRouteDeps) {
       return audited(deps, ctx, { action: "ai_connector.update", targetId: id, payload: input }, async () => {
         const { view } = await updateAiConnector(deps.connectors, id, {
           ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.archived !== undefined ? { archived: input.archived } : {}),
           ...(input.model !== undefined ? { model: input.model } : {}),
           ...(input.api_key !== undefined ? { apiKey: input.api_key } : {}),
           ...(input.input_price_micros_per_mtok !== undefined
@@ -302,5 +388,19 @@ export function archiveAiConnectorRoute(deps: AiConnectorRouteDeps) {
           },
         };
       });
+    });
+}
+
+/**
+ * GET /settings/ai/usage — read-only usage ledger metadata for the Platform
+ * view. Admin/super_admin only (`settings:read`), no keys and no content.
+ */
+export function aiUsageRoute(deps: AiConnectorRouteDeps) {
+  return (req: Request): Promise<Response> =>
+    withDoor(req, readOptions(deps), deps.door, async (ctx) => {
+      const page = pageParams(ctx.searchParams, 50);
+      const filters = usageFilters(ctx.searchParams, page);
+      const report = await readAiUsageReport(deps.usageReport, filters);
+      return { ...report, limit: page.limit, offset: page.offset } as unknown as JsonValue;
     });
 }

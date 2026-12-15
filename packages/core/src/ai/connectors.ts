@@ -22,7 +22,14 @@ import { DomainError } from "../errors";
 import type { EncryptionKeyPort } from "../crypto";
 import type { QueryClient } from "../api/rate-limit-storage";
 
-export type AiProvider = "openai" | "gemini" | "opencode_console";
+export const AI_PROVIDER_IDS = [
+  "openai",
+  "gemini",
+  "opencode_console",
+  "anthropic",
+  "openrouter",
+] as const;
+export type AiProvider = (typeof AI_PROVIDER_IDS)[number];
 export type AiKeyStatus = "ok" | "unreadable";
 export type AiConnectorStatus = "active" | "no_balance" | "error";
 
@@ -79,6 +86,8 @@ export interface CreateAiConnectorInput {
 
 export interface UpdateAiConnectorInput {
   name?: string;
+  /** Restores (`false`) or archives (`true`) the connector; omitted leaves it. */
+  archived?: boolean;
   model?: string;
   apiKey?: string;
   inputPriceMicrosPerMtok?: number;
@@ -355,7 +364,8 @@ export async function updateAiConnector(
     zeroRetentionConfirmedAt: current.zeroRetentionConfirmedAt,
     zeroRetentionConfirmedBy: current.zeroRetentionConfirmedBy,
     sortOrder: input.sortOrder ?? current.sortOrder,
-    archivedAt: current.archivedAt,
+    archivedAt:
+      input.archived === undefined ? current.archivedAt : input.archived ? (current.archivedAt ?? at) : null,
     updatedAt: at,
   });
   if (!updated) throw new DomainError("not_found");

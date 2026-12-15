@@ -46,7 +46,7 @@ function fixtureManifest(key: string) {
 }
 
 /** The instance's per-language renames, as `module_registry` stores them. */
-const RENAMES: Record<string, string> = { todo: "Tareas", "owe-no": "Gastos" };
+const RENAMES: Record<string, string> = { todo: "Tareas", "owe-no": "Gastos", finanzas: "Finanzas" };
 
 beforeEach(() => {
   mocks.loadPanelIdentity.mockReset();
@@ -106,6 +106,7 @@ describe("/oauth/consent in a language other than English", () => {
 
     expect(html).toContain("Gastos");
     expect(html).toContain("Tareas");
+    expect(html).toContain("Finanzas");
     expect(html).not.toContain("PackageName");
   });
 

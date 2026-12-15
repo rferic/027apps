@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
-import { listAccounts, type AccountView } from "../../src/accounts";
+import { listAccountsForPanel, type AccountView } from "../../src/accounts";
 import { listImports, type ImportView } from "../../src/imports";
 
 export interface FinanzasAccountsPanelInjection {
@@ -60,7 +60,7 @@ export default async function FinanzasOverviewPage({
     t(text, messages, params);
   const Link = context.linkComponent ?? "a";
   const [accounts, allImports, currencyResult, settingResult] = await Promise.all([
-    listAccounts({ db: context.db }, context.caller.userId),
+    listAccountsForPanel({ db: context.db }, context.caller.userId),
     listImports({ db: context.db }, context.caller.userId),
     context.db.query(
       "select code from public.currencies where enabled = true order by code asc",

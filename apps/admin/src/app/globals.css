@@ -23,6 +23,20 @@
   --module-sky: light-dark(#035ade, #5b9bff);
   --module-slate: light-dark(#5b6472, #8a8f98);
   --module-graphite: light-dark(#334155, #94a3b8);
+
+  /* Brand marks of the AI providers in Settings → AI. They are brand art, not
+     interface colours: the same values in both themes. */
+  --brand-claude: #d97757;
+  --brand-openai: #0b0c0d;
+  --brand-openrouter: #6467f2;
+  --brand-opencode: #131010;
+  --brand-opencode-tone: #5a5858;
+  --brand-opencode-frame: #ffffff;
+  --brand-gemini-blue: #4285f4;
+  --brand-gemini-violet: #9b72cb;
+  --brand-gemini-rose: #d96570;
+  --brand-gemini-amber: #f2a649;
+  --brand-mark-tile: #ffffff;
 }
 
 @theme inline {

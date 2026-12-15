@@ -27,6 +27,7 @@ const infra = vi.hoisted(() => ({
 
 const accounts = vi.hoisted(() => ({
   listAccounts: vi.fn(),
+  listAccountsForPanel: vi.fn(),
   createAccount: vi.fn(),
   listBankAccounts: vi.fn(),
   addBankAccount: vi.fn(),
@@ -83,6 +84,7 @@ beforeEach(() => {
   infra.caller = session;
   infra.scopes = ["finanzas:read", "finanzas:read_write"];
   accounts.listAccounts.mockResolvedValue([account]);
+  accounts.listAccountsForPanel.mockResolvedValue([account]);
   accounts.createAccount.mockResolvedValue(account);
   accounts.listBankAccounts.mockResolvedValue([bank]);
   accounts.addBankAccount.mockResolvedValue(bank);
@@ -136,10 +138,14 @@ describe("Finances account and rule routes", () => {
   it("lists accounts with includeAll only for panel admins", async () => {
     const response = await listAccountsRoute(request("/accounts"));
     expect(response.status).toBe(200);
-    expect(accounts.listAccounts).toHaveBeenLastCalledWith(expect.anything(), USER, { includeAll: false });
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER, {
+      includeAll: false,
+    });
     infra.caller = admin;
     await listAccountsRoute(request("/accounts"));
-    expect(accounts.listAccounts).toHaveBeenLastCalledWith(expect.anything(), USER, { includeAll: true });
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER, {
+      includeAll: true,
+    });
   });
 
   it("adds, lists and archives bank accounts under the right scopes", async () => {

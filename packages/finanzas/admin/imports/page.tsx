@@ -1,7 +1,7 @@
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
-import { listAccounts } from "../../src/accounts";
+import { listAccountsForPanel } from "../../src/accounts";
 import { listImports } from "../../src/imports";
 
 function formatDay(value: string, locale: string): string {
@@ -27,7 +27,7 @@ export default async function FinanzasImportsPage({ context }: { context: Module
   const Link = context.linkComponent ?? "a";
   const [imports, accounts] = await Promise.all([
     listImports({ db: context.db }, context.caller.userId),
-    listAccounts({ db: context.db }, context.caller.userId),
+    listAccountsForPanel({ db: context.db }, context.caller.userId),
   ]);
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
   const bankNames = new Map<string, string>();

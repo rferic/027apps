@@ -17,7 +17,8 @@ import { DomainError } from "../errors";
 import type { QueryClient } from "../api/rate-limit-storage";
 import type { AiConnectorDeps } from "./connectors";
 
-export type AiUsageOutcome = "ok" | "error" | "quota" | "rate_limited" | "cap_blocked";
+export const AI_USAGE_OUTCOMES = ["ok", "error", "quota", "rate_limited", "cap_blocked"] as const;
+export type AiUsageOutcome = (typeof AI_USAGE_OUTCOMES)[number];
 
 export interface AiUsageRecord {
   id: string;
