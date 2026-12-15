@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.6",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("OweNo: any active member of a group can now edit or delete its movements."),
+                "es" to listOf("OweNo: cualquier miembro activo del grupo ya puede editar o eliminar sus movimientos."),
+                "ca" to listOf("OweNo: qualsevol membre actiu del grup ja pot editar o eliminar els seus moviments."),
+                "gl" to listOf("OweNo: calquera membro activo do grupo xa pode editar ou eliminar os seus movementos."),
+                "eu" to listOf("OweNo: taldeko edozein kide aktibok taldeko mugimenduak editatu edo ezabatu ditzake orain."),
+                "pt" to listOf("OweNo: qualquer membro ativo do grupo já pode editar ou eliminar os seus movimentos."),
+                "fr" to listOf("OweNo : tout membre actif du groupe peut désormais modifier ou supprimer ses mouvements."),
+                "it" to listOf("OweNo: qualsiasi membro attivo del gruppo può ora modificare o eliminare i suoi movimenti."),
+                "de" to listOf("OweNo: Jedes aktive Gruppenmitglied kann jetzt die Bewegungen der Gruppe bearbeiten oder löschen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.5",
             date = "2026-12-10",
             notes = mapOf(
