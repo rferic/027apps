@@ -169,6 +169,12 @@ describe("finances manifest", () => {
     }
   });
 
+  it("offers no app action from the global + button", () => {
+    const parsed = validateManifest(JSON.parse(raw));
+    expect(parsed.app_actions).toEqual([]);
+    expect(raw).not.toContain("finances_import");
+  });
+
   it("declares the three read-only finances_ MCP tools with finances:read", () => {
     expect(manifest.mcp_tools.map((tool) => tool.name)).toEqual([
       "finances_list_accounts",
