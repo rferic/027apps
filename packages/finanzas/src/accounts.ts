@@ -636,3 +636,240 @@ export async function listAccounts(
     bank_accounts: banksByAccount.get(String(row.id)) ?? [],
   }));
 }
+
+/**
+ * PWA account and currency reads (spec §10.3): the caller's active accounts
+ * with their bank accounts, opening balance and the orphaned flag, plus the
+ * enabled currencies for the new-account form.
+ */
+
+export interface FinanzasBankAccountView {
+  id: string;
+  account_id: string;
+  name: string;
+  institution: string | null;
+  kind: BankAccountKind;
+  currency: string;
+  iban_last4: string | null;
+  opening_balance_minor: number | null;
+}
+
+export interface FinanzasAccountView {
+  id: string;
+  name: string;
+  base_currency: string;
+  role: MemberRole;
+  /** True when the account has no active owner with an account. */
+  orphaned: boolean;
+  bank_accounts: FinanzasBankAccountView[];
+}
+
+export interface CurrencyOptions {
+  default_currency: string;
+  enabled: string[];
+}
+
+export interface CreateBankAccountInput {
+  name: string;
+  institution?: string | null;
+  kind?: string | null;
+  currency?: string | null;
+  iban_last4?: string | null;
+  opening_balance_minor?: number | null;
+}
+
+function pwaNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  return value instanceof Date ? null : Number(value);
+}
+
+function toFinanzasBankAccountView(row: Record<string, unknown>): FinanzasBankAccountView {
+  const rawKind = String(row.kind ?? "checking");
+  const kind = (BANK_KINDS as readonly string[]).includes(rawKind)
+    ? (rawKind as BankAccountKind)
+    : "checking";
+  const opening = pwaNullableNumber(row.opening_balance_minor);
+  return {
+    id: String(row.id),
+    account_id: String(row.account_id),
+    name: String(row.name),
+    institution: nullableString(row.institution),
+    kind,
+    currency: String(row.currency).trim(),
+    iban_last4: nullableString(row.iban_last4),
+    opening_balance_minor: opening === null || Number.isNaN(opening) ? null : opening,
+  };
+}
+
+/** Detailed accounts for the PWA: orphaned flag plus each bank account's last4 and opening balance. */
+export async function listAccountsDetailed(
+  deps: FinanzasDeps,
+  userId: string,
+): Promise<FinanzasAccountView[]> {
+  const normalizedUser = requireId(userId, "user id");
+  const { rows } = await deps.db.query(
+    `select a.id, a.name, a.base_currency, m.role,
+            exists (
+              select 1
+                from module_finanzas.members o
+               where o.account_id = a.id
+                 and o.role = 'owner'
+                 and o.state = 'active'
+                 and o.user_id is not null
+            ) as has_owner
+       from module_finanzas.accounts a
+       join module_finanzas.members m
+         on m.account_id = a.id
+        and m.user_id = $1
+        and m.state = 'active'
+      where a.archived_at is null
+      order by a.name asc, a.id asc`,
+    [normalizedUser],
+  );
+  if (rows.length === 0) return [];
+
+  const accountIds = rows.map((row) => String(row.id));
+  const { rows: bankRows } = await deps.db.query(
+    `select id, account_id, name, institution, kind, currency, iban_last4,
+            opening_balance_minor
+       from module_finanzas.bank_accounts
+      where account_id = any($1::uuid[]) and archived_at is null
+      order by name asc, id asc`,
+    [accountIds],
+  );
+  const banks = bankRows.map(toFinanzasBankAccountView);
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    base_currency: String(row.base_currency).trim(),
+    role: String(row.role) as MemberRole,
+    orphaned: !(row.has_owner === true || row.has_owner === "t" || row.has_owner === 1),
+    bank_accounts: banks.filter((bank) => bank.account_id === String(row.id)),
+  }));
+}
+
+/** Enabled instance currencies and the module default, for the new-account form. */
+export async function listCurrencyOptions(deps: FinanzasDeps): Promise<CurrencyOptions> {
+  const { rows } = await deps.db.query(
+    "select code from public.currencies where enabled = true order by code asc",
+  );
+  const enabled = rows.map((row) => String(row.code));
+  const { rows: settingRows } = await deps.db.query(
+    "select value from public.settings where key = 'finanzas.default_currency'",
+  );
+  const raw = settingRows[0]?.value;
+  const configured = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  const fallback = enabled.includes(configured)
+    ? configured
+    : enabled.includes("EUR")
+      ? "EUR"
+      : (enabled[0] ?? "EUR");
+  return { default_currency: fallback, enabled: enabled.length > 0 ? enabled : [fallback] };
+}
+
+function pwaValidationError(message: string, reason: string): DomainError {
+  return new DomainError("validation_failed", message, { reason });
+}
+
+/**
+ * Adds a bank account from the PWA form. Same rules as `addBankAccount` plus
+ * explicit orphaned/duplicate checks the app map to localized messages.
+ */
+export async function createBankAccount(
+  deps: FinanzasDeps,
+  userId: string,
+  rawAccountId: string,
+  input: CreateBankAccountInput,
+): Promise<FinanzasBankAccountView> {
+  const actor = requireId(userId, "user id");
+  const accountId = requireId(rawAccountId, "account id");
+  const rawName = typeof input.name === "string" ? input.name.trim() : "";
+  if (rawName.length < 1 || rawName.length > 80) {
+    throw pwaValidationError("invalid name", "invalid_name");
+  }
+  const institution =
+    typeof input.institution === "string" && input.institution.trim() !== ""
+      ? input.institution.trim().slice(0, 80)
+      : null;
+  const rawKind = input.kind === null || input.kind === undefined ? "checking" : String(input.kind);
+  if (!(BANK_KINDS as readonly string[]).includes(rawKind)) {
+    throw pwaValidationError("invalid bank account kind", "invalid_kind");
+  }
+  const rawLast4 =
+    typeof input.iban_last4 === "string" && input.iban_last4.trim() !== ""
+      ? input.iban_last4.trim().toUpperCase()
+      : null;
+  if (rawLast4 !== null && !IBAN_LAST4.test(rawLast4)) {
+    throw pwaValidationError("iban_last4 must be 4 letters or digits", "invalid_iban_last4");
+  }
+  const opening = input.opening_balance_minor ?? null;
+  if (opening !== null && (!Number.isInteger(opening) || !Number.isSafeInteger(opening))) {
+    throw pwaValidationError("invalid opening balance", "invalid_opening_balance");
+  }
+  return run(deps, async (db) => {
+    const { rows: membership } = await db.query(
+      `select m.role, a.base_currency,
+              exists (
+                select 1
+                  from module_finanzas.members o
+                 where o.account_id = a.id
+                   and o.role = 'owner'
+                   and o.state = 'active'
+                   and o.user_id is not null
+              ) as has_owner
+         from module_finanzas.members m
+         join module_finanzas.accounts a on a.id = m.account_id
+        where m.account_id = $1
+          and m.user_id = $2
+          and m.state = 'active'
+        limit 1`,
+      [accountId, actor],
+    );
+    if (!membership[0]) throw new DomainError("not_found");
+    if (String(membership[0].role) === "viewer") throw new DomainError("forbidden");
+    if (
+      !(
+        membership[0].has_owner === true ||
+        membership[0].has_owner === "t" ||
+        membership[0].has_owner === 1
+      )
+    ) {
+      throw new DomainError("conflict", "the account has no active owner", { reason: "orphaned" });
+    }
+    const baseCurrency = String(membership[0].base_currency).trim().toUpperCase();
+    const currency =
+      input.currency === null || input.currency === undefined || input.currency === ""
+        ? baseCurrency
+        : String(input.currency).trim().toUpperCase();
+    if (!CURRENCY.test(currency) || currency !== baseCurrency) {
+      throw new DomainError("validation_failed", "The bank account currency must match the account base currency", {
+        reason: "currency_mismatch",
+        expected: baseCurrency,
+        received: currency,
+      });
+    }
+    const { rows: existing } = await db.query(
+      `select 1
+         from module_finanzas.bank_accounts
+        where account_id = $1 and name = $2
+        limit 1`,
+      [accountId, rawName],
+    );
+    if (existing[0]) {
+      throw new DomainError("conflict", "a bank account with that name exists", {
+        reason: "bank_account_exists",
+      });
+    }
+    const now = nowOf(deps).toISOString();
+    const { rows } = await db.query(
+      `insert into module_finanzas.bank_accounts
+         (account_id, name, institution, kind, currency, iban_last4,
+          opening_balance_minor, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+       returning id, account_id, name, institution, kind, currency, iban_last4,
+                 opening_balance_minor`,
+      [accountId, rawName, institution, rawKind, currency, rawLast4, opening, now],
+    );
+    return toFinanzasBankAccountView(rows[0]!);
+  });
+}

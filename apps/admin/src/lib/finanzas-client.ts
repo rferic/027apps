@@ -38,6 +38,8 @@ export interface ConfirmImportPayload {
     reimbursable: string | null;
     envelope_id: string | null;
     learn_rule: boolean;
+    /** Sent only when the reviewer explicitly marks or unmarks the concept variable. */
+    category_variable?: boolean;
   }>;
   acknowledge_checksum?: boolean;
   reason?: "mismatch" | "unverifiable" | null;

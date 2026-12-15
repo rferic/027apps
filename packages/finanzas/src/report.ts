@@ -2,6 +2,8 @@ import { z } from "zod";
 import { DomainError } from "@027apps/core/errors.js";
 import { FINANZAS_CATEGORIES, FINANZAS_GROUPS } from "./catalogue.generated";
 import { localizedCatalogue } from "./catalogue";
+import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import { movementFilterSql, type MovementFilter } from "./filters";
 import type { FinanzasDeps } from "./members.js";
 import type { Beneficiary, CostType, Nature, Recurring, Reimbursable } from "./rules.js";
 
@@ -699,4 +701,355 @@ export function localizeReport(
     income: localizeBlock(report.income),
     internal: localizeBlock(report.internal),
   };
+}
+
+export interface ReportMovement {
+  occurred_on: string;
+  amount_minor: number;
+  category_key: string;
+  nature: Nature;
+  recurring: Recurring;
+  cost_type: CostType;
+  beneficiary: Beneficiary;
+  reimbursable: Reimbursable;
+  envelope_id: string | null;
+}
+
+export interface ReportTotalRow {
+  key: string;
+  amount_minor: number;
+  count: number;
+}
+
+export interface EnvelopeYearRow {
+  envelope_id: string | null;
+  total_minor: number;
+  months: number[];
+}
+
+export interface WorkReport {
+  total_minor: number;
+  by_category: ReportTotalRow[];
+  reimbursable: Record<Reimbursable, number>;
+  refunds_minor: number;
+}
+
+export interface SavingsReport {
+  total_minor: number;
+  by_category: ReportTotalRow[];
+}
+
+export interface AccountReport {
+  account_id: string;
+  currency: string;
+  from: string;
+  to: string;
+  year: number;
+  personal_total_minor: number;
+  income_minor: number;
+  transfers_minor: number;
+  by_envelope: ReportTotalRow[];
+  by_category: ReportTotalRow[];
+  by_beneficiary: ReportTotalRow[];
+  yearly_envelopes: EnvelopeYearRow[];
+  work: WorkReport;
+  savings: SavingsReport;
+}
+
+export interface AccountReportQuery extends MovementFilter {
+  accountId: string;
+  from: string;
+  to: string;
+  year?: number;
+}
+
+type CategoryKind = "personal" | "work" | "savings" | "internal" | "income";
+
+/** Which block a category belongs to, decided by its closed catalogue prefix. */
+export function categoryKind(categoryKey: string): CategoryKind {
+  if (categoryKey.startsWith("internal.")) return "internal";
+  if (categoryKey.startsWith("trabajo.")) return "work";
+  if (categoryKey.startsWith("banca.")) return "savings";
+  if (categoryKey.startsWith("income.")) return "income";
+  return "personal";
+}
+
+/** Positive money spent in a block; a refund reduces it, other income ignores it. */
+function spendContribution(movement: ReportMovement): number {
+  if (movement.amount_minor < 0) return -movement.amount_minor;
+  if (movement.amount_minor > 0 && movement.nature === "refund") return -movement.amount_minor;
+  return 0;
+}
+
+function isSpendMovement(movement: ReportMovement): boolean {
+  return movement.amount_minor < 0 || (movement.amount_minor > 0 && movement.nature === "refund");
+}
+
+class TotalAccumulator {
+  private readonly rows = new Map<string, ReportTotalRow>();
+
+  add(key: string, amount: number): void {
+    const current = this.rows.get(key);
+    if (current) {
+      current.amount_minor += amount;
+      current.count += 1;
+      return;
+    }
+    this.rows.set(key, { key, amount_minor: amount, count: 1 });
+  }
+
+  get(key: string): number {
+    return this.rows.get(key)?.amount_minor ?? 0;
+  }
+
+  /** Biggest totals first; a tie keeps a stable alphabetical key. */
+  sorted(): ReportTotalRow[] {
+    return [...this.rows.values()].sort(
+      (left, right) =>
+        right.amount_minor - left.amount_minor || left.key.localeCompare(right.key),
+    );
+  }
+}
+
+function emptyReimbursable(): Record<Reimbursable, number> {
+  return { yes: 0, pending: 0, no: 0 };
+}
+
+interface Aggregation {
+  personalTotal: number;
+  income: number;
+  transfers: number;
+  envelopes: TotalAccumulator;
+  categories: TotalAccumulator;
+  beneficiaries: TotalAccumulator;
+  workTotal: number;
+  workCategories: TotalAccumulator;
+  workReimbursable: Record<Reimbursable, number>;
+  workRefunds: number;
+  savingsTotal: number;
+  savingsCategories: TotalAccumulator;
+}
+
+function accumulateRange(movements: readonly ReportMovement[]): Aggregation {
+  const aggregation: Aggregation = {
+    personalTotal: 0,
+    income: 0,
+    transfers: 0,
+    envelopes: new TotalAccumulator(),
+    categories: new TotalAccumulator(),
+    beneficiaries: new TotalAccumulator(),
+    workTotal: 0,
+    workCategories: new TotalAccumulator(),
+    workReimbursable: emptyReimbursable(),
+    workRefunds: 0,
+    savingsTotal: 0,
+    savingsCategories: new TotalAccumulator(),
+  };
+  for (const movement of movements) {
+    const kind = categoryKind(movement.category_key);
+    if (kind === "personal") {
+      if (!isSpendMovement(movement)) continue;
+      const amount = spendContribution(movement);
+      aggregation.personalTotal += amount;
+      aggregation.envelopes.add(movement.envelope_id ?? "none", amount);
+      aggregation.categories.add(movement.category_key, amount);
+      aggregation.beneficiaries.add(movement.beneficiary, amount);
+    } else if (kind === "work") {
+      if (isSpendMovement(movement)) {
+        const amount = spendContribution(movement);
+        aggregation.workTotal += amount;
+        aggregation.workCategories.add(movement.category_key, amount);
+        aggregation.workReimbursable[movement.reimbursable] += amount;
+      }
+    } else if (kind === "savings") {
+      if (isSpendMovement(movement)) {
+        const amount = spendContribution(movement);
+        aggregation.savingsTotal += amount;
+        aggregation.savingsCategories.add(movement.category_key, amount);
+      }
+    } else if (kind === "internal") {
+      aggregation.transfers += -movement.amount_minor;
+    } else {
+      aggregation.income += movement.amount_minor;
+      if (movement.category_key === "income.refund") {
+        aggregation.workRefunds += movement.amount_minor;
+      }
+    }
+  }
+  return aggregation;
+}
+
+function yearlyEnvelopes(movements: readonly ReportMovement[]): EnvelopeYearRow[] {
+  const rows = new Map<string, EnvelopeYearRow>();
+  for (const movement of movements) {
+    if (categoryKind(movement.category_key) !== "personal") continue;
+    if (!isSpendMovement(movement)) continue;
+    const month = Number(movement.occurred_on.slice(5, 7)) - 1;
+    if (!Number.isInteger(month) || month < 0 || month > 11) continue;
+    const key = movement.envelope_id ?? "none";
+    let row = rows.get(key);
+    if (!row) {
+      row = { envelope_id: movement.envelope_id, total_minor: 0, months: Array(12).fill(0) as number[] };
+      rows.set(key, row);
+    }
+    const amount = spendContribution(movement);
+    row.total_minor += amount;
+    row.months[month] = (row.months[month] ?? 0) + amount;
+  }
+  return [...rows.values()].sort(
+    (left, right) =>
+      right.total_minor - left.total_minor ||
+      (left.envelope_id ?? "none").localeCompare(right.envelope_id ?? "none"),
+  );
+}
+
+/** Pure aggregation of the two queried slices: the free range and the year. */
+export function buildReportFromMovements(input: {
+  accountId: string;
+  currency: string;
+  from: string;
+  to: string;
+  year: number;
+  movements: readonly ReportMovement[];
+  yearMovements: readonly ReportMovement[];
+}): AccountReport {
+  const range = accumulateRange(input.movements);
+  return {
+    account_id: input.accountId,
+    currency: input.currency,
+    from: input.from,
+    to: input.to,
+    year: input.year,
+    personal_total_minor: range.personalTotal,
+    income_minor: range.income,
+    transfers_minor: range.transfers,
+    by_envelope: range.envelopes.sorted(),
+    by_category: range.categories.sorted(),
+    by_beneficiary: range.beneficiaries.sorted(),
+    yearly_envelopes: yearlyEnvelopes(input.yearMovements),
+    work: {
+      total_minor: range.workTotal,
+      by_category: range.workCategories.sorted(),
+      reimbursable: range.workReimbursable,
+      refunds_minor: range.workRefunds,
+    },
+    savings: {
+      total_minor: range.savingsTotal,
+      by_category: range.savingsCategories.sorted(),
+    },
+  };
+}
+
+function requireId(value: string, name: string, code: "validation_failed" | "not_found" = "validation_failed"): string {
+  if (!UUID.test(value)) throw new DomainError(code, `invalid ${name}`);
+  return value;
+}
+
+function isoDate(value: string, name: string): string {
+  if (!DATE.test(value)) {
+    throw new DomainError("validation_failed", `invalid ${name}`, { reason: `invalid_${name}` });
+  }
+  return value;
+}
+
+function reportYear(query: AccountReportQuery): number {
+  const year = query.year ?? Number(query.to.slice(0, 4));
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+    throw new DomainError("validation_failed", "invalid report year", { reason: "invalid_year" });
+  }
+  return year;
+}
+
+function toReportMovement(row: Record<string, unknown>): ReportMovement {
+  return {
+    occurred_on: row.occurred_on instanceof Date
+      ? row.occurred_on.toISOString().slice(0, 10)
+      : String(row.occurred_on ?? "").slice(0, 10),
+    amount_minor: Number(row.amount_minor),
+    category_key: String(row.category_key),
+    nature: String(row.nature) as Nature,
+    recurring: String(row.recurring) as Recurring,
+    cost_type: String(row.cost_type) as CostType,
+    beneficiary: String(row.beneficiary) as Beneficiary,
+    reimbursable: String(row.reimbursable) as Reimbursable,
+    envelope_id: row.envelope_id === null || row.envelope_id === undefined ? null : String(row.envelope_id),
+  };
+}
+
+const MOVEMENT_COLUMNS = `
+  mv.occurred_on, mv.amount_minor, mv.category_key, mv.nature, mv.recurring,
+  mv.cost_type, mv.beneficiary, mv.reimbursable, mv.envelope_id
+`;
+
+async function queryMovements(
+  db: QueryClient,
+  userId: string,
+  accountId: string,
+  filter: MovementFilter,
+): Promise<ReportMovement[]> {
+  const extra = movementFilterSql(filter, 3);
+  const { rows } = await db.query(
+    `select ${MOVEMENT_COLUMNS}
+       from module_finanzas.movements mv
+       join module_finanzas.members m
+         on m.account_id = mv.account_id
+        and m.user_id = $1
+        and m.state = 'active'
+      where mv.account_id = $2${extra.sql}
+      order by mv.occurred_on asc, mv.id asc`,
+    [userId, accountId, ...extra.params],
+  );
+  return rows.map(toReportMovement);
+}
+
+async function accountCurrency(
+  db: QueryClient,
+  userId: string,
+  accountId: string,
+): Promise<string> {
+  const { rows } = await db.query(
+    `select a.base_currency
+       from module_finanzas.accounts a
+       join module_finanzas.members m
+         on m.account_id = a.id
+        and m.user_id = $2
+        and m.state = 'active'
+      where a.id = $1
+      limit 1`,
+    [accountId, userId],
+  );
+  if (!rows[0]) throw new DomainError("not_found");
+  return String(rows[0].base_currency).trim().toUpperCase();
+}
+
+/**
+ * Builds the report of one shared account over `from`..`to` and a calendar
+ * year. The caller must be an active member of the account (any role).
+ */
+export async function getReport(
+  deps: FinanzasDeps,
+  userId: string,
+  query: AccountReportQuery,
+): Promise<AccountReport> {
+  const normalizedUser = requireId(userId, "user id");
+  const accountId = requireId(query.accountId, "account id");
+  const from = isoDate(query.from, "from");
+  const to = isoDate(query.to, "to");
+  const year = reportYear({ ...query, from, to });
+  const currency = await accountCurrency(deps.db, normalizedUser, accountId);
+  const yearFrom = `${year}-01-01`;
+  const yearTo = `${year}-12-31`;
+  const [movements, yearMovements] = await Promise.all([
+    queryMovements(deps.db, normalizedUser, accountId, { ...query, from, to }),
+    queryMovements(deps.db, normalizedUser, accountId, { ...query, from: yearFrom, to: yearTo }),
+  ]);
+  return buildReportFromMovements({
+    accountId,
+    currency,
+    from,
+    to,
+    year,
+    movements,
+    yearMovements,
+  });
 }

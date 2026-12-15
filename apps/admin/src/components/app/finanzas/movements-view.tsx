@@ -1,0 +1,281 @@
+"use client";
+
+import { useState } from "react";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
+import type { LocalizedCatalogue } from "@027apps/finanzas/catalogue.js";
+import type {
+  EnvelopeOption,
+  MovementView,
+} from "@027apps/finanzas/movements.js";
+import { formatCalendarDate, formatMoney } from "@/lib/app/format";
+import {
+  finanzasAttributeSummary,
+  finanzasCategoryLabel,
+} from "@/lib/app/finanzas-format";
+import type {
+  FinanzasMovementsLabels,
+} from "@/lib/app/finanzas-labels";
+import { failureLabel } from "@/lib/finanzas-errors";
+import {
+  freshIdempotencyKey,
+  requestMovementCorrection,
+  type FinanzasFailure,
+  type MovementCorrectionPayload,
+} from "@/lib/finanzas-client";
+import {
+  FinanzasClassificationFields,
+  applyFinanzasClassificationPatch,
+  type FinanzasClassificationPatch,
+} from "./classification-fields";
+
+function correctionPayload(movement: MovementView): MovementCorrectionPayload {
+  return {
+    category_key: movement.category_key,
+    nature: movement.nature,
+    recurring: movement.recurring,
+    cost_type: movement.cost_type,
+    beneficiary: movement.beneficiary,
+    reimbursable: movement.reimbursable,
+    envelope_id: movement.envelope_id,
+  };
+}
+
+function MovementCard({
+  movement,
+  catalogue,
+  envelopes,
+  labels,
+  locale,
+  writable,
+  onEdit,
+}: {
+  movement: MovementView;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  labels: FinanzasMovementsLabels;
+  locale: Locale;
+  writable: boolean;
+  onEdit: () => void;
+}) {
+  const envelope = envelopes.find((entry) => entry.id === movement.envelope_id) ?? null;
+  const amountClass =
+    movement.amount_minor > 0 ? "app-fin-amount app-fin-amount--positive" : "app-fin-amount";
+  return (
+    <li data-testid={`movement-row-${movement.id}`} className="app-fin-movement">
+      <div className="app-fin-movement-head">
+        <div className="app-fin-movement-main">
+          <div className="app-fin-movement-top">
+            <span className="app-fin-date">{formatCalendarDate(movement.occurred_on, locale)}</span>
+            <span className="app-fin-concept">{movement.concept}</span>
+          </div>
+          <div className="app-fin-movement-meta">
+            <span>
+              {finanzasCategoryLabel(movement.category_key, catalogue, labels.classification)}
+              {" · "}
+              {envelope ? envelope.name : labels.classification.noEnvelope}
+            </span>
+            <span>{finanzasAttributeSummary(movement, labels.classification)}</span>
+          </div>
+        </div>
+        <div className="app-fin-movement-right">
+          <span className={amountClass}>
+            {formatMoney(movement.amount_minor, movement.currency, locale)}
+          </span>
+          {writable ? (
+            <button
+              type="button"
+              className="app-fin-link-button"
+              data-testid={`movement-edit-${movement.id}`}
+              onClick={onEdit}
+            >
+              {labels.edit}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function CorrectionSheet({
+  movement,
+  catalogue,
+  envelopes,
+  labels,
+  failureMessages,
+  locale,
+  saving,
+  failure,
+  onChange,
+  onCancel,
+  onSave,
+}: {
+  movement: MovementView;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  labels: FinanzasMovementsLabels;
+  failureMessages: TranslationMap;
+  locale: Locale;
+  saving: boolean;
+  failure: FinanzasFailure | null;
+  onChange: (patch: FinanzasClassificationPatch) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  return (
+    <div className="app-sheet-overlay">
+      <button
+        type="button"
+        className="app-sheet-scrim"
+        aria-label={labels.cancel}
+        onClick={saving ? undefined : onCancel}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={labels.correctMovement}
+        className="app-sheet-panel app-fin-correction-sheet"
+      >
+        <span className="app-sheet-handle" aria-hidden="true" />
+        <h2 className="app-form-title">{labels.correctMovement}</h2>
+        <p className="app-fin-note">
+          {movement.concept} · {formatCalendarDate(movement.occurred_on, locale)} ·{" "}
+          {formatMoney(movement.amount_minor, movement.currency, locale)}
+        </p>
+        <p className="app-fin-note">{labels.correctionNote}</p>
+        <FinanzasClassificationFields
+          idPrefix={`movement-${movement.id}`}
+          value={movement}
+          catalogue={catalogue}
+          envelopes={envelopes}
+          labels={labels.classification}
+          onChange={onChange}
+        />
+        {failure ? (
+          <div role="alert" className="app-fin-alert">
+            <span className="app-fin-alert-title">{failureLabel(failure, failureMessages)}</span>
+            <span className="app-fin-alert-code">{failure.reason ?? failure.code}</span>
+          </div>
+        ) : null}
+        <div className="app-fin-filter-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--ghost"
+            onClick={onCancel}
+            disabled={saving}
+          >
+            {labels.cancel}
+          </button>
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            onClick={onSave}
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? labels.saving : labels.saveChanges}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Confirmed movements of one account, with the audited correction sheet. */
+export function FinanzasMovementsView({
+  initialMovements,
+  catalogue,
+  envelopes,
+  labels,
+  failureMessages,
+  locale,
+  writable,
+}: {
+  initialMovements: readonly MovementView[];
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  labels: FinanzasMovementsLabels;
+  failureMessages: TranslationMap;
+  locale: Locale;
+  writable: boolean;
+}) {
+  const [rows, setRows] = useState<MovementView[]>(() => [...initialMovements]);
+  const [editing, setEditing] = useState<MovementView | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<FinanzasFailure | null>(null);
+
+  function openEdit(movement: MovementView): void {
+    setFailure(null);
+    setEditing(movement);
+  }
+
+  function closeEdit(): void {
+    if (saving) return;
+    setEditing(null);
+    setFailure(null);
+  }
+
+  function changeField(patch: FinanzasClassificationPatch): void {
+    setEditing((current) =>
+      current ? applyFinanzasClassificationPatch(current, patch) : current,
+    );
+  }
+
+  async function save(): Promise<void> {
+    if (!editing || saving) return;
+    setSaving(true);
+    setFailure(null);
+    const result = await requestMovementCorrection(
+      editing.id,
+      correctionPayload(editing),
+      freshIdempotencyKey(),
+    );
+    setSaving(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    const updated = result.value;
+    setRows((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+    setEditing(null);
+  }
+
+  return (
+    <section className="app-fin-card app-fin-movements">
+      {rows.length === 0 ? (
+        <p className="app-fin-empty">{labels.noMovements}</p>
+      ) : (
+        <ul role="list" className="app-fin-movement-list">
+          {rows.map((movement) => (
+            <MovementCard
+              key={movement.id}
+              movement={movement}
+              catalogue={catalogue}
+              envelopes={envelopes}
+              labels={labels}
+              locale={locale}
+              writable={writable}
+              onEdit={() => openEdit(movement)}
+            />
+          ))}
+        </ul>
+      )}
+      {!writable ? <p className="app-fin-note">{labels.viewerReadOnly}</p> : null}
+      {editing ? (
+        <CorrectionSheet
+          movement={editing}
+          catalogue={catalogue}
+          envelopes={envelopes}
+          labels={labels}
+          failureMessages={failureMessages}
+          locale={locale}
+          saving={saving}
+          failure={failure}
+          onChange={changeField}
+          onCancel={closeEdit}
+          onSave={() => void save()}
+        />
+      ) : null}
+    </section>
+  );
+}

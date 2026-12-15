@@ -450,8 +450,16 @@ export async function listMovements(
   const accountId = optionalId(query.accountId, "account id");
   const bankAccountId = optionalId(query.bankAccountId, "bank account id");
   const importId = optionalId(query.importId, "import id");
-  const envelopeId = optionalId(query.envelopeId, "envelope id");
-  const noEnvelope = query.noEnvelope === true;
+  const hasEnvelopeField =
+    Object.prototype.hasOwnProperty.call(query, "envelopeId") && query.envelopeId !== undefined;
+  const envelopeId =
+    hasEnvelopeField && query.envelopeId !== null
+      ? optionalId(query.envelopeId, "envelope id")
+      : null;
+  // `envelopeId: null` means "movements without an envelope", matching the
+  // shared movement filter the report uses (spec §6.7).
+  const noEnvelope =
+    query.noEnvelope === true || (hasEnvelopeField && query.envelopeId === null);
   if (envelopeId && noEnvelope) {
     throw new DomainError("validation_failed", "Choose either an envelope or no envelope");
   }
