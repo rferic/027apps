@@ -14,6 +14,7 @@ import com.rferic.zero27apps.data.FinanzasConfirmRowBody
 import com.rferic.zero27apps.data.FinanzasEnvelopeDto
 import com.rferic.zero27apps.data.FinanzasImportDto
 import com.rferic.zero27apps.data.FinanzasMemberDto
+import com.rferic.zero27apps.data.FinanzasReportDto
 import com.rferic.zero27apps.data.FinanzasReviewDto
 import com.rferic.zero27apps.data.FinanzasReviewRowDto
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -414,6 +415,88 @@ internal fun finanzasRoleLabel(value: String, strings: Strings): String = when (
     "owner" -> strings.finanzasRoleOwner
     "viewer" -> strings.finanzasRoleViewer
     else -> strings.finanzasRoleMember
+}
+
+/** One leaf inside a category group, with its share of the category's spend. */
+data class FinanzasCategoryLeafSummary(
+    val key: String,
+    val label: String,
+    val amountMinor: Long,
+    val share: Double,
+)
+
+/** A first-level catalogue group and its leaf breakdown (spec §5.1, owner feedback). */
+data class FinanzasCategoryGroupSummary(
+    val key: String,
+    val label: String,
+    val totalMinor: Long,
+    val share: Double,
+    val leaves: List<FinanzasCategoryLeafSummary>,
+)
+
+private fun reportCategoryAmounts(report: FinanzasReportDto): Map<String, Long> =
+    report.byCategory.mapNotNull { entry ->
+        entry.key?.let { key -> key to entry.totalMinor }
+    }.toMap()
+
+/**
+ * Builds the two-level category breakdown from the localized closed catalogue
+ * and the report's leaf totals. The app never bundles category labels: every
+ * group and leaf label comes from the localized catalogue returned by the API.
+ */
+internal fun finanzasCategoryGroups(
+    catalogue: FinanzasCatalogueDto,
+    report: FinanzasReportDto,
+): List<FinanzasCategoryGroupSummary> {
+    val amounts = reportCategoryAmounts(report)
+    val leafToGroup = catalogue.allLeaves.associate { it.key to it.groupKey }
+    val groupKeys = amounts.keys
+        .map { key -> leafToGroup[key] ?: key.substringBefore('.') }
+        .toSet()
+    return groupKeys.mapNotNull { groupKey ->
+        finanzasCategoryGroup(catalogue, groupKey, report, personalTotal = report.personalTotalMinor)
+    }
+        .filter { it.totalMinor != 0L }
+        .sortedWith(compareByDescending<FinanzasCategoryGroupSummary> { it.totalMinor }.thenBy { it.label })
+}
+
+/**
+ * The leaves of one catalogue group with their amounts and share within the
+ * category. [allowedLeafKeys] narrows the leaves to the active category filters
+ * (or to a category group's leaves) while preserving the other report filters.
+ */
+internal fun finanzasCategoryGroup(
+    catalogue: FinanzasCatalogueDto,
+    groupKey: String,
+    report: FinanzasReportDto,
+    allowedLeafKeys: Set<String>? = null,
+    personalTotal: Long = report.personalTotalMinor,
+): FinanzasCategoryGroupSummary? {
+    val group = catalogue.groups.firstOrNull { it.key == groupKey } ?: return null
+    val leaves = catalogue.allLeaves.filter { leaf ->
+        leaf.groupKey == groupKey && (allowedLeafKeys == null || leaf.key in allowedLeafKeys)
+    }
+    if (leaves.isEmpty()) return null
+    val amounts = reportCategoryAmounts(report)
+    val rows = leaves.map { leaf ->
+        FinanzasCategoryLeafSummary(
+            key = leaf.key,
+            label = leaf.label,
+            amountMinor = amounts[leaf.key] ?: 0L,
+            share = 0.0,
+        )
+    }
+    val total = rows.sumOf { it.amountMinor }
+    val withShares = rows.map { row ->
+        row.copy(share = if (total != 0L) row.amountMinor.toDouble() / total else 0.0)
+    }
+    return FinanzasCategoryGroupSummary(
+        key = group.key,
+        label = group.label,
+        totalMinor = total,
+        share = if (personalTotal != 0L) total.toDouble() / personalTotal else 0.0,
+        leaves = withShares,
+    )
 }
 
 /** Maps the Finanzas errors (ADR 0007 envelope + details.reason) to actionable copy. */

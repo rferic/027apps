@@ -161,7 +161,7 @@ describe("GET /finances/report", () => {
       new Request(
         `http://localhost/api/v1/finances/report?account_id=${ACCOUNT}` +
           `&from=2026-01-01&to=2026-12-31&year=2026&group_by=category` +
-          `&category=food.groceries&beneficiary=children&envelope_id=${ENVELOPE}&locale=es`,
+          `&category=food.groceries,food.restaurants&beneficiary=children&envelope_id=${ENVELOPE}&locale=es`,
         { headers: { "accept-language": "es-ES,es;q=0.9" } },
       ),
     );
@@ -172,7 +172,7 @@ describe("GET /finances/report", () => {
       to: "2026-12-31",
       year: 2026,
       groupBy: "category",
-      categoryKeys: ["food.groceries"],
+      categoryKeys: ["food.groceries", "food.restaurants"],
       nature: null,
       recurring: null,
       costType: null,

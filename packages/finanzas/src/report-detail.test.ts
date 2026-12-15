@@ -181,7 +181,7 @@ describe("buildReport access and filters", () => {
         accountId: ACCOUNT,
         from: "2026-11-01",
         to: "2026-11-30",
-        categoryKeys: ["food.groceries"],
+        categoryKeys: ["food.groceries", "food.restaurants"],
         nature: "one_off",
         beneficiary: "household",
         locale: "es",
@@ -196,7 +196,7 @@ describe("buildReport access and filters", () => {
       ACCOUNT,
       "2026-01-01",
       "2026-12-31",
-      ["food.groceries"],
+      ["food.groceries", "food.restaurants"],
       "one_off",
       "household",
     ]);

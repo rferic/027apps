@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -585,7 +589,20 @@ internal fun FinanzasReportContent(
     var report by remember(account?.id) { mutableStateOf<FinanzasReportDto?>(null) }
     var loading by remember(account?.id) { mutableStateOf(false) }
     var error by remember(account?.id) { mutableStateOf<String?>(null) }
+    var selectedGroupKey by remember(account?.id) { mutableStateOf<String?>(null) }
+    var detailReport by remember(account?.id, selectedGroupKey) { mutableStateOf<FinanzasReportDto?>(null) }
+    var detailLoading by remember(account?.id, selectedGroupKey) { mutableStateOf(false) }
+    var detailError by remember(account?.id, selectedGroupKey) { mutableStateOf<String?>(null) }
     val envelopes = vm.envelopes.filter { it.accountId == account?.id }
+    val selectedGroupLeaves: Set<String> = selectedGroupKey?.let { groupKey ->
+        val groupLeaves = vm.catalogue.allLeaves.filter { it.groupKey == groupKey }.map { it.key }
+        val active = if (filters.categories.isEmpty()) {
+            groupLeaves
+        } else {
+            groupLeaves.filter { it in filters.categories }.ifEmpty { groupLeaves }
+        }
+        active.toSet()
+    }.orEmpty()
 
     LaunchedEffect(account?.id, filters) {
         val accountId = account?.id ?: return@LaunchedEffect
@@ -614,6 +631,34 @@ internal fun FinanzasReportContent(
         loading = false
     }
 
+    LaunchedEffect(account?.id, filters, selectedGroupKey, selectedGroupLeaves) {
+        val accountId = account?.id ?: return@LaunchedEffect
+        if (selectedGroupKey == null) return@LaunchedEffect
+        if (!finanzasFiltersValid(filters) || selectedGroupLeaves.isEmpty()) return@LaunchedEffect
+        val from = filters.from.ifBlank { yearStart }
+        val to = filters.to.ifBlank { today }
+        detailLoading = true
+        detailError = null
+        runCatching {
+            api.finanzasReport(
+                accountId = accountId,
+                from = from,
+                to = to,
+                categories = selectedGroupLeaves.sorted(),
+                nature = filters.nature,
+                recurring = filters.recurring,
+                costType = filters.costType,
+                beneficiary = filters.beneficiary,
+                reimbursable = filters.reimbursable,
+                envelopeId = filters.envelopeId,
+                year = to.take(4).toIntOrNull(),
+                locale = locale,
+            )
+        }.onSuccess { detailReport = it }
+            .onFailure { detailError = finanzasErrorText(it, strings) }
+        detailLoading = false
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -624,28 +669,77 @@ internal fun FinanzasReportContent(
             }
             return@Column
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                strings.finanzasReportTitle,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            FinanzasFiltersButton(filters, strings) { showFilters = true }
-        }
-        FinanzasFilterChipsRow(
-            filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
-        )
-        error?.let { FinanzasErrorBanner(it) }
-        val current = report
-        if (loading && current == null) {
-            Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                LoadingIndicator()
+        val groupKey = selectedGroupKey
+        if (groupKey != null) {
+            val groupLabel = vm.catalogue.groups.firstOrNull { it.key == groupKey }?.label ?: groupKey
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selectedGroupKey = null }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = strings.back,
+                        tint = palette.foreground,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(groupLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        reportPeriodLabel(filters, yearStart, today, locale, strings),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
+                FinanzasFiltersButton(filters, strings) { showFilters = true }
             }
-        } else if (current != null) {
-            ReportBody(current, vm, strings, locale)
+            FinanzasFilterChipsRow(
+                filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
+            )
+            detailError?.let { FinanzasErrorBanner(it) }
+            val detail = detailReport
+            if (detailLoading && detail == null) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            } else if (detail != null) {
+                val breakdown = finanzasCategoryGroup(
+                    catalogue = vm.catalogue,
+                    groupKey = groupKey,
+                    report = detail,
+                    allowedLeafKeys = selectedGroupLeaves,
+                    personalTotal = detail.personalTotalMinor,
+                )
+                CategoryDetailBody(breakdown, detail, vm, strings, locale)
+            }
+            Spacer(Modifier.height(16.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    strings.finanzasReportTitle,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                FinanzasFiltersButton(filters, strings) { showFilters = true }
+            }
+            FinanzasFilterChipsRow(
+                filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
+            )
+            error?.let { FinanzasErrorBanner(it) }
+            val current = report
+            if (loading && current == null) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            } else if (current != null) {
+                ReportBody(
+                    report = current,
+                    vm = vm,
+                    strings = strings,
+                    locale = locale,
+                    onCategoryClick = { selectedGroupKey = it },
+                )
+            }
+            Spacer(Modifier.height(16.dp))
         }
-        Spacer(Modifier.height(16.dp))
     }
 
     if (showFilters) {
@@ -663,12 +757,80 @@ internal fun FinanzasReportContent(
     }
 }
 
+private fun reportPeriodLabel(
+    filters: FinanzasMovementFilters,
+    yearStart: String,
+    today: String,
+    locale: String,
+    strings: Strings,
+): String = strings.finanzasPeriod
+    .replace("{from}", formatDay(filters.from.ifBlank { yearStart }, locale))
+    .replace("{to}", formatDay(filters.to.ifBlank { today }, locale))
+
+private fun formatShare(share: Double, locale: String): String = runCatching {
+    val format = java.text.NumberFormat.getPercentInstance(java.util.Locale.forLanguageTag(locale))
+    format.maximumFractionDigits = 1
+    format.format(share)
+}.getOrDefault("${(share * 100).toInt()}%")
+
+@Composable
+private fun CategoryDetailBody(
+    group: FinanzasCategoryGroupSummary?,
+    report: FinanzasReportDto,
+    vm: FinanzasViewModel,
+    strings: Strings,
+    locale: String,
+) {
+    val palette = LocalPalette.current
+    val currency = report.currency
+    FinanzasSectionTitle(strings.finanzasSubcategories)
+    FinanzasCard {
+        if (group == null || group.leaves.isEmpty()) {
+            Text(strings.finanzasNoData, fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            for (leaf in group.leaves) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(leaf.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            formatShare(leaf.share, locale),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinanzasAmount(
+                        amountMinor = leaf.amountMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+    FinanzasSectionTitle(strings.finanzasReportTitle)
+    ReportBody(
+        report = report,
+        vm = vm,
+        strings = strings,
+        locale = locale,
+        onCategoryClick = {},
+        showCategoryBreakdown = false,
+    )
+}
+
 @Composable
 private fun ReportBody(
     report: FinanzasReportDto,
     vm: FinanzasViewModel,
     strings: Strings,
     locale: String,
+    onCategoryClick: (String) -> Unit = {},
+    showCategoryBreakdown: Boolean = true,
 ) {
     val palette = LocalPalette.current
     val currency = report.currency
@@ -710,19 +872,48 @@ private fun ReportBody(
         }
     }
 
-    FinanzasSectionTitle(strings.finanzasByCategory)
-    FinanzasCard {
-        if (report.byCategory.isEmpty()) {
-            Text(strings.finanzasNoData, fontSize = 12.sp, color = palette.mutedForeground)
-        }
-        for (entry in report.byCategory) {
-            ReportEntryLine(
-                label = entry.label ?: entry.key ?: "—",
-                amountMinor = entry.totalMinor,
-                currency = currency,
-                locale = locale,
-                strings = strings,
-            )
+    if (showCategoryBreakdown) {
+        FinanzasSectionTitle(strings.finanzasByCategory)
+        FinanzasCard {
+            val groups = finanzasCategoryGroups(vm.catalogue, report)
+            if (groups.isEmpty()) {
+                Text(strings.finanzasNoData, fontSize = 12.sp, color = palette.mutedForeground)
+            }
+            for ((index, group) in groups.withIndex()) {
+                if (index > 0) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(palette.border),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCategoryClick(group.key) }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(group.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            formatShare(group.share, locale),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinanzasAmount(
+                        amountMinor = group.totalMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text("›", fontSize = 16.sp, color = palette.mutedForeground)
+                }
+            }
         }
     }
 
