@@ -749,6 +749,7 @@ class Strings(private val values: Map<String, String>) {
     val finanzasToDate: String get() = values.getValue("finanzasToDate")
     val finanzasInvalidDate: String get() = values.getValue("finanzasInvalidDate")
     val finanzasCategories: String get() = values.getValue("finanzasCategories")
+    val finanzasSubcategories: String get() = values.getValue("finanzasSubcategories")
     val finanzasAny: String get() = values.getValue("finanzasAny")
     val finanzasFrom: String get() = values.getValue("finanzasFrom")
     val finanzasTo: String get() = values.getValue("finanzasTo")

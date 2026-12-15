@@ -211,6 +211,7 @@ class FinanzasApiTest {
             accountId = account,
             from = "2026-01-01",
             to = "2026-12-31",
+            categories = listOf("food.groceries", "food.restaurants"),
             year = 2026,
             locale = "es",
         )
@@ -218,6 +219,7 @@ class FinanzasApiTest {
         assertEquals(1234L, report.yearly.envelopes.single().months[11])
         val reportReq = reportEngine.requestHistory.single()
         assertEquals("/api/v1/finances/report", reportReq.url.encodedPath)
+        assertEquals("food.groceries,food.restaurants", reportReq.url.parameters["category"])
         assertEquals("es", reportReq.url.parameters["locale"])
         assertEquals("2026", reportReq.url.parameters["year"])
     }

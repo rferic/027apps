@@ -1,6 +1,11 @@
 package com.rferic.zero27apps.ui.screens
 
 import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinanzasCatalogueDto
+import com.rferic.zero27apps.data.FinanzasCatalogueGroupDto
+import com.rferic.zero27apps.data.FinanzasCatalogueLeafDto
+import com.rferic.zero27apps.data.FinanzasReportDto
+import com.rferic.zero27apps.data.FinanzasReportEntryDto
 import com.rferic.zero27apps.data.FinanzasChecksumCalculatedDto
 import com.rferic.zero27apps.data.FinanzasChecksumDeclaredDto
 import com.rferic.zero27apps.data.FinanzasChecksumDto
@@ -215,6 +220,82 @@ class FinanzasStateTest {
 
         val untouched = createReviewState(review(listOf(row())), "key-3")
         assertNull(buildConfirmBody(untouched).rows.single().categoryVariable)
+    }
+
+
+    @Test
+    fun `category breakdown groups leaf totals by catalogue group and keeps shares inside the category`() {
+        val catalogue = FinanzasCatalogueDto(
+            groups = listOf(
+                FinanzasCatalogueGroupDto("food", "Alimentación", 1),
+                FinanzasCatalogueGroupDto("vehicle", "Vehículo", 2),
+            ),
+            leaves = listOf(
+                FinanzasCatalogueLeafDto("food.groceries", "food", "expense", "Supermercado", 1),
+                FinanzasCatalogueLeafDto("food.restaurants", "food", "expense", "Restaurantes", 2),
+                FinanzasCatalogueLeafDto("vehicle.fuel", "vehicle", "expense", "Combustible", 3),
+            ),
+        )
+        val report = FinanzasReportDto(
+            currency = "EUR",
+            personalTotalMinor = 4500,
+            byCategory = listOf(
+                FinanzasReportEntryDto("food.groceries", "Supermercado", 3000),
+                FinanzasReportEntryDto("food.restaurants", "Restaurantes", 1000),
+                FinanzasReportEntryDto("vehicle.fuel", "Combustible", 500),
+            ),
+        )
+
+        val groups = finanzasCategoryGroups(catalogue, report)
+        assertEquals(listOf("food", "vehicle"), groups.map { it.key })
+        val food = groups.first()
+        assertEquals("Alimentación", food.label)
+        assertEquals(4000L, food.totalMinor)
+        assertEquals(4000.0 / 4500.0, food.share, 0.0001)
+        assertEquals(listOf("food.groceries", "food.restaurants"), food.leaves.map { it.key })
+        assertEquals(listOf(3000L, 1000L), food.leaves.map { it.amountMinor })
+        assertEquals(listOf(0.75, 0.25), food.leaves.map { it.share })
+
+        val detail = finanzasCategoryGroup(
+            catalogue = catalogue,
+            groupKey = "food",
+            report = FinanzasReportDto(
+                currency = "EUR",
+                personalTotalMinor = 4000,
+                byCategory = listOf(
+                    FinanzasReportEntryDto("food.groceries", "Supermercado", 3000),
+                    FinanzasReportEntryDto("food.restaurants", "Restaurantes", 1000),
+                ),
+            ),
+            allowedLeafKeys = setOf("food.groceries", "food.restaurants"),
+            personalTotal = 4000,
+        )
+        requireNotNull(detail)
+        assertEquals(4000L, detail.totalMinor)
+        assertEquals(listOf(0.75, 0.25), detail.leaves.map { it.share })
+    }
+
+    @Test
+    fun `category detail keeps all catalogue leaves with zero when a leaf has no movements`() {
+        val catalogue = FinanzasCatalogueDto(
+            groups = listOf(FinanzasCatalogueGroupDto("food", "Alimentación", 1)),
+            leaves = listOf(
+                FinanzasCatalogueLeafDto("food.groceries", "food", "expense", "Supermercado", 1),
+                FinanzasCatalogueLeafDto("food.cafes", "food", "expense", "Cafeterías", 2),
+            ),
+        )
+        val detail = finanzasCategoryGroup(
+            catalogue = catalogue,
+            groupKey = "food",
+            report = FinanzasReportDto(
+                currency = "EUR",
+                personalTotalMinor = 2000,
+                byCategory = listOf(FinanzasReportEntryDto("food.groceries", "Supermercado", 2000)),
+            ),
+        )
+        requireNotNull(detail)
+        assertEquals(listOf(2000L, 0L), detail.leaves.map { it.amountMinor })
+        assertEquals(listOf(1.0, 0.0), detail.leaves.map { it.share })
     }
 
     @Test
