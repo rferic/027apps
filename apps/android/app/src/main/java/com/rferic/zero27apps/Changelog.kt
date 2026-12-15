@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.4",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("Finances: adding a bank account with the default type (Checking) now works again."),
+                "es" to listOf("Finanzas: añadir una cuenta bancaria con el tipo predeterminado (Corriente) vuelve a funcionar."),
+                "ca" to listOf("Finances: tornar a afegir un compte bancari amb el tipus predeterminat (Corrent) ja funciona."),
+                "gl" to listOf("Finanzas: engadir unha conta bancaria co tipo predeterminado (Corrente) volve funcionar."),
+                "eu" to listOf("Finantzak: banku-kontu bat mota lehenetsiarekin (Korrontea) gehitzea berriro dabil."),
+                "pt" to listOf("Finanças: adicionar uma conta bancária com o tipo predefinido (Corrente) volta a funcionar."),
+                "fr" to listOf("Finances : ajouter un compte bancaire avec le type par défaut (Courant) fonctionne à nouveau."),
+                "it" to listOf("Finanze: aggiungere un conto bancario con il tipo predefinito (Corrente) funziona di nuovo."),
+                "de" to listOf("Finanzen: Das Hinzufügen eines Bankkontos mit dem Standardtyp (Girokonto) funktioniert wieder."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.3",
             date = "2026-12-15",
             notes = mapOf(
