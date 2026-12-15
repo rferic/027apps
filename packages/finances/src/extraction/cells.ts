@@ -160,7 +160,7 @@ function parseAll(texts: string[], format: string): boolean {
 function stripCurrency(text: string): string {
   return text
     .replace(/[€$£]/g, "")
-    .replace(/EUROS?|USD|GBP|CHF|JPY/gi, "")
+    .replace(/EUR(?:OS?)?|USD|GBP|CHF|JPY/gi, "")
     .replace(/\s+/g, "");
 }
 
