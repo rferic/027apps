@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import type { AiConnectorView } from "@027apps/core/ai/connectors.js";
+import { AiConnectGuideButton } from "@/components/ai-connect-guide";
 import { AiProviderLogo } from "@/components/ai-provider-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -144,7 +145,8 @@ function KeyField({
         </div>
       </FormField>
 
-      <p className="text-xs">
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <AiConnectGuideButton provider={meta.id} messages={messages} />
         <a
           href={meta.keysUrl}
           target="_blank"
@@ -153,7 +155,7 @@ function KeyField({
         >
           {t("Where do I get my key?", messages)}
         </a>
-      </p>
+      </div>
     </>
   );
 }
