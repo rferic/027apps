@@ -184,6 +184,7 @@ describe("buildFinancesReport", () => {
     expect(statement!.sql).toContain("join module_finances.members m");
     expect(statement!.sql).toContain("m.user_id = $1");
     expect(statement!.sql).toContain("m.state = 'active'");
+    expect(statement!.sql).not.toMatch(/left join module_finances\.members/i);
     expect(statement!.sql).toContain("mv.occurred_on >= $2::date");
     expect(statement!.sql).toContain("mv.occurred_on <= $3::date");
     expect(statement!.params).toEqual([USER, "2026-01-01", "2026-12-31"]);

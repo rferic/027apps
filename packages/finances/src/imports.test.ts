@@ -93,7 +93,10 @@ describe("finances import history use cases", () => {
         created_at: "2026-12-01T10:00:00.000Z",
       },
     ]);
+    expect(statements[0]!.sql).toContain("join module_finances.members m");
+    expect(statements[0]!.sql).toContain("m.user_id = $1");
     expect(statements[0]!.sql).toContain("m.state = 'active'");
+    expect(statements[0]!.sql).not.toMatch(/left join module_finances\.members/i);
     expect(statements[0]!.sql).toContain("order by i.created_at desc");
     expect(statements[0]!.params).toEqual([USER]);
   });

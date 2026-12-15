@@ -135,17 +135,17 @@ describe("Finances account and rule routes", () => {
     );
   });
 
-  it("lists accounts with includeAll only for panel admins", async () => {
+  it("lists only the caller's accounts for every caller, without includeAll on the route", async () => {
     const response = await listAccountsRoute(request("/accounts"));
     expect(response.status).toBe(200);
-    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER, {
-      includeAll: false,
-    });
+    await expect(response.json()).resolves.toEqual({ accounts: [account] });
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER);
     infra.caller = admin;
     await listAccountsRoute(request("/accounts"));
-    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER, {
-      includeAll: true,
-    });
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER);
+    infra.caller = superAdmin;
+    await listAccountsRoute(request("/accounts"));
+    expect(accounts.listAccountsForPanel).toHaveBeenLastCalledWith(expect.anything(), USER);
   });
 
   it("adds, lists and archives bank accounts under the right scopes", async () => {

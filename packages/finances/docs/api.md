@@ -148,9 +148,12 @@ are discarded with the request.
 
 ## Accounts and bank accounts
 
-- `GET /accounts` (`finances:read`): shared accounts visible to the caller with
-  their role, orphaned flag and bank accounts; panel admins (`admin`/`super_admin`
-  session) receive every account so orphaned ones can be found.
+- `GET /accounts` (`finances:read`): the caller's shared accounts through
+  active membership, with their role, orphaned flag and bank accounts. The
+  public route never returns non-member accounts, even for a panel admin, so
+  every client only lists households the caller can open. Panel server loaders
+  that explicitly need the instance-wide list for orphaned-account rescue call
+  `listAccountsForPanel` with `includeAll` directly.
 - `POST /accounts` (`finances:read_write`, `Idempotency-Key` required): creates
   a shared account with the caller as `owner`; the currency must be enabled in
   the instance. Returns `{ account }` with status 201.
