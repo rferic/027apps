@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.3",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("Finances: create shared accounts and bank accounts from the app, also while importing a statement. The global + button no longer shows Import."),
+                "es" to listOf("Finanzas: crea cuentas compartidas y cuentas bancarias desde la app, también al importar un extracto. El botón + global ya no muestra Importar."),
+                "ca" to listOf("Finances: crea comptes compartits i comptes bancaris des de l'app, també en importar un extracte. El botó + global ja no mostra Importar."),
+                "gl" to listOf("Finanzas: crea contas compartidas e contas bancarias desde a app, tamén ao importar un extracto. O botón + global xa non mostra Importar."),
+                "eu" to listOf("Finantzak: kontu partekatuak eta banku-kontuak sortu ditzakezu appetik, baita laburpen bat inportatzean ere. + botoi globalak ez du jada Inportatu erakusten."),
+                "pt" to listOf("Finanças: cria contas partilhadas e contas bancárias a partir da app, também ao importar um extrato. O botão + global já não mostra Importar."),
+                "fr" to listOf("Finances : créez des comptes partagés et des comptes bancaires depuis l'application, y compris pendant l'import d'un relevé. Le bouton + global n'affiche plus Importer."),
+                "it" to listOf("Finanze: crea conti condivisi e conti bancari dall'app, anche durante l'importazione di un estratto. Il pulsante + globale non mostra più Importa."),
+                "de" to listOf("Finanzen: Erstelle gemeinsame Konten und Bankkonten in der App, auch beim Import eines Auszugs. Die globale +-Schaltfläche zeigt nicht mehr Importieren."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.2",
             date = "2026-12-15",
             notes = mapOf(

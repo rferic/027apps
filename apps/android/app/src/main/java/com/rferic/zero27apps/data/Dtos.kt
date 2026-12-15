@@ -26,6 +26,20 @@ data class AuthConfig(
     @SerialName("supabase_anon_key") val supabaseAnonKey: String,
 )
 
+/** One ISO currency of the instance (`GET /api/v1/currencies`). */
+@Serializable
+data class CurrencyDto(
+    val code: String,
+    val enabled: Boolean = false,
+    val isDefault: Boolean = false,
+)
+
+@Serializable
+data class CurrenciesResponse(
+    val default: String? = null,
+    val currencies: List<CurrencyDto> = emptyList(),
+)
+
 @Serializable
 data class UserDto(
     val id: String,

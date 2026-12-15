@@ -4,8 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
 import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
@@ -247,6 +249,8 @@ internal fun buildConfirmBody(state: FinancesReviewState): FinancesConfirmBody {
 class FinancesViewModel : ViewModel() {
     var accounts by mutableStateOf<List<FinancesAccountDto>>(emptyList())
     var envelopes by mutableStateOf<List<FinancesEnvelopeDto>>(emptyList())
+    /** Instance default currency, loaded from `/api/v1/currencies` for the account form. */
+    var defaultCurrency by mutableStateOf("EUR")
     var catalogue by mutableStateOf(FinancesCatalogueDto())
     var imports by mutableStateOf<List<FinancesImportDto>>(emptyList())
     var members by mutableStateOf<List<FinancesMemberDto>>(emptyList())
@@ -298,6 +302,39 @@ class FinancesViewModel : ViewModel() {
         selectedAccountId = accountId
     }
 
+    /** Adds or replaces an account right after creating it and selects it. */
+    fun applyCreatedAccount(account: FinancesAccountDto) {
+        val owned = if (account.role == null) account.copy(role = "owner") else account
+        accounts = mergeFinancesAccount(accounts, owned)
+        selectedAccountId = owned.id
+    }
+
+    /** Adds or replaces a bank account in the cached account list. */
+    fun applyCreatedBankAccount(accountId: String, bankAccount: FinancesBankAccountDto) {
+        accounts = mergeFinancesBankAccount(accounts, accountId, bankAccount)
+    }
+
+    /** Reloads accounts, bank lists and envelopes, keeping or selecting [selectAccountId]. */
+    suspend fun refreshAccounts(api: ApiClient, selectAccountId: String? = null) {
+        val response = api.financesAccounts()
+        accounts = response.accounts
+        envelopes = response.envelopes
+        val current = selectedAccountId
+        selectedAccountId = when {
+            selectAccountId != null && accounts.any { it.id == selectAccountId } -> selectAccountId
+            current != null && accounts.any { it.id == current } -> current
+            else -> accounts.firstOrNull()?.id
+        }
+    }
+
+    /** Loads the instance default currency; keeps the current default when unavailable. */
+    suspend fun refreshDefaultCurrency(api: ApiClient) {
+        val response = runCatching { api.currencies() }.getOrNull() ?: return
+        val code = response.default?.takeIf { financesValidCurrency(it) }
+            ?: response.currencies.firstOrNull { it.enabled && financesValidCurrency(it.code) }?.code
+        if (code != null) defaultCurrency = code.trim().uppercase()
+    }
+
     var selectedAccountId by mutableStateOf<String?>(null)
 
     val selectedAccount: FinancesAccountDto?
@@ -312,6 +349,7 @@ class FinancesViewModel : ViewModel() {
     fun clear() {
         accounts = emptyList()
         envelopes = emptyList()
+        defaultCurrency = "EUR"
         catalogue = FinancesCatalogueDto()
         imports = emptyList()
         members = emptyList()
@@ -436,6 +474,57 @@ internal fun financesRoleLabel(value: String, strings: Strings): String = when (
     "viewer" -> strings.financesRoleViewer
     else -> strings.financesRoleMember
 }
+
+internal fun financesBankKindLabel(value: String, strings: Strings): String = when (value) {
+    "savings" -> strings.financesBankKindSavings
+    "card" -> strings.financesBankKindCard
+    "cash" -> strings.financesBankKindCash
+    else -> strings.financesBankKindChecking
+}
+
+/** Owners and members add bank accounts; viewers only read. */
+internal fun financesCanAddBankAccount(account: FinancesAccountDto?): Boolean =
+    account != null && account.effectiveRole != "viewer"
+
+internal fun financesValidCurrency(value: String): Boolean =
+    Regex("^[A-Za-z]{3}$").matches(value.trim())
+
+internal fun financesValidAccountName(value: String): Boolean =
+    value.trim().length in 1..80
+
+internal fun financesValidBankName(value: String): Boolean =
+    value.trim().length in 1..80
+
+internal fun financesValidIbanLast4(value: String): Boolean =
+    value.isBlank() || Regex("^[A-Za-z0-9]{4}$").matches(value.trim())
+
+internal fun mergeFinancesAccount(
+    accounts: List<FinancesAccountDto>,
+    created: FinancesAccountDto,
+): List<FinancesAccountDto> =
+    if (accounts.any { it.id == created.id }) {
+        accounts.map { account -> if (account.id == created.id) created else account }
+    } else {
+        accounts + created
+    }
+
+internal fun mergeFinancesBankAccount(
+    accounts: List<FinancesAccountDto>,
+    accountId: String,
+    bankAccount: FinancesBankAccountDto,
+): List<FinancesAccountDto> =
+    accounts.map { account ->
+        if (account.id != accountId) {
+            account
+        } else {
+            val banks = if (account.bankAccounts.any { it.id == bankAccount.id }) {
+                account.bankAccounts.map { bank -> if (bank.id == bankAccount.id) bankAccount else bank }
+            } else {
+                account.bankAccounts + bankAccount
+            }
+            account.copy(bankAccounts = banks)
+        }
+    }
 
 /** One leaf inside a category group, with its share of the category's spend. */
 data class FinancesCategoryLeafSummary(
@@ -571,6 +660,7 @@ internal fun financesErrorText(error: Throwable, strings: Strings): String {
         "file_corrupt" -> strings.financesErrorCorrupt
         "file_too_large", "payload_too_large" -> strings.financesFileTooBig
         "currency_mismatch" -> strings.financesErrorCurrency
+        "currency_not_enabled" -> strings.financesErrorCurrencyNotEnabled
         "no_movements" -> strings.financesErrorNoMovements
         "ai_unavailable" -> strings.financesErrorAiUnavailable
         "ai_key_unavailable" -> strings.financesErrorAiKey

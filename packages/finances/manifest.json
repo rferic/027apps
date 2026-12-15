@@ -287,14 +287,6 @@
       "data_fn": "widget_imports"
     }
   ],
-  "app_actions": [
-    {
-      "key": "finances_import",
-      "label": "Import statement",
-      "icon": "add",
-      "screen": "finances_import"
-    }
-  ],
   "demo": {
     "seed_fn": "seed_demo",
     "clear_fn": "clear_demo"

@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
@@ -14,7 +15,14 @@ import com.rferic.zero27apps.data.FinancesChecksumDeclaredDto
 import com.rferic.zero27apps.data.FinancesChecksumDto
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
+import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -365,5 +373,108 @@ class FinancesStateTest {
         vm.selectAccount("a2")
         assertEquals("a2", vm.selectedAccountId)
         assertEquals("Ahorros", vm.selectedAccount?.name)
+    }
+
+    @Test
+    fun `creating an account selects it as owned and adding a bank account refreshes its list`() {
+        val vm = FinancesViewModel()
+        vm.accounts = listOf(FinancesAccountDto(id = "a1", name = "Familia", role = "owner"))
+        vm.selectedAccountId = "a1"
+        vm.applyCreatedAccount(
+            FinancesAccountDto(id = "a2", name = "Personal", baseCurrency = "USD"),
+        )
+        assertEquals("a2", vm.selectedAccountId)
+        assertEquals("owner", vm.selectedAccount?.effectiveRole)
+        assertEquals(listOf("a1", "a2"), vm.accounts.map { it.id })
+
+        vm.applyCreatedBankAccount("a2", FinancesBankAccountDto(id = "b2", name = "Nómina"))
+        assertEquals(listOf("b2"), vm.accounts.first { it.id == "a2" }.bankAccounts.map { it.id })
+        vm.applyCreatedBankAccount("a2", FinancesBankAccountDto(id = "b3", name = "Ahorro"))
+        assertEquals(listOf("b2", "b3"), vm.accounts.first { it.id == "a2" }.bankAccounts.map { it.id })
+        // Replacing an existing bank id does not duplicate it.
+        vm.applyCreatedBankAccount("a2", FinancesBankAccountDto(id = "b2", name = "Nómina 2"))
+        assertEquals(listOf("Nómina 2", "Ahorro"), vm.accounts.first { it.id == "a2" }.bankAccounts.map { it.name })
+    }
+
+    @Test
+    fun `only owners and members can add bank accounts`() {
+        val owner = FinancesAccountDto(id = "a1", name = "Familia", role = "owner")
+        val member = FinancesAccountDto(id = "a2", name = "Compartida", role = "member")
+        val viewer = FinancesAccountDto(id = "a3", name = "Solo lectura", role = "viewer")
+        assertTrue(financesCanAddBankAccount(owner))
+        assertTrue(financesCanAddBankAccount(member))
+        assertFalse(financesCanAddBankAccount(viewer))
+        assertFalse(financesCanAddBankAccount(null))
+    }
+
+    @Test
+    fun `account and bank account validators reject malformed input`() {
+        assertTrue(financesValidAccountName("Familia"))
+        assertFalse(financesValidAccountName("   "))
+        assertFalse(financesValidAccountName("x".repeat(81)))
+        assertTrue(financesValidCurrency("eur"))
+        assertFalse(financesValidCurrency("EU"))
+        assertFalse(financesValidCurrency("EURO"))
+        assertTrue(financesValidIbanLast4(""))
+        assertTrue(financesValidIbanLast4("4a2B"))
+        assertFalse(financesValidIbanLast4("123"))
+        assertFalse(financesValidIbanLast4("12-4"))
+        assertTrue(financesValidBankName("Nómina"))
+        assertFalse(financesValidBankName("  "))
+        assertEquals("Ahorro", financesBankKindLabel("savings", strings))
+        assertEquals("Tarjeta", financesBankKindLabel("card", strings))
+        assertEquals("Efectivo", financesBankKindLabel("cash", strings))
+        assertEquals("Corriente", financesBankKindLabel("checking", strings))
+        assertTrue(
+            financesErrorText(ApiException("validation_failed", 400, reason = "currency_not_enabled"), strings)
+                .contains("moneda"),
+        )
+    }
+
+    @Test
+    fun `refreshAccounts reloads accounts and envelopes and preselects the requested account`() = runTest {
+        val engine = MockEngine { request ->
+            val body = when (request.url.encodedPath) {
+                "/api/v1/finances/accounts" ->
+                    """
+                    {"accounts":[{"id":"a1","name":"Familia","base_currency":"EUR","role":"owner",
+                      "bank_accounts":[{"id":"b1","name":"Nómina"}]},
+                     {"id":"a2","name":"Personal","base_currency":"USD","role":"owner",
+                      "bank_accounts":[{"id":"b2","name":"Ahorro"}]}]}
+                    """
+                "/api/v1/finances/envelopes" ->
+                    """{"envelopes":[{"id":"e2","account_id":"a2","name":"Casa","color_slot":"teal"}]}"""
+                else -> error("unexpected path ${request.url.encodedPath}")
+            }
+            respond(
+                content = body,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = FinancesViewModel()
+        vm.accounts = listOf(FinancesAccountDto(id = "a1", name = "Familia", role = "owner"))
+        vm.selectedAccountId = "a1"
+        vm.refreshAccounts(api, selectAccountId = "a2")
+        assertEquals("a2", vm.selectedAccountId)
+        assertEquals(listOf("b2"), vm.selectedAccount?.bankAccounts?.map { it.id })
+        assertEquals(listOf("e2"), vm.envelopes.map { it.id })
+        assertEquals(listOf("a1", "a2"), vm.accounts.map { it.id })
+    }
+
+    @Test
+    fun `refreshDefaultCurrency reads the instance default`() = runTest {
+        val engine = MockEngine {
+            respond(
+                content = """{"default":"gbp","currencies":[{"code":"GBP","enabled":true,"isDefault":true}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = FinancesViewModel()
+        vm.refreshDefaultCurrency(api)
+        assertEquals("GBP", vm.defaultCurrency)
     }
 }

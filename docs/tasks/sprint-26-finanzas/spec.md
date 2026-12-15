@@ -1869,9 +1869,6 @@ modelo y coste estimado/reservado y real en €; 13 meses y nunca el contenido (
     { "key": "finances.summary", "type": "summary", "surface": "app", "title": "Spending", "icon": "wallet", "order": 10, "data_fn": "widget_summary" },
     { "key": "finances.metric", "type": "metric", "surface": "panel", "title": "Imports this month", "icon": "box", "order": 10, "data_fn": "widget_imports" }
   ],
-  "app_actions": [
-    { "key": "finances_import", "label": "Import statement", "icon": "add", "screen": "finances_import" }
-  ],
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",
