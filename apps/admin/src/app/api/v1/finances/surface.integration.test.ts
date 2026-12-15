@@ -51,6 +51,7 @@ vi.mock("@/lib/api/door", () => ({
             throw new Error(`route test attempted a write: ${sql}`);
           }
           if (sql.includes("from public.settings")) return { rows: [] };
+          if (sql.includes("from public.ai_connectors")) return { rows: [] };
           if (sql.includes("from module_finanzas.members")) return { rows: [{ role: "owner" }] };
           if (sql.includes("from module_finanzas.bank_accounts")) {
             return { rows: [{ id: BANK, currency: "EUR", import_profile: null }] };

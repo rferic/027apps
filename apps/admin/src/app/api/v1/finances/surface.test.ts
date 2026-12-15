@@ -246,7 +246,7 @@ describe("POST /finances/extract", () => {
       accountId: ACCOUNT,
       bankAccountId: BANK,
       userId: session.userId,
-      maxFileBytes: 10 * 1024 * 1024,
+      maxFileBytes: 4 * 1024 * 1024,
       maxPages: 60,
       file: { name: "extracto.csv", mime: "text/csv" },
     });
