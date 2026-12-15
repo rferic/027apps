@@ -417,10 +417,10 @@ export function FinancesAiSetting({
   }
 
   return (
-    <div className="flex flex-col gap-3 border-b border-border py-3 last:border-b-0">
-      <div className="flex flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-3 rounded-card border border-border p-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm font-semibold">{t(label, messages)}</span>
-        <code className="font-mono text-[11px] text-muted-foreground">{settingKey}</code>
+        <code className="break-words font-mono text-[11px] text-muted-foreground">{settingKey}</code>
         {help ? <span className="text-xs text-muted-foreground">{t(help, messages)}</span> : null}
       </div>
 

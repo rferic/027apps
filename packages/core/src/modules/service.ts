@@ -1127,7 +1127,13 @@ export async function upgradeModule(
   return withTx(deps, async (db) => {
     const current = await getModuleRow(db, manifest.key);
     const installedVersion = String(current.version);
-    if (compareVersions(manifest.version, installedVersion) <= 0) {
+    const versionOrder = compareVersions(manifest.version, installedVersion);
+    // A same-version package whose manifest changed is an explicit sync, not a
+    // downgrade: it runs no new DDL unless the manifest also added a migration,
+    // but still reconciles settings, channels, scopes and translations.
+    const sameVersionChanged =
+      versionOrder === 0 && digest !== String(current.manifest_digest ?? "");
+    if (versionOrder < 0 || (versionOrder === 0 && !sameVersionChanged)) {
       throw new DomainError(
         "conflict",
         `module ${manifest.key} is at ${installedVersion}; ${manifest.version} is not newer`,
@@ -1203,6 +1209,69 @@ export async function upgradeModule(
     });
     return toModuleView(updated[0]);
   });
+}
+
+/**
+ * Reconciles an installed module with the packaged manifest when the package
+ * changed without bumping its version (same version, different digest). The
+ * manifest is the source of truth for settings, channels, translations and the
+ * registry metadata that does not require DDL; stored setting values are never
+ * reset, new settings land with their defaults and removed settings follow the
+ * same rules as an upgrade. Newer versions stay on `upgradeModule` because they
+ * may carry migrations.
+ */
+export async function syncModuleManifest(
+  deps: ModulesDeps,
+  caller: Caller,
+  key: string,
+  manifestValue: unknown,
+): Promise<ModuleView> {
+  if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
+  const manifest = validateManifest(manifestValue);
+  if (manifest.key !== key) throw new DomainError("validation_failed", "manifest does not match the key");
+  if (manifest.contract !== CORE_CONTRACT) {
+    throw new DomainError(
+      "validation_failed",
+      `module contract ${manifest.contract} does not match this Core (${CORE_CONTRACT})`,
+      { code: "contract_mismatch", expected: CORE_CONTRACT },
+    );
+  }
+  const digest = manifestDigest(manifest);
+  const run = async (db: QueryClient): Promise<ModuleView> => {
+    const current = await getModuleRow(db, key);
+    const installedVersion = String(current.version);
+    // A newer package belongs to upgradeModule (it has DDL); an older one is a
+    // stale package and must never overwrite the installed metadata.
+    if (compareVersions(manifest.version, installedVersion) !== 0) {
+      return toModuleView(current);
+    }
+    if (digest === String(current.manifest_digest ?? "")) return toModuleView(current);
+
+    const { rows: updated } = await db.query(
+      `update public.module_registry
+          set manifest_digest = $2, scopes = $3, app_visible = $4, requires = $5::jsonb,
+              jobs = $6::jsonb, app_actions = $7::jsonb, dashboard_widgets = $8::jsonb,
+              demo = $9::jsonb, updated_at = now()
+        where key = $1
+        returning ${MODULE_COLUMNS}`,
+      [
+        key,
+        digest,
+        manifest.scopes,
+        manifest.app.visible,
+        JSON.stringify(manifest.requires),
+        JSON.stringify(manifest.jobs),
+        JSON.stringify(manifest.app_actions),
+        JSON.stringify(manifest.dashboard_widgets),
+        JSON.stringify(manifest.demo ?? null),
+      ],
+    );
+    await syncModuleTranslations(deps, db, manifest);
+    await syncModuleSettings(db, manifest, categoryFor(key));
+    await syncChannels(db, key, manifest.channels);
+    return toModuleView(updated[0]);
+  };
+  return deps.withTransaction ? deps.withTransaction(run) : run(deps.db);
 }
 
 /** Settings follow the new manifest: added, relabelled or removed; values stay. */
