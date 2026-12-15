@@ -163,22 +163,57 @@ async function failFromResponse(response: Response): Promise<AiProviderFailure> 
   return classifyProviderFailure(response.status, text);
 }
 
+/**
+ * Returns the first balanced `{...}` starting at `start`, honoring JSON string
+ * escapes so braces inside a string do not end the object early.
+ */
+function balancedJsonObjectAt(text: string, start: number): string | null {
+  if (text[start] !== "{") return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < text.length; index += 1) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return text.slice(start, index + 1);
+      if (depth < 0) return null;
+    }
+  }
+  return null;
+}
+
 function parseModelJson(text: string): unknown {
   let trimmed = text.trim();
   if (trimmed.startsWith("```")) {
     const match = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
     if (match) trimmed = match[1]?.trim() ?? trimmed;
   }
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(trimmed) as unknown;
+    const parsed = JSON.parse(trimmed) as unknown;
+    if (parsed !== null && typeof parsed === "object") return parsed;
   } catch {
-    throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
+    // Fall through to extracting the first balanced JSON object from prose.
   }
-  if (parsed === null || typeof parsed !== "object") {
-    throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
+  for (let start = trimmed.indexOf("{"); start !== -1; start = trimmed.indexOf("{", start + 1)) {
+    const candidate = balancedJsonObjectAt(trimmed, start);
+    if (candidate === null) continue;
+    try {
+      const parsed = JSON.parse(candidate) as unknown;
+      if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch {
+      // Keep scanning in case prose contained a literal brace before the answer.
+    }
   }
-  return parsed;
+  throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
 }
 
 function tokenCount(value: unknown): number {
@@ -288,10 +323,12 @@ async function extractChatCompletion(
     throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
   }
   const choice = data.choices?.[0];
+  // Reasoning-capable models can return reasoning in a separate field; it is
+  // never the answer. Only assistant content (or legacy completion text) counts.
   const text =
     chatContentText(choice?.message?.content) ||
     (typeof choice?.text === "string" ? choice.text : "");
-  if (text === "") throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
+  if (text.trim() === "") throw new AiProviderFailure({ kind: "error", code: "ai_invalid_output" });
 
   return {
     json: parseModelJson(text),
@@ -521,6 +558,15 @@ const PROBE_SCHEMA = {
   additionalProperties: false,
 };
 
+/**
+ * Output budget for the admin probe. Reasoning-capable models (for example
+ * `glm-5.3-flash` on OpenCode Console) can spend a tiny cap entirely on hidden
+ * reasoning and answer HTTP 200 with empty `content`; 512 leaves room for the
+ * tiny `{"ok":true}` answer while staying cheap. A connector's own
+ * `maxOutputTokens` still caps it.
+ */
+const PROBE_MAX_OUTPUT_TOKENS = 512;
+
 function failureMapping(failure: AiProviderFailure): {
   status: AiConnectorStatus;
   outcome: AiUsageOutcome;
@@ -696,7 +742,7 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
         apiKey: input.apiKey,
         document: PROBE_DOCUMENT,
         schema: PROBE_SCHEMA,
-        maxOutputTokens: Math.min(32, input.connector.maxOutputTokens),
+        maxOutputTokens: Math.min(PROBE_MAX_OUTPUT_TOKENS, input.connector.maxOutputTokens),
       });
       return {
         ok: true,

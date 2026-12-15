@@ -1405,7 +1405,10 @@ confirmar no las conserva (§4.2). Una importación de CSV determinista no puede
   por proveedor y opciones avanzadas plegables (modelo, tope mensual, precios de entrada y salida
   por Mtok, máximos de tokens de entrada y salida y moneda de facturación). Crear, editar,
   **Probar** y **Archivar** por `/api/v1/settings/ai/connectors` (§11.3). Probar hace una llamada
-  mínima (un prompt de 8 tokens) y guarda `last_test_ok`/`last_test_error` sin cuerpo de respuesta.
+  mínima (`{"ok":true}`, tope de salida de 512 tokens acotado por `max_output_tokens` del conector
+  para dejar margen a modelos con razonamiento) y guarda `last_test_ok`/`last_test_error` sin cuerpo
+  de respuesta. Solo se acepta el texto del asistente (`content`), nunca `reasoning_content`; un
+  objeto JSON envuelto en texto o markdown se parsea, y el resto falla con `ai_invalid_output`.
   **Uso de IA** está en la sección Platform del panel (junto a Modules y Backups) con el libro
   global entre módulos: filtro por módulo, resultados `ok|cap_blocked|quota|rate_limited|error`,
   tokens y coste estimado/reservado y real en €; 13 meses y nunca el contenido (§4.7).

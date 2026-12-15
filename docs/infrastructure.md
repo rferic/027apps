@@ -343,6 +343,13 @@ espera el id básico de la consola (`glm-5.3-flash`, el valor por defecto del pa
 guardado no se toca). OpenRouter espera `vendor/model`; OpenAI, Gemini y Anthropic usan su id básico
 sin prefijo.
 
+El botón **Probar** hace una llamada mínima con un tope de salida de 512 tokens (acotado por
+`max_output_tokens` del conector) para dejar margen a modelos que gastan parte del presupuesto en
+razonamiento. Solo cuenta el texto del asistente (`content`): si viene vacío y el proveedor devuelve
+solo `reasoning_content`, la prueba falla con `ai_invalid_output`; nunca se usa el razonamiento como
+respuesta. Un objeto JSON envuelto en texto o en un bloque de markdown también se acepta si es JSON
+válido.
+
 En Ajustes → IA, tanto el formulario **Nuevo conector** como cada tarjeta de conector ofrecen la
 guía **Cómo conectar** de su proveedor: pasos para crear la clave en su consola, enlace externo
 **Abrir consola** y aviso cuando el proveedor necesita saldo. La guía solo muestra prefijos
