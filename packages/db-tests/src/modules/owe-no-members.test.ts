@@ -231,7 +231,22 @@ describe("owe-no linking a name to an account (D31)", () => {
 });
 
 describe("owe-no editing and deleting a movement", () => {
-  it("lets the author edit and soft-delete, and refuses strangers", async () => {
+  async function movementByOwner(c: ClientBase, ownerId: string, groupId: string) {
+    const ownerMember = (await listMembers(deps(c), ownerId, groupId)).find(
+      (row) => row.user_id === ownerId,
+    )!;
+    const movement = await createMovementForGroup(deps(c), ownerId, groupId, {
+      kind: "expense",
+      amount_minor: 1000,
+      paid_by: ownerMember.id,
+      participants: [{ memberId: ownerMember.id }],
+      description: "Cena",
+      occurred_on: "2026-11-15",
+    });
+    return { ownerMember, movement };
+  }
+
+  it("lets any active member edit and soft-delete another member's movement", async () => {
     await inRollback(async (c) => {
       const { group, owner } = await setup(c);
       const luis = await other(c, "Luis");
@@ -241,44 +256,136 @@ describe("owe-no editing and deleting a movement", () => {
       });
       // The account accepts the invitation: that is what makes it active.
       await acceptInvitation(deps(c), luis, group.id);
-      const me = await addMember(deps(c), owner.id, group.id, { displayName: "Ana" });
-      const movement = await createMovementForGroup(deps(c), owner.id, group.id, {
-        kind: "expense",
-        amount_minor: 1000,
-        paid_by: String(me.id),
-        participants: [{ memberId: String(me.id) }, { memberId: String(member.id) }],
-        description: "Cena",
-        occurred_on: "2026-11-15",
-      });
-      await expect(
-        updateMovement(deps(c), luis, group.id, movement.id, {
-          kind: "expense",
-          amount_minor: 2000,
-          paid_by: String(me.id),
-          participants: [{ memberId: String(me.id) }],
-          description: "Cena",
-          occurred_on: "2026-11-15",
-        }),
-      ).rejects.toMatchObject({ code: "forbidden" });
+      const { ownerMember, movement } = await movementByOwner(c, owner.id, group.id);
+      expect(ownerMember.user_id).toBe(owner.id);
 
-      await updateMovement(deps(c), owner.id, group.id, movement.id, {
+      // Luis is neither the movement's author nor the group creator.
+      await updateMovement(deps(c), luis, group.id, movement.id, {
         kind: "expense",
         amount_minor: 2000,
-        paid_by: String(me.id),
-        participants: [{ memberId: String(me.id) }],
+        paid_by: ownerMember.id,
+        participants: [{ memberId: ownerMember.id }],
         description: "Cena familiar",
         occurred_on: "2026-11-15",
       });
       const { rows } = await query(
         c,
-        "select description, amount_minor from module_owe_no.owe_no_movements where id = $1",
+        "select description, amount_minor, updated_by from module_owe_no.owe_no_movements where id = $1",
         [movement.id],
       );
-      expect(rows[0]).toMatchObject({ description: "Cena familiar", amount_minor: "2000" });
+      expect(rows[0]).toMatchObject({
+        description: "Cena familiar",
+        amount_minor: "2000",
+        updated_by: luis,
+      });
 
-      await deleteMovement(deps(c), owner.id, group.id, movement.id);
+      // The kind of an existing movement never changes, whoever edits it.
+      await updateMovement(deps(c), luis, group.id, movement.id, {
+        kind: "settlement",
+        amount_minor: 2000,
+        paid_by: ownerMember.id,
+        participants: [{ memberId: ownerMember.id }],
+        description: "Cena familiar",
+        occurred_on: "2026-11-15",
+      });
+      const { rows: kindRows } = await query(
+        c,
+        "select kind from module_owe_no.owe_no_movements where id = $1",
+        [movement.id],
+      );
+      expect(kindRows[0]).toMatchObject({ kind: "expense" });
+
+      await deleteMovement(deps(c), luis, group.id, movement.id);
+      const { rows: deleted } = await query(
+        c,
+        "select deleted_by from module_owe_no.owe_no_movements where id = $1",
+        [movement.id],
+      );
+      expect(deleted[0]).toMatchObject({ deleted_by: luis });
       const listed = await listMovements(deps(c), owner.id, group.id);
       expect(listed.find((row) => row.id === movement.id)).toBeUndefined();
+    });
+  });
+
+  it("refuses invited, blocked and non-member accounts editing or deleting a movement", async () => {
+    await inRollback(async (c) => {
+      const { group, owner } = await setup(c);
+      const invited = await other(c, "Invited");
+      await addMember(deps(c), owner.id, group.id, {
+        displayName: "Invited",
+        inviteeId: invited,
+      });
+      const blocked = await other(c, "Blocked");
+      const blockedMember = await addMember(deps(c), owner.id, group.id, {
+        displayName: "Blocked",
+        inviteeId: blocked,
+      });
+      await acceptInvitation(deps(c), blocked, group.id);
+      const stranger = await other(c, "Stranger");
+      const { ownerMember, movement } = await movementByOwner(c, owner.id, group.id);
+      await blockMember(deps(c), owner.id, group.id, blockedMember.id);
+
+      const input = {
+        kind: "expense" as const,
+        amount_minor: 1500,
+        paid_by: ownerMember.id,
+        participants: [{ memberId: ownerMember.id }],
+        description: "Otra cena",
+        occurred_on: "2026-11-15",
+      };
+      for (const caller of [invited, blocked]) {
+        await expect(
+          updateMovement(deps(c), caller, group.id, movement.id, input),
+        ).rejects.toMatchObject({ code: "forbidden" });
+        await expect(deleteMovement(deps(c), caller, group.id, movement.id)).rejects.toMatchObject({
+          code: "forbidden",
+        });
+      }
+      // A non-member gets the uniform not_found that never leaks the group.
+      await expect(
+        updateMovement(deps(c), stranger, group.id, movement.id, input),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await expect(deleteMovement(deps(c), stranger, group.id, movement.id)).rejects.toMatchObject({
+        code: "not_found",
+      });
+
+      const { rows } = await query(
+        c,
+        "select description, deleted_at from module_owe_no.owe_no_movements where id = $1",
+        [movement.id],
+      );
+      expect(rows[0]).toMatchObject({ description: "Cena", deleted_at: null });
+    });
+  });
+
+  it("keeps an archived group read-only for movement edits", async () => {
+    await inRollback(async (c) => {
+      const { group, owner } = await setup(c);
+      const luis = await other(c, "Luis");
+      await addMember(deps(c), owner.id, group.id, {
+        displayName: "Luis",
+        inviteeId: luis,
+      });
+      await acceptInvitation(deps(c), luis, group.id);
+      const { ownerMember, movement } = await movementByOwner(c, owner.id, group.id);
+      await query(c, "update module_owe_no.owe_no_groups set archived_at = now() where id = $1", [
+        group.id,
+      ]);
+
+      await expect(
+        updateMovement(deps(c), luis, group.id, movement.id, {
+          kind: "expense",
+          amount_minor: 1500,
+          paid_by: ownerMember.id,
+          participants: [{ memberId: ownerMember.id }],
+          description: "Cena",
+          occurred_on: "2026-11-15",
+        }),
+      ).rejects.toMatchObject({ code: "conflict", details: { code: "group_archived" } });
+      await expect(deleteMovement(deps(c), luis, group.id, movement.id)).rejects.toMatchObject({
+        code: "conflict",
+        details: { code: "group_archived" },
+      });
     });
   });
 });

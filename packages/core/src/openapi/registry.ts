@@ -443,7 +443,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "patch",
     path: "/oweno/groups/{id}/movements/{movementId}",
-    summary: "Edit a movement (author or group creator).",
+    summary: "Edit a movement (any active group member).",
     scopes: ["expenses:read_write"],
     request: oweCreateMovement,
     auth: "session",
@@ -452,7 +452,7 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "delete",
     path: "/oweno/groups/{id}/movements/{movementId}",
-    summary: "Soft-delete a movement (author or group creator).",
+    summary: "Soft-delete a movement (any active group member).",
     scopes: ["expenses:read_write"],
     auth: "session",
     status: 204,

@@ -171,8 +171,8 @@ el contrato y lo prueba con el fixture; la 03 lo prueba con OweNo.
 | `GET /owe-no/groups/{id}/linkable-users` | usuarios activos para enlazar una identidad importada (id + display_name) | `expenses:read_write` + creador del grupo |
 | `GET/POST /owe-no/groups/{id}/panel/categories` | categorías | `expenses:read` / `read_write` |
 | `GET/POST /owe-no/groups/{id}/movements` | historial / alta de gasto o pago | `expenses:read` / `read_write` |
-| `PATCH /owe-no/groups/{id}/movements/{id}` | editar (autor o creador) | `expenses:read_write` |
-| `DELETE /owe-no/groups/{id}/movements/{id}` | baja lógica (autor o creador) | `expenses:read_write` |
+| `PATCH /owe-no/groups/{id}/movements/{id}` | editar (miembro activo) | `expenses:read_write` |
+| `DELETE /owe-no/groups/{id}/movements/{id}` | baja lógica (miembro activo) | `expenses:read_write` |
 | `GET /owe-no/groups/{id}/balances` | balances | `expenses:read` |
 
 Paginación, filtros por fecha/categoría, idempotencia en escrituras y envelope ADR 0007.

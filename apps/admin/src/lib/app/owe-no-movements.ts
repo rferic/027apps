@@ -73,6 +73,12 @@ export function movementRows(
   const nameById = new Map(
     input.members.map((member) => [member.id, member.display_name] as const),
   );
+  // Any active member edits and deletes every movement of an open group; the
+  // author and the creator no longer have a special role.
+  const editable =
+    input.group.role === "active" &&
+    !input.group.archived &&
+    input.members.some((member) => member.user_id === userId && member.state === "active");
   return input.movements.map((movement) => {
     const equal = isEqualSplit(movement.amount_minor, movement.shares);
     const exactAmounts = equal
@@ -90,9 +96,9 @@ export function movementRows(
       amountLabel: formatMoney(movement.amount_minor, movement.currency, locale),
       dateLabel: formatCalendarDate(movement.occurred_on, locale),
       payerLabel: tr("Paid by {name}", { name: nameById.get(movement.paid_by) ?? "" }),
-      // Both an expense and a payment can be edited by its author or the
-      // creator; the sheet differs by kind, the permission does not.
-      editable: movement.created_by === userId || input.group.created_by === userId,
+      // Both an expense and a payment can be edited by any active member; the
+      // sheet differs by kind, the permission does not.
+      editable,
       amountInput: amountInputValue(movement.amount_minor, locale),
       occurredOn: movement.occurred_on,
       paidById: movement.paid_by,
