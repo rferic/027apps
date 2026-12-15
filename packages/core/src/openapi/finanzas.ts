@@ -693,6 +693,67 @@ export const financeReportQuerySchema = z
   })
   .strict();
 
+
+export const financeEnvelopeSchema = component(
+  "FinanceEnvelope",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid,
+      name: z.string(),
+      color_slot: z.string(),
+    })
+    .strict(),
+);
+
+export const financeEnvelopesResponseSchema = component(
+  "FinanceEnvelopesResponse",
+  z.object({ envelopes: z.array(financeEnvelopeSchema) }).strict(),
+);
+
+export const financeMovementListSchema = component(
+  "FinanceMovementList",
+  z
+    .object({
+      movements: z.array(financeMovementSchema),
+      total: z.number().int(),
+      totals: z.array(
+        z
+          .object({
+            currency: z.string().regex(/^[A-Z]{3}$/),
+            amount_minor: z.number().int(),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+);
+
+const financeMovementFilterQueryFields = {
+  category: z.string().optional(),
+  nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+  recurring: z.enum(["yes", "no"]).optional(),
+  cost_type: z.enum(["fixed", "variable"]).optional(),
+  beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+  reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+  envelope_id: uuid.optional(),
+};
+
+export const financeMovementsQuerySchema = component(
+  "FinanceMovementsQuery",
+  z
+    .object({
+      account_id: uuid.optional(),
+      from: isoDate.optional(),
+      to: isoDate.optional(),
+      ...financeMovementFilterQueryFields,
+      no_envelope: z.enum(["true", "false", "1", "0"]).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+      offset: z.coerce.number().int().min(0).optional(),
+    })
+    .strict(),
+);
+
 export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -913,6 +974,24 @@ export const FINANZAS_OPERATIONS: readonly OpenApiOperation[] = [
     query: financeReportQuerySchema,
     response: z.string(),
     responseMediaType: "text/csv",
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/envelopes",
+    summary: "Active report envelopes visible to the caller.",
+    scopes: ["finanzas:read"],
+    response: financeEnvelopesResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/movements",
+    summary:
+      "Confirmed movements visible to the caller, newest first, with optional date range, category, closed attribute and envelope filters.",
+    scopes: ["finanzas:read"],
+    query: financeMovementsQuerySchema,
+    response: financeMovementListSchema,
     auth: "session",
   },
 ];

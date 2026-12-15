@@ -59,7 +59,7 @@ describe("finanzas manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("finanzas");
     expect(parsed.name).toBe("Finances");
-    expect(parsed.version).toBe("1.4.0");
+    expect(parsed.version).toBe("1.5.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("graphite");
@@ -78,13 +78,14 @@ describe("finanzas manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts and 1.4.0 widget migrations with matching digests", () => {
+  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget and 1.5.0 app widget migrations with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
       "1.3.0",
       "1.4.0",
+      "1.5.0",
     ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
@@ -102,6 +103,10 @@ describe("finanzas manifest", () => {
     expect(widgets).toBeDefined();
     expect(widgets?.up).toBe("./sql/005-widgets.sql");
     expect(widgets?.down).toBe("./sql/005-widgets.down.sql");
+    const summary = manifest.migrations.find((migration) => migration.version === "1.5.0");
+    expect(summary).toBeDefined();
+    expect(summary?.up).toBe("./sql/006-summary.sql");
+    expect(summary?.down).toBe("./sql/006-summary.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);

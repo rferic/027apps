@@ -628,6 +628,193 @@ class Strings(private val values: Map<String, String>) {
     val connectionsDisconnectTitle: String get() = values.getValue("connectionsDisconnectTitle")
     val connectionsDisconnectBody: String get() = values.getValue("connectionsDisconnectBody")
     val supportSettingsNote: String get() = values.getValue("supportSettingsNote")
+    val finanzasTitle: String get() = values.getValue("finanzasTitle")
+    val finanzasTabHome: String get() = values.getValue("finanzasTabHome")
+    val finanzasTabMovements: String get() = values.getValue("finanzasTabMovements")
+    val finanzasTabImport: String get() = values.getValue("finanzasTabImport")
+    val finanzasTabReport: String get() = values.getValue("finanzasTabReport")
+    val finanzasTabMembers: String get() = values.getValue("finanzasTabMembers")
+    val finanzasAccountSelector: String get() = values.getValue("finanzasAccountSelector")
+    val finanzasAccounts: String get() = values.getValue("finanzasAccounts")
+    val finanzasBankAccounts: String get() = values.getValue("finanzasBankAccounts")
+    val finanzasBankAccount: String get() = values.getValue("finanzasBankAccount")
+    val finanzasNoAccounts: String get() = values.getValue("finanzasNoAccounts")
+    val finanzasNoBankAccounts: String get() = values.getValue("finanzasNoBankAccounts")
+    val finanzasViewerCannotImport: String get() = values.getValue("finanzasViewerCannotImport")
+    val finanzasMembersRole: String get() = values.getValue("finanzasMembersRole")
+    val finanzasRecentImports: String get() = values.getValue("finanzasRecentImports")
+    val finanzasNoImports: String get() = values.getValue("finanzasNoImports")
+    val finanzasNotStored: String get() = values.getValue("finanzasNotStored")
+    val finanzasImportSummary: String get() = values.getValue("finanzasImportSummary")
+    val finanzasChecksumOk: String get() = values.getValue("finanzasChecksumOk")
+    val finanzasChecksumAck: String get() = values.getValue("finanzasChecksumAck")
+    val finanzasMembersTitle: String get() = values.getValue("finanzasMembersTitle")
+    val finanzasAddMember: String get() = values.getValue("finanzasAddMember")
+    val finanzasEmail: String get() = values.getValue("finanzasEmail")
+    val finanzasRole: String get() = values.getValue("finanzasRole")
+    val finanzasRoleOwner: String get() = values.getValue("finanzasRoleOwner")
+    val finanzasRoleMember: String get() = values.getValue("finanzasRoleMember")
+    val finanzasRoleViewer: String get() = values.getValue("finanzasRoleViewer")
+    val finanzasInviteGeneric: String get() = values.getValue("finanzasInviteGeneric")
+    val finanzasLeaveAccount: String get() = values.getValue("finanzasLeaveAccount")
+    val finanzasLeaveConfirm: String get() = values.getValue("finanzasLeaveConfirm")
+    val finanzasRemoveConfirm: String get() = values.getValue("finanzasRemoveConfirm")
+    val finanzasChangeRole: String get() = values.getValue("finanzasChangeRole")
+    val finanzasYou: String get() = values.getValue("finanzasYou")
+    val finanzasSaved: String get() = values.getValue("finanzasSaved")
+    val finanzasImportTitle: String get() = values.getValue("finanzasImportTitle")
+    val finanzasImportLead: String get() = values.getValue("finanzasImportLead")
+    val finanzasChooseFile: String get() = values.getValue("finanzasChooseFile")
+    val finanzasSelectedFile: String get() = values.getValue("finanzasSelectedFile")
+    val finanzasExtract: String get() = values.getValue("finanzasExtract")
+    val finanzasExtracting: String get() = values.getValue("finanzasExtracting")
+    val finanzasFileTooBig: String get() = values.getValue("finanzasFileTooBig")
+    val finanzasFileReadError: String get() = values.getValue("finanzasFileReadError")
+    val finanzasFileTypes: String get() = values.getValue("finanzasFileTypes")
+    val finanzasImportAnother: String get() = values.getValue("finanzasImportAnother")
+    val finanzasImportComplete: String get() = values.getValue("finanzasImportComplete")
+    val finanzasCreatedMovements: String get() = values.getValue("finanzasCreatedMovements")
+    val finanzasSkippedRows: String get() = values.getValue("finanzasSkippedRows")
+    val finanzasViewMovements: String get() = values.getValue("finanzasViewMovements")
+    val finanzasMemoryWarning: String get() = values.getValue("finanzasMemoryWarning")
+    val finanzasReviewTitle: String get() = values.getValue("finanzasReviewTitle")
+    val finanzasPeriod: String get() = values.getValue("finanzasPeriod")
+    val finanzasMovementsCount: String get() = values.getValue("finanzasMovementsCount")
+    val finanzasConfidenceHigh: String get() = values.getValue("finanzasConfidenceHigh")
+    val finanzasConfidenceMedium: String get() = values.getValue("finanzasConfidenceMedium")
+    val finanzasConfidenceLow: String get() = values.getValue("finanzasConfidenceLow")
+    val finanzasIdenticalWarning: String get() = values.getValue("finanzasIdenticalWarning")
+    val finanzasRemoveRow: String get() = values.getValue("finanzasRemoveRow")
+    val finanzasLearnRule: String get() = values.getValue("finanzasLearnRule")
+    val finanzasRuleExisting: String get() = values.getValue("finanzasRuleExisting")
+    val finanzasRuleWillLearn: String get() = values.getValue("finanzasRuleWillLearn")
+    val finanzasVariableConcept: String get() = values.getValue("finanzasVariableConcept")
+    val finanzasNotSpending: String get() = values.getValue("finanzasNotSpending")
+    val finanzasMarkVariable: String get() = values.getValue("finanzasMarkVariable")
+    val finanzasRememberCategory: String get() = values.getValue("finanzasRememberCategory")
+    val finanzasModelEstimate: String get() = values.getValue("finanzasModelEstimate")
+    val finanzasChecksumTitle: String get() = values.getValue("finanzasChecksumTitle")
+    val finanzasChecksumOkMessage: String get() = values.getValue("finanzasChecksumOkMessage")
+    val finanzasChecksumMismatch: String get() = values.getValue("finanzasChecksumMismatch")
+    val finanzasChecksumUnverifiable: String get() = values.getValue("finanzasChecksumUnverifiable")
+    val finanzasChecksumMismatchDetail: String get() = values.getValue("finanzasChecksumMismatchDetail")
+    val finanzasChecksumUnverifiableDetail: String get() = values.getValue("finanzasChecksumUnverifiableDetail")
+    val finanzasAckMismatch: String get() = values.getValue("finanzasAckMismatch")
+    val finanzasAckUnverifiable: String get() = values.getValue("finanzasAckUnverifiable")
+    val finanzasDeclared: String get() = values.getValue("finanzasDeclared")
+    val finanzasCalculated: String get() = values.getValue("finanzasCalculated")
+    val finanzasDifference: String get() = values.getValue("finanzasDifference")
+    val finanzasBalanceChange: String get() = values.getValue("finanzasBalanceChange")
+    val finanzasMoneyIn: String get() = values.getValue("finanzasMoneyIn")
+    val finanzasMoneyOut: String get() = values.getValue("finanzasMoneyOut")
+    val finanzasConfirmImport: String get() = values.getValue("finanzasConfirmImport")
+    val finanzasConfirming: String get() = values.getValue("finanzasConfirming")
+    val finanzasUncategorised: String get() = values.getValue("finanzasUncategorised")
+    val finanzasConfirmWithCount: String get() = values.getValue("finanzasConfirmWithCount")
+    val finanzasMissingCategoryHint: String get() = values.getValue("finanzasMissingCategoryHint")
+    val finanzasMissingAttributesHint: String get() = values.getValue("finanzasMissingAttributesHint")
+    val finanzasAckHint: String get() = values.getValue("finanzasAckHint")
+    val finanzasDiscardReview: String get() = values.getValue("finanzasDiscardReview")
+    val finanzasDiscardConfirm: String get() = values.getValue("finanzasDiscardConfirm")
+    val finanzasNotSet: String get() = values.getValue("finanzasNotSet")
+    val finanzasYes: String get() = values.getValue("finanzasYes")
+    val finanzasNo: String get() = values.getValue("finanzasNo")
+    val finanzasPending: String get() = values.getValue("finanzasPending")
+    val finanzasFixed: String get() = values.getValue("finanzasFixed")
+    val finanzasVariable: String get() = values.getValue("finanzasVariable")
+    val finanzasNatureOneOff: String get() = values.getValue("finanzasNatureOneOff")
+    val finanzasNatureSubscription: String get() = values.getValue("finanzasNatureSubscription")
+    val finanzasNatureRefund: String get() = values.getValue("finanzasNatureRefund")
+    val finanzasNatureFee: String get() = values.getValue("finanzasNatureFee")
+    val finanzasNatureTransfer: String get() = values.getValue("finanzasNatureTransfer")
+    val finanzasBeneficiaryMe: String get() = values.getValue("finanzasBeneficiaryMe")
+    val finanzasBeneficiaryPartner: String get() = values.getValue("finanzasBeneficiaryPartner")
+    val finanzasBeneficiaryChildren: String get() = values.getValue("finanzasBeneficiaryChildren")
+    val finanzasBeneficiaryHousehold: String get() = values.getValue("finanzasBeneficiaryHousehold")
+    val finanzasBeneficiaryOthers: String get() = values.getValue("finanzasBeneficiaryOthers")
+    val finanzasCategory: String get() = values.getValue("finanzasCategory")
+    val finanzasEnvelope: String get() = values.getValue("finanzasEnvelope")
+    val finanzasNoEnvelope: String get() = values.getValue("finanzasNoEnvelope")
+    val finanzasNature: String get() = values.getValue("finanzasNature")
+    val finanzasRecurring: String get() = values.getValue("finanzasRecurring")
+    val finanzasCostType: String get() = values.getValue("finanzasCostType")
+    val finanzasBeneficiary: String get() = values.getValue("finanzasBeneficiary")
+    val finanzasReimbursable: String get() = values.getValue("finanzasReimbursable")
+    val finanzasFilters: String get() = values.getValue("finanzasFilters")
+    val finanzasFiltersCount: String get() = values.getValue("finanzasFiltersCount")
+    val finanzasApply: String get() = values.getValue("finanzasApply")
+    val finanzasClearFilters: String get() = values.getValue("finanzasClearFilters")
+    val finanzasRemoveFilter: String get() = values.getValue("finanzasRemoveFilter")
+    val finanzasFromDate: String get() = values.getValue("finanzasFromDate")
+    val finanzasToDate: String get() = values.getValue("finanzasToDate")
+    val finanzasInvalidDate: String get() = values.getValue("finanzasInvalidDate")
+    val finanzasCategories: String get() = values.getValue("finanzasCategories")
+    val finanzasSubcategories: String get() = values.getValue("finanzasSubcategories")
+    val finanzasAny: String get() = values.getValue("finanzasAny")
+    val finanzasFrom: String get() = values.getValue("finanzasFrom")
+    val finanzasTo: String get() = values.getValue("finanzasTo")
+    val finanzasMovementsTitle: String get() = values.getValue("finanzasMovementsTitle")
+    val finanzasMovementsEmpty: String get() = values.getValue("finanzasMovementsEmpty")
+    val finanzasLoadMore: String get() = values.getValue("finanzasLoadMore")
+    val finanzasMovementDetail: String get() = values.getValue("finanzasMovementDetail")
+    val finanzasConcept: String get() = values.getValue("finanzasConcept")
+    val finanzasDate: String get() = values.getValue("finanzasDate")
+    val finanzasAmount: String get() = values.getValue("finanzasAmount")
+    val finanzasOccurrence: String get() = values.getValue("finanzasOccurrence")
+    val finanzasNormalizedConcept: String get() = values.getValue("finanzasNormalizedConcept")
+    val finanzasReportTitle: String get() = values.getValue("finanzasReportTitle")
+    val finanzasPersonalSpending: String get() = values.getValue("finanzasPersonalSpending")
+    val finanzasPersonalSpendingNote: String get() = values.getValue("finanzasPersonalSpendingNote")
+    val finanzasIncome: String get() = values.getValue("finanzasIncome")
+    val finanzasInternal: String get() = values.getValue("finanzasInternal")
+    val finanzasBanca: String get() = values.getValue("finanzasBanca")
+    val finanzasWork: String get() = values.getValue("finanzasWork")
+    val finanzasWorkNote: String get() = values.getValue("finanzasWorkNote")
+    val finanzasByEnvelope: String get() = values.getValue("finanzasByEnvelope")
+    val finanzasByCategory: String get() = values.getValue("finanzasByCategory")
+    val finanzasByBeneficiary: String get() = values.getValue("finanzasByBeneficiary")
+    val finanzasYearlyCost: String get() = values.getValue("finanzasYearlyCost")
+    val finanzasNoData: String get() = values.getValue("finanzasNoData")
+    val finanzasWorkReimbursable: String get() = values.getValue("finanzasWorkReimbursable")
+    val finanzasWorkRefunds: String get() = values.getValue("finanzasWorkRefunds")
+    val finanzasReimbAdvance: String get() = values.getValue("finanzasReimbAdvance")
+    val finanzasReimbPending: String get() = values.getValue("finanzasReimbPending")
+    val finanzasReimbReal: String get() = values.getValue("finanzasReimbReal")
+    val finanzasTotal: String get() = values.getValue("finanzasTotal")
+    val finanzasSpend: String get() = values.getValue("finanzasSpend")
+    val finanzasWidgetTitle: String get() = values.getValue("finanzasWidgetTitle")
+    val finanzasWidgetSpentMonth: String get() = values.getValue("finanzasWidgetSpentMonth")
+    val finanzasWidgetImportsMonth: String get() = values.getValue("finanzasWidgetImportsMonth")
+    val finanzasWidgetRecent: String get() = values.getValue("finanzasWidgetRecent")
+    val finanzasErrorGeneric: String get() = values.getValue("finanzasErrorGeneric")
+    val finanzasCheckValues: String get() = values.getValue("finanzasCheckValues")
+    val finanzasErrorConflict: String get() = values.getValue("finanzasErrorConflict")
+    val finanzasErrorRateLimited: String get() = values.getValue("finanzasErrorRateLimited")
+    val finanzasErrorNotFound: String get() = values.getValue("finanzasErrorNotFound")
+    val finanzasErrorForbidden: String get() = values.getValue("finanzasErrorForbidden")
+    val finanzasErrorLastOwner: String get() = values.getValue("finanzasErrorLastOwner")
+    val finanzasErrorCannotRemoveSelf: String get() = values.getValue("finanzasErrorCannotRemoveSelf")
+    val finanzasErrorUncategorised: String get() = values.getValue("finanzasErrorUncategorised")
+    val finanzasErrorAckRequired: String get() = values.getValue("finanzasErrorAckRequired")
+    val finanzasErrorInvalidRows: String get() = values.getValue("finanzasErrorInvalidRows")
+    val finanzasErrorInvalidCategory: String get() = values.getValue("finanzasErrorInvalidCategory")
+    val finanzasErrorInvalidNature: String get() = values.getValue("finanzasErrorInvalidNature")
+    val finanzasErrorReimbursableWork: String get() = values.getValue("finanzasErrorReimbursableWork")
+    val finanzasErrorInvalidEnvelope: String get() = values.getValue("finanzasErrorInvalidEnvelope")
+    val finanzasErrorReviewExpired: String get() = values.getValue("finanzasErrorReviewExpired")
+    val finanzasErrorPdfEncrypted: String get() = values.getValue("finanzasErrorPdfEncrypted")
+    val finanzasErrorPdfRequiresVision: String get() = values.getValue("finanzasErrorPdfRequiresVision")
+    val finanzasErrorOcrFailed: String get() = values.getValue("finanzasErrorOcrFailed")
+    val finanzasErrorParser: String get() = values.getValue("finanzasErrorParser")
+    val finanzasErrorUnsupported: String get() = values.getValue("finanzasErrorUnsupported")
+    val finanzasErrorCorrupt: String get() = values.getValue("finanzasErrorCorrupt")
+    val finanzasErrorCurrency: String get() = values.getValue("finanzasErrorCurrency")
+    val finanzasErrorNoMovements: String get() = values.getValue("finanzasErrorNoMovements")
+    val finanzasErrorAiUnavailable: String get() = values.getValue("finanzasErrorAiUnavailable")
+    val finanzasErrorAiKey: String get() = values.getValue("finanzasErrorAiKey")
+    val finanzasErrorAiCap: String get() = values.getValue("finanzasErrorAiCap")
+    val finanzasErrorAiInvalid: String get() = values.getValue("finanzasErrorAiInvalid")
+    val finanzasErrorTooLargeConnector: String get() = values.getValue("finanzasErrorTooLargeConnector")
 }
 
 object AppStrings {
@@ -1284,7 +1471,7 @@ object AppStrings {
         "adminOverviewPeople" to "People",
         "adminOverviewModules" to "Modules",
         "adminOverviewRequests" to "Pending requests",
-        ),
+        ) + finanzasStrings("en"),
     )
 
     private fun locale_es(): Strings = Strings(
@@ -1911,7 +2098,7 @@ object AppStrings {
         "adminOverviewPeople" to "Personas",
         "adminOverviewModules" to "Módulos",
         "adminOverviewRequests" to "Peticiones pendientes",
-        ),
+        ) + finanzasStrings("es"),
     )
 
     private fun locale_ca(): Strings = Strings(
@@ -2538,7 +2725,7 @@ object AppStrings {
         "adminOverviewPeople" to "Persones",
         "adminOverviewModules" to "Mòduls",
         "adminOverviewRequests" to "Peticions pendents",
-        ),
+        ) + finanzasStrings("ca"),
     )
 
     private fun locale_gl(): Strings = Strings(
@@ -3165,7 +3352,7 @@ object AppStrings {
         "adminOverviewPeople" to "Persoas",
         "adminOverviewModules" to "Módulos",
         "adminOverviewRequests" to "Peticións pendentes",
-        ),
+        ) + finanzasStrings("gl"),
     )
 
     private fun locale_eu(): Strings = Strings(
@@ -3792,7 +3979,7 @@ object AppStrings {
         "adminOverviewPeople" to "Pertsonak",
         "adminOverviewModules" to "Moduluak",
         "adminOverviewRequests" to "Eskaera zain",
-        ),
+        ) + finanzasStrings("eu"),
     )
 
     private fun locale_fr(): Strings = Strings(
@@ -4419,7 +4606,7 @@ object AppStrings {
         "adminOverviewPeople" to "Personnes",
         "adminOverviewModules" to "Modules",
         "adminOverviewRequests" to "Demandes en attente",
-        ),
+        ) + finanzasStrings("fr"),
     )
 
     private fun locale_de(): Strings = Strings(
@@ -5046,7 +5233,7 @@ object AppStrings {
         "adminOverviewPeople" to "Personen",
         "adminOverviewModules" to "Module",
         "adminOverviewRequests" to "Offene Anfragen",
-        ),
+        ) + finanzasStrings("de"),
     )
 
     private fun locale_it(): Strings = Strings(
@@ -5673,7 +5860,7 @@ object AppStrings {
         "adminOverviewPeople" to "Persone",
         "adminOverviewModules" to "Moduli",
         "adminOverviewRequests" to "Richieste in attesa",
-        ),
+        ) + finanzasStrings("it"),
     )
 
     private fun locale_pt(): Strings = Strings(
@@ -6300,7 +6487,7 @@ object AppStrings {
         "adminOverviewPeople" to "Pessoas",
         "adminOverviewModules" to "Módulos",
         "adminOverviewRequests" to "Pedidos pendentes",
-        ),
+        ) + finanzasStrings("pt"),
     )
 
 }

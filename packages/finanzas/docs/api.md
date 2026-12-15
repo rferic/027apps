@@ -12,6 +12,23 @@ only reads.
 - `finanzas:read_write`: every write, including member management, imports,
   concept flag toggles and movement corrections.
 
+## Read endpoints for clients (Android client, task 12)
+
+- `GET /accounts` (`finanzas:read`) and `GET /envelopes` (`finanzas:read`): the
+  shared accounts with their bank accounts and the active report envelopes,
+  used by the app module screen, import selector and review/filter pickers.
+- `GET /movements` (`finanzas:read`): confirmed movements visible to the caller,
+  newest first, paginated with `limit`/`offset`. Optional filters: `account_id`,
+  `from`, `to`, `category` (comma-separated leaf keys), `nature`, `recurring`,
+  `cost_type`, `beneficiary`, `reimbursable`, `envelope_id` and `no_envelope`.
+  Returns `{ movements, total, totals }`.
+- `GET /report` is the report use case below; its `categories` filter accepts a
+  category group key (for example `food`) or leaf keys, which powers the app's
+  category drill-down while keeping the same date range and filters.
+- `widget_summary(uid)` is not an HTTP route: migration `1.5.0` installs the
+  module's SQL resolver for the `finanzas.summary` app home widget (month
+  spending and recent imports).
+
 ## Member endpoints
 
 - `GET /accounts/{id}/members` (`finanzas:read`): members and roles of the
@@ -168,4 +185,4 @@ are discarded with the request.
   `share_percent`). Every row carries both integer cents and the locale/currency
   formatted amount.
 
-The envelope endpoints land in their own sprint task.
+Envelope writes land in their own sprint task.

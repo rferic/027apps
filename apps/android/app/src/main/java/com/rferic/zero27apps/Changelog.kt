@@ -21,6 +21,48 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.25.0",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf(
+                    "Finances reaches the app: accounts and bank accounts, members with roles, statement import with its in-memory review, movements with filters and the yearly report.",
+                    "The Finances home widget shows the month's spending and the latest imports.",
+                ),
+                "es" to listOf(
+                    "Finanzas llega a la app: cuentas y cuentas bancarias, miembros con roles, importación de extractos con su revisión en memoria, movimientos con filtros e informe anual.",
+                    "El widget de portada de Finanzas muestra el gasto del mes y las últimas importaciones.",
+                ),
+                "ca" to listOf(
+                    "Finances arriba a l'app: comptes i comptes bancaris, membres amb rols, importació d'extractes amb la seva revisió en memòria, moviments amb filtres i informe anual.",
+                    "El widget de portada de Finances mostra la despesa del mes i les últimes importacions.",
+                ),
+                "gl" to listOf(
+                    "Finanzas chega á app: contas e contas bancarias, membros con roles, importación de extractos coa súa revisión en memoria, movementos con filtros e informe anual.",
+                    "O widget de portada de Finanzas mostra o gasto do mes e as últimas importacións.",
+                ),
+                "eu" to listOf(
+                    "Finantzak aplikaziora iritsi da: kontuak eta banku-kontuak, kideak rolekin, konpainien inportazioa memoriako berrikuspenarekin, mugimenduak iragazkiekin eta urteko txostena.",
+                    "Finantzen azaleko widgetak hilabeteko gastua eta azken inportazioak erakusten ditu.",
+                ),
+                "pt" to listOf(
+                    "Finanças chega à app: contas e contas bancárias, membros com papéis, importação de extratos com a revisão em memória, movimentos com filtros e relatório anual.",
+                    "O widget de ecrã principal de Finanças mostra o gasto do mês e as últimas importações.",
+                ),
+                "fr" to listOf(
+                    "Finances arrive dans l'application : comptes et comptes bancaires, membres avec rôles, import de relevés avec sa révision en mémoire, mouvements avec filtres et rapport annuel.",
+                    "Le widget d'accueil de Finances montre les dépenses du mois et les derniers imports.",
+                ),
+                "it" to listOf(
+                    "Finanze arriva nell'app: conti e conti bancari, membri con ruoli, importazione di estratti con revisione in memoria, movimenti con filtri e report annuale.",
+                    "Il widget di home di Finanze mostra la spesa del mese e le ultime importazioni.",
+                ),
+                "de" to listOf(
+                    "Finanzen kommt in die App: Konten und Bankkonten, Mitglieder mit Rollen, Auszugsimport mit Überprüfung im Speicher, Buchungen mit Filtern und Jahresbericht.",
+                    "Das Finanzen-Widget zeigt die Ausgaben des Monats und die letzten Importe.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.5",
             date = "2026-12-10",
             notes = mapOf(
