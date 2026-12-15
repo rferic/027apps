@@ -15,6 +15,9 @@ vi.mock("@/lib/app/icons", () => ({ loadModuleIcon: mocks.loadModuleIcon }));
 vi.mock("@/lib/app/finances", () => ({
   loadFinancesImportOptions: mocks.loadFinancesImportOptions,
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 import FinancesImportPage from "./page";
 
@@ -76,6 +79,19 @@ describe("/app/finances/import", () => {
     const html = await render();
     expect(html).toContain("There are no accounts yet.");
     expect(html).toContain('href="/app/finances"');
+  });
+
+  it("resolves the same writable account for the tabs and the form when ?account= is missing or unknown", async () => {
+    const VIEWER = "33333333-3333-4333-8333-333333333333";
+    const viewer = { ...OPTIONS.accounts[0], id: VIEWER, name: "Solo lectura", role: "viewer" };
+    const owner = { ...OPTIONS.accounts[0], id: ACCOUNT, name: "Familia", role: "owner" };
+    mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [viewer, owner], envelopes: [] });
+    const html = await render({});
+    expect(html).toContain(`/app/finances/movements?account=${ACCOUNT}`);
+    expect(html).not.toContain(`/app/finances/movements?account=${VIEWER}`);
+    const requested = await render({ account: VIEWER });
+    expect(requested).toContain(`/app/finances/movements?account=${VIEWER}`);
+    expect(requested).toContain("A viewer can read this account but cannot import statements.");
   });
 
   it("tells a viewer that the account cannot import statements", async () => {

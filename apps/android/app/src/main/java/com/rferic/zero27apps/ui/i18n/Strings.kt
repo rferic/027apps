@@ -673,6 +673,7 @@ class Strings(private val values: Map<String, String>) {
     val financesFileTypes: String get() = values.getValue("financesFileTypes")
     val financesImportAnother: String get() = values.getValue("financesImportAnother")
     val financesImportComplete: String get() = values.getValue("financesImportComplete")
+    val financesImportDestination: String get() = values.getValue("financesImportDestination")
     val financesCreatedMovements: String get() = values.getValue("financesCreatedMovements")
     val financesSkippedRows: String get() = values.getValue("financesSkippedRows")
     val financesViewMovements: String get() = values.getValue("financesViewMovements")

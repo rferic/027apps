@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
@@ -53,6 +55,15 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 internal const val FINANCES_MAX_FILE_BYTES = 4 * 1024 * 1024
+
+/** Extraction needs a shared account, a bank account and a picked file, and never a viewer. */
+internal fun financesCanExtract(
+    account: FinancesAccountDto?,
+    bank: FinancesBankAccountDto?,
+    hasFile: Boolean,
+    viewer: Boolean,
+    extracting: Boolean,
+): Boolean = account != null && bank != null && hasFile && !viewer && !extracting
 
 internal data class FinancesPickedFile(
     val name: String,
@@ -153,7 +164,9 @@ private fun FinancesUploadContent(
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val accounts = vm.accounts
     val account = vm.selectedAccount
+    var accountPicker by remember { mutableStateOf(false) }
     var bankId by remember(account?.id) { mutableStateOf(account?.bankAccounts?.firstOrNull()?.id) }
     var bankPicker by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<FinancesPickedFile?>(null) }
@@ -181,7 +194,13 @@ private fun FinancesUploadContent(
 
     val bank = account?.bankAccounts?.firstOrNull { it.id == bankId }
     val viewer = account?.effectiveRole == "viewer"
-    val canExtract = account != null && bank != null && picked != null && !viewer && !extracting
+    val canExtract = financesCanExtract(
+        account = account,
+        bank = bank,
+        hasFile = picked != null,
+        viewer = viewer,
+        extracting = extracting,
+    )
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
@@ -201,6 +220,11 @@ private fun FinancesUploadContent(
             if (viewer) {
                 FinancesNoticeBanner(strings.financesViewerCannotImport, warning = true)
             }
+            FinancesSelectField(
+                label = strings.financesAccountSelector,
+                value = account.name,
+                onClick = { if (accounts.isNotEmpty()) accountPicker = true },
+            )
             FinancesSelectField(
                 label = strings.financesBankAccount,
                 value = bank?.let { listOfNotNull(it.name, it.ibanLast4?.let { last -> "····$last" }).joinToString(" · ") }
@@ -276,6 +300,28 @@ private fun FinancesUploadContent(
         Spacer(Modifier.height(16.dp))
     }
 
+    if (accountPicker && account != null) {
+        FinancesPickerSheet(
+            title = strings.financesAccountSelector,
+            options = accounts.map { it.id to it.name },
+            selectedKey = account.id,
+            onSelect = { id ->
+                val next = accounts.firstOrNull { it.id == id }
+                vm.selectAccount(id)
+                vm.error = null
+                bankId = next?.bankAccounts?.firstOrNull()?.id
+                accountPicker = false
+                scope.launch {
+                    vm.imports = emptyList()
+                    vm.members = emptyList()
+                    runCatching { api.financesImports(id) }.onSuccess { vm.imports = it }
+                    runCatching { api.financesMembers(id) }.onSuccess { vm.members = it }
+                }
+            },
+            onDismiss = { accountPicker = false },
+        )
+    }
+
     if (bankPicker && account != null) {
         FinancesPickerSheet(
             title = strings.financesBankAccount,
@@ -340,13 +386,22 @@ private fun FinancesReviewContent(
             Column(Modifier.weight(1f)) {
                 Text(strings.financesReviewTitle, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    listOfNotNull(
-                        account?.name,
-                        bankName,
-                        strings.financesPeriod
-                            .replace("{from}", formatDay(state.periodStart, locale))
-                            .replace("{to}", formatDay(state.periodEnd, locale)),
-                    ).joinToString(" · "),
+                    strings.financesImportDestination,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                Text(
+                    "${strings.financesAccountSelector}: ${account?.name ?: "—"} · " +
+                        "${strings.financesBankAccount}: ${bankName ?: "—"}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.foreground,
+                )
+                Text(
+                    strings.financesPeriod
+                        .replace("{from}", formatDay(state.periodStart, locale))
+                        .replace("{to}", formatDay(state.periodEnd, locale)),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )
@@ -856,13 +911,28 @@ private fun FinancesImportResult(
     onViewMovements: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val result = vm.review?.result ?: return
+    val state = vm.review ?: return
+    val result = state.result ?: return
+    val account = vm.accounts.firstOrNull { it.id == state.accountId }
+    val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         FinancesNoticeBanner(strings.financesImportComplete)
         FinancesCard {
+            Text(
+                strings.financesImportDestination,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.mutedForeground,
+            )
+            Text(
+                "${strings.financesAccountSelector}: ${account?.name ?: "—"} · " +
+                    "${strings.financesBankAccount}: ${bankName ?: "—"}",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
             Text(
                 strings.financesCreatedMovements.replace("{count}", result.created.toString()),
                 fontSize = 15.sp,

@@ -407,7 +407,17 @@ private fun FinancesOverviewContent(
                 Text(strings.financesNoImports, fontSize = 12.sp, color = palette.mutedForeground)
             } else {
                 for (item in vm.imports.take(5)) {
-                    ImportRow(item, strings, locale, palette.mutedForeground, palette)
+                    val account = vm.accounts.firstOrNull { it.id == item.accountId }
+                    val bankName = account?.bankAccounts?.firstOrNull { it.id == item.bankAccountId }?.name
+                    ImportRow(
+                        item = item,
+                        accountName = account?.name,
+                        bankName = bankName,
+                        strings = strings,
+                        locale = locale,
+                        muted = palette.mutedForeground,
+                        palette = palette,
+                    )
                 }
             }
             Text(strings.financesNotStored, fontSize = 11.sp, color = palette.mutedForeground)
@@ -417,8 +427,10 @@ private fun FinancesOverviewContent(
 }
 
 @Composable
-private fun ImportRow(
+internal fun ImportRow(
     item: FinancesImportDto,
+    accountName: String?,
+    bankName: String?,
     strings: Strings,
     locale: String,
     muted: androidx.compose.ui.graphics.Color,
@@ -444,6 +456,13 @@ private fun ImportRow(
                 if (item.checksumOk == true) palette.success else muted,
             )
         }
+        Text(
+            "${strings.financesAccountSelector}: ${accountName ?: "—"} · " +
+                "${strings.financesBankAccount}: ${bankName ?: "—"}",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = muted,
+        )
         Text(
             strings.financesImportSummary
                 .replace("{created}", item.movementsCreated.toString())

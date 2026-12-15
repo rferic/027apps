@@ -294,6 +294,7 @@ describe("Finances panel pages", () => {
     });
     const html = renderToStaticMarkup(await ImportsPage({ context: context(db) }));
     expect(html).toContain("Importaciones");
+    expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("OpenAI primary · gpt-5");
     expect(html).toContain("No verificable aceptado");

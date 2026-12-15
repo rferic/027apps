@@ -146,6 +146,7 @@ function renderReview(state: ReviewState, overrides: Partial<ComponentProps<type
       state={state}
       catalogue={catalogue}
       envelopes={options.envelopes}
+      options={options}
       messages={messages}
       locale="es"
       onAction={() => {}}
@@ -240,6 +241,16 @@ describe("Finances import review", () => {
     expect(chip?.[1]).toBe("Baja");
     expect(chip?.[1]).not.toContain("%");
     expect(html).toContain("Estimación del modelo: 93%");
+  });
+
+  it("shows the destination account and bank account in the review summary", () => {
+    const html = renderReview(createReviewState(review()));
+    expect(html).toContain('data-testid="finances-import-destination"');
+    expect(html).toContain("Destino de la importación");
+    expect(html).toContain("Cuenta");
+    expect(html).toContain("Cuenta bancaria");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Cuenta nómina");
   });
 
   it("blocks confirm on a mismatch until the checksum is acknowledged", () => {
@@ -393,12 +404,17 @@ describe("Finances import review", () => {
       <ImportResultStep
         result={confirmed.result!}
         accountId={ACCOUNT}
+        bankAccountId={BANK}
+        options={options}
         messages={messages}
         locale="es"
         onReset={() => {}}
       />,
     );
     expect(html).toContain("Importación completada");
+    expect(html).toContain("Destino de la importación");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Cuenta nómina");
     expect(html).toContain("Se han creado 18 movimientos.");
     expect(html).toContain("MOV 19");
     expect(html).toContain("Ya importado");
