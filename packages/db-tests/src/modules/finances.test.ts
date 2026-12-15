@@ -6,8 +6,10 @@ import type { ClientBase } from "pg";
 import { createTestUser, impersonate, query, withClient } from "../pg.js";
 import {
   activateModule,
+  compareVersions,
   installModule,
   uninstallModule,
+  upgradeModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
 import {
@@ -169,17 +171,17 @@ describe("finances package", () => {
           order by cat.key`,
       );
       expect(seed).toEqual([
-        { group_key: "banca", group_label: "Savings and investment", color_slot: "emerald", group_icon: "piggy-bank", key: "banca.pensions", label: "Pensions", direction: "expense", icon: "umbrella" },
-        { group_key: "banca", group_label: "Savings and investment", color_slot: "emerald", group_icon: "piggy-bank", key: "banca.savings", label: "Savings", direction: "expense", icon: "wallet" },
-        { group_key: "finance", group_label: "Finance", color_slot: "teal", group_icon: "landmark", key: "finance.fees", label: "Bank fees and commissions", direction: "expense", icon: "percent" },
+        { group_key: "banca", group_label: "Savings and investment", color_slot: "sky", group_icon: "piggy-bank", key: "banca.pensions", label: "Pensions", direction: "expense", icon: "umbrella" },
+        { group_key: "banca", group_label: "Savings and investment", color_slot: "sky", group_icon: "piggy-bank", key: "banca.savings", label: "Savings", direction: "expense", icon: "wallet" },
+        { group_key: "finance", group_label: "Finance", color_slot: "blue", group_icon: "landmark", key: "finance.fees", label: "Bank fees and commissions", direction: "expense", icon: "percent" },
         { group_key: "food", group_label: "Food", color_slot: "amber", group_icon: "utensils", key: "food.groceries", label: "Groceries", direction: "expense", icon: "shopping-cart" },
-        { group_key: "income", group_label: "Income", color_slot: "emerald", group_icon: "trending-up", key: "income.salary", label: "Salary", direction: "income", icon: "money-bag" },
+        { group_key: "income", group_label: "Income", color_slot: "lime", group_icon: "trending-up", key: "income.salary", label: "Salary", direction: "income", icon: "money-bag" },
         { group_key: "internal", group_label: "Internal", color_slot: "slate", group_icon: "repeat", key: "internal.transfer", label: "Transfer between accounts", direction: "internal", icon: "arrows-left-right" },
-        { group_key: "trabajo", group_label: "Work", color_slot: "violet", group_icon: "briefcase", key: "trabajo.travel", label: "Travel", direction: "expense", icon: "route" },
+        { group_key: "trabajo", group_label: "Work", color_slot: "indigo", group_icon: "briefcase", key: "trabajo.travel", label: "Travel", direction: "expense", icon: "route" },
       ]);
 
       // Every group and leaf carries a non-empty icon key and every group a
-      // valid colour slot; the 14 groups reuse the eight envelope slots.
+      // distinct valid colour slot; envelopes keep their own eight slots.
       const { rows: iconCheck } = await query(
         c,
         `select
@@ -189,12 +191,12 @@ describe("finances package", () => {
            (select count(*)::int from module_finances.categories where icon !~ '^[a-z][a-z0-9-]*$') as bad_leaf_icons,
            (select count(*)::int from module_finances.category_groups
              where icon !~ '^[a-z][a-z0-9-]*$'
-                or color_slot not in ('teal','indigo','violet','amber','rose','emerald','sky','slate')) as bad_groups`,
+                or color_slot not in ('teal','cyan','amber','orange','rose','emerald','violet','fuchsia','blue','sky','slate','red','indigo','lime')) as bad_groups`,
       );
       expect(iconCheck[0]).toEqual({
         leaf_icons: 60,
         group_icons: 14,
-        slots: 8,
+        slots: 14,
         bad_leaf_icons: 0,
         bad_groups: 0,
       });
@@ -213,7 +215,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.7.0");
+      expect(registry[0]!.version).toBe("1.8.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -229,6 +231,7 @@ describe("finances package", () => {
         "1.5.0",
         "1.6.0",
         "1.7.0",
+        "1.8.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -860,6 +863,141 @@ describe("finances package", () => {
       expect(scanReview.rows[0]).toMatchObject({ category_key: "food.groceries" });
       expect(scanReview.checksum.status).toBe("ok");
       expect(await counts()).toEqual(before);
+    });
+  });
+
+  it("upgrades a 1.7.0 palette to 1.8.0 with 14 distinct colours and reverses cleanly", async () => {
+    await inRollback(async (c) => {
+      const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as {
+        version: string;
+        migrations: { version: string }[];
+        [key: string]: unknown;
+      };
+      const admin = await session(c, "admin", "palette-admin");
+      const { rows: installed } = await query(
+        c,
+        "select 1 from public.module_registry where key = 'finances'",
+      );
+      if (installed[0]) {
+        await uninstallModule(moduleDeps(c), admin, "finances", manifest, true);
+      }
+      const previous = {
+        ...manifest,
+        version: "1.7.0",
+        migrations: manifest.migrations.filter((migration) =>
+          compareVersions(migration.version, "1.8.0") < 0,
+        ),
+      };
+      await installModule(moduleDeps(c), admin, previous);
+      await activateModule(moduleDeps(c), admin, "finances");
+
+      // The previous manifest's 1.0.0 SQL is edited in place on this branch, so
+      // narrow the fresh check back to the 1.7.0 eight-token constraint to
+      // reproduce the installation 1.8.0 actually upgrades.
+      await c.query(
+        `alter table module_finances.category_groups
+           drop constraint category_groups_color_slot_check`,
+      );
+      await c.query(
+        `alter table module_finances.category_groups
+           add constraint category_groups_color_slot_check
+           check (color_slot in ('teal', 'indigo', 'violet', 'amber', 'rose', 'emerald', 'sky', 'slate'))`,
+      );
+      const { rows: before } = await query(
+        c,
+        "select count(distinct color_slot)::int as slots from module_finances.category_groups",
+      );
+      expect(before[0]!.slots).toBe(8);
+      await c.query("savepoint palette_before_upgrade");
+      await expect(
+        query(
+          c,
+          "update module_finances.category_groups set color_slot = 'fuchsia' where key = 'home'",
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint palette_before_upgrade");
+
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
+      expect(upgraded.version).toBe("1.8.0");
+
+      const { rows: groups } = await query(
+        c,
+        "select key, color_slot from module_finances.category_groups order by sort_order",
+      );
+      expect(groups).toEqual([
+        { key: "home", color_slot: "teal" },
+        { key: "utilities", color_slot: "cyan" },
+        { key: "food", color_slot: "amber" },
+        { key: "vehicle", color_slot: "orange" },
+        { key: "health", color_slot: "rose" },
+        { key: "family", color_slot: "emerald" },
+        { key: "leisure", color_slot: "violet" },
+        { key: "shopping", color_slot: "fuchsia" },
+        { key: "finance", color_slot: "blue" },
+        { key: "banca", color_slot: "sky" },
+        { key: "internal", color_slot: "slate" },
+        { key: "income", color_slot: "lime" },
+        { key: "otros", color_slot: "red" },
+        { key: "trabajo", color_slot: "indigo" },
+      ]);
+      expect(new Set(groups.map((group) => group.color_slot)).size).toBe(14);
+
+      const { rows: groupConstraint } = await query(
+        c,
+        `select pg_get_constraintdef(oid) as definition
+           from pg_constraint
+          where conrelid = 'module_finances.category_groups'::regclass
+            and conname = 'category_groups_color_slot_check'`,
+      );
+      const groupDefinition = String(groupConstraint[0]!.definition);
+      for (const slot of [
+        "teal",
+        "cyan",
+        "amber",
+        "orange",
+        "rose",
+        "emerald",
+        "violet",
+        "fuchsia",
+        "blue",
+        "sky",
+        "slate",
+        "red",
+        "indigo",
+        "lime",
+      ]) {
+        expect(groupDefinition, slot).toContain(`'${slot}'`);
+      }
+      const { rows: envelopeConstraint } = await query(
+        c,
+        `select pg_get_constraintdef(oid) as definition
+           from pg_constraint
+          where conrelid = 'module_finances.envelopes'::regclass
+            and conname = 'envelopes_color_slot_check'`,
+      );
+      const envelopeDefinition = String(envelopeConstraint[0]!.definition);
+      expect(envelopeDefinition).toContain("'teal'");
+      expect(envelopeDefinition).not.toContain("'fuchsia'");
+
+      const downSql = await readFile(resolve(ROOT, "sql/009-category-palette.down.sql"), "utf8");
+      await c.query("set local search_path = module_finances, public");
+      await c.query(downSql);
+      const { rows: reverted } = await query(
+        c,
+        `select count(distinct color_slot)::int as slots,
+                string_agg(color_slot, ',' order by key) as palette
+           from module_finances.category_groups`,
+      );
+      expect(reverted[0]!.slots).toBe(8);
+      expect(reverted[0]!.palette).toContain("slate");
+      await c.query("savepoint palette_after_downgrade");
+      await expect(
+        query(
+          c,
+          "update module_finances.category_groups set color_slot = 'fuchsia' where key = 'home'",
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint palette_after_downgrade");
     });
   });
 });

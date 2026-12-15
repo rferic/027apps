@@ -455,9 +455,30 @@ describe("GET /finances/catalogue", () => {
       key: "banca",
       label: "Ahorro e inversión",
       sort_order: 10,
-      color_slot: "emerald",
+      color_slot: "sky",
       icon: "piggy-bank",
     });
+    expect(new Set(body.groups.map((group) => group.color_slot)).size).toBe(14);
+    expect(
+      body.groups.every((group) =>
+        [
+          "teal",
+          "cyan",
+          "amber",
+          "orange",
+          "rose",
+          "emerald",
+          "violet",
+          "fuchsia",
+          "blue",
+          "sky",
+          "slate",
+          "red",
+          "indigo",
+          "lime",
+        ].includes(group.color_slot),
+      ),
+    ).toBe(true);
     expect(body.leaves.find((leaf) => leaf.key === "food.groceries")).toMatchObject({
       label: "Supermercado",
       group_key: "food",

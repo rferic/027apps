@@ -29,4 +29,16 @@ class FinancesIconsTest {
             }
         }
     }
+
+    @Test
+    fun `maps all 14 colour slots to distinct light and dark colours`() {
+        val slots = setOf(
+            "teal", "cyan", "amber", "orange", "rose", "emerald", "violet",
+            "fuchsia", "blue", "sky", "slate", "red", "indigo", "lime",
+        )
+        assertEquals(slots, financesSlotLightColors.keys)
+        assertEquals(slots, financesSlotDarkColors.keys)
+        assertEquals(slots.size, financesSlotLightColors.values.map { it.value }.toSet().size)
+        assertEquals(slots.size, financesSlotDarkColors.values.map { it.value }.toSet().size)
+    }
 }

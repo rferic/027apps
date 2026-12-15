@@ -4465,13 +4465,19 @@
                 "color_slot": {
                   "enum": [
                     "teal",
-                    "indigo",
-                    "violet",
+                    "cyan",
                     "amber",
+                    "orange",
                     "rose",
                     "emerald",
+                    "violet",
+                    "fuchsia",
+                    "blue",
                     "sky",
-                    "slate"
+                    "slate",
+                    "red",
+                    "indigo",
+                    "lime"
                   ],
                   "type": "string"
                 },
@@ -4573,13 +4579,19 @@
           "color_slot": {
             "enum": [
               "teal",
-              "indigo",
-              "violet",
+              "cyan",
               "amber",
+              "orange",
               "rose",
               "emerald",
+              "violet",
+              "fuchsia",
+              "blue",
               "sky",
-              "slate"
+              "slate",
+              "red",
+              "indigo",
+              "lime"
             ],
             "type": "string"
           },

@@ -90,7 +90,7 @@ create table category_groups (
   label text not null,
   sort_order int not null unique,
   color_slot text not null default 'slate'
-    check (color_slot in ('teal', 'indigo', 'violet', 'amber', 'rose', 'emerald', 'sky', 'slate')),
+    check (color_slot in ('teal', 'cyan', 'amber', 'orange', 'rose', 'emerald', 'violet', 'fuchsia', 'blue', 'sky', 'slate', 'red', 'indigo', 'lime')),
   icon text not null check (icon ~ '^[a-z][a-z0-9-]*$')
 );
 
@@ -112,19 +112,19 @@ create index members_active_user on members (user_id) where state = 'active';
 -- packages/finances/scripts/generate-catalogue.mjs; edit the spec, regenerate.
 insert into category_groups (key, label, sort_order, color_slot, icon) values
   ('home', 'Home', 1, 'teal', 'house'),
-  ('utilities', 'Utilities', 2, 'sky', 'plug'),
+  ('utilities', 'Utilities', 2, 'cyan', 'plug'),
   ('food', 'Food', 3, 'amber', 'utensils'),
-  ('vehicle', 'Vehicle', 4, 'slate', 'car'),
+  ('vehicle', 'Vehicle', 4, 'orange', 'car'),
   ('health', 'Health', 5, 'rose', 'medical-cross'),
   ('family', 'Family and education', 6, 'emerald', 'users'),
   ('leisure', 'Leisure', 7, 'violet', 'sparkles'),
-  ('shopping', 'Shopping', 8, 'indigo', 'shopping-bag'),
-  ('finance', 'Finance', 9, 'teal', 'landmark'),
-  ('banca', 'Savings and investment', 10, 'emerald', 'piggy-bank'),
+  ('shopping', 'Shopping', 8, 'fuchsia', 'shopping-bag'),
+  ('finance', 'Finance', 9, 'blue', 'landmark'),
+  ('banca', 'Savings and investment', 10, 'sky', 'piggy-bank'),
   ('internal', 'Internal', 11, 'slate', 'repeat'),
-  ('income', 'Income', 12, 'emerald', 'trending-up'),
-  ('otros', 'Other', 13, 'slate', 'shapes'),
-  ('trabajo', 'Work', 14, 'violet', 'briefcase');
+  ('income', 'Income', 12, 'lime', 'trending-up'),
+  ('otros', 'Other', 13, 'red', 'shapes'),
+  ('trabajo', 'Work', 14, 'indigo', 'briefcase');
 
 insert into categories (key, group_key, label, direction, sort_order, icon) values
   ('home.rent', 'home', 'Rent', 'expense', 1, 'key'),

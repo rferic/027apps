@@ -28,12 +28,12 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.7.0 after the staging category-icon review). An environment that installed
-> the old key (for example staging) must uninstall `finanzas` with the previous
-> build and then install and activate `finances`; there is no in-place upgrade
-> path from the old key. An already-installed `finances` at 1.6.0 needs the
-> module updated/reinstalled to apply migration 1.7.0 and the icon/colour seed;
-> never edit the staging database by hand.
+> 1.8.0 after the owner review of the category palette). An environment that
+> installed the old key (for example staging) must uninstall `finanzas` with the
+> previous build and then install and activate `finances`; there is no in-place
+> upgrade path from the old key. An already-installed `finances` at 1.7.0 needs
+> the module updated/reinstalled to apply migration 1.8.0 and the unique
+> 14-colour palette; never edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
@@ -56,13 +56,19 @@ runs, in order:
   `category_groups` and `icon` to `categories`, and reapplies the curated
   icon/colour seed to an existing installation (the generated `down` drops the
   columns; fresh 1.0.0 installs already create them).
+- `1.8.0` (`sql/009-category-palette.sql`): widens the `category_groups`
+  `color_slot` check from the eight envelope tokens to 14 group tokens and
+  assigns one distinct colour to each of the 14 groups; the `down` restores the
+  eight-token check and the 1.7.0 mapping. `envelopes.color_slot` keeps its own
+  eight-token check and is untouched.
 
 Then it seeds its five settings, including `finances.ai`; activation makes the
 module visible to the users it is granted to. Because `finances.ai` was added
 without changing the module version (1.6.0 at the time), a staging environment
 with an already-installed Finances must reinstall the module to seed that
-setting; the 1.7.0 icon/colour migration is applied by updating/reinstalling
-the module in staging (never by editing the staging database by hand).
+setting; the 1.7.0 icon/colour and 1.8.0 palette migrations are applied by
+updating/reinstalling the module in staging (never by editing the staging
+database by hand).
 Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
 first so demo data does not block the uninstall.
 
@@ -81,15 +87,22 @@ first so demo data does not block the uninstall.
   `categories` (`/panel/finances/categories`: read-only, searchable list of the
   14 groups with their colour tile and icon and the 60 nested leaves with
   icons, showing key, localized label and colour accent).
-- **Catalogue colours and icons (1.7.0):** the 14 groups reuse the eight
-  envelope `color_slot` tokens (teal, indigo, violet, amber, rose, emerald,
-  sky, slate) and every group and leaf carries a stable icon key from a
-  curated 74-icon single-tone palette (24px grid, `currentColor`,
+- **Catalogue colours and icons (1.7.0, 14 distinct slots since 1.8.0):** each
+  of the 14 groups has its own `color_slot` from the 14-token palette (teal,
+  cyan, amber, orange, rose, emerald, violet, fuchsia, blue, sky, slate, red,
+  indigo, lime; home teal, utilities cyan, food amber, vehicle orange, health
+  rose, family emerald, leisure violet, shopping fuchsia, finance blue, banca
+  sky, internal slate, income lime, otros red, trabajo indigo), with distinct
+  light and dark tokens in panel/PWA CSS (`--module-*`, `.fin-slot-*`) and
+  Android (`FinancesIcons.kt`). Envelopes keep their own eight-token check.
+  Every group and leaf carries a stable icon key from a curated 74-icon
+  single-tone palette (24px grid, `currentColor`,
   `@027apps/finances/icons.js`, generated from `scripts/icon-palette.mjs`).
   The spec §5.1 table is the curated source; `scripts/generate-catalogue.mjs`
   regenerates the TS catalogue, the icon map, the locale files (preserving UI
-  copy), the SQL seed, the 1.7.0 migration and manifest digests. Panel and PWA
-  share the icon component; Android mirrors the same keys and paths in
+  copy), the SQL seed, the frozen 1.7.0 migration, the 1.8.0 palette migration
+  and down, and manifest digests. Panel and PWA share the icon component;
+  Android mirrors the same keys, paths and 14 slot colours in
   `FinancesIcons.kt`. The API returns `group.color_slot`, `group.icon` and
   `leaf.icon` in `/catalogue` and `/categories`; panel, PWA and Android show
   icons/colours in pickers, movements and reports (the full category list

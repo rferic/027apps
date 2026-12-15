@@ -4699,7 +4699,7 @@ button.app-action-row {
   overflow-wrap: anywhere;
 }
 
-/* Catalogue icons and colour accents (Finances 1.7.0). */
+/* Catalogue icons and colour accents (Finances 1.7.0, 14 slots since 1.8.0). */
 .app-fin-category-group-head {
   display: flex;
   align-items: center;
