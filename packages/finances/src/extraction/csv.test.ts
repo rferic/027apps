@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
+import { computeChecksum } from "./checksum";
 import { parseCsvStatement } from "./csv";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -129,9 +130,52 @@ describe("CSV statement parser", () => {
     expect(
       parsed.rows.map((row) => [row.concept, row.amount_minor, row.balance_after_minor]),
     ).toEqual([
-      ["ALPHA SHOP", -1940, 47745],
-      ["TRANSFER BETA", 40000, 112454],
       ["GAMMA DINING", -3250, 136271],
+      ["TRANSFER BETA", 40000, 112454],
+      ["ALPHA SHOP", -1940, 47745],
+    ]);
+  });
+
+  it("normalises newest-first CaixaBank rows to chronological order and checksum ok", () => {
+    const parsed = parseCsvStatement(fixture("caixabank-descending.csv"));
+
+    expect(parsed.rows.map((row) => [row.source_row, row.occurred_on, row.concept])).toEqual([
+      [8, "2026-12-01", "DELTA REFUND"],
+      [7, "2026-12-08", "GAMMA PAYROLL"],
+      [6, "2026-12-15", "BETA TRANSFER"],
+      [5, "2026-12-15", "ALPHA SHOP"],
+    ]);
+    expect(parsed.rows.map((row) => row.balance_after_minor)).toEqual([
+      99000, 109000, 106450, 106000,
+    ]);
+    expect(parsed.metadata).toMatchObject({
+      opening_balance_minor: 100000,
+      closing_balance_minor: 106000,
+      period_start: "2026-12-01",
+      period_end: "2026-12-15",
+    });
+    expect(parsed.row_errors).toEqual([]);
+
+    const checksum = computeChecksum(parsed.rows, parsed.metadata);
+    expect(checksum.status).toBe("ok");
+    expect(checksum.ok).toBe(true);
+    expect(checksum.continuity).toEqual({ checked: 4, mismatches: 0, ok: true });
+    expect(checksum.opening_balance_minor).toBe(100000);
+    expect(checksum.closing_balance_minor).toBe(106000);
+  });
+
+  it("keeps ascending statements in source order", () => {
+    const csv = [
+      "Concepto;Fecha;Importe;Saldo",
+      "DELTA REFUND;01/12/2026;-10.0;990,00EUR",
+      "GAMMA PAYROLL;08/12/2026;100.0;1.090,00EUR",
+    ].join("\n");
+
+    const parsed = parseCsvStatement(Buffer.from(csv, "utf8"));
+
+    expect(parsed.rows.map((row) => [row.source_row, row.occurred_on])).toEqual([
+      [2, "2026-12-01"],
+      [3, "2026-12-08"],
     ]);
   });
 

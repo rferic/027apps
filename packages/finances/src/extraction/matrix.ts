@@ -10,6 +10,7 @@ import {
   parseDateValue,
   type CellValue,
 } from "./cells";
+import { chronologicalRows } from "./order";
 import {
   locateHeader,
   normalizeHeader,
@@ -468,7 +469,7 @@ export function parseMatrix(source: MatrixSource): ParsedStatement {
     encoding,
     profile,
     profile_detected: storedProfile === null,
-    rows,
+    rows: chronologicalRows(rows),
     metadata,
     row_errors: rowErrors,
     parse_ambiguous: parseAmbiguous,
