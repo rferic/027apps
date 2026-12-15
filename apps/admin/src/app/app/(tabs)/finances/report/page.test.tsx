@@ -150,7 +150,7 @@ describe("/app/finances/report", () => {
   it("shows the empty state when there is no account", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
     const html = await render();
-    expect(html).toContain("No accounts yet.");
+    expect(html).toContain("No groups yet.");
     expect(mocks.loadFinancesReport).not.toHaveBeenCalled();
   });
 

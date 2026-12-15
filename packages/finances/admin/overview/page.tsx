@@ -91,7 +91,7 @@ export default async function FinancesOverviewPage({
           {tr("Finances overview")}
         </h1>
         <p className="text-xs text-muted-foreground">
-          {tr("Shared accounts, bank accounts and recent confirmed imports.")}
+          {tr("Shared groups, bank accounts and recent confirmed imports.")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -127,11 +127,11 @@ export default async function FinancesOverviewPage({
       ) : (
         <section aria-labelledby="finances-accounts-fallback" className="flex flex-col gap-2">
           <h2 id="finances-accounts-fallback" className="text-sm font-bold">
-            {tr("Accounts")}
+            {tr("Groups")}
           </h2>
           {accounts.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              {tr("There are no accounts yet. Create an account and a bank account first.")}
+              {tr("There are no groups yet. Create a group and a bank account first.")}
             </p>
           ) : (
             <ul className="flex flex-col gap-2 text-xs">
@@ -165,7 +165,7 @@ export default async function FinancesOverviewPage({
               <thead className="text-[11px] uppercase text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-2 py-2">{tr("Period")}</th>
-                  <th scope="col" className="px-2 py-2">{tr("Account")}</th>
+                  <th scope="col" className="px-2 py-2">{tr("Group")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Created")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Skipped")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Checksum")}</th>

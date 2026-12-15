@@ -1,8 +1,16 @@
 # Finances settings
 
+## Terminology
+
+The user interface calls the shared container a **group** (Spanish «Grupo», English
+«Group»): it holds members, rules, envelopes and reports. The API, JSON fields
+(`account_id`, `account`, `accounts`) and database tables keep the `accounts`
+name. The real bank account is always **Cuenta bancaria** (Bank account); it is
+never renamed to group.
+
 ## `finances.default_currency`
 
-ISO 4217 code a new shared account starts with. It must be enabled in the
+ISO 4217 code a new group starts with. It must be enabled in the
 instance's currency catalogue. Default: `EUR`.
 
 ## `finances.ocr_enabled`

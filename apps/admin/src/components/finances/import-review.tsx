@@ -160,7 +160,7 @@ function AccountFields({
   if (options.accounts.length === 0) {
     return (
       <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
-        {tr("There are no accounts yet. Create an account and a bank account first.")}
+        {tr("There are no groups yet. Create a group and a bank account first.")}
       </p>
     );
   }
@@ -168,7 +168,7 @@ function AccountFields({
   const banks = account?.bank_accounts ?? [];
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <Field id="finances-account" label={tr("Account")}>
+      <Field id="finances-account" label={tr("Group")}>
         <Select
           id="finances-account"
           value={accountId}
@@ -228,7 +228,7 @@ function ImportDestination({
       </h2>
       <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-muted-foreground">{tr("Account")}</dt>
+          <dt className="text-muted-foreground">{tr("Group")}</dt>
           <dd className="break-words font-semibold">{accountName}</dd>
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -294,7 +294,7 @@ function NoAccountsStep({
         <h2 className="text-sm font-bold">{tr("Import a statement")}</h2>
       </header>
       <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
-        {tr("There are no accounts yet. Create an account and a bank account first.")}
+        {tr("There are no groups yet. Create a group and a bank account first.")}
       </p>
       {onCreateAccount ? (
         <div>
@@ -304,7 +304,7 @@ function NoAccountsStep({
             data-testid="finances-import-create-account"
             onClick={onCreateAccount}
           >
-            {tr("Create account")}
+            {tr("Create group")}
           </Button>
         </div>
       ) : null}
@@ -412,7 +412,7 @@ export function UploadStep({
       />
       {state.viewer ? (
         <p role="status" className="rounded-control border border-border bg-muted px-3 py-2 text-xs">
-          {tr("A viewer can read this account but cannot import statements.")}
+          {tr("A viewer can read this group but cannot import statements.")}
         </p>
       ) : null}
       <Field id="finances-file" label={tr("Statement file")}>

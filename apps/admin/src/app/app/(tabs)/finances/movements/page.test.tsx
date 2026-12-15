@@ -135,7 +135,7 @@ describe("/app/finances/movements", () => {
     });
     const html = await render();
     expect(html).not.toContain(`movement-edit-${MOVEMENT}`);
-    expect(html).toContain("A viewer can read this account but cannot correct movements.");
+    expect(html).toContain("A viewer can read this group but cannot correct movements.");
   });
 
   it("renders pagination links that keep the filters and account", async () => {

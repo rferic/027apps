@@ -186,9 +186,9 @@ describe("Finances import review", () => {
       />,
     );
     expect(html).toContain('data-testid="finances-import-no-accounts"');
-    expect(html).toContain("Aún no hay cuentas. Crea antes una cuenta y una cuenta bancaria.");
+    expect(html).toContain("Aún no hay grupos. Crea antes un grupo y una cuenta bancaria.");
     expect(html).toContain('data-testid="finances-import-create-account"');
-    expect(html).toContain("Crear cuenta");
+    expect(html).toContain("Crear grupo");
   });
 
   it("offers adding a bank account inline and from the selector when the account has none", () => {
@@ -237,7 +237,7 @@ describe("Finances import review", () => {
         locale="es"
       />,
     );
-    expect(html).toContain("Un lector puede ver esta cuenta, pero no puede importar extractos.");
+    expect(html).toContain("Un lector puede ver este grupo, pero no puede importar extractos.");
     expect(html).not.toContain('data-testid="finances-import-add-bank"');
     expect(html).not.toContain("+ Nueva cuenta bancaria");
   });
@@ -317,7 +317,7 @@ describe("Finances import review", () => {
     const html = renderReview(createReviewState(review()));
     expect(html).toContain('data-testid="finances-import-destination"');
     expect(html).toContain("Destino de la importación");
-    expect(html).toContain("Cuenta");
+    expect(html).toContain("Grupo");
     expect(html).toContain("Cuenta bancaria");
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");

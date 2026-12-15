@@ -201,7 +201,7 @@ export function FinancesRulesManager({
               <thead className="text-[11px] uppercase text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-2 py-2">{tr("Pattern")}</th>
-                  <th scope="col" className="px-2 py-2">{tr("Account")}</th>
+                  <th scope="col" className="px-2 py-2">{tr("Group")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Category")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Origin")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Hits")}</th>

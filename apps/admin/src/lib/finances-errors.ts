@@ -25,13 +25,13 @@ const REASON_LABELS: Record<string, string> = {
   checksum_ack_required: "Review and acknowledge the statement checksum first.",
   invalid_rows: "Some rows are not valid. Check their category and attributes.",
   review_token_unavailable: "The review signing key is not configured.",
-  last_owner: "An account must keep at least one owner.",
-  cannot_remove_self: "Use Leave account to exit your own account.",
-  account_archived: "The account is archived.",
+  last_owner: "A group must keep at least one owner.",
+  cannot_remove_self: "Use Leave group to exit your own group.",
+  account_archived: "The group is archived.",
   duplicate_bank_account: "A bank account with that name already exists.",
   currency_not_enabled: "The currency is not enabled in this instance.",
   rule_not_manual: "Only manual rules can be deleted.",
-  not_orphaned: "The account already has an owner.",
+  not_orphaned: "The group already has an owner.",
   owner_not_found: "No user with that email. Invite them from Invitations first.",
 };
 

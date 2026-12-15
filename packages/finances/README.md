@@ -1,10 +1,15 @@
 # Finances
 
-Shared bank accounts, statement imports, learned rules and yearly cost per
-envelope. The technical module key is `finances`, the public name is **Finances**
+Shared groups, bank accounts, statement imports, learned rules and yearly cost
+per envelope. The technical module key is `finances`, the public name is **Finances**
 (localized as **Finanzas** in Spanish), the public slug is `finances` and its
 API lives at `/api/v1/finances`. MCP tools live at `/mcp/finances` with the
 `finances_` prefix.
+
+**Terminology.** The panel, PWA and Android call the shared container a group
+(Spanish «Grupo», English «Group»). The API, JSON fields (`account_id`,
+`account`, `accounts`) and database tables keep the `accounts` names. A real
+bank account is always «Cuenta bancaria» (Bank account).
 
 ## Requirements
 

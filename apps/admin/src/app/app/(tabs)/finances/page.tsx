@@ -170,7 +170,7 @@ export default async function FinancesOverviewPage({
       <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
       <FinancesTabs current="overview" accountId={home.selectedAccountId} labels={tabs} />
       <FinancesAccountPicker
-        label={tr("Accounts")}
+        label={tr("Groups")}
         accounts={accountLinks}
         selectedId={home.selectedAccountId}
       />

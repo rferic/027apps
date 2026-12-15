@@ -162,7 +162,7 @@ class FinancesImportScreenTest {
 
         compose.onNodeWithText("Revisar extracto").assertExists()
         compose.onNodeWithText("Destino de la importación").assertExists()
-        compose.onNodeWithText("Cuenta: Familia · Cuenta bancaria: Nómina").assertExists()
+        compose.onNodeWithText("Grupo: Familia · Cuenta bancaria: Nómina").assertExists()
     }
 
     @Test
@@ -174,7 +174,7 @@ class FinancesImportScreenTest {
 
         compose.onNodeWithText("Importación completada").assertExists()
         compose.onNodeWithText("Destino de la importación").assertExists()
-        compose.onNodeWithText("Cuenta: Familia · Cuenta bancaria: Nómina").assertExists()
+        compose.onNodeWithText("Grupo: Familia · Cuenta bancaria: Nómina").assertExists()
     }
 
     @Test
@@ -201,7 +201,7 @@ class FinancesImportScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Cuenta: Familia · Cuenta bancaria: Nómina").assertExists()
+        compose.onNodeWithText("Grupo: Familia · Cuenta bancaria: Nómina").assertExists()
         compose.onNodeWithText("38 creados · 2 omitidos").assertExists()
     }
 
@@ -251,13 +251,13 @@ class FinancesImportScreenTest {
         val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
         setContent(vm, client)
 
-        compose.onNodeWithText("Aún no hay cuentas. Crea una para empezar a importar extractos.").assertExists()
-        compose.onNodeWithText("Crear cuenta").performClick()
+        compose.onNodeWithText("Aún no hay grupos. Crea uno para empezar a importar extractos.").assertExists()
+        compose.onNodeWithText("Crear grupo").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Nueva cuenta").assertExists()
+        compose.onNodeWithText("Nuevo grupo").assertExists()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("Personal")
         compose.waitForIdle()
-        clickDialogAction("Crear cuenta")
+        clickDialogAction("Crear grupo")
         compose.waitUntil(timeoutMillis = 5_000) { vm.selectedAccountId == "a9" && vm.accounts.any { it.id == "a9" } }
 
         assertEquals("a9", vm.selectedAccountId)
@@ -319,7 +319,7 @@ class FinancesImportScreenTest {
         vm.selectedAccountId = "a1"
         setContent(vm)
 
-        compose.onNodeWithText("Un lector puede ver esta cuenta, pero no puede importar extractos.").assertExists()
+        compose.onNodeWithText("Un lector puede ver este grupo, pero no puede importar extractos.").assertExists()
         compose.onNodeWithText("Sin cuentas bancarias").assertExists()
         compose.onNodeWithText("Añadir cuenta bancaria").assertDoesNotExist()
     }
@@ -340,11 +340,11 @@ class FinancesImportScreenTest {
         val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
         setContent(vm, client)
 
-        compose.onNodeWithText("Crear cuenta").performClick()
+        compose.onNodeWithText("Crear grupo").performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("Personal")
         compose.waitForIdle()
-        clickDialogAction("Crear cuenta")
+        clickDialogAction("Crear grupo")
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText("Esa moneda no está habilitada en esta instancia.")
                 .fetchSemanticsNodes().isNotEmpty()
