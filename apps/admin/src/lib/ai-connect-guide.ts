@@ -106,6 +106,10 @@ export function aiConnectGuide(provider: string, messages: TranslationMap): AiCo
           t("Copy the key shown in the console.", messages),
           finish,
         ],
+        note: t(
+          "The model is the bare OpenCode Console id, such as glm-5.3-flash, without the opencode/ prefix. You can change it in advanced options.",
+          messages,
+        ),
       };
   }
 }

@@ -101,6 +101,9 @@ describe("aiConnectGuide", () => {
     expect(opencode.steps.join(" ")).toContain("console.opencode.ai");
     expect(opencode.steps.join(" ")).toContain("API keys");
     expect(opencode.summary).toContain("OpenCode Console");
+    expect(opencode.note).toContain("bare OpenCode Console id");
+    expect(opencode.note).toContain("without the opencode/ prefix");
+    expect(opencode.note).toContain("advanced options");
   });
 
   it("renders the translated Spanish guide with Probar as the button", () => {

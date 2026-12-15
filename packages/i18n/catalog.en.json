@@ -1698,6 +1698,7 @@
   "The list, with everything happening",
   "The member is active from the moment you add them; there is no email invitation.",
   "The message arrives with the subject “Reset your password”: that is the test. Send whatever you like back, but do not use the link — it would change your admin password. Running locally, Supabase captures mail in its own inbox viewer (Mailpit) instead of delivering it.",
+  "The model is the bare OpenCode Console id, such as glm-5.3-flash, without the opencode/ prefix. You can change it in advanced options.",
   "The module package is not valid.",
   "The module, its settings and its data are removed for good.",
   "The name does not match. Type it exactly as it appears.",
