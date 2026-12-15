@@ -8,6 +8,7 @@ import type {
   AiConnectorStatus,
   AiConnectorView,
 } from "@027apps/core/ai/connectors.js";
+import { AiConnectGuideButton } from "@/components/ai-connect-guide";
 import { AiProviderLogo } from "@/components/ai-provider-logo";
 import { ConnectorForm } from "@/components/ai-connector-form";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -246,6 +247,7 @@ function ActiveConnectorCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <AiConnectGuideButton provider={connector.provider} messages={messages} />
           <Button
             variant="secondary"
             className="min-h-11"

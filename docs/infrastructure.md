@@ -332,10 +332,15 @@ apuntar la clave ni el extracto a otro host.
 | `provider` | Host fijo | Dónde se obtiene la clave |
 |---|---|---|
 | `openai` | `api.openai.com` | <https://platform.openai.com/api-keys> |
-| `gemini` | `generativelanguage.googleapis.com` | <https://aistudio.google.com/app/apikey> |
+| `gemini` | `generativelanguage.googleapis.com` | <https://aistudio.google.com/apikey> |
 | `opencode_console` | `opencode.ai` | consola de OpenCode Console (<https://opencode.ai>) |
 | `anthropic` | `api.anthropic.com` | <https://console.anthropic.com/settings/keys> (Claude) |
 | `openrouter` | `openrouter.ai` | <https://openrouter.ai/keys> |
+
+En Ajustes → IA, tanto el formulario **Nuevo conector** como cada tarjeta de conector ofrecen la
+guía **Cómo conectar** de su proveedor: pasos para crear la clave en su consola, enlace externo
+**Abrir consola** y aviso cuando el proveedor necesita saldo. La guía solo muestra prefijos
+(`sk-...`, `sk-ant-...`, `sk-or-v1-...`) y nunca una clave completa.
 
 La clave se guarda cifrada (`ai_connectors.api_key_encrypted`) y nunca se muestra ni se registra:
 las APIs solo devuelven `api_key_last4`. Las migraciones `0051` y `0052` mantienen la lista de
