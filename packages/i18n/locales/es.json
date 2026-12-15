@@ -2072,5 +2072,6 @@
   "Sign in to openrouter.ai/keys.": "Inicia sesión en openrouter.ai/keys.",
   "Sign in to platform.openai.com and create or pick a project.": "Inicia sesión en platform.openai.com y crea o elige un proyecto.",
   "The key needs credits in your Anthropic account to work.": "La clave necesita saldo en tu cuenta de Anthropic para funcionar.",
+  "The model is the bare OpenCode Console id, such as glm-5.3-flash, without the opencode/ prefix. You can change it in advanced options.": "El modelo es el identificador básico de OpenCode Console, como glm-5.3-flash, sin el prefijo opencode/. Puedes cambiarlo en las opciones avanzadas.",
   "Usage is charged to the credits you buy in OpenRouter. Check your balance and usage in the console.": "El uso se cobra contra los créditos que compras en OpenRouter. Consulta tu saldo y consumo en la consola."
 }

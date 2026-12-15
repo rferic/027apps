@@ -239,15 +239,26 @@ function geminiUserParts(document: AiProviderDocument): Array<Record<string, unk
   return parts;
 }
 
+/**
+ * OpenCode Console's inference API expects the bare Console model id. The
+ * `opencode/<id>` form is only the TUI config syntax, so strip that prefix for
+ * this provider and leave every other provider's model untouched.
+ */
+function requestModel(provider: AiProviderName, model: string): string {
+  if (provider !== "opencode_console") return model;
+  const trimmed = model.trim();
+  return trimmed.startsWith("opencode/") ? trimmed.slice("opencode/".length) : trimmed;
+}
+
 async function extractChatCompletion(
   input: AiProviderExtractInput,
   transport: AiTransport,
   url: string,
-  options: { tokenField: "max_completion_tokens" | "max_tokens" },
+  options: { tokenField: "max_completion_tokens" | "max_tokens"; model?: string },
 ): Promise<AiProviderExtractResult> {
   const { connector, apiKey, document, schema, maxOutputTokens } = input;
   const body = {
-    model: connector.model,
+    model: options.model ?? connector.model,
     messages: [
       { role: "system", content: document.system },
       { role: "user", content: chatUserContent(document) },
@@ -418,10 +429,13 @@ export function createProviderAdapter(
     case "opencode_console":
       return {
         provider,
-        extract: (input) =>
-          extractChatCompletion(input, transport, aiProviderUrl(provider, input.connector.model), {
+        extract: (input) => {
+          const model = requestModel(provider, input.connector.model);
+          return extractChatCompletion(input, transport, aiProviderUrl(provider, model), {
             tokenField: "max_tokens",
-          }),
+            model,
+          });
+        },
       };
     case "gemini":
       return {

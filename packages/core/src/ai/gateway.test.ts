@@ -275,6 +275,57 @@ describe("AI gateway providers", () => {
     expect(result.json).toEqual(ROWS);
   });
 
+  it("sends the bare OpenCode Console model id for bare and opencode-prefixed input", async () => {
+    const console_ = fakeTransport(() => chatCompletion(ROWS, { model: "glm-5.3-flash" }));
+    const { store, gateway } = harness(console_.transport);
+    const bare = await connector(store, {
+      name: "OpenCode bare",
+      provider: "opencode_console",
+      model: "glm-5.3-flash",
+    });
+    const prefixed = await connector(store, {
+      name: "OpenCode prefixed",
+      provider: "opencode_console",
+      model: "opencode/glm-5.3-flash",
+    });
+
+    await gateway.extract(extractInput(bare.id));
+    await gateway.extract(extractInput(prefixed.id));
+
+    expect(console_.calls).toHaveLength(2);
+    for (const call of console_.calls) {
+      expect(call.url).toBe(
+        `https://${AI_PROVIDER_HOSTS.opencode_console}/inference/openai/v1/chat/completions`,
+      );
+      expect(call.headers.authorization).toBe(`Bearer ${KEY}`);
+      expect(call.headers["content-type"]).toBe("application/json");
+      expect(call.body).toMatchObject({ model: "glm-5.3-flash" });
+    }
+    // The stored connector keeps the model as the administrator typed it.
+    expect(store.raw().find((row) => row.id === prefixed.id)?.model).toBe("opencode/glm-5.3-flash");
+  });
+
+  it("does not strip a leading opencode/ for OpenRouter or OpenAI", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(transport.transport);
+    const openrouter = await connector(store, {
+      name: "OpenRouter",
+      provider: "openrouter",
+      model: "openai/gpt-4.1-mini",
+    });
+    const openai = await connector(store, {
+      name: "OpenAI",
+      provider: "openai",
+      model: "opencode/gpt-5-nano",
+    });
+
+    await gateway.extract(extractInput(openrouter.id));
+    await gateway.extract(extractInput(openai.id));
+
+    expect(transport.calls[0]?.body).toMatchObject({ model: "openai/gpt-4.1-mini" });
+    expect(transport.calls[1]?.body).toMatchObject({ model: "opencode/gpt-5-nano" });
+  });
+
   it("uses Anthropic's Messages API with its fixed host, headers and content blocks", async () => {
     const anthropic = fakeTransport(() => anthropicCompletion(ROWS));
     const { store, usage, gateway } = harness(anthropic.transport);

@@ -60,7 +60,7 @@ export const AI_PROVIDERS: readonly AiProviderMeta[] = [
     id: "opencode_console",
     label: "OpenCode Console",
     descriptionKey: "Hosted models with no retention; the recommended option.",
-    defaultModel: "opencode/gpt-5-nano",
+    defaultModel: "glm-5.3-flash",
     keyPlaceholder: "oc-...",
     keysUrl: "https://console.opencode.ai",
   },

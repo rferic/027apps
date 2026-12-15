@@ -337,6 +337,12 @@ apuntar la clave ni el extracto a otro host.
 | `anthropic` | `api.anthropic.com` | <https://console.anthropic.com/settings/keys> (Claude) |
 | `openrouter` | `openrouter.ai` | <https://openrouter.ai/keys> |
 
+El `model` del conector viaja en el cuerpo de la petición. La API de inferencia de OpenCode Console
+espera el id básico de la consola (`glm-5.3-flash`, el valor por defecto del panel), sin el prefijo
+`opencode/` que usa la configuración del TUI: el gateway quita ese prefijo antes de enviar (el valor
+guardado no se toca). OpenRouter espera `vendor/model`; OpenAI, Gemini y Anthropic usan su id básico
+sin prefijo.
+
 En Ajustes → IA, tanto el formulario **Nuevo conector** como cada tarjeta de conector ofrecen la
 guía **Cómo conectar** de su proveedor: pasos para crear la clave en su consola, enlace externo
 **Abrir consola** y aviso cuando el proveedor necesita saldo. La guía solo muestra prefijos
