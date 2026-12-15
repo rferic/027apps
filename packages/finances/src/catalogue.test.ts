@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   FINANCES_CATEGORIES,
+  FINANCES_COLOR_SLOTS,
   FINANCES_GROUPS,
   FINANCES_LOCALES,
 } from "./catalogue.generated";
@@ -11,6 +12,7 @@ import {
   FINANCES_ATTRIBUTE_DOMAINS,
   localizedCatalogue,
 } from "./catalogue";
+import { FINANCES_ICON_KEYS, FINANCES_ICON_PATHS, financesIconPaths, isFinancesIconKey } from "./icons";
 
 /**
  * The closed catalogue is content from the spec (§5.1): 14 groups and 60 leaves
@@ -22,12 +24,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SPEC = resolve(ROOT, "../../docs/tasks/sprint-26-finanzas/spec.md");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"] as const;
 
-function specTable(heading: string): { key: string; labels: Record<string, string> }[] {
+function specTable(
+  heading: string,
+  extras: readonly string[],
+): { key: string; labels: Record<string, string>; [extra: string]: unknown }[] {
   const markdown = readFileSync(SPEC, "utf8");
   const start = markdown.indexOf(heading);
   expect(start, heading).toBeGreaterThanOrEqual(0);
   const lines = markdown.slice(start).split("\n").slice(1);
-  const rows: { key: string; labels: Record<string, string> }[] = [];
+  const rows: { key: string; labels: Record<string, string>; [extra: string]: unknown }[] = [];
   let header = false;
   for (const line of lines) {
     if (!line.startsWith("|")) {
@@ -42,10 +47,14 @@ function specTable(heading: string): { key: string; labels: Record<string, strin
     if (!header) continue;
     const match = /^`([^`]+)`$/.exec(cells[0] ?? "");
     if (!match) continue;
-    rows.push({
+    const row: { key: string; labels: Record<string, string>; [extra: string]: unknown } = {
       key: match[1]!,
       labels: Object.fromEntries(LOCALES.map((locale, index) => [locale, cells[index + 1]!])),
-    });
+    };
+    for (const [index, extra] of extras.entries()) {
+      row[extra] = (cells[LOCALES.length + 1 + index] ?? "").replace(/^`|`$/g, "");
+    }
+    rows.push(row);
   }
   return rows;
 }
@@ -58,15 +67,61 @@ describe("finances category catalogue", () => {
     expect(new Set(FINANCES_CATEGORIES.map((row) => row.key)).size).toBe(60);
   });
 
-  it("matches the spec table key by key and label by label in the nine locales", () => {
-    const groups = specTable("**Grupos (14).**");
-    const categories = specTable("**Hojas (60).**");
+  it("matches the spec table key by key, label by label and icon/colour by icon/colour", () => {
+    const groups = specTable("**Grupos (14).**", ["color_slot", "icon"]);
+    const categories = specTable("**Hojas (60).**", ["icon"]);
     expect(groups).toHaveLength(14);
     expect(categories).toHaveLength(60);
-    expect(FINANCES_GROUPS.map((row) => ({ key: row.key, labels: row.labels }))).toEqual(groups);
-    expect(FINANCES_CATEGORIES.map((row) => ({ key: row.key, labels: row.labels }))).toEqual(
-      categories,
-    );
+    expect(
+      FINANCES_GROUPS.map((row) => ({
+        key: row.key,
+        labels: row.labels,
+        color_slot: row.color_slot,
+        icon: row.icon,
+      })),
+    ).toEqual(groups);
+    expect(
+      FINANCES_CATEGORIES.map((row) => ({
+        key: row.key,
+        labels: row.labels,
+        icon: row.icon,
+      })),
+    ).toEqual(categories);
+  });
+
+  it("gives every group a valid colour slot and every group and leaf a real palette icon", () => {
+    expect(FINANCES_COLOR_SLOTS).toEqual([
+      "teal",
+      "indigo",
+      "violet",
+      "amber",
+      "rose",
+      "emerald",
+      "sky",
+      "slate",
+    ]);
+    const used = new Set<string>();
+    for (const group of FINANCES_GROUPS) {
+      expect(FINANCES_COLOR_SLOTS, group.key).toContain(group.color_slot);
+      expect(isFinancesIconKey(group.icon), `${group.key} ${group.icon}`).toBe(true);
+      expect(financesIconPaths(group.icon).length, group.key).toBeGreaterThan(0);
+      used.add(group.icon);
+    }
+    for (const category of FINANCES_CATEGORIES) {
+      expect(isFinancesIconKey(category.icon), `${category.key} ${category.icon}`).toBe(true);
+      expect(financesIconPaths(category.icon).length, category.key).toBeGreaterThan(0);
+      used.add(category.icon);
+    }
+    // The palette is curated for the catalogue: every icon shape is used and
+    // every path is a non-empty SVG path string on the shared 24px grid.
+    expect([...used].sort()).toEqual([...FINANCES_ICON_KEYS].sort());
+    for (const icon of FINANCES_ICON_KEYS) {
+      for (const path of FINANCES_ICON_PATHS[icon]!) {
+        expect(path, icon).toMatch(/^[Mm]/);
+        expect(path, icon).not.toMatch(/[<>]/);
+      }
+    }
+    expect(financesIconPaths("does-not-exist")).toEqual(FINANCES_ICON_PATHS.shapes);
   });
 
   it("keeps every key well formed, every leaf under a real group and every direction closed", () => {
@@ -109,18 +164,27 @@ describe("finances category catalogue", () => {
     expect(spanish.groups).toHaveLength(14);
     expect(spanish.leaves).toHaveLength(60);
     expect(spanish.categories).toBe(spanish.leaves);
-    expect(spanish.groups[0]).toEqual({ key: "home", label: "Hogar", sort_order: 1 });
+    expect(spanish.groups[0]).toEqual({
+      key: "home",
+      label: "Hogar",
+      sort_order: 1,
+      color_slot: "teal",
+      icon: "house",
+    });
     expect(spanish.leaves.find((leaf) => leaf.key === "food.groceries")).toEqual({
       key: "food.groceries",
       group_key: "food",
       direction: "expense",
       label: "Supermercado",
       sort_order: 12,
+      icon: "shopping-cart",
     });
     expect(spanish.groups.find((group) => group.key === "banca")).toEqual({
       key: "banca",
       label: "Ahorro e inversión",
       sort_order: 10,
+      color_slot: "emerald",
+      icon: "piggy-bank",
     });
     expect(spanish.leaves.filter((leaf) => leaf.group_key === "banca")).toMatchObject([
       { key: "banca.savings", direction: "expense", label: "Ahorro" },
@@ -143,6 +207,32 @@ describe("finances category catalogue", () => {
     expect(unknown.groups[0]?.label).toBe("Home");
   });
 
+  it("mirrors every icon key in the Android icon map", () => {
+    const android = readFileSync(
+      resolve(
+        ROOT,
+        "../../apps/android/app/src/main/java/com/rferic/zero27apps/ui/screens/FinancesIcons.kt",
+      ),
+      "utf8",
+    );
+    for (const icon of FINANCES_ICON_KEYS) {
+      expect(android, icon).toContain(`"${icon}" to listOf(`);
+      for (const path of FINANCES_ICON_PATHS[icon]!) {
+        expect(android, `${icon}: ${path}`).toContain(path.replace(/\\/g, "\\\\").replace(/"/g, '\\"'));
+      }
+    }
+  });
+
+  it("keeps the 1.7.0 upgrade SQL in sync with the curated icon/colour mapping", () => {
+    const upgrade = readFileSync(resolve(ROOT, "sql/008-category-icons.sql"), "utf8");
+    for (const group of FINANCES_GROUPS) {
+      expect(upgrade).toContain(`('${group.key}', '${group.color_slot}', '${group.icon}')`);
+    }
+    for (const category of FINANCES_CATEGORIES) {
+      expect(upgrade).toContain(`('${category.key}', '${category.icon}')`);
+    }
+  });
+
   it("keeps the SQL seed in sync with the generated catalogue", () => {
     const sql = readFileSync(resolve(ROOT, "sql/001-init.sql"), "utf8");
     const groupsBlock = sql.slice(
@@ -155,11 +245,13 @@ describe("finances category catalogue", () => {
     );
     for (const group of FINANCES_GROUPS) {
       expect(sql.split(`('${group.key}'`).length - 1, group.key).toBeGreaterThanOrEqual(1);
-      expect(groupsBlock).toContain(`('${group.key}', '${group.label}', ${group.sort_order})`);
+      expect(groupsBlock).toContain(
+        `('${group.key}', '${group.label}', ${group.sort_order}, '${group.color_slot}', '${group.icon}')`,
+      );
     }
     for (const category of FINANCES_CATEGORIES) {
       expect(categoriesBlock).toContain(
-        `('${category.key}', '${category.group_key}', '${category.label}', '${category.direction}', ${category.sort_order})`,
+        `('${category.key}', '${category.group_key}', '${category.label}', '${category.direction}', ${category.sort_order}, '${category.icon}')`,
       );
     }
     const groupTuples = groupsBlock.match(/^\s+\(/gm) ?? [];

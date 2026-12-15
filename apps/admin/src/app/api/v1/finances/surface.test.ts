@@ -435,8 +435,8 @@ describe("GET /finances/catalogue", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       locale: string;
-      groups: { key: string; label: string }[];
-      leaves: { key: string; label: string; group_key: string }[];
+      groups: { key: string; label: string; color_slot: string; icon: string; sort_order: number }[];
+      leaves: { key: string; label: string; group_key: string; icon: string }[];
       categories: { key: string; label: string }[];
       attribute_domains: Record<string, string[]>;
     };
@@ -444,15 +444,25 @@ describe("GET /finances/catalogue", () => {
     expect(body.groups).toHaveLength(14);
     expect(body.leaves).toHaveLength(60);
     expect(body.categories).toEqual(body.leaves);
-    expect(body.groups[0]).toEqual({ key: "home", label: "Hogar", sort_order: 1 });
+    expect(body.groups[0]).toEqual({
+      key: "home",
+      label: "Hogar",
+      sort_order: 1,
+      color_slot: "teal",
+      icon: "house",
+    });
     expect(body.groups.find((group) => group.key === "banca")).toEqual({
       key: "banca",
       label: "Ahorro e inversión",
       sort_order: 10,
+      color_slot: "emerald",
+      icon: "piggy-bank",
     });
-    expect(body.leaves.find((leaf) => leaf.key === "food.groceries")?.label).toBe(
-      "Supermercado",
-    );
+    expect(body.leaves.find((leaf) => leaf.key === "food.groceries")).toMatchObject({
+      label: "Supermercado",
+      group_key: "food",
+      icon: "shopping-cart",
+    });
     expect(body.leaves.filter((leaf) => leaf.group_key === "banca").map((leaf) => leaf.label)).toEqual([
       "Ahorro",
       "Huchas",
@@ -477,7 +487,15 @@ describe("GET /finances/catalogue", () => {
     await expect(response.json()).resolves.toMatchObject({
       locale: "fr",
       groups: expect.arrayContaining([
-        expect.objectContaining({ key: "home", label: "Logement" }),
+        expect.objectContaining({
+          key: "home",
+          label: "Logement",
+          color_slot: "teal",
+          icon: "house",
+        }),
+      ]),
+      leaves: expect.arrayContaining([
+        expect.objectContaining({ key: "home.rent", icon: "key" }),
       ]),
     });
   });

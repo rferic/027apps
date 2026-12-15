@@ -6,6 +6,7 @@ import MembersPage from "@027apps/finances/admin/members/page";
 import ImportsPage from "@027apps/finances/admin/imports/page";
 import RulesPage from "@027apps/finances/admin/rules/page";
 import MovementsPage from "@027apps/finances/admin/movements/page";
+import CategoriesPage from "@027apps/finances/admin/categories/page";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 
@@ -379,5 +380,24 @@ describe("Finances panel pages", () => {
     expect(movementQuery?.params).toContain("2026-11-30");
     expect(movementQuery?.params).toContainEqual(["food.groceries", "food.cafes"]);
     expect(movementQuery?.sql).toContain("mv.envelope_id is null");
+  });
+
+  it("renders the categories catalogue page with localized labels and the injected screen", async () => {
+    const { db } = fakeDb();
+    const html = renderToStaticMarkup(
+      await CategoriesPage({
+        context: context(db),
+        Screen: ({ catalogue }) => (
+          <p>
+            categories:{catalogue.groups.length}:{catalogue.leaves.length}:
+            {catalogue.groups[0]?.label}:{catalogue.groups[0]?.color_slot}:
+            {catalogue.groups[0]?.icon}:{catalogue.leaves[0]?.icon}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Categorías");
+    expect(html).toContain("Catálogo cerrado de 14 grupos y 60 hojas con sus iconos y colores.");
+    expect(html).toContain("categories:14:60:Hogar:teal:house:key");
   });
 });

@@ -59,6 +59,9 @@ describe("FinancesMovementsView", () => {
     const html = render(true);
     expect(html).toContain("COMPRA MERCADONA");
     expect(html).toContain("Groceries · Casa");
+    expect(html).toContain(`data-testid="finances-pwa-movement-icon-${MOVEMENT.id}"`);
+    expect(html).toContain('data-icon="shopping-cart"');
+    expect(html).toContain('data-color-slot="amber"');
     expect(html).toContain("One-off · No · Variable · Household · No");
     expect(html).toContain("€42.50");
     expect(html).toContain(`movement-edit-${MOVEMENT.id}`);

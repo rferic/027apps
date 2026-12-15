@@ -1,8 +1,10 @@
 import {
   FINANCES_CATEGORIES,
+  FINANCES_COLOR_SLOTS,
   FINANCES_GROUPS,
   FINANCES_LOCALES,
   type FinancesCategory,
+  type FinancesColorSlot,
   type FinancesGroup,
   type FinancesLocale,
 } from "./catalogue.generated";
@@ -16,9 +18,11 @@ import type {
 
 export {
   FINANCES_CATEGORIES,
+  FINANCES_COLOR_SLOTS,
   FINANCES_GROUPS,
   FINANCES_LOCALES,
   type FinancesCategory,
+  type FinancesColorSlot,
   type FinancesGroup,
   type FinancesLocale,
 };
@@ -42,6 +46,8 @@ export interface LocalizedCatalogueGroup {
   key: string;
   label: string;
   sort_order: number;
+  color_slot: FinancesColorSlot;
+  icon: string;
 }
 
 export interface LocalizedCatalogueCategory {
@@ -50,6 +56,7 @@ export interface LocalizedCatalogueCategory {
   direction: "expense" | "income" | "internal";
   label: string;
   sort_order: number;
+  icon: string;
 }
 
 export interface LocalizedCatalogue {
@@ -87,6 +94,8 @@ export function localizedCatalogue(locale: string | null | undefined): Localized
       key: group.key,
       label: groupLabel(group, resolved),
       sort_order: group.sort_order,
+      color_slot: group.color_slot,
+      icon: group.icon,
     }));
   const leaves = [...FINANCES_CATEGORIES]
     .sort((left, right) => left.sort_order - right.sort_order)
@@ -96,6 +105,7 @@ export function localizedCatalogue(locale: string | null | undefined): Localized
       direction: category.direction,
       label: categoryLabel(category, resolved),
       sort_order: category.sort_order,
+      icon: category.icon,
     }));
   return {
     locale: resolved,

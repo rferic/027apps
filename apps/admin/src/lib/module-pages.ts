@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
+import FinancesCategoriesPage from "@/components/finances/categories-page";
 import FinancesImports from "@027apps/finances/admin/imports/page";
 import FinancesImportPage from "@/components/finances/import-page";
 import FinancesMembersPage from "@/components/finances/members-page";
@@ -30,6 +31,7 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "finances/movements": FinancesMovementsPage,
   "finances/rules": FinancesRulesPage,
   "finances/report": FinancesReportPage,
+  "finances/categories": FinancesCategoriesPage,
   "owe-no/overview": OweNoOverview,
   "owe-no/groups": OweNoGroups,
   "todo/overview": TodoOverviewPage,

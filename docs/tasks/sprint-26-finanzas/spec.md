@@ -3,8 +3,9 @@
 **Fecha:** 2026-12-14 · **Actualizada:** 2026-12-15 (separación conector/modelo)
 **Estado:** Aprobada por el propietario y actualizada con las decisiones del prototipo clicable.
 Sprint cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la tarea 15 (landing, docs
-del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.6.0
-(migraciones 1.0.0–1.6.0, con los hooks de demo `seed_demo`/`clear_demo`).
+del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.7.0
+(migraciones 1.0.0–1.7.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0 e icono/color del
+catálogo en 1.7.0, revisión de staging del 2026-12-15).
 **Sprint:** [`sprint-26-finanzas`](README.md) · **Rama:** `sprint/26-finanzas`
 **Base:** [sistema de módulos](../../ai/module-system.md) · [spec de diseño](../../superpowers/specs/2026-10-24-027apps-design.md) ·
 [paridad de clientes](../../conventions/client-parity.md) · [DoD](../../conventions/definition-of-done.md) ·
@@ -190,9 +191,13 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 - **El módulo versiona su DDL en semver** dentro de su manifest y su paquete:
   `1.0.0` (cuentas, miembros, cuentas bancarias, catálogo, sobres), `1.1.0` (reglas), `1.2.0`
   (importaciones confirmadas, movimientos, deduplicación y decisiones), `1.3.0` (diccionario
-  `concept_patterns` de categoría variable y su semilla). Los ficheros son
-  `packages/finances/sql/001-init.sql` … `004-concepts.sql` con su `NNN-*.down.sql`, con `digest` y
-  `down_digest`.
+  `concept_patterns` de categoría variable y su semilla), `1.4.0` (widget de panel), `1.5.0`
+  (widget de app), `1.6.0` (hooks de demo) y **`1.7.0`** (icono por grupo y hoja y `color_slot`
+  por grupo; `sql/008-category-icons.sql`, con su `down`). Los ficheros son
+  `packages/finances/sql/001-init.sql` … `008-category-icons.sql` con su `NNN-*.down.sql`, con
+  `digest` y `down_digest`; el generador del catálogo actualiza ambos digests al regenerar.
+  **Staging:** la migración `1.7.0` y la semilla de iconos/colores exigen actualizar/reinstalar el
+  módulo (no se edita la base de staging a mano).
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
   la tabla en `1.2.0`.
@@ -268,6 +273,8 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `key` | text | pk, `~ '^[a-z_]+$'` (`vehicle`), sin punto |
 | `label` | text | not null; **texto inglés**, clave del i18n del módulo |
 | `sort_order` | int | not null, único |
+| `color_slot` | text | not null, `check in ('teal','indigo','violet','amber','rose','emerald','sky','slate')`; mismos tokens que `envelopes.color_slot` |
+| `icon` | text | not null, `~ '^[a-z][a-z0-9-]*$'`; clave estable de la paleta de iconos |
 
 **`categories`** — las 60 hojas del catálogo, sembradas por migración (no editables).
 
@@ -278,6 +285,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `label` | text | not null; **texto inglés**, clave del i18n del módulo |
 | `direction` | text | not null, `check in ('expense','income','internal')` |
 | `sort_order` | int | not null |
+| `icon` | text | not null, `~ '^[a-z][a-z0-9-]*$'`; clave estable de la paleta de iconos; el color lo hereda del grupo |
 
 El grupo y la hoja viven en tablas distintas porque la clave del grupo no lleva punto y la de la
 hoja lo exige; una sola tabla con un `check` de punto no puede sembrar ambas. Sin `account_id`:
@@ -688,95 +696,105 @@ Reglas:
 
 ### 5.1 Catálogo cerrado de dos niveles (60 hojas)
 
-La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`) y las hojas
-(`categories`: `key`, `group_key`, `direction`, `sort_order`, `label`) con el **texto inglés** como
-clave del i18n del módulo. Las etiquetas de los nueve idiomas viven en
-`packages/finances/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
-de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **14 grupos y 60 hojas**.
+La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`,
+`color_slot`, `icon`) y las hojas (`categories`: `key`, `group_key`, `direction`, `sort_order`,
+`label`, `icon`) con el **texto inglés** como clave del i18n del módulo. La migración `1.7.0`
+(`008-category-icons.sql`) añade `color_slot` e `icon` a los grupos y `icon` a las hojas sobre una
+instalación existente y reafirma la semilla; el `down` revierte las columnas. Las etiquetas de los
+nueve idiomas viven en `packages/finances/locales/<locale>.json` con el texto inglés como clave,
+tal como exige el sistema de módulos. Las tablas siguientes son el contenido exacto de esos
+ficheros y del generador: **14 grupos y 60 hojas**, cada grupo con su `color_slot` (uno de los
+ocho tokens de sobre) y su icono, y cada hoja con su icono (el color de la hoja es el del grupo
+al que pertenece). Las columnas `Color` e `Icono` son la fuente curada de la que
+`scripts/generate-catalogue.mjs` produce la semilla SQL, `catalogue.generated.ts` y
+`icons.generated.ts`; los trazos SVG viven en `scripts/icon-palette.mjs` (24 px, un solo tono con
+`currentColor`, trazo redondeado) y los clientes los consumen desde `@027apps/finances/icons.js`.
+La API `/api/v1/finances/categories` devuelve `group.color_slot`, `group.icon` y `leaf.icon`
+además de las etiquetas localizadas (el color de la hoja se deriva de su grupo).
 
 **Grupos (14).**
 
-| Clave | en | es | ca | it | fr | de | pt | gl | eu |
-|---|---|---|---|---|---|---|---|---|---|
-| `home` | Home | Hogar | Llar | Casa | Logement | Wohnen | Casa | Fogar | Etxea |
-| `utilities` | Utilities | Suministros | Subministraments | Utenze | Charges | Energieversorgung | Utilidades | Subministracións | Argindarrak |
-| `food` | Food | Alimentación | Alimentació | Alimentari | Alimentation | Lebensmittel | Alimentação | Alimentación | Elikadura |
-| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua |
-| `health` | Health | Salud | Salut | Salute | Santé | Gesundheit | Saúde | Saúde | Osasuna |
-| `family` | Family and education | Familia y educación | Família i educació | Famiglia e istruzione | Famille et éducation | Familie und Bildung | Família e educação | Familia e educación | Familia eta hezkuntza |
-| `leisure` | Leisure | Ocio | Oci | Tempo libero | Loisirs | Freizeit | Lazer | Lecer | Ostia |
-| `shopping` | Shopping | Compras | Compres | Acquisti | Achats | Einkaufen | Compras | Compras | Erosketak |
-| `finance` | Finance | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak |
-| `banca` | Savings and investment | Ahorro e inversión | Estalvi i inversió | Risparmio e investimento | Épargne et investissement | Sparen und Investieren | Poupança e investimento | Aforro e investimento | Aurrezki eta inbertsioa |
-| `internal` | Internal | Internos | Interns | Interni | Internes | Intern | Internos | Internos | Barnekoak |
-| `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak |
-| `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
-| `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana |
+| Clave | en | es | ca | it | fr | de | pt | gl | eu | Color | Icono |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `home` | Home | Hogar | Llar | Casa | Logement | Wohnen | Casa | Fogar | Etxea | teal | `house` |
+| `utilities` | Utilities | Suministros | Subministraments | Utenze | Charges | Energieversorgung | Utilidades | Subministracións | Argindarrak | sky | `plug` |
+| `food` | Food | Alimentación | Alimentació | Alimentari | Alimentation | Lebensmittel | Alimentação | Alimentación | Elikadura | amber | `utensils` |
+| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua | slate | `car` |
+| `health` | Health | Salud | Salut | Salute | Santé | Gesundheit | Saúde | Saúde | Osasuna | rose | `medical-cross` |
+| `family` | Family and education | Familia y educación | Família i educació | Famiglia e istruzione | Famille et éducation | Familie und Bildung | Família e educação | Familia e educación | Familia eta hezkuntza | emerald | `users` |
+| `leisure` | Leisure | Ocio | Oci | Tempo libero | Loisirs | Freizeit | Lazer | Lecer | Ostia | violet | `sparkles` |
+| `shopping` | Shopping | Compras | Compres | Acquisti | Achats | Einkaufen | Compras | Compras | Erosketak | indigo | `shopping-bag` |
+| `finance` | Finance | Finanzas | Finances | Finanze | Finances | Finanzen | Finanças | Finanzas | Finantzak | teal | `landmark` |
+| `banca` | Savings and investment | Ahorro e inversión | Estalvi i inversió | Risparmio e investimento | Épargne et investissement | Sparen und Investieren | Poupança e investimento | Aforro e investimento | Aurrezki eta inbertsioa | emerald | `piggy-bank` |
+| `internal` | Internal | Internos | Interns | Interni | Internes | Intern | Internos | Internos | Barnekoak | slate | `repeat` |
+| `income` | Income | Ingresos | Ingressos | Entrate | Revenus | Einnahmen | Receitas | Ingresos | Sarrerak | emerald | `trending-up` |
+| `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak | slate | `shapes` |
+| `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana | violet | `briefcase` |
 
 **Hojas (60).**
 
-| Clave | en | es | ca | it | fr | de | pt | gl | eu |
-|---|---|---|---|---|---|---|---|---|---|
-| `home.rent` | Rent | Alquiler | Lloguer | Affitto | Loyer | Miete | Arrendamento | Aluguer | Alokairua |
-| `home.mortgage` | Mortgage | Hipoteca | Hipoteca | Mutuo | Prêt immobilier | Hypothek | Hipoteca | Hipoteca | Hipoteka |
-| `home.community` | Community fees | Comunidad de vecinos | Comunitat de veïns | Spese condominiali | Charges de copropriété | Hausgeld | Condomínio | Comunidade de veciños | Auzokide komunitatea |
-| `home.insurance` | Home insurance | Seguro del hogar | Assegurança de la llar | Assicurazione casa | Assurance habitation | Hausratversicherung | Seguro de habitação | Seguro do fogar | Etxeko asegurua |
-| `home.repairs` | Repairs and maintenance | Reparaciones y mantenimiento | Reparacions i manteniment | Riparazioni e manutenzione | Réparations et entretien | Reparaturen und Wartung | Reparações e manutenção | Reparacións e mantemento | Konponketak eta mantentze-lanak |
-| `home.goods` | Furniture and household goods | Muebles y menaje | Mobles i estris de la llar | Mobili e casalinghi | Meubles et articles ménagers | Möbel und Haushaltswaren | Móveis e artigos domésticos | Mobles e útiles do fogar | Altzariak eta etxeko tresneria |
-| `utilities.electricity` | Electricity | Luz | Llum | Elettricità | Électricité | Strom | Eletricidade | Luz | Argindarra |
-| `utilities.gas` | Gas | Gas | Gas | Gas | Gaz | Gas | Gás | Gas | Gasa |
-| `utilities.water` | Water | Agua | Aigua | Acqua | Eau | Wasser | Água | Auga | Ura |
-| `utilities.internet` | Internet | Internet | Internet | Internet | Internet | Internet | Internet | Internet | Internet |
-| `utilities.mobile` | Mobile | Móvil | Mòbil | Telefono cellulare | Téléphone mobile | Mobilfunk | Telemóvel | Móbil | Telefono mugikorra |
-| `food.groceries` | Groceries | Supermercado | Supermercat | Spesa alimentare | Courses | Lebensmittel | Supermercado | Supermercado | Supermerkatua |
-| `food.restaurants` | Restaurants and bars | Restaurantes y bares | Restaurants i bars | Ristoranti e bar | Restaurants et bars | Restaurants und Bars | Restaurantes e bares | Restaurantes e bares | Jatetxeak eta tabernak |
-| `food.cafes` | Cafés | Cafeterías | Cafeteries | Bar e caffè | Cafés | Cafés | Cafeterias | Cafeterías | Kafetegiak |
-| `vehicle.fuel` | Fuel | Combustible | Combustible | Carburante | Carburant | Kraftstoff | Combustível | Combustible | Erregai |
-| `vehicle.maintenance` | Maintenance and repairs | Taller y mantenimiento | Taller i manteniment | Officina e manutenzione | Garage et entretien | Werkstatt und Wartung | Oficina e manutenção | Taller e mantemento | Tailerra eta mantentze-lanak |
-| `vehicle.insurance` | Vehicle insurance | Seguro del vehículo | Assegurança del vehicle | Assicurazione auto | Assurance auto | Kfz-Versicherung | Seguro do veículo | Seguro do vehículo | Ibilgailuaren asegurua |
-| `vehicle.taxes` | Vehicle tax and inspection | Impuestos e ITV | Impostos i ITV | Bollo e revisione | Taxes et contrôle technique | Kfz-Steuer und TÜV | Impostos e inspeção | Impostos e ITV | Zergak eta ITV |
-| `vehicle.parking` | Parking and tolls | Aparcamiento y peajes | Aparcament i peatges | Parcheggi e pedaggi | Parking et péages | Parken und Maut | Estacionamento e portagens | Aparcadoiro e peaxes | Aparkalekua eta bidesariak |
-| `vehicle.public` | Public transport | Transporte público | Transport públic | Trasporto pubblico | Transports publics | Öffentliche Verkehrsmittel | Transporte público | Transporte público | Garraio publikoa |
-| `health.pharmacy` | Pharmacy | Farmacia | Farmàcia | Farmacia | Pharmacie | Apotheke | Farmácia | Farmacia | Farmazia |
-| `health.doctor` | Doctor and specialists | Médicos y especialistas | Metges i especialistes | Medici e specialisti | Médecins et spécialistes | Ärzte und Fachärzte | Médicos e especialistas | Médicos e especialistas | Medikuak eta espezialistak |
-| `health.dental` | Dental | Dental | Dental | Odontoiatria | Dentaire | Zahnarzt | Dentária | Dental | Odontologia |
-| `health.insurance` | Health insurance | Seguro de salud | Assegurança de salut | Assicurazione sanitaria | Assurance santé | Krankenversicherung | Seguro de saúde | Seguro de saúde | Osasun asegurua |
-| `health.physiotherapy` | Physiotherapy | Fisioterapia | Fisioteràpia | Fisioterapia | Kinésithérapie | Physiotherapie | Fisioterapia | Fisioterapia | Fisioterapia |
-| `family.education` | Education | Educación | Educació | Istruzione | Éducation | Bildung | Educação | Educación | Hezkuntza |
-| `family.childcare` | Childcare | Cuidados infantiles | Cura de infants | Cura dei bambini | Garde d'enfants | Kinderbetreuung | Cuidados infantis | Coidados infantís | Haurren zaintza |
-| `family.extracurriculars` | Extracurriculars | Actividades extraescolares | Activitats extraescolars | Attività extrascolastiche | Activités périscolaires | Außerschulische Aktivitäten | Atividades extracurriculares | Actividades extraescolares | Eskolaz kanpoko jarduerak |
-| `family.pets` | Pets | Mascotas | Mascotes | Animali domestici | Animaux | Haustiere | Animais de estimação | Mascotas | Maskotak |
-| `family.care` | Care | Cuidados a dependientes | Cures a dependents | Assistenza a persone non autosufficienti | Aide à la dépendance | Pflege | Cuidados a dependentes | Coidados a dependentes | Mendekotasunaren zaintza |
-| `leisure.subscriptions` | Streaming and subscriptions | Streaming y suscripciones | Streaming i subscripcions | Streaming e abbonamenti | Streaming et abonnements | Streaming und Abos | Streaming e subscrições | Streaming e subscricións | Streaming eta harpidetzak |
-| `leisure.travel` | Travel and holidays | Viajes y vacaciones | Viatges i vacances | Viaggi e vacanze | Voyages et vacances | Reisen und Urlaub | Viagens e férias | Viaxes e vacacións | Bidaiak eta oporrak |
-| `leisure.events` | Cinema and events | Cine y eventos | Cinema i esdeveniments | Cinema ed eventi | Cinéma et événements | Kino und Veranstaltungen | Cinema e eventos | Cine e eventos | Zinema eta ekitaldiak |
-| `leisure.sport` | Sport and gym | Deporte y gimnasio | Esport i gimnàs | Sport e palestra | Sport et salle de sport | Sport und Fitnessstudio | Desporto e ginásio | Deporte e ximnasio | Kirola eta gimnasioa |
-| `shopping.clothing` | Clothing and footwear | Ropa y calzado | Roba i calçat | Abbigliamento e calzature | Vêtements et chaussures | Kleidung und Schuhe | Roupa e calçado | Roupa e calzado | Arropa eta oinetakoak |
-| `shopping.electronics` | Electronics | Electrónica | Electrònica | Elettronica | Électronique | Elektronik | Eletrónica | Electrónica | Elektronika |
-| `shopping.personal_care` | Personal care | Cuidado personal | Cura personal | Cura personale | Soins personnels | Körperpflege | Cuidados pessoais | Coidados persoais | Norberaren zaintza |
-| `finance.fees` | Bank fees and commissions | Comisiones bancarias | Comissions bancàries | Commissioni bancarie | Frais bancaires | Bankgebühren | Comissões bancárias | Comisións bancarias | Banku komisioak |
-| `finance.interest` | Interest | Intereses | Interessos | Interessi | Intérêts | Zinsen | Juros | Xuros | Interesak |
-| `finance.taxes` | Taxes | Impuestos | Impostos | Tasse | Impôts | Steuern | Impostos | Impostos | Zergak |
-| `banca.savings` | Savings | Ahorro | Estalvi | Risparmio | Épargne | Ersparnisse | Poupança | Aforro | Aurrezkiak |
-| `banca.pots` | Savings pots | Huchas | Guardioles | Salvadanai | Tirelires | Spartöpfe | Mealheiros | Potes de aforro | Itsulapikoak |
-| `banca.investment` | Investments | Inversión | Inversió | Investimenti | Investissement | Investitionen | Investimento | Investimento | Inbertsioak |
-| `banca.pensions` | Pensions | Pensiones | Pensions | Pensioni | Retraite | Altersvorsorge | Pensões | Pensións | Pentsioak |
-| `internal.transfer` | Transfer between accounts | Traspaso entre cuentas | Transferència entre comptes | Trasferimento tra conti | Virement entre comptes | Übertrag zwischen Konten | Transferência entre contas | Transferencia entre contas | Kontuen arteko transferentzia |
-| `internal.cash` | Cash withdrawal | Retirada de efectivo | Retirada d'efectiu | Prelievo di contante | Retrait d'espèces | Bargeldabhebung | Levantamento de numerário | Retirada de efectivo | Diru ateratzea |
-| `internal.adjustment` | Balance adjustment | Ajuste de saldo | Ajust de saldo | Rettifica del saldo | Ajustement de solde | Saldoanpassung | Ajuste de saldo | Axuste de saldo | Saldoaren doikuntza |
-| `income.salary` | Salary | Nómina | Nòmina | Stipendio | Salaire | Gehalt | Salário | Nómina | Soldata |
-| `income.pension` | Pension | Pensión | Pensió | Pensione | Pension | Rente | Pensão | Pensión | Pentsioa |
-| `income.benefits` | Benefits | Prestaciones | Prestacions | Sussidi | Prestations | Leistungen | Prestações | Prestacións | Laguntzak |
-| `income.refund` | Refunds and reimbursements | Devoluciones y reembolsos | Devolucions i reemborsaments | Rimborsi | Remboursements | Erstattungen | Devoluções e reembolsos | Devolucións e reembolsos | Diru-itzultzeak |
-| `otros.donaciones` | Donations | Donaciones | Donacions | Donazioni | Dons | Spenden | Doações | Doazóns | Dohaintzak |
-| `otros.varios` | Various | Varios | Varis | Vari | Divers | Verschiedenes | Vários | Varios | Askotarikoak |
-| `trabajo.travel` | Travel | Desplazamientos | Desplaçaments | Trasferte | Déplacements | Fahrten | Deslocações | Desprazamentos | Joan-etorriak |
-| `trabajo.trips` | Business trips | Viajes de trabajo | Viatges de feina | Viaggi di lavoro | Voyages d'affaires | Geschäftsreisen | Viagens de trabalho | Viaxes de traballo | Lan-bidaiak |
-| `trabajo.meals` | Meals | Comidas | Àpats | Pasti | Repas | Mahlzeiten | Refeições | Comidas | Otorduak |
-| `trabajo.equipment` | Equipment | Equipamiento | Equipament | Attrezzatura | Équipement | Ausstattung | Equipamento | Equipamento | Ekipamendua |
-| `trabajo.training` | Training | Formación | Formació | Formazione | Formation | Weiterbildung | Formação | Formación | Prestakuntza |
-| `trabajo.software` | Software | Software | Programari | Software | Logiciel | Software | Software | Software | Softwarea |
-| `trabajo.other` | Other work | Otros gastos de trabajo | Altres despeses de feina | Altre spese di lavoro | Autres frais professionnels | Sonstige Arbeitskosten | Outros gastos de trabalho | Outros gastos de traballo | Laneko beste gastu batzuk |
+| Clave | en | es | ca | it | fr | de | pt | gl | eu | Icono |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `home.rent` | Rent | Alquiler | Lloguer | Affitto | Loyer | Miete | Arrendamento | Aluguer | Alokairua | `key` |
+| `home.mortgage` | Mortgage | Hipoteca | Hipoteca | Mutuo | Prêt immobilier | Hypothek | Hipoteca | Hipoteca | Hipoteka | `house-percent` |
+| `home.community` | Community fees | Comunidad de vecinos | Comunitat de veïns | Spese condominiali | Charges de copropriété | Hausgeld | Condomínio | Comunidade de veciños | Auzokide komunitatea | `buildings` |
+| `home.insurance` | Home insurance | Seguro del hogar | Assegurança de la llar | Assicurazione casa | Assurance habitation | Hausratversicherung | Seguro de habitação | Seguro do fogar | Etxeko asegurua | `shield-house` |
+| `home.repairs` | Repairs and maintenance | Reparaciones y mantenimiento | Reparacions i manteniment | Riparazioni e manutenzione | Réparations et entretien | Reparaturen und Wartung | Reparações e manutenção | Reparacións e mantemento | Konponketak eta mantentze-lanak | `hammer` |
+| `home.goods` | Furniture and household goods | Muebles y menaje | Mobles i estris de la llar | Mobili e casalinghi | Meubles et articles ménagers | Möbel und Haushaltswaren | Móveis e artigos domésticos | Mobles e útiles do fogar | Altzariak eta etxeko tresneria | `sofa` |
+| `utilities.electricity` | Electricity | Luz | Llum | Elettricità | Électricité | Strom | Eletricidade | Luz | Argindarra | `bolt` |
+| `utilities.gas` | Gas | Gas | Gas | Gas | Gaz | Gas | Gás | Gas | Gasa | `flame` |
+| `utilities.water` | Water | Agua | Aigua | Acqua | Eau | Wasser | Água | Auga | Ura | `droplet` |
+| `utilities.internet` | Internet | Internet | Internet | Internet | Internet | Internet | Internet | Internet | Internet | `wifi` |
+| `utilities.mobile` | Mobile | Móvil | Mòbil | Telefono cellulare | Téléphone mobile | Mobilfunk | Telemóvel | Móbil | Telefono mugikorra | `smartphone` |
+| `food.groceries` | Groceries | Supermercado | Supermercat | Spesa alimentare | Courses | Lebensmittel | Supermercado | Supermercado | Supermerkatua | `shopping-cart` |
+| `food.restaurants` | Restaurants and bars | Restaurantes y bares | Restaurants i bars | Ristoranti e bar | Restaurants et bars | Restaurants und Bars | Restaurantes e bares | Restaurantes e bares | Jatetxeak eta tabernak | `plate` |
+| `food.cafes` | Cafés | Cafeterías | Cafeteries | Bar e caffè | Cafés | Cafés | Cafeterias | Cafeterías | Kafetegiak | `coffee` |
+| `vehicle.fuel` | Fuel | Combustible | Combustible | Carburante | Carburant | Kraftstoff | Combustível | Combustible | Erregai | `fuel-pump` |
+| `vehicle.maintenance` | Maintenance and repairs | Taller y mantenimiento | Taller i manteniment | Officina e manutenzione | Garage et entretien | Werkstatt und Wartung | Oficina e manutenção | Taller e mantemento | Tailerra eta mantentze-lanak | `wrench` |
+| `vehicle.insurance` | Vehicle insurance | Seguro del vehículo | Assegurança del vehicle | Assicurazione auto | Assurance auto | Kfz-Versicherung | Seguro do veículo | Seguro do vehículo | Ibilgailuaren asegurua | `shield-check` |
+| `vehicle.taxes` | Vehicle tax and inspection | Impuestos e ITV | Impostos i ITV | Bollo e revisione | Taxes et contrôle technique | Kfz-Steuer und TÜV | Impostos e inspeção | Impostos e ITV | Zergak eta ITV | `file-check` |
+| `vehicle.parking` | Parking and tolls | Aparcamiento y peajes | Aparcament i peatges | Parcheggi e pedaggi | Parking et péages | Parken und Maut | Estacionamento e portagens | Aparcadoiro e peaxes | Aparkalekua eta bidesariak | `parking` |
+| `vehicle.public` | Public transport | Transporte público | Transport públic | Trasporto pubblico | Transports publics | Öffentliche Verkehrsmittel | Transporte público | Transporte público | Garraio publikoa | `bus` |
+| `health.pharmacy` | Pharmacy | Farmacia | Farmàcia | Farmacia | Pharmacie | Apotheke | Farmácia | Farmacia | Farmazia | `pill` |
+| `health.doctor` | Doctor and specialists | Médicos y especialistas | Metges i especialistes | Medici e specialisti | Médecins et spécialistes | Ärzte und Fachärzte | Médicos e especialistas | Médicos e especialistas | Medikuak eta espezialistak | `stethoscope` |
+| `health.dental` | Dental | Dental | Dental | Odontoiatria | Dentaire | Zahnarzt | Dentária | Dental | Odontologia | `tooth` |
+| `health.insurance` | Health insurance | Seguro de salud | Assegurança de salut | Assicurazione sanitaria | Assurance santé | Krankenversicherung | Seguro de saúde | Seguro de saúde | Osasun asegurua | `shield-plus` |
+| `health.physiotherapy` | Physiotherapy | Fisioterapia | Fisioteràpia | Fisioterapia | Kinésithérapie | Physiotherapie | Fisioterapia | Fisioterapia | Fisioterapia | `activity` |
+| `family.education` | Education | Educación | Educació | Istruzione | Éducation | Bildung | Educação | Educación | Hezkuntza | `graduation-cap` |
+| `family.childcare` | Childcare | Cuidados infantiles | Cura de infants | Cura dei bambini | Garde d'enfants | Kinderbetreuung | Cuidados infantis | Coidados infantís | Haurren zaintza | `baby` |
+| `family.extracurriculars` | Extracurriculars | Actividades extraescolares | Activitats extraescolars | Attività extrascolastiche | Activités périscolaires | Außerschulische Aktivitäten | Atividades extracurriculares | Actividades extraescolares | Eskolaz kanpoko jarduerak | `palette` |
+| `family.pets` | Pets | Mascotas | Mascotes | Animali domestici | Animaux | Haustiere | Animais de estimação | Mascotas | Maskotak | `paw` |
+| `family.care` | Care | Cuidados a dependientes | Cures a dependents | Assistenza a persone non autosufficienti | Aide à la dépendance | Pflege | Cuidados a dependentes | Coidados a dependentes | Mendekotasunaren zaintza | `hand-heart` |
+| `leisure.subscriptions` | Streaming and subscriptions | Streaming y suscripciones | Streaming i subscripcions | Streaming e abbonamenti | Streaming et abonnements | Streaming und Abos | Streaming e subscrições | Streaming e subscricións | Streaming eta harpidetzak | `tv` |
+| `leisure.travel` | Travel and holidays | Viajes y vacaciones | Viatges i vacances | Viaggi e vacanze | Voyages et vacances | Reisen und Urlaub | Viagens e férias | Viaxes e vacacións | Bidaiak eta oporrak | `plane` |
+| `leisure.events` | Cinema and events | Cine y eventos | Cinema i esdeveniments | Cinema ed eventi | Cinéma et événements | Kino und Veranstaltungen | Cinema e eventos | Cine e eventos | Zinema eta ekitaldiak | `film` |
+| `leisure.sport` | Sport and gym | Deporte y gimnasio | Esport i gimnàs | Sport e palestra | Sport et salle de sport | Sport und Fitnessstudio | Desporto e ginásio | Deporte e ximnasio | Kirola eta gimnasioa | `dumbbell` |
+| `shopping.clothing` | Clothing and footwear | Ropa y calzado | Roba i calçat | Abbigliamento e calzature | Vêtements et chaussures | Kleidung und Schuhe | Roupa e calçado | Roupa e calzado | Arropa eta oinetakoak | `shirt` |
+| `shopping.electronics` | Electronics | Electrónica | Electrònica | Elettronica | Électronique | Elektronik | Eletrónica | Electrónica | Elektronika | `laptop` |
+| `shopping.personal_care` | Personal care | Cuidado personal | Cura personal | Cura personale | Soins personnels | Körperpflege | Cuidados pessoais | Coidados persoais | Norberaren zaintza | `spray` |
+| `finance.fees` | Bank fees and commissions | Comisiones bancarias | Comissions bancàries | Commissioni bancarie | Frais bancaires | Bankgebühren | Comissões bancárias | Comisións bancarias | Banku komisioak | `percent` |
+| `finance.interest` | Interest | Intereses | Interessos | Interessi | Intérêts | Zinsen | Juros | Xuros | Interesak | `coins` |
+| `finance.taxes` | Taxes | Impuestos | Impostos | Tasse | Impôts | Steuern | Impostos | Impostos | Zergak | `receipt` |
+| `banca.savings` | Savings | Ahorro | Estalvi | Risparmio | Épargne | Ersparnisse | Poupança | Aforro | Aurrezkiak | `wallet` |
+| `banca.pots` | Savings pots | Huchas | Guardioles | Salvadanai | Tirelires | Spartöpfe | Mealheiros | Potes de aforro | Itsulapikoak | `jar` |
+| `banca.investment` | Investments | Inversión | Inversió | Investimenti | Investissement | Investitionen | Investimento | Investimento | Inbertsioak | `chart-line` |
+| `banca.pensions` | Pensions | Pensiones | Pensions | Pensioni | Retraite | Altersvorsorge | Pensões | Pensións | Pentsioak | `umbrella` |
+| `internal.transfer` | Transfer between accounts | Traspaso entre cuentas | Transferència entre comptes | Trasferimento tra conti | Virement entre comptes | Übertrag zwischen Konten | Transferência entre contas | Transferencia entre contas | Kontuen arteko transferentzia | `arrows-left-right` |
+| `internal.cash` | Cash withdrawal | Retirada de efectivo | Retirada d'efectiu | Prelievo di contante | Retrait d'espèces | Bargeldabhebung | Levantamento de numerário | Retirada de efectivo | Diru ateratzea | `banknote` |
+| `internal.adjustment` | Balance adjustment | Ajuste de saldo | Ajust de saldo | Rettifica del saldo | Ajustement de solde | Saldoanpassung | Ajuste de saldo | Axuste de saldo | Saldoaren doikuntza | `scale` |
+| `income.salary` | Salary | Nómina | Nòmina | Stipendio | Salaire | Gehalt | Salário | Nómina | Soldata | `money-bag` |
+| `income.pension` | Pension | Pensión | Pensió | Pensione | Pension | Rente | Pensão | Pensión | Pentsioa | `armchair` |
+| `income.benefits` | Benefits | Prestaciones | Prestacions | Sussidi | Prestations | Leistungen | Prestações | Prestacións | Laguntzak | `life-buoy` |
+| `income.refund` | Refunds and reimbursements | Devoluciones y reembolsos | Devolucions i reemborsaments | Rimborsi | Remboursements | Erstattungen | Devoluções e reembolsos | Devolucións e reembolsos | Diru-itzultzeak | `rotate-ccw` |
+| `otros.donaciones` | Donations | Donaciones | Donacions | Donazioni | Dons | Spenden | Doações | Doazóns | Dohaintzak | `heart` |
+| `otros.varios` | Various | Varios | Varis | Vari | Divers | Verschiedenes | Vários | Varios | Askotarikoak | `more-horizontal` |
+| `trabajo.travel` | Travel | Desplazamientos | Desplaçaments | Trasferte | Déplacements | Fahrten | Deslocações | Desprazamentos | Joan-etorriak | `route` |
+| `trabajo.trips` | Business trips | Viajes de trabajo | Viatges de feina | Viaggi di lavoro | Voyages d'affaires | Geschäftsreisen | Viagens de trabalho | Viaxes de traballo | Lan-bidaiak | `suitcase` |
+| `trabajo.meals` | Meals | Comidas | Àpats | Pasti | Repas | Mahlzeiten | Refeições | Comidas | Otorduak | `bowl` |
+| `trabajo.equipment` | Equipment | Equipamiento | Equipament | Attrezzatura | Équipement | Ausstattung | Equipamento | Equipamento | Ekipamendua | `toolbox` |
+| `trabajo.training` | Training | Formación | Formació | Formazione | Formation | Weiterbildung | Formação | Formación | Prestakuntza | `book-open` |
+| `trabajo.software` | Software | Software | Programari | Software | Logiciel | Software | Software | Software | Softwarea | `code` |
+| `trabajo.other` | Other work | Otros gastos de trabajo | Altres despeses de feina | Altre spese di lavoro | Autres frais professionnels | Sonstige Arbeitskosten | Outros gastos de trabalho | Outros gastos de traballo | Laneko beste gastu batzuk | `clipboard` |
 
 **El sobre del ejemplo del propietario** no es una categoría: «Coche» es un sobre que agrupa
 `vehicle.fuel`, `vehicle.maintenance`, `vehicle.insurance` y `vehicle.taxes`. El informe por sobre
@@ -803,9 +821,13 @@ responde el coste anual sin tocar el catálogo.
   comisión es un coste real, no ahorro: no se mueven a `banca`.
 
 **Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas en `category_groups` y
-60 en `categories`**; el test del catálogo (en el paquete y en la suite de base de datos, al
-implementar) cuenta 14 y 60 y falla si una clave falta, sobra o no tiene etiqueta en los nueve
-locales. `locales/<locale>.json` tendrá 60 claves de hoja y 14 de grupo.
+60 en `categories`** y la `1.7.0` reafirma iconos y colores; el test del catálogo (en el paquete y
+en la suite de base de datos) cuenta 14 y 60 y falla si una clave falta, sobra o no tiene etiqueta
+en los nueve locales. `locales/<locale>.json` tiene 60 claves de hoja y 14 de grupo. El test de la
+paleta recorre el catálogo y comprueba que cada grupo tiene un `color_slot` válido y que los 74
+iconos (14 de grupo y 60 de hoja, únicos) existen en `icons.generated.ts` y en el mapa espejo de
+Android (`FinancesIcons.kt`); la semilla SQL, la migración `1.7.0` y los catálogos generados se
+comparan entre sí.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -1579,7 +1601,8 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña |
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
-| **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV |
+| **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color |
+| **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 60 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
 | **Dashboard** | Widget de panel (`finances.metric`): importaciones del mes y gasto del mes |
 
 ### 10.2 App Android (`apps/android`)
@@ -1595,8 +1618,11 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | Widget de portada | `finances.summary`: gasto del mes e importaciones recientes |
 
 Las etiquetas de categoría y grupo llegan **ya resueltas** del `GET /api/v1/finances/categories` en el
-idioma de la petición; la app no bundlea las 60 etiquetas ni las resuelve por su cuenta. No hay
-aviso push de extracción: la extracción es síncrona y el usuario está mirando.
+idioma de la petición; la app no bundlea las 60 etiquetas ni las resuelve por su cuenta. Los
+iconos y colores del catálogo sí se pintan en los selectores de categoría, la hoja de filtros,
+los movimientos y el informe (mapa de trazos `FinancesIcons.kt` espejo del de la PWA); la lista
+completa de Categorías vive en el panel y la app/PWA muestran icono y color en sus selectores e
+informe. No hay aviso push de extracción: la extracción es síncrona y el usuario está mirando.
 
 No lleva en v1: administración de conectores, edición de reglas, gestión de miembros ni ajustes de
 almacenamiento (no hay). Es la misma regla que dejó la administración en el panel (sprint 22). El
@@ -1613,7 +1639,9 @@ inglés).
 | `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Las categorías se leen de
-`GET /api/v1/finances/categories` con las etiquetas ya en el idioma de la petición. La administración
+`GET /api/v1/finances/categories` con las etiquetas ya en el idioma de la petición y los iconos y
+colores del catálogo se muestran en los selectores de categoría, filtros, movimientos e informe
+(la lista completa de Categorías es del panel por decisión de paridad). La administración
 de instancia (conectores, reglas globales, ajustes) enlaza al panel; los miembros los gestiona el
 `owner` desde la propia PWA. La revisión no se guarda: recargar la pestaña la pierde.
 
@@ -1647,7 +1675,7 @@ paginación por cursor donde hay listas.
 | GET | `/imports/{id}` | `finances:read` | Un registro y su recuento; sin fichero ni detalle de extracción |
 | GET | `/imports/{id}/movements` | `finances:read` | Movimientos creados por esa importación |
 | PATCH | `/movements/{id}` | `finances:read_write` | Corrección con decisión auditada |
-| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición |
+| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición, `group.color_slot`, `group.icon` y `leaf.icon` |
 | GET | `/concepts` | `finances:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
 | PATCH | `/concepts/{id}` | `finances:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
 | GET | `/rules` | `finances:read` | Reglas de la cuenta |
@@ -1813,7 +1841,8 @@ modelo y coste estimado/reservado y real en €; 13 meses y nunca el contenido (
     { "route": "import", "label": "Import statement", "icon": "add", "group": "module", "role": "admin" },
     { "route": "movements", "label": "Movements", "icon": "list", "group": "module", "role": "admin" },
     { "route": "rules", "label": "Rules", "icon": "tag", "group": "module", "role": "admin" },
-    { "route": "report", "label": "Report", "icon": "chart", "group": "module", "role": "admin" }
+    { "route": "report", "label": "Report", "icon": "chart", "group": "module", "role": "admin" },
+    { "route": "categories", "label": "Categories", "icon": "tag", "group": "module", "role": "admin" }
   ],
   "dashboard_widgets": [
     { "key": "finances.summary", "type": "summary", "surface": "app", "title": "Spending", "icon": "wallet", "order": 10, "data_fn": "widget_summary" },
@@ -1899,7 +1928,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Dominio (90/80) | Normalización, prioridad de reglas, confianza de la revisión, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la extracción y del confirm, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
-| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas |
+| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene `color_slot` válido (ocho tokens de sobre) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
 | Conceptos variables | Diccionario `concept_patterns` con **27 filas** sembradas marcadas `category_variable = true` (nueve patrones genéricos y variantes), con `reason`, `updated_by` y `updated_at`; un concepto variable confirmado dos veces con categorías distintas no crea regla y el segundo no hereda el primero; al desmarcarlo, la siguiente confirmación crea la regla; una regla explícita con ancla de importe sigue ganando y aplicándose; la revisión marca `category_variable` con «categoría variable: no se recordará», la confianza nunca pasa de `medium` y la extracción nunca propone `high`; `GET /concepts` lee y `PATCH /concepts/{id}` alterna la marca |
 | Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), incluido el formato CaixaBank (`Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), XLSX y PDF con capa de texto |
@@ -1910,7 +1939,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Lote idéntico | La revisión marca `identical_in_batch` y el cliente avisa «Dos movimientos idénticos en este extracto, ¿son correctos?»; quitar una antes de confirmar deja un solo movimiento |
 | Filtros y Movimientos | Toda lista y el informe aplican rango de fechas, varias categorías, atributos cerrados y sobre con botón «Filtros» y chips quitables; la pantalla Movimientos y la corrección `PATCH /movements/{id}` funcionan en panel, app y PWA donde la API lo permite; el límite de 4 MB se valida antes de subir con el aviso exacto |
 | E2E | Extraer → revisar en cliente → confirmar → informe; recargar la revisión la pierde y volver a extraer funciona |
-| Migraciones | `up` y `down`, instalación/desinstalación y digests; Core 0051, 0052 (check de proveedor) y 0053 (separación conector/modelo y `ai_usage.model`) y módulo 1.0.0–1.6.0 |
+| Migraciones | `up` y `down`, instalación/desinstalación y digests; Core 0051, 0052 (check de proveedor) y 0053 (separación conector/modelo y `ai_usage.model`) y módulo 1.0.0–1.7.0 (1.7.0 añade icono/color del catálogo) |
 
 ### 14.2 Criterios de aceptación del sprint
 

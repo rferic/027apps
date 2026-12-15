@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Locale } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
 import type { AccountReport, ReportTotalRow } from "@027apps/finances/report.js";
 import { formatMoney } from "@/lib/app/format";
 import { financesCategoryLabel } from "@/lib/app/finances-format";
@@ -52,28 +54,43 @@ function BucketList({
   currency,
   locale,
   emptyLabel,
+  iconFor,
 }: {
   rows: readonly ReportTotalRow[];
   labelOf: (key: string) => string;
   currency: string;
   locale: Locale;
   emptyLabel: string;
+  iconFor?: (key: string) => { icon: string; colorSlot: string } | null;
 }) {
   if (rows.length === 0) return <p className="app-fin-note">{emptyLabel}</p>;
   const max = Math.max(1, ...rows.map((row) => Math.abs(row.amount_minor)));
   return (
     <ul role="list" className="app-fin-report-list">
-      {rows.map((row) => (
-        <li key={row.key} className="app-fin-report-row">
-          <span className="app-fin-report-row-head">
-            <span className="app-fin-report-name">{labelOf(row.key)}</span>
-            <span className="app-fin-report-value">
-              {formatMoney(row.amount_minor, currency, locale)}
+      {rows.map((row) => {
+        const icon = iconFor?.(row.key) ?? null;
+        return (
+          <li key={row.key} className="app-fin-report-row">
+            <span className="app-fin-report-row-head">
+              <span className="app-fin-report-name app-fin-category-inline">
+                {icon ? (
+                  <CategoryIcon
+                    icon={icon.icon}
+                    colorSlot={icon.colorSlot}
+                    size={20}
+                    iconSize={12}
+                  />
+                ) : null}
+                <span>{labelOf(row.key)}</span>
+              </span>
+              <span className="app-fin-report-value">
+                {formatMoney(row.amount_minor, currency, locale)}
+              </span>
             </span>
-          </span>
-          <Bar fraction={Math.abs(row.amount_minor) / max} />
-        </li>
-      ))}
+            <Bar fraction={Math.abs(row.amount_minor) / max} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -139,12 +156,14 @@ function YearlyEnvelopes({
 
 function CategoryGroups({
   groups,
+  catalogue,
   currency,
   locale,
   categoryHref,
   emptyLabel,
 }: {
   groups: readonly FinancesReportCategoryGroup[];
+  catalogue: LocalizedCatalogue;
   currency: string;
   locale: Locale;
   categoryHref?: (groupKey: string) => string;
@@ -155,9 +174,21 @@ function CategoryGroups({
   return (
     <ul role="list" className="app-fin-report-list">
       {groups.map((group) => {
+        const entry = financesGroupLookup(group.key, catalogue);
         const head = (
           <span className="app-fin-report-row-head">
-            <span className="app-fin-report-name">{group.label}</span>
+            <span className="app-fin-report-name app-fin-category-inline">
+              {entry ? (
+                <CategoryIcon
+                  icon={entry.icon}
+                  colorSlot={entry.color_slot}
+                  size={22}
+                  iconSize={13}
+                  testId={`finances-pwa-report-category-icon-${entry.key}`}
+                />
+              ) : null}
+              <span>{group.label}</span>
+            </span>
             <span className="app-fin-report-value">
               {formatMoney(group.amount_minor, currency, locale)}
               <span className="app-fin-report-share">{formatShare(group.share, locale)}</span>
@@ -190,20 +221,34 @@ function CategoryGroups({
 
 function CategoryDetail({
   group,
+  catalogue,
   currency,
   locale,
   labels,
 }: {
   group: FinancesReportCategoryGroup;
+  catalogue: LocalizedCatalogue;
   currency: string;
   locale: Locale;
   labels: FinancesReportLabels;
 }) {
   const max = Math.max(1, ...group.leaves.map((leaf) => Math.abs(leaf.amount_minor)));
+  const entry = financesGroupLookup(group.key, catalogue);
   return (
     <section className="app-fin-card" data-testid="finances-report-category-detail">
       <p className="app-fin-summary-label">{labels.byCategory}</p>
-      <h2 className="app-fin-card-title">{group.label}</h2>
+      <h2 className="app-fin-card-title app-fin-category-inline">
+        {entry ? (
+          <CategoryIcon
+            icon={entry.icon}
+            colorSlot={entry.color_slot}
+            size={26}
+            iconSize={16}
+            testId={`finances-pwa-report-detail-icon-${entry.key}`}
+          />
+        ) : null}
+        <span>{group.label}</span>
+      </h2>
       <p className="app-fin-report-row-head">
         <span className="app-fin-report-name">{labels.total}</span>
         <span className="app-fin-report-value">
@@ -213,14 +258,27 @@ function CategoryDetail({
       </p>
       <h3 className="app-field-label">{labels.subcategories}</h3>
       <ul role="list" className="app-fin-report-list">
-        {group.leaves.map((leaf) => (
+        {group.leaves.map((leaf) => {
+          const selected = financesCategoryLookup(leaf.key, catalogue);
+          return (
           <li
             key={leaf.key}
             className="app-fin-report-row"
             data-testid={`finances-report-leaf-${leaf.key}`}
           >
             <span className="app-fin-report-row-head">
-              <span className="app-fin-report-name">{leaf.label}</span>
+              <span className="app-fin-report-name app-fin-category-inline">
+                {selected ? (
+                  <CategoryIcon
+                    icon={selected.leaf.icon}
+                    colorSlot={selected.group.color_slot}
+                    size={20}
+                    iconSize={12}
+                    testId={`finances-pwa-report-leaf-icon-${leaf.key}`}
+                  />
+                ) : null}
+                <span>{leaf.label}</span>
+              </span>
               <span className="app-fin-report-value">
                 {formatMoney(leaf.amount_minor, currency, locale)}
                 <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
@@ -228,7 +286,8 @@ function CategoryDetail({
             </span>
             <Bar fraction={Math.abs(leaf.amount_minor) / max} />
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );
@@ -260,6 +319,10 @@ export function FinancesReportView({
       : (envelopes.find((entry) => entry.id === key)?.name ?? key);
   const categoryName = (key: string): string =>
     financesCategoryLabel(key, catalogue, { uncategorised: labels.noEnvelope });
+  const categoryIcon = (key: string): { icon: string; colorSlot: string } | null => {
+    const selected = financesCategoryLookup(key, catalogue);
+    return selected ? { icon: selected.leaf.icon, colorSlot: selected.group.color_slot } : null;
+  };
   const beneficiaryName = (key: string): string => labels.beneficiaryOption[key] ?? key;
   const categoryGroups = financesCategoryGroups(catalogue, report);
   return (
@@ -276,6 +339,7 @@ export function FinancesReportView({
       {detail ? (
         <CategoryDetail
           group={detail.group}
+          catalogue={catalogue}
           currency={report.currency}
           locale={locale}
           labels={labels}
@@ -325,6 +389,7 @@ export function FinancesReportView({
           <h2 className="app-fin-card-title">{labels.byCategory}</h2>
           <CategoryGroups
             groups={categoryGroups}
+            catalogue={catalogue}
             currency={report.currency}
             locale={locale}
             categoryHref={categoryHref}
@@ -363,6 +428,7 @@ export function FinancesReportView({
           <BucketList
             rows={report.savings.by_category}
             labelOf={categoryName}
+            iconFor={categoryIcon}
             currency={report.currency}
             locale={locale}
             emptyLabel={labels.noMovements}
@@ -381,6 +447,7 @@ export function FinancesReportView({
         <BucketList
           rows={report.work.by_category}
           labelOf={categoryName}
+          iconFor={categoryIcon}
           currency={report.currency}
           locale={locale}
           emptyLabel={labels.noMovements}

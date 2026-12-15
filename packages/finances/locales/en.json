@@ -354,5 +354,11 @@
   "Subcategories": "Subcategories",
   "Total": "Total",
   "Yearly cost per envelope": "Yearly cost per envelope",
-  "By category": "By category"
+  "By category": "By category",
+  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Closed catalogue of 14 groups and 60 leaves with their icons and colours.",
+  "Search categories": "Search categories",
+  "Name or key": "Name or key",
+  "{groups} groups · {leaves} leaves": "{groups} groups · {leaves} leaves",
+  "No categories match your search.": "No categories match your search.",
+  "Clear search": "Clear search"
 }

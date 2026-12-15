@@ -244,4 +244,43 @@ describe("Finances report screen", () => {
     expect(html).toContain('id="finances-report-filter-reimbursable"');
     expect(html).toContain('id="finances-report-filter-envelope"');
   });
+
+  it("shows the category colour tile and icon in the report rows and drill-down", () => {
+    const html = renderToStaticMarkup(
+      <FinancesReportScreen
+        report={report}
+        filters={emptyReportFilters()}
+        period={{ from: "2026-01-01", to: "2026-12-31" }}
+        year={2026}
+        detail={null}
+        catalogue={localizedCatalogue("es")}
+        envelopes={[{ id: ENVELOPE, account_id: "acc", name: "Coche", color_slot: "teal" }]}
+        exportHref="/api/v1/finances/report/export"
+        defaultCurrency="EUR"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain('data-testid="finances-report-category-icon-food"');
+    expect(html).toContain('data-color-slot="amber"');
+    expect(html).toContain('data-icon="utensils"');
+    const detail = renderToStaticMarkup(
+      <FinancesReportScreen
+        report={report}
+        filters={{ ...emptyReportFilters(), categories: ["food"] }}
+        period={{ from: "2026-01-01", to: "2026-12-31" }}
+        year={2026}
+        detail="food"
+        catalogue={localizedCatalogue("es")}
+        envelopes={[{ id: ENVELOPE, account_id: "acc", name: "Coche", color_slot: "teal" }]}
+        exportHref="/api/v1/finances/report/export"
+        defaultCurrency="EUR"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(detail).toContain('data-testid="finances-report-detail-icon-food"');
+    expect(detail).toContain('data-testid="finances-report-leaf-icon-food.groceries"');
+    expect(detail).toContain('data-icon="shopping-cart"');
+  });
 });

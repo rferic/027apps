@@ -2098,5 +2098,10 @@
   "Showing the built-in model list for this provider.": "Es mostra la llista integrada de models d'aquest proveïdor.",
   "You choose the model later in the module settings, after picking this connector.": "Tries el model més endavant als ajustos del mòdul, després de triar aquest connector.",
   "AI connector and model": "Connector i model d'IA",
-  "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings → AI.": "Connector i model usats per als extractes escanejats, amb respatllers ordenats. Tria'ls aquí; crea els connectors a Ajustos → IA."
+  "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings → AI.": "Connector i model usats per als extractes escanejats, amb respatllers ordenats. Tria'ls aquí; crea els connectors a Ajustos → IA.",
+  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 60 fulles amb les seves icones i colors.",
+  "Search categories": "Cercar categories",
+  "Name or key": "Nom o clau",
+  "{groups} groups · {leaves} leaves": "{groups} grups · {leaves} fulles",
+  "No categories match your search.": "Cap categoria coincideix amb la cerca."
 }

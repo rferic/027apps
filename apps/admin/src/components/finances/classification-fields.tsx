@@ -13,6 +13,8 @@ import type {
   Reimbursable,
 } from "@027apps/finances/domain/rules.js";
 import { Select } from "@/components/ui/select";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -143,6 +145,7 @@ function CategoryField({
   tr: Translate;
   onChange: (value: string | null) => void;
 }) {
+  const selected = financesCategoryLookup(value, catalogue);
   return (
     <Field id={id} label={tr("Category")}>
       <Select
@@ -165,6 +168,22 @@ function CategoryField({
           );
         })}
       </Select>
+      {selected ? (
+        <span
+          data-testid={`${id}-preview`}
+          data-color-slot={selected.group.color_slot}
+          className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground"
+        >
+          <CategoryIcon
+            icon={selected.leaf.icon}
+            colorSlot={selected.group.color_slot}
+            size={22}
+            iconSize={13}
+          />
+          <span className="min-w-0 break-words">{selected.leaf.label}</span>
+          <span className="font-mono text-[10px] break-all">{selected.leaf.key}</span>
+        </span>
+      ) : null}
     </Field>
   );
 }

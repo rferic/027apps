@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -449,11 +451,20 @@ export function FinancesReportScreen({
       {detailGroup ? (
         <section aria-labelledby="finances-report-detail-title" className={cardClass}>
           <header className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
-              <h2 id="finances-report-detail-title" className="text-sm font-bold">
-                {tr("Category detail: {category}", { category: detailGroup.label })}
-              </h2>
-              <p className="text-xs text-muted-foreground">{tr("Subcategories")}</p>
+            <div className="flex min-w-0 items-start gap-2">
+              <CategoryIcon
+                icon={detailGroup.icon}
+                colorSlot={detailGroup.color_slot}
+                size={32}
+                iconSize={18}
+                testId={`finances-report-detail-icon-${detailGroup.key}`}
+              />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h2 id="finances-report-detail-title" className="text-sm font-bold break-words">
+                  {tr("Category detail: {category}", { category: detailGroup.label })}
+                </h2>
+                <p className="text-xs text-muted-foreground">{tr("Subcategories")}</p>
+              </div>
             </div>
             <a href={backHref} data-testid="finances-report-back" className={returnLinkClass}>
               {tr("Back to report")}
@@ -476,7 +487,18 @@ export function FinancesReportScreen({
                     data-testid={`finances-report-leaf-${leaf.key}`}
                     className="border-t border-border"
                   >
-                    <td className="px-2 py-2 font-semibold">{leaf.label}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <CategoryIcon
+                          icon={financesCategoryLookup(leaf.key, catalogue)?.leaf.icon}
+                          colorSlot={detailGroup.color_slot}
+                          size={22}
+                          iconSize={13}
+                          testId={`finances-report-leaf-icon-${leaf.key}`}
+                        />
+                        <span>{leaf.label}</span>
+                      </span>
+                    </td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                       {money(leaf.amount_minor)}
                     </td>
@@ -520,9 +542,21 @@ export function FinancesReportScreen({
                         <a
                           href={detailHref(group)}
                           data-testid={`finances-report-category-${group.key}`}
-                          className={linkClass}
+                          className={`${linkClass} inline-flex min-w-0 flex-wrap items-center gap-1.5`}
                         >
-                          {group.label ?? group.key}
+                          {(() => {
+                            const entry = financesGroupLookup(group.key, catalogue);
+                            return entry ? (
+                              <CategoryIcon
+                                icon={entry.icon}
+                                colorSlot={entry.color_slot}
+                                size={22}
+                                iconSize={13}
+                                testId={`finances-report-category-icon-${entry.key}`}
+                              />
+                            ) : null;
+                          })()}
+                          <span>{group.label ?? group.key}</span>
                         </a>
                       </td>
                       <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
@@ -701,7 +735,22 @@ export function FinancesReportScreen({
                     data-testid={`finances-report-work-category-${entry.category_key}`}
                     className="border-t border-border"
                   >
-                    <td className="px-2 py-2 font-semibold">{entry.label ?? entry.category_key}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        {(() => {
+                          const selected = financesCategoryLookup(entry.category_key, catalogue);
+                          return selected ? (
+                            <CategoryIcon
+                              icon={selected.leaf.icon}
+                              colorSlot={selected.group.color_slot}
+                              size={22}
+                              iconSize={13}
+                            />
+                          ) : null;
+                        })()}
+                        <span>{entry.label ?? entry.category_key}</span>
+                      </span>
+                    </td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                       {money(entry.amount_minor)}
                     </td>
@@ -780,7 +829,22 @@ export function FinancesReportScreen({
                     data-testid={`finances-report-banca-category-${entry.category_key}`}
                     className="border-t border-border"
                   >
-                    <td className="px-2 py-2 font-semibold">{entry.label ?? entry.category_key}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        {(() => {
+                          const selected = financesCategoryLookup(entry.category_key, catalogue);
+                          return selected ? (
+                            <CategoryIcon
+                              icon={selected.leaf.icon}
+                              colorSlot={selected.group.color_slot}
+                              size={22}
+                              iconSize={13}
+                            />
+                          ) : null;
+                        })()}
+                        <span>{entry.label ?? entry.category_key}</span>
+                      </span>
+                    </td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                       {money(entry.amount_minor)}
                     </td>
@@ -825,7 +889,22 @@ export function FinancesReportScreen({
                     data-testid={`finances-report-internal-category-${entry.category_key}`}
                     className="border-t border-border"
                   >
-                    <td className="px-2 py-2 font-semibold">{entry.label ?? entry.category_key}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        {(() => {
+                          const selected = financesCategoryLookup(entry.category_key, catalogue);
+                          return selected ? (
+                            <CategoryIcon
+                              icon={selected.leaf.icon}
+                              colorSlot={selected.group.color_slot}
+                              size={22}
+                              iconSize={13}
+                            />
+                          ) : null;
+                        })()}
+                        <span>{entry.label ?? entry.category_key}</span>
+                      </span>
+                    </td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                       {money(entry.amount_minor)}
                     </td>
@@ -947,6 +1026,13 @@ export function FinancesReportScreen({
                         aria-label={tr("Select all {group}", { group: group.label })}
                         onChange={() => toggleGroup(keys)}
                       />
+                      <CategoryIcon
+                        icon={group.icon}
+                        colorSlot={group.color_slot}
+                        size={22}
+                        iconSize={13}
+                        testId={`finances-report-filter-group-icon-${group.key}`}
+                      />
                       <span>{group.label}</span>
                       <span className="text-[11px] font-normal text-muted-foreground">
                         ({tr("Select all")})
@@ -960,6 +1046,13 @@ export function FinancesReportScreen({
                             className="h-4 w-4"
                             checked={draft.categories.includes(leaf.key)}
                             onChange={() => toggleCategory(leaf.key)}
+                          />
+                          <CategoryIcon
+                            icon={leaf.icon}
+                            colorSlot={group.color_slot}
+                            size={20}
+                            iconSize={12}
+                            testId={`finances-report-filter-leaf-icon-${leaf.key}`}
                           />
                           <span>{leaf.label}</span>
                         </label>

@@ -74,6 +74,9 @@ describe("FinancesReportView", () => {
     expect(html).toContain("No envelope");
     expect(html).toContain("Spend per category");
     expect(html).toContain("Vehicle");
+    expect(html).toContain('data-testid="finances-pwa-report-category-icon-vehicle"');
+    expect(html).toContain('data-icon="car"');
+    expect(html).toContain('data-color-slot="slate"');
     expect(html).toContain("Spend per beneficiary");
     expect(html).toContain("Children");
   });
@@ -105,6 +108,8 @@ describe("FinancesReportView", () => {
     expect(html).toContain('data-testid="finances-report-back"');
     expect(html).toContain("Subcategories");
     expect(html).toContain('data-testid="finances-report-leaf-vehicle.fuel"');
+    expect(html).toContain('data-testid="finances-pwa-report-leaf-icon-vehicle.fuel"');
+    expect(html).toContain('data-testid="finances-pwa-report-detail-icon-vehicle"');
     expect(html).toContain("Fuel");
     expect(html).toContain("€90.00");
     expect(html).toContain("75%");

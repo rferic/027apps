@@ -17,6 +17,8 @@ import {
 } from "@/lib/finances-client";
 import { failureLabel } from "@/lib/finances-errors";
 import { Badge } from "@/components/ui/badge";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { financesCategoryLookup } from "@/lib/finances-category";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
@@ -83,8 +85,20 @@ function MovementRowView({
           {tr("Category")}
         </span>
         <div className="flex flex-col gap-0.5">
-          <span className="font-semibold">
-            {categoryLabel(movement.category_key, catalogue, tr)}
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
+            {(() => {
+              const selected = financesCategoryLookup(movement.category_key, catalogue);
+              return selected ? (
+                <CategoryIcon
+                  icon={selected.leaf.icon}
+                  colorSlot={selected.group.color_slot}
+                  size={22}
+                  iconSize={13}
+                  testId={`movements-list-category-icon-${movement.id}`}
+                />
+              ) : null;
+            })()}
+            <span>{categoryLabel(movement.category_key, catalogue, tr)}</span>
           </span>
           <span className="text-[11px] text-muted-foreground">
             {attributeSummary(movement, tr)}

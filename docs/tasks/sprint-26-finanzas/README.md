@@ -147,6 +147,15 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   aislamiento RLS de `imports`, `movements` y `movement_decisions`; quedan anotados dos riesgos
   residuales aceptados (diccionario global de conceptos y un IBAN que llegara dentro de un
   concepto tras confirmar).
+- **Revisión de staging — iconos y colores (1.7.0).** Manifest 1.7.0 con la migración
+  `008-category-icons.sql`/down y digests; semilla generada desde la tabla §5.1 (columnas Color e
+  Icono) y `scripts/icon-palette.mjs`; API con `group.color_slot`, `group.icon` y `leaf.icon`;
+  página `Categorías` del panel (`MODULE_PAGES`, `admin_pages`, navegación de sección);
+  iconos/colores en selectores e informe de panel, PWA y Android; 6 cadenas nuevas en los nueve
+  idiomas del módulo y las nuevas de la pantalla de panel en el catálogo del Core; OpenAPI
+  regenerado; pruebas de catálogo, iconos, API, UI, Android y OpenAPI. Staging debe
+  actualizar/reinstalar el módulo para aplicar la migración y la semilla (la base de staging no se
+  toca desde este PR).
 - **Verificación local.** `scripts/verify-local.sh` instala/activa Finanzas si hace falta (y
   restaura el estado al terminar si lo cambió) y recorre el camino feliz: cuenta, cuenta
   bancaria, miembro por email, extracción del fixture CSV, confirmación idempotente, movimientos,

@@ -1,31 +1,41 @@
 #!/usr/bin/env node
 /**
  * Generates the closed Finances catalogue from the sprint 26 spec table:
- * - packages/finances/src/catalogue.generated.ts (keys, labels, directions)
- * - packages/finances/locales/<locale>.json (the nine locale maps)
+ * - packages/finances/src/catalogue.generated.ts (keys, labels, directions,
+ *   colour slots and icon keys)
+ * - packages/finances/src/icons.generated.ts (curated single-tone icon paths)
+ * - packages/finances/locales/<locale>.json (the nine locale maps, preserving
+ *   the module's other UI strings)
  * - the SQL seed block in packages/finances/sql/001-init.sql
+ * - packages/finances/sql/008-category-icons.sql (the 1.7.0 upgrade)
  *
- * The spec table is the source; this script never invents a key or a label.
+ * The spec table is the source for keys, labels, colours and icon keys; the
+ * icon palette in scripts/icon-palette.mjs is the source for the artwork. This
+ * script never invents a key, a label or a colour.
  * Run it with `pnpm --filter @027apps/finances generate:catalogue`.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ICON_PALETTE } from "./icon-palette.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SPEC = resolve(ROOT, "docs/tasks/sprint-26-finanzas/spec.md");
 const PACKAGE = resolve(ROOT, "packages/finances");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
+const COLOR_SLOTS = ["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"];
 const EXPECTED_GROUPS = 14;
 const EXPECTED_CATEGORIES = 60;
 
 /** Reads one markdown table whose first column is a backticked key. */
-function parseTable(markdown, heading) {
+function parseTable(markdown, heading, extras) {
   const start = markdown.indexOf(heading);
   if (start === -1) throw new Error(`heading not found: ${heading}`);
   const lines = markdown.slice(start).split("\n");
   const rows = [];
   let seenHeader = false;
+  const expectedCells = LOCALES.length + 1 + extras.length;
   for (const line of lines.slice(1)) {
     if (!line.startsWith("|")) {
       if (rows.length > 0) break;
@@ -42,13 +52,19 @@ function parseTable(markdown, heading) {
     if (!seenHeader) continue;
     const keyMatch = /^`([^`]+)`$/.exec(cells[0] ?? "");
     if (!keyMatch) continue;
-    if (cells.length !== LOCALES.length + 1) {
-      throw new Error(`row ${keyMatch[1]} has ${cells.length - 1} labels, expected ${LOCALES.length}`);
+    if (cells.length !== expectedCells) {
+      throw new Error(
+        `row ${keyMatch[1]} has ${cells.length} cells, expected ${expectedCells} (key + ${LOCALES.length} labels + ${extras.join(", ")})`,
+      );
     }
-    rows.push({
+    const row = {
       key: keyMatch[1],
       labels: Object.fromEntries(LOCALES.map((locale, index) => [locale, cells[index + 1]])),
-    });
+    };
+    for (const [index, extra] of extras.entries()) {
+      row[extra] = cells[LOCALES.length + 1 + index];
+    }
+    rows.push(row);
   }
   return rows;
 }
@@ -60,9 +76,13 @@ function directionFor(key) {
   return "expense";
 }
 
+function plainIconKey(value) {
+  return value.replace(/^`|`$/g, "");
+}
+
 const markdown = readFileSync(SPEC, "utf8");
-const groupRows = parseTable(markdown, "**Grupos (14).**");
-const categoryRows = parseTable(markdown, "**Hojas (60).**");
+const groupRows = parseTable(markdown, "**Grupos (14).**", ["color_slot", "icon"]);
+const categoryRows = parseTable(markdown, "**Hojas (60).**", ["icon"]);
 
 if (groupRows.length !== EXPECTED_GROUPS) {
   throw new Error(`expected ${EXPECTED_GROUPS} groups, parsed ${groupRows.length}`);
@@ -81,20 +101,43 @@ for (const row of [...groupRows, ...categoryRows]) {
   seenEnglish.set(row.labels.en, JSON.stringify(row.labels));
 }
 
+const usedIcons = new Set();
+const checkIcon = (icon, owner) => {
+  if (!/^[a-z][a-z0-9-]*$/.test(icon)) throw new Error(`invalid icon key for ${owner}: ${icon}`);
+  if (!(icon in ICON_PALETTE)) throw new Error(`unknown icon key for ${owner}: ${icon}`);
+  usedIcons.add(icon);
+};
+
 const groups = groupRows.map((row, index) => {
   if (!/^[a-z_]+$/.test(row.key)) throw new Error(`invalid group key: ${row.key}`);
-  return { key: row.key, label: row.labels.en, sort_order: index + 1, labels: row.labels };
+  const colorSlot = row.color_slot.replace(/^`|`$/g, "");
+  if (!COLOR_SLOTS.includes(colorSlot)) {
+    throw new Error(`group ${row.key} has invalid color_slot ${colorSlot}`);
+  }
+  const icon = plainIconKey(row.icon);
+  checkIcon(icon, row.key);
+  return {
+    key: row.key,
+    label: row.labels.en,
+    sort_order: index + 1,
+    color_slot: colorSlot,
+    icon,
+    labels: row.labels,
+  };
 });
 const categories = categoryRows.map((row, index) => {
   if (!/^[a-z_]+\.[a-z_]+$/.test(row.key)) throw new Error(`invalid category key: ${row.key}`);
   const groupKey = row.key.slice(0, row.key.indexOf("."));
   if (!groupKeys.has(groupKey)) throw new Error(`category ${row.key} has unknown group ${groupKey}`);
+  const icon = plainIconKey(row.icon);
+  checkIcon(icon, row.key);
   return {
     key: row.key,
     group_key: groupKey,
     direction: directionFor(row.key),
     sort_order: index + 1,
     label: row.labels.en,
+    icon,
     labels: row.labels,
   };
 });
@@ -104,16 +147,25 @@ if (new Set(groups.map((row) => row.key)).size !== groups.length) {
 if (new Set(categories.map((row) => row.key)).size !== categories.length) {
   throw new Error("duplicate category key in spec");
 }
+const unusedIcons = Object.keys(ICON_PALETTE).filter((icon) => !usedIcons.has(icon));
+if (unusedIcons.length > 0) {
+  throw new Error(`icon palette has unused icons: ${unusedIcons.join(", ")}`);
+}
 
-const ts = `// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 by
+const ts = `// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 and
+// packages/finances/scripts/icon-palette.mjs by
 // packages/finances/scripts/generate-catalogue.mjs. Do not edit by hand.
 export const FINANCES_LOCALES = ${JSON.stringify(LOCALES)} as const;
 export type FinancesLocale = (typeof FINANCES_LOCALES)[number];
 export type FinancesLabels = Record<FinancesLocale, string>;
+export const FINANCES_COLOR_SLOTS = ${JSON.stringify(COLOR_SLOTS)} as const;
+export type FinancesColorSlot = (typeof FINANCES_COLOR_SLOTS)[number];
 export interface FinancesGroup {
   readonly key: string;
   readonly label: string;
   readonly sort_order: number;
+  readonly color_slot: FinancesColorSlot;
+  readonly icon: string;
   readonly labels: FinancesLabels;
 }
 export interface FinancesCategory {
@@ -122,6 +174,7 @@ export interface FinancesCategory {
   readonly direction: "expense" | "income" | "internal";
   readonly sort_order: number;
   readonly label: string;
+  readonly icon: string;
   readonly labels: FinancesLabels;
 }
 export const FINANCES_GROUPS: readonly FinancesGroup[] = ${JSON.stringify(groups, null, 2)};
@@ -129,11 +182,25 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = ${JSON.stringify
 `;
 writeFileSync(resolve(PACKAGE, "src/catalogue.generated.ts"), ts);
 
+const iconKeys = Object.keys(ICON_PALETTE).sort();
+const iconsTs = `// Generated from packages/finances/scripts/icon-palette.mjs by
+// packages/finances/scripts/generate-catalogue.mjs. Do not edit by hand.
+// Single-tone 24x24 stroke icons; renderers apply currentColor.
+export const FINANCES_ICON_KEYS = ${JSON.stringify(iconKeys)} as const;
+export type FinancesIconKey = (typeof FINANCES_ICON_KEYS)[number];
+export const FINANCES_ICON_PATHS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(ICON_PALETTE, null, 2)};
+`;
+writeFileSync(resolve(PACKAGE, "src/icons.generated.ts"), iconsTs);
+
 for (const locale of LOCALES) {
-  const map = {};
-  const entries = [...groups, ...categories]
-    .map((row) => [row.labels.en, row.labels[locale]])
-    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+  const localePath = resolve(PACKAGE, "locales", `${locale}.json`);
+  const existing = existsSync(localePath)
+    ? JSON.parse(readFileSync(localePath, "utf8"))
+    : {};
+  // Preserve the module's existing copy and its order; update/add catalogue
+  // keys in place so regenerating never drops or reshuffles UI strings.
+  const map = { ...existing };
+  const entries = [...groups, ...categories].map((row) => [row.labels.en, row.labels[locale]]);
   for (const [textEn, translated] of entries) map[textEn] = translated;
   map.Finances = {
     en: "Finances",
@@ -146,29 +213,26 @@ for (const locale of LOCALES) {
     gl: "Finanzas",
     eu: "Finantzak",
   }[locale];
-  const ordered = Object.fromEntries(
-    Object.entries(map).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
-  );
-  writeFileSync(
-    resolve(PACKAGE, "locales", `${locale}.json`),
-    `${JSON.stringify(ordered, null, 2)}\n`,
-  );
+  writeFileSync(localePath, `${JSON.stringify(map, null, 2)}\n`);
 }
 
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
 const seed = [
   "-- Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 by",
   "-- packages/finances/scripts/generate-catalogue.mjs; edit the spec, regenerate.",
-  "insert into category_groups (key, label, sort_order) values",
+  "insert into category_groups (key, label, sort_order, color_slot, icon) values",
   groups
-    .map((row) => `  (${quote(row.key)}, ${quote(row.label)}, ${row.sort_order})`)
+    .map(
+      (row) =>
+        `  (${quote(row.key)}, ${quote(row.label)}, ${row.sort_order}, ${quote(row.color_slot)}, ${quote(row.icon)})`,
+    )
     .join(",\n") + ";",
   "",
-  "insert into categories (key, group_key, label, direction, sort_order) values",
+  "insert into categories (key, group_key, label, direction, sort_order, icon) values",
   categories
     .map(
       (row) =>
-        `  (${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${quote(row.direction)}, ${row.sort_order})`,
+        `  (${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${quote(row.direction)}, ${row.sort_order}, ${quote(row.icon)})`,
     )
     .join(",\n") + ";",
 ].join("\n");
@@ -183,6 +247,52 @@ if (start === -1 || end === -1) throw new Error("missing catalogue seed markers 
 const updated = current.slice(0, start + BEGIN.length) + "\n" + seed + "\n" + current.slice(end);
 writeFileSync(sqlPath, updated);
 
+const upgrade = `-- Finances 1.7.0 (staging review 2026-12-15): icon and colour slot for the
+-- closed catalogue. Generated by packages/finances/scripts/generate-catalogue.mjs
+-- from docs/tasks/sprint-26-finanzas/spec.md §5.1 and scripts/icon-palette.mjs;
+-- edit those sources and regenerate.
+--
+-- Fresh installs already create these columns in 1.0.0 (pre-release migrations
+-- 1.0.0-1.6.0 were edited in place); this migration upgrades an existing 1.6.0
+-- installation in staging without touching any other data.
+alter table category_groups
+  add column if not exists color_slot text not null default 'slate'
+    check (color_slot in (${COLOR_SLOTS.map(quote).join(", ")}));
+alter table category_groups
+  add column if not exists icon text not null default 'shapes';
+alter table categories
+  add column if not exists icon text not null default 'shapes';
+
+update category_groups as g
+   set color_slot = v.color_slot, icon = v.icon
+  from (values
+${groups.map((row) => `    (${quote(row.key)}, ${quote(row.color_slot)}, ${quote(row.icon)})`).join(",\n")}
+  ) as v(key, color_slot, icon)
+ where g.key = v.key;
+
+update categories as c
+   set icon = v.icon
+  from (values
+${categories.map((row) => `    (${quote(row.key)}, ${quote(row.icon)})`).join(",\n")}
+  ) as v(key, icon)
+ where c.key = v.key;
+`;
+writeFileSync(resolve(PACKAGE, "sql/008-category-icons.sql"), upgrade);
+
+// Keep the manifest digests in step with the generated SQL files.
+const manifestPath = resolve(PACKAGE, "manifest.json");
+const manifestText = readFileSync(manifestPath, "utf8");
+const manifest = JSON.parse(manifestText);
+const digestOf = (relative) =>
+  `sha256:${createHash("sha256")
+    .update(readFileSync(resolve(PACKAGE, relative.replace(/^\.\//, ""))))
+    .digest("hex")}`;
+for (const migration of manifest.migrations) {
+  migration.digest = digestOf(migration.up);
+  migration.down_digest = digestOf(migration.down);
+}
+writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+
 process.stdout.write(
-  `finances catalogue: ${groups.length} groups and ${categories.length} categories generated\n`,
+  `finances catalogue: ${groups.length} groups and ${categories.length} categories generated with ${iconKeys.length} icons\n`,
 );

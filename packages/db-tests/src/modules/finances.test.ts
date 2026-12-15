@@ -161,21 +161,43 @@ describe("finances package", () => {
 
       const { rows: seed } = await query(
         c,
-        `select g.key as group_key, g.label as group_label, cat.key, cat.label, cat.direction
+        `select g.key as group_key, g.label as group_label, g.color_slot, g.icon as group_icon,
+                cat.key, cat.label, cat.direction, cat.icon
            from module_finances.categories cat
            join module_finances.category_groups g on g.key = cat.group_key
           where cat.key in ('banca.savings', 'banca.pensions', 'finance.fees', 'food.groceries', 'internal.transfer', 'income.salary', 'trabajo.travel')
           order by cat.key`,
       );
       expect(seed).toEqual([
-        { group_key: "banca", group_label: "Savings and investment", key: "banca.pensions", label: "Pensions", direction: "expense" },
-        { group_key: "banca", group_label: "Savings and investment", key: "banca.savings", label: "Savings", direction: "expense" },
-        { group_key: "finance", group_label: "Finance", key: "finance.fees", label: "Bank fees and commissions", direction: "expense" },
-        { group_key: "food", group_label: "Food", key: "food.groceries", label: "Groceries", direction: "expense" },
-        { group_key: "income", group_label: "Income", key: "income.salary", label: "Salary", direction: "income" },
-        { group_key: "internal", group_label: "Internal", key: "internal.transfer", label: "Transfer between accounts", direction: "internal" },
-        { group_key: "trabajo", group_label: "Work", key: "trabajo.travel", label: "Travel", direction: "expense" },
+        { group_key: "banca", group_label: "Savings and investment", color_slot: "emerald", group_icon: "piggy-bank", key: "banca.pensions", label: "Pensions", direction: "expense", icon: "umbrella" },
+        { group_key: "banca", group_label: "Savings and investment", color_slot: "emerald", group_icon: "piggy-bank", key: "banca.savings", label: "Savings", direction: "expense", icon: "wallet" },
+        { group_key: "finance", group_label: "Finance", color_slot: "teal", group_icon: "landmark", key: "finance.fees", label: "Bank fees and commissions", direction: "expense", icon: "percent" },
+        { group_key: "food", group_label: "Food", color_slot: "amber", group_icon: "utensils", key: "food.groceries", label: "Groceries", direction: "expense", icon: "shopping-cart" },
+        { group_key: "income", group_label: "Income", color_slot: "emerald", group_icon: "trending-up", key: "income.salary", label: "Salary", direction: "income", icon: "money-bag" },
+        { group_key: "internal", group_label: "Internal", color_slot: "slate", group_icon: "repeat", key: "internal.transfer", label: "Transfer between accounts", direction: "internal", icon: "arrows-left-right" },
+        { group_key: "trabajo", group_label: "Work", color_slot: "violet", group_icon: "briefcase", key: "trabajo.travel", label: "Travel", direction: "expense", icon: "route" },
       ]);
+
+      // Every group and leaf carries a non-empty icon key and every group a
+      // valid colour slot; the 14 groups reuse the eight envelope slots.
+      const { rows: iconCheck } = await query(
+        c,
+        `select
+           (select count(distinct icon)::int from module_finances.categories) as leaf_icons,
+           (select count(distinct icon)::int from module_finances.category_groups) as group_icons,
+           (select count(distinct color_slot)::int from module_finances.category_groups) as slots,
+           (select count(*)::int from module_finances.categories where icon !~ '^[a-z][a-z0-9-]*$') as bad_leaf_icons,
+           (select count(*)::int from module_finances.category_groups
+             where icon !~ '^[a-z][a-z0-9-]*$'
+                or color_slot not in ('teal','indigo','violet','amber','rose','emerald','sky','slate')) as bad_groups`,
+      );
+      expect(iconCheck[0]).toEqual({
+        leaf_icons: 60,
+        group_icons: 14,
+        slots: 8,
+        bad_leaf_icons: 0,
+        bad_groups: 0,
+      });
 
       const { rows: localeRows } = await query(
         c,
@@ -191,7 +213,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.6.0");
+      expect(registry[0]!.version).toBe("1.7.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -206,6 +228,7 @@ describe("finances package", () => {
         "1.4.0",
         "1.5.0",
         "1.6.0",
+        "1.7.0",
       ]);
 
       const { rows: conceptSeed } = await query(
