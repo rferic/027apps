@@ -73,15 +73,18 @@ class FinancesApiTest {
 
         val catalogueEngine = jsonOk(
             """
-            {"locale":"es","groups":[{"key":"food","label":"Alimentación","sort_order":1}],
-             "leaves":[{"key":"food.groceries","group_key":"food","direction":"expense","label":"Supermercado","sort_order":1}],
-             "categories":[{"key":"food.groceries","group_key":"food","direction":"expense","label":"Supermercado","sort_order":1}],
+            {"locale":"es","groups":[{"key":"food","label":"Alimentación","sort_order":1,"color_slot":"amber","icon":"utensils"}],
+             "leaves":[{"key":"food.groceries","group_key":"food","direction":"expense","label":"Supermercado","sort_order":1,"icon":"shopping-cart"}],
+             "categories":[{"key":"food.groceries","group_key":"food","direction":"expense","label":"Supermercado","sort_order":1,"icon":"shopping-cart"}],
              "attribute_domains":{"nature":["one_off"],"recurring":["yes","no"],"cost_type":["fixed","variable"],
                "beneficiary":["household"],"reimbursable":["yes","no","pending"]}}
             """,
         )
         val catalogue = client(catalogueEngine).financesCatalogue("es")
         assertEquals("Supermercado", catalogue.allLeaves.single().label)
+        assertEquals("shopping-cart", catalogue.allLeaves.single().icon)
+        assertEquals("amber", catalogue.groups.single().colorSlot)
+        assertEquals("utensils", catalogue.groups.single().icon)
         assertEquals("es", catalogueEngine.requestHistory.single().url.parameters["locale"])
 
         val membersEngine = jsonOk(

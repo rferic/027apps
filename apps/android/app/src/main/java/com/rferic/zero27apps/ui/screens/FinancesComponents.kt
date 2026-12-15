@@ -153,6 +153,8 @@ internal fun FinancesSelectField(
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: String? = null,
+    slot: String? = null,
 ) {
     val palette = LocalPalette.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -165,7 +167,11 @@ internal fun FinancesSelectField(
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (icon != null) {
+                FinancesCategoryIcon(icon = icon, slot = slot, size = 24.dp, iconSize = 14.dp)
+            }
             Text(
                 value,
                 fontSize = 13.sp,
@@ -266,22 +272,31 @@ internal fun FinancesCategorySheet(
         for (group in catalogue.groups) {
             val groupLeaves = leaves.filter { it.groupKey == group.key }
             if (groupLeaves.isEmpty()) continue
-            Text(
-                group.label.uppercase(),
-                fontSize = 10.sp,
-                letterSpacing = 0.8.sp,
-                fontWeight = FontWeight.Bold,
-                color = palette.mutedForeground,
-                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FinancesCategoryIcon(icon = group.icon, slot = group.colorSlot, size = 22.dp, iconSize = 12.dp)
+                Text(
+                    group.label.uppercase(),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.mutedForeground,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             for (leaf in groupLeaves) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSelect(leaf.key) }
-                        .padding(vertical = 9.dp),
+                        .padding(vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    FinancesCategoryIcon(icon = leaf.icon, slot = group.colorSlot, size = 24.dp, iconSize = 14.dp)
                     Text(
                         leaf.label,
                         fontSize = 13.sp,
@@ -338,24 +353,33 @@ internal fun FinancesMovementFiltersSheet(
         for (group in catalogue.groups) {
             val groupLeaves = leaves.filter { it.groupKey == group.key }
             if (groupLeaves.isEmpty()) continue
-            Text(
-                group.label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.mutedForeground,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FinancesCategoryIcon(icon = group.icon, slot = group.colorSlot, size = 20.dp, iconSize = 12.dp)
+                Text(
+                    group.label,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 for (leaf in groupLeaves) {
                     val checked = leaf.key in draft.categories
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { draft = draft.toggleCategory(leaf.key) }
-                            .padding(vertical = 2.dp),
+                            .padding(vertical = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = checked, onCheckedChange = { draft = draft.toggleCategory(leaf.key) })
+                        FinancesCategoryIcon(icon = leaf.icon, slot = group.colorSlot, size = 20.dp, iconSize = 12.dp)
+                        Spacer(Modifier.width(6.dp))
                         Text(leaf.label, fontSize = 13.sp)
                     }
                 }
@@ -466,7 +490,12 @@ private fun FinancesAttributeFilter(
 }
 
 @Composable
-internal fun FinancesInfoRow(label: String, value: String) {
+internal fun FinancesInfoRow(
+    label: String,
+    value: String,
+    icon: String? = null,
+    slot: String? = null,
+) {
     val palette = LocalPalette.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -479,6 +508,15 @@ internal fun FinancesInfoRow(label: String, value: String) {
             color = palette.mutedForeground,
             modifier = Modifier.width(120.dp),
         )
-        Text(value, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (icon != null) {
+                FinancesCategoryIcon(icon = icon, slot = slot, size = 22.dp, iconSize = 13.dp)
+            }
+            Text(value, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        }
     }
 }

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.0",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("Finances: every category group and leaf now shows its colour and icon in pickers, movements and reports."),
+                "es" to listOf("Finanzas: cada grupo y categoría muestra su color e icono en selectores, movimientos e informes."),
+                "ca" to listOf("Finances: cada grup i categoria mostra el seu color i icona en selectors, moviments i informes."),
+                "gl" to listOf("Finanzas: cada grupo e categoría mostra a súa cor e icona en selectores, movementos e informes."),
+                "eu" to listOf("Finantzak: talde eta kategoria bakoitzak bere kolorea eta ikonoa erakusten ditu hautatzaile, mugimendu eta txostenetan."),
+                "pt" to listOf("Finanças: cada grupo e categoria mostra a sua cor e ícone em seletores, movimentos e relatórios."),
+                "fr" to listOf("Finances : chaque groupe et catégorie affiche sa couleur et son icône dans les sélecteurs, mouvements et rapports."),
+                "it" to listOf("Finanze: ogni gruppo e categoria mostra colore e icona in selectori, movimenti e report."),
+                "de" to listOf("Finanzen: Jede Gruppe und Kategorie zeigt ihre Farbe und ihr Symbol in Auswahlen, Buchungen und Berichten."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.25.1",
             date = "2026-12-15",
             notes = mapOf(

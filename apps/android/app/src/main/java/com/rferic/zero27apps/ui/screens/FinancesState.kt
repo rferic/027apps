@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
+import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
+import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
 import com.rferic.zero27apps.data.FinancesChecksumDto
 import com.rferic.zero27apps.data.FinancesConfirmBody
 import com.rferic.zero27apps.data.FinancesConfirmResponse
@@ -364,6 +366,24 @@ internal fun financesCategoryLabel(key: String?, catalogue: FinancesCatalogueDto
         key == null -> strings.financesUncategorised
         else -> catalogue.allLeaves.firstOrNull { it.key == key }?.label ?: key
     }
+
+internal fun financesCatalogueGroupFor(
+    key: String?,
+    catalogue: FinancesCatalogueDto,
+): FinancesCatalogueGroupDto? {
+    if (key == null) return null
+    val leaf = catalogue.allLeaves.firstOrNull { it.key == key }
+    val groupKey = leaf?.groupKey ?: key.substringBefore(".")
+    return catalogue.groups.firstOrNull { it.key == groupKey }
+}
+
+internal fun financesCategoryLeaf(
+    key: String?,
+    catalogue: FinancesCatalogueDto,
+): FinancesCatalogueLeafDto? = catalogue.allLeaves.firstOrNull { it.key == key }
+
+internal fun financesCategorySlot(key: String?, catalogue: FinancesCatalogueDto): String =
+    financesCatalogueGroupFor(key, catalogue)?.colorSlot ?: "slate"
 
 internal fun financesEnvelopeLabel(id: String?, envelopes: List<FinancesEnvelopeDto>, strings: Strings): String =
     if (id == null) strings.financesNoEnvelope else envelopes.firstOrNull { it.id == id }?.name ?: id

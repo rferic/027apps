@@ -301,11 +301,22 @@ private fun MovementCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(formatDay(movement.occurredOn, locale), fontSize = 11.sp, color = palette.mutedForeground)
                 Text(movement.concept, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    financesCategoryLabel(movement.categoryKey, vm.catalogue, strings),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    FinancesCategoryIcon(
+                        icon = financesCategoryLeaf(movement.categoryKey, vm.catalogue)?.icon,
+                        slot = financesCategorySlot(movement.categoryKey, vm.catalogue),
+                        size = 20.dp,
+                        iconSize = 12.dp,
+                    )
+                    Text(
+                        financesCategoryLabel(movement.categoryKey, vm.catalogue, strings),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
             }
             FinancesAmount(
                 amountMinor = movement.amountMinor,
@@ -435,7 +446,12 @@ private fun MovementDetailSheet(
             maskedMoney(masked, movement.amountMinor, movement.currency, locale),
         )
         if (!editing) {
-            FinancesInfoRow(strings.financesCategory, financesCategoryLabel(movement.categoryKey, vm.catalogue, strings))
+            FinancesInfoRow(
+                strings.financesCategory,
+                financesCategoryLabel(movement.categoryKey, vm.catalogue, strings),
+                icon = financesCategoryLeaf(movement.categoryKey, vm.catalogue)?.icon,
+                slot = financesCategorySlot(movement.categoryKey, vm.catalogue),
+            )
             FinancesInfoRow(strings.financesEnvelope, financesEnvelopeLabel(movement.envelopeId, envelopes, strings))
             FinancesInfoRow(strings.financesNature, financesNatureLabel(movement.nature, strings))
             FinancesInfoRow(strings.financesRecurring, financesRecurringLabel(movement.recurring, strings))
@@ -463,6 +479,8 @@ private fun MovementDetailSheet(
                 label = strings.financesCategory,
                 value = financesCategoryLabel(draft.categoryKey, vm.catalogue, strings),
                 onClick = { picker = "category" },
+                icon = financesCategoryLeaf(draft.categoryKey, vm.catalogue)?.icon,
+                slot = financesCategorySlot(draft.categoryKey, vm.catalogue),
             )
             FinancesSelectField(
                 label = strings.financesEnvelope,
@@ -799,7 +817,15 @@ private fun CategoryDetailBody(
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val catalogueLeaf = financesCategoryLeaf(leaf.key, vm.catalogue)
+                    FinancesCategoryIcon(
+                        icon = catalogueLeaf?.icon ?: "shapes",
+                        slot = financesCategorySlot(leaf.key, vm.catalogue),
+                        size = 24.dp,
+                        iconSize = 14.dp,
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(leaf.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(
@@ -906,6 +932,13 @@ private fun ReportBody(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val catalogueGroup = financesCatalogueGroupFor(group.key, vm.catalogue)
+                    FinancesCategoryIcon(
+                        icon = catalogueGroup?.icon ?: "shapes",
+                        slot = catalogueGroup?.colorSlot ?: "slate",
+                        size = 28.dp,
+                        iconSize = 16.dp,
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(group.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(

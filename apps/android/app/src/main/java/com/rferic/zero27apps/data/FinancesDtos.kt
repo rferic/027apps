@@ -82,6 +82,8 @@ data class FinancesCatalogueGroupDto(
     val key: String,
     val label: String,
     @SerialName("sort_order") val sortOrder: Int = 0,
+    @SerialName("color_slot") val colorSlot: String = "slate",
+    val icon: String = "shapes",
 )
 
 @Serializable
@@ -91,6 +93,7 @@ data class FinancesCatalogueLeafDto(
     val direction: String = "expense",
     val label: String,
     @SerialName("sort_order") val sortOrder: Int = 0,
+    val icon: String = "shapes",
 )
 
 @Serializable
