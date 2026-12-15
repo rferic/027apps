@@ -184,26 +184,34 @@ first so demo data does not block the uninstall.
   and timestamp.
 - **Statement extraction** (`@027apps/finances/extraction.js`): parses one
   uploaded statement in memory.
-  - **CSV and XLSX** use a stored or detected bank profile (delimiter,
-    encoding, date and decimal formats, signed amount or debit/credit columns).
-  - **PDF with a visible text layer** is read locally with `unpdf` and goes
-    through the same tabular pipeline and per-bank profile, so it costs no AI
-    tokens.
-  - **A PDF without a real text layer** (scanned/image or only hidden text) is
-    sent through the Core AI gateway with the PDF attached when
-    `finances.ocr_enabled` is true and `finances.ai` selects a connector/model.
-    There is no local OCR engine in v1; without a selection the extraction fails with
-    `pdf_requires_vision`. The model's answer is validated with zod against the
-    spec §8.3 schema, invalid rows are dropped and counted (`dropped_rows` +
-    `ai_rows_dropped:N` warning), and an unknown category becomes `null` (never
-    guessed). Encrypted PDFs fail with `pdf_encrypted`.
+  - **AI-first interpretation:** when `finances.ocr_enabled` is true and
+    `finances.ai` selects a connector/model, every format goes to the Core
+    gateway first with the shared prompt v2 (any bank or language, decimal
+    comma or dot, thousands separators, currency symbols/suffixes, multiple
+    date formats, preamble/footer lines, any row order, never invent data) and
+    the spec §8.3 zod schema. PDFs are attached; CSV is sent as decoded text;
+    XLSX visible rows are converted to bounded TSV (never the raw file). The
+    review keeps `format` (`csv`/`xlsx`/`pdf`), records connector/model/prompt
+    version in the token, drops invalid rows (`ai_rows_dropped:N`) and gives
+    them `ocr`/low confidence; matched rules win over AI proposals.
+  - **Deterministic fallback:** if the AI call fails, CSV/XLSX and text-layer
+    PDFs fall back to the deterministic parser when it succeeds and the review
+    gets the `deterministic_fallback` warning; otherwise the AI error is
+    surfaced. Corrupt/empty/unsupported/oversized files fail before any
+    provider call.
+  - **Without AI configured:** CSV and XLSX use a stored or detected bank
+    profile (delimiter, encoding, date and decimal formats, signed amount or
+    debit/credit columns); a PDF with a visible text layer is read locally with
+    `unpdf` and goes through the same tabular pipeline; a PDF without a real
+    text layer fails with `pdf_requires_vision`. Encrypted PDFs fail with
+    `pdf_encrypted`.
   - Every path applies the account rules, verifies the statement checksum
     (`ok` / `mismatch` / `unverifiable`), computes per-row confidence (including
-    `ocr` on the vision path and a `medium` ceiling with `category_variable`
-    for variable-category concepts) and marks `identical_in_batch` rows without
+    `ocr` on AI paths and a `medium` ceiling with `category_variable` for
+    variable-category concepts) and marks `identical_in_batch` rows without
     dropping them. It returns the review plus an HMAC-SHA256 token (2 h)
     carrying metadata only. The module writes nothing during extraction: only
-    the Core gateway records `ai_usage` on the vision path. The XLSX reader is
+    the Core gateway records `ai_usage` on an AI path. The XLSX reader is
     built on Node's `zlib`; the PDF text-layer reader is `unpdf` 3.1.0 (MIT,
     with its bundled serverless PDF.js build under Apache-2.0 and its
     sub-licences in the package), with no native binary and no network access of

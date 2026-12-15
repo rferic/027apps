@@ -18,7 +18,7 @@ export interface ConfidenceInput {
   /** Backwards-compatible alias of `category_variable`. */
   generic_concept?: boolean;
   parse_ambiguous: boolean;
-  /** The provider vision path read a scanned/image PDF (spec §8.4). */
+  /** The provider AI path read the statement (PDF, CSV or XLSX; spec §8.4). */
   ocr?: boolean;
   /** The model proposed a category that is not in the closed catalogue. */
   unknown_category?: boolean;

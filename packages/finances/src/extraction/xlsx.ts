@@ -1,7 +1,7 @@
 import { posix } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { DomainError } from "@027apps/core/errors.js";
-import type { CellValue } from "./cells";
+import { cellText, excelSerialToIso, type CellValue } from "./cells";
 import { parseMatrix } from "./matrix";
 import { locateHeader } from "./profile";
 import type { ImportProfile, ParsedStatement } from "./types";
@@ -18,9 +18,14 @@ import type { ImportProfile, ParsedStatement } from "./types";
 
 const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
+const DEFAULT_MAX_TEXT_BYTES = 4 * 1024 * 1024;
 
 export interface XlsxParseOptions {
   profile?: ImportProfile | null;
+}
+
+export interface XlsxTextOptions {
+  maxTextBytes?: number;
 }
 
 function corrupt(message = "The statement file is not a readable XLSX workbook"): DomainError {
@@ -273,6 +278,64 @@ function workbookParts(files: Map<string, Uint8Array>): {
 
   const date1904 = /<workbookPr\b[^>]*\bdate1904="(?:1|true)"/i.test(workbook);
   return { sheetPaths, sharedPath, date1904 };
+}
+
+/**
+ * Converts the visible worksheets into tabular text (TSV) for AI extraction.
+ * Cells are flattened to one line per row, empty rows and sheets are skipped,
+ * and a statement larger than the allowed text size fails closed instead of
+ * being truncated.
+ */
+export function extractXlsxText(bytes: Uint8Array, options: XlsxTextOptions = {}): string {
+  const maxTextBytes = options.maxTextBytes ?? DEFAULT_MAX_TEXT_BYTES;
+  const files = readZipEntries(bytes);
+  const parts = workbookParts(files);
+  const shared = readSharedStrings(files, parts.sharedPath);
+  const sections: string[] = [];
+  let totalBytes = 0;
+
+  for (const sheetPath of parts.sheetPaths) {
+    const sheetData = files.get(sheetPath);
+    if (!sheetData) continue;
+    const sheetXml = new TextDecoder("utf-8").decode(sheetData).replace(/^\uFEFF/, "");
+    const matrix = sheetMatrix(sheetXml, shared);
+    // When the date column is recognisable, render Excel serial dates as ISO
+    // days; an unknown header keeps the raw cell values untouched.
+    const located = locateHeader(matrix, null);
+    const lines: string[] = [];
+    for (let rowIndex = 0; rowIndex < matrix.length; rowIndex += 1) {
+      const row = matrix[rowIndex];
+      if (!row || row.length === 0) continue;
+      const cells: string[] = [];
+      for (let column = 0; column < row.length; column += 1) {
+        const value = row[column] ?? null;
+        const isDate =
+          located !== null &&
+          located.map.date === column &&
+          rowIndex > located.index &&
+          typeof value === "number";
+        const text =
+          isDate && typeof value === "number"
+            ? (excelSerialToIso(value, parts.date1904) ?? cellText(value))
+            : cellText(value);
+        cells.push(text.replace(/[\t\r\n]+/g, " ").trim());
+      }
+      while (cells.length > 0 && cells[cells.length - 1] === "") cells.pop();
+      if (cells.length === 0) continue;
+      const line = cells.join("\t");
+      totalBytes += Buffer.byteLength(line, "utf8") + 1;
+      if (totalBytes > maxTextBytes) {
+        throw new DomainError("payload_too_large", "The statement is larger than the allowed size", {
+          reason: "file_too_large",
+          max_bytes: maxTextBytes,
+        });
+      }
+      lines.push(line);
+    }
+    if (lines.length > 0) sections.push(lines.join("\n"));
+  }
+
+  return sections.join("\n\n");
 }
 
 export function parseXlsxStatement(

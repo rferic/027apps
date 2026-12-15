@@ -12,7 +12,8 @@ import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf";
 import { extractScannedPdf } from "./pdf-ai";
 import { parseImportProfile } from "./profile";
 import { parseMatrix } from "./matrix";
-import { parseStatementFile } from "./tabular";
+import { DETERMINISTIC_FALLBACK_WARNING, extractTabularWithAi } from "./tabular-ai";
+import { detectTabularFormat, parseStatementFile } from "./tabular";
 import { deriveReviewKey, signReviewToken } from "./token";
 import type {
   ParsedStatement,
@@ -24,14 +25,19 @@ import type {
 /**
  * Extraction use case (spec §6.2, tasks 05 and 06).
  *
- * One entry point for every statement format. CSV/XLSX and PDFs with a real
- * text layer are parsed locally and deterministically; a scanned/image PDF
- * without a text layer goes to the configured AI connector through the Core
- * gateway. Every path parses in memory, applies the account's rules, computes
- * the checksum and each row's confidence, and returns the review plus a signed
- * metadata-only token. The module writes nothing to its tables: only the Core
- * gateway records `ai_usage` when the vision path runs. The file bytes, rows
- * and raw model answer are discarded when the request returns.
+ * One entry point for every statement format. When the module has an AI
+ * connector/model configured (`finances.ocr_enabled` and `finances.ai`), the
+ * model interprets the statement first: PDFs are attached, CSV/XLSX content is
+ * sent as bounded text, and the same prompt/schema and zod validation apply to
+ * every format. If that AI call fails, the deterministic parser is tried as a
+ * fallback for CSV/XLSX and text-layer PDFs and the review is marked. Without
+ * AI configured, CSV/XLSX and text-layer PDFs stay deterministic and scanned
+ * PDFs fail with `pdf_requires_vision`. Every path parses in memory, applies
+ * the account's rules, computes the checksum and each row's confidence, and
+ * returns the review plus a signed metadata-only token. The module writes
+ * nothing to its tables: only the Core gateway records `ai_usage` when an AI
+ * path runs. The file bytes, rows and raw model answer are discarded when the
+ * request returns.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,15 +51,21 @@ export interface ExtractionDeps {
   settingsEncryptionKey?: string;
   /** Tests inject a deterministic id generator for `row_id`. */
   createRowId?: () => string;
-  /** Core gateway used only when a PDF has no text layer (scanned/image). */
+  /**
+   * Core gateway used when the module interprets a statement with AI (CSV,
+   * XLSX and PDF).
+   */
   gateway?: Pick<AiGateway, "complete">;
   /**
    * The module's AI selection (`finances.ai`): connector + model, prices and
-   * token budgets, with ordered fallbacks for the vision path. The connector
+   * token budgets, with ordered fallbacks for the AI paths. The connector
    * credential itself is resolved by the Core gateway.
    */
   selection?: AiSelection;
-  /** `finances.ocr_enabled`; false refuses scanned PDFs with `pdf_requires_vision`. */
+  /**
+   * `finances.ocr_enabled`; false disables AI interpretation for every format
+   * and refuses scanned PDFs with `pdf_requires_vision`.
+   */
   ocrEnabled?: boolean;
   /** Language included in the extraction prompt. */
   locale?: string;
@@ -75,6 +87,25 @@ export interface ExtractStatementInput {
 function requireId(value: string, name: string): string {
   if (!UUID.test(value)) throw new DomainError("validation_failed", `invalid ${name}`);
   return value;
+}
+
+function hasAi(
+  deps: ExtractionDeps,
+): deps is ExtractionDeps & {
+  gateway: Pick<AiGateway, "complete">;
+  selection: AiSelection;
+} {
+  return (
+    deps.ocrEnabled !== false &&
+    deps.gateway !== undefined &&
+    deps.selection !== undefined &&
+    deps.selection.primary.connectorId !== "" &&
+    deps.selection.primary.model !== ""
+  );
+}
+
+function addWarning(parsed: ParsedStatement, warning: string): ParsedStatement {
+  return { ...parsed, warnings: [...parsed.warnings, warning] };
 }
 
 function reviewKey(input: {
@@ -183,7 +214,32 @@ export async function extractStatement(
     const extracted = await extractPdfText(input.file.bytes, {
       maxPages: input.maxPages ?? DEFAULT_MAX_PAGES,
     });
-    if (extracted.has_text_layer) {
+    if (hasAi(deps)) {
+      try {
+        parsed = await extractScannedPdf({
+          file: input.file,
+          currency,
+          rules,
+          locale: deps.locale ?? "es",
+          gateway: deps.gateway,
+          selection: deps.selection,
+        });
+      } catch (aiError) {
+        if (!extracted.has_text_layer) throw aiError;
+        try {
+          const deterministic = parseMatrix({
+            matrix: extracted.matrix,
+            format: "pdf",
+            delimiter: null,
+            encoding: null,
+            storedProfile,
+          });
+          parsed = addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING);
+        } catch {
+          throw aiError;
+        }
+      }
+    } else if (extracted.has_text_layer) {
       parsed = parseMatrix({
         matrix: extracted.matrix,
         format: "pdf",
@@ -192,37 +248,41 @@ export async function extractStatement(
         storedProfile,
       });
     } else {
-      if (
-        deps.ocrEnabled === false ||
-        !deps.gateway ||
-        !deps.selection ||
-        deps.selection.primary.connectorId === "" ||
-        deps.selection.primary.model === ""
-      ) {
-        throw new DomainError(
-          "validation_failed",
-          "This PDF has no text layer and no AI connector is configured",
-          {
-            reason: "pdf_requires_vision",
-            hint:
-              "Configure an AI connector that can read PDFs or export the statement with a text layer.",
-          },
-        );
-      }
-      parsed = await extractScannedPdf({
-        file: input.file,
-        currency,
-        rules,
-        locale: deps.locale ?? "es",
-        gateway: deps.gateway,
-        selection: deps.selection,
-      });
+      throw new DomainError(
+        "validation_failed",
+        "This PDF has no text layer and no AI connector is configured",
+        {
+          reason: "pdf_requires_vision",
+          hint:
+            "Configure an AI connector that can read PDFs or export the statement with a text layer.",
+        },
+      );
     }
   } else {
-    parsed = parseStatementFile(
-      { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime },
-      { profile: storedProfile },
-    );
+    const file = { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime };
+    if (hasAi(deps)) {
+      const format = detectTabularFormat(file);
+      try {
+        parsed = await extractTabularWithAi({
+          format,
+          bytes: input.file.bytes,
+          currency,
+          rules,
+          locale: deps.locale ?? "es",
+          gateway: deps.gateway,
+          selection: deps.selection,
+        });
+      } catch (aiError) {
+        try {
+          const deterministic = parseStatementFile(file, { profile: storedProfile });
+          parsed = addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING);
+        } catch {
+          throw aiError;
+        }
+      }
+    } else {
+      parsed = parseStatementFile(file, { profile: storedProfile });
+    }
   }
 
   if (parsed.rows.length === 0) {

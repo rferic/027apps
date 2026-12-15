@@ -7,8 +7,8 @@ import type { CellValue } from "./cells";
  * `unpdf` (MIT, with its bundled serverless PDF.js build under Apache-2.0)
  * reads the text layer in memory with no native binary and no network access.
  * A PDF with visible text goes through the same tabular pipeline as CSV/XLSX
- * (per-bank import profiles, metadata, checksum); a PDF without a real text
- * layer (scanned/image or only hidden text) is handed to the vision path.
+ * (per-bank import profiles, metadata, checksum); without a real text layer
+ * (scanned/image or only hidden text) only AI extraction can read it.
  * Encrypted PDFs are refused with `pdf_encrypted` and unreadable files with
  * `file_corrupt`. Bytes are copied before PDF.js takes ownership.
  */

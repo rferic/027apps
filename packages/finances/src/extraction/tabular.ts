@@ -13,6 +13,8 @@ export interface ParseStatementFileOptions {
   profile?: ImportProfile | null;
 }
 
+export type TabularFormat = "csv" | "xlsx";
+
 const PDF_SIGNATURE = "%PDF-";
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04] as const;
 const OLE_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1] as const;
@@ -35,15 +37,12 @@ function unsupported(message: string, hint: string, extra: Record<string, unknow
 }
 
 /**
- * Detects the file by signature (never by name alone) and hands it to the
- * deterministic tabular parser. PDF, legacy .xls and password-protected
- * workbooks fail with `unsupported_format`; a truncated ZIP fails as
- * `file_corrupt`. Nothing is written anywhere.
+ * Detects a tabular statement by signature (never by name alone): ZIP means
+ * XLSX, anything else is treated as CSV text. Empty files, PDFs, legacy .xls
+ * and password-protected workbooks fail closed before any parser or AI reads
+ * the content.
  */
-export function parseStatementFile(
-  file: StatementFile,
-  options: ParseStatementFileOptions = {},
-): ParsedStatement {
+export function detectTabularFormat(file: StatementFile): TabularFormat {
   const { bytes } = file;
   if (bytes.length === 0) {
     throw new DomainError("validation_failed", "The statement file is empty", {
@@ -62,8 +61,22 @@ export function parseStatementFile(
       "Export the statement as CSV or XLSX (without a password) and upload it again.",
     );
   }
-  if (startsWith(bytes, ZIP_SIGNATURE)) {
-    return parseXlsxStatement(bytes, { profile: options.profile ?? null });
+  if (startsWith(bytes, ZIP_SIGNATURE)) return "xlsx";
+  return "csv";
+}
+
+/**
+ * Hands the file to the deterministic tabular parser. The format comes from
+ * the signature; a truncated ZIP or unreadable CSV fails as `file_corrupt`.
+ * Nothing is written anywhere.
+ */
+export function parseStatementFile(
+  file: StatementFile,
+  options: ParseStatementFileOptions = {},
+): ParsedStatement {
+  const format = detectTabularFormat(file);
+  if (format === "xlsx") {
+    return parseXlsxStatement(file.bytes, { profile: options.profile ?? null });
   }
-  return parseCsvStatement(bytes, { profile: options.profile ?? null });
+  return parseCsvStatement(file.bytes, { profile: options.profile ?? null });
 }
