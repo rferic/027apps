@@ -26,6 +26,7 @@ import {
   type PanelIconComponent,
   ShieldIcon,
   SlidersIcon,
+  SparklesIcon,
   TagIcon,
   UsersIcon,
 } from "./panel-icons";
@@ -77,6 +78,7 @@ const SETTINGS_ICONS: Record<SettingsSectionSlug, PanelIconComponent> = {
   "rate-limits": GaugeIcon,
   invitations: UsersIcon,
   backups: DatabaseIcon,
+  ai: SparklesIcon,
 };
 
 function NavGlyph({ item, Icon }: { item: NavItem; Icon: PanelIconComponent }) {
@@ -190,6 +192,7 @@ export function PanelNav({
       items: [
         { label: t("Modules", messages), href: "/panel/modules", icon: BoxIcon },
         { label: t("Backups", messages), href: "/panel/backups", icon: DatabaseIcon },
+        { label: t("AI usage", messages), href: "/panel/ai-usage", icon: SparklesIcon },
         ...(role === "super_admin"
           ? [{ label: t("API keys", messages), href: "/panel/keys", icon: KeyIcon }]
           : []),
