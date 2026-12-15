@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.1",
+            date = "2026-12-15",
+            notes = mapOf(
+                "en" to listOf("Finances: all 14 category groups now have their own distinct colour."),
+                "es" to listOf("Finanzas: los 14 grupos de categorías tienen ahora su propio color distinto."),
+                "ca" to listOf("Finances: els 14 grups de categories tenen ara el seu propi color diferent."),
+                "gl" to listOf("Finanzas: os 14 grupos de categorías teñen agora a súa propia cor distinta."),
+                "eu" to listOf("Finantzak: 14 kategoria-taldeek orain beren kolore bereizia dute."),
+                "pt" to listOf("Finanças: os 14 grupos de categorias têm agora a sua própria cor distinta."),
+                "fr" to listOf("Finances : les 14 groupes de catégories ont désormais chacun leur propre couleur."),
+                "it" to listOf("Finanze: i 14 gruppi di categorie hanno ora ciascuno il proprio colore distinto."),
+                "de" to listOf("Finanzen: Alle 14 Kategoriegruppen haben jetzt ihre eigene, eindeutige Farbe."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.0",
             date = "2026-12-15",
             notes = mapOf(
