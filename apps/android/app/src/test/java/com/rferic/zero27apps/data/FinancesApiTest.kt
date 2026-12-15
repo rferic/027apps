@@ -346,6 +346,27 @@ class FinancesApiTest {
     }
 
     @Test
+    fun `adds a bank account with the default checking kind still sends kind`() = runTest {
+        val engine = jsonOk(
+            """
+            {"bank_account":{"id":"$bank","account_id":"$account","name":"Nómina","kind":"checking",
+             "currency":"EUR","created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z"}}
+            """,
+        )
+        val bankAccount = client(engine).financesAddBankAccount(account, "Nómina")
+        assertEquals(bank, bankAccount.id)
+        assertEquals("checking", bankAccount.kind)
+        val body = Json.parseToJsonElement(
+            (engine.requestHistory.single().body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+        ).jsonObject
+        assertEquals("Nómina", body["name"]?.jsonPrimitive?.content)
+        assertEquals("checking", body["kind"]?.jsonPrimitive?.content)
+        assertNull(body["institution"])
+        assertNull(body["currency"])
+        assertNull(body["iban_last4"])
+    }
+
+    @Test
     fun `adds a bank account with only the required fields and omits nulls`() = runTest {
         val engine = jsonOk(
             """
