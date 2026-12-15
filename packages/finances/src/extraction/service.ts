@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AiGateway } from "@027apps/core/ai/gateway.js";
+import type { AiGateway, AiSelection } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { isVariableConcept, resolveMovement } from "../rules";
@@ -47,13 +47,16 @@ export interface ExtractionDeps {
   createRowId?: () => string;
   /** Core gateway used only when a PDF has no text layer (scanned/image). */
   gateway?: Pick<AiGateway, "complete">;
-  /** Global active AI connectors: primary and ordered fallbacks for the vision path. */
-  connectors?: { primary: string; fallbacks: string[] };
+  /**
+   * The module's AI selection (`finances.ai`): connector + model, prices and
+   * token budgets, with ordered fallbacks for the vision path. The connector
+   * credential itself is resolved by the Core gateway.
+   */
+  selection?: AiSelection;
   /** `finances.ocr_enabled`; false refuses scanned PDFs with `pdf_requires_vision`. */
   ocrEnabled?: boolean;
   /** Language included in the extraction prompt. */
   locale?: string;
-  maxOutputTokens?: number;
 }
 
 export interface ExtractStatementInput {
@@ -192,8 +195,9 @@ export async function extractStatement(
       if (
         deps.ocrEnabled === false ||
         !deps.gateway ||
-        !deps.connectors ||
-        deps.connectors.primary === ""
+        !deps.selection ||
+        deps.selection.primary.connectorId === "" ||
+        deps.selection.primary.model === ""
       ) {
         throw new DomainError(
           "validation_failed",
@@ -211,8 +215,7 @@ export async function extractStatement(
         rules,
         locale: deps.locale ?? "es",
         gateway: deps.gateway,
-        connectors: deps.connectors,
-        maxOutputTokens: deps.maxOutputTokens,
+        selection: deps.selection,
       });
     }
   } else {

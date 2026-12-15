@@ -238,7 +238,6 @@ describe("POST /finances/extract", () => {
     const [deps, input] = extraction.extractStatement.mock.calls[0]!;
     expect(deps).toMatchObject({
       settingsEncryptionKey: process.env.SETTINGS_ENCRYPTION_KEY,
-      connectors: { primary: "", fallbacks: [] },
       ocrEnabled: true,
       locale: "es",
     });

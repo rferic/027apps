@@ -18,6 +18,7 @@ import type { DashboardWidget } from "../modules/widgets";
 import type { DemoStatus } from "../demo/service";
 import type { SettingView } from "../settings/service";
 import { AI_PROVIDER_IDS, type AiConnectorView } from "../ai/connectors";
+import type { AiModelCatalog, AiModelOption } from "../ai/models";
 import type { AiUsageReport } from "../ai/usage-report";
 import type { SettingCategoryMeta } from "../settings/catalog";
 import type { CurrencyView } from "../currencies/service";
@@ -909,7 +910,6 @@ export const aiConnectorSchema = component(
       id: z.uuid(),
       name: z.string(),
       provider: z.enum(AI_PROVIDER_IDS),
-      model: z.string(),
       apiKeyLast4: z.string(),
       keyStatus: z.enum(["ok", "unreadable"]),
       status: z.enum(["active", "no_balance", "error"]),
@@ -917,10 +917,6 @@ export const aiConnectorSchema = component(
       lastTestAt: nullableDate,
       lastTestOk: z.boolean().nullable(),
       lastTestError: z.string().nullable(),
-      inputPriceMicrosPerMtok: z.number().int(),
-      outputPriceMicrosPerMtok: z.number().int(),
-      maxInputTokens: z.number().int(),
-      maxOutputTokens: z.number().int(),
       monthlyCapMicros: z.number().int().nullable(),
       billingCurrency: z.string(),
       zeroRetentionConfirmedAt: nullableDate,
@@ -945,6 +941,32 @@ export const aiConnectorResponseSchema = component(
   z.object({ connector: aiConnectorSchema }).strict(),
 );
 
+export const aiModelOptionSchema = component(
+  "AiModelOption",
+  z
+    .object({
+      model: z.string(),
+      label: z.string().optional(),
+      input_price_micros_per_mtok: z.number().int().optional(),
+      output_price_micros_per_mtok: z.number().int().optional(),
+      max_input_tokens: z.number().int().optional(),
+      max_output_tokens: z.number().int().optional(),
+      recommended: z.boolean().optional(),
+    })
+    .strict() satisfies z.ZodType<AiModelOption>,
+);
+
+export const aiModelCatalogSchema = component(
+  "AiModelCatalog",
+  z
+    .object({
+      provider: z.enum(AI_PROVIDER_IDS),
+      source: z.enum(["provider", "curated"]),
+      models: z.array(aiModelOptionSchema),
+    })
+    .strict() satisfies z.ZodType<AiModelCatalog>,
+);
+
 export const aiConnectorTestSchema = component(
   "AiConnectorTest",
   z
@@ -955,7 +977,6 @@ export const aiConnectorTestSchema = component(
           ok: z.boolean(),
           error: z.string().nullable(),
           latencyMs: z.number().int().nonnegative().optional(),
-          model: z.string().optional(),
         })
         .strict(),
     })
@@ -981,6 +1002,7 @@ export const aiUsageRowSchema = z
   .object({
     id: z.uuid(),
     connectorId: z.uuid(),
+    model: z.string(),
     connectorName: z.string(),
     connectorProvider: z.string(),
     billingCurrency: z.string(),

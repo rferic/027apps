@@ -30,6 +30,7 @@ export interface AiUsageReportFilters {
 export interface AiUsageReportRow {
   id: string;
   connectorId: string;
+  model: string;
   connectorName: string;
   connectorProvider: string;
   billingCurrency: string;
@@ -139,6 +140,7 @@ function rowFromPostgres(row: UsageRow): AiUsageReportRow {
   return {
     id: String(row.id),
     connectorId: String(row.connector_id),
+    model: String(row.model ?? ""),
     connectorName: String(row.connector_name),
     connectorProvider: String(row.connector_provider),
     billingCurrency: String(row.billing_currency).trim(),
@@ -220,7 +222,7 @@ export function createPostgresAiUsageReportReader(client: QueryClient): AiUsageR
       );
       const listParams = [...where.params, limit, offset];
       const { rows } = await client.query(
-        `SELECT u.id, u.connector_id, c.name AS connector_name, c.provider AS connector_provider,
+        `SELECT u.id, u.connector_id, u.model, c.name AS connector_name, c.provider AS connector_provider,
                 c.billing_currency, u.module_key, u.operation, u.input_tokens, u.output_tokens,
                 u.estimated_micros, u.cost_micros, u.outcome, u.created_at
            ${fromJoin}
@@ -323,6 +325,7 @@ export function createInMemoryAiUsageReportReader(
     return {
       id: record.id,
       connectorId: record.connectorId,
+      model: record.model ?? "",
       connectorName: connector?.name ?? "Unknown connector",
       connectorProvider: connector?.provider ?? "unknown",
       billingCurrency: connector?.billingCurrency ?? "EUR",

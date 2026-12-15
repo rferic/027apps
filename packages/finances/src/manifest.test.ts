@@ -140,6 +140,7 @@ describe("finances manifest", () => {
       "ocr_enabled",
       "max_file_mb",
       "max_pages",
+      "ai",
     ]);
     expect(manifest.admin_pages.map((page) => page.route)).toEqual([
       "overview",

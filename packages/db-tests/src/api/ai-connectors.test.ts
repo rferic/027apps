@@ -32,6 +32,14 @@ const MASTER = Buffer.alloc(32, 11).toString("base64");
 const KEY = "sk-live-0123456789abcdefwxyz";
 const NOW = new Date("2026-12-14T10:00:00.000Z");
 
+const RESERVATION_SELECTION = {
+  model: "gpt-5-mini",
+  inputPriceMicrosPerMtok: 3_000_000,
+  outputPriceMicrosPerMtok: 15_000_000,
+  maxInputTokens: 32000,
+  maxOutputTokens: 8000,
+};
+
 function client(c: ClientBase) {
   return {
     async query(sql: string, params: unknown[] = []) {
@@ -62,10 +70,7 @@ async function create(c: ClientBase, overrides: Record<string, unknown> = {}) {
   const created = await createAiConnector(deps, {
     name: `Connector ${crypto.randomUUID()}`,
     provider: "openai",
-    model: "gpt-5",
     apiKey: KEY,
-    inputPriceMicrosPerMtok: 3_000_000,
-    outputPriceMicrosPerMtok: 15_000_000,
     ...overrides,
   });
   return { deps, ...created };
@@ -125,6 +130,7 @@ describe("ai_connectors: the Postgres store", () => {
         const { deps, view } = await create(c);
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
+          model: "gpt-5-mini",
           moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 10,
@@ -163,6 +169,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
         const { view } = await create(c, { monthlyCapMicros: 500000 });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
+          model: "gpt-5-mini",
           moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 10,
@@ -176,6 +183,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
           connectorId: view.id,
           moduleKey: "finances",
           operation: "extract_statement",
+          ...RESERVATION_SELECTION,
         });
 
         expect(reservation).toMatchObject({ estimatedMicros: 216000, spentMicros: 200000, remainingMicros: 300000 });
@@ -193,6 +201,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
         const { view } = await create(c, { monthlyCapMicros: 400000 });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
+          model: "gpt-5-mini",
           moduleKey: "finances",
           operation: "extract_statement",
           estimatedMicros: 216000,
@@ -205,6 +214,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
             connectorId: view.id,
             moduleKey: "finances",
             operation: "extract_statement",
+            ...RESERVATION_SELECTION,
           }),
         ).rejects.toMatchObject({ code: "conflict", details: { reason: "ai_cap_exceeded" } });
 
@@ -238,6 +248,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
 
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
+          model: "gpt-5-mini",
           moduleKey: "finances",
           operation: "extract_statement",
           estimatedMicros: 216000,
@@ -265,6 +276,7 @@ describe("ai_usage: the Postgres admin report", () => {
         const { view } = await create(c, { name: "Report OpenAI" });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
+          model: "gpt-5-mini",
           moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 1200,
@@ -275,6 +287,7 @@ describe("ai_usage: the Postgres admin report", () => {
         });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
+          model: "gpt-5-mini",
           moduleKey: "notnow",
           operation: "suggest",
           estimatedMicros: 216000,
@@ -288,6 +301,7 @@ describe("ai_usage: the Postgres admin report", () => {
         expect(report.total).toBe(1);
         expect(report.rows[0]).toMatchObject({
           connectorId: view.id,
+          model: "gpt-5-mini",
           connectorName: "Report OpenAI",
           connectorProvider: "openai",
           billingCurrency: "EUR",

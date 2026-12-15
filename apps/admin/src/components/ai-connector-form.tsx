@@ -22,7 +22,6 @@ import {
 } from "@/lib/ai-connector-mutations";
 import {
   AI_PROVIDERS,
-  aiProviderDefaultModel,
   aiProviderMeta,
   type AiProviderId,
 } from "@/lib/ai-providers";
@@ -175,19 +174,6 @@ function AdvancedFields({
         {t("Advanced options", messages)}
       </summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <FormField id="ai-connector-model" label={t("Model", messages)}>
-          <input
-            id="ai-connector-model"
-            name="model"
-            type="text"
-            maxLength={120}
-            autoComplete="off"
-            value={values.model}
-            onChange={(event) => update("model", event.target.value)}
-            className={cn(inputClass, "w-full font-mono text-xs")}
-          />
-        </FormField>
-
         <FormField
           id="ai-connector-cap"
           label={t("Monthly cap (€)", messages)}
@@ -203,62 +189,6 @@ function AdvancedFields({
             value={values.monthlyCapEuros}
             onChange={(event) => update("monthlyCapEuros", event.target.value)}
             placeholder={t("No limit", messages)}
-            className={inputClass}
-          />
-        </FormField>
-
-        <FormField id="ai-connector-input-price" label={t("Input price (€/Mtok)", messages)}>
-          <input
-            id="ai-connector-input-price"
-            name="input_price_euros_per_mtok"
-            type="number"
-            min={0}
-            step="0.001"
-            inputMode="decimal"
-            value={values.inputPriceEuros}
-            onChange={(event) => update("inputPriceEuros", event.target.value)}
-            className={inputClass}
-          />
-        </FormField>
-
-        <FormField id="ai-connector-output-price" label={t("Output price (€/Mtok)", messages)}>
-          <input
-            id="ai-connector-output-price"
-            name="output_price_euros_per_mtok"
-            type="number"
-            min={0}
-            step="0.001"
-            inputMode="decimal"
-            value={values.outputPriceEuros}
-            onChange={(event) => update("outputPriceEuros", event.target.value)}
-            className={inputClass}
-          />
-        </FormField>
-
-        <FormField id="ai-connector-max-input" label={t("Max input tokens", messages)}>
-          <input
-            id="ai-connector-max-input"
-            name="max_input_tokens"
-            type="number"
-            min={1000}
-            step={1}
-            inputMode="numeric"
-            value={values.maxInputTokens}
-            onChange={(event) => update("maxInputTokens", event.target.value)}
-            className={inputClass}
-          />
-        </FormField>
-
-        <FormField id="ai-connector-max-output" label={t("Max output tokens", messages)}>
-          <input
-            id="ai-connector-max-output"
-            name="max_output_tokens"
-            type="number"
-            min={100}
-            step={1}
-            inputMode="numeric"
-            value={values.maxOutputTokens}
-            onChange={(event) => update("maxOutputTokens", event.target.value)}
             className={inputClass}
           />
         </FormField>
@@ -376,10 +306,11 @@ function FormHeader({
 
 /**
  * The simple connector sheet: provider cards, a visible password key field with
- * its show/hide toggle and the provider console link. Pricing, cap, token
- * budgets, currency and model live under a collapsed "Advanced options"
- * section, closed by default. No status or key-status control exists here: the
- * Core owns those states.
+ * its show/hide toggle and the provider console link. Monthly cap and billing
+ * currency live under a collapsed "Advanced options" section, closed by
+ * default. The model is chosen in each module's settings, never on the
+ * connector. No status or key-status control exists here: the Core owns those
+ * states.
  */
 export function ConnectorForm({
   mode,
@@ -406,11 +337,7 @@ export function ConnectorForm({
   }
 
   function chooseProvider(provider: AiProviderId) {
-    setValues((prev) => ({
-      ...prev,
-      provider,
-      model: aiProviderDefaultModel(provider) || prev.model,
-    }));
+    setValues((prev) => ({ ...prev, provider }));
   }
 
   async function submitCreate() {

@@ -1,0 +1,71 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const requirePanelMock = vi.fn();
+const saveModuleSettingMock = vi.fn();
+const revalidatePathMock = vi.fn();
+
+vi.mock("next/cache", () => ({
+  revalidatePath: (path: string) => revalidatePathMock(path),
+}));
+
+vi.mock("@/lib/panel-guard", () => ({
+  requirePanel: (role: string) => requirePanelMock(role),
+}));
+
+vi.mock("@/lib/panel-modules", () => ({
+  saveModuleSetting: (moduleKey: string, settingKey: string, value: unknown) =>
+    saveModuleSettingMock(moduleKey, settingKey, value),
+}));
+
+import { saveModuleSettingValueAction } from "./module-settings-actions";
+
+const CONNECTOR = "00000000-0000-4000-8000-000000000001";
+const VALID = {
+  primary: {
+    connector_id: CONNECTOR,
+    model: "gemini-2.5-flash-lite",
+    input_price_micros_per_mtok: 75_000,
+    output_price_micros_per_mtok: 300_000,
+    max_input_tokens: 1_048_576,
+    max_output_tokens: 65_536,
+  },
+  fallbacks: [],
+};
+
+beforeEach(() => {
+  requirePanelMock.mockReset();
+  requirePanelMock.mockResolvedValue({ user: { id: "u1", role: "admin" } });
+  saveModuleSettingMock.mockReset();
+  saveModuleSettingMock.mockResolvedValue({ ok: true });
+  revalidatePathMock.mockReset();
+});
+
+describe("saveModuleSettingValueAction", () => {
+  it("validates and saves the Finanzas AI selection, refreshing the module page", async () => {
+    const result = await saveModuleSettingValueAction("finances", "finances.ai", VALID);
+
+    expect(result).toEqual({ status: "ok" });
+    expect(requirePanelMock).toHaveBeenCalledWith("admin");
+    expect(saveModuleSettingMock).toHaveBeenCalledWith("finances", "finances.ai", VALID);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/panel/modules/finances");
+  });
+
+  it("refuses to save a selection without explicit prices", async () => {
+    const result = await saveModuleSettingValueAction("finances", "finances.ai", {
+      ...VALID,
+      primary: { ...VALID.primary, input_price_micros_per_mtok: null },
+    });
+
+    expect(result).toEqual({ status: "error" });
+    expect(saveModuleSettingMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a Core save failure without refreshing", async () => {
+    saveModuleSettingMock.mockResolvedValue({ ok: false, code: "validation_failed" });
+
+    const result = await saveModuleSettingValueAction("finances", "finances.ai", VALID);
+
+    expect(result).toEqual({ status: "error" });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+});

@@ -24,8 +24,17 @@ const DOWN_PROVIDERS = readFileSync(
   fileURLToPath(new URL("down/0052_ai_provider_anthropic_openrouter.sql", migrations)),
   "utf8",
 );
+const UP_MODEL = readFileSync(
+  fileURLToPath(new URL("0053_ai_connector_model_selection.sql", migrations)),
+  "utf8",
+);
+const DOWN_MODEL = readFileSync(
+  fileURLToPath(new URL("down/0053_ai_connector_model_selection.sql", migrations)),
+  "utf8",
+);
 
-const CONNECTOR_COLUMNS = [
+/** The schema 0051 created (before 0053 removed model, prices and budgets). */
+const CONNECTOR_COLUMNS_0051 = [
   "id",
   "name",
   "provider",
@@ -53,7 +62,18 @@ const CONNECTOR_COLUMNS = [
   "updated_at",
 ];
 
-const USAGE_COLUMNS = [
+const CONNECTOR_COLUMNS_CURRENT = CONNECTOR_COLUMNS_0051.filter(
+  (column) =>
+    ![
+      "model",
+      "input_price_micros_per_mtok",
+      "output_price_micros_per_mtok",
+      "max_input_tokens",
+      "max_output_tokens",
+    ].includes(column),
+);
+
+const USAGE_COLUMNS_0051 = [
   "id",
   "connector_id",
   "module_key",
@@ -65,6 +85,8 @@ const USAGE_COLUMNS = [
   "outcome",
   "created_at",
 ];
+
+const USAGE_COLUMNS_CURRENT = [...USAGE_COLUMNS_0051, "model"];
 
 const ENCRYPTED = "v1:AAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAA==:ciphertext";
 
@@ -79,9 +101,8 @@ function insertConnector(c: ClientBase, name = "Primary", overrides = "") {
   return query(
     c,
     `insert into public.ai_connectors
-       (name, provider, model, api_key_encrypted, api_key_last4,
-        input_price_micros_per_mtok, output_price_micros_per_mtok)
-     values ($1, 'openai', 'gpt-test', $2, '1234', 3, 15) ${overrides}
+       (name, provider, api_key_encrypted, api_key_last4)
+     values ($1, 'openai', $2, '1234') ${overrides}
      returning id`,
     [name, ENCRYPTED],
   );
@@ -91,9 +112,8 @@ function insertProvider(c: ClientBase, name: string, provider: string) {
   return query(
     c,
     `insert into public.ai_connectors
-       (name, provider, model, api_key_encrypted, api_key_last4,
-        input_price_micros_per_mtok, output_price_micros_per_mtok)
-     values ($1, $2, 'test-model', $3, '1234', 3, 15)
+       (name, provider, api_key_encrypted, api_key_last4)
+     values ($1, $2, $3, '1234')
      returning id`,
     [name, provider, ENCRYPTED],
   );
@@ -127,8 +147,8 @@ describe("ai_connectors: the migration applies and reverses", () => {
         );
         expect((await query(c, "select to_regclass('public.ai_usage') as name")).rows[0]?.name).toBe("ai_usage");
 
-        await expect(columns(c, "ai_connectors")).resolves.toEqual(CONNECTOR_COLUMNS);
-        await expect(columns(c, "ai_usage")).resolves.toEqual(USAGE_COLUMNS);
+        await expect(columns(c, "ai_connectors")).resolves.toEqual(CONNECTOR_COLUMNS_0051);
+        await expect(columns(c, "ai_usage")).resolves.toEqual(USAGE_COLUMNS_0051);
 
         const connectorIndexes = await query(
           c,
@@ -225,6 +245,70 @@ describe("ai_connectors: migration 0052 widens the provider check", () => {
   });
 });
 
+describe("ai_connectors: migration 0053 separates connector from model selection", () => {
+  it("drops model/prices/budgets from connectors, adds ai_usage.model and reverses restoring neutral defaults", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        await expect(columns(c, "ai_connectors")).resolves.toEqual(CONNECTOR_COLUMNS_CURRENT);
+        await expect(columns(c, "ai_usage")).resolves.toEqual(USAGE_COLUMNS_CURRENT);
+
+        await c.query("SET LOCAL ROLE service_role");
+        const created = await insertConnector(c, "Migration 0053 connector");
+        const connectorId = String(created.rows[0]?.id);
+        await query(
+          c,
+          `insert into public.ai_usage
+             (connector_id, model, module_key, operation, estimated_micros, cost_micros, outcome)
+           values ($1::uuid, 'gpt-5-nano', 'finances', 'extract_statement', 100, 50, 'ok')`,
+          [connectorId],
+        );
+        await denies(
+          c,
+          () =>
+            query(
+              c,
+              `insert into public.ai_usage
+                 (connector_id, model, module_key, operation, outcome)
+               values ($1::uuid, $2, 'finances', 'extract_statement', 'ok')`,
+              [connectorId, "x".repeat(121)],
+            ),
+          /ai_usage_model_check/,
+        );
+        await c.query("RESET ROLE");
+
+        await c.query(DOWN_MODEL);
+        expect([...(await columns(c, "ai_connectors"))].sort()).toEqual(
+          [...CONNECTOR_COLUMNS_0051].sort(),
+        );
+        expect([...(await columns(c, "ai_usage"))].sort()).toEqual(
+          [...USAGE_COLUMNS_0051].sort(),
+        );
+        const restored = await query(
+          c,
+          `select model, input_price_micros_per_mtok, output_price_micros_per_mtok,
+                  max_input_tokens, max_output_tokens
+             from public.ai_connectors where id = $1::uuid`,
+          [connectorId],
+        );
+        expect(restored.rows[0]).toEqual({
+          model: "gpt-4.1-mini",
+          input_price_micros_per_mtok: 0,
+          output_price_micros_per_mtok: 0,
+          max_input_tokens: 32000,
+          max_output_tokens: 8000,
+        });
+
+        await c.query(UP_MODEL);
+        expect(await columns(c, "ai_connectors")).toEqual(CONNECTOR_COLUMNS_CURRENT);
+        expect(await columns(c, "ai_usage")).toEqual(USAGE_COLUMNS_CURRENT);
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+});
+
 describe("ai_connectors: client roles cannot reach either table", () => {
   it("refuses anon and authenticated, and keeps the service role as the only writer", async () => {
     await withClient(async (c) => {
@@ -302,9 +386,8 @@ describe("ai_connectors: constraints that keep a connector honest", () => {
             query(
               c,
               `insert into public.ai_connectors
-                 (name, provider, model, api_key_encrypted, api_key_last4,
-                  input_price_micros_per_mtok, output_price_micros_per_mtok)
-               values ('Unknown provider', 'cohere', 'command', $1, '1234', 3, 15)`,
+                 (name, provider, api_key_encrypted, api_key_last4)
+               values ('Unknown provider', 'cohere', $1, '1234')`,
               [ENCRYPTED],
             ),
           /ai_connectors_provider_check/,
@@ -316,25 +399,10 @@ describe("ai_connectors: constraints that keep a connector honest", () => {
             query(
               c,
               `insert into public.ai_connectors
-                 (name, provider, model, api_key_encrypted, api_key_last4,
-                  input_price_micros_per_mtok, output_price_micros_per_mtok)
-               values ('Plain key', 'openai', 'gpt-test', 'sk-plain-text', '1234', 3, 15)`,
+                 (name, provider, api_key_encrypted, api_key_last4)
+               values ('Plain key', 'openai', 'sk-plain-text', '1234')`,
             ),
           /ai_connectors_api_key_encrypted_check/,
-        );
-
-        await denies(
-          c,
-          () =>
-            query(
-              c,
-              `insert into public.ai_connectors
-                 (name, provider, model, api_key_encrypted, api_key_last4,
-                  input_price_micros_per_mtok, output_price_micros_per_mtok, max_input_tokens)
-               values ('Tiny budget', 'openai', 'gpt-test', $1, '1234', 3, 15, 999)`,
-              [ENCRYPTED],
-            ),
-          /ai_connectors_max_input_tokens_check/,
         );
 
         const created = await insertConnector(c, "Usage constraints");

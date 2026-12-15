@@ -17,7 +17,6 @@ function connector(overrides: Partial<AiConnectorManagerRow> = {}): AiConnectorM
     id: "00000000-0000-4000-8000-000000000001",
     name: "OpenAI",
     provider: "openai",
-    model: "gpt-5",
     apiKeyLast4: "wxyz",
     keyStatus: "ok",
     status: "active",
@@ -25,10 +24,6 @@ function connector(overrides: Partial<AiConnectorManagerRow> = {}): AiConnectorM
     lastTestAt: null,
     lastTestOk: null,
     lastTestError: null,
-    inputPriceMicrosPerMtok: 3_000_000,
-    outputPriceMicrosPerMtok: 15_000_000,
-    maxInputTokens: 32000,
-    maxOutputTokens: 8000,
     monthlyCapMicros: 100_000_000,
     monthlySpentMicros: 60_000_000,
     billingCurrency: "EUR",
@@ -67,7 +62,7 @@ describe("AiConnectorsManager", () => {
 
     expect(html).toContain('data-provider="openai"');
     expect(html).toContain("OpenAI");
-    expect(html).toContain("gpt-5");
+    expect(html).not.toContain("gpt-5");
     expect(html).toContain("····wxyz");
     expect(html).toContain("No balance");
     expect(html).toContain("Since");
@@ -144,13 +139,14 @@ describe("ConnectorForm", () => {
     expect(html).toContain("Advanced options");
     expect(html).toContain("<details");
     expect(html).not.toContain("<details open");
-    expect(html).toContain("ai-connector-model");
+    expect(html).not.toContain("ai-connector-model");
     expect(html).toContain("ai-connector-cap");
-    expect(html).toContain("ai-connector-input-price");
-    expect(html).toContain("ai-connector-output-price");
-    expect(html).toContain("ai-connector-max-input");
-    expect(html).toContain("ai-connector-max-output");
+    expect(html).not.toContain("ai-connector-input-price");
+    expect(html).not.toContain("ai-connector-output-price");
+    expect(html).not.toContain("ai-connector-max-input");
+    expect(html).not.toContain("ai-connector-max-output");
     expect(html).toContain("ai-connector-currency");
+    expect(html).not.toContain('name="model"');
     // The Core owns these states: the form never offers them as controls.
     expect(html).not.toContain('name="status"');
     expect(html).not.toContain('name="key_status"');

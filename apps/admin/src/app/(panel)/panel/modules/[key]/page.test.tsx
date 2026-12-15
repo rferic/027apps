@@ -11,9 +11,14 @@ const notFoundMock = vi.fn(() => {
 });
 
 const loadModuleManifestMock = vi.fn(async (_key: string): Promise<unknown> => null);
+const loadAiConnectorsMock = vi.fn();
 
 vi.mock("@/lib/module-manifests", () => ({
   loadModuleManifest: (key: string) => loadModuleManifestMock(key),
+}));
+
+vi.mock("@/lib/ai-connectors", () => ({
+  loadAiConnectors: () => loadAiConnectorsMock(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -113,6 +118,8 @@ beforeEach(() => {
   loadModuleJobRunsMock.mockResolvedValue({ ok: true, runs: [] });
   loadModuleManifestMock.mockReset();
   loadModuleManifestMock.mockResolvedValue(null);
+  loadAiConnectorsMock.mockReset();
+  loadAiConnectorsMock.mockResolvedValue({ ok: true, connectors: [] });
   notFoundMock.mockClear();
 });
 
@@ -460,6 +467,84 @@ describe("ModuleDetailPage", () => {
     expect(html).toContain("add_expense");
     expect(html).toContain("owe_expense");
     expect(html).toContain("The app sends the key and opens the screen. Read-only.");
+  });
+
+  it("renders the Finanzas AI setting as a proper control on the standard module settings page", async () => {
+    const finances = { ...MODULE, key: "finances", name: "Finances" };
+    loadModuleDetailMock.mockResolvedValue({ ok: true, module: finances });
+    loadModuleSettingsMock.mockResolvedValue({
+      ok: true,
+      settings: [
+        {
+          ...SETTING,
+          key: "finances.ai",
+          label: "AI connector and model",
+          value: null,
+          configured: true,
+        },
+      ],
+    });
+    loadModuleManifestMock.mockResolvedValue({
+      key: "finances",
+      version: "1.6.0",
+      branding: { description: "Finances", icon: "assets/icon.svg", color: "graphite" },
+      settings: [
+        {
+          category: "finances",
+          label: "Finances",
+          sort_order: 100,
+          settings: [
+            {
+              key: "ai",
+              type: "json",
+              default: null,
+              label: "AI connector and model",
+              is_public: false,
+              is_secret: false,
+              mcp_access: "none",
+              sort_order: 70,
+            },
+          ],
+        },
+      ],
+      admin_pages: [],
+    });
+    loadAiConnectorsMock.mockResolvedValue({
+      ok: true,
+      connectors: [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          name: "OpenCode Console",
+          provider: "opencode_console",
+          apiKeyLast4: "wxyz",
+          keyStatus: "ok",
+          status: "active",
+          statusChangedAt: null,
+          lastTestAt: null,
+          lastTestOk: null,
+          lastTestError: null,
+          monthlyCapMicros: null,
+          billingCurrency: "EUR",
+          zeroRetentionConfirmedAt: null,
+          zeroRetentionConfirmedBy: null,
+          sortOrder: 0,
+          archivedAt: null,
+          createdBy: null,
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-01T00:00:00.000Z",
+          referenced: false,
+          referencedAsPrimary: false,
+        },
+      ],
+    });
+
+    const html = renderToStaticMarkup(await render("finances"));
+
+    expect(loadAiConnectorsMock).toHaveBeenCalled();
+    expect(html).toContain("AI connector and model");
+    expect(html).toContain("Primary connector and model");
+    expect(html).toContain('href="/panel/settings/ai"');
+    expect(html).toContain("OpenCode Console");
   });
 
   it("explains an empty settings list", async () => {

@@ -17,6 +17,7 @@ import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/ui/module-icon";
 import { ModuleSettingsForm, type ModuleSettingItem } from "@/components/ui/module-setting-form";
 import { loadDemoStatus } from "@/lib/demo";
+import { loadAiConnectors } from "@/lib/ai-connectors";
 import { readMcpTools } from "@/lib/module-mcp";
 import { loadModuleManifest } from "@/lib/module-manifests";
 import { compareVersions } from "@027apps/core/modules/service.js";
@@ -406,13 +407,26 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
     loadModuleJobRuns(key),
   ]);
 
-  const [timeZone, manifest, demo, origin] = await Promise.all([
+  const [timeZone, manifest, demo, origin, aiConnectorsResult] = await Promise.all([
     loadPanelTimeZone(),
     loadModuleManifest(key),
     loadDemoStatus(),
     requestOrigin(),
+    detail.module.key === "finances" ? loadAiConnectors() : Promise.resolve(null),
   ]);
   const installedModule = detail.module;
+  const aiConnectors =
+    aiConnectorsResult && aiConnectorsResult.ok
+      ? aiConnectorsResult.connectors
+          .filter((connector) => connector.archivedAt === null)
+          .map((connector) => ({
+            id: connector.id,
+            name: connector.name,
+            provider: connector.provider,
+            status: connector.status,
+            keyStatus: connector.keyStatus,
+          }))
+      : [];
 
   const settingItems: ModuleSettingItem[] = settings.ok
     ? buildSettingItems(settings.settings, manifest)
@@ -460,6 +474,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
               moduleKey={installedModule.key}
               items={settingItems}
               messages={messages}
+              aiConnectors={aiConnectors}
               labels={{
                 save: t("Save changes", messages),
                 saved: t("Changes saved.", messages),

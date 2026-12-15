@@ -23,6 +23,7 @@ export type AiUsageOutcome = (typeof AI_USAGE_OUTCOMES)[number];
 export interface AiUsageRecord {
   id: string;
   connectorId: string;
+  model: string;
   moduleKey: string;
   operation: string;
   inputTokens: number;
@@ -35,6 +36,8 @@ export interface AiUsageRecord {
 
 export interface AiUsageInsert {
   connectorId: string;
+  /** Model chosen per call by the module's AI selection. */
+  model?: string;
   moduleKey: string;
   operation: string;
   inputTokens?: number;
@@ -120,12 +123,21 @@ function monthStartOf(deps: AiUsageDeps, now: Date): Date {
  */
 export async function reserveAiUsage(
   deps: AiUsageDeps,
-  input: { connectorId: string; moduleKey: string; operation: string },
+  input: {
+    connectorId: string;
+    model?: string;
+    moduleKey: string;
+    operation: string;
+    inputPriceMicrosPerMtok: number;
+    outputPriceMicrosPerMtok: number;
+    maxInputTokens: number;
+    maxOutputTokens: number;
+  },
 ): Promise<AiUsageReservation> {
   const connector = await deps.connectors.store.get(input.connectorId);
   if (!connector) throw new DomainError("not_found");
 
-  const estimatedMicros = aiUsageMaxCallCostMicros(connector);
+  const estimatedMicros = aiUsageMaxCallCostMicros(input);
   const now = nowOf(deps);
   const monthStart = monthStartOf(deps, now);
   const spentMicros = await deps.usage.monthSpendMicros(connector.id, monthStart);
@@ -135,6 +147,7 @@ export async function reserveAiUsage(
     await deps.usage.insert({
       id: crypto.randomUUID(),
       connectorId: connector.id,
+      model: input.model ?? "",
       moduleKey: input.moduleKey,
       operation: input.operation,
       inputTokens: 0,
@@ -184,6 +197,7 @@ function usageFromRow(row: UsageRow): AiUsageRecord {
   return {
     id: String(row.id),
     connectorId: String(row.connector_id),
+    model: String(row.model ?? ""),
     moduleKey: String(row.module_key),
     operation: String(row.operation),
     inputTokens: Number(row.input_tokens),
@@ -211,13 +225,14 @@ export function createPostgresAiUsageStore(client: QueryClient): AiUsageStore {
     async insert(input) {
       const { rows } = await client.query(
         `INSERT INTO public.ai_usage
-           (id, connector_id, module_key, operation, input_tokens, output_tokens,
+           (id, connector_id, model, module_key, operation, input_tokens, output_tokens,
             estimated_micros, cost_micros, outcome, created_at)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING *`,
         [
           input.id,
           input.connectorId,
+          input.model ?? "",
           input.moduleKey,
           input.operation,
           input.inputTokens ?? 0,
@@ -262,6 +277,7 @@ export function createInMemoryAiUsageStore(): InMemoryAiUsageStore {
       const record: AiUsageRecord = {
         id: input.id,
         connectorId: input.connectorId,
+        model: input.model ?? "",
         moduleKey: input.moduleKey,
         operation: input.operation,
         inputTokens: input.inputTokens ?? 0,
@@ -287,6 +303,7 @@ export function createInMemoryAiUsageStore(): InMemoryAiUsageStore {
     seed(record) {
       rows.push({
         ...record,
+        model: record.model ?? "",
         id: crypto.randomUUID(),
         createdAt: new Date(record.createdAt).toISOString(),
       });

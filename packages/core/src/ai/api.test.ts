@@ -70,10 +70,7 @@ function body(overrides: Record<string, unknown> = {}) {
   return {
     name: "OpenAI",
     provider: "openai",
-    model: "gpt-5",
     api_key: KEY,
-    input_price_micros_per_mtok: 3_000_000,
-    output_price_micros_per_mtok: 15_000_000,
     zero_retention_confirmed: true,
     ...overrides,
   };
@@ -194,11 +191,12 @@ describe("PATCH /settings/ai/connectors/{id}", () => {
     const { deps, actions } = harness();
     const { json } = await create(deps);
 
-    const response = await updateAiConnectorRoute(deps)(request("PATCH", `/${json.connector.id}`, { model: "gpt-5.1" }), json.connector.id);
-    const patched = (await response.json()) as { connector: { model: string } };
+    const response = await updateAiConnectorRoute(deps)(request("PATCH", `/${json.connector.id}`, { name: "OpenAI renamed", monthly_cap_micros: 1000 }), json.connector.id);
+    const patched = (await response.json()) as { connector: { name: string; monthlyCapMicros: number } };
 
     expect(response.status).toBe(200);
-    expect(patched.connector.model).toBe("gpt-5.1");
+    expect(patched.connector.name).toBe("OpenAI renamed");
+    expect(patched.connector.monthlyCapMicros).toBe(1000);
     expect(actions.rows().at(-1)).toMatchObject({
       action: "ai_connector.update",
       targetId: json.connector.id,
@@ -371,6 +369,7 @@ describe("GET /settings/ai/usage", () => {
     const { json } = await create(deps);
     usage.seed({
       connectorId: json.connector.id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 1200,
@@ -382,6 +381,7 @@ describe("GET /settings/ai/usage", () => {
     });
     usage.seed({
       connectorId: json.connector.id,
+      model: "gpt-5-mini",
       moduleKey: "notnow",
       operation: "suggest",
       inputTokens: 0,
@@ -428,6 +428,7 @@ describe("GET /settings/ai/usage", () => {
     const { json } = await create(deps);
     usage.seed({
       connectorId: json.connector.id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
@@ -439,6 +440,7 @@ describe("GET /settings/ai/usage", () => {
     });
     usage.seed({
       connectorId: json.connector.id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,
@@ -450,6 +452,7 @@ describe("GET /settings/ai/usage", () => {
     });
     usage.seed({
       connectorId: json.connector.id,
+      model: "gpt-5-mini",
       moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 0,

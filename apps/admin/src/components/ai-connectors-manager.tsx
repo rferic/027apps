@@ -240,7 +240,7 @@ function ActiveConnectorCard({
               ) : null}
             </div>
             <p className="mt-1 font-mono text-xs text-muted-foreground">
-              {connector.model} · {`····${connector.apiKeyLast4}`}
+              {`····${connector.apiKeyLast4}`}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{lastTest}</p>
           </div>
@@ -317,7 +317,7 @@ function ArchivedConnectorCard({
             <Badge variant="neutral">{t("Archived", messages)}</Badge>
           </div>
           <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {connector.model} · {`····${connector.apiKeyLast4}`}
+            {`····${connector.apiKeyLast4}`}
           </p>
           {connector.archivedAt ? (
             <p className="mt-1 text-xs text-muted-foreground">

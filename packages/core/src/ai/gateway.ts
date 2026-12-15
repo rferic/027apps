@@ -35,8 +35,9 @@ import {
   type AiUsageOutcome,
   type AiUsageStore,
 } from "./usage";
+import { AI_PROVIDER_PROBE_MODELS, type AiTransport } from "./models";
 
-export type AiTransport = (input: string, init?: RequestInit) => Promise<Response>;
+export type { AiTransport } from "./models";
 
 /** The only hosts the gateway can ever reach; no connector supplies one. */
 export const AI_PROVIDER_HOSTS: Readonly<Record<AiProviderName, string>> = {
@@ -84,6 +85,8 @@ export interface AiProviderExtractInput {
   apiKey: string;
   document: AiProviderDocument;
   schema: unknown;
+  /** Chosen per call by the module's AI selection, never by the connector. */
+  model: string;
   maxOutputTokens: number;
 }
 
@@ -291,9 +294,9 @@ async function extractChatCompletion(
   url: string,
   options: { tokenField: "max_completion_tokens" | "max_tokens"; model?: string },
 ): Promise<AiProviderExtractResult> {
-  const { connector, apiKey, document, schema, maxOutputTokens } = input;
+  const { apiKey, document, schema, maxOutputTokens } = input;
   const body = {
-    model: options.model ?? connector.model,
+    model: options.model ?? input.model,
     messages: [
       { role: "system", content: document.system },
       { role: "user", content: chatUserContent(document) },
@@ -332,7 +335,7 @@ async function extractChatCompletion(
 
   return {
     json: parseModelJson(text),
-    model: connector.model,
+    model: input.model,
     inputTokens: tokenCount(data.usage?.prompt_tokens),
     outputTokens: tokenCount(data.usage?.completion_tokens),
   };
@@ -358,9 +361,9 @@ async function extractAnthropic(
   transport: AiTransport,
   url: string,
 ): Promise<AiProviderExtractResult> {
-  const { connector, apiKey, document, maxOutputTokens } = input;
+  const { apiKey, document, maxOutputTokens } = input;
   const body = {
-    model: connector.model,
+    model: input.model,
     max_tokens: maxOutputTokens,
     ...(document.system !== "" ? { system: document.system } : {}),
     messages: [{ role: "user", content: anthropicUserContent(document) }],
@@ -394,7 +397,7 @@ async function extractAnthropic(
 
   return {
     json: parseModelJson(text),
-    model: connector.model,
+    model: input.model,
     inputTokens: tokenCount(data.usage?.input_tokens),
     outputTokens: tokenCount(data.usage?.output_tokens),
   };
@@ -405,7 +408,7 @@ async function extractGemini(
   transport: AiTransport,
   url: string,
 ): Promise<AiProviderExtractResult> {
-  const { connector, apiKey, document, schema, maxOutputTokens } = input;
+  const { apiKey, document, schema, maxOutputTokens } = input;
   const body = {
     systemInstruction: { parts: [{ text: document.system }] },
     contents: [{ role: "user", parts: geminiUserParts(document) }],
@@ -443,7 +446,7 @@ async function extractGemini(
 
   return {
     json: parseModelJson(text),
-    model: connector.model,
+    model: input.model,
     inputTokens: tokenCount(data.usageMetadata?.promptTokenCount),
     outputTokens: tokenCount(data.usageMetadata?.candidatesTokenCount),
   };
@@ -459,7 +462,7 @@ export function createProviderAdapter(
       return {
         provider,
         extract: (input) =>
-          extractChatCompletion(input, transport, aiProviderUrl(provider, input.connector.model), {
+          extractChatCompletion(input, transport, aiProviderUrl(provider, input.model), {
             tokenField: "max_completion_tokens",
           }),
       };
@@ -467,7 +470,7 @@ export function createProviderAdapter(
       return {
         provider,
         extract: (input) => {
-          const model = requestModel(provider, input.connector.model);
+          const model = requestModel(provider, input.model);
           return extractChatCompletion(input, transport, aiProviderUrl(provider, model), {
             tokenField: "max_tokens",
             model,
@@ -478,19 +481,19 @@ export function createProviderAdapter(
       return {
         provider,
         extract: (input) =>
-          extractGemini(input, transport, aiProviderUrl(provider, input.connector.model)),
+          extractGemini(input, transport, aiProviderUrl(provider, input.model)),
       };
     case "anthropic":
       return {
         provider,
         extract: (input) =>
-          extractAnthropic(input, transport, aiProviderUrl(provider, input.connector.model)),
+          extractAnthropic(input, transport, aiProviderUrl(provider, input.model)),
       };
     case "openrouter":
       return {
         provider,
         extract: (input) =>
-          extractChatCompletion(input, transport, aiProviderUrl(provider, input.connector.model), {
+          extractChatCompletion(input, transport, aiProviderUrl(provider, input.model), {
             tokenField: "max_completion_tokens",
           }),
       };
@@ -508,23 +511,40 @@ export interface ExtractionCompletion {
   usage: { inputTokens: number; outputTokens: number; costMicros: number };
 }
 
+/**
+ * The per-call model selection a module stores in its settings: which
+ * connector credential to use, which model, its prices and token budgets. The
+ * connector itself no longer carries a model or prices.
+ */
+export interface AiModelSelection {
+  connectorId: string;
+  model: string;
+  inputPriceMicrosPerMtok: number;
+  outputPriceMicrosPerMtok: number;
+  maxInputTokens: number;
+  maxOutputTokens: number;
+}
+
+export interface AiSelection {
+  primary: AiModelSelection;
+  fallbacks: AiModelSelection[];
+}
+
 export interface AiExtractRequest {
   moduleKey: string;
   operation: string;
-  connectors: { primary: string; fallbacks: string[] };
+  selection: AiSelection;
   document: AiProviderDocument;
   schema: unknown;
-  maxOutputTokens: number;
 }
 
 export interface AiCompleteRequest {
   moduleKey: string;
   operation: string;
-  connectors: { primary: string; fallbacks: string[] };
+  selection: AiSelection;
   system: string;
   user: string;
   jsonSchema: unknown;
-  maxOutputTokens: number;
   /** PDF the model reads directly; the bytes are never stored. */
   file?: AiProviderFile | null;
 }
@@ -562,8 +582,9 @@ const PROBE_SCHEMA = {
  * Output budget for the admin probe. Reasoning-capable models (for example
  * `glm-5.3-flash` on OpenCode Console) can spend a tiny cap entirely on hidden
  * reasoning and answer HTTP 200 with empty `content`; 512 leaves room for the
- * tiny `{"ok":true}` answer while staying cheap. A connector's own
- * `maxOutputTokens` still caps it.
+ * tiny `{"ok":true}` answer while staying cheap. The probe uses the provider's
+ * default probe model from code metadata and a fixed budget: the connector no
+ * longer carries a model or budget.
  */
 const PROBE_MAX_OUTPUT_TOKENS = 512;
 
@@ -594,18 +615,24 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
   };
 
   async function extract(request: AiExtractRequest): Promise<ExtractionCompletion> {
-    const ids = [
-      ...new Set(
-        [request.connectors.primary, ...request.connectors.fallbacks].filter(
-          (id): id is string => typeof id === "string" && id !== "",
-        ),
-      ),
-    ];
+    const rawSelections = [request.selection.primary, ...request.selection.fallbacks];
+    const seen = new Set<string>();
+    const selections = rawSelections.filter((selection) => {
+      if (!selection || typeof selection.connectorId !== "string" || selection.connectorId === "") {
+        return false;
+      }
+      if (typeof selection.model !== "string" || selection.model === "") return false;
+      const key = `${selection.connectorId}\u0000${selection.model}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 
     let lastCode = "no_connector";
     let lastWasKeyFailure = false;
 
-    for (const id of ids) {
+    for (const selection of selections) {
+      const id = selection.connectorId;
       const record = await deps.connectors.store.get(id);
       if (!record) {
         lastCode = "connector_not_found";
@@ -648,14 +675,15 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
       const connector = decrypted.connector;
       const reservation = await reserveAiUsage(usageDeps, {
         connectorId: connector.id,
+        model: selection.model,
         moduleKey: request.moduleKey,
         operation: request.operation,
+        inputPriceMicrosPerMtok: selection.inputPriceMicrosPerMtok,
+        outputPriceMicrosPerMtok: selection.outputPriceMicrosPerMtok,
+        maxInputTokens: selection.maxInputTokens,
+        maxOutputTokens: selection.maxOutputTokens,
       });
-      const requestedOutput =
-        Number.isFinite(request.maxOutputTokens) && request.maxOutputTokens > 0
-          ? Math.trunc(request.maxOutputTokens)
-          : connector.maxOutputTokens;
-      const maxOutputTokens = Math.max(1, Math.min(requestedOutput, connector.maxOutputTokens));
+      const maxOutputTokens = Math.max(1, Math.trunc(selection.maxOutputTokens));
 
       try {
         const answer = await createProviderAdapter(connector.provider, transport).extract({
@@ -663,14 +691,16 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
           apiKey: decrypted.apiKey,
           document: request.document,
           schema: request.schema,
+          model: selection.model,
           maxOutputTokens,
         });
-        const costMicros = aiUsageCallCostMicros(connector, {
+        const costMicros = aiUsageCallCostMicros(selection, {
           inputTokens: answer.inputTokens,
           outputTokens: answer.outputTokens,
         });
         await consumeAiUsage(usageDeps, {
           connectorId: connector.id,
+          model: selection.model,
           moduleKey: request.moduleKey,
           operation: request.operation,
           inputTokens: answer.inputTokens,
@@ -697,6 +727,7 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
         const mapped = failureMapping(failure);
         await consumeAiUsage(usageDeps, {
           connectorId: connector.id,
+          model: selection.model,
           moduleKey: request.moduleKey,
           operation: request.operation,
           inputTokens: 0,
@@ -724,10 +755,9 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
     return extract({
       moduleKey: request.moduleKey,
       operation: request.operation,
-      connectors: request.connectors,
+      selection: request.selection,
       document: { system: request.system, user: request.user, file: request.file ?? null },
       schema: request.jsonSchema,
-      maxOutputTokens: request.maxOutputTokens,
     });
   }
 
@@ -736,19 +766,20 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
     apiKey: string;
   }): Promise<AiConnectorTestResult> {
     const started = now().getTime();
+    const probeModel = AI_PROVIDER_PROBE_MODELS[input.connector.provider];
     try {
-      const answer = await createProviderAdapter(input.connector.provider, transport).extract({
+      await createProviderAdapter(input.connector.provider, transport).extract({
         connector: input.connector,
         apiKey: input.apiKey,
         document: PROBE_DOCUMENT,
         schema: PROBE_SCHEMA,
-        maxOutputTokens: Math.min(PROBE_MAX_OUTPUT_TOKENS, input.connector.maxOutputTokens),
+        model: probeModel,
+        maxOutputTokens: PROBE_MAX_OUTPUT_TOKENS,
       });
       return {
         ok: true,
         error: null,
         latencyMs: Math.max(0, now().getTime() - started),
-        model: answer.model,
       };
     } catch (error) {
       const failure =
@@ -759,7 +790,6 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
         ok: false,
         error: failure.code,
         latencyMs: Math.max(0, now().getTime() - started),
-        model: input.connector.model,
       };
     }
   }

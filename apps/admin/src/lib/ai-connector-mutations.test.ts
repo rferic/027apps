@@ -11,7 +11,6 @@ const CONNECTOR = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "OpenAI",
   provider: "openai",
-  model: "gpt-5",
   apiKeyLast4: "wxyz",
   keyStatus: "ok",
   status: "active",
@@ -19,10 +18,6 @@ const CONNECTOR = {
   lastTestAt: null,
   lastTestOk: null,
   lastTestError: null,
-  inputPriceMicrosPerMtok: 3_000_000,
-  outputPriceMicrosPerMtok: 15_000_000,
-  maxInputTokens: 32000,
-  maxOutputTokens: 8000,
   monthlyCapMicros: null,
   billingCurrency: "EUR",
   zeroRetentionConfirmedAt: null,
@@ -53,10 +48,7 @@ describe("AI connector mutations", () => {
       {
         name: "OpenAI",
         provider: "openai",
-        model: "gpt-5",
         api_key: "sk-test-1234",
-        input_price_micros_per_mtok: 0,
-        output_price_micros_per_mtok: 0,
         zero_retention_confirmed: true,
       },
       fetcher,
@@ -79,20 +71,20 @@ describe("AI connector mutations", () => {
       if (url.endsWith("/test")) {
         return jsonResponse(200, {
           connector: { ...CONNECTOR, lastTestOk: true },
-          test: { ok: true, error: null, model: "gpt-5" },
+          test: { ok: true, error: null, latencyMs: 12 },
         });
       }
       return jsonResponse(200, { connector: CONNECTOR });
     }) as typeof fetch;
 
-    await updateAiConnector(CONNECTOR.id, { model: "gpt-5.1" }, fetcher);
+    await updateAiConnector(CONNECTOR.id, { name: "OpenAI renamed" }, fetcher);
     await restoreAiConnector(CONNECTOR.id, fetcher);
     const tested = await testAiConnector(CONNECTOR.id, fetcher);
 
     expect(calls[0]).toEqual({
       url: `/api/v1/settings/ai/connectors/${CONNECTOR.id}`,
       method: "PATCH",
-      body: { model: "gpt-5.1" },
+      body: { name: "OpenAI renamed" },
     });
     expect(calls[1]).toEqual({
       url: `/api/v1/settings/ai/connectors/${CONNECTOR.id}`,
@@ -103,7 +95,7 @@ describe("AI connector mutations", () => {
       url: `/api/v1/settings/ai/connectors/${CONNECTOR.id}/test`,
       method: "POST",
     });
-    expect(tested).toMatchObject({ ok: true, test: { ok: true, error: null, model: "gpt-5" } });
+    expect(tested).toMatchObject({ ok: true, test: { ok: true, error: null, latencyMs: 12 } });
   });
 
   it("archives with DELETE and reports whether the connector is in use", async () => {

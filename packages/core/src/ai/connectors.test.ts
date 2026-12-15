@@ -28,10 +28,7 @@ function input(overrides: Record<string, unknown> = {}) {
   return {
     name: "OpenAI primary",
     provider: "openai" as const,
-    model: "gpt-5",
     apiKey: KEY,
-    inputPriceMicrosPerMtok: 3,
-    outputPriceMicrosPerMtok: 15,
     ...overrides,
   };
 }
@@ -53,6 +50,9 @@ describe("createAiConnector", () => {
     expect(created.view.apiKeyLast4).toBe("wxyz");
     expect(created.view.keyStatus).toBe("ok");
     expect(created.view).not.toHaveProperty("apiKeyEncrypted");
+    expect(created.view).not.toHaveProperty("model");
+    expect(created.view).not.toHaveProperty("inputPriceMicrosPerMtok");
+    expect(created.view).not.toHaveProperty("maxOutputTokens");
     expect(JSON.stringify(created.view)).not.toContain(KEY);
 
     const raw = store.raw()[0];
@@ -152,10 +152,11 @@ describe("updateAiConnector", () => {
     const { view } = await createAiConnector(deps(store), input());
     await store.setStatus(view.id, "no_balance", NOW.toISOString());
 
-    const edited = await updateAiConnector(deps(store), view.id, { model: "gpt-5.1" });
+    const edited = await updateAiConnector(deps(store), view.id, { name: "Renamed after top-up" });
 
     expect(edited.view.status).toBe("active");
-    expect(edited.view.model).toBe("gpt-5.1");
+    expect(edited.view.name).toBe("Renamed after top-up");
+    expect(edited.view.monthlyCapMicros).toBeNull();
   });
 
   it("restores an archived connector without dropping its history", async () => {
