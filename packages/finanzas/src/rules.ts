@@ -129,6 +129,12 @@ export interface ConfirmedMovement extends MovementInput, RuleAttributes {
   matched_rule_id?: string | null;
   /** false disables learning for this row; omitted learns when a rule is needed. */
   learn_rule?: boolean;
+  /**
+   * Effective concept flag for this confirmation (spec §7.6). `true` means the
+   * concept is variable and must not learn a concept rule; omitted derives it
+   * from `conceptPatterns` when supplied.
+   */
+  category_variable?: boolean;
   created_by?: string | null;
 }
 
@@ -145,12 +151,31 @@ export interface LearnOptions {
   now?: string;
   ruleId?: string;
   actorId?: string | null;
+  /** Concept dictionary rows; lets the pure engine resolve variable concepts. */
+  conceptPatterns?: readonly ConceptPattern[];
+  /** Explicit effective flag when a caller already resolved the dictionary. */
+  categoryVariable?: boolean;
 }
 
 export interface LearnBatchOptions {
   now?: string;
   createId?: () => string;
   actorId?: string | null;
+  conceptPatterns?: readonly ConceptPattern[];
+  categoryVariable?: boolean;
+}
+
+/** A concept dictionary row: normalised concept or prefix with its variable flag (spec §7.6). */
+export interface ConceptPattern {
+  id?: string;
+  pattern: string;
+  match: "exact" | "prefix";
+  category_variable: boolean;
+  reason?: string;
+  source?: string;
+  updated_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 /**
@@ -177,10 +202,73 @@ const NOISE_TOKENS = new Set([
   "the",
 ]);
 
+/**
+ * Linking/status words removed when building the concept-pattern key so that a
+ * pattern row can say `bizum` (prefix) or `compra` (exact) without matching a
+ * merchant (`COMPRA TARJETA MERCADONA` keeps `mercadona`).
+ */
+const CONCEPT_PATTERN_FILLER_TOKENS = new Set([
+  "a",
+  "al",
+  "con",
+  "de",
+  "del",
+  "en",
+  "la",
+  "el",
+  "los",
+  "las",
+  "por",
+  "para",
+  "y",
+  "o",
+  "the",
+  "favor",
+  "cuenta",
+  "cuentas",
+  "enviado",
+  "enviada",
+  "enviados",
+  "enviadas",
+  "recibido",
+  "recibida",
+  "recibidos",
+  "recibidas",
+  "realizado",
+  "realizada",
+  "realizados",
+  "realizadas",
+  "inmediata",
+  "inmediato",
+  "inmediatas",
+  "inmediatos",
+  "operacion",
+  "operaciones",
+  "movimiento",
+  "movimientos",
+  "bancaria",
+  "bancario",
+  "bancarias",
+  "bancarios",
+  "domiciliado",
+  "domiciliada",
+  "domiciliados",
+  "domiciliadas",
+  "online",
+  "tarjeta",
+  "tarjetas",
+  "visa",
+  "mastercard",
+  "tpv",
+  "sl",
+  "sa",
+]);
+
 const CURRENCY_CODES = /\b(?:eur|usd|gbp|chf|jpy)\b/g;
 const CARD_MASK = /(?<![a-z0-9])[0-9x*]*[x*][0-9x*]*(?![a-z0-9])/g;
 
-function normalizeV1(concept: string): string {
+/** Raw concept reduced to lowercase unaccented word tokens, before noise removal. */
+function conceptTokens(concept: string): string[] {
   let text = String(concept ?? "")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -206,9 +294,79 @@ function normalizeV1(concept: string): string {
 
   for (const phrase of NOISE_PHRASES) text = text.replace(phrase, " ");
 
-  const tokens = text
-    .split(/\s+/)
-    .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
+  return text.split(/\s+/).filter((token) => token.length > 0);
+}
+
+/**
+ * Canonical key used to consult `concept_patterns` (spec §7.6): lowercase,
+ * unaccented tokens after removing dates, amounts, card masks, currency and
+ * linking/status filler, but keeping bank pattern words (`bizum`,
+ * `transferencia`, `compra`, `liquidacion`...). `COMPRA TARJETA MERCADONA`
+ * becomes `compra mercadona`; `BIZUM A MARÍA GARCÍA` becomes
+ * `bizum maria garcia`; `DOMICILIACION IBERDROLA` becomes
+ * `domiciliacion iberdrola`.
+ */
+export function conceptPatternKey(concept: string): string {
+  const rawTokens = conceptTokens(concept);
+  const filtered = rawTokens.filter((token) => !CONCEPT_PATTERN_FILLER_TOKENS.has(token));
+  const chosen = filtered.length > 0 ? filtered : rawTokens;
+  return chosen.join(" ").slice(0, MAX_NORMALIZED_LENGTH).trim();
+}
+
+/** Normalises a pattern stored in the dictionary (tolerates uppercase/accents). */
+function normalizePattern(pattern: string): string {
+  return String(pattern ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** True when a concept-pattern row matches the canonical key. */
+export function matchesConceptPattern(key: string, pattern: ConceptPattern): boolean {
+  const normalizedPattern = normalizePattern(pattern.pattern);
+  if (key.length === 0 || normalizedPattern.length === 0) return false;
+  if (pattern.match === "exact") return key === normalizedPattern;
+  return key === normalizedPattern || key.startsWith(`${normalizedPattern} `);
+}
+
+/**
+ * Resolves the most specific dictionary row for a concept: exact over prefix,
+ * then longer pattern. A `category_variable = false` row therefore unmarks a
+ * concept even while a broader prefix remains variable.
+ */
+export function matchConceptPattern(
+  concept: string,
+  patterns: readonly ConceptPattern[],
+): ConceptPattern | null {
+  const key = conceptPatternKey(concept);
+  const matches = patterns.filter((pattern) => matchesConceptPattern(key, pattern));
+  if (matches.length === 0) return null;
+  matches.sort((left, right) => {
+    if (left.match !== right.match) return left.match === "exact" ? -1 : 1;
+    return normalizePattern(right.pattern).length - normalizePattern(left.pattern).length;
+  });
+  return matches[0]!;
+}
+
+/** True when the concept is flagged variable in the concept dictionary. */
+export function isVariableConcept(
+  concept: string,
+  patterns: readonly ConceptPattern[],
+): boolean {
+  return matchConceptPattern(concept, patterns)?.category_variable === true;
+}
+
+function normalizeV1(concept: string): string {
+  const rawTokens = conceptTokens(concept);
+  const tokens = rawTokens.filter((token) => !NOISE_TOKENS.has(token));
+  if (tokens.length === 0) {
+    // Keep a canonical pattern key so a bare BIZUM/COMPRA still has a
+    // non-empty `normalized_concept`; the dictionary decides whether it learns.
+    const patternKey = conceptPatternKey(concept);
+    if (patternKey.length > 0) return patternKey.slice(0, MAX_NORMALIZED_LENGTH).trim();
+  }
   return tokens.join(" ").slice(0, MAX_NORMALIZED_LENGTH).trim();
 }
 
@@ -614,6 +772,17 @@ export function learnRuleFromConfirmation(
     };
   }
 
+  const variable =
+    movement.category_variable ??
+    options.categoryVariable ??
+    (options.conceptPatterns ? isVariableConcept(movement.concept, options.conceptPatterns) : false);
+  if (variable) {
+    return noChange(
+      "variable category: the category is not remembered as a concept rule",
+      learnedFromOf(movement, null, false),
+    );
+  }
+
   const existing = existingRules.find((rule) =>
     confirmationSignature(rule, movement.account_id, pattern),
   );
@@ -684,6 +853,10 @@ export function learnRulesFromConfirmations(
     const result = learnRuleFromConfirmation(movement, rules, {
       now,
       actorId: options.actorId ?? null,
+      ...(options.conceptPatterns ? { conceptPatterns: options.conceptPatterns } : {}),
+      ...(options.categoryVariable === undefined
+        ? {}
+        : { categoryVariable: options.categoryVariable }),
       ...(options.createId ? { ruleId: options.createId() } : {}),
     });
     results.push(result);

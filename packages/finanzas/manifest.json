@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -14,7 +14,7 @@
       "version": "1.0.0",
       "up": "./sql/001-init.sql",
       "down": "./sql/001-init.down.sql",
-      "digest": "sha256:5cbd8df60307eeb01bf7bfd7df80ebabd6b6074cfca1aa79a79eb1b832d7a801",
+      "digest": "sha256:1b64f1154935e4a209d40ec352122b8b3eff647cd317ad5e6e4d41052c9d332a",
       "down_digest": "sha256:5661a1ec12671ae49c376d307228827625884cc8ab77bf5f71275dedca1aa8d4"
     },
     {
@@ -30,6 +30,13 @@
       "down": "./sql/003-imports.down.sql",
       "digest": "sha256:f99daa9b38ed661b5685aac9be4f9490f3bc1b48a5daada0a22504609587acd7",
       "down_digest": "sha256:a84a86643dbcbf53533acba9978cb4a2b9c6a1961c9817f1ffd5179b7aa5fcc6"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-concepts.sql",
+      "down": "./sql/004-concepts.down.sql",
+      "digest": "sha256:065279aa9c6acccbeeaf65019517b2f70c784785ffb056430b400904e7861b54",
+      "down_digest": "sha256:b0175d88e77482d6f8adcdd98d8e456c3dff224b008c4f50b144c2e1f792717e"
     }
   ],
   "settings": [
@@ -157,7 +164,7 @@
     {
       "name": "finances_report",
       "kind": "read",
-      "description": "Totals by category, envelope or beneficiary for a period; the personal total excludes internal transfers and work spending, which is reported separately.",
+      "description": "Totals by category, envelope or beneficiary for a period; the consumption total excludes internal transfers, work spending and banking savings/investment, which are reported in their own blocks.",
       "scopes": [
         "finanzas:read"
       ],

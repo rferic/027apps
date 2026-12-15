@@ -18,6 +18,7 @@
     "./service.js": "./src/members.ts",
     "./members.js": "./src/members.ts",
     "./rules.js": "./src/rules.ts",
+    "./concepts.js": "./src/concepts.ts",
     "./confirm.js": "./src/confirm.ts",
     "./imports.js": "./src/imports.ts",
     "./movements.js": "./src/movements.ts",

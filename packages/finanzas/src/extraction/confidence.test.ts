@@ -63,6 +63,36 @@ describe("review confidence", () => {
     expect(result.reasons).toEqual(["rule_matched", "checksum_null"]);
   });
 
+  it("never goes above medium for a variable-category concept, even when a rule matched", () => {
+    const withRule = computeConfidence({
+      ...base,
+      concept: "BIZUM ENVIADO A",
+      category_variable: true,
+      resolution: { matched: true, source: "rule", ambiguous: false, silenced: false },
+    });
+    expect(withRule.level).toBe("medium");
+    expect(withRule.reasons).toEqual(["rule_matched", "checksum_ok", "category_variable"]);
+
+    const withoutRule = computeConfidence({
+      ...base,
+      concept: "TRANSFERENCIA REALIZADA",
+      category_variable: true,
+      resolution: { matched: false, source: "none", ambiguous: false, silenced: false },
+    });
+    expect(withoutRule.level).toBe("medium");
+    expect(withoutRule.reasons).toEqual(["no_rule", "checksum_ok", "category_variable"]);
+
+    const mismatch = computeConfidence({
+      ...base,
+      concept: "BIZUM ENVIADO A",
+      category_variable: true,
+      checksum: checksum({ status: "mismatch", ok: false, ack_required: true }),
+      resolution: { matched: true, source: "rule", ambiguous: false, silenced: false },
+    });
+    expect(mismatch.level).toBe("low");
+    expect(mismatch.reasons).toContain("category_variable");
+  });
+
   it("is low when the checksum does not square", () => {
     const result = computeConfidence({
       ...base,

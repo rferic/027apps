@@ -56,7 +56,10 @@ function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> 
   };
 }
 
-function fakeDb(options: { rules?: Record<string, unknown>[] } = {}): {
+function fakeDb(options: {
+  rules?: Record<string, unknown>[];
+  conceptPatterns?: Record<string, unknown>[];
+} = {}): {
   db: QueryClient;
   statements: Statement[];
   writes: Statement[];
@@ -81,6 +84,9 @@ function fakeDb(options: { rules?: Record<string, unknown>[] } = {}): {
       }
       if (sql.includes("from module_finanzas.rules")) {
         return { rows: options.rules ?? [] };
+      }
+      if (sql.includes("from module_finanzas.concept_patterns")) {
+        return { rows: options.conceptPatterns ?? [] };
       }
       throw new Error(`unexpected query: ${sql}`);
     },

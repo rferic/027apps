@@ -1,20 +1,34 @@
 import { describe, expect, it } from "vitest";
+import { SEEDED_CONCEPT_PATTERNS } from "./concepts";
 import {
   NORMALIZATION_VERSION,
+  conceptPatternKey,
   createMovementException,
   exceptionAnchor,
   findMovementException,
+  isVariableConcept,
   learnRuleFromConfirmation,
   learnRulesFromConfirmations,
   matchRule,
   normalizeConcept,
   resolveMovement,
+  type ConceptPattern,
   type ConfirmedMovement,
   type MovementException,
   type MovementInput,
   type Rule,
   type RuleAttributes,
 } from "./rules";
+
+const VARIABLE_PATTERNS: ConceptPattern[] = SEEDED_CONCEPT_PATTERNS.map((pattern, index) => ({
+  id: `concept-${index}`,
+  pattern: pattern.pattern,
+  match: pattern.match,
+  category_variable: true,
+  reason: "Generic bank pattern: the category is variable by default.",
+  source: "seed",
+  updated_by: null,
+}));
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const OTHER_ACCOUNT = "11111111-1111-4111-8111-222222222222";
@@ -130,6 +144,105 @@ describe("concept normalisation", () => {
     expect(long.length).toBeLessThanOrEqual(160);
     expect(long.length).toBe(160);
     expect(long.endsWith(" ")).toBe(false);
+  });
+
+  it("keeps a canonical generic token when noise removal would leave nothing", () => {
+    expect(normalizeConcept("BIZUM")).toBe("bizum");
+    expect(normalizeConcept("COMPRA TARJETA")).toBe("compra");
+    expect(normalizeConcept("TRANSFER")).toBe("transfer");
+    expect(normalizeConcept("LIQUIDACION")).toBe("liquidacion");
+  });
+});
+
+describe("variable-category concept dictionary", () => {
+  it("keeps the seeded generic patterns and their obvious variants marked variable", () => {
+    const seeded = SEEDED_CONCEPT_PATTERNS.map((pattern) => pattern.pattern);
+    expect(seeded).toHaveLength(27);
+    for (const core of [
+      "bizum",
+      "transferencia",
+      "transfer",
+      "pago",
+      "compra",
+      "recibo",
+      "domiciliacion",
+      "cargo",
+      "liquidacion",
+    ]) {
+      expect(seeded, core).toContain(core);
+    }
+
+    const variable: string[] = [
+      "BIZUM",
+      "BIZUM ENVIADO A",
+      "BIZUM RECIBIDO DE",
+      "BIZUM 12345",
+      "TRANSFERENCIA",
+      "TRANSFERENCIA REALIZADA",
+      "TRANSFER",
+      "TRANSFER A FAVOR",
+      "TRF A FAVOR",
+      "PAGO",
+      "PAGO CON TARJETA",
+      "COMPRA TARJETA",
+      "RECIBO",
+      "RECIBO DOMICILIADO",
+      "DOMICILIACION",
+      "DOMICILIACION BANCARIA",
+      "ADEUDO DOMICILIACION",
+      "CARGO",
+      "CARGO EN CUENTA",
+      "LIQUIDACION",
+      "LIQUIDACION TARJETA",
+      "BIZUM A MARÍA GARCÍA 50,00 EUR",
+      "TRANSFERENCIA A JUAN",
+    ];
+    for (const concept of variable) {
+      expect(isVariableConcept(concept, VARIABLE_PATTERNS), concept).toBe(true);
+    }
+    const specific: string[] = [
+      "COMPRA TARJETA MERCADONA 03/11/2026",
+      "DOMICILIACION IBERDROLA 12345678",
+      "RECIBO COMUNIDAD",
+      "ADEUDO SEGURO MAPFRE POLIZA 88213",
+      "PAGO NOMINA EMPRESA SL",
+      "1234 5678",
+    ];
+    for (const concept of specific) {
+      expect(isVariableConcept(concept, VARIABLE_PATTERNS), concept).toBe(false);
+    }
+    expect(conceptPatternKey("COMPRA TARJETA MERCADONA 03/11/2026")).toBe("compra mercadona");
+    expect(conceptPatternKey("BIZUM A MARÍA GARCÍA 50,00 EUR")).toBe("bizum maria garcia");
+  });
+
+  it("lets an explicit false row override a broader variable prefix", () => {
+    const patterns: ConceptPattern[] = [
+      ...VARIABLE_PATTERNS,
+      {
+        pattern: "bizum maria garcia",
+        match: "exact",
+        category_variable: false,
+        reason: "Remembered from review",
+      },
+    ];
+    expect(isVariableConcept("BIZUM A MARÍA GARCÍA 50,00 EUR", patterns)).toBe(false);
+    expect(isVariableConcept("BIZUM A JUAN PÉREZ", patterns)).toBe(true);
+  });
+
+  it("applies an explicit amount-anchored rule to a variable concept", () => {
+    const anchored = rule({
+      id: "explicit-bizum-amount",
+      origin: "manual",
+      pattern: "enviado a",
+      amount_minor: -2500,
+      category_key: "food.cafes",
+    });
+    const bizum = movement({ concept: "BIZUM ENVIADO A", amount_minor: -2500 });
+    const matched = matchRule(bizum, [anchored]);
+    expect(matched.matched).toBe(true);
+    expect(matched.rule?.id).toBe("explicit-bizum-amount");
+    expect(matched.explanation?.amount_anchored).toBe(true);
+    expect(matchRule({ ...bizum, amount_minor: -3000 }, [anchored]).matched).toBe(false);
   });
 });
 
@@ -579,5 +692,102 @@ describe("confirmation feedback", () => {
     expect(batch.rules[0]?.learned_from?.movement_id).toBe("row-2");
     expect(batch.results[0]?.rule?.id).toBe("rule-1");
     expect(batch.results[1]?.rule?.id).toBe("rule-1");
+  });
+
+  it("does not learn from two Bizums confirmed with different categories; the second does not inherit the first", () => {
+    const rows: ConfirmedMovement[] = [
+      confirmed({
+        id: "bizum-1",
+        concept: "BIZUM A MARÍA GARCÍA 50,00 EUR",
+        occurred_on: "2026-11-03",
+        amount_minor: -2500,
+        category_key: "food.groceries",
+        learn_rule: true,
+      }),
+      confirmed({
+        id: "bizum-2",
+        concept: "BIZUM A MARÍA GARCÍA 50,00 EUR",
+        occurred_on: "2026-11-04",
+        amount_minor: -4000,
+        category_key: "food.restaurants",
+        learn_rule: true,
+      }),
+    ];
+    const batch = learnRulesFromConfirmations(rows, [], {
+      now: "2026-12-14T10:00:00.000Z",
+      conceptPatterns: VARIABLE_PATTERNS,
+    });
+
+    expect(batch.results.map((result) => result.action)).toEqual(["none", "none"]);
+    expect(batch.results.every((result) => result.rule === null)).toBe(true);
+    expect(batch.rules).toEqual([]);
+    expect(batch.results[0]?.reason).toMatch(/variable/i);
+
+    const second = matchRule(
+      movement({
+        concept: "BIZUM A MARÍA GARCÍA 50,00 EUR",
+        occurred_on: "2026-11-04",
+        amount_minor: -4000,
+      }),
+      batch.rules,
+    );
+    expect(second.matched).toBe(false);
+    expect(second.rule).toBeNull();
+  });
+
+  it("unmarking a variable concept lets the next confirmation create the rule", () => {
+    const unmarked: ConceptPattern[] = SEEDED_CONCEPT_PATTERNS.map((pattern, index) => ({
+      id: `concept-${index}`,
+      pattern: pattern.pattern,
+      match: pattern.match,
+      category_variable: false,
+      reason: "Unmarked in the panel",
+      source: "panel",
+      updated_by: ACCOUNT,
+    }));
+    const next = learnRuleFromConfirmation(
+      confirmed({
+        id: "bizum-next",
+        concept: "BIZUM ENVIADO A",
+        category_key: "food.restaurants",
+      }),
+      [],
+      {
+        now: "2026-12-14T10:00:00.000Z",
+        ruleId: "rule-next",
+        conceptPatterns: unmarked,
+      },
+    );
+    expect(next.action).toBe("created");
+    expect(next.rule?.pattern).toBe("enviado a");
+    expect(next.rule?.category_key).toBe("food.restaurants");
+    expect(next.rule?.id).toBe("rule-next");
+  });
+
+  it("still applies and keeps an explicit amount-anchored rule for a variable concept", () => {
+    const explicit = rule({
+      id: "explicit-bizum",
+      origin: "manual",
+      pattern: "enviado a",
+      amount_minor: -2500,
+      category_key: "food.cafes",
+    });
+    const result = learnRuleFromConfirmation(
+      confirmed({
+        id: "bizum-explicit",
+        concept: "BIZUM ENVIADO A",
+        amount_minor: -2500,
+        category_key: "food.cafes",
+        matched_rule_id: "explicit-bizum",
+      }),
+      [explicit],
+      { now: "2026-12-14T10:00:00.000Z" },
+    );
+    expect(result.action).toBe("none");
+    expect(result.rule).toBeNull();
+    expect(explicit.category_key).toBe("food.cafes");
+    expect(matchRule(movement({ concept: "BIZUM ENVIADO A", amount_minor: -2500 }), [explicit]).rule?.id).toBe(
+      "explicit-bizum",
+    );
   });
 });

@@ -125,6 +125,7 @@ describe("finanzas package", () => {
         "bank_accounts",
         "categories",
         "category_groups",
+        "concept_patterns",
         "envelopes",
         "imports",
         "member_events",
@@ -144,7 +145,7 @@ describe("finanzas package", () => {
           where t.table_schema = 'module_finanzas' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(11);
+      expect(rls).toHaveLength(12);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -155,18 +156,21 @@ describe("finanzas package", () => {
         c,
         "select count(*)::int as total from module_finanzas.categories",
       );
-      expect(groups[0]!.total).toBe(13);
-      expect(categories[0]!.total).toBe(56);
+      expect(groups[0]!.total).toBe(14);
+      expect(categories[0]!.total).toBe(60);
 
       const { rows: seed } = await query(
         c,
         `select g.key as group_key, g.label as group_label, cat.key, cat.label, cat.direction
            from module_finanzas.categories cat
            join module_finanzas.category_groups g on g.key = cat.group_key
-          where cat.key in ('food.groceries', 'internal.transfer', 'income.salary', 'trabajo.travel')
+          where cat.key in ('banca.savings', 'banca.pensions', 'finance.fees', 'food.groceries', 'internal.transfer', 'income.salary', 'trabajo.travel')
           order by cat.key`,
       );
       expect(seed).toEqual([
+        { group_key: "banca", group_label: "Savings and investment", key: "banca.pensions", label: "Pensions", direction: "expense" },
+        { group_key: "banca", group_label: "Savings and investment", key: "banca.savings", label: "Savings", direction: "expense" },
+        { group_key: "finance", group_label: "Finance", key: "finance.fees", label: "Bank fees and commissions", direction: "expense" },
         { group_key: "food", group_label: "Food", key: "food.groceries", label: "Groceries", direction: "expense" },
         { group_key: "income", group_label: "Income", key: "income.salary", label: "Salary", direction: "income" },
         { group_key: "internal", group_label: "Internal", key: "internal.transfer", label: "Transfer between accounts", direction: "internal" },
@@ -181,20 +185,34 @@ describe("finanzas package", () => {
           group by locale order by locale`,
       );
       expect(localeRows.map((row) => row.locale).sort()).toEqual([...LOCALES].sort());
-      expect(localeRows.every((row) => Number(row.total) >= 69)).toBe(true);
+      expect(localeRows.every((row) => Number(row.total) >= 74)).toBe(true);
 
       const { rows: registry } = await query(
         c,
         "select public_names, version from public.module_registry where key = 'finanzas'",
       );
-      expect(registry[0]!.version).toBe("1.2.0");
+      expect(registry[0]!.version).toBe("1.3.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
           where module_key = 'finanzas' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0"]);
+      expect(appliedMigrations.map((row) => row.version)).toEqual([
+        "1.0.0",
+        "1.1.0",
+        "1.2.0",
+        "1.3.0",
+      ]);
+
+      const { rows: conceptSeed } = await query(
+        c,
+        `select count(*)::int as total,
+                count(*) filter (where category_variable)::int as variable,
+                count(*) filter (where source = 'seed')::int as seeded
+           from module_finanzas.concept_patterns`,
+      );
+      expect(conceptSeed[0]).toEqual({ total: 27, variable: 27, seeded: 27 });
       expect(registry[0]!.public_names).toEqual({
         en: "Finances",
         es: "Finanzas",
@@ -291,7 +309,7 @@ describe("finanzas package", () => {
       // The global catalogue is readable by any authenticated caller.
       expect(
         Number((await query(c, "select count(*)::int as total from module_finanzas.categories")).rows[0]!.total),
-      ).toBe(56);
+      ).toBe(60);
       // Writes do not go through authenticated: RLS has no write policy.
       const updated = await c.query(
         "update module_finanzas.accounts set name = 'Hacked' where id = $1",
