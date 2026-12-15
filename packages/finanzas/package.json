@@ -22,6 +22,8 @@
     "./confirm.js": "./src/confirm.ts",
     "./imports.js": "./src/imports.ts",
     "./movements.js": "./src/movements.ts",
+    "./accounts.js": "./src/accounts.ts",
+    "./report.js": "./src/report.ts",
     "./extraction.js": "./src/extraction/service.ts",
     "./extraction/*.js": "./src/extraction/*.ts",
     "./catalogue.js": "./src/catalogue.ts",

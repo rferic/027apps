@@ -32,7 +32,10 @@ schema.
 - Settings: `finanzas.default_currency`, `finanzas.ai_connectors`,
   `finanzas.ocr_enabled`, `finanzas.max_file_mb` and `finanzas.max_pages`.
 - MCP tools (read-only): `finances_list_accounts`, `finances_list_movements`
-  and `finances_report`, all requiring `finanzas:read`.
+  and `finances_report`, all requiring `finanzas:read`, served at `/mcp/finances`
+  from `apps/admin/src/lib/mcp/finanzas.ts` and reading through
+  `@027apps/finanzas/accounts.js`, `movements.js` and `report.js` with active
+  membership filtering; see `docs/mcp.md`.
 - Dashboard widgets: `finanzas.summary` (app) and `finanzas.metric` (panel).
 - The statement never persists: files, copies and raw model responses are
   discarded in the request; only confirmed imports and movements are stored.

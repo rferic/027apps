@@ -44,6 +44,12 @@ const manifests: Record<string, unknown> = {
       "utf8",
     ),
   ),
+  finanzas: JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../../../../../packages/finanzas/manifest.json", import.meta.url)),
+      "utf8",
+    ),
+  ),
 };
 
 const notnowManifest = manifests.todo as {

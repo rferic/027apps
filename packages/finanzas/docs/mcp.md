@@ -1,9 +1,13 @@
 # MCP tools — Finances
 
-Finances declares three read-only tools in `manifest.json` (`mcp_tools`). All of
-them require `finanzas:read`, are `audience: user`, `exposure: default` and are
-implemented in the MCP task; the module's REST surface lives at
-`/api/v1/finances`.
+Finances declares three **read-only** tools in `manifest.json` (`mcp_tools`).
+All of them require `finanzas:read`, are `audience: user` and
+`exposure: default`; none requires a write scope. The registry lives in
+`apps/admin/src/lib/mcp/finanzas.ts`, serves the module at `/mcp/finances` and
+reads through `@027apps/finanzas/accounts.js`, `movements.js` and `report.js`.
+Every query filters by active shared-account membership; IBAN, connector keys
+and extraction data are never selected or returned. The module's REST surface
+lives at `/api/v1/finances`.
 
 ### `finances_list_accounts`
 
@@ -11,7 +15,9 @@ List the shared accounts and bank accounts the caller can see.
 
 - Kind: `read` · Scope: `finanzas:read`
 - Arguments: none.
-- Returns: the accounts and their bank accounts.
+- Returns: `{ accounts: [{ id, name, base_currency, role, bank_accounts:
+  [{ id, name, institution, kind, currency }] }] }` for the caller's active
+  memberships; archived accounts and bank accounts are omitted.
 
 ### `finances_list_movements`
 
@@ -19,10 +25,17 @@ List confirmed movements for an account, filtered by date range, category,
 attributes and envelope, paginated by cursor.
 
 - Kind: `read` · Scope: `finanzas:read`
-- Arguments: `account_id?`, `from`, `to`, `category_key?`, `nature?`,
-  `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`,
-  `cursor?`.
-- Returns: confirmed movements, paginated by cursor.
+- Arguments: `account_id?`, `from`, `to`, `category_key?` (one key or an array
+  of keys), `nature?` (`one_off`|`subscription`|`refund`|`fee`|`transfer`),
+  `recurring?` (`yes`|`no`), `cost_type?` (`fixed`|`variable`), `beneficiary?`
+  (`me`|`partner`|`children`|`household`|`others`), `reimbursable?`
+  (`yes`|`no`|`pending`), `envelope_id?`, `cursor?`.
+- Returns: `{ movements: MovementView[], next_cursor: string | null }`, newest
+  first (`occurred_on desc, created_at desc, id desc`), 50 per page. The
+  opaque cursor is the keyset of the last returned movement; pass
+  `next_cursor` back as `cursor` for the next page. Only active memberships and
+  the requested date range are visible; a foreign `account_id` returns an
+  empty page.
 
 ### `finances_report`
 
@@ -32,5 +45,16 @@ which are reported in their own blocks.
 
 - Kind: `read` · Scope: `finanzas:read`
 - Arguments: `from`, `to`, `group_by` (`category`|`envelope`|`beneficiary`).
-- Returns: totals by category, envelope or beneficiary, with the work block and
-  the `banca` block reported separately (above `internal`).
+- Returns: `{ from, to, group_by, personal_total_minor,
+  groups: [{ key, label, amount_minor, movement_count }], work: {
+  total_minor, by_category, by_reimbursable }, banca: { total_minor,
+  by_category }, income: { total_minor, by_category }, internal: { total_minor,
+  by_category }, currencies }`. `personal_total_minor` and `groups` are the
+  consumption total and grouped spending (positive céntimos; a positive
+  movement with `nature = "refund"` reduces its group) over the caller's
+  visible accounts and exclude `internal.*`, `trabajo.*`, `banca.*` and
+  `income.*`. Work spending is broken down by `trabajo.*` category and by
+  `reimbursable` (`yes` advance, `pending` receivable, `no` real work cost);
+  `banca.*` savings/investment, `income.*` and `internal.*` each have their own
+  block (banking reported above internal), and movements without an envelope
+  fall in `No envelope`.

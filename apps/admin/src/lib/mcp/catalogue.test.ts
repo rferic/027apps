@@ -66,8 +66,10 @@ function declaredManifest(name: string) {
 
 const notnowManifest = declaredManifest("todo");
 const oweNoManifest = declaredManifest("owe-no");
+const finanzasManifest = declaredManifest("finanzas");
 const notnowTools = notnowManifest.mcp_tools;
 const oweNoTools = oweNoManifest.mcp_tools;
+const finanzasTools = finanzasManifest.mcp_tools;
 
 /** The manifest fields `list_modules` publishes, with the branding fallback. */
 const meta: Record<string, { name: string; description: string; questions: string[] }> = {
@@ -81,12 +83,29 @@ const meta: Record<string, { name: string; description: string; questions: strin
     description: oweNoManifest.mcp?.description ?? oweNoManifest.branding.description,
     questions: oweNoManifest.mcp?.questions ?? [],
   },
+  finanzas: {
+    name: finanzasManifest.name,
+    description: finanzasManifest.mcp?.description ?? finanzasManifest.branding.description,
+    questions: finanzasManifest.mcp?.questions ?? [],
+  },
+};
+
+const scopesByKey: Record<string, string[]> = {
+  todo: ["groups:read", "groups:write", "tasks:read", "tasks:write", "power:read"],
+  "owe-no": ["expenses:read", "expenses:read_write", "balances:read"],
+  finanzas: ["finanzas:read", "finanzas:read_write"],
+};
+
+const toolsByKey: Record<string, DeclaredTool[]> = {
+  todo: notnowTools,
+  "owe-no": oweNoTools,
+  finanzas: finanzasTools,
 };
 
 const delegated: Extract<Caller, { kind: "delegated" }> = {
   kind: "delegated",
   keyId: "key-1",
-  scopes: ["todo:read_write", "owe-no:read_write"],
+  scopes: ["todo:read_write", "owe-no:read_write", "finanzas:read"],
   roleCap: "user",
   userId: "11111111-1111-4111-8111-111111111111",
 };
@@ -102,12 +121,9 @@ function modules(): McpModule[] {
     slug: definition.slug,
     ...meta[definition.key]!,
     exposure,
-    scopes:
-      definition.key === "todo"
-        ? ["groups:read", "groups:write", "tasks:read", "tasks:write", "power:read"]
-        : ["expenses:read", "expenses:read_write", "balances:read"],
+    scopes: scopesByKey[definition.key]!,
     optionalToolsEnabled: optionalEnabled,
-    tools: definition.key === "todo" ? notnowTools : oweNoTools,
+    tools: toolsByKey[definition.key]!,
     registry: definition.registry,
   }));
 }
@@ -187,11 +203,12 @@ async function callPlatform(name: string, args: unknown) {
 }
 
 describe("the catalogue the instance serves", () => {
-  it("declares exactly the tools the modules ship: 29 and 28", () => {
+  it("declares exactly the tools the modules ship: 29 NotNow, 28 OweNo and 3 Finances", () => {
     expect(notnowTools).toHaveLength(29);
     expect(oweNoTools).toHaveLength(28);
+    expect(finanzasTools).toHaveLength(3);
     for (const definition of MCP_MODULES) {
-      const tools = definition.key === "todo" ? notnowTools : oweNoTools;
+      const tools = toolsByKey[definition.key]!;
       expect(Object.keys(definition.registry).sort()).toEqual(tools.map((tool) => tool.name).sort());
     }
   });
@@ -214,6 +231,14 @@ describe("the catalogue the instance serves", () => {
     expect(names).not.toContain("oweno_preview_import");
   });
 
+  it("serves the three read-only Finances tools plus its discovery tool", async () => {
+    exposure = "read_write";
+    const names = await listTools("finances");
+    expect(names).toEqual([...curated(finanzasTools), "finances_list_tools"].sort());
+    expect(finanzasTools.every((tool) => tool.kind === "read")).toBe(true);
+    expect(names).toHaveLength(4);
+  });
+
   it("answers the four platform tools on /mcp, whatever the catalogue", async () => {
     exposure = "read_write";
     const names = await listTools();
@@ -225,6 +250,7 @@ describe("the catalogue the instance serves", () => {
     for (const [slug, tools] of [
       ["notnow", notnowTools],
       ["oweno", oweNoTools],
+      ["finances", finanzasTools],
     ] as const) {
       const result = await callPlatform("module_tools", { module: slug });
       expect(result.isError).toBeUndefined();
@@ -380,6 +406,7 @@ describe("kind and scope stay coherent", () => {
   const all = [
     ...notnowTools.map((tool) => ({ module: "todo", tool })),
     ...oweNoTools.map((tool) => ({ module: "owe-no", tool })),
+    ...finanzasTools.map((tool) => ({ module: "finanzas", tool })),
   ];
 
   it("keeps every read on read scopes, except the documented OweNo import listings", () => {
