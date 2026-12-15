@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ClientBase } from "pg";
 import { createTestUser, query, withClient } from "../pg.js";
@@ -6,6 +9,7 @@ import { installTodo } from "../modules/todo-fixture.js";
 import {
   activateModule,
   installModule,
+  uninstallModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
 import { sha256 } from "@027apps/core/modules/manifest.js";
@@ -33,6 +37,26 @@ async function inRollback(fn: (c: ClientBase) => Promise<void>): Promise<void> {
   });
 }
 
+function packageModulesDeps(c: ClientBase, root: string): ModulesDeps {
+  const db = { query: (sql: string, params: unknown[] = []) => query(c, sql, params) };
+  return {
+    db,
+    withTransaction: async <T,>(fn: (tx: typeof db) => Promise<T>): Promise<T> => {
+      await c.query("savepoint module_op");
+      try {
+        const result = await fn(db);
+        await c.query("release savepoint module_op");
+        return result;
+      } catch (error) {
+        await c.query("rollback to savepoint module_op");
+        throw error;
+      }
+    },
+    moduleRoot: () => root,
+    readFile: (path) => readFile(path, "utf8"),
+  };
+}
+
 function modulesDeps(c: ClientBase): ModulesDeps {
   const db = { query: (sql: string, params: unknown[] = []) => query(c, sql, params) };
   return {
@@ -54,6 +78,27 @@ function modulesDeps(c: ClientBase): ModulesDeps {
         ? '<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor"></svg>'
         : "# Module",
   };
+}
+
+const FINANZAS_ROOT = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "../../../finanzas",
+);
+
+async function installFinanzas(c: ClientBase): Promise<void> {
+  const manifest = JSON.parse(
+    await readFile(resolve(FINANZAS_ROOT, "manifest.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const deps = packageModulesDeps(c, FINANZAS_ROOT);
+  const admin = await session(c, "admin");
+  const superAdmin = await session(c, "super_admin");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'finanzas'",
+  );
+  if (installed[0]) await uninstallModule(deps, superAdmin, "finanzas", manifest, true);
+  await installModule(deps, admin, manifest);
+  await activateModule(deps, admin, "finanzas");
 }
 
 function demoDeps(
@@ -247,6 +292,48 @@ describe("demo data", () => {
       expect(cleared.seeded).toBe(false);
       const { rows: left } = await query(c, counts);
       expect(left[0]).toMatchObject({ groups: 0, tasks: 0 });
+    });
+  });
+
+  it("seeds and clears the shipped Finanzas module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      await installFinanzas(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_finanzas.accounts where name = 'Familia Demo') as accounts,
+          (select count(*)::int from module_finanzas.members m
+             join module_finanzas.accounts a on a.id = m.account_id
+            where a.name = 'Familia Demo') as members,
+          (select count(*)::int from module_finanzas.movements mv
+             join module_finanzas.accounts a on a.id = mv.account_id
+            where a.name = 'Familia Demo') as movements,
+          (select count(*)::int from module_finanzas.movements where concept = 'ALQUILER VIVIENDA') as spanish`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.modules.find((entry) => entry.module_key === "finanzas")?.result).toEqual({
+        accounts: 1,
+        members: 3,
+        bank_accounts: 2,
+        envelopes: 4,
+        rules: 1,
+        imports: 1,
+        movements: 10,
+      });
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ accounts: 1, members: 3, movements: 10, spanish: 1 });
+
+      // A second seed leaves the demo account alone and reports zero created.
+      const again = await seedDemo(deps);
+      expect(again.modules.find((entry) => entry.module_key === "finanzas")?.result).toEqual({
+        accounts: 0,
+      });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ accounts: 0, members: 0, movements: 0, spanish: 0 });
     });
   });
 

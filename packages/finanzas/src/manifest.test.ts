@@ -27,6 +27,7 @@ type Manifest = {
   is_public: boolean;
   branding: { color: string; icon: string; description: string };
   migrations: { version: string; up: string; down: string; digest: string; down_digest: string }[];
+  demo?: { seed_fn: string; clear_fn: string };
   settings: { category: string; settings: { key: string }[] }[];
   scopes: string[];
   mcp: { description: string; questions: string[] };
@@ -59,7 +60,7 @@ describe("finanzas manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("finanzas");
     expect(parsed.name).toBe("Finances");
-    expect(parsed.version).toBe("1.5.0");
+    expect(parsed.version).toBe("1.6.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("graphite");
@@ -78,7 +79,7 @@ describe("finanzas manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget and 1.5.0 app widget migrations with matching digests", () => {
+  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget and 1.6.0 demo hooks with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -86,6 +87,7 @@ describe("finanzas manifest", () => {
       "1.3.0",
       "1.4.0",
       "1.5.0",
+      "1.6.0",
     ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
@@ -107,6 +109,11 @@ describe("finanzas manifest", () => {
     expect(summary).toBeDefined();
     expect(summary?.up).toBe("./sql/006-summary.sql");
     expect(summary?.down).toBe("./sql/006-summary.down.sql");
+    const demo = manifest.migrations.find((migration) => migration.version === "1.6.0");
+    expect(demo).toBeDefined();
+    expect(demo?.up).toBe("./sql/007-demo.sql");
+    expect(demo?.down).toBe("./sql/007-demo.down.sql");
+    expect(manifest.demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
