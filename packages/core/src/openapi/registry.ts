@@ -153,7 +153,7 @@ import {
   apiKeysQuerySchema,
 } from "./schemas";
 import { TODO_OPERATIONS } from "./todo";
-import { FINANZAS_OPERATIONS } from "./finanzas";
+import { FINANCES_OPERATIONS } from "./finances";
 
 /**
  * Metadata layer that ties the imperative `/api/v1` route handlers to the
@@ -1614,6 +1614,6 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   // NotNow (the `todo` module): groups, tasks, requests and power.
   ...TODO_OPERATIONS,
-  // Finances (the `finanzas` module): member endpoints of the 1.0.0 foundation.
-  ...FINANZAS_OPERATIONS,
+  // Finances (the `finances` module): member endpoints of the 1.0.0 foundation.
+  ...FINANCES_OPERATIONS,
 ];

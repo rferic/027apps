@@ -24,7 +24,7 @@ describe("module packages", () => {
     const keys = packages().map((entry) => entry.key);
     expect(keys).toContain("fixture");
     expect(keys).toContain("owe-no");
-    expect(keys).toContain("finanzas");
+    expect(keys).toContain("finances");
   });
 
   for (const { key, dir } of packages()) {

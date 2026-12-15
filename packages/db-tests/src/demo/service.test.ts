@@ -80,25 +80,25 @@ function modulesDeps(c: ClientBase): ModulesDeps {
   };
 }
 
-const FINANZAS_ROOT = resolve(
+const FINANCES_ROOT = resolve(
   fileURLToPath(new URL(".", import.meta.url)),
-  "../../../finanzas",
+  "../../../finances",
 );
 
-async function installFinanzas(c: ClientBase): Promise<void> {
+async function installFinances(c: ClientBase): Promise<void> {
   const manifest = JSON.parse(
-    await readFile(resolve(FINANZAS_ROOT, "manifest.json"), "utf8"),
+    await readFile(resolve(FINANCES_ROOT, "manifest.json"), "utf8"),
   ) as Record<string, unknown>;
-  const deps = packageModulesDeps(c, FINANZAS_ROOT);
+  const deps = packageModulesDeps(c, FINANCES_ROOT);
   const admin = await session(c, "admin");
   const superAdmin = await session(c, "super_admin");
   const { rows: installed } = await query(
     c,
-    "select 1 from public.module_registry where key = 'finanzas'",
+    "select 1 from public.module_registry where key = 'finances'",
   );
-  if (installed[0]) await uninstallModule(deps, superAdmin, "finanzas", manifest, true);
+  if (installed[0]) await uninstallModule(deps, superAdmin, "finances", manifest, true);
   await installModule(deps, admin, manifest);
-  await activateModule(deps, admin, "finanzas");
+  await activateModule(deps, admin, "finances");
 }
 
 function demoDeps(
@@ -295,24 +295,24 @@ describe("demo data", () => {
     });
   });
 
-  it("seeds and clears the shipped Finanzas module through its demo hooks", async () => {
+  it("seeds and clears the shipped Finances module through its demo hooks", async () => {
     await inRollback(async (c) => {
       await enableDemo(c);
-      await installFinanzas(c);
+      await installFinances(c);
       const deps = demoDeps(c);
       const counts = `select
-          (select count(*)::int from module_finanzas.accounts where name = 'Familia Demo') as accounts,
-          (select count(*)::int from module_finanzas.members m
-             join module_finanzas.accounts a on a.id = m.account_id
+          (select count(*)::int from module_finances.accounts where name = 'Familia Demo') as accounts,
+          (select count(*)::int from module_finances.members m
+             join module_finances.accounts a on a.id = m.account_id
             where a.name = 'Familia Demo') as members,
-          (select count(*)::int from module_finanzas.movements mv
-             join module_finanzas.accounts a on a.id = mv.account_id
+          (select count(*)::int from module_finances.movements mv
+             join module_finances.accounts a on a.id = mv.account_id
             where a.name = 'Familia Demo') as movements,
-          (select count(*)::int from module_finanzas.movements where concept = 'ALQUILER VIVIENDA') as spanish`;
+          (select count(*)::int from module_finances.movements where concept = 'ALQUILER VIVIENDA') as spanish`;
 
       const seeded = await seedDemo(deps);
       expect(seeded.seeded).toBe(true);
-      expect(seeded.modules.find((entry) => entry.module_key === "finanzas")?.result).toEqual({
+      expect(seeded.modules.find((entry) => entry.module_key === "finances")?.result).toEqual({
         accounts: 1,
         members: 3,
         bank_accounts: 2,
@@ -326,7 +326,7 @@ describe("demo data", () => {
 
       // A second seed leaves the demo account alone and reports zero created.
       const again = await seedDemo(deps);
-      expect(again.modules.find((entry) => entry.module_key === "finanzas")?.result).toEqual({
+      expect(again.modules.find((entry) => entry.module_key === "finances")?.result).toEqual({
         accounts: 0,
       });
 

@@ -59,9 +59,9 @@ vi.mock("@/lib/api/door", () => ({
   }),
   runInTransaction: vi.fn(),
 }));
-vi.mock("@027apps/finanzas/accounts.js", () => accounts);
-vi.mock("@027apps/finanzas/rules-admin.js", () => rules);
-vi.mock("@027apps/finanzas/service.js", () => members);
+vi.mock("@027apps/finances/accounts.js", () => accounts);
+vi.mock("@027apps/finances/rules-admin.js", () => rules);
+vi.mock("@027apps/finances/service.js", () => members);
 
 function request(path: string, method = "GET", body?: unknown, headers: Record<string, string> = {}): Request {
   return new Request(`http://localhost/api/v1/finances${path}`, {
@@ -82,7 +82,7 @@ const rule = { id: RULE, pattern: "mercadona", category_key: "food.groceries", a
 beforeEach(() => {
   vi.clearAllMocks();
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   accounts.listAccounts.mockResolvedValue([account]);
   accounts.listAccountsForPanel.mockResolvedValue([account]);
   accounts.createAccount.mockResolvedValue(account);
@@ -101,7 +101,7 @@ describe("Finances account and rule routes", () => {
     infra.caller = { kind: "anon" };
     expect((await listAccountsRoute(request("/accounts"))).status).toBe(401);
     infra.caller = session;
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     expect(
       (
         await createAccountRoute(
@@ -111,7 +111,7 @@ describe("Finances account and rule routes", () => {
     ).toBe(403);
     expect(accounts.createAccount).not.toHaveBeenCalled();
 
-    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    infra.scopes = ["finances:read", "finances:read_write"];
     const missingKey = await createAccountRoute(
       request("/accounts", "POST", { name: "Familia", base_currency: "EUR" }),
     );
@@ -149,7 +149,7 @@ describe("Finances account and rule routes", () => {
   });
 
   it("adds, lists and archives bank accounts under the right scopes", async () => {
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     expect((await listBankAccountsRoute(request(`/accounts/${ACCOUNT}/bank-accounts`), params({ id: ACCOUNT }))).status).toBe(200);
     expect(
       (
@@ -163,7 +163,7 @@ describe("Finances account and rule routes", () => {
       (await archiveAccountRoute(request(`/accounts/${ACCOUNT}/archive`, "POST"), params({ id: ACCOUNT }))).status,
     ).toBe(403);
 
-    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    infra.scopes = ["finances:read", "finances:read_write"];
     const added = await addBankAccountRoute(
       request(
         `/accounts/${ACCOUNT}/bank-accounts`,
@@ -231,7 +231,7 @@ describe("Finances account and rule routes", () => {
   });
 
   it("lists, edits and deletes rules with scope, validation and Idempotency-Key checks", async () => {
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     expect((await listRulesRoute(request("/rules?account_id=not-a-uuid"))).status).toBe(400);
     const listed = await listRulesRoute(request(`/rules?account_id=${ACCOUNT}`));
     expect(listed.status).toBe(200);
@@ -250,7 +250,7 @@ describe("Finances account and rule routes", () => {
       (await deleteRuleRoute(request(`/rules/${RULE}`, "DELETE"), params({ id: RULE }))).status,
     ).toBe(403);
 
-    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    infra.scopes = ["finances:read", "finances:read_write"];
     expect(
       (
         await updateRuleRoute(

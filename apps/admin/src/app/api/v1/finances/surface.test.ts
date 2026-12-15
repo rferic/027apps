@@ -10,8 +10,8 @@ import { GET as listConceptsRoute } from "./concepts/route";
 import { PATCH as updateConceptRoute } from "./concepts/[id]/route";
 
 /**
- * Finances REST surface at the door: every read needs `finanzas:read`, every
- * write and extraction needs `finanzas:read_write` (extraction spends AI),
+ * Finances REST surface at the door: every read needs `finances:read`, every
+ * write and extraction needs `finances:read_write` (extraction spends AI),
  * validation failures stay inside the ADR 0007 envelope, POST /imports
  * requires `Idempotency-Key`, and the catalogue resolves labels in the request
  * locale.
@@ -54,16 +54,16 @@ vi.mock("@/lib/api/door", () => ({
   runInTransaction: vi.fn(),
 }));
 
-vi.mock("@027apps/finanzas/extraction.js", () => extraction);
+vi.mock("@027apps/finances/extraction.js", () => extraction);
 
-vi.mock("@027apps/finanzas/confirm.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@027apps/finanzas/confirm.js")>();
+vi.mock("@027apps/finances/confirm.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@027apps/finances/confirm.js")>();
   return { ...actual, confirmImport: confirmation.confirmImport };
 });
 
-vi.mock("@027apps/finanzas/imports.js", () => imports);
+vi.mock("@027apps/finances/imports.js", () => imports);
 
-vi.mock("@027apps/finanzas/concepts.js", () => concepts);
+vi.mock("@027apps/finances/concepts.js", () => concepts);
 
 const validRow = {
   row_id: ROW_ID,
@@ -167,7 +167,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("SETTINGS_ENCRYPTION_KEY", Buffer.alloc(32, 7).toString("base64"));
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   extraction.extractStatement.mockResolvedValue(review);
   confirmation.confirmImport.mockResolvedValue({
     import_id: IMPORT_ID,
@@ -203,7 +203,7 @@ beforeEach(() => {
 });
 
 describe("POST /finances/extract", () => {
-  it("requires finanzas:read_write and rejects read-only callers without calling the use case", async () => {
+  it("requires finances:read_write and rejects read-only callers without calling the use case", async () => {
     const file = new File(["x"], "extracto.csv", { type: "text/csv" });
     infra.caller = { kind: "anon" };
     expect(
@@ -214,7 +214,7 @@ describe("POST /finances/extract", () => {
       ).status,
     ).toBe(401);
     infra.caller = session;
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     const response = await extractStatementRoute(
       extractRequest({ accountId: ACCOUNT, bankAccountId: BANK, file }),
     );
@@ -287,8 +287,8 @@ describe("POST /finances/extract", () => {
 describe("POST /finances/imports", () => {
   const body = { review_token: "v1.payload.signature", rows: [validRow] };
 
-  it("requires finanzas:read_write", async () => {
-    infra.scopes = ["finanzas:read"];
+  it("requires finances:read_write", async () => {
+    infra.scopes = ["finances:read"];
     const response = await confirmImportRoute(
       new Request("http://localhost/api/v1/finances/imports", {
         method: "POST",
@@ -376,7 +376,7 @@ describe("POST /finances/imports", () => {
 });
 
 describe("GET /finances/imports and /finances/imports/{id}", () => {
-  it("requires finanzas:read", async () => {
+  it("requires finances:read", async () => {
     infra.scopes = null;
     expect((await listImportsRoute(jsonRequest("/imports"))).status).toBe(403);
     expect(
@@ -420,7 +420,7 @@ describe("GET /finances/imports and /finances/imports/{id}", () => {
 });
 
 describe("GET /finances/catalogue", () => {
-  it("requires finanzas:read", async () => {
+  it("requires finances:read", async () => {
     infra.scopes = null;
     const response = await catalogueRoute(jsonRequest("/catalogue"));
     expect(response.status).toBe(403);
@@ -487,10 +487,10 @@ describe("GET /finances/catalogue", () => {
 describe("GET/PATCH /finances/concepts", () => {
   const conceptId = "66666666-6666-4666-8666-111111111111";
 
-  it("lists the concept dictionary with finanzas:read and accepts the variable filter", async () => {
+  it("lists the concept dictionary with finances:read and accepts the variable filter", async () => {
     infra.scopes = null;
     expect((await listConceptsRoute(jsonRequest("/concepts"))).status).toBe(403);
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     const response = await listConceptsRoute(
       jsonRequest("/concepts?category_variable=true"),
     );
@@ -507,8 +507,8 @@ describe("GET/PATCH /finances/concepts", () => {
     expect(concepts.listConceptPatterns).toHaveBeenCalledTimes(1);
   });
 
-  it("toggles the flag with finanzas:read_write, validates the body and records the actor", async () => {
-    infra.scopes = ["finanzas:read"];
+  it("toggles the flag with finances:read_write, validates the body and records the actor", async () => {
+    infra.scopes = ["finances:read"];
     expect(
       (
         await updateConceptRoute(
@@ -517,7 +517,7 @@ describe("GET/PATCH /finances/concepts", () => {
         )
       ).status,
     ).toBe(403);
-    infra.scopes = ["finanzas:read", "finanzas:read_write"];
+    infra.scopes = ["finances:read", "finances:read_write"];
     const malformed = await updateConceptRoute(
       jsonRequest(`/concepts/${conceptId}`, "PATCH", { category_variable: "no" }),
       params({ id: conceptId }),

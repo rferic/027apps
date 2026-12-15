@@ -277,7 +277,7 @@ describe("ai_connectors: client roles cannot reach either table", () => {
           `insert into public.ai_usage
              (connector_id, module_key, operation, input_tokens, output_tokens,
               estimated_micros, cost_micros, outcome)
-           values ($1::uuid, 'finanzas', 'extract_statement', 10, 5, 216000, 180000, 'ok')`,
+           values ($1::uuid, 'finances', 'extract_statement', 10, 5, 216000, 180000, 'ok')`,
           [connectorId],
         );
         await expect(count(c, "select count(*) from public.ai_usage")).resolves.toBe(1);
@@ -346,7 +346,7 @@ describe("ai_connectors: constraints that keep a connector honest", () => {
               c,
               `insert into public.ai_usage
                  (connector_id, module_key, operation, outcome)
-               values ($1::uuid, 'finanzas', 'extract_statement', 'pending')`,
+               values ($1::uuid, 'finances', 'extract_statement', 'pending')`,
               [connectorId],
             ),
           /ai_usage_outcome_check/,
@@ -358,7 +358,7 @@ describe("ai_connectors: constraints that keep a connector honest", () => {
               c,
               `insert into public.ai_usage
                  (connector_id, module_key, operation, outcome)
-               values (gen_random_uuid(), 'finanzas', 'extract_statement', 'ok')`,
+               values (gen_random_uuid(), 'finances', 'extract_statement', 'ok')`,
             ),
           /ai_usage_connector_id_fkey/,
         );
@@ -380,7 +380,7 @@ describe("ai_connectors: constraints that keep a connector honest", () => {
         await query(
           c,
           `insert into public.ai_usage (connector_id, module_key, operation, estimated_micros, cost_micros, outcome)
-           values ($1::uuid, 'finanzas', 'extract_statement', 216000, 180000, 'ok')`,
+           values ($1::uuid, 'finances', 'extract_statement', 216000, 180000, 'ok')`,
           [id],
         );
 

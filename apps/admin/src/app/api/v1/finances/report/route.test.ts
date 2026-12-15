@@ -3,7 +3,7 @@ import type { Caller } from "@027apps/core/api/types.js";
 
 /**
  * GET /finances/report and /finances/report/export at the door: both require
- * `finanzas:read`, share the query validation and the use case, localize the
+ * `finances:read`, share the query validation and the use case, localize the
  * catalogue labels and export the same figures with the same filters.
  */
 
@@ -33,7 +33,7 @@ vi.mock("@/lib/api/door", () => ({
         async query(sql: string, params: unknown[] = []) {
           infra.statements.push({ sql, params });
           if (sql.includes("from public.settings")) return { rows: infra.settings };
-          if (sql.includes("from module_finanzas.movements")) {
+          if (sql.includes("from module_finances.movements")) {
             const from = String(params[1]);
             const to = String(params[2]);
             const paramOf = (pattern: RegExp): unknown => {
@@ -95,7 +95,7 @@ function movement(overrides: Record<string, unknown>): Record<string, unknown> {
 beforeEach(() => {
   vi.clearAllMocks();
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   infra.statements = [];
   infra.settings = [];
   infra.rows = [
@@ -158,13 +158,13 @@ beforeEach(() => {
 });
 
 describe("GET /finances/report", () => {
-  it("requires finanzas:read and validates the query before touching the database", async () => {
+  it("requires finances:read and validates the query before touching the database", async () => {
     infra.caller = { kind: "anon" };
     expect((await reportRoute(request("/report?from=2026-01-01&to=2026-12-31"))).status).toBe(401);
     infra.caller = session;
     infra.scopes = null;
     expect((await reportRoute(request("/report?from=2026-01-01&to=2026-12-31"))).status).toBe(403);
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     expect((await reportRoute(request("/report?from=2026-01-01"))).status).toBe(400);
     expect(
       (await reportRoute(request("/report?from=2026-01-01&to=2026-12-31&year=26"))).status,
@@ -252,7 +252,7 @@ describe("GET /finances/report", () => {
     expect(body.income.total_minor).toBe(0);
 
     const periodQuery = infra.statements.find((statement) => statement.params[1] === "2026-03-01")!;
-    expect(periodQuery.sql).toContain("join module_finanzas.members m");
+    expect(periodQuery.sql).toContain("join module_finances.members m");
     expect(periodQuery.sql).toContain("mv.category_key = any($4::text[])");
     expect(periodQuery.sql).toContain("mv.nature = $5");
     expect(periodQuery.sql).toContain("mv.envelope_id is null");
@@ -269,7 +269,7 @@ describe("GET /finances/report", () => {
 describe("GET /finances/report/export", () => {
   it("returns a CSV attachment with the same filters and figures as the JSON report", async () => {
     const query = "/report/export?from=2026-03-01&to=2026-03-31&categories=food&year=2026";
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     const response = await exportRoute(request(query, { "accept-language": "es" }));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
@@ -291,19 +291,19 @@ describe("GET /finances/report/export", () => {
     ]);
   });
 
-  it("requires finanzas:read and falls back to the module default currency for an empty period", async () => {
+  it("requires finances:read and falls back to the module default currency for an empty period", async () => {
     infra.scopes = null;
     expect((await exportRoute(request("/report/export?from=2026-01-01&to=2026-01-31"))).status).toBe(
       403,
     );
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     infra.rows = [];
-    infra.settings = [{ key: "finanzas.default_currency", value: "USD" }];
+    infra.settings = [{ key: "finances.default_currency", value: "USD" }];
     const response = await exportRoute(request("/report/export?from=2026-01-01&to=2026-01-31"));
     expect(response.status).toBe(200);
     const csv = await response.text();
     expect(csv).toContain("Personal spending");
-    expect(infra.statements.some((statement) => statement.sql.includes("finanzas.default_currency"))).toBe(
+    expect(infra.statements.some((statement) => statement.sql.includes("finances.default_currency"))).toBe(
       true,
     );
   });

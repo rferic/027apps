@@ -6,7 +6,7 @@ describe("module logo", () => {
   it("renders the module's own mark from its package, tinted with its slot", () => {
     const oweNo = renderToStaticMarkup(<ModuleLogo moduleKey="owe-no" size={16} />);
     const notNow = renderToStaticMarkup(<ModuleLogo moduleKey="todo" size={16} />);
-    const finances = renderToStaticMarkup(<ModuleLogo moduleKey="finanzas" size={16} />);
+    const finances = renderToStaticMarkup(<ModuleLogo moduleKey="finances" size={16} />);
     for (const html of [oweNo, notNow, finances]) {
       expect(html).toMatch(/<svg[^>]*width="16"[^>]*height="16"/);
       expect(html).toContain('viewBox="0 0 24 24"');

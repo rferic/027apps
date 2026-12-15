@@ -1,0 +1,997 @@
+import { z } from "zod";
+import type { OpenApiOperation } from "./registry";
+import { component, overrideComponent } from "./schemas";
+
+/**
+ * Finances' published contract (spec §11.1, task 11): members, statement
+ * extraction, import confirmation and history, and the localized closed
+ * catalogue. The bodies mirror the Finances package schemas; the Core cannot
+ * import a module package, so the two are kept in step by hand and
+ * `check:openapi` fails as soon as a route stops being documented.
+ */
+
+const isoStamp = z.iso.datetime();
+const isoDate = z.iso.date();
+const uuid = z.uuid();
+
+export const financeMemberSchema = component(
+  "FinanceMember",
+  z
+    .object({
+      id: z.uuid(),
+      account_id: z.uuid(),
+      user_id: z.uuid().nullable(),
+      role: z.enum(["owner", "member", "viewer"]),
+      state: z.enum(["active", "left", "removed"]),
+      display_name: z.string(),
+      email: z.string().nullable(),
+      joined_at: isoStamp.nullable(),
+      left_at: isoStamp.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeMemberListSchema = component(
+  "FinanceMemberList",
+  z.object({ members: z.array(financeMemberSchema) }).strict(),
+);
+
+export const financeMemberResponseSchema = component(
+  "FinanceMemberResponse",
+  z.object({ member: financeMemberSchema }).strict(),
+);
+
+export const financeInviteMemberSchema = component(
+  "FinanceInviteMember",
+  z
+    .object({
+      email: z.string().trim().email().max(320),
+      role: z.enum(["owner", "member", "viewer"]).optional(),
+    })
+    .strict(),
+);
+
+export const financeInviteResponseSchema = component(
+  "FinanceInviteResponse",
+  z.object({ message: z.string() }).strict(),
+);
+
+export const financeMemberRoleSchema = component(
+  "FinanceMemberRole",
+  z.object({ role: z.enum(["owner", "member", "viewer"]) }).strict(),
+);
+
+const financeConfidence = z.enum(["high", "medium", "low"]);
+
+export const financeReviewRowSchema = component(
+  "FinanceReviewRow",
+  z
+    .object({
+      row_id: uuid,
+      occurred_on: isoDate,
+      amount_minor: z.number().int(),
+      direction: z.enum(["debit", "credit"]),
+      concept: z.string(),
+      normalized_concept: z.string(),
+      normalization_version: z.number().int(),
+      category_key: z.string().nullable(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).nullable(),
+      recurring: z.enum(["yes", "no"]).nullable(),
+      cost_type: z.enum(["fixed", "variable"]).nullable(),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]).nullable(),
+      reimbursable: z.enum(["yes", "no", "pending"]).nullable(),
+      envelope_id: uuid.nullable(),
+      matched_rule_id: uuid.nullable(),
+      rule_source: z.enum(["rule", "silenced", "none"]),
+      confidence: financeConfidence,
+      confidence_reasons: z.array(z.string()),
+      identical_in_batch: z.boolean(),
+      category_variable: z.boolean(),
+      model_estimate: z.number().nullable(),
+      balance_after_minor: z.number().int().nullable(),
+    })
+    .strict(),
+);
+
+const financeChecksumCheckSchema = z
+  .object({
+    key: z.enum(["balance", "total_in", "total_out"]),
+    declared: z.number().int(),
+    calculated: z.number().int(),
+    difference: z.number().int(),
+    ok: z.boolean(),
+  })
+  .strict();
+
+const financeChecksumDeclaredSchema = z
+  .object({
+    opening_balance_minor: z.number().int().nullable(),
+    closing_balance_minor: z.number().int().nullable(),
+    total_in_minor: z.number().int().nullable(),
+    total_out_minor: z.number().int().nullable(),
+    period_start: isoDate.nullable(),
+    period_end: isoDate.nullable(),
+  })
+  .strict();
+
+export const financeChecksumSchema = component(
+  "FinanceChecksum",
+  z
+    .object({
+      status: z.enum(["ok", "mismatch", "unverifiable"]),
+      ok: z.boolean().nullable(),
+      ack_required: z.boolean(),
+      opening_balance_minor: z.number().int().nullable(),
+      closing_balance_minor: z.number().int().nullable(),
+      declared: financeChecksumDeclaredSchema,
+      calculated: z
+        .object({
+          sum_minor: z.number().int(),
+          in_minor: z.number().int(),
+          out_minor: z.number().int(),
+        })
+        .strict(),
+      checks: z.array(financeChecksumCheckSchema),
+      continuity: z
+        .object({
+          checked: z.number().int(),
+          mismatches: z.number().int(),
+          ok: z.boolean().nullable(),
+        })
+        .strict(),
+      differences: z.record(z.string(), z.number()),
+    })
+    .strict(),
+);
+
+const financeImportProfileSchema = z
+  .object({
+    date_column: z.string(),
+    date_format: z.string(),
+    concept_column: z.string(),
+    amount_sign: z.enum(["signed", "debit_credit"]),
+    amount_column: z.string().nullable(),
+    amount_decimal: z.enum([",", "."]),
+    debit_column: z.string().nullable(),
+    credit_column: z.string().nullable(),
+    balance_column: z.string().nullable(),
+    currency_column: z.string().nullable(),
+    skip_rows: z.number().int(),
+  })
+  .strict();
+
+export const financeStatementReviewSchema = component(
+  "FinanceStatementReview",
+  z
+    .object({
+      format: z.enum(["csv", "xlsx", "pdf"]),
+      account_id: uuid,
+      bank_account_id: uuid,
+      period_start: isoDate,
+      period_end: isoDate,
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      rows: z.array(financeReviewRowSchema),
+      row_count: z.number().int(),
+      checksum: financeChecksumSchema,
+      checksum_ok: z.boolean().nullable(),
+      checksum_ack_required: z.boolean(),
+      profile: financeImportProfileSchema.nullable(),
+      profile_detected: z.boolean(),
+      warnings: z.array(z.string()),
+      dropped_rows: z.number().int(),
+      review_token: z.string(),
+      token_expires_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeConfirmRowSchema = component(
+  "FinanceConfirmRow",
+  z
+    .object({
+      row_id: uuid,
+      occurred_on: isoDate,
+      amount_minor: z.number().int(),
+      concept: z.string().min(1).max(300),
+      category_key: z.string().min(1).max(64).nullable().optional(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).nullable().optional(),
+      recurring: z.enum(["yes", "no"]).nullable().optional(),
+      cost_type: z.enum(["fixed", "variable"]).nullable().optional(),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]).nullable().optional(),
+      reimbursable: z.enum(["yes", "no", "pending"]).nullable().optional(),
+      envelope_id: uuid.nullable().optional(),
+      learn_rule: z.boolean().optional(),
+    })
+    .strict(),
+);
+
+export const financeConfirmImportSchema = component(
+  "FinanceConfirmImport",
+  z
+    .object({
+      review_token: z.string().min(1),
+      rows: z.array(financeConfirmRowSchema).min(1),
+      acknowledge_checksum: z.boolean().optional(),
+      reason: z.enum(["mismatch", "unverifiable"]).nullable().optional(),
+      idempotency_key: z.string().nullable().optional(),
+    })
+    .strict(),
+);
+
+export const financeConfirmImportResponseSchema = component(
+  "FinanceConfirmImportResponse",
+  z
+    .object({
+      import_id: uuid,
+      created: z.number().int(),
+      skipped: z.array(
+        z
+          .object({
+            row_id: uuid,
+            reason: z.literal("already_imported"),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+);
+
+export const financeImportSchema = component(
+  "FinanceImport",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid,
+      bank_account_id: uuid,
+      period_start: isoDate,
+      period_end: isoDate,
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      movements_created: z.number().int(),
+      movements_skipped: z.number().int(),
+      movements_count: z.number().int(),
+      ai_connector_id: uuid.nullable(),
+      ai_model: z.string().nullable(),
+      ai_prompt_version: z.string().nullable(),
+      checksum_ok: z.boolean().nullable(),
+      checksum_ack_reason: z.enum(["mismatch", "unverifiable"]).nullable(),
+      created_by: uuid.nullable(),
+      created_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeImportListSchema = component(
+  "FinanceImportList",
+  z.object({ imports: z.array(financeImportSchema) }).strict(),
+);
+
+export const financeImportResponseSchema = component(
+  "FinanceImportResponse",
+  z.object({ import: financeImportSchema }).strict(),
+);
+
+export const financeMovementSchema = component(
+  "FinanceMovement",
+  z
+    .object({
+      id: uuid,
+      import_id: uuid.nullable(),
+      account_id: uuid,
+      bank_account_id: uuid,
+      occurred_on: isoDate,
+      amount_minor: z.number().int(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      concept: z.string(),
+      normalized_concept: z.string(),
+      category_key: z.string(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]),
+      recurring: z.enum(["yes", "no"]),
+      cost_type: z.enum(["fixed", "variable"]),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]),
+      reimbursable: z.enum(["yes", "no", "pending"]),
+      envelope_id: uuid.nullable(),
+      matched_rule_id: uuid.nullable(),
+      occurrence: z.number().int(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeMovementResponseSchema = component(
+  "FinanceMovementResponse",
+  z.object({ movement: financeMovementSchema }).strict(),
+);
+
+export const financeMovementCorrectionSchema = component(
+  "FinanceMovementCorrection",
+  z
+    .object({
+      category_key: z.string().min(1).max(64).optional(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+      recurring: z.enum(["yes", "no"]).optional(),
+      cost_type: z.enum(["fixed", "variable"]).optional(),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+      reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+      envelope_id: uuid.nullable().optional(),
+    })
+    .strict(),
+);
+overrideComponent("FinanceMovementCorrection", { minProperties: 1 });
+
+const financeCatalogueLocale = z.enum(["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"]);
+
+export const financeCatalogueGroupSchema = component(
+  "FinanceCatalogueGroup",
+  z
+    .object({
+      key: z.string(),
+      label: z.string(),
+      sort_order: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeCatalogueLeafSchema = component(
+  "FinanceCatalogueLeaf",
+  z
+    .object({
+      key: z.string(),
+      group_key: z.string(),
+      direction: z.enum(["expense", "income", "internal"]),
+      label: z.string(),
+      sort_order: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeCatalogueSchema = component(
+  "FinanceCatalogue",
+  z
+    .object({
+      locale: financeCatalogueLocale,
+      groups: z.array(financeCatalogueGroupSchema),
+      leaves: z.array(financeCatalogueLeafSchema),
+      categories: z.array(financeCatalogueLeafSchema),
+      attribute_domains: z
+        .object({
+          nature: z.array(z.string()),
+          recurring: z.array(z.string()),
+          cost_type: z.array(z.string()),
+          beneficiary: z.array(z.string()),
+          reimbursable: z.array(z.string()),
+        })
+        .strict(),
+    })
+    .strict(),
+);
+
+export const financeConceptPatternSchema = component(
+  "FinanceConceptPattern",
+  z
+    .object({
+      id: uuid,
+      pattern: z.string(),
+      match: z.enum(["exact", "prefix"]),
+      category_variable: z.boolean(),
+      reason: z.string(),
+      source: z.enum(["seed", "review", "panel"]),
+      updated_by: uuid.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeConceptPatternListSchema = component(
+  "FinanceConceptPatternList",
+  z.object({ concepts: z.array(financeConceptPatternSchema) }).strict(),
+);
+
+export const financeConceptPatternUpdateSchema = component(
+  "FinanceConceptPatternUpdate",
+  z
+    .object({
+      category_variable: z.boolean(),
+      reason: z.string().trim().min(1).max(200).optional(),
+    })
+    .strict(),
+);
+
+export const financeConceptPatternResponseSchema = component(
+  "FinanceConceptPatternResponse",
+  z.object({ concept: financeConceptPatternSchema }).strict(),
+);
+
+export const financeBankAccountSchema = component(
+  "FinanceBankAccount",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid,
+      name: z.string(),
+      institution: z.string().nullable(),
+      kind: z.enum(["checking", "savings", "card", "cash"]),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      iban_last4: z.string().nullable(),
+      archived_at: isoStamp.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeAccountSchema = component(
+  "FinanceAccount",
+  z
+    .object({
+      id: uuid,
+      name: z.string(),
+      base_currency: z.string().regex(/^[A-Z]{3}$/),
+      role: z.enum(["owner", "member", "viewer"]).nullable(),
+      is_member: z.boolean(),
+      orphaned: z.boolean(),
+      created_by: uuid.nullable(),
+      archived_at: isoStamp.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+      bank_accounts: z.array(financeBankAccountSchema),
+    })
+    .strict(),
+);
+
+export const financeAccountListSchema = component(
+  "FinanceAccountList",
+  z.object({ accounts: z.array(financeAccountSchema) }).strict(),
+);
+
+export const financeAccountResponseSchema = component(
+  "FinanceAccountResponse",
+  z.object({ account: financeAccountSchema }).strict(),
+);
+
+export const financeCreateAccountSchema = component(
+  "FinanceCreateAccount",
+  z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      base_currency: z.string().regex(/^[A-Za-z]{3}$/),
+    })
+    .strict(),
+);
+
+export const financeAddBankAccountSchema = component(
+  "FinanceAddBankAccount",
+  z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      institution: z.string().trim().min(1).max(80).nullable().optional(),
+      kind: z.enum(["checking", "savings", "card", "cash"]),
+      currency: z.string().regex(/^[A-Za-z]{3}$/).optional(),
+      iban_last4: z.string().regex(/^[A-Za-z0-9]{4}$/).nullable().optional(),
+    })
+    .strict(),
+);
+
+export const financeBankAccountListSchema = component(
+  "FinanceBankAccountList",
+  z.object({ bank_accounts: z.array(financeBankAccountSchema) }).strict(),
+);
+
+export const financeBankAccountResponseSchema = component(
+  "FinanceBankAccountResponse",
+  z.object({ bank_account: financeBankAccountSchema }).strict(),
+);
+
+export const financeAssignOwnerSchema = component(
+  "FinanceAssignOwner",
+  z.object({ email: z.string().trim().email().max(320) }).strict(),
+);
+
+export const financeAssignOwnerResponseSchema = component(
+  "FinanceAssignOwnerResponse",
+  z.object({ message: z.string() }).strict(),
+);
+
+export const financeRuleSchema = component(
+  "FinanceRule",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid.nullable(),
+      bank_account_id: uuid.nullable(),
+      origin: z.enum(["confirmation", "manual"]),
+      pattern: z.string(),
+      match: z.enum(["exact", "prefix", "contains"]),
+      amount_minor: z.number().int().nullable(),
+      category_key: z.string(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]),
+      recurring: z.enum(["yes", "no"]),
+      cost_type: z.enum(["fixed", "variable"]),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]),
+      reimbursable: z.enum(["yes", "no", "pending"]),
+      envelope_id: uuid.nullable(),
+      active: z.boolean(),
+      precedence: z.number().int(),
+      normalization_version: z.number().int(),
+      hits: z.number().int(),
+      last_hit_at: isoStamp.nullable(),
+      learned_from: z.record(z.string(), z.unknown()).nullable(),
+      created_by: uuid.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeRuleListSchema = component(
+  "FinanceRuleList",
+  z.object({ rules: z.array(financeRuleSchema) }).strict(),
+);
+
+export const financeRuleResponseSchema = component(
+  "FinanceRuleResponse",
+  z.object({ rule: financeRuleSchema }).strict(),
+);
+
+export const financeRuleUpdateSchema = component(
+  "FinanceRuleUpdate",
+  z
+    .object({
+      pattern: z.string().trim().min(1).max(300).optional(),
+      category_key: z.string().trim().min(1).max(64).optional(),
+      active: z.boolean().optional(),
+    })
+    .strict(),
+);
+overrideComponent("FinanceRuleUpdate", { minProperties: 1 });
+
+export const financeReportGroupSchema = component(
+  "FinanceReportGroup",
+  z
+    .object({
+      key: z.string().nullable(),
+      label: z.string().nullable(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportCategoryTotalSchema = component(
+  "FinanceReportCategoryTotal",
+  z
+    .object({
+      category_key: z.string(),
+      label: z.string().nullable(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportCategoryGroupSchema = component(
+  "FinanceReportCategoryGroup",
+  z
+    .object({
+      key: z.string(),
+      label: z.string().nullable(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+      leaves: z.array(financeReportCategoryTotalSchema),
+    })
+    .strict(),
+);
+
+export const financeReportReimbursableSchema = component(
+  "FinanceReportReimbursable",
+  z
+    .object({
+      reimbursable: z.enum(["yes", "pending", "no"]),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportSpendingBlockSchema = component(
+  "FinanceReportSpendingBlock",
+  z
+    .object({
+      total_minor: z.number().int(),
+      by_category: z.array(financeReportCategoryTotalSchema),
+    })
+    .strict(),
+);
+
+export const financeReportWorkBlockSchema = component(
+  "FinanceReportWorkBlock",
+  z
+    .object({
+      total_minor: z.number().int(),
+      by_category: z.array(financeReportCategoryTotalSchema),
+      by_reimbursable: z.array(financeReportReimbursableSchema),
+    })
+    .strict(),
+);
+
+export const financeReportMonthlySchema = component(
+  "FinanceReportMonthlyAmount",
+  z
+    .object({
+      month: z.string(),
+      amount_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportEnvelopeYearlySchema = component(
+  "FinanceReportEnvelopeYearly",
+  z
+    .object({
+      key: uuid.nullable(),
+      label: z.string().nullable(),
+      months: z.array(financeReportMonthlySchema),
+      total_minor: z.number().int(),
+      movement_count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportYearlySchema = component(
+  "FinanceReportYearly",
+  z
+    .object({
+      year: z.number().int(),
+      from: isoDate,
+      to: isoDate,
+      envelopes: z.array(financeReportEnvelopeYearlySchema),
+    })
+    .strict(),
+);
+
+export const financeReportSchema = component(
+  "FinanceReport",
+  z
+    .object({
+      from: isoDate,
+      to: isoDate,
+      group_by: z.enum(["category", "envelope", "beneficiary"]),
+      personal_total_minor: z.number().int(),
+      groups: z.array(financeReportGroupSchema),
+      category_groups: z.array(financeReportCategoryGroupSchema),
+      envelopes: z.array(financeReportGroupSchema),
+      beneficiaries: z.array(financeReportGroupSchema),
+      yearly: financeReportYearlySchema,
+      work: financeReportWorkBlockSchema,
+      banca: financeReportSpendingBlockSchema,
+      income: financeReportSpendingBlockSchema,
+      internal: financeReportSpendingBlockSchema,
+      currencies: z.array(z.string()),
+    })
+    .strict(),
+);
+
+/** Query of `GET /finances/report` and `/finances/report/export`. */
+export const financeReportQuerySchema = z
+  .object({
+    from: isoDate,
+    to: isoDate,
+    group_by: z.enum(["category", "envelope", "beneficiary"]).optional(),
+    categories: z.string().optional(),
+    nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+    recurring: z.enum(["yes", "no"]).optional(),
+    cost_type: z.enum(["fixed", "variable"]).optional(),
+    beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+    reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+    envelope: z.string().optional(),
+    year: z.number().int().min(2000).max(2100).optional(),
+    locale: z.string().optional(),
+  })
+  .strict();
+
+
+export const financeEnvelopeSchema = component(
+  "FinanceEnvelope",
+  z
+    .object({
+      id: uuid,
+      account_id: uuid,
+      name: z.string(),
+      color_slot: z.string(),
+    })
+    .strict(),
+);
+
+export const financeEnvelopesResponseSchema = component(
+  "FinanceEnvelopesResponse",
+  z.object({ envelopes: z.array(financeEnvelopeSchema) }).strict(),
+);
+
+export const financeMovementListSchema = component(
+  "FinanceMovementList",
+  z
+    .object({
+      movements: z.array(financeMovementSchema),
+      total: z.number().int(),
+      totals: z.array(
+        z
+          .object({
+            currency: z.string().regex(/^[A-Z]{3}$/),
+            amount_minor: z.number().int(),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+);
+
+const financeMovementFilterQueryFields = {
+  category: z.string().optional(),
+  nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+  recurring: z.enum(["yes", "no"]).optional(),
+  cost_type: z.enum(["fixed", "variable"]).optional(),
+  beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+  reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+  envelope_id: uuid.optional(),
+};
+
+export const financeMovementsQuerySchema = component(
+  "FinanceMovementsQuery",
+  z
+    .object({
+      account_id: uuid.optional(),
+      from: isoDate.optional(),
+      to: isoDate.optional(),
+      ...financeMovementFilterQueryFields,
+      no_envelope: z.enum(["true", "false", "1", "0"]).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+      offset: z.coerce.number().int().min(0).optional(),
+    })
+    .strict(),
+);
+
+export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
+  {
+    method: "get",
+    path: "/finances/accounts",
+    summary: "Shared accounts and bank accounts visible to the caller.",
+    scopes: ["finances:read"],
+    response: financeAccountListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts",
+    summary: "Create a shared account; the caller becomes its owner. Requires Idempotency-Key.",
+    scopes: ["finances:read_write"],
+    request: financeCreateAccountSchema,
+    response: financeAccountResponseSchema,
+    auth: "session",
+    status: 201,
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/archive",
+    summary: "Archive a shared account (owner only); data is kept.",
+    scopes: ["finances:read_write"],
+    response: financeAccountResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/owner",
+    summary: "A super_admin assigns an owner to an orphaned account by email.",
+    scopes: ["finances:read_write"],
+    request: financeAssignOwnerSchema,
+    response: financeAssignOwnerResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/accounts/{id}/bank-accounts",
+    summary: "Bank accounts of a shared account visible to the caller.",
+    scopes: ["finances:read"],
+    response: financeBankAccountListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/bank-accounts",
+    summary: "Add a bank account to a shared account (owner or member).",
+    scopes: ["finances:read_write"],
+    request: financeAddBankAccountSchema,
+    response: financeBankAccountResponseSchema,
+    auth: "session",
+    status: 201,
+  },
+  {
+    method: "get",
+    path: "/finances/rules",
+    summary: "Rules visible to the caller, optionally filtered by account.",
+    scopes: ["finances:read"],
+    response: financeRuleListSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/rules/{id}",
+    summary: "Edit a rule's pattern or category, or silence/reactivate it.",
+    scopes: ["finances:read_write"],
+    request: financeRuleUpdateSchema,
+    response: financeRuleResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/finances/rules/{id}",
+    summary: "Delete a manual rule only.",
+    scopes: ["finances:read_write"],
+    auth: "session",
+    status: 204,
+  },
+  {
+    method: "get",
+    path: "/finances/accounts/{id}/members",
+    summary: "Members and roles of a shared account.",
+    scopes: ["finances:read"],
+    response: financeMemberListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/members",
+    summary: "Add a registered person by email (owner); the response is generic.",
+    scopes: ["finances:read_write"],
+    request: financeInviteMemberSchema,
+    response: financeInviteResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/accounts/{id}/members/{memberId}",
+    summary: "Change a member's role (owner; never demote the last owner).",
+    scopes: ["finances:read_write"],
+    request: financeMemberRoleSchema,
+    response: financeMemberResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/finances/accounts/{id}/members/{memberId}",
+    summary: "Remove a member (owner; never the last owner).",
+    scopes: ["finances:read_write"],
+    auth: "session",
+    status: 204,
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/leave",
+    summary: "Leave an account (owner/member; the last owner must transfer first).",
+    scopes: ["finances:read_write"],
+    auth: "session",
+    status: 204,
+  },
+  {
+    method: "post",
+    path: "/finances/extract",
+    summary:
+      "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token; writes only ai_usage.",
+    scopes: ["finances:read_write"],
+    response: financeStatementReviewSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/imports",
+    summary:
+      "Confirm the reviewed rows and review token in one transaction; requires Idempotency-Key.",
+    scopes: ["finances:read_write"],
+    request: financeConfirmImportSchema,
+    response: financeConfirmImportResponseSchema,
+    auth: "session",
+    status: 201,
+  },
+  {
+    method: "get",
+    path: "/finances/imports",
+    summary: "Confirmed import history visible to the caller.",
+    scopes: ["finances:read"],
+    response: financeImportListSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/imports/{id}",
+    summary: "One confirmed import with its movement counts.",
+    scopes: ["finances:read"],
+    response: financeImportResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/movements/{id}",
+    summary:
+      "Correct the classification of a confirmed movement (category, attributes and envelope only); records an audited override decision.",
+    scopes: ["finances:read_write"],
+    request: financeMovementCorrectionSchema,
+    response: financeMovementResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/concepts",
+    summary:
+      "Concept dictionary with its category_variable flag, reason, actor and timestamps; optional category_variable filter.",
+    scopes: ["finances:read"],
+    response: financeConceptPatternListSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/finances/concepts/{id}",
+    summary:
+      "Toggle a concept's category_variable flag and record the reason, actor and timestamp.",
+    scopes: ["finances:read_write"],
+    request: financeConceptPatternUpdateSchema,
+    response: financeConceptPatternResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/catalogue",
+    summary: "Closed category catalogue (14 groups, 60 leaves) and attribute domains in the request locale.",
+    scopes: ["finances:read"],
+    response: financeCatalogueSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/categories",
+    summary: "Alias of /finances/catalogue for clients following the spec's original path.",
+    scopes: ["finances:read"],
+    response: financeCatalogueSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/report",
+    summary:
+      "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves, envelopes (including No envelope), beneficiaries, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+    scopes: ["finances:read"],
+    query: financeReportQuerySchema,
+    response: financeReportSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/report/export",
+    summary: "CSV export of the spending report with the exact same filters and figures.",
+    scopes: ["finances:read"],
+    query: financeReportQuerySchema,
+    response: z.string(),
+    responseMediaType: "text/csv",
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/envelopes",
+    summary: "Active report envelopes visible to the caller.",
+    scopes: ["finances:read"],
+    response: financeEnvelopesResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/movements",
+    summary:
+      "Confirmed movements visible to the caller, newest first, with optional date range, category, closed attribute and envelope filters.",
+    scopes: ["finances:read"],
+    query: financeMovementsQuerySchema,
+    response: financeMovementListSchema,
+    auth: "session",
+  },
+];

@@ -23784,7 +23784,7 @@
         ],
         "summary": "Shared accounts and bank accounts visible to the caller.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       },
       "post": {
@@ -23830,7 +23830,7 @@
         ],
         "summary": "Create a shared account; the caller becomes its owner. Requires Idempotency-Key.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -23878,7 +23878,7 @@
         ],
         "summary": "Archive a shared account (owner only); data is kept.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -23926,7 +23926,7 @@
         ],
         "summary": "Bank accounts of a shared account visible to the caller.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       },
       "post": {
@@ -23982,7 +23982,7 @@
         ],
         "summary": "Add a bank account to a shared account (owner or member).",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24023,7 +24023,7 @@
         ],
         "summary": "Leave an account (owner/member; the last owner must transfer first).",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24071,7 +24071,7 @@
         ],
         "summary": "Members and roles of a shared account.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       },
       "post": {
@@ -24127,7 +24127,7 @@
         ],
         "summary": "Add a registered person by email (owner); the response is generic.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24176,7 +24176,7 @@
         ],
         "summary": "Remove a member (owner; never the last owner).",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       },
       "patch": {
@@ -24240,7 +24240,7 @@
         ],
         "summary": "Change a member's role (owner; never demote the last owner).",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24298,7 +24298,7 @@
         ],
         "summary": "A super_admin assigns an owner to an orphaned account by email.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24336,7 +24336,7 @@
         ],
         "summary": "Closed category catalogue (14 groups, 60 leaves) and attribute domains in the request locale.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -24374,7 +24374,7 @@
         ],
         "summary": "Alias of /finances/catalogue for clients following the spec's original path.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -24412,7 +24412,7 @@
         ],
         "summary": "Concept dictionary with its category_variable flag, reason, actor and timestamps; optional category_variable filter.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -24470,7 +24470,7 @@
         ],
         "summary": "Toggle a concept's category_variable flag and record the reason, actor and timestamp.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24508,7 +24508,7 @@
         ],
         "summary": "Active report envelopes visible to the caller.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -24546,7 +24546,7 @@
         ],
         "summary": "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token; writes only ai_usage.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24584,7 +24584,7 @@
         ],
         "summary": "Confirmed import history visible to the caller.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       },
       "post": {
@@ -24630,7 +24630,7 @@
         ],
         "summary": "Confirm the reviewed rows and review token in one transaction; requires Idempotency-Key.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -24678,7 +24678,7 @@
         ],
         "summary": "One confirmed import with its movement counts.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -24867,7 +24867,7 @@
         ],
         "summary": "Confirmed movements visible to the caller, newest first, with optional date range, category, closed attribute and envelope filters.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -24925,7 +24925,7 @@
         ],
         "summary": "Correct the classification of a confirmed movement (category, attributes and envelope only); records an audited override decision.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },
@@ -25099,7 +25099,7 @@
         ],
         "summary": "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves, envelopes (including No envelope), beneficiaries, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -25273,7 +25273,7 @@
         ],
         "summary": "CSV export of the spending report with the exact same filters and figures.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -25311,7 +25311,7 @@
         ],
         "summary": "Rules visible to the caller, optionally filtered by account.",
         "x-027-scopes": [
-          "finanzas:read"
+          "finances:read"
         ]
       }
     },
@@ -25352,7 +25352,7 @@
         ],
         "summary": "Delete a manual rule only.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       },
       "patch": {
@@ -25408,7 +25408,7 @@
         ],
         "summary": "Edit a rule's pattern or category, or silence/reactivate it.",
         "x-027-scopes": [
-          "finanzas:read_write"
+          "finances:read_write"
         ]
       }
     },

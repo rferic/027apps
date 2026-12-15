@@ -17,7 +17,7 @@ const PACKAGES = fileURLToPath(new URL("../../../../packages", import.meta.url))
 const MODULES = [
   { key: "todo", prefix: "notnow_" },
   { key: "owe-no", prefix: "oweno_" },
-  { key: "finanzas", prefix: "finances_" },
+  { key: "finances", prefix: "finances_" },
 ] as const;
 
 /**
@@ -56,7 +56,7 @@ const CURATED: Record<string, readonly string[]> = {
     "oweno_get_summary",
     "oweno_add_member",
   ],
-  finanzas: ["finances_list_accounts", "finances_list_movements", "finances_report"],
+  finances: ["finances_list_accounts", "finances_list_movements", "finances_report"],
 };
 
 function load(key: string): { manifest: ModuleManifest; doc: string } {
@@ -127,15 +127,15 @@ describe("curated MCP catalogue", () => {
   it("pins the curated counts the owner approved", () => {
     expect(CURATED.todo).toHaveLength(14);
     expect(CURATED["owe-no"]).toHaveLength(11);
-    expect(CURATED.finanzas).toHaveLength(3);
+    expect(CURATED.finances).toHaveLength(3);
   });
 
-  it("keeps Finances read-only with finanzas:read on every declared tool", () => {
-    const { manifest } = load("finanzas");
+  it("keeps Finances read-only with finances:read on every declared tool", () => {
+    const { manifest } = load("finances");
     for (const tool of manifest.mcp_tools) {
       expect(tool.name.startsWith("finances_"), tool.name).toBe(true);
       expect(tool.kind, tool.name).toBe("read");
-      expect(tool.scopes, tool.name).toEqual(["finanzas:read"]);
+      expect(tool.scopes, tool.name).toEqual(["finances:read"]);
     }
   });
 

@@ -1,0 +1,679 @@
+package com.rferic.zero27apps.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesCatalogueDto
+import com.rferic.zero27apps.data.FinancesImportDto
+import com.rferic.zero27apps.data.FinancesMemberDto
+import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.theme.LocalPalette
+import kotlinx.coroutines.launch
+
+internal enum class FinancesTab(val key: String, val label: (Strings) -> String) {
+    HOME("home", { it.financesTabHome }),
+    MOVEMENTS("movements", { it.financesTabMovements }),
+    IMPORT("import", { it.financesTabImport }),
+    REPORT("report", { it.financesTabReport }),
+    MEMBERS("members", { it.financesTabMembers }),
+}
+
+@Composable
+fun FinancesScreen(
+    api: ApiClient,
+    userId: String?,
+    locale: String,
+    moduleName: String = "Finanzas",
+    moduleIconUrl: String? = null,
+    moduleIconHeaders: Map<String, String> = emptyMap(),
+    onBack: () -> Unit,
+    startAction: String? = null,
+    onStartConsumed: () -> Unit = {},
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val scope = rememberCoroutineScope()
+    val vm = remember(userId) { FinancesViewModel() }
+    var tabKey by rememberSaveable { mutableStateOf(FinancesTab.HOME.key) }
+    val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.HOME
+    var accountPicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(startAction) {
+        if (startAction == "finances_import" || startAction == "import") {
+            tabKey = FinancesTab.IMPORT.key
+            onStartConsumed()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        vm.loading = true
+        vm.error = null
+        try {
+            val response = api.financesAccounts()
+            vm.accounts = response.accounts
+            vm.envelopes = response.envelopes
+            if (vm.selectedAccountId == null || response.accounts.none { it.id == vm.selectedAccountId }) {
+                vm.selectedAccountId = response.accounts.firstOrNull()?.id
+            }
+            vm.catalogue = runCatching { api.financesCatalogue(locale) }
+                .getOrDefault(FinancesCatalogueDto())
+            val accountId = vm.selectedAccountId
+            if (accountId != null) {
+                vm.imports = runCatching { api.financesImports(accountId) }.getOrDefault(emptyList())
+                vm.members = runCatching { api.financesMembers(accountId) }.getOrDefault(emptyList())
+            }
+        } catch (cause: Throwable) {
+            vm.error = financesErrorText(cause, strings)
+        } finally {
+            vm.loading = false
+        }
+    }
+
+    fun chooseAccount(accountId: String) {
+        vm.selectAccount(accountId)
+        accountPicker = false
+        vm.members = emptyList()
+        vm.imports = emptyList()
+        scope.launch {
+            vm.error = null
+            runCatching { api.financesImports(accountId) }
+                .onSuccess { vm.imports = it }
+                .onFailure { vm.error = financesErrorText(it, strings) }
+            runCatching { api.financesMembers(accountId) }
+                .onSuccess { vm.members = it }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = strings.back,
+                    tint = palette.foreground,
+                )
+            }
+            ModuleLogo(
+                url = moduleIconUrl,
+                headers = moduleIconHeaders,
+                size = 30.dp,
+                fallback = moduleName,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                moduleName.ifBlank { strings.financesTitle },
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        val selected = vm.selectedAccount
+        if (vm.accounts.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { accountPicker = true }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    strings.financesAccountSelector,
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    selected?.name ?: "—",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text("▾", fontSize = 13.sp, color = palette.mutedForeground)
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (tab in FinancesTab.entries) {
+                val active = tab == currentTab
+                Text(
+                    tab.label(strings),
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) palette.accentForeground else palette.foreground,
+                    modifier = Modifier
+                        .background(
+                            if (active) palette.accent else palette.surface,
+                            RoundedCornerShape(999.dp),
+                        )
+                        .border(
+                            1.dp,
+                            if (active) palette.accent else palette.border,
+                            RoundedCornerShape(999.dp),
+                        )
+                        .clickable { tabKey = tab.key }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (vm.loading && vm.accounts.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            } else {
+                when (currentTab) {
+                    FinancesTab.HOME -> FinancesOverviewContent(
+                        api = api,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                        onChooseAccount = ::chooseAccount,
+                        onImport = { tabKey = FinancesTab.IMPORT.key },
+                        onMovements = { tabKey = FinancesTab.MOVEMENTS.key },
+                    )
+                    FinancesTab.MEMBERS -> FinancesMembersContent(
+                        api = api,
+                        vm = vm,
+                        userId = userId,
+                        strings = strings,
+                        onAccountChanged = { chooseAccount(it) },
+                    )
+                    FinancesTab.IMPORT -> FinancesImportContent(
+                        api = api,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                        onViewMovements = { tabKey = FinancesTab.MOVEMENTS.key },
+                    )
+                    FinancesTab.MOVEMENTS -> FinancesMovementsContent(
+                        api = api,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                    )
+                    FinancesTab.REPORT -> FinancesReportContent(
+                        api = api,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                    )
+                }
+            }
+        }
+    }
+
+    if (accountPicker) {
+        FinancesPickerSheet(
+            title = strings.financesAccountSelector,
+            options = vm.accounts.map { it.id to it.name },
+            selectedKey = vm.selectedAccountId,
+            onSelect = { chooseAccount(it) },
+            onDismiss = { accountPicker = false },
+        )
+    }
+}
+
+@Composable
+private fun FinancesOverviewContent(
+    api: ApiClient,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    onChooseAccount: (String) -> Unit,
+    onImport: () -> Unit,
+    onMovements: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        vm.error?.let { error ->
+            FinancesErrorBanner(error)
+            TextButton(onClick = { vm.error = null }) { Text(strings.close) }
+        }
+        if (vm.accounts.isEmpty()) {
+            FinancesCard {
+                Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
+            }
+            return@Column
+        }
+
+        val selected = vm.selectedAccount
+        FinancesSectionTitle(strings.financesAccounts)
+        for (account in vm.accounts) {
+            val active = account.id == selected?.id
+            FinancesCard(onClick = { onChooseAccount(account.id) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        account.name,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FinancesPill(
+                        financesRoleLabel(account.effectiveRole, strings),
+                        if (active) palette.accent else palette.muted,
+                        if (active) palette.accentForeground else palette.mutedForeground,
+                    )
+                }
+                Text(
+                    account.baseCurrency,
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+                if (account.bankAccounts.isEmpty()) {
+                    Text(
+                        strings.financesNoBankAccounts,
+                        fontSize = 12.sp,
+                        color = palette.mutedForeground,
+                    )
+                } else {
+                    for (bank in account.bankAccounts) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                bank.name,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                listOfNotNull(
+                                    bank.institution,
+                                    bank.ibanLast4?.let { "····$it" },
+                                ).joinToString(" · "),
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selected != null) {
+            val role = selected.effectiveRole
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onImport, modifier = Modifier.weight(1f)) {
+                    Text(strings.financesTabImport, fontSize = 13.sp)
+                }
+                TextButton(onClick = onMovements, modifier = Modifier.weight(1f)) {
+                    Text(strings.financesTabMovements, fontSize = 13.sp)
+                }
+            }
+            Text(
+                financesRoleLabel(role, strings),
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+        }
+
+        FinancesSectionTitle(strings.financesMembersTitle)
+        FinancesCard {
+            if (vm.members.isEmpty()) {
+                Text(
+                    strings.financesMembersRole
+                        .replace("{count}", "0")
+                        .replace("{role}", financesRoleLabel(selected?.effectiveRole ?: "member", strings)),
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+            for (member in vm.members) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            member.displayName.ifBlank { member.email ?: member.id.take(8) },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        member.email?.let { email ->
+                            Text(email, fontSize = 11.sp, color = palette.mutedForeground)
+                        }
+                    }
+                    FinancesPill(
+                        financesRoleLabel(member.role, strings),
+                        palette.muted,
+                        palette.mutedForeground,
+                    )
+                }
+            }
+        }
+
+        FinancesSectionTitle(strings.financesRecentImports)
+        FinancesCard {
+            if (vm.imports.isEmpty()) {
+                Text(strings.financesNoImports, fontSize = 12.sp, color = palette.mutedForeground)
+            } else {
+                for (item in vm.imports.take(5)) {
+                    ImportRow(item, strings, locale, palette.mutedForeground, palette)
+                }
+            }
+            Text(strings.financesNotStored, fontSize = 11.sp, color = palette.mutedForeground)
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ImportRow(
+    item: FinancesImportDto,
+    strings: Strings,
+    locale: String,
+    muted: androidx.compose.ui.graphics.Color,
+    palette: com.rferic.zero27apps.ui.theme.Palette,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                strings.financesPeriod
+                    .replace("{from}", formatDay(item.periodStart, locale))
+                    .replace("{to}", formatDay(item.periodEnd, locale)),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            FinancesPill(
+                when {
+                    item.checksumOk == true -> strings.financesChecksumOk
+                    item.checksumAckReason != null || item.checksumOk == false -> strings.financesChecksumAck
+                    else -> strings.financesChecksumAck
+                },
+                if (item.checksumOk == true) palette.successSubtle else palette.muted,
+                if (item.checksumOk == true) palette.success else muted,
+            )
+        }
+        Text(
+            strings.financesImportSummary
+                .replace("{created}", item.movementsCreated.toString())
+                .replace("{skipped}", item.movementsSkipped.toString()),
+            fontSize = 11.sp,
+            color = muted,
+        )
+    }
+}
+
+@Composable
+private fun FinancesMembersContent(
+    api: ApiClient,
+    vm: FinancesViewModel,
+    userId: String?,
+    strings: Strings,
+    onAccountChanged: (String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val account = vm.selectedAccount
+    var email by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("member") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var rolePickerFor by remember { mutableStateOf<FinancesMemberDto?>(null) }
+    var removeCandidate by remember { mutableStateOf<FinancesMemberDto?>(null) }
+    var confirmLeave by remember { mutableStateOf(false) }
+    val isOwner = account?.effectiveRole == "owner"
+    val me = vm.members.firstOrNull { it.userId == userId }
+
+    fun loadMembers(accountId: String) {
+        scope.launch {
+            vm.membersLoading = true
+            runCatching { api.financesMembers(accountId) }
+                .onSuccess { vm.members = it }
+                .onFailure { error = financesErrorText(it, strings) }
+            vm.membersLoading = false
+        }
+    }
+
+    LaunchedEffect(account?.id) {
+        if (account != null && vm.members.isEmpty()) loadMembers(account.id)
+    }
+    if (account == null) {
+        FinancesCard(modifier = Modifier.padding(vertical = 8.dp)) {
+            Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
+        }
+        return
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        error?.let { FinancesErrorBanner(it) }
+        notice?.let { message ->
+            FinancesNoticeBanner(message)
+            TextButton(onClick = { notice = null }) { Text(strings.close) }
+        }
+
+        if (isOwner) {
+            FinancesSectionTitle(strings.financesAddMember)
+            FinancesCard {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text(strings.financesEmail) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (value in listOf("member", "owner", "viewer")) {
+                        FinancesChoiceChip(
+                            financesRoleLabel(value, strings),
+                            selected = role == value,
+                        ) { role = value }
+                    }
+                }
+                Button(
+                    onClick = {
+                        val trimmed = email.trim()
+                        if (trimmed.isEmpty() || busy) return@Button
+                        busy = true
+                        error = null
+                        notice = null
+                        scope.launch {
+                            runCatching { api.financesInviteMember(account.id, trimmed, role) }
+                                .onSuccess {
+                                    notice = strings.financesInviteGeneric
+                                    email = ""
+                                    loadMembers(account.id)
+                                }
+                                .onFailure { error = financesErrorText(it, strings) }
+                            busy = false
+                        }
+                    },
+                    enabled = email.isNotBlank() && !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(strings.financesAddMember) }
+            }
+        }
+
+        FinancesSectionTitle(strings.financesMembersTitle)
+        FinancesCard {
+            if (vm.membersLoading && vm.members.isEmpty()) {
+                LoadingIndicator()
+            }
+            for (member in vm.members) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                member.displayName.ifBlank { member.email ?: "—" },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            if (member.userId != null && member.userId == userId) {
+                                FinancesPill(strings.financesYou, palette.accent.copy(alpha = 0.14f), palette.accent)
+                            }
+                        }
+                        member.email?.let { Text(it, fontSize = 11.sp, color = palette.mutedForeground) }
+                    }
+                    FinancesPill(
+                        financesRoleLabel(member.role, strings),
+                        palette.muted,
+                        palette.mutedForeground,
+                    )
+                    if (isOwner) {
+                        TextButton(onClick = { rolePickerFor = member }) {
+                            Text(strings.edit, fontSize = 11.sp)
+                        }
+                        if (member.id != me?.id) {
+                            TextButton(onClick = { removeCandidate = member }) {
+                                Text(strings.remove, fontSize = 11.sp, color = palette.destructive)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (account.effectiveRole != "viewer") {
+            TextButton(
+                onClick = { confirmLeave = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(strings.financesLeaveAccount, color = palette.destructive)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
+    rolePickerFor?.let { member ->
+        FinancesPickerSheet(
+            title = strings.financesChangeRole,
+            subtitle = member.displayName.ifBlank { member.email },
+            options = listOf("owner", "member", "viewer").map { it to financesRoleLabel(it, strings) },
+            selectedKey = member.role,
+            onSelect = { nextRole ->
+                rolePickerFor = null
+                if (nextRole != member.role) {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching { api.financesChangeRole(account.id, member.id, nextRole) }
+                            .onSuccess { notice = strings.financesSaved; loadMembers(account.id) }
+                            .onFailure { error = financesErrorText(it, strings) }
+                        busy = false
+                    }
+                }
+            },
+            onDismiss = { rolePickerFor = null },
+        )
+    }
+
+    removeCandidate?.let { member ->
+        AppAlertDialog(
+            onDismissRequest = { removeCandidate = null },
+            title = { Text(strings.financesMembersTitle) },
+            text = { Text(strings.financesRemoveConfirm) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        removeCandidate = null
+                        error = null
+                        scope.launch {
+                            runCatching { api.financesRemoveMember(account.id, member.id) }
+                                .onSuccess { notice = strings.financesSaved; loadMembers(account.id) }
+                                .onFailure { error = financesErrorText(it, strings) }
+                        }
+                    },
+                ) { Text(strings.remove, color = palette.destructive) }
+            },
+            dismissButton = {
+                TextButton(onClick = { removeCandidate = null }) { Text(strings.cancel) }
+            },
+        )
+    }
+
+    if (confirmLeave) {
+        AppAlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(strings.financesLeaveAccount) },
+            text = { Text(strings.financesLeaveConfirm) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmLeave = false
+                        error = null
+                        scope.launch {
+                            runCatching { api.financesLeaveAccount(account.id) }
+                                .onSuccess {
+                                    val next = vm.accounts.firstOrNull { it.id != account.id }
+                                    vm.accounts = vm.accounts.filterNot { it.id == account.id }
+                                    if (next != null) onAccountChanged(next.id) else vm.selectedAccountId = null
+                                }
+                                .onFailure { error = financesErrorText(it, strings) }
+                        }
+                    },
+                ) { Text(strings.financesLeaveAccount, color = palette.destructive) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLeave = false }) { Text(strings.cancel) }
+            },
+        )
+    }
+}

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
-import { listMovements, type MovementQuery } from "@027apps/finanzas/movements.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { listMovements, type MovementQuery } from "@027apps/finances/movements.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 const filterSchema = z
   .object({
@@ -63,17 +63,17 @@ function movementQuery(searchParams: URLSearchParams): MovementQuery {
 
 /** GET /api/v1/finances/movements — filtered confirmed movements, newest first. */
 export async function GET(req: Request) {
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 120, route: routeOf(req) },
     },
     door,
     async (ctx) =>
-      json(await listMovements(finanzas, callerId(ctx.caller), movementQuery(ctx.searchParams))),
+      json(await listMovements(finances, callerId(ctx.caller), movementQuery(ctx.searchParams))),
   );
 }

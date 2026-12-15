@@ -3,14 +3,14 @@ import { createAiGateway, type AiGateway } from "@027apps/core/ai/gateway.js";
 import { createPostgresAiUsageStore } from "@027apps/core/ai/usage.js";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
-import { extractStatement } from "@027apps/finanzas/extraction.js";
+import { extractStatement } from "@027apps/finances/extraction.js";
 import {
-  finanzasDeps,
+  financesDeps,
   json,
   readActiveAiConnectors,
-  readFinanzasSettings,
+  readFinancesSettings,
   routeOf,
-} from "@/lib/finanzas";
+} from "@/lib/finances";
 import { resolveLocale } from "@/lib/locale";
 
 interface UploadedFile {
@@ -84,7 +84,7 @@ async function parseExtractForm(req: Request): Promise<ExtractForm> {
 }
 
 function extractionGateway(
-  settingsDeps: Awaited<ReturnType<typeof finanzasDeps>>["settingsDeps"],
+  settingsDeps: Awaited<ReturnType<typeof financesDeps>>["settingsDeps"],
 ): Pick<AiGateway, "complete"> {
   const db = settingsDeps.db;
   const usage = createPostgresAiUsageStore(db);
@@ -98,13 +98,13 @@ function extractionGateway(
 
 /** POST /api/v1/finances/extract — multipart statement extraction, no writes but ai_usage. */
 export async function POST(req: Request) {
-  const { door, auth, finanzas, settingsDeps, settingsEncryptionKey, callerId } =
-    await finanzasDeps();
+  const { door, auth, finances, settingsDeps, settingsEncryptionKey, callerId } =
+    await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       bodyMode: "multipart",
       rateLimit: {
@@ -117,8 +117,8 @@ export async function POST(req: Request) {
     },
     door,
     async (ctx) => {
-      const settings = await readFinanzasSettings(finanzas.db);
-      const aiConnectors = await readActiveAiConnectors(finanzas.db);
+      const settings = await readFinancesSettings(finances.db);
+      const aiConnectors = await readActiveAiConnectors(finances.db);
       const maxFileBytes = settings.maxFileMb * 1024 * 1024;
       const declaredLength = Number(req.headers.get("content-length") ?? "");
       if (Number.isFinite(declaredLength) && declaredLength > maxFileBytes + 1024 * 1024) {
@@ -134,7 +134,7 @@ export async function POST(req: Request) {
       });
       const review = await extractStatement(
         {
-          db: finanzas.db,
+          db: finances.db,
           settingsEncryptionKey,
           gateway: extractionGateway(settingsDeps),
           connectors: aiConnectors,

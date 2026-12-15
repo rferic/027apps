@@ -12,7 +12,7 @@
 #
 # It uses a temporary local admin (`qa-verify@test.local`) and a temporary
 # member (`qa-verify-member@test.local`) and removes them on exit. When the
-# Finanzas package is present it installs/activates the module if needed and
+# Finances package is present it installs/activates the module if needed and
 # runs its happy path (account, bank account, member, CSV extraction,
 # confirmation, movements, report and CSV export), restoring the module state
 # it changed. Local only: it refuses any Supabase URL that is not loopback/LAN dev.
@@ -38,8 +38,8 @@ WORK="$(mktemp -d)"
 FAILURES=0
 COOKIE_FILE="$WORK/cookie"
 TOKEN_FILE="$WORK/token"
-FINANZAS_INSTALLED_BY_SCRIPT=0
-FINANZAS_ACTIVATED_BY_SCRIPT=0
+FINANCES_INSTALLED_BY_SCRIPT=0
+FINANCES_ACTIVATED_BY_SCRIPT=0
 
 say() { printf '%s\n' "$*"; }
 pass() { say "  ok   $*"; }
@@ -48,18 +48,18 @@ fail() { say "  FAIL $*"; FAILURES=$((FAILURES + 1)); }
 cleanup() {
   local code=$?
   if [[ -n "${CONTAINER:-}" ]]; then
-    if [[ "$(sql "select count(*) from information_schema.schemata where schema_name = 'module_finanzas'" 2>/dev/null || true)" == "1" ]]; then
-      sql "delete from module_finanzas.accounts
+    if [[ "$(sql "select count(*) from information_schema.schemata where schema_name = 'module_finances'" 2>/dev/null || true)" == "1" ]]; then
+      sql "delete from module_finances.accounts
             where created_by in (select id from auth.users
                                   where email in ('$QA_EMAIL', '$QA_MEMBER_EMAIL'))" >/dev/null 2>&1 || true
     fi
     if [[ -s "$TOKEN_FILE" ]]; then
-      if [[ "$FINANZAS_INSTALLED_BY_SCRIPT" == "1" ]]; then
-        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finanzas/uninstall" \
+      if [[ "$FINANCES_INSTALLED_BY_SCRIPT" == "1" ]]; then
+        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finances/uninstall" \
           -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
           -H 'Content-Type: application/json' -d '{"confirm":true}' || true
-      elif [[ "$FINANZAS_ACTIVATED_BY_SCRIPT" == "1" ]]; then
-        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finanzas/deactivate" \
+      elif [[ "$FINANCES_ACTIVATED_BY_SCRIPT" == "1" ]]; then
+        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finances/deactivate" \
           -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
           -H 'Content-Type: application/json' -d '{}' || true
       fi
@@ -226,40 +226,40 @@ sql "insert into public.profiles (id, display_name, role)
 QA_MEMBER_ID="$(sql "select id from auth.users where email = '$QA_MEMBER_EMAIL' limit 1")"
 if [[ -n "$QA_MEMBER_ID" ]]; then
   sql "insert into public.profiles (id, display_name, role)
-       values ('$QA_MEMBER_ID', 'QA Finanzas Member', 'user')
+       values ('$QA_MEMBER_ID', 'QA Finances Member', 'user')
        on conflict (id) do update set role = 'user'" >/dev/null
 fi
 token="$(cat "$TOKEN_FILE")"
 
-say "== Finanzas module state"
-if [[ -f "$ROOT/packages/finanzas/manifest.json" ]]; then
-  finanzas_state="$(sql "select coalesce((select state from public.module_registry where key = 'finanzas'), 'none')")"
-  if [[ "$finanzas_state" == "none" ]]; then
-    code="$(curl -s -o "$WORK/finanzas-install.json" -w '%{http_code}' \
-      -X POST "$BASE_URL/api/v1/modules/finanzas/install" \
+say "== Finances module state"
+if [[ -f "$ROOT/packages/finances/manifest.json" ]]; then
+  finances_state="$(sql "select coalesce((select state from public.module_registry where key = 'finances'), 'none')")"
+  if [[ "$finances_state" == "none" ]]; then
+    code="$(curl -s -o "$WORK/finances-install.json" -w '%{http_code}' \
+      -X POST "$BASE_URL/api/v1/modules/finances/install" \
       -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' || true)"
     if [[ "$code" == "201" ]]; then
-      pass "POST /api/v1/modules/finanzas/install 201"
-      FINANZAS_INSTALLED_BY_SCRIPT=1
-      finanzas_state="installed"
+      pass "POST /api/v1/modules/finances/install 201"
+      FINANCES_INSTALLED_BY_SCRIPT=1
+      finances_state="installed"
     else
-      fail "POST /api/v1/modules/finanzas/install answers $code"
+      fail "POST /api/v1/modules/finances/install answers $code"
     fi
   else
-    pass "finanzas already $finanzas_state"
+    pass "finances already $finances_state"
   fi
-  if [[ "$finanzas_state" == "installed" || "$finanzas_state" == "disabled" ]]; then
-    code="$(curl -s -o "$WORK/finanzas-activate.json" -w '%{http_code}' \
-      -X POST "$BASE_URL/api/v1/modules/finanzas/activate" \
+  if [[ "$finances_state" == "installed" || "$finances_state" == "disabled" ]]; then
+    code="$(curl -s -o "$WORK/finances-activate.json" -w '%{http_code}' \
+      -X POST "$BASE_URL/api/v1/modules/finances/activate" \
       -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' || true)"
     if [[ "$code" == "200" ]]; then
-      pass "POST /api/v1/modules/finanzas/activate 200"
-      if [[ "$FINANZAS_INSTALLED_BY_SCRIPT" != "1" ]]; then
-        FINANZAS_ACTIVATED_BY_SCRIPT=1
+      pass "POST /api/v1/modules/finances/activate 200"
+      if [[ "$FINANCES_INSTALLED_BY_SCRIPT" != "1" ]]; then
+        FINANCES_ACTIVATED_BY_SCRIPT=1
       fi
-      finanzas_state="active"
+      finances_state="active"
     else
-      fail "POST /api/v1/modules/finanzas/activate answers $code"
+      fail "POST /api/v1/modules/finances/activate answers $code"
     fi
   fi
 fi
@@ -337,14 +337,14 @@ if [[ "$(sql "select state from public.module_registry where key = 'todo'")" == 
   fi
 fi
 
-if [[ "$(sql "select state from public.module_registry where key = 'finanzas'")" == "active" ]]; then
-  say "== Finanzas happy path"
-  if ! python3 - "$BASE_URL" "$token" "$ROOT/packages/finanzas/src/extraction/fixtures/sabadell.csv" \
+if [[ "$(sql "select state from public.module_registry where key = 'finances'")" == "active" ]]; then
+  say "== Finances happy path"
+  if ! python3 - "$BASE_URL" "$token" "$ROOT/packages/finances/src/extraction/fixtures/sabadell.csv" \
     "$QA_MEMBER_EMAIL" <<'PY'
 import json, sys, urllib.error, urllib.request, uuid
 
 base, token, fixture_path, member_email = sys.argv[1:5]
-account_name = "QA Finanzas " + uuid.uuid4().hex[:8]
+account_name = "QA Finances " + uuid.uuid4().hex[:8]
 fixture = open(fixture_path, "rb").read()
 
 
@@ -518,7 +518,7 @@ check(
 )
 PY
   then
-    say "  FAIL Finanzas happy path"
+    say "  FAIL Finances happy path"
     FAILURES=$((FAILURES + 1))
   fi
 fi

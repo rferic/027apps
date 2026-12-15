@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
-import { changeMemberRole, removeMember } from "@027apps/finanzas/service.js";
-import { finanzasDeps, json, routeOf } from "@/lib/finanzas";
+import { changeMemberRole, removeMember } from "@027apps/finances/service.js";
+import { financesDeps, json, routeOf } from "@/lib/finances";
 
 const roleSchema = z
   .object({ role: z.enum(["owner", "member", "viewer"]) })
@@ -13,12 +13,12 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; memberId: string }> },
 ) {
   const { id, memberId } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       schema: roleSchema,
       rateLimit: { identity: "user", limit: 30, route: routeOf(req) },
@@ -27,7 +27,7 @@ export async function PATCH(
     async (ctx) => {
       const body = ctx.body as { role: "owner" | "member" | "viewer" };
       return json({
-        member: await changeMemberRole(finanzas, callerId(ctx.caller), id, memberId, body.role),
+        member: await changeMemberRole(finances, callerId(ctx.caller), id, memberId, body.role),
       });
     },
   );
@@ -39,18 +39,18 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; memberId: string }> },
 ) {
   const { id, memberId } = await params;
-  const { door, auth, finanzas, callerId } = await finanzasDeps();
+  const { door, auth, finances, callerId } = await financesDeps();
   return withDoor(
     req,
     {
-      scopes: ["finanzas:read_write"],
-      moduleKey: "finanzas",
+      scopes: ["finances:read_write"],
+      moduleKey: "finances",
       auth,
       rateLimit: { identity: "user", limit: 30, route: routeOf(req) },
     },
     door,
     async (ctx) => {
-      await removeMember(finanzas, callerId(ctx.caller), id, memberId);
+      await removeMember(finances, callerId(ctx.caller), id, memberId);
       return new Response(null, { status: 204 });
     },
   );

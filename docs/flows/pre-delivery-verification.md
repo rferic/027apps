@@ -92,7 +92,7 @@ terminar, junto con el miembro temporal `qa-verify-member@test.local`):
    no contiene `Runtime error`, `Application error` ni `relation "…" does not exist`.
 3. **La API responde** con esa sesión (`/api/v1/me`, `/api/v1/modules` y los endpoints del
    módulo que declara el script).
-4. **El camino feliz de Finanzas**: si el paquete `packages/finanzas` está presente, instala y
+4. **El camino feliz de Finanzas**: si el paquete `packages/finances` está presente, instala y
    activa el módulo si falta (restaura el estado al salir si lo cambió), crea una cuenta y su
    cuenta bancaria, añade el miembro temporal, extrae el fixture CSV `sabadell.csv`, comprueba
    que no se escribió nada antes de confirmar, confirma con `Idempotency-Key`, lista

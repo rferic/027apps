@@ -31,7 +31,7 @@ instance, so it is declared `write` even though it changes nothing. See
 [`docs/ai/module-system.md`](ai/module-system.md#71-cómo-declara-un-módulo-sus-tools-mcp).
 
 **Delegated keys are the ones that reach module data.** A module scope is named after the module's
-technical key (`todo:read_write`, `owe-no:read_write`, `finanzas:read`), and the shipping modules
+technical key (`todo:read_write`, `owe-no:read_write`, `finances:read`), and the shipping modules
 are user-scoped: the tool acts as the person the key belongs to. An instance key (`027_svc_`) may list the catalogue,
 but every `tools/call` on user data answers `insufficient_scope` — exactly like REST. Use a
 `027_usr_` key created for that person, and give the person access to the module.
@@ -46,17 +46,17 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow`, OweNo at
 `https://<instance>/mcp/oweno` and Finances at `https://<instance>/mcp/finances`: the segment is the
-module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`,
-`finances`/`finanzas`). OweNo's and Finances' tools are named `oweno_*` and `finances_*` for the
-same reason.
+module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`; for Finances the
+slug and the technical key are both `finances`). OweNo's and Finances' tools are named `oweno_*`
+and `finances_*` for the same reason.
 
-Finances exposes three read-only tools, all requiring `finanzas:read`:
+Finances exposes three read-only tools, all requiring `finances:read`:
 `finances_list_accounts` (the caller's shared accounts and bank accounts),
 `finances_list_movements` (confirmed movements filtered by date range, account, category, closed
 attributes and envelope, paginated by cursor) and `finances_report` (totals by category, envelope
 or beneficiary for a period; personal spending excludes `internal.*`, `trabajo.*`, `banca.*` and
 `income.*`, with work, banking, income and internal blocks reported separately). There is no
-Finances write tool. The package's [`packages/finanzas/docs/mcp.md`](../packages/finanzas/docs/mcp.md)
+Finances write tool. The package's [`packages/finances/docs/mcp.md`](../packages/finances/docs/mcp.md)
 documents every argument and answer.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
@@ -279,7 +279,7 @@ on a failure:
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
 | The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
 | The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role gets the tools its role and scopes allow in `tools/list`, and every call it makes lands in `admin_actions` |
-| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` (Finances has no write tool; its three reads are covered by `apps/admin/src/lib/mcp/finanzas.test.ts`) |
+| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` (Finances has no write tool; its three reads are covered by `apps/admin/src/lib/mcp/finances.test.ts`) |
 | A real write per module | `notnow_create_task` inside a fresh group, `oweno_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
 | The outbox | One `todo.task_created` / `owe_no.movement_created` row after the write |

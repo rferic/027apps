@@ -3,12 +3,12 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Caller } from "@027apps/core/api/types.js";
-import { deriveReviewKey, signReviewToken } from "@027apps/finanzas/extraction/token.js";
+import { deriveReviewKey, signReviewToken } from "@027apps/finances/extraction/token.js";
 import { POST as extractStatementRoute } from "./extract/route";
 import { POST as confirmImportRoute } from "./imports/route";
 
 /**
- * End-to-end route checks over the real Finanzas use cases (extraction and
+ * End-to-end route checks over the real Finances use cases (extraction and
  * confirmation), with only the infrastructure and database faked. These pin the
  * two error cases that are easy to lose in a route mock: a statement in an
  * unsupported format and an expired review token.
@@ -16,7 +16,7 @@ import { POST as confirmImportRoute } from "./imports/route";
 
 const FIXTURES = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../../../../../packages/finanzas/src/extraction/fixtures",
+  "../../../../../../../packages/finances/src/extraction/fixtures",
 );
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const BANK = "22222222-2222-4222-8222-222222222222";
@@ -52,12 +52,12 @@ vi.mock("@/lib/api/door", () => ({
           }
           if (sql.includes("from public.settings")) return { rows: [] };
           if (sql.includes("from public.ai_connectors")) return { rows: [] };
-          if (sql.includes("from module_finanzas.members")) return { rows: [{ role: "owner" }] };
-          if (sql.includes("from module_finanzas.bank_accounts")) {
+          if (sql.includes("from module_finances.members")) return { rows: [{ role: "owner" }] };
+          if (sql.includes("from module_finances.bank_accounts")) {
             return { rows: [{ id: BANK, currency: "EUR", import_profile: null }] };
           }
-          if (sql.includes("from module_finanzas.rules")) return { rows: [] };
-          if (sql.includes("from module_finanzas.concept_patterns")) return { rows: [] };
+          if (sql.includes("from module_finances.rules")) return { rows: [] };
+          if (sql.includes("from module_finances.concept_patterns")) return { rows: [] };
           throw new Error(`unexpected query: ${sql}`);
         },
       },
@@ -82,7 +82,7 @@ function extractRequest(file: File, accountId = ACCOUNT, bankAccountId = BANK): 
 beforeEach(() => {
   vi.stubEnv("SETTINGS_ENCRYPTION_KEY", MASTER_KEY);
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   infra.writes = 0;
 });
 

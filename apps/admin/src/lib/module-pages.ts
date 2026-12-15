@@ -1,13 +1,13 @@
 import type { ComponentType } from "react";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
-import FinanzasImports from "@027apps/finanzas/admin/imports/page";
-import FinanzasImportPage from "@/components/finanzas/import-page";
-import FinanzasMembersPage from "@/components/finanzas/members-page";
-import FinanzasMovementsPage from "@/components/finanzas/movements-page";
-import FinanzasOverviewPage from "@/components/finanzas/overview-page";
-import FinanzasReportPage from "@/components/finanzas/report-page";
-import FinanzasRulesPage from "@/components/finanzas/rules-page";
+import FinancesImports from "@027apps/finances/admin/imports/page";
+import FinancesImportPage from "@/components/finances/import-page";
+import FinancesMembersPage from "@/components/finances/members-page";
+import FinancesMovementsPage from "@/components/finances/movements-page";
+import FinancesOverviewPage from "@/components/finances/overview-page";
+import FinancesReportPage from "@/components/finances/report-page";
+import FinancesRulesPage from "@/components/finances/rules-page";
 import OweNoGroups from "@/components/owe-no/groups-page";
 import OweNoOverview from "@027apps/owe-no/admin/overview/page";
 import TodoOverviewPage from "@/components/todo/overview-page";
@@ -23,13 +23,13 @@ import TodoOverviewPage from "@/components/todo/overview-page";
  */
 export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageContext }>> = {
   "fixture/overview": FixtureOverview,
-  "finanzas/overview": FinanzasOverviewPage,
-  "finanzas/members": FinanzasMembersPage,
-  "finanzas/imports": FinanzasImports,
-  "finanzas/import": FinanzasImportPage,
-  "finanzas/movements": FinanzasMovementsPage,
-  "finanzas/rules": FinanzasRulesPage,
-  "finanzas/report": FinanzasReportPage,
+  "finances/overview": FinancesOverviewPage,
+  "finances/members": FinancesMembersPage,
+  "finances/imports": FinancesImports,
+  "finances/import": FinancesImportPage,
+  "finances/movements": FinancesMovementsPage,
+  "finances/rules": FinancesRulesPage,
+  "finances/report": FinancesReportPage,
   "owe-no/overview": OweNoOverview,
   "owe-no/groups": OweNoGroups,
   "todo/overview": TodoOverviewPage,

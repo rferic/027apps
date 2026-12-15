@@ -125,7 +125,7 @@ describe("ai_connectors: the Postgres store", () => {
         const { deps, view } = await create(c);
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 10,
           outputTokens: 5,
@@ -163,7 +163,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
         const { view } = await create(c, { monthlyCapMicros: 500000 });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 10,
           outputTokens: 5,
@@ -174,7 +174,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
 
         const reservation = await reserveAiUsage(usageDeps(c), {
           connectorId: view.id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
         });
 
@@ -193,7 +193,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
         const { view } = await create(c, { monthlyCapMicros: 400000 });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
           estimatedMicros: 216000,
           costMicros: 300000,
@@ -203,7 +203,7 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
         await expect(
           reserveAiUsage(usageDeps(c), {
             connectorId: view.id,
-            moduleKey: "finanzas",
+            moduleKey: "finances",
             operation: "extract_statement",
           }),
         ).rejects.toMatchObject({ code: "conflict", details: { reason: "ai_cap_exceeded" } });
@@ -232,13 +232,13 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
           c,
           `insert into public.ai_usage
              (connector_id, module_key, operation, estimated_micros, cost_micros, outcome, created_at)
-           values ($1::uuid, 'finanzas', 'extract_statement', 0, 1, 'ok', now() - interval '14 months')`,
+           values ($1::uuid, 'finances', 'extract_statement', 0, 1, 'ok', now() - interval '14 months')`,
           [view.id],
         );
 
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
           estimatedMicros: 216000,
           costMicros: 1,
@@ -265,7 +265,7 @@ describe("ai_usage: the Postgres admin report", () => {
         const { view } = await create(c, { name: "Report OpenAI" });
         await consumeAiUsage(usageDeps(c), {
           connectorId: view.id,
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 1200,
           outputTokens: 300,
@@ -283,7 +283,7 @@ describe("ai_usage: the Postgres admin report", () => {
         });
 
         const reader = createPostgresAiUsageReportReader(client(c));
-        const report = await readAiUsageReport(reader, { moduleKey: "finanzas" }, NOW);
+        const report = await readAiUsageReport(reader, { moduleKey: "finances" }, NOW);
 
         expect(report.total).toBe(1);
         expect(report.rows[0]).toMatchObject({
@@ -291,7 +291,7 @@ describe("ai_usage: the Postgres admin report", () => {
           connectorName: "Report OpenAI",
           connectorProvider: "openai",
           billingCurrency: "EUR",
-          moduleKey: "finanzas",
+          moduleKey: "finances",
           operation: "extract_statement",
           inputTokens: 1200,
           outputTokens: 300,
@@ -299,7 +299,7 @@ describe("ai_usage: the Postgres admin report", () => {
           costMicros: 150000,
           outcome: "ok",
         });
-        expect(report.modules).toEqual(["finanzas", "notnow"]);
+        expect(report.modules).toEqual(["finances", "notnow"]);
         expect(report.connectors).toEqual([
           { id: view.id, name: "Report OpenAI", provider: "openai" },
         ]);

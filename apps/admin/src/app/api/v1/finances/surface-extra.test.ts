@@ -34,7 +34,7 @@ vi.mock("@/lib/api/door", () => ({
   runInTransaction: vi.fn(),
 }));
 
-vi.mock("@027apps/finanzas/movements.js", () => movements);
+vi.mock("@027apps/finances/movements.js", () => movements);
 
 function request(path: string): Request {
   return new Request(`http://localhost/api/v1/finances${path}`);
@@ -43,7 +43,7 @@ function request(path: string): Request {
 beforeEach(() => {
   vi.clearAllMocks();
   infra.caller = session;
-  infra.scopes = ["finanzas:read", "finanzas:read_write"];
+  infra.scopes = ["finances:read", "finances:read_write"];
   movements.listImportOptions.mockResolvedValue({
     accounts: [
       {
@@ -62,12 +62,12 @@ beforeEach(() => {
 });
 
 describe("GET /finances/envelopes", () => {
-  it("requires finanzas:read and returns the active envelopes", async () => {
+  it("requires finances:read and returns the active envelopes", async () => {
     infra.scopes = null;
     expect((await listEnvelopes(request("/envelopes"))).status).toBe(403);
     expect(movements.listImportOptions).not.toHaveBeenCalled();
 
-    infra.scopes = ["finanzas:read"];
+    infra.scopes = ["finances:read"];
     const response = await listEnvelopes(request("/envelopes"));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({

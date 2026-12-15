@@ -155,7 +155,7 @@ function harness(transport: AiTransport, options: { encryption?: EncryptionKeyPo
 
 function extractInput(primary: string, fallbacks: string[] = []) {
   return {
-    moduleKey: "finanzas",
+    moduleKey: "finances",
     operation: "extract_statement",
     connectors: { primary, fallbacks },
     document: { system: "Extract bank movements as JSON.", user: "statement text" },
@@ -211,7 +211,7 @@ describe("AI gateway providers", () => {
     expect(usage.rows()).toHaveLength(1);
     expect(usage.rows()[0]).toMatchObject({
       connectorId: primary.id,
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       inputTokens: 40,
       outputTokens: 20,
@@ -326,7 +326,7 @@ describe("AI gateway providers", () => {
     const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
 
     const result = await gateway.complete({
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       connectors: { primary: primary.id, fallbacks: [] },
       system: "Extract bank movements as JSON.",
@@ -407,7 +407,7 @@ describe("AI gateway providers", () => {
     const primary = await connector(store);
 
     const result = await gateway.complete({
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       connectors: { primary: primary.id, fallbacks: [] },
       system: "Extract bank movements as JSON.",
@@ -427,7 +427,7 @@ describe("AI gateway providers", () => {
     const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
 
     const result = await gateway.complete({
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       connectors: { primary: primary.id, fallbacks: [] },
       system: "Extract bank movements as JSON.",
@@ -466,7 +466,7 @@ describe("AI gateway providers", () => {
     const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
 
     await gateway.complete({
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       operation: "extract_statement",
       connectors: { primary: primary.id, fallbacks: [] },
       system: "Extract bank movements as JSON.",

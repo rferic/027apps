@@ -13,14 +13,14 @@ describe("AI usage filters and formatting", () => {
   it("parses only valid URL filters and drops the rest", () => {
     expect(
       parseUsageFilters({
-        module: "finanzas",
+        module: "finances",
         connector: "00000000-0000-4000-8000-000000000001",
         outcome: "cap_blocked",
         from: "2026-12-01",
         to: "2026-12-31",
       }),
     ).toEqual({
-      moduleKey: "finanzas",
+      moduleKey: "finances",
       connectorId: "00000000-0000-4000-8000-000000000001",
       outcome: "cap_blocked",
       from: "2026-12-01",
@@ -39,8 +39,8 @@ describe("AI usage filters and formatting", () => {
   });
 
   it("builds canonical pagination links with the active filters", () => {
-    expect(usageHref({ moduleKey: "finanzas", outcome: "ok" }, 1)).toBe(
-      "/panel/ai-usage?module=finanzas&outcome=ok",
+    expect(usageHref({ moduleKey: "finances", outcome: "ok" }, 1)).toBe(
+      "/panel/ai-usage?module=finances&outcome=ok",
     );
     expect(usageHref({ from: "2026-12-01" }, 3)).toBe(
       "/panel/ai-usage?from=2026-12-01&page=3",
@@ -61,7 +61,7 @@ describe("AI usage filters and formatting", () => {
   });
 
   it("labels known modules and falls back to a capitalized key", () => {
-    expect(moduleLabel("finanzas")).toBe("Finanzas");
+    expect(moduleLabel("finances")).toBe("Finanzas");
     expect(moduleLabel("notnow")).toBe("NotNow");
     expect(moduleLabel("oweno")).toBe("OweNo");
     expect(moduleLabel("documents")).toBe("Documents");

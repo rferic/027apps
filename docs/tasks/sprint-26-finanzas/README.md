@@ -75,9 +75,9 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
 | 08 | Revisión en cliente (panel) y corrección | Editar/quitar filas, aviso de idénticas, aviso de categoría variable e interruptor variable / «este concepto siempre es X, recuérdalo», pastillas de grupo (con «no es gasto» en `banca.*`), `learn_rule`, acuse de checksum, confirmar; `PATCH /movements` después | 20 filas se confirman en una acción; el aviso permite quitar una idéntica; la fila variable muestra «categoría variable: no se recordará» y sus dos toggles; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
-| 09 | Panel: cuentas, miembros, importaciones, Movimientos (`/panel/finanzas/movements`), reglas, ajustes genéricos del módulo, conceptos variables y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, ajustes estándar (sin picker de conectores), widget, filtros comunes con botón «Filtros»/modal/chips; migración 1.3.0 (`concept_patterns`, 27 patrones sembrados marcados variables) y API `GET /concepts` + `PATCH /concepts/{id}` | Cada ruta abre con sesión, incluida `/panel/finanzas/movements` en `admin_pages`; miembros y roles funcionan; ajustes genéricos con `max_file_mb` 1–4 y aviso exacto de 4 MB antes de subir; Movimientos tiene listado filtrado, detalle y corrección; la sección «Conceptos variables» lista patrón, motivo, autor y fecha y permite quitar la marca; el toggle registra `updated_by`/`updated_at` y la siguiente importación se comporta como se espera |
+| 09 | Panel: cuentas, miembros, importaciones, Movimientos (`/panel/finances/movements`), reglas, ajustes genéricos del módulo, conceptos variables y dashboard | Páginas de módulo (con su `MODULE_PAGES`), alta/roles/bajas, ajustes estándar (sin picker de conectores), widget, filtros comunes con botón «Filtros»/modal/chips; migración 1.3.0 (`concept_patterns`, 27 patrones sembrados marcados variables) y API `GET /concepts` + `PATCH /concepts/{id}` | Cada ruta abre con sesión, incluida `/panel/finances/movements` en `admin_pages`; miembros y roles funcionan; ajustes genéricos con `max_file_mb` 1–4 y aviso exacto de 4 MB antes de subir; Movimientos tiene listado filtrado, detalle y corrección; la sección «Conceptos variables» lista patrón, motivo, autor y fecha y permite quitar la marca; el toggle registra `updated_by`/`updated_at` y la siguiente importación se comporta como se espera |
 | 10 | Informe por sobre y año, con exportación y filtros comunes | Filtros por rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre (botón «Filtros» y chips quitables); coste anual por sobre, bloque de trabajo, bloque de banca, agrupación por beneficiario, CSV | El informe cuadra con los movimientos y excluye los internos, el trabajo y la banca del total de consumo; banca va junto a trabajo y por encima de internos; CSV con las mismas cifras y filtros |
-| 11 | API `/api/v1/finances` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, conceptos variables, idempotencia, envelope y filtros comunes del informe | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados; `POST /extract` limita a `finanzas.max_file_mb` (1–4, defecto 4 MB) y por encima de 4,5 MB responde 413 |
+| 11 | API `/api/v1/finances` + OpenAPI | Extracción, confirmación, imports, miembros, catálogo localizado, conceptos variables, idempotencia, envelope y filtros comunes del informe | `pnpm check:openapi` en verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados; `POST /extract` limita a `finances.max_file_mb` (1–4, defecto 4 MB) y por encima de 4,5 MB responde 413 |
 | 12 | App Android | Pantalla del módulo, miembros (owner), extracción, revisión en ViewModel, Movimientos con filtros/detalle/corrección, informe con filtros y widget | APK con `versionName` y `Changelog.kt`; extraer un PDF deja la revisión en memoria; el owner echa y cambia roles; Movimientos e informe usan botón «Filtros» con hoja inferior y chips; corrección donde la API lo permite; recargar la pierde |
 | 13 | PWA (`/app`) | Extracción, revisión en memoria, Movimientos con filtros/detalle/corrección, informe con filtros y miembros (owner) | Mismo flujo que la app sin widgets ni FCM; botón «Filtros» con hoja inferior y chips quitables; corrección donde la API lo permite; categorías en el idioma de la petición |
 
@@ -85,7 +85,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 14 | MCP del módulo | Tres tools `read`: `finances_list_accounts`, `finances_list_movements` y `finances_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `finances_`, responden con `finanzas:read`, ninguna `write` y el snapshot pasa |
+| 14 | MCP del módulo | Tres tools `read`: `finances_list_accounts`, `finances_list_movements` y `finances_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `finances_`, responden con `finances:read`, ninguna `write` y el snapshot pasa |
 | 15 | Landing, documentación y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, auditoría de seguridad, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos |
 
 ## Reglas del sprint
@@ -95,14 +95,17 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - Un solo PR por sprint, en draft contra `staging` desde el arranque; acumula los cambios y se
   squash-mergea a `staging` una vez con orden del usuario. La promoción a `main` es un PR
   `staging → main`, no un cherry-pick (AGENTS.md, ADR 0010).
-- La `key` es **`finanzas`** y el nombre público **Finances** (D1 resuelta): la `key` se fija en la
-  primera migración y no se renombra sin migración.
+- La `key` es **`finances`** y el nombre público **Finances** (D1 resuelta): la `key` se fija en la
+  primera migración y no se renombra sin migración. El propietario corrigió la clave técnica de
+  `finanzas` a `finances` el 2026-12-15, antes de producción: las migraciones 1.0.0–1.6.0 se
+  editaron en su sitio (manifest 1.6.0) y **staging debe desinstalar `finanzas` con el build
+  anterior y reinstalar `finances`**.
 - La privacidad no es un ajuste opcional: **el extracto no se guarda nunca** (ni fichero, ni copia
   temporal, ni respuesta cruda), el IBAN no se persiste y se prefieren proveedores de retención cero
   (spec §4.8 y §9). Cerrar la revisión antes de confirmar la pierde: es el precio aceptado.
   `ai_usage` (conector, tokens, coste; **sin contenido**) es la única escritura antes de confirmar y
   no es un extracto guardado: es la contabilidad que sostiene el tope mensual.
-- El MCP de v1 es **solo lectura**: tres tools con `finanzas:read`. Abrir escritura por MCP necesita
+- El MCP de v1 es **solo lectura**: tres tools con `finances:read`. Abrir escritura por MCP necesita
   la confirmación y las reglas en producción y una decisión aparte (spec §11.2).
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
 
@@ -116,7 +119,8 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - [x] T1–T14 mergeadas en `staging` (incluidas `banca`, `concept_patterns`, panel, informe,
   Android, PWA y las tres tools MCP). T15 en su PR de cierre.
 
-Resueltas por el propietario: D1 (nombre **Finances**, slug **`finances`**, `key` **`finanzas`**),
+Resueltas por el propietario: D1 (nombre **Finances**, slug **`finances`**, `key` **`finances`**
+tras la corrección del 2026-12-15),
 D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guarda).
 
 ## Cierre (2026-12-15)
@@ -127,7 +131,7 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   sobres, Movimientos con filtros, informe con coste anual/desglose/CSV y superficies panel, app,
   PWA y MCP de solo lectura). La ficha usa el logo G en `graphite` y texto; no hay maqueta que
   finja una captura, y las capturas reales quedan pendientes en la próxima tanda conjunta.
-  `packages/finanzas/README.md`, `docs/api.md`, `docs/mcp.md`, `docs/settings.md` y
+  `packages/finances/README.md`, `docs/api.md`, `docs/mcp.md`, `docs/settings.md` y
   `docs/api/README.md` reflejan el manifest 1.6.0, las migraciones 1.0.0–1.6.0, los cuatro ajustes
   genéricos sin `ai_connectors` y las rutas realmente implementadas (sobres y reglas manuales sin
   alta en v1, anotadas en el backlog).
@@ -149,5 +153,5 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   informe con cifras esperadas, exportación CSV, catálogo/conceptos/sobres. Ejecutado contra el
   stack local (servidor del worktree en el puerto 3104): **todo en verde**; al terminar el módulo
   volvió a su estado previo (no instalado), se borraron la cuenta QA y los usuarios
-  `qa-verify*`. Las suites `db-tests` de Finanzas (`finanzas.test.ts` 8/8,
-  `finanzas-confirm.test.ts` 9/9) y la prueba nueva de demo (1/1) también en verde.
+  `qa-verify*`. Las suites `db-tests` de Finanzas (`finances.test.ts` 8/8,
+  `finances-confirm.test.ts` 9/9) y la prueba nueva de demo (1/1) también en verde.

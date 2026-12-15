@@ -139,7 +139,7 @@ tarea puede contradecirlas sin una decisión nueva escrita.
     lista los conceptos variables para quitar la marca y la API expone lectura y alternado. Una
     regla explícita con ancla de importe o de contraparte sí se aplica (§7.6).
 13. **Los ajustes del módulo son los genéricos estándar.** No hay página propia de ajustes ni
-    ajuste `finanzas.ai_connectors` ni selector de conectores en el módulo: Finanzas usa el orden
+    ajuste `finances.ai_connectors` ni selector de conectores en el módulo: Finanzas usa el orden
     global de conectores del Core. Los ajustes son `default_currency`, `ocr_enabled`,
     `max_file_mb` (`min 1`, `max 4`, por defecto `4`) y `max_pages` (por defecto `60`). El límite
     de 4 MB existe porque el cuerpo de petición de Vercel Functions es de 4,5 MB por defecto y por
@@ -150,7 +150,7 @@ tarea puede contradecirlas sin una decisión nueva escrita.
     cerrados (naturaleza, recurrencia, coste fijo/variable, beneficiario, reembolsable) y sobre.
     El filtro es un botón compacto **«Filtros»** que abre un modal (panel) o una hoja inferior
     (app/PWA), con los filtros aplicados como chips discretos y quitables, nunca una tarjeta
-    siempre visible. Hay una pantalla **Movimientos** en el panel (`/panel/finanzas/movements`), la
+    siempre visible. Hay una pantalla **Movimientos** en el panel (`/panel/finances/movements`), la
     app y la PWA con listado filtrado, detalle y corrección donde la API lo permite
     (`PATCH /movements/{id}`).
 
@@ -158,11 +158,15 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 
 ### 4.1 Esquema, nombres y migraciones
 
-- **Clave del módulo: `finanzas`; nombre público: Finances; slug público: `finances`.** El paquete es
-  `packages/finanzas`, el esquema `module_finanzas`, los ajustes `finanzas.*` y el panel
-  `/panel/finanzas`. La API se sirve en **`/api/v1/finances`** y las tools MCP llevan el prefijo
+- **Clave del módulo: `finances`; nombre público: Finances; slug público: `finances`.** El paquete es
+  `packages/finances`, el esquema `module_finances`, los ajustes `finances.*` y el panel
+  `/panel/finances`. La API se sirve en **`/api/v1/finances`** y las tools MCP llevan el prefijo
   `finances_`. La `key` es técnica y **no se renombra sin migración**; el nombre es la marca (D1,
   resuelta por el propietario el 2026-12-14), y el slug no tiene alias porque no hay legado.
+  **Corrección del propietario (2026-12-15):** la clave técnica correcta es `finances`, no
+  `finanzas`; como el módulo nunca se instaló en producción, las migraciones 1.0.0–1.6.0 se
+  editaron en su sitio (manifest 1.6.0) y **staging debe desinstalar `finanzas` con el build
+  anterior y reinstalar `finances`**.
 - **El Core estrena dos tablas en `public`** porque el conector de IA es infraestructura de
   instancia, no de un módulo: cualquier módulo futuro podrá usarlo. La migración
   **`0051_ai_connectors.sql`** crea las tablas y el primer `check` de proveedor (`openai`, `gemini`,
@@ -173,7 +177,7 @@ tarea puede contradecirlas sin una decisión nueva escrita.
   `1.0.0` (cuentas, miembros, cuentas bancarias, catálogo, sobres), `1.1.0` (reglas), `1.2.0`
   (importaciones confirmadas, movimientos, deduplicación y decisiones), `1.3.0` (diccionario
   `concept_patterns` de categoría variable y su semilla). Los ficheros son
-  `packages/finanzas/sql/001-init.sql` … `004-concepts.sql` con su `NNN-*.down.sql`, con `digest` y
+  `packages/finances/sql/001-init.sql` … `004-concepts.sql` con su `NNN-*.down.sql`, con `digest` y
   `down_digest`.
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
@@ -181,11 +185,11 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 - **Las tablas del módulo no llevan prefijo de módulo**: viven en su propio esquema y se resuelven
   sin cualificar en sus migraciones, como hace OweNo con las suyas. Lo que sí queda prohibido es
   tocar `public` desde el DDL del módulo (el instalador lo rechaza).
-- `imports.ai_connector_id` es un **uuid sin FK**: una FK no puede cruzar de `module_finanzas` a
+- `imports.ai_connector_id` es un **uuid sin FK**: una FK no puede cruzar de `module_finances` a
   `public`, y el instalador prohíbe la referencia. El módulo guarda el id y el modelo como texto;
   el nombre del conector se resuelve al pintar.
 
-### 4.2 Tablas del módulo (`module_finanzas`)
+### 4.2 Tablas del módulo (`module_finances`)
 
 **`accounts`** — la cuenta compartida («Familia», «Casa»).
 
@@ -293,7 +297,7 @@ instalador (service) lo siembra.
 | `movements_skipped` | int | not null, `>= 0` (deduplicados) |
 | `ai_connector_id` | uuid | null, sin FK (§4.1); null en CSV/XLSX |
 | `ai_model` | text | null |
-| `ai_prompt_version` | text | null (`finanzas.extract.v1`) |
+| `ai_prompt_version` | text | null (`finances.extract.v1`) |
 | `checksum_ok` | boolean | null = no verificable |
 | `checksum_ack_reason` | text | null, `check in ('mismatch','unverifiable')` |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
@@ -462,16 +466,16 @@ El módulo sigue el patrón de OweNo: RLS por pertenencia con una **vista del es
 por el llamante (una política no puede consultar la tabla que protege sin recursión).
 
 ```sql
-create view finanzas_my_membership as
+create view finances_my_membership as
   select m.account_id, m.role
-    from module_finanzas.members m
+    from module_finances.members m
    where m.user_id = public.core_current_user_id()
      and m.state = 'active';
 ```
 
 | Tabla | `select` para `authenticated` | Escritura |
 |---|---|---|
-| `accounts` | `id in (select account_id from finanzas_my_membership)` | Solo `service_role`; el caso de uso exige `owner` para archivar |
+| `accounts` | `id in (select account_id from finances_my_membership)` | Solo `service_role`; el caso de uso exige `owner` para archivar |
 | `members` | misma pertenencia | Solo `service_role`; el caso de uso exige `owner` |
 | `bank_accounts`, `envelopes` | misma pertenencia | Solo `service_role`; `owner` o `member` |
 | `imports` | misma pertenencia | Solo `service_role`; `owner` o `member` |
@@ -484,7 +488,7 @@ create view finanzas_my_membership as
 **Cada tabla del módulo habilita RLS en su migración**, sin excepción:
 
 ```sql
-alter table module_finanzas.accounts enable row level security;
+alter table module_finances.accounts enable row level security;
 -- … una por tabla, incluidas las globales y las de servidor …
 ```
 
@@ -581,7 +585,7 @@ rol `admin`/`super_admin`; nunca devuelve la clave, solo `last4`. Toda escritura
 |---|---|---|
 | `id` | uuid | pk |
 | `connector_id` | uuid | not null, `references ai_connectors(id)` **sin cascade**: un conector no se borra |
-| `module_key` | text | not null (`finanzas`) |
+| `module_key` | text | not null (`finances`) |
 | `operation` | text | not null (`extract_statement`) |
 | `input_tokens`, `output_tokens` | int | not null default 0 |
 | `estimated_micros` | bigint | not null default 0; **cota superior** usada para el tope (§8.5) |
@@ -606,7 +610,7 @@ del modelo. El detalle:
 
 1. **El fichero se transmite en la petición de extracción** (multipart), se pasa al parser o al
    proveedor y se descarta al terminar la respuesta. No toca disco, Storage ni `/tmp`; no hay
-   `stored_path`, ni hash de fichero, ni bucket `finanzas-statements`.
+   `stored_path`, ni hash de fichero, ni bucket `finances-statements`.
 2. **La respuesta del modelo** se valida con zod, se usa para construir la revisión que viaja al
    cliente y se descarta. No hay tabla `statement_extractions` ni `raw_extraction`.
 3. **La revisión vive en la memoria del cliente** (React/Compose) hasta que el usuario confirma; el
@@ -627,7 +631,7 @@ coste de volver a extraer es de unos céntimos (decisión del propietario, §9).
 Los conectores y la configuración del módulo son administración de instancia, así que **cada
 escritura deja fila en `public.admin_actions`** (0050) con el puerto de `api/admin-actions.ts`:
 `ai_connector.create`, `ai_connector.update`, `ai_connector.test`, `ai_connector.archive`, y
-`module_settings.update` cuando cambia `finanzas.*`. `actor_kind`/`actor_id` son la sesión, `via`
+`module_settings.update` cuando cambia `finances.*`. `actor_kind`/`actor_id` son la sesión, `via`
 `panel` o `api`, `target_kind` `ai_connector` y `payload_hash` el sha256 del cuerpo canónico; el
 payload no se guarda. Un fallo de la llamada de prueba se audita con `outcome = 'failed'` y
 `error_code` del dominio, nunca con el cuerpo del proveedor.
@@ -642,7 +646,7 @@ sin inventar correo propio:
    elegido. La respuesta es genérica («si esa persona tiene cuenta, ya forma parte») para no revelar
    qué emails existen.
 2. **La persona no tiene cuenta.** No la crea el módulo: un `admin`/`super_admin` usa la invitación
-   del Core que ya existe (`/panel/invitations`) con el módulo `finanzas`, y el correo es la plantilla
+   del Core que ya existe (`/panel/invitations`) con el módulo `finances`, y el correo es la plantilla
    de invitación actual. Cuando la persona entra, el `owner` la añade por el camino 1. El módulo
    **no envía correo** y no duplica tokens.
 
@@ -673,7 +677,7 @@ Reglas:
 La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`) y las hojas
 (`categories`: `key`, `group_key`, `direction`, `sort_order`, `label`) con el **texto inglés** como
 clave del i18n del módulo. Las etiquetas de los nueve idiomas viven en
-`packages/finanzas/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
+`packages/finances/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
 de módulos. Las tablas siguientes son el contenido exacto de esos ficheros: **14 grupos y 60 hojas**.
 
 **Grupos (14).**
@@ -874,7 +878,7 @@ categoría se pinta así y no se puede confirmar; el grupo `otros` (`otros.vario
 
 **Paso 1 — extracción (una petición, sin escritura de importación).**
 
-`POST /api/v1/finances/extract` (multipart, ≤ `finanzas.max_file_mb`, por defecto 4 MB y máximo 4
+`POST /api/v1/finances/extract` (multipart, ≤ `finances.max_file_mb`, por defecto 4 MB y máximo 4
 MB; `account_id` y `bank_account_id` en el formulario). El límite de 4 MB existe porque el cuerpo de
 petición de Vercel Functions es de 4,5 MB por defecto y por encima responde 413; el cliente valida el
 tamaño antes de subir y muestra «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.».
@@ -901,7 +905,7 @@ servidor. Si el usuario cierra la app, recarga la página o el navegador la desc
 pierde; volver a empezar cuesta otra extracción (unos céntimos, §6.5).
 
 **Token de revisión.** Cadena opaca firmada con HMAC-SHA256 (clave derivada de
-`SETTINGS_ENCRYPTION_KEY` con contexto `finanzas.review`; rotarla invalida revisiones en curso; si la
+`SETTINGS_ENCRYPTION_KEY` con contexto `finances.review`; rotarla invalida revisiones en curso; si la
 clave maestra falta, no hay token y la extracción falla cerrada) que contiene **solo metadatos**:
 `account_id`, `bank_account_id`, `user_id`, `connector_id`, `model`, `prompt_version`,
 `period_start`, `period_end`, `currency`, `checksum_ok`, `checksum_ack_required`, `row_count` y `exp`
@@ -1260,13 +1264,13 @@ la frontera del código.
 
 - **Core** (`packages/core/src/ai`) posee los conectores, el gasto, el tope, la detección de
   sin-saldo, el orden de respaldo y el transporte. Ningún módulo ve una clave.
-- **Módulo** (`packages/finanzas/src/extraction`) posee el prompt, el esquema de salida, la
+- **Módulo** (`packages/finances/src/extraction`) posee el prompt, el esquema de salida, la
   validación, el checksum y la confianza. No conoce proveedores.
 - El caso de uso del módulo recibe un puerto inyectado; en producción lo implementa el Core, en
   tests un doble:
 
 ```ts
-// packages/finanzas/src/ports.ts
+// packages/finances/src/ports.ts
 export interface StatementExtractionPort {
   extractStatement(input: {
     accountId: string;
@@ -1276,7 +1280,7 @@ export interface StatementExtractionPort {
     catalogue: ReadonlyArray<{ key: string; label: string; direction: 'expense' | 'income' | 'internal' }>;
     attributes: { nature: string[]; recurring: string[]; costType: string[] };
     connectors: { primary: string; fallbacks: string[] };
-    promptVersion: 'finanzas.extract.v1';
+    promptVersion: 'finances.extract.v1';
     jsonSchema: unknown;
     system: string;
     user: string;
@@ -1317,7 +1321,7 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
   trunca a 4.
 - La petición pide `response_format: json_schema` cuando el proveedor lo soporta; si no, se valida
   igual. `temperature = 0`.
-- Versión `finanzas.extract.v1`. Un cambio de prompt sube la versión; viaja en el token de revisión y
+- Versión `finances.extract.v1`. Un cambio de prompt sube la versión; viaja en el token de revisión y
   se guarda en `imports` al confirmar, para poder explicar dos importaciones distintas del mismo
   banco.
 
@@ -1408,7 +1412,7 @@ confirmar no las conserva (§4.2). Una importación de CSV determinista no puede
 - Los cinco proveedores de v1 tienen **host fijo en el código** (`openai`, `gemini`,
   `opencode_console`, `anthropic` en `api.anthropic.com` con la Messages API y `openrouter` en
   `openrouter.ai` compatible con OpenAI); no hay `base_url` que apuntar a otro sitio (§4.7).
-  Finanzas usa el **orden global de conectores del Core**; no hay ajuste `finanzas.ai_connectors`
+  Finanzas usa el **orden global de conectores del Core**; no hay ajuste `finances.ai_connectors`
   ni selector en el módulo (decisión 13). El conector y el modelo viajan en el token de revisión y
   se guardan en `imports` al confirmar.
 - **Clave que no descifra.** `crypto.decrypt` devuelve `null` con la clave maestra ausente, rotada o
@@ -1475,7 +1479,7 @@ a quién. El diseño lo trata así.
    hay descifrado con dos claves a la vez ni caída silenciosa a texto plano.
 2. **El fichero no se guarda nunca**, ni temporalmente, ni en Storage, ni en disco, ni en caché, y
    no hay ajuste que lo active. Se transmite en la petición de extracción, se procesa y se descarta
-   al responder; no hay bucket `finanzas-statements` ni `stored_path`.
+   al responder; no hay bucket `finances-statements` ni `stored_path`.
 3. **IBAN truncado**: el IBAN completo no se persiste; el prompt pide omitirlo en la respuesta y la
    revisión no lo muestra. Un IBAN completo no sobrevive a la petición.
 4. **No se guarda la respuesta cruda del modelo** ni una fila por movimiento extraído: se valida,
@@ -1507,7 +1511,7 @@ a quién. El diseño lo trata así.
 11. **Borrado.** Desinstalar el módulo borra su esquema; no hay ficheros ni objetos de Storage que
     borrar. El borrado de un usuario deja `created_by` a `null` en importaciones y movimientos, como
     exige D16 del Core.
-12. **MCP de solo lectura.** Las tres tools leen por el caso de uso con `finanzas:read`, filtran por
+12. **MCP de solo lectura.** Las tres tools leen por el caso de uso con `finances:read`, filtran por
     pertenencia y no devuelven IBAN, clave de conector ni datos de la extracción. El cliente OAuth ve
     solo lo que el usuario concede, y desconectar la concesión corta el acceso en la siguiente
     petición.
@@ -1529,15 +1533,15 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 |---|---|
 | **Ajustes → IA** (`/panel/settings/ai`) | Administración de instancia del Core: rejilla de proveedores con logos oficiales (OpenAI, Google Gemini, Claude/Anthropic, OpenRouter y OpenCode Console), campo de clave visible con mostrar/ocultar que nunca se devuelve (solo `last4` se guarda en `char(4)` y se muestra como `····last4`), modelo por defecto sensato por proveedor, opciones avanzadas plegables (modelo, tope mensual, precios de entrada y salida por Mtok, máximos de tokens de entrada y salida y moneda de facturación), y Probar / Editar / Archivar; estado con fecha y gasto del mes frente al tope. Nueva sección de ajustes del Core (`settings-sections.ts`, `minRole: admin`) con una página propia, no el editor clave-valor. La sección `security` sigue en `super_admin` |
 | **Uso de IA** (sección Platform, junto a Modules y Backups) | Libro global de `ai_usage` entre módulos: filtro por módulo, resultados `ok|cap_blocked|quota|rate_limited|error`, tokens y coste estimado/reservado y real en €; 13 meses y nunca el contenido del extracto |
-| **Ajustes del módulo** (`/panel/modules/finanzas`, editor genérico) | Ajustes estándar del módulo: `default_currency`, `ocr_enabled`, `max_file_mb` (mínimo 1, máximo 4, por defecto 4) y `max_pages` (por defecto 60). Sin página propia, sin `finanzas.ai_connectors` y sin selector de conectores: Finanzas usa el orden global del Core. No hay ajuste de almacenamiento: nada se guarda (§4.8) |
-| **Miembros** (`/panel/finanzas/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
-| **Resumen** (`/panel/finanzas`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar |
-| **Importaciones** (`/panel/finanzas/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
-| **Importar** (`/panel/finanzas/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña |
-| **Movimientos** (`/panel/finanzas/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada |
-| **Reglas** (`/panel/finanzas/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finanzas:read_write`) para que la próxima confirmación vuelva a aprender |
-| **Informe** (`/panel/finanzas/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV |
-| **Dashboard** | Widget de panel (`finanzas.metric`): importaciones del mes y gasto del mes |
+| **Ajustes del módulo** (`/panel/modules/finances`, editor genérico) | Ajustes estándar del módulo: `default_currency`, `ocr_enabled`, `max_file_mb` (mínimo 1, máximo 4, por defecto 4) y `max_pages` (por defecto 60). Sin página propia, sin `finances.ai_connectors` y sin selector de conectores: Finanzas usa el orden global del Core. No hay ajuste de almacenamiento: nada se guarda (§4.8) |
+| **Miembros** (`/panel/finances/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
+| **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar |
+| **Importaciones** (`/panel/finances/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
+| **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña |
+| **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada |
+| **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
+| **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV |
+| **Dashboard** | Widget de panel (`finances.metric`): importaciones del mes y gasto del mes |
 
 ### 10.2 App Android (`apps/android`)
 
@@ -1549,7 +1553,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de categoría variable con su interruptor (variable / «siempre es X, recuérdalo»), aviso de checksum y Confirmar; aviso de no cerrar la app |
 | Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`) |
 | Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura |
-| Widget de portada | `finanzas.summary`: gasto del mes e importaciones recientes |
+| Widget de portada | `finances.summary`: gasto del mes e importaciones recientes |
 
 Las etiquetas de categoría y grupo llegan **ya resueltas** del `GET /api/v1/finances/categories` en el
 idioma de la petición; la app no bundlea las 60 etiquetas ni las resuelve por su cuenta. No hay
@@ -1564,10 +1568,10 @@ inglés).
 
 | Pantalla | Qué ofrece |
 |---|---|
-| `/app/finanzas` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
-| `/app/finanzas/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña |
-| `/app/finanzas/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`) |
-| `/app/finanzas/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) |
+| `/app/finances` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
+| `/app/finances/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña |
+| `/app/finances/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`) |
+| `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Las categorías se leen de
 `GET /api/v1/finances/categories` con las etiquetas ya en el idioma de la petición. La administración
@@ -1578,41 +1582,41 @@ de instancia (conectores, reglas globales, ajustes) enlaza al panel; los miembro
 
 ### 11.1 API
 
-Ruta canónica `/api/v1/finances` (slug público del módulo), `moduleKey: "finanzas"`. **Dos scopes**,
+Ruta canónica `/api/v1/finances` (slug público del módulo), `moduleKey: "finances"`. **Dos scopes**,
 los que una clave de máquina o una concesión OAuth puede llevar (el guard solo otorga
-`<módulo>:read` y `<módulo>:read_write`): `finanzas:read` para todas las lecturas (API y las tres
-tools MCP) y `finanzas:read_write` para toda escritura. No hay scopes por recurso: una clave con
-`finanzas:read` no escribe, y las reglas de quién puede tocar qué viven en el caso de uso
+`<módulo>:read` y `<módulo>:read_write`): `finances:read` para todas las lecturas (API y las tres
+tools MCP) y `finances:read_write` para toda escritura. No hay scopes por recurso: una clave con
+`finances:read` no escribe, y las reglas de quién puede tocar qué viven en el caso de uso
 (`owner`/`member`/`viewer`), no en el scope. Envelope de error del ADR 0007; ids en la URL;
 paginación por cursor donde hay listas.
 
 | Método | Ruta | Scope | Qué hace |
 |---|---|---|---|
-| GET | `/accounts` | `finanzas:read` | Cuentas del llamante y rol |
-| POST | `/accounts` | `finanzas:read_write` | Crea cuenta; el llamante es `owner` |
-| GET | `/accounts/{id}/bank-accounts` | `finanzas:read` | Cuentas bancarias |
-| POST | `/accounts/{id}/bank-accounts` | `finanzas:read_write` | Alta de cuenta bancaria |
-| GET | `/accounts/{id}/members` | `finanzas:read` | Miembros y roles |
-| POST | `/accounts/{id}/members` | `finanzas:read_write` | Añade por email (owner); respuesta genérica |
-| PATCH | `/accounts/{id}/members/{memberId}` | `finanzas:read_write` | Cambia rol (owner) |
-| DELETE | `/accounts/{id}/members/{memberId}` | `finanzas:read_write` | Quita (owner; no al último owner) |
-| POST | `/accounts/{id}/leave` | `finanzas:read_write` | Salir; el último owner debe transferir |
-| POST | `/accounts/{id}/owner` | `finanzas:read_write` | Un `super_admin` asigna owner a una cuenta huérfana; cualquier otro rol recibe `forbidden` |
-| POST | `/extract` | `finanzas:read_write` | Multipart: fichero + `account_id` + `bank_account_id`; devuelve la revisión y el token, **no escribe** (salvo `ai_usage`) |
-| POST | `/imports` | `finanzas:read_write` | Confirma la revisión: token + filas (`category_variable` opcional para marcar/desmarcar el concepto) + acuse; `Idempotency-Key` obligatoria; una transacción |
-| GET | `/imports` | `finanzas:read` | Registros confirmados (periodo, creados, omitidos, conector/modelo, checksum) |
-| GET | `/imports/{id}` | `finanzas:read` | Un registro y su recuento; sin fichero ni detalle de extracción |
-| GET | `/imports/{id}/movements` | `finanzas:read` | Movimientos creados por esa importación |
-| PATCH | `/movements/{id}` | `finanzas:read_write` | Corrección con decisión auditada |
-| GET | `/categories` | `finanzas:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición |
-| GET | `/concepts` | `finanzas:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
-| PATCH | `/concepts/{id}` | `finanzas:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
-| GET | `/rules` | `finanzas:read` | Reglas de la cuenta |
-| POST | `/rules` | `finanzas:read_write` | Alta manual |
-| PATCH/DELETE | `/rules/{id}` | `finanzas:read_write` | Edición y borrado (solo manuales) |
-| GET | `/report` | `finanzas:read` | `?from&to&group_by=envelope\|category\|beneficiary` y filtros comunes (varias categorías, atributos cerrados y sobre); excluye `internal.*`, `trabajo.*` y `banca.*` del total de consumo y devuelve los bloques de trabajo y banca (banca junto a trabajo, por encima de `internal`) |
-| GET | `/envelopes` | `finanzas:read` | Sobres de la cuenta |
-| POST/PATCH | `/envelopes` | `finanzas:read_write` | Alta y edición de sobres |
+| GET | `/accounts` | `finances:read` | Cuentas del llamante y rol |
+| POST | `/accounts` | `finances:read_write` | Crea cuenta; el llamante es `owner` |
+| GET | `/accounts/{id}/bank-accounts` | `finances:read` | Cuentas bancarias |
+| POST | `/accounts/{id}/bank-accounts` | `finances:read_write` | Alta de cuenta bancaria |
+| GET | `/accounts/{id}/members` | `finances:read` | Miembros y roles |
+| POST | `/accounts/{id}/members` | `finances:read_write` | Añade por email (owner); respuesta genérica |
+| PATCH | `/accounts/{id}/members/{memberId}` | `finances:read_write` | Cambia rol (owner) |
+| DELETE | `/accounts/{id}/members/{memberId}` | `finances:read_write` | Quita (owner; no al último owner) |
+| POST | `/accounts/{id}/leave` | `finances:read_write` | Salir; el último owner debe transferir |
+| POST | `/accounts/{id}/owner` | `finances:read_write` | Un `super_admin` asigna owner a una cuenta huérfana; cualquier otro rol recibe `forbidden` |
+| POST | `/extract` | `finances:read_write` | Multipart: fichero + `account_id` + `bank_account_id`; devuelve la revisión y el token, **no escribe** (salvo `ai_usage`) |
+| POST | `/imports` | `finances:read_write` | Confirma la revisión: token + filas (`category_variable` opcional para marcar/desmarcar el concepto) + acuse; `Idempotency-Key` obligatoria; una transacción |
+| GET | `/imports` | `finances:read` | Registros confirmados (periodo, creados, omitidos, conector/modelo, checksum) |
+| GET | `/imports/{id}` | `finances:read` | Un registro y su recuento; sin fichero ni detalle de extracción |
+| GET | `/imports/{id}/movements` | `finances:read` | Movimientos creados por esa importación |
+| PATCH | `/movements/{id}` | `finances:read_write` | Corrección con decisión auditada |
+| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición |
+| GET | `/concepts` | `finances:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
+| PATCH | `/concepts/{id}` | `finances:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
+| GET | `/rules` | `finances:read` | Reglas de la cuenta |
+| POST | `/rules` | `finances:read_write` | Alta manual |
+| PATCH/DELETE | `/rules/{id}` | `finances:read_write` | Edición y borrado (solo manuales) |
+| GET | `/report` | `finances:read` | `?from&to&group_by=envelope\|category\|beneficiary` y filtros comunes (varias categorías, atributos cerrados y sobre); excluye `internal.*`, `trabajo.*` y `banca.*` del total de consumo y devuelve los bloques de trabajo y banca (banca junto a trabajo, por encima de `internal`) |
+| GET | `/envelopes` | `finances:read` | Sobres de la cuenta |
+| POST/PATCH | `/envelopes` | `finances:read_write` | Alta y edición de sobres |
 
 - **Idempotencia solo donde hay escritura.** `POST /imports` exige `Idempotency-Key` con
   `withIdempotency` (`packages/core/src/api/idempotency.ts`, tabla `public.api_idempotency`,
@@ -1624,7 +1628,7 @@ paginación por cursor donde hay listas.
   de instancia (`rate_limit.mobile_per_min`, `rate_limit.api_key_per_min`,
   `rate_limit.write_per_min`); la extracción añade un bucket propio de 10/hora **por usuario**. No
   hay límite por cuenta porque el contador no conoce la cuenta.
-- **Tamaño de subida.** `POST /extract` acepta ficheros de hasta `finanzas.max_file_mb` (mínimo 1,
+- **Tamaño de subida.** `POST /extract` acepta ficheros de hasta `finances.max_file_mb` (mínimo 1,
   máximo 4, por defecto 4 MB). El cuerpo de petición de Vercel Functions es de 4,5 MB por defecto y
   por encima responde 413 antes del handler; el cliente valida antes de subir con el mensaje «El
   fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.».
@@ -1641,7 +1645,7 @@ paginación por cursor donde hay listas.
 ### 11.2 MCP
 
 Decidido por el propietario el 2026-12-14 (D2, §16): **solo lectura en v1**. Tres tools, todas
-`kind: read`, `audience: user`, `exposure: default` y scope `finanzas:read`; el techo de instancia es
+`kind: read`, `audience: user`, `exposure: default` y scope `finances:read`; el techo de instancia es
 `mcp_exposed = read`. En el manifest no existe un valor `read` para `exposure` (enum
 `default|optional`): el «solo lectura» se declara con `kind: read`, con que ninguna tool exija un
 scope de escritura y con la política de instancia.
@@ -1652,7 +1656,7 @@ scope de escritura y con la política de instancia.
 | `finances_list_movements` | `account_id?`, `from`, `to`, `category_key?`, `nature?`, `recurring?`, `cost_type?`, `beneficiary?`, `reimbursable?`, `envelope_id?`, `cursor?` | Movimientos confirmados por cuenta, rango de fechas, categoría, atributo y sobre; paginado por cursor |
 | `finances_report` | `from`, `to`, `group_by: category\|envelope\|beneficiary` | Totales por categoría, por sobre o por beneficiario del periodo; el total de consumo **excluye `internal.*`, `trabajo.*` y `banca.*`** y trabajo y banca van en sus bloques. Es el informe que el propietario quiere preguntarle a un asistente |
 
-- **Los nombres llevan el slug público `finances_`, no la `key` `finanzas`**: `mcp-tools.test.ts`
+- **Los nombres llevan el slug público `finances_`, no la `key` `finances`**: `mcp-tools.test.ts`
   exige que toda tool empiece por el prefijo del slug (`notnow_`, `oweno_`, y aquí `finances_`). Es
   la misma regla que hace `/api/v1/finances`.
 - **Sin tools de escritura en v1**: un movimiento nace de una importación confirmada, no de un
@@ -1680,7 +1684,7 @@ los scopes de Core `settings:read`/`settings:write` y auditoría en `admin_actio
 | POST | `/api/v1/settings/ai/connectors/{id}/test` | Probar: llamada mínima, guarda `last_test_ok/error` |
 | DELETE | `/api/v1/settings/ai/connectors/{id}` | Archiva (nunca borra); deja de elegirse y conserva su gasto |
 
-No hay ajuste `finanzas.ai_connectors` ni picker en el módulo (decisión 13): Finanzas usa el orden
+No hay ajuste `finances.ai_connectors` ni picker en el módulo (decisión 13): Finanzas usa el orden
 global de conectores activos y no archivados del Core, y al archivar uno las extracciones
 siguientes usan el siguiente. La pantalla **Uso de IA** de Platform lee `ai_usage` con filtro de
 módulo, resultados `ok|cap_blocked|quota|rate_limited|error`, tokens y coste estimado/reservado y
@@ -1690,7 +1694,7 @@ real en €; 13 meses y nunca el contenido (§4.7).
 
 ```jsonc
 {
-  "key": "finanzas",
+  "key": "finances",
   "name": "Finances",
   "branding": {
     "description": "Shared bank accounts, statement imports, learned rules and yearly cost per envelope.",
@@ -1708,7 +1712,7 @@ real en €; 13 meses y nunca el contenido (§4.7).
   ],
   "settings": [
     {
-      "category": "finanzas",
+      "category": "finances",
       "label": "Finances",
       "icon": "wallet",
       "sort_order": 100,
@@ -1721,7 +1725,7 @@ real en €; 13 meses y nunca el contenido (§4.7).
     }
   ],
   "i18n": ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"],
-  "scopes": ["finanzas:read", "finanzas:read_write"],
+  "scopes": ["finances:read", "finances:read_write"],
   "mcp": {
     "description": "Shared accounts, confirmed bank movements and spending reports.",
     "questions": [
@@ -1737,7 +1741,7 @@ real en €; 13 meses y nunca el contenido (§4.7).
       "name": "finances_list_accounts",
       "kind": "read",
       "description": "List the shared accounts and bank accounts the caller can see.",
-      "scopes": ["finanzas:read"],
+      "scopes": ["finances:read"],
       "audience": "user",
       "exposure": "default",
       "examples": ["Which shared accounts can I see?", "What bank accounts do we have?"]
@@ -1746,7 +1750,7 @@ real en €; 13 meses y nunca el contenido (§4.7).
       "name": "finances_list_movements",
       "kind": "read",
       "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
-      "scopes": ["finanzas:read"],
+      "scopes": ["finances:read"],
       "audience": "user",
       "exposure": "default",
       "examples": ["How much did we spend on fuel this year?", "Show the supermarket movements from last month."]
@@ -1755,7 +1759,7 @@ real en €; 13 meses y nunca el contenido (§4.7).
       "name": "finances_report",
       "kind": "read",
       "description": "Totals by category, envelope or beneficiary for a period; the consumption total excludes internal transfers, work spending and banking savings/investment, which are reported in their own blocks.",
-      "scopes": ["finanzas:read"],
+      "scopes": ["finances:read"],
       "audience": "user",
       "exposure": "default",
       "examples": ["What does the car cost us per year?", "How much did we spend per envelope last year?", "How much went to the children this year?"]
@@ -1771,11 +1775,11 @@ real en €; 13 meses y nunca el contenido (§4.7).
     { "route": "report", "label": "Report", "icon": "chart", "group": "module", "role": "admin" }
   ],
   "dashboard_widgets": [
-    { "key": "finanzas.summary", "type": "summary", "surface": "app", "title": "Spending", "icon": "wallet", "order": 10, "data_fn": "widget_summary" },
-    { "key": "finanzas.metric", "type": "metric", "surface": "panel", "title": "Imports this month", "icon": "box", "order": 10, "data_fn": "widget_imports" }
+    { "key": "finances.summary", "type": "summary", "surface": "app", "title": "Spending", "icon": "wallet", "order": 10, "data_fn": "widget_summary" },
+    { "key": "finances.metric", "type": "metric", "surface": "panel", "title": "Imports this month", "icon": "box", "order": 10, "data_fn": "widget_imports" }
   ],
   "app_actions": [
-    { "key": "finanzas_import", "label": "Import statement", "icon": "add", "screen": "finanzas_import" }
+    { "key": "finances_import", "label": "Import statement", "icon": "add", "screen": "finances_import" }
   ],
   "docs": {
     "readme": "README.md",
@@ -1788,8 +1792,8 @@ real en €; 13 meses y nunca el contenido (§4.7).
 
 ### 12.1 Nombre, marca e idioma
 
-- **Identidad técnica:** `key: "finanzas"`, paquete `packages/finanzas`, esquema `module_finanzas`,
-  ajustes `finanzas.*`, panel `/panel/finanzas`.
+- **Identidad técnica:** `key: "finances"`, paquete `packages/finances`, esquema `module_finances`,
+  ajustes `finances.*`, panel `/panel/finances`.
 - **Marca y superficie pública:** nombre canónico **Finances**, slug **`finances`**
   (`/api/v1/finances`), tools `finances_*`. El `name` del manifest es el nombre de fábrica en
   inglés; el nombre visible por idioma vive en `module_registry.public_names`, el mismo mapa que usan
@@ -1815,25 +1819,25 @@ real en €; 13 meses y nunca el contenido (§4.7).
   del repositorio; sus PNG no están versionados.
 
 Las tres `mcp_tools` son `read`, llevan el prefijo del slug público (`finances_`) y comparten
-`finanzas:read` (D2, §16): ninguna exige un scope de escritura ni toca datos. El manifest declara
-**dos scopes** (`finanzas:read`, `finanzas:read_write`) y **ningún `admin_screens`**: la
+`finances:read` (D2, §16): ninguna exige un scope de escritura ni toca datos. El manifest declara
+**dos scopes** (`finances:read`, `finances:read_write`) y **ningún `admin_screens`**: la
 administración vive en el panel (sprint 22) y la app solo usa la pantalla del módulo. `version` es
 **1.3.0**, la última migración, para que el manifest no quede por debajo de su propio DDL.
 `contract: 1` y los `digest`/`down_digest` son los reales del manifest implementado (el test del
-manifest los verifica). `finanzas.default_currency` es el valor inicial de una cuenta nueva, no una
+manifest los verifica). `finances.default_currency` es el valor inicial de una cuenta nueva, no una
 conversión. Los ajustes del módulo son los genéricos (`default_currency`, `ocr_enabled`, `max_file_mb`
-1–4 con 4 por defecto y `max_pages` 60 por defecto); no hay `finanzas.ai_connectors`. Cada
-`admin_pages` necesita su componente presentacional en `packages/finanzas/admin/<route>/page.tsx` y un **envoltorio** en `apps/admin` que
+1–4 con 4 por defecto y `max_pages` 60 por defecto); no hay `finances.ai_connectors`. Cada
+`admin_pages` necesita su componente presentacional en `packages/finances/admin/<route>/page.tsx` y un **envoltorio** en `apps/admin` que
 inyecta las acciones y se registra en `apps/admin/src/lib/module-pages.ts`
-(`MODULE_PAGES["finanzas/<route>"]`), o la ruta no se sirve. `demo` (`seed_fn`/`clear_fn`) se añade en
+(`MODULE_PAGES["finances/<route>"]`), o la ruta no se sirve. `demo` (`seed_fn`/`clear_fn`) se añade en
 la tarea de cierre si el módulo entra en la demo.
 
 ## 13. i18n
 
 - **Nueve locales** (`en, es, ca, it, fr, de, pt, gl, eu`), `en` siempre.
-- Las etiquetas del catálogo (§5.1) son contenido del módulo: `packages/finanzas/locales/<locale>.json`
+- Las etiquetas del catálogo (§5.1) son contenido del módulo: `packages/finances/locales/<locale>.json`
   con el texto inglés como clave. El instalador las copia a `public.translations` con
-  `source = 'module:finanzas'`.
+  `source = 'module:finances'`.
 - Los textos de interfaz (revisión, errores, ajustes, pastillas de grupo, aviso «categoría
   variable: no se recordará», interruptores «marcar este concepto como de categoría variable» /
   «este concepto siempre es X, recuérdalo», aviso de lote idéntico, botón «Filtros», chips de
@@ -1888,9 +1892,9 @@ la tarea de cierre si el módulo entra en la demo.
 9. `pnpm lint`, `pnpm tsc`, `pnpm test`, build del admin, `:app:testDebugUnitTest`, `i18n:check`,
    `check:openapi` y `check:ai-docs` en verde, y `scripts/verify-local.sh` ejecutado.
 10. Auditoría de seguridad (OWASP) sin hallazgos altos abiertos.
-11. El manifest declara **dos scopes** (`finanzas:read`, `finanzas:read_write`) y **tres tools MCP
+11. El manifest declara **dos scopes** (`finances:read`, `finances:read_write`) y **tres tools MCP
     `read`** — `finances_list_accounts`, `finances_list_movements`, `finances_report` — con
-    `finanzas:read`; ninguna tool exige un scope de escritura, la API vive en `/api/v1/finances` y el
+    `finances:read`; ninguna tool exige un scope de escritura, la API vive en `/api/v1/finances` y el
     snapshot del catálogo pasa.
 12. El catálogo siembra **14 grupos y 60 hojas**; el informe personal excluye `trabajo.*` y
     `banca.*` del total de consumo (banca en su bloque, por encima de `internal`) y se puede agrupar
@@ -1912,12 +1916,12 @@ la tarea de cierre si el módulo entra en la demo.
     los cinco proveedores (`openai`, `gemini`, `opencode_console`, `anthropic`, `openrouter`), host
     fijo y sin `base_url`; **Uso de IA** está en Platform y muestra el libro global con filtro de
     módulo, 13 meses y nunca contenido. Los ajustes del módulo son los cuatro genéricos (sin
-    `finanzas.ai_connectors` ni selector) y `max_file_mb` va de 1 a 4 con 4 por defecto; el cliente
+    `finances.ai_connectors` ni selector) y `max_file_mb` va de 1 a 4 con 4 por defecto; el cliente
     rechaza antes de subir el mensaje «El fichero supera los 4 MB. Divídelo por meses o expórtalo
     en CSV.».
 17. Todas las listas y el informe filtran por rango de fechas, varias categorías agrupadas con
     seleccionar todo, atributos cerrados y sobre mediante un botón «Filtros» con modal u hoja
-    inferior y chips quitables; existe la pantalla Movimientos en panel (`/panel/finanzas/movements`),
+    inferior y chips quitables; existe la pantalla Movimientos en panel (`/panel/finances/movements`),
     app y PWA con detalle y corrección donde la API lo permite.
 
 ## 15. Desglose de tareas
@@ -1929,25 +1933,25 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051) y 0052 que amplía el check de proveedor a `anthropic` y `openrouter`, RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3), auditoría en `admin_actions`, página Ajustes → IA con rejilla de proveedores y Uso de IA en Platform, y runbook de rotación | — | Panel: Ajustes → IA y Uso de IA (Platform) · App/PWA: — | Rejilla de cinco proveedores con logos, clave visible con mostrar/ocultar y solo `last4` guardado/mostrado como `····last4`, modelo por defecto por proveedor, opciones avanzadas plegables, Probar/Editar/Archivar; Uso de IA global con filtro de módulo, outcomes y coste € 13 meses sin contenido; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
 | 02 | Core: gateway de IA, hosts fijos de los cinco proveedores, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; el tope se comprueba con `estimated_micros` y no se rebasa; `api.anthropic.com` (Messages API) y `openrouter.ai` (compatible OpenAI) son hosts fijos |
-| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finanzas` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia y último owner protegido |
+| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finances` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia y último owner protegido |
 | 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe, conceptos variables desde el diccionario sin regla de concepto y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; al desmarcar el concepto, la siguiente confirmación crea la regla; una regla explícita con ancla de importe o contraparte sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos variables |
 | 05 | Extracción CSV/XLSX: parser determinista (incluido el CSV de CaixaBank `Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture CaixaBank y demás fixtures extraen y revisan; dos filas idénticas llegan marcadas; un concepto variable lleva `category_variable`, nunca sale `high` y su confianza no pasa de `medium`; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
 | 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; un concepto variable nunca sale `high`; la respuesta cruda no se guarda; dependencia justificada |
 | 07 | Confirmar: validación, deduplicación contra existentes con ordinal de lote, transacción única, migración 1.2.0 (`imports`, `movements`, decisiones), upsert de la marca `category_variable` e idempotencia | 06 | Las tres: revisión y confirmar | Dos filas idénticas crean dos movimientos; reimportar el mismo mes crea 0 y lista los omitidos; fila inválida no deja nada; doble confirm con la misma clave no duplica; reglas creadas salvo concepto variable; `category_variable: false` quita la marca y crea la regla con actor y fecha |
 | 08 | Revisión en cliente (panel) y corrección posterior: editar/eliminar filas, aviso de idénticas, aviso de categoría variable e interruptor variable / «siempre es X, recuérdalo», pastillas de grupo (con la de «no es gasto» en `banca.*`), `learn_rule`, acuse de checksum, `PATCH /movements` | 07 | Panel | 20 filas se confirman en una acción; el aviso de idénticas permite quitar una; la fila variable muestra «categoría variable: no se recordará» y sus dos toggles; sin acuse no se confirma un checksum no verificado; recargar la revisión la pierde |
-| 09 | Panel: cuentas, miembros, importaciones, pantalla **Movimientos** (`/panel/finanzas/movements`) con filtros, detalle y corrección, reglas (con la sección de conceptos variables), ajustes genéricos del módulo (sin selector de conectores) y widget; migración 1.3.0 (`concept_patterns`, semilla de 27 patrones) y API `GET /concepts` + `PATCH /concepts/{id}` | 08 | Panel | Cada ruta abre con sesión, incluida `/panel/finanzas/movements` en `admin_pages`; altas/roles/bajas; ajustes genéricos con `max_file_mb` 1–4 y aviso de 4 MB antes de subir; botón «Filtros» con modal y chips quitables en listas; corrección `PATCH /movements/{id}`; las importaciones listan periodo/creados/omitidos/checksum; la sección lista los conceptos variables con motivo/autor/fecha y permite quitar la marca; `PATCH /concepts/{id}` registra `updated_by`/`updated_at` y la siguiente importación respeta la marca |
+| 09 | Panel: cuentas, miembros, importaciones, pantalla **Movimientos** (`/panel/finances/movements`) con filtros, detalle y corrección, reglas (con la sección de conceptos variables), ajustes genéricos del módulo (sin selector de conectores) y widget; migración 1.3.0 (`concept_patterns`, semilla de 27 patrones) y API `GET /concepts` + `PATCH /concepts/{id}` | 08 | Panel | Cada ruta abre con sesión, incluida `/panel/finances/movements` en `admin_pages`; altas/roles/bajas; ajustes genéricos con `max_file_mb` 1–4 y aviso de 4 MB antes de subir; botón «Filtros» con modal y chips quitables en listas; corrección `PATCH /movements/{id}`; las importaciones listan periodo/creados/omitidos/checksum; la sección lista los conceptos variables con motivo/autor/fecha y permite quitar la marca; `PATCH /concepts/{id}` registra `updated_by`/`updated_at` y la siguiente importación respeta la marca |
 | 10 | Informe por sobre, categoría, beneficiario y año, bloque de trabajo, bloque de banca y CSV, con filtros comunes | 09 | Panel; app y PWA consumo | Cuadra con los movimientos; excluye internos, trabajo y banca del total de consumo; muestra trabajo y banca en sus bloques (banca junto a trabajo y encima de internos); filtros por rango, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre con botón «Filtros» y chips quitables; CSV con las mismas cifras y filtros |
-| 11 | API `/api/v1/finances` (dos scopes, extracción, confirmación, miembros, categorías localizadas, conceptos variables, idempotencia), OpenAPI y filtros comunes del informe | 10 | App y PWA lo consumen | `check:openapi` verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados; `POST /extract` rechaza por encima de `finanzas.max_file_mb` (1–4, defecto 4 MB) y el cuerpo de 4,5 MB de Vercel responde 413 |
+| 11 | API `/api/v1/finances` (dos scopes, extracción, confirmación, miembros, categorías localizadas, conceptos variables, idempotencia), OpenAPI y filtros comunes del informe | 10 | App y PWA lo consumen | `check:openapi` verde; `POST /imports` exige `Idempotency-Key`; el catálogo llega traducido; `GET /concepts` y `PATCH /concepts/{id}` documentados; `POST /extract` rechaza por encima de `finances.max_file_mb` (1–4, defecto 4 MB) y el cuerpo de 4,5 MB de Vercel responde 413 |
 | 12 | App Android: módulo, miembros (owner), extracción, revisión en ViewModel, pantalla **Movimientos** con filtros, detalle y corrección, informe y widget | 11 | App | APK con changelog; extraer un PDF deja la revisión en memoria; el owner echa y cambia roles; Movimientos y el informe usan botón «Filtros» con hoja inferior y chips quitables; la corrección funciona donde la API la permite (`PATCH /movements/{id}`); recargar la revisión la pierde |
 | 13 | PWA: extracción, revisión en memoria, pantalla **Movimientos** con filtros, detalle y corrección, informe y miembros (owner) | 11 | PWA | Mismo flujo que la app sin widgets ni FCM; botón «Filtros» con hoja inferior y chips quitables; corrección donde la API la permite; categorías en el idioma de la petición |
-| 14 | MCP de solo lectura: `finances_list_accounts`, `finances_list_movements` y `finances_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres empiezan por `finances_`, responden con `finanzas:read`, ninguna es `write` y el snapshot pasa |
+| 14 | MCP de solo lectura: `finances_list_accounts`, `finances_list_movements` y `finances_report` + `docs/mcp.md` + catálogo | 11 | — (MCP) | Las tres empiezan por `finances_`, responden con `finances:read`, ninguna es `write` y el snapshot pasa |
 | 15 | Landing, docs del paquete, demo y auditoría de seguridad | todas | Panel: docs del módulo · App/PWA: — · landing pública | La landing solo afirma lo entregado; auditoría sin altos abiertos; `verify-local.sh` |
 
 ## 16. Decisiones abiertas para el propietario
 
 **D1, D2 y D13 ya están resueltas por el propietario** (2026-12-14) y no se vuelven a abrir:
-nombre público **Finances**, `key` **`finanzas`**, slug **`finances`** (D1); MCP solo lectura, tres
-tools `finances_*`, `audience: user`, `kind: read`, scope `finanzas:read` y sin escritura en v1
+nombre público **Finances**, `key` **`finances`**, slug **`finances`** (D1); MCP solo lectura, tres
+tools `finances_*`, `audience: user`, `kind: read`, scope `finances:read` y sin escritura en v1
 (§11.2, D2); y el extracto **nunca** se guarda, ni temporal ni opcionalmente (§4.8, D13). Las dos
 decisiones de producto de la misma fecha sobre **`banca`** (no es consumo) y **conceptos variables
 que no aprenden solos** (tabla `concept_patterns`, `category_variable`, toggles de revisión/panel y

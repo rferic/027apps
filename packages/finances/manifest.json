@@ -1,0 +1,276 @@
+{
+  "key": "finances",
+  "name": "Finances",
+  "branding": {
+    "description": "Shared bank accounts, statement imports, learned rules and yearly cost per envelope.",
+    "icon": "assets/icon.svg",
+    "color": "graphite"
+  },
+  "version": "1.6.0",
+  "contract": 1,
+  "is_public": false,
+  "migrations": [
+    {
+      "version": "1.0.0",
+      "up": "./sql/001-init.sql",
+      "down": "./sql/001-init.down.sql",
+      "digest": "sha256:cc002a4c8bbce9b5ef73cd650ca594e1c7f5a219c91dedbd7fdcbe32b363e5ec",
+      "down_digest": "sha256:6e5f5bb5039c43d86b585f38b6025af86f69722cf3c1b084424ae72e5bb563e9"
+    },
+    {
+      "version": "1.1.0",
+      "up": "./sql/002-rules.sql",
+      "down": "./sql/002-rules.down.sql",
+      "digest": "sha256:96a276009b43e82d702109171a67f414f4df8560fd8f912a1771687fbc648b59",
+      "down_digest": "sha256:e211eb16d682c004aeaad7bd173bb4d9617fcb89998856d3eaa5d4caf5cdaf9c"
+    },
+    {
+      "version": "1.2.0",
+      "up": "./sql/003-imports.sql",
+      "down": "./sql/003-imports.down.sql",
+      "digest": "sha256:f34c418278d90ac98637b907b511c6d764e57c486f7d68254996beb47f3be3dc",
+      "down_digest": "sha256:a84a86643dbcbf53533acba9978cb4a2b9c6a1961c9817f1ffd5179b7aa5fcc6"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-concepts.sql",
+      "down": "./sql/004-concepts.down.sql",
+      "digest": "sha256:cee01d7a7569858024dc9607142ef97bb8310c408dee85383bf1a0e7b2f355c4",
+      "down_digest": "sha256:b0175d88e77482d6f8adcdd98d8e456c3dff224b008c4f50b144c2e1f792717e"
+    },
+    {
+      "version": "1.4.0",
+      "up": "./sql/005-widgets.sql",
+      "down": "./sql/005-widgets.down.sql",
+      "digest": "sha256:9aac14115938194ff028838c5cd65da52a45715f0517c7ca7a4ef8c02fab98c4",
+      "down_digest": "sha256:96995d00deaddc889235f16054ac70de2fbed1591dd2c6ce3efe28a791520894"
+    },
+    {
+      "version": "1.5.0",
+      "up": "./sql/006-summary.sql",
+      "down": "./sql/006-summary.down.sql",
+      "digest": "sha256:c6b1abc878e13e46d1859e166bf0692afa65faa0405009e607312526a6c45c9a",
+      "down_digest": "sha256:1dbb493fc4fcd8354b05e7493d77761247399295fb4683fce018f9cdefea3a03"
+    },
+    {
+      "version": "1.6.0",
+      "up": "./sql/007-demo.sql",
+      "down": "./sql/007-demo.down.sql",
+      "digest": "sha256:d34bed5868304250b11cf9466b44c76390ac7ae467573e077971ae9f46078338",
+      "down_digest": "sha256:c94fcbe33a6184f7d3272da9cb0d39884a1e495e96e2a1def8916065a8e5565c"
+    }
+  ],
+  "settings": [
+    {
+      "category": "finances",
+      "label": "Finances",
+      "icon": "wallet",
+      "sort_order": 100,
+      "settings": [
+        {
+          "key": "default_currency",
+          "type": "currency",
+          "default": "EUR",
+          "label": "Default currency",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 10
+        },
+        {
+          "key": "ocr_enabled",
+          "type": "bool",
+          "default": true,
+          "label": "OCR for scanned PDFs",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 40
+        },
+        {
+          "key": "max_file_mb",
+          "type": "int",
+          "min": 1,
+          "max": 4,
+          "default": 4,
+          "label": "Maximum file size (MB)",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 50
+        },
+        {
+          "key": "max_pages",
+          "type": "int",
+          "min": 1,
+          "max": 200,
+          "default": 60,
+          "label": "Maximum pages per statement",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 60
+        }
+      ]
+    }
+  ],
+  "i18n": [
+    "en",
+    "es",
+    "ca",
+    "it",
+    "fr",
+    "de",
+    "pt",
+    "gl",
+    "eu"
+  ],
+  "scopes": [
+    "finances:read",
+    "finances:read_write"
+  ],
+  "mcp": {
+    "description": "Shared accounts, confirmed bank movements and spending reports.",
+    "questions": [
+      "How much did we spend on fuel this year?",
+      "What does the car cost us per year?",
+      "Which category grew the most between two dates?",
+      "How much did we spend per envelope last year?",
+      "How much went to the children this year?"
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "finances_list_accounts",
+      "kind": "read",
+      "description": "List the shared accounts and bank accounts the caller can see.",
+      "scopes": [
+        "finances:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Which shared accounts can I see?",
+        "What bank accounts do we have?"
+      ]
+    },
+    {
+      "name": "finances_list_movements",
+      "kind": "read",
+      "description": "List confirmed movements for an account, filtered by date range, category, attributes and envelope, paginated by cursor.",
+      "scopes": [
+        "finances:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "How much did we spend on fuel this year?",
+        "Show the supermarket movements from last month."
+      ]
+    },
+    {
+      "name": "finances_report",
+      "kind": "read",
+      "description": "Totals by category, envelope or beneficiary for a period; the consumption total excludes internal transfers, work spending and banking savings/investment, which are reported in their own blocks.",
+      "scopes": [
+        "finances:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "What does the car cost us per year?",
+        "How much did we spend per envelope last year?",
+        "How much went to the children this year?"
+      ]
+    }
+  ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Finances overview",
+      "icon": "wallet",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "members",
+      "label": "Members",
+      "icon": "users",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "imports",
+      "label": "Imports",
+      "icon": "box",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "import",
+      "label": "Import statement",
+      "icon": "add",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "movements",
+      "label": "Movements",
+      "icon": "box",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "rules",
+      "label": "Rules",
+      "icon": "tag",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "report",
+      "label": "Report",
+      "icon": "chart",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "dashboard_widgets": [
+    {
+      "key": "finances.summary",
+      "type": "summary",
+      "surface": "app",
+      "title": "Spending",
+      "icon": "wallet",
+      "order": 10,
+      "data_fn": "widget_summary"
+    },
+    {
+      "key": "finances.metric",
+      "type": "metric",
+      "surface": "panel",
+      "title": "Imports this month",
+      "icon": "box",
+      "order": 10,
+      "data_fn": "widget_imports"
+    }
+  ],
+  "app_actions": [
+    {
+      "key": "finances_import",
+      "label": "Import statement",
+      "icon": "add",
+      "screen": "finances_import"
+    }
+  ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
+  "docs": {
+    "readme": "README.md",
+    "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
+    "settings": "docs/settings.md"
+  }
+}

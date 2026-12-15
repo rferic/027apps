@@ -1,0 +1,390 @@
+package com.rferic.zero27apps.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** Finances module DTOs; all money is integer cents (ADR 0008). */
+
+@Serializable
+data class FinancesBankAccountDto(
+    val id: String,
+    val name: String,
+    val institution: String? = null,
+    val kind: String = "checking",
+    val currency: String = "EUR",
+    @SerialName("iban_last4") val ibanLast4: String? = null,
+)
+
+@Serializable
+data class FinancesAccountDto(
+    val id: String,
+    val name: String,
+    @SerialName("base_currency") val baseCurrency: String = "EUR",
+    val role: String? = null,
+    @SerialName("bank_accounts") val bankAccounts: List<FinancesBankAccountDto> = emptyList(),
+) {
+    /** The panel response can carry a null role for a non-member; the app only lists active members. */
+    val effectiveRole: String get() = role ?: "member"
+}
+
+@Serializable
+data class FinancesEnvelopeDto(
+    val id: String,
+    @SerialName("account_id") val accountId: String = "",
+    val name: String,
+    @SerialName("color_slot") val colorSlot: String = "teal",
+)
+
+@Serializable
+data class FinancesAccountsResponse(
+    val accounts: List<FinancesAccountDto> = emptyList(),
+    val envelopes: List<FinancesEnvelopeDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesEnvelopesResponse(val envelopes: List<FinancesEnvelopeDto> = emptyList())
+
+@Serializable
+data class FinancesMemberDto(
+    val id: String,
+    @SerialName("account_id") val accountId: String = "",
+    @SerialName("user_id") val userId: String? = null,
+    val role: String = "member",
+    val state: String = "active",
+    @SerialName("display_name") val displayName: String = "",
+    val email: String? = null,
+    @SerialName("joined_at") val joinedAt: String? = null,
+    @SerialName("left_at") val leftAt: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
+)
+
+@Serializable
+data class FinancesMembersResponse(val members: List<FinancesMemberDto> = emptyList())
+
+@Serializable
+data class FinancesMemberResponse(val member: FinancesMemberDto)
+
+@Serializable
+data class FinancesInviteBody(
+    val email: String,
+    val role: String? = null,
+)
+
+@Serializable
+data class FinancesInviteResponse(val message: String = "")
+
+@Serializable
+data class FinancesRoleBody(val role: String)
+
+@Serializable
+data class FinancesCatalogueGroupDto(
+    val key: String,
+    val label: String,
+    @SerialName("sort_order") val sortOrder: Int = 0,
+)
+
+@Serializable
+data class FinancesCatalogueLeafDto(
+    val key: String,
+    @SerialName("group_key") val groupKey: String = "",
+    val direction: String = "expense",
+    val label: String,
+    @SerialName("sort_order") val sortOrder: Int = 0,
+)
+
+@Serializable
+data class FinancesAttributeDomainsDto(
+    val nature: List<String> = listOf("one_off", "subscription", "refund", "fee", "transfer"),
+    val recurring: List<String> = listOf("yes", "no"),
+    @SerialName("cost_type") val costType: List<String> = listOf("fixed", "variable"),
+    val beneficiary: List<String> = listOf("me", "partner", "children", "household", "others"),
+    val reimbursable: List<String> = listOf("yes", "no", "pending"),
+)
+
+@Serializable
+data class FinancesCatalogueDto(
+    val locale: String = "en",
+    val groups: List<FinancesCatalogueGroupDto> = emptyList(),
+    val leaves: List<FinancesCatalogueLeafDto> = emptyList(),
+    val categories: List<FinancesCatalogueLeafDto> = emptyList(),
+    @SerialName("attribute_domains") val attributeDomains: FinancesAttributeDomainsDto = FinancesAttributeDomainsDto(),
+) {
+    /** The server sends the leaves under both keys; prefer `leaves`. */
+    val allLeaves: List<FinancesCatalogueLeafDto>
+        get() = if (leaves.isNotEmpty()) leaves else categories
+}
+
+@Serializable
+data class FinancesChecksumDeclaredDto(
+    @SerialName("opening_balance_minor") val openingBalanceMinor: Long? = null,
+    @SerialName("closing_balance_minor") val closingBalanceMinor: Long? = null,
+    @SerialName("total_in_minor") val totalInMinor: Long? = null,
+    @SerialName("total_out_minor") val totalOutMinor: Long? = null,
+    @SerialName("period_start") val periodStart: String? = null,
+    @SerialName("period_end") val periodEnd: String? = null,
+)
+
+@Serializable
+data class FinancesChecksumCalculatedDto(
+    @SerialName("sum_minor") val sumMinor: Long = 0,
+    @SerialName("in_minor") val inMinor: Long = 0,
+    @SerialName("out_minor") val outMinor: Long = 0,
+)
+
+@Serializable
+data class FinancesChecksumCheckDto(
+    val key: String,
+    val declared: Long = 0,
+    val calculated: Long = 0,
+    val difference: Long = 0,
+    val ok: Boolean = true,
+)
+
+@Serializable
+data class FinancesContinuityDto(
+    val checked: Int = 0,
+    val mismatches: Int = 0,
+    val ok: Boolean? = null,
+)
+
+@Serializable
+data class FinancesChecksumDto(
+    val status: String = "unverifiable",
+    val ok: Boolean? = null,
+    @SerialName("ack_required") val ackRequired: Boolean = false,
+    @SerialName("opening_balance_minor") val openingBalanceMinor: Long? = null,
+    @SerialName("closing_balance_minor") val closingBalanceMinor: Long? = null,
+    val declared: FinancesChecksumDeclaredDto = FinancesChecksumDeclaredDto(),
+    val calculated: FinancesChecksumCalculatedDto = FinancesChecksumCalculatedDto(),
+    val checks: List<FinancesChecksumCheckDto> = emptyList(),
+    val continuity: FinancesContinuityDto = FinancesContinuityDto(),
+    val differences: Map<String, Double> = emptyMap(),
+)
+
+@Serializable
+data class FinancesReviewRowDto(
+    @SerialName("row_id") val rowId: String,
+    @SerialName("occurred_on") val occurredOn: String,
+    @SerialName("amount_minor") val amountMinor: Long,
+    val direction: String = "debit",
+    val concept: String,
+    @SerialName("normalized_concept") val normalizedConcept: String = "",
+    @SerialName("normalization_version") val normalizationVersion: Int = 1,
+    @SerialName("category_key") val categoryKey: String? = null,
+    val nature: String? = null,
+    val recurring: String? = null,
+    @SerialName("cost_type") val costType: String? = null,
+    val beneficiary: String? = null,
+    val reimbursable: String? = null,
+    @SerialName("envelope_id") val envelopeId: String? = null,
+    @SerialName("matched_rule_id") val matchedRuleId: String? = null,
+    @SerialName("rule_source") val ruleSource: String = "none",
+    val confidence: String = "medium",
+    @SerialName("confidence_reasons") val confidenceReasons: List<String> = emptyList(),
+    @SerialName("identical_in_batch") val identicalInBatch: Boolean = false,
+    @SerialName("category_variable") val categoryVariable: Boolean = false,
+    @SerialName("model_estimate") val modelEstimate: Double? = null,
+    @SerialName("balance_after_minor") val balanceAfterMinor: Long? = null,
+)
+
+@Serializable
+data class FinancesReviewDto(
+    val format: String = "csv",
+    @SerialName("account_id") val accountId: String = "",
+    @SerialName("bank_account_id") val bankAccountId: String = "",
+    @SerialName("period_start") val periodStart: String = "",
+    @SerialName("period_end") val periodEnd: String = "",
+    val currency: String = "EUR",
+    val rows: List<FinancesReviewRowDto> = emptyList(),
+    @SerialName("row_count") val rowCount: Int = 0,
+    val checksum: FinancesChecksumDto = FinancesChecksumDto(),
+    @SerialName("checksum_ok") val checksumOk: Boolean? = null,
+    @SerialName("checksum_ack_required") val checksumAckRequired: Boolean = false,
+    @SerialName("profile_detected") val profileDetected: Boolean = false,
+    val warnings: List<String> = emptyList(),
+    @SerialName("dropped_rows") val droppedRows: Int = 0,
+    @SerialName("review_token") val reviewToken: String = "",
+    @SerialName("token_expires_at") val tokenExpiresAt: String = "",
+)
+
+@Serializable
+data class FinancesConfirmRowBody(
+    @SerialName("row_id") val rowId: String,
+    @SerialName("occurred_on") val occurredOn: String,
+    @SerialName("amount_minor") val amountMinor: Long,
+    val concept: String,
+    @SerialName("category_key") val categoryKey: String? = null,
+    val nature: String? = null,
+    val recurring: String? = null,
+    @SerialName("cost_type") val costType: String? = null,
+    val beneficiary: String? = null,
+    val reimbursable: String? = null,
+    @SerialName("envelope_id") val envelopeId: String? = null,
+    @SerialName("learn_rule") val learnRule: Boolean? = null,
+    @SerialName("category_variable") val categoryVariable: Boolean? = null,
+)
+
+@Serializable
+data class FinancesConfirmBody(
+    @SerialName("review_token") val reviewToken: String,
+    val rows: List<FinancesConfirmRowBody>,
+    @SerialName("acknowledge_checksum") val acknowledgeChecksum: Boolean? = null,
+    val reason: String? = null,
+)
+
+@Serializable
+data class FinancesSkippedRowDto(
+    @SerialName("row_id") val rowId: String = "",
+    val reason: String = "already_imported",
+)
+
+@Serializable
+data class FinancesConfirmResponse(
+    @SerialName("import_id") val importId: String = "",
+    val created: Int = 0,
+    val skipped: List<FinancesSkippedRowDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesImportDto(
+    val id: String,
+    @SerialName("account_id") val accountId: String = "",
+    @SerialName("bank_account_id") val bankAccountId: String = "",
+    @SerialName("period_start") val periodStart: String = "",
+    @SerialName("period_end") val periodEnd: String = "",
+    val currency: String = "EUR",
+    @SerialName("movements_created") val movementsCreated: Int = 0,
+    @SerialName("movements_skipped") val movementsSkipped: Int = 0,
+    @SerialName("movements_count") val movementsCount: Int = 0,
+    @SerialName("ai_connector_id") val aiConnectorId: String? = null,
+    @SerialName("ai_model") val aiModel: String? = null,
+    @SerialName("ai_prompt_version") val aiPromptVersion: String? = null,
+    @SerialName("checksum_ok") val checksumOk: Boolean? = null,
+    @SerialName("checksum_ack_reason") val checksumAckReason: String? = null,
+    @SerialName("created_by") val createdBy: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+data class FinancesImportsResponse(val imports: List<FinancesImportDto> = emptyList())
+
+@Serializable
+data class FinancesMovementDto(
+    val id: String,
+    @SerialName("import_id") val importId: String? = null,
+    @SerialName("account_id") val accountId: String = "",
+    @SerialName("bank_account_id") val bankAccountId: String = "",
+    @SerialName("occurred_on") val occurredOn: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    val currency: String = "EUR",
+    val concept: String = "",
+    @SerialName("normalized_concept") val normalizedConcept: String = "",
+    @SerialName("category_key") val categoryKey: String = "",
+    val nature: String = "one_off",
+    val recurring: String = "no",
+    @SerialName("cost_type") val costType: String = "variable",
+    val beneficiary: String = "household",
+    val reimbursable: String = "no",
+    @SerialName("envelope_id") val envelopeId: String? = null,
+    @SerialName("matched_rule_id") val matchedRuleId: String? = null,
+    val occurrence: Int = 1,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
+)
+
+@Serializable
+data class FinancesMovementsResponse(
+    val movements: List<FinancesMovementDto> = emptyList(),
+    val total: Int = 0,
+)
+
+@Serializable
+data class FinancesMovementResponse(val movement: FinancesMovementDto)
+
+@Serializable
+data class FinancesReportGroupDto(
+    val key: String? = null,
+    val label: String? = null,
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinancesReportCategoryTotalDto(
+    @SerialName("category_key") val categoryKey: String = "",
+    val label: String? = null,
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinancesReportCategoryGroupDto(
+    val key: String = "",
+    val label: String? = null,
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+    val leaves: List<FinancesReportCategoryTotalDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesReportReimbursableDto(
+    val reimbursable: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinancesReportMonthlyDto(
+    val month: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinancesReportEnvelopeYearlyDto(
+    val key: String? = null,
+    val label: String? = null,
+    val months: List<FinancesReportMonthlyDto> = emptyList(),
+    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("movement_count") val movementCount: Int = 0,
+)
+
+@Serializable
+data class FinancesReportYearlyDto(
+    val year: Int = 0,
+    val from: String = "",
+    val to: String = "",
+    val envelopes: List<FinancesReportEnvelopeYearlyDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesReportSpendingBlockDto(
+    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("by_category") val byCategory: List<FinancesReportCategoryTotalDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesReportWorkBlockDto(
+    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("by_category") val byCategory: List<FinancesReportCategoryTotalDto> = emptyList(),
+    @SerialName("by_reimbursable") val byReimbursable: List<FinancesReportReimbursableDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesReportDto(
+    val from: String = "",
+    val to: String = "",
+    @SerialName("group_by") val groupBy: String = "category",
+    @SerialName("personal_total_minor") val personalTotalMinor: Long = 0,
+    val groups: List<FinancesReportGroupDto> = emptyList(),
+    @SerialName("category_groups") val categoryGroups: List<FinancesReportCategoryGroupDto> = emptyList(),
+    val envelopes: List<FinancesReportGroupDto> = emptyList(),
+    val beneficiaries: List<FinancesReportGroupDto> = emptyList(),
+    val yearly: FinancesReportYearlyDto = FinancesReportYearlyDto(),
+    val work: FinancesReportWorkBlockDto = FinancesReportWorkBlockDto(),
+    val banca: FinancesReportSpendingBlockDto = FinancesReportSpendingBlockDto(),
+    val income: FinancesReportSpendingBlockDto = FinancesReportSpendingBlockDto(),
+    val internal: FinancesReportSpendingBlockDto = FinancesReportSpendingBlockDto(),
+    val currencies: List<String> = emptyList(),
+)
