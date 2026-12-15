@@ -8,6 +8,10 @@ import {
   reserveAiUsage,
   type AiUsageStore,
 } from "./usage";
+import {
+  createInMemoryAiUsageReportReader,
+  readAiUsageReport,
+} from "./usage-report";
 
 const MASTER = Buffer.alloc(32, 5).toString("base64");
 const MONTH_START = new Date("2026-12-01T00:00:00.000Z");
@@ -231,5 +235,96 @@ describe("consumeAiUsage", () => {
     });
 
     expect(usage.rows()).toHaveLength(1);
+  });
+});
+
+describe("readAiUsageReport", () => {
+  it("returns metadata rows, filters and monthly totals for the admin view", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors, { name: "OpenAI" });
+    usage.seed({
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 1000,
+      outputTokens: 200,
+      estimatedMicros: 216000,
+      costMicros: 120000,
+      outcome: "ok",
+      createdAt: "2026-12-10T10:00:00.000Z",
+    });
+    usage.seed({
+      connectorId: id,
+      moduleKey: "notnow",
+      operation: "suggest",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 50000,
+      costMicros: 0,
+      outcome: "rate_limited",
+      createdAt: "2026-12-11T10:00:00.000Z",
+    });
+    usage.seed({
+      connectorId: id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 0,
+      costMicros: 90000,
+      outcome: "ok",
+      createdAt: "2026-11-30T10:00:00.000Z",
+    });
+    const reader = createInMemoryAiUsageReportReader(usage, connectors);
+
+    const report = await readAiUsageReport(
+      reader,
+      {
+        moduleKey: "finanzas",
+        outcome: "ok",
+        from: new Date("2026-12-01T00:00:00.000Z"),
+        to: new Date("2026-12-31T23:59:59.999Z"),
+        limit: 1,
+        offset: 0,
+      },
+      NOW,
+    );
+
+    expect(report.rows).toHaveLength(1);
+    expect(report.rows[0]).toMatchObject({
+      connectorId: id,
+      connectorName: "OpenAI",
+      connectorProvider: "openai",
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 1000,
+      outputTokens: 200,
+      estimatedMicros: 216000,
+      costMicros: 120000,
+      outcome: "ok",
+      billingCurrency: "EUR",
+    });
+    expect(report.total).toBe(1);
+    expect(report.modules).toEqual(["finanzas", "notnow"]);
+    expect(report.connectors).toEqual([{ id, name: "OpenAI", provider: "openai" }]);
+    expect(report.monthly.since).toBe("2026-12-01T00:00:00.000Z");
+    expect(report.monthly.byConnector).toEqual([
+      expect.objectContaining({ connectorName: "OpenAI", calls: 2, costMicros: 120000 }),
+    ]);
+    expect(report.monthly.byModule).toEqual([
+      expect.objectContaining({ moduleKey: "finanzas", calls: 1, costMicros: 120000 }),
+      expect.objectContaining({ moduleKey: "notnow", calls: 1, costMicros: 0 }),
+    ]);
+  });
+
+  it("clamps an oversized page request instead of returning an unbounded list", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const reader = createInMemoryAiUsageReportReader(createInMemoryAiUsageStore(), connectors);
+
+    const report = await readAiUsageReport(reader, { limit: 9999, offset: -5 }, NOW);
+
+    expect(report.rows).toEqual([]);
+    expect(report.total).toBe(0);
   });
 });

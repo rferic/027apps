@@ -15,6 +15,10 @@ import {
   reserveAiUsage,
   type AiUsageDeps,
 } from "@027apps/core/ai/usage.js";
+import {
+  createPostgresAiUsageReportReader,
+  readAiUsageReport,
+} from "@027apps/core/ai/usage-report.js";
 import { query, withClient } from "../pg.js";
 
 /**
@@ -245,6 +249,67 @@ describe("ai_usage: the Postgres ledger and the cap", () => {
           view.id,
         ]);
         expect(remaining.rows[0]?.rows).toBe(1);
+      } finally {
+        await c.query("ROLLBACK");
+      }
+    });
+  });
+});
+
+describe("ai_usage: the Postgres admin report", () => {
+  it("reads metadata rows, filters and monthly totals without touching the key", async () => {
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      try {
+        await c.query("SET LOCAL ROLE service_role");
+        const { view } = await create(c, { name: "Report OpenAI" });
+        await consumeAiUsage(usageDeps(c), {
+          connectorId: view.id,
+          moduleKey: "finanzas",
+          operation: "extract_statement",
+          inputTokens: 1200,
+          outputTokens: 300,
+          estimatedMicros: 216000,
+          costMicros: 150000,
+          outcome: "ok",
+        });
+        await consumeAiUsage(usageDeps(c), {
+          connectorId: view.id,
+          moduleKey: "notnow",
+          operation: "suggest",
+          estimatedMicros: 216000,
+          costMicros: 0,
+          outcome: "cap_blocked",
+        });
+
+        const reader = createPostgresAiUsageReportReader(client(c));
+        const report = await readAiUsageReport(reader, { moduleKey: "finanzas" }, NOW);
+
+        expect(report.total).toBe(1);
+        expect(report.rows[0]).toMatchObject({
+          connectorId: view.id,
+          connectorName: "Report OpenAI",
+          connectorProvider: "openai",
+          billingCurrency: "EUR",
+          moduleKey: "finanzas",
+          operation: "extract_statement",
+          inputTokens: 1200,
+          outputTokens: 300,
+          estimatedMicros: 216000,
+          costMicros: 150000,
+          outcome: "ok",
+        });
+        expect(report.modules).toEqual(["finanzas", "notnow"]);
+        expect(report.connectors).toEqual([
+          { id: view.id, name: "Report OpenAI", provider: "openai" },
+        ]);
+        expect(report.monthly.byConnector[0]).toMatchObject({
+          connectorId: view.id,
+          calls: 2,
+          costMicros: 150000,
+        });
+        expect(JSON.stringify(report)).not.toContain("wxyz");
+        expect(JSON.stringify(report)).not.toContain("apiKey");
       } finally {
         await c.query("ROLLBACK");
       }

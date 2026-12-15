@@ -18,6 +18,7 @@ import type { DashboardWidget } from "../modules/widgets";
 import type { DemoStatus } from "../demo/service";
 import type { SettingView } from "../settings/service";
 import { AI_PROVIDER_IDS, type AiConnectorView } from "../ai/connectors";
+import type { AiUsageReport } from "../ai/usage-report";
 import type { SettingCategoryMeta } from "../settings/catalog";
 import type { CurrencyView } from "../currencies/service";
 import type { MaintenanceResult } from "../maintenance/service";
@@ -973,6 +974,73 @@ export const aiConnectorArchiveSchema = component(
         .strict(),
     })
     .strict(),
+);
+
+/** One row of the read-only AI usage ledger; metadata only, never content. */
+export const aiUsageRowSchema = z
+  .object({
+    id: z.uuid(),
+    connectorId: z.uuid(),
+    connectorName: z.string(),
+    connectorProvider: z.string(),
+    billingCurrency: z.string(),
+    moduleKey: z.string(),
+    operation: z.string(),
+    inputTokens: z.number().int(),
+    outputTokens: z.number().int(),
+    estimatedMicros: z.number().int(),
+    costMicros: z.number().int(),
+    outcome: z.enum(["ok", "error", "quota", "rate_limited", "cap_blocked"]),
+    createdAt: isoDate,
+  })
+  .strict();
+
+export const aiUsageConnectorTotalSchema = z
+  .object({
+    connectorId: z.uuid(),
+    connectorName: z.string(),
+    connectorProvider: z.string(),
+    billingCurrency: z.string(),
+    calls: z.number().int(),
+    inputTokens: z.number().int(),
+    outputTokens: z.number().int(),
+    estimatedMicros: z.number().int(),
+    costMicros: z.number().int(),
+  })
+  .strict();
+
+export const aiUsageModuleTotalSchema = z
+  .object({
+    moduleKey: z.string(),
+    calls: z.number().int(),
+    inputTokens: z.number().int(),
+    outputTokens: z.number().int(),
+    estimatedMicros: z.number().int(),
+    costMicros: z.number().int(),
+  })
+  .strict();
+
+export const aiUsageReportSchema = component(
+  "AiUsageReport",
+  z
+    .object({
+      rows: z.array(aiUsageRowSchema),
+      total: z.number().int(),
+      modules: z.array(z.string()),
+      connectors: z.array(
+        z.object({ id: z.uuid(), name: z.string(), provider: z.string() }).strict(),
+      ),
+      monthly: z
+        .object({
+          since: isoDate,
+          byConnector: z.array(aiUsageConnectorTotalSchema),
+          byModule: z.array(aiUsageModuleTotalSchema),
+        })
+        .strict(),
+      limit: z.number().int().optional(),
+      offset: z.number().int().optional(),
+    })
+    .strict() satisfies z.ZodType<AiUsageReport & { limit?: number; offset?: number }>,
 );
 
 const settingCategorySchema = z

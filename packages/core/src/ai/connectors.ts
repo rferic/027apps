@@ -86,6 +86,8 @@ export interface CreateAiConnectorInput {
 
 export interface UpdateAiConnectorInput {
   name?: string;
+  /** Restores (`false`) or archives (`true`) the connector; omitted leaves it. */
+  archived?: boolean;
   model?: string;
   apiKey?: string;
   inputPriceMicrosPerMtok?: number;
@@ -362,7 +364,8 @@ export async function updateAiConnector(
     zeroRetentionConfirmedAt: current.zeroRetentionConfirmedAt,
     zeroRetentionConfirmedBy: current.zeroRetentionConfirmedBy,
     sortOrder: input.sortOrder ?? current.sortOrder,
-    archivedAt: current.archivedAt,
+    archivedAt:
+      input.archived === undefined ? current.archivedAt : input.archived ? (current.archivedAt ?? at) : null,
     updatedAt: at,
   });
   if (!updated) throw new DomainError("not_found");

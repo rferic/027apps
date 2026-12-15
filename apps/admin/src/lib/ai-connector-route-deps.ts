@@ -5,6 +5,7 @@ import {
   createPostgresAiConnectorStore,
 } from "@027apps/core/ai/connectors.js";
 import { createPostgresAiUsageStore } from "@027apps/core/ai/usage.js";
+import { createPostgresAiUsageReportReader } from "@027apps/core/ai/usage-report.js";
 import { createAiGateway } from "@027apps/core/ai/gateway.js";
 import type { AiConnectorRouteDeps } from "@027apps/core/ai/api.js";
 
@@ -31,5 +32,6 @@ export async function aiConnectorRouteDeps(): Promise<AiConnectorRouteDeps> {
     connectors,
     actions: createPostgresAdminActionStore(db),
     probe: gateway.probe,
+    usageReport: createPostgresAiUsageReportReader(db),
   };
 }

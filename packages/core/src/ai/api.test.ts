@@ -5,7 +5,9 @@ import { createInMemoryAdminActionStore } from "../api/admin-actions";
 import { createSettingsEncryption } from "../crypto";
 import { createInMemoryAiConnectorStore, type AiConnectorDeps } from "./connectors";
 import { createInMemoryAiUsageStore } from "./usage";
+import { createInMemoryAiUsageReportReader } from "./usage-report";
 import {
+  aiUsageRoute,
   archiveAiConnectorRoute,
   createAiConnectorRoute,
   listAiConnectorsRoute,
@@ -40,6 +42,7 @@ interface Harness {
   deps: AiConnectorRouteDeps;
   connectors: AiConnectorDeps;
   actions: ReturnType<typeof createInMemoryAdminActionStore>;
+  usage: ReturnType<typeof createInMemoryAiUsageStore>;
 }
 
 function harness(caller: Caller = ADMIN, overrides: Partial<AiConnectorRouteDeps> = {}): Harness {
@@ -57,9 +60,10 @@ function harness(caller: Caller = ADMIN, overrides: Partial<AiConnectorRouteDeps
     auth: async () => caller,
     connectors,
     actions,
+    usageReport: createInMemoryAiUsageReportReader(usage, connectors.store),
     ...overrides,
   };
-  return { deps, connectors, actions };
+  return { deps, connectors, actions, usage };
 }
 
 function body(overrides: Record<string, unknown> = {}) {
@@ -222,6 +226,26 @@ describe("PATCH /settings/ai/connectors/{id}", () => {
     const response = await updateAiConnectorRoute(deps)(request("PATCH", "/not-a-uuid", { name: "Nope" }), "not-a-uuid");
     expect(response.status).toBe(400);
   });
+
+  it("restores an archived connector with archived: false and audits the update", async () => {
+    const { deps, connectors, actions } = harness();
+    const { json } = await create(deps);
+    await archiveAiConnectorRoute(deps)(request("DELETE", `/${json.connector.id}`), json.connector.id);
+
+    const response = await updateAiConnectorRoute(
+      deps,
+    )(request("PATCH", `/${json.connector.id}`, { archived: false }), json.connector.id);
+    const body = (await response.json()) as { connector: { archivedAt: string | null } };
+
+    expect(response.status).toBe(200);
+    expect(body.connector.archivedAt).toBeNull();
+    await expect(connectors.store.get(json.connector.id)).resolves.toMatchObject({ archivedAt: null });
+    expect(actions.rows().at(-1)).toMatchObject({
+      action: "ai_connector.update",
+      targetId: json.connector.id,
+      outcome: "succeeded",
+    });
+  });
 });
 
 describe("DELETE /settings/ai/connectors/{id}", () => {
@@ -334,5 +358,135 @@ describe("POST /settings/ai/connectors/{id}/test", () => {
       outcome: "failed",
       errorCode: "ai_key_unavailable",
     });
+  });
+});
+
+describe("GET /settings/ai/usage", () => {
+  function usageRequest(query = ""): Request {
+    return new Request(`http://local/api/v1/settings/ai/usage${query}`, { method: "GET" });
+  }
+
+  it("returns metadata rows, filters and monthly totals without any key material", async () => {
+    const { deps, usage } = harness();
+    const { json } = await create(deps);
+    usage.seed({
+      connectorId: json.connector.id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 1200,
+      outputTokens: 300,
+      estimatedMicros: 216000,
+      costMicros: 150000,
+      outcome: "ok",
+      createdAt: "2026-12-10T10:00:00.000Z",
+    });
+    usage.seed({
+      connectorId: json.connector.id,
+      moduleKey: "notnow",
+      operation: "suggest",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 216000,
+      costMicros: 0,
+      outcome: "cap_blocked",
+      createdAt: "2026-12-11T10:00:00.000Z",
+    });
+
+    const response = await aiUsageRoute(deps)(usageRequest());
+    const body = (await response.json()) as {
+      rows: Array<{ moduleKey: string; outcome: string; connectorName: string; inputTokens: number }>;
+      total: number;
+      modules: string[];
+      connectors: Array<{ name: string; provider: string }>;
+      monthly: {
+        byConnector: Array<{ connectorName: string; calls: number; costMicros: number }>;
+        byModule: Array<{ moduleKey: string; calls: number; costMicros: number }>;
+      };
+      limit: number;
+      offset: number;
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.total).toBe(2);
+    expect(body.rows.map((row) => row.moduleKey)).toEqual(["notnow", "finanzas"]);
+    expect(body.rows[0]).toMatchObject({ outcome: "cap_blocked", connectorName: "OpenAI" });
+    expect(body.modules).toEqual(["finanzas", "notnow"]);
+    expect(body.connectors).toEqual([{ id: json.connector.id, name: "OpenAI", provider: "openai" }]);
+    expect(body.monthly.byConnector[0]).toMatchObject({
+      connectorName: "OpenAI",
+      calls: 2,
+      costMicros: 150000,
+    });
+    expect(body.monthly.byModule).toHaveLength(2);
+    expect(body.limit).toBe(50);
+    expect(JSON.stringify(body)).not.toContain(KEY);
+    expect(JSON.stringify(body)).not.toContain("apiKeyLast4");
+  });
+
+  it("filters by module, connector, outcome and date range, and pages the result", async () => {
+    const { deps, usage } = harness();
+    const { json } = await create(deps);
+    usage.seed({
+      connectorId: json.connector.id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 0,
+      costMicros: 100,
+      outcome: "ok",
+      createdAt: "2026-12-10T10:00:00.000Z",
+    });
+    usage.seed({
+      connectorId: json.connector.id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 0,
+      costMicros: 0,
+      outcome: "error",
+      createdAt: "2026-12-12T10:00:00.000Z",
+    });
+    usage.seed({
+      connectorId: json.connector.id,
+      moduleKey: "finanzas",
+      operation: "extract_statement",
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedMicros: 0,
+      costMicros: 200,
+      outcome: "ok",
+      createdAt: "2026-11-30T23:00:00.000Z",
+    });
+
+    const filtered = await aiUsageRoute(deps)(
+      usageRequest(
+        `?module_key=finanzas&connector_id=${json.connector.id}&outcome=ok&from=2026-12-01&to=2026-12-31&limit=1&offset=0`,
+      ),
+    );
+    const body = (await filtered.json()) as {
+      rows: Array<{ costMicros: number }>;
+      total: number;
+      limit: number;
+      offset: number;
+    };
+
+    expect(body.total).toBe(1);
+    expect(body.rows).toEqual([expect.objectContaining({ costMicros: 100 })]);
+    expect(body.limit).toBe(1);
+    expect(body.offset).toBe(0);
+
+    const bad = await aiUsageRoute(deps)(usageRequest("?from=not-a-date"));
+    expect(bad.status).toBe(400);
+    const unknownOutcome = await aiUsageRoute(deps)(usageRequest("?outcome=nope"));
+    expect(unknownOutcome.status).toBe(400);
+  });
+
+  it("refuses a plain user and an anonymous caller", async () => {
+    const user = harness(USER);
+    expect((await aiUsageRoute(user.deps)(usageRequest())).status).toBe(403);
+    const anon = harness({ kind: "anon" });
+    expect((await aiUsageRoute(anon.deps)(usageRequest())).status).toBe(401);
   });
 });

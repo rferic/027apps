@@ -11,6 +11,7 @@ import {
   type AiConnectorView,
 } from "./connectors";
 import { aiUsageCallCostMicros, createInMemoryAiUsageStore } from "./usage";
+import { createInMemoryAiUsageReportReader } from "./usage-report";
 import {
   AI_PROVIDER_HOSTS,
   aiProviderUrl,
@@ -837,6 +838,7 @@ describe("POST /settings/ai/connectors/{id}/test wired to the gateway", () => {
       connectors,
       actions,
       probe: gateway.probe,
+      usageReport: createInMemoryAiUsageReportReader(usage, store),
     };
     return { store, usage, actions, deps };
   }
@@ -893,9 +895,10 @@ describe("POST /settings/ai/connectors/{id}/test wired to the gateway", () => {
       encryption: createSettingsEncryption(OTHER_MASTER),
       now: () => NOW,
     };
+    const usage = createInMemoryAiUsageStore();
     const gateway = createAiGateway({
       connectors,
-      usage: createInMemoryAiUsageStore(),
+      usage,
       now: () => NOW,
       transport: transport.transport,
     });
@@ -906,6 +909,7 @@ describe("POST /settings/ai/connectors/{id}/test wired to the gateway", () => {
       connectors,
       actions,
       probe: gateway.probe,
+      usageReport: createInMemoryAiUsageReportReader(usage, store),
     };
 
     const response = await testAiConnectorRoute(deps)(request(), created.id);

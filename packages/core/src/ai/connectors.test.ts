@@ -158,6 +158,18 @@ describe("updateAiConnector", () => {
     expect(edited.view.model).toBe("gpt-5.1");
   });
 
+  it("restores an archived connector without dropping its history", async () => {
+    const store = createInMemoryAiConnectorStore();
+    const { view } = await createAiConnector(deps(store), input());
+    const archived = await archiveAiConnector(deps(store), view.id);
+    expect(archived.connector.archivedAt).not.toBeNull();
+
+    const restored = await updateAiConnector(deps(store), view.id, { archived: false });
+
+    expect(restored.view.archivedAt).toBeNull();
+    expect((await readAiConnectorKey(deps(store), view.id)).apiKey).toBe(KEY);
+  });
+
   it("refuses a new key when the master key is unusable", async () => {
     const store = createInMemoryAiConnectorStore();
     const { view } = await createAiConnector(deps(store), input());
