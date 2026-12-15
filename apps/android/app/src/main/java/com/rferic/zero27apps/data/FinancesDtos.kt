@@ -42,7 +42,8 @@ data class FinancesAccountResponse(val account: FinancesAccountDto)
 data class FinancesAddBankAccountBody(
     val name: String,
     val institution: String? = null,
-    val kind: String = "checking",
+    /** Required by the server; no default or `encodeDefaults = false` would omit it for "checking". */
+    val kind: String,
     val currency: String? = null,
     @SerialName("iban_last4") val ibanLast4: String? = null,
 )
