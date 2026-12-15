@@ -805,9 +805,9 @@ export async function listMovements(
 }
 
 /**
- * Edits a movement the caller authored (or the creator): the same invariants as
- * a new one, and the shares are replaced in one transaction so balances never
- * see a half-edited row.
+ * Edits a movement as any active member of the open group: the same invariants
+ * as a new one, and the shares are replaced in one transaction so balances
+ * never see a half-edited row. The kind of an existing movement never changes.
  */
 export async function updateMovement(
   deps: OweDeps,
@@ -819,18 +819,11 @@ export async function updateMovement(
   await assertGroupOpen(deps, groupId);
   await requireActiveMember(deps, userId, groupId);
   const { rows: existing } = await deps.db.query(
-    `select kind, created_by from module_owe_no.owe_no_movements
+    `select kind from module_owe_no.owe_no_movements
       where id = $1 and group_id = $2 and deleted_at is null`,
     [movementId, groupId],
   );
   if (!existing[0]) throw new OweDomainError("not_found", "movement not found");
-  const { rows: group } = await deps.db.query(
-    "select created_by from module_owe_no.owe_no_groups where id = $1",
-    [groupId],
-  );
-  if (existing[0].created_by !== userId && group[0]?.created_by !== userId) {
-    throw new OweDomainError("forbidden", "only the author or the group creator");
-  }
   const { currency, shares } = await prepareMovement(deps, groupId, {
     ...input,
     kind: existing[0].kind as "expense" | "settlement",
@@ -919,7 +912,10 @@ export async function movementContext(
   };
 }
 
-/** Soft delete: the row and its shares stay, the history and balances change. */
+/**
+ * Soft delete as any active member of the open group: the row and its shares
+ * stay, the history and balances change.
+ */
 export async function deleteMovement(
   deps: OweDeps,
   userId: string,
@@ -929,19 +925,11 @@ export async function deleteMovement(
   await assertGroupOpen(deps, groupId);
   const member = await requireActiveMember(deps, userId, groupId);
   const { rows } = await deps.db.query(
-    `select created_by from module_owe_no.owe_no_movements
+    `select 1 from module_owe_no.owe_no_movements
       where id = $1 and group_id = $2 and deleted_at is null`,
     [movementId, groupId],
   );
   if (!rows[0]) throw new OweDomainError("not_found", "movement not found");
-  const { rows: group } = await deps.db.query(
-    "select created_by from module_owe_no.owe_no_groups where id = $1",
-    [groupId],
-  );
-  const author = rows[0].created_by;
-  if (author !== userId && group[0]?.created_by !== userId) {
-    throw new OweDomainError("forbidden", "only the author or the group creator");
-  }
   await deps.db.query(
     `update module_owe_no.owe_no_movements
         set deleted_at = now(), deleted_by = $3

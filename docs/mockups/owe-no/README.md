@@ -36,7 +36,7 @@ También se puede abrir una pantalla concreta por URL:
 | Grupos | Lista con saldo por grupo, activos y archivados. |
 | Detalle | Balances por miembro, liquidación sugerida y gastos recientes. |
 | Historial | Gastos y pagos en una sola lista; un movimiento se abre y se puede editar o eliminar. |
-| Movimiento | Detalle con reparto, quién lo registró y acciones **Editar** / **Eliminar**, solo para el autor o el creador. |
+| Movimiento | Detalle con reparto, quién lo registró y acciones **Editar** / **Eliminar**, para cualquier miembro activo del grupo (actualizado 2026-12-15; antes, autor o creador). |
 | Confirmar borrado | Baja lógica: sale de balances y del historial, sin deshacer desde la app. |
 | Alta de gasto | Importe, fecha, pagador, categoría, **selección de participantes** y reparto **igual**. Solo se reparte entre los marcados. |
 | Gasto con subconjunto | El caso del viaje: 5 miembros, 3 helados, 4,50 € cada uno. |

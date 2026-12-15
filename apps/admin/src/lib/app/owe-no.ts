@@ -301,7 +301,7 @@ export async function addOweMovement(
   return addMovement(owe, userId, groupId, input, idempotencyKey);
 }
 
-/** The author or the group creator edit an existing movement. */
+/** Any active member of an open group edits an existing movement. */
 export async function updateOweMovement(
   userId: string,
   groupId: string,
@@ -312,7 +312,7 @@ export async function updateOweMovement(
   await updateMovement(owe, userId, groupId, movementId, input);
 }
 
-/** The author or the group creator soft-delete a movement (history and balances). */
+/** Any active member of an open group soft-deletes a movement (history and balances). */
 export async function deleteOweMovement(
   userId: string,
   groupId: string,

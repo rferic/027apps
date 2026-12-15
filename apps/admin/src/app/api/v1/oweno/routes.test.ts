@@ -779,9 +779,9 @@ describe("OweNo routes: movements", () => {
     });
   });
 
-  it("PATCH movements/{id} answers 403 for a caller that is neither author nor creator", async () => {
+  it("PATCH movements/{id} answers 403 for a caller that is not an active member", async () => {
     domain.updateMovement.mockRejectedValue(
-      new OweDomainError("forbidden", "only the author or the group creator"),
+      new OweDomainError("forbidden", "member is not active"),
     );
 
     const response = await updateMovementRoute(

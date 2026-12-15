@@ -111,7 +111,42 @@ describe("RLS: owe-no module", () => {
     });
   });
 
-  it("stops a member from rewriting another member's movement", async () => {
+  async function movementWithShare(
+    c: ClientBase,
+    gid: string,
+    memberId: string,
+    authorId: string,
+  ): Promise<string> {
+    const { rows } = await query(
+      c,
+      `insert into module_owe_no.owe_no_movements
+         (group_id, kind, description, amount_minor, currency, paid_by_member_id, occurred_on, created_by)
+       values ($1, 'expense', 'Cena', 1000, 'EUR', $2, current_date, $3) returning id`,
+      [gid, memberId, authorId],
+    );
+    const movementId = String(rows[0]!.id);
+    await query(
+      c,
+      `insert into module_owe_no.owe_no_movement_shares (movement_id, member_id, amount_minor)
+       values ($1, $2, 1000)`,
+      [movementId, memberId],
+    );
+    return movementId;
+  }
+
+  async function rewrite(c: ClientBase, movementId: string) {
+    const movement = await c.query(
+      "update module_owe_no.owe_no_movements set description = 'otra cosa' where id = $1",
+      [movementId],
+    );
+    const share = await c.query(
+      "update module_owe_no.owe_no_movement_shares set amount_minor = 900 where movement_id = $1",
+      [movementId],
+    );
+    return { movement: movement.rowCount, share: share.rowCount };
+  }
+
+  it("lets an active member rewrite another member's movement and shares", async () => {
     await inRollback(async (c) => {
       await setup(c);
       const author = await createTestUser(c, { email: `rls-owe-a-${uniq()}@test.local`, role: "user" });
@@ -119,22 +154,80 @@ describe("RLS: owe-no module", () => {
       const gid = await group(c, author.id);
       const authorMember = await member(c, gid, author.id, "active");
       await member(c, gid, other.id, "active");
-      const { rows: movementRows } = await query(
-        c,
-        `insert into module_owe_no.owe_no_movements
-           (group_id, kind, description, amount_minor, currency, paid_by_member_id, occurred_on, created_by)
-         values ($1, 'expense', 'Cena', 1000, 'EUR', $2, current_date, $3) returning id`,
-        [gid, authorMember, author.id],
-      );
-      const movementId = String(movementRows[0]!.id);
+      const movementId = await movementWithShare(c, gid, authorMember, author.id);
 
       await impersonate(c, other.id);
-      const result = await c.query(
-        "update module_owe_no.owe_no_movements set description = 'otra cosa' where id = $1",
-        [movementId],
+      const result = await rewrite(c, movementId);
+      expect(result).toEqual({ movement: 1, share: 1 });
+    });
+  });
+
+  it("stops an invited account from rewriting a movement or its shares", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const author = await createTestUser(c, { email: `rls-owe-a-${uniq()}@test.local`, role: "user" });
+      const invited = await createTestUser(c, { email: `rls-owe-i-${uniq()}@test.local`, role: "user" });
+      const gid = await group(c, author.id);
+      const authorMember = await member(c, gid, author.id, "active");
+      await member(c, gid, invited.id, "invited");
+      const movementId = await movementWithShare(c, gid, authorMember, author.id);
+
+      await impersonate(c, invited.id);
+      expect(await rewrite(c, movementId)).toEqual({ movement: 0, share: 0 });
+    });
+  });
+
+  it("stops a blocked account from rewriting a movement or its shares", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const author = await createTestUser(c, { email: `rls-owe-a-${uniq()}@test.local`, role: "user" });
+      const blocked = await createTestUser(c, { email: `rls-owe-b-${uniq()}@test.local`, role: "user" });
+      const gid = await group(c, author.id);
+      const authorMember = await member(c, gid, author.id, "active");
+      await member(c, gid, blocked.id, "active");
+      await query(
+        c,
+        "update module_owe_no.owe_no_members set state = 'removed' where group_id = $1 and user_id = $2",
+        [gid, blocked.id],
       );
-      // RLS filters the row out of the UPDATE instead of raising: nothing changed.
-      expect(result.rowCount).toBe(0);
+      await query(
+        c,
+        "insert into module_owe_no.owe_no_blocks (group_id, user_id, blocked_by) values ($1, $2, $3)",
+        [gid, blocked.id, author.id],
+      );
+      const movementId = await movementWithShare(c, gid, authorMember, author.id);
+
+      await impersonate(c, blocked.id);
+      expect(await rewrite(c, movementId)).toEqual({ movement: 0, share: 0 });
+    });
+  });
+
+  it("stops a non-member from rewriting a movement or its shares", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const author = await createTestUser(c, { email: `rls-owe-a-${uniq()}@test.local`, role: "user" });
+      const outsider = await createTestUser(c, { email: `rls-owe-x-${uniq()}@test.local`, role: "user" });
+      const gid = await group(c, author.id);
+      const authorMember = await member(c, gid, author.id, "active");
+      const movementId = await movementWithShare(c, gid, authorMember, author.id);
+
+      await impersonate(c, outsider.id);
+      expect(await rewrite(c, movementId)).toEqual({ movement: 0, share: 0 });
+    });
+  });
+
+  it("keeps movements of an archived group read-only for active members", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const author = await createTestUser(c, { email: `rls-owe-a-${uniq()}@test.local`, role: "user" });
+      const other = await createTestUser(c, { email: `rls-owe-b-${uniq()}@test.local`, role: "user" });
+      const gid = await group(c, author.id, true);
+      const authorMember = await member(c, gid, author.id, "active");
+      await member(c, gid, other.id, "active");
+      const movementId = await movementWithShare(c, gid, authorMember, author.id);
+
+      await impersonate(c, other.id);
+      expect(await rewrite(c, movementId)).toEqual({ movement: 0, share: 0 });
     });
   });
 
