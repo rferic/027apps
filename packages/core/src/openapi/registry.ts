@@ -190,6 +190,8 @@ export interface OpenApiOperation {
   query?: ZodType;
   /** Omitted for responses with no body (204). */
   response?: ZodType;
+  /** Success body media type; defaults to `application/json`. */
+  responseMediaType?: string;
   auth: OperationAuth;
   /** Successful status; 200 unless the handler returns 201, 202 or 204. */
   status?: 200 | 201 | 202 | 204;

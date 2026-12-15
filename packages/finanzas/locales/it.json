@@ -338,5 +338,21 @@
   "A bank account with that name already exists.": "Esiste già un conto bancario con quel nome.",
   "The currency is not enabled in this instance.": "La valuta non è abilitata in questa istanza.",
   "Only manual rules can be deleted.": "È possibile eliminare solo le regole manuali.",
-  "The account already has an owner.": "Il conto ha già un proprietario."
+  "The account already has an owner.": "Il conto ha già un proprietario.",
+  "Back to report": "Torna al rapporto",
+  "By reimbursable": "Per rimborsabile",
+  "Category detail: {category}": "Dettaglio della categoria: {category}",
+  "Excludes internal transfers, work, savings and income.": "Esclude trasferimenti interni, lavoro, risparmi e entrate.",
+  "Export CSV": "Esporta CSV",
+  "No spending in this period.": "Nessuna spesa in questo periodo.",
+  "Personal spending": "Spesa personale",
+  "Personal spending for the period, excluding internal transfers, work, savings and income.": "Spesa personale del periodo, esclusi trasferimenti interni, lavoro, risparmi e entrate.",
+  "Share": "Quota",
+  "Spending by beneficiary": "Spesa per beneficiario",
+  "Spending by category": "Spesa per categoria",
+  "Spending by envelope": "Spesa per busta",
+  "Subcategories": "Sottocategorie",
+  "Total": "Totale",
+  "Yearly cost per envelope": "Costo annuale per busta",
+  "By category": "Per categoria"
 }

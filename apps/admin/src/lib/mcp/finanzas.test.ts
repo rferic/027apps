@@ -389,7 +389,10 @@ describe("Finances MCP registry", () => {
       internal: { total_minor: 0, by_category: [] },
       currencies: ["EUR"],
     });
-    expect(state.statements.at(-1)!.params).toEqual([USER, "2026-11-01", "2026-11-30"]);
+    const periodQuery = state.statements.find(
+      (statement) => statement.params[1] === "2026-11-01",
+    );
+    expect(periodQuery?.params).toEqual([USER, "2026-11-01", "2026-11-30"]);
 
     const other = await finanzasToolRegistry.finances_report!.run(
       { from: "2026-11-01", to: "2026-11-30", group_by: "category" },

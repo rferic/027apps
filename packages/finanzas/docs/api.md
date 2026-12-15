@@ -142,4 +142,30 @@ are discarded with the request.
   deletes a manual rule only; learned rules return `conflict` with
   `details.reason = "rule_not_manual"`.
 
-The report and envelope endpoints land in their own sprint task.
+## Report and CSV export
+
+- `GET /report` (`finanzas:read`): spending report for the caller's visible
+  accounts. Query: `from`, `to`, `group_by` (`category`|`envelope`|`beneficiary`,
+  default `category`), `categories` (comma-separated leaf keys, or a group key
+  such as `food` to select all its leaves), closed attribute filters `nature`,
+  `recurring`, `cost_type`, `beneficiary` and `reimbursable`, `envelope` (UUID
+  or `none`), `year` (natural year of the yearly block, defaults to the year of
+  `to`) and optional `locale`. Category and group labels arrive localized in the
+  request locale (`Accept-Language` or `?locale=`). The response carries
+  `personal_total_minor` (consumption excluding `internal.*`, `trabajo.*`,
+  `banca.*` and `income.*`), `groups` (per `group_by`), `category_groups` with
+  every group and its leaf subcategories, `envelopes` (always including
+  `No envelope`), `beneficiaries` (the five closed domains), `yearly` (the
+  twelve monthly buckets of the natural year and each envelope's total), and the
+  separate `work` (by category and `reimbursable`), `banca`, `income` and
+  `internal` blocks. Envelope spend is outflows minus refunds of the same
+  envelope; percentages are never stored; amounts stay in integer cents.
+- `GET /report/export` (`finanzas:read`): the same filters and figures as
+  `GET /report`, returned as a `text/csv` attachment with stable columns
+  (`section`, `period`, `year`, `month`, `group_key`, `group_label`,
+  `category_key`, `category_label`, `envelope_id`, `envelope_label`,
+  `beneficiary`, `reimbursable`, `label`, `amount_minor`, `amount`,
+  `share_percent`). Every row carries both integer cents and the locale/currency
+  formatted amount.
+
+The envelope endpoints land in their own sprint task.
