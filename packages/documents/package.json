@@ -1,0 +1,23 @@
+{
+  "name": "@027apps/documents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "tsc": "tsc --noEmit",
+    "generate:catalogue": "node scripts/generate-catalogue.mjs"
+  },
+  "exports": {
+    "./catalogue.js": "./src/catalogue.ts",
+    "./catalogue.generated.js": "./src/catalogue.generated.ts"
+  },
+  "dependencies": {
+    "@027apps/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5",
+    "vitest": "^5"
+  }
+}
