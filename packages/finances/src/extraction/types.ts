@@ -36,7 +36,10 @@ export type ConfidenceReason =
   | "ocr"
   | "unknown_category"
   | "missing_concept"
-  | "category_variable";
+  | "category_variable"
+  | "ai_estimate_high"
+  | "ai_estimate_medium"
+  | "ai_estimate_low";
 
 export type RowErrorReason =
   | "invalid_date"
@@ -81,7 +84,11 @@ export interface ParsedRow {
   currency: string | null;
   /** Classification proposed by the model on an AI path (PDF, CSV or XLSX). */
   proposal?: AiRowProposal | null;
-  /** Estimated model confidence, 0..1, shown as "model estimate", never as confidence. */
+  /**
+   * Model's own confidence (0..1) in its proposed category and attributes.
+   * Used to compute review confidence for AI-proposed rows (spec §8.4) and
+   * shown in the review as "model estimate".
+   */
   model_estimate?: number | null;
   /** The model named a category that is not in the closed catalogue. */
   unknown_category?: boolean;

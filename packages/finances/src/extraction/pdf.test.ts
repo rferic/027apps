@@ -244,6 +244,9 @@ describe("PDF statement extraction", () => {
     expect(call.file!.name).toBe("statement-text.pdf");
     expect(call.system).toMatch(/any bank/i);
     expect(call.system).toMatch(/decimal comma or dot/i);
+    expect(call.system).toMatch(/model_estimate/);
+    expect(call.system).toMatch(/McDonald/i);
+    expect(call.system).toMatch(/confidence/i);
     expect(call.user).toContain("food.groceries");
 
     expect(review.format).toBe("pdf");
@@ -262,8 +265,12 @@ describe("PDF statement extraction", () => {
       category_key: "food.groceries",
       model_estimate: 0.91,
     });
-    expect(review.rows[0]!.confidence).toBe("medium");
-    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence).toBe("high");
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "no_rule",
+      "checksum_ok",
+      "ai_estimate_high",
+    ]);
     expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
     // An unknown category still lowers that row without turning a text-layer PDF into OCR.
     expect(review.rows[1]!.confidence).toBe("low");
@@ -277,7 +284,7 @@ describe("PDF statement extraction", () => {
       user_id: USER,
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v2",
+      prompt_version: "finances.extract.v3",
       period_start: "2026-11-01",
       period_end: "2026-11-30",
       checksum_ok: true,
@@ -413,7 +420,7 @@ describe("PDF statement extraction", () => {
     expect(payload).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v2",
+      prompt_version: "finances.extract.v3",
       period_start: "2026-11-01",
       period_end: "2026-11-30",
       checksum_ok: true,
@@ -422,6 +429,27 @@ describe("PDF statement extraction", () => {
     expect(JSON.stringify(payload)).not.toContain("PANADERIA");
     expect(JSON.stringify(payload)).not.toContain("1250");
     expect(writes).toEqual([]);
+  });
+
+  it("keeps a scanned OCR row low even with a high model estimate", async () => {
+    const { db } = fakeDb();
+    const answer = {
+      ...VALID_ANSWER,
+      movements: VALID_ANSWER.movements.map((movement) => ({
+        ...movement,
+        model_estimate: 0.99,
+      })),
+    };
+    const fake = fakeGateway(answer);
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      pdfInput("statement-scanned.pdf"),
+    );
+
+    expect(review.rows[0]!.model_estimate).toBe(0.99);
+    expect(review.rows[0]!.confidence).toBe("low");
+    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
   });
 
   it("falls back to the deterministic text-layer PDF when AI fails, and surfaces the AI error for a scanned PDF", async () => {

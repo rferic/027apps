@@ -25,7 +25,7 @@ import type {
  * (spec §8.3): it becomes `null` (uncategorised) and lowers confidence.
  */
 
-export const FINANCES_PROMPT_VERSION = "finances.extract.v2";
+export const FINANCES_PROMPT_VERSION = "finances.extract.v3";
 export const MAX_AI_MOVEMENTS = 500;
 
 const CATALOGUE_KEYS = new Set(FINANCES_CATEGORIES.map((category) => category.key));
@@ -145,7 +145,14 @@ export function buildStatementPrompt(input: StatementPromptInput): { system: str
       "at most the last four characters of the account may be returned. The category_key must " +
       "be one of the closed catalogue keys or null; do not invent a key. Only propose nature, " +
       "recurring and cost_type from their domains; never propose beneficiary, reimbursable or " +
-      "an envelope.",
+      "an envelope. For every movement, set model_estimate to your own confidence from 0 to 1 " +
+      "in the category_key and attributes you propose, based on how identifiable the merchant " +
+      "or concept is; use your knowledge of merchants and brands and reason about what the " +
+      "merchant is. Calibrate honestly: 0.9-1.0 for unmistakable well-known brands or " +
+      "merchants (for example McDonald's, Netflix, Mercadona) or clear transfer and income " +
+      "concepts; 0.6-0.85 for plausible but ambiguous concepts; 0.2-0.5 for rare, opaque or " +
+      "ambiguous concepts; null when you propose no category or cannot judge. Uncertainty must " +
+      "be honest: never reuse one fixed estimate for every movement.",
     user: [
       `Language for labels: ${input.locale}.`,
       `Statement currency: ${input.currency}.`,

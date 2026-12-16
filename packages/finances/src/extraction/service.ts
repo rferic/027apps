@@ -365,6 +365,8 @@ export async function extractStatement(
       reimbursable = "no";
     }
     const categoryVariable = isVariableConcept(row.concept, conceptPatterns);
+    const aiProposal =
+      parsed.ai !== null && classification === null && row.proposal?.category_key != null;
     const confidence = computeConfidence({
       resolution: {
         matched: resolution.matched,
@@ -382,6 +384,8 @@ export async function extractStatement(
       ocr: parsed.ocr_used,
       unknown_category: row.unknown_category === true && classification === null,
       missing_concept: row.empty_concept === true,
+      ai_proposal: aiProposal,
+      model_estimate: row.model_estimate ?? null,
     });
     const key = reviewKey({
       accountId,

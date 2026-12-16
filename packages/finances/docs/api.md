@@ -115,26 +115,38 @@ AI interprets every statement first through the Core gateway operation
 `extract_statement`: PDFs (with or without a text layer) are attached, CSV is
 sent as decoded text (BOM/encoding handled) and XLSX as the visible workbook
 rows converted to TSV (bounded), never the raw CSV/XLSX file. All formats use
-the same extraction prompt v2 (any bank or language, decimal comma or dot,
+the same extraction prompt v3 (any bank or language, decimal comma or dot,
 thousands separators, currency symbols or suffixes, `dd/MM/yyyy` or other
 dates, preamble/footer lines, newest-first or oldest-first rows, never invent
-data) and the same zod validation. The review keeps the original `format`
-(`csv`, `xlsx` or `pdf`), records the connector, model and prompt version in
-the signed token, drops invalid rows (`ai_rows_dropped:N`) and applies the
-calculated confidence: only a scanned PDF without a text layer gets the `ocr`
-confidence reason and low confidence, while AI-interpreted CSV/XLSX and
-text-layer PDFs are `medium` without a rule and `high` with a matched rule and
-an ok checksum. Matched account rules still win over the AI category proposal.
-If the AI call fails, CSV/XLSX and text-layer PDFs fall back to the
+data) and the same zod validation. Prompt v3 also requires each movement's
+`model_estimate` as the model's own confidence (0..1) in its proposed category
+and attributes, calibrated from how identifiable the merchant or concept is.
+The review keeps the original `format` (`csv`, `xlsx` or `pdf`), records the
+connector, model and prompt version in the signed token, drops invalid rows
+(`ai_rows_dropped:N`) and applies the calculated confidence. Only a scanned
+PDF without a text layer gets the `ocr` confidence reason and low confidence.
+For an AI-proposed row with a concrete category and no matching rule,
+`model_estimate` determines confidence when no low reason applies: `>= 0.8`
+with checksum `ok` is `high` (`ai_estimate_high`); `>= 0.8` with an
+unverifiable checksum, `0.5..< 0.8`, or a `null`/absent estimate stays
+`medium` (`ai_estimate_medium` for an explicit mid estimate); an explicit
+estimate below `0.5` is `low` (`ai_estimate_low`). Checksum mismatch, OCR,
+unknown category, missing concept, parse ambiguity and dates outside the
+period stay `low` regardless of the estimate, and a row without an AI category
+proposal is never raised by it. Matched account rules win over the AI category
+proposal and keep the rule confidence (`high` with an ok checksum); a concept
+flagged `category_variable` never goes above `medium` even with a high
+estimate. If the AI call fails, CSV/XLSX and text-layer PDFs fall back to the
 deterministic parser when it succeeds and the review carries the
-`deterministic_fallback` warning; otherwise the AI error is surfaced. Without AI configured, CSV/XLSX and text-layer PDFs are parsed
-locally as before and a scanned PDF fails with `pdf_requires_vision`. Empty,
-corrupt, legacy `.xls`/password-protected and oversized files are rejected
-before any provider call. Every path parses in memory, applies the account
-rules, computes the checksum and confidence, returns the review with a signed
-two-hour metadata-only token (connector id and model included when AI ran),
-and writes nothing to the module tables; only the Core gateway records
-`ai_usage` when a statement is interpreted by AI. A concept marked variable in
+`deterministic_fallback` warning; otherwise the AI error is surfaced. Without
+AI configured, CSV/XLSX and text-layer PDFs are parsed locally as before and a
+scanned PDF fails with `pdf_requires_vision`. Empty, corrupt, legacy
+`.xls`/password-protected and oversized files are rejected before any provider
+call. Every path parses in memory, applies the account rules, computes the
+checksum and confidence, returns the review with a signed two-hour
+metadata-only token (connector id and model included when AI ran), and writes
+nothing to the module tables; only the Core gateway records `ai_usage` when a
+statement is interpreted by AI. A concept marked variable in
 `concept_patterns` (Bizum, transfer, card settlement, direct debit...) is
 flagged `category_variable` and its confidence never goes above `medium`, even
 when an amount-anchored rule matches. The file bytes and the raw model answer

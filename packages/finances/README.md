@@ -189,16 +189,24 @@ first so demo data does not block the uninstall.
   uploaded statement in memory.
   - **AI-first interpretation:** when `finances.ocr_enabled` is true and
     `finances.ai` selects a connector/model, every format goes to the Core
-    gateway first with the shared prompt v2 (any bank or language, decimal
+    gateway first with the shared prompt v3 (any bank or language, decimal
     comma or dot, thousands separators, currency symbols/suffixes, multiple
-    date formats, preamble/footer lines, any row order, never invent data) and
-    the spec §8.3 zod schema. PDFs are attached; CSV is sent as decoded text;
-    XLSX visible rows are converted to bounded TSV (never the raw file). The
-    review keeps `format` (`csv`/`xlsx`/`pdf`), records connector/model/prompt
-    version in the token, drops invalid rows (`ai_rows_dropped:N`) and applies
-    the calculated confidence: `medium` without a rule and `high` with a
-    matched rule and an ok checksum; only a scanned PDF without a text layer
-    gets the `ocr`/low confidence reason. Matched rules win over AI proposals.
+    date formats, preamble/footer lines, any row order, never invent data, and
+    a per-movement `model_estimate` confidence calibrated from how
+    identifiable the merchant or concept is) and the spec §8.3 zod schema.
+    PDFs are attached; CSV is sent as decoded text; XLSX visible rows are
+    converted to bounded TSV (never the raw file). The review keeps `format`
+    (`csv`/`xlsx`/`pdf`), records connector/model/prompt version in the token,
+    drops invalid rows (`ai_rows_dropped:N`) and applies the calculated
+    confidence. For an AI-proposed row with a concrete category and no matched
+    rule, `model_estimate >= 0.8` with an ok checksum is `high`, an explicit
+    estimate `0.5..< 0.8` or a `null`/absent estimate is `medium`, an explicit
+    estimate `< 0.5` is `low`, and an unverifiable checksum caps it at
+    `medium`; checksum mismatch, OCR, unknown category or missing concept stay
+    `low`. A row without an AI category proposal is never raised by the
+    estimate, matched rules win over AI proposals and keep the rule
+    confidence, and a variable-category row never goes above `medium`. Only a
+    scanned PDF without a text layer gets the `ocr`/low confidence reason.
   - **Deterministic fallback:** if the AI call fails, CSV/XLSX and text-layer
     PDFs fall back to the deterministic parser when it succeeds and the review
     gets the `deterministic_fallback` warning; otherwise the AI error is
@@ -213,8 +221,9 @@ first so demo data does not block the uninstall.
   - Every path applies the account rules, verifies the statement checksum
     (`ok` / `mismatch` / `unverifiable`), computes per-row confidence (the
     `ocr` reason applies only to a scanned PDF without a text layer, not to AI
-    interpretation of text statements, and a `medium` ceiling with
-    `category_variable` for variable-category concepts) and marks
+    interpretation of text statements; AI-proposed categories use the model
+    estimate as described above; variable-category concepts keep a `medium`
+    ceiling with `category_variable`) and marks
     `identical_in_batch` rows without dropping them. It returns the review plus
     an HMAC-SHA256 token (2 h) carrying metadata only. The module writes
     nothing during extraction: only

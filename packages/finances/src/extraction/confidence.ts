@@ -27,6 +27,14 @@ export interface ConfidenceInput {
   unknown_category?: boolean;
   /** The model returned an empty concept, kept as "Sin concepto". */
   missing_concept?: boolean;
+  /**
+   * True when the row carries a concrete category proposed by the model (no
+   * active rule proposed one and the model returned a catalogue key). The
+   * model estimate only affects confidence in that case.
+   */
+  ai_proposal?: boolean;
+  /** The model's own confidence (0..1) in its proposed category and attributes. */
+  model_estimate?: number | null;
 }
 
 export interface ConfidenceResult {
@@ -40,10 +48,21 @@ function isOpaqueConcept(concept: string): boolean {
   return letters.length < 3;
 }
 
+function estimateReason(estimate: number | null | undefined): ConfidenceReason | null {
+  if (typeof estimate !== "number" || !Number.isFinite(estimate)) return null;
+  if (estimate >= 0.8) return "ai_estimate_high";
+  if (estimate >= 0.5) return "ai_estimate_medium";
+  return "ai_estimate_low";
+}
+
 /**
  * Computed confidence (spec §8.4), never asked to the model. `low` wins on any
- * ambiguity or mismatch; `high` needs a rule plus a verified checksum and a
- * consistent row; everything else is `medium` (for example a new merchant).
+ * ambiguity or mismatch; `high` needs a rule plus a verified checksum, or an
+ * AI-proposed concrete category with a model estimate of at least 0.8 plus a
+ * verified checksum, and a consistent row; everything else is `medium` (for
+ * example a new merchant). A null or absent estimate on an AI-proposed row
+ * keeps the previous safe default of `medium`; an explicit estimate below 0.5
+ * lowers it to `low`.
  */
 export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   const reasons: ConfidenceReason[] = [];
@@ -54,6 +73,10 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.checksum.status === "ok") reasons.push("checksum_ok");
   else if (input.checksum.status === "mismatch") reasons.push("checksum_failed");
   else reasons.push("checksum_null");
+
+  const aiProposal = input.ai_proposal === true && !ruleMatched;
+  const estimate = aiProposal ? estimateReason(input.model_estimate) : null;
+  if (estimate) reasons.push(estimate);
 
   const lowReasons: ConfidenceReason[] = [];
   if (input.parse_ambiguous) lowReasons.push("parse_ambiguous");
@@ -66,6 +89,7 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.ocr) lowReasons.push("ocr");
   if (input.unknown_category) lowReasons.push("unknown_category");
   if (input.missing_concept) lowReasons.push("missing_concept");
+  if (estimate === "ai_estimate_low") lowReasons.push("ai_estimate_low");
   if (categoryVariable) reasons.push("category_variable");
 
   for (const reason of lowReasons) {
@@ -75,5 +99,8 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (lowReasons.length > 0) return { level: "low", reasons };
   if (categoryVariable) return { level: "medium", reasons };
   if (ruleMatched && input.checksum.status === "ok") return { level: "high", reasons };
+  if (aiProposal && estimate === "ai_estimate_high" && input.checksum.status === "ok") {
+    return { level: "high", reasons };
+  }
   return { level: "medium", reasons };
 }
