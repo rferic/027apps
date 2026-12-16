@@ -29,9 +29,11 @@ import androidx.compose.ui.test.performTextInput
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
+import com.rferic.zero27apps.data.FinancesChecksumDto
 import com.rferic.zero27apps.data.FinancesConfirmResponse
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesReviewDto
+import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -44,6 +46,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -618,5 +621,143 @@ class FinancesImportScreenTest {
             muted = palette.mutedForeground,
             palette = palette,
         )
+    }
+
+    private fun rowDto(
+        id: String,
+        concept: String,
+        categoryKey: String? = "food.groceries",
+    ) = FinancesReviewRowDto(
+        rowId = id,
+        occurredOn = "2026-11-04",
+        amountMinor = -4250,
+        concept = concept,
+        categoryKey = categoryKey,
+        nature = "one_off",
+        recurring = "no",
+        costType = "variable",
+        beneficiary = "household",
+        reimbursable = "no",
+        confidence = "high",
+    )
+
+    private fun okChecksumReview(rows: List<FinancesReviewRowDto>): FinancesReviewDto =
+        reviewDto().copy(
+            rows = rows,
+            checksum = FinancesChecksumDto(status = "ok", ok = true, ackRequired = false),
+            checksumOk = true,
+            checksumAckRequired = false,
+            rowCount = rows.size,
+        )
+
+    @Test
+    fun reviewStartsAtStep1AndConfirmSendsTheExpectedStateFromStep2() {
+        val vm = viewModel()
+        vm.openReview(okChecksumReview(listOf(rowDto("r1", "SIN CATEGORIA", categoryKey = null))), "key-1")
+        var confirmCalls = 0
+        var confirmBody: String? = null
+        val engine = MockEngine { request ->
+            when {
+                request.method == HttpMethod.Post && request.url.encodedPath == "/api/v1/finances/imports" -> {
+                    confirmCalls += 1
+                    confirmBody = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                    reply("""{"import_id":"imp-1","created":1,"skipped":[]}""")
+                }
+                request.url.encodedPath == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                request.url.encodedPath == "/api/v1/finances/members" -> reply("""{"members":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        setContent(vm, client)
+
+        compose.onNodeWithText(strings.financesReviewStepBlockers).assertExists()
+        compose.onNodeWithText(strings.financesMissingCategoryHint.replace("{count}", "1")).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsNotEnabled()
+        compose.onNodeWithText(strings.financesConfirmImport).assertDoesNotExist()
+
+        compose.runOnIdle {
+            vm.updateReview {
+                it.withCategory("r1", "food.groceries").withUpdatedRow("r1") { row ->
+                    row.copy(beneficiary = "children")
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled()
+        compose.onNodeWithText(strings.financesReviewContinue).performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+        compose.onNodeWithText(strings.financesReviewSummaryTitle).assertExists()
+        compose.onNodeWithText(strings.financesReviewMovementsToCreate, substring = true).assertExists()
+        compose.onNodeWithText(strings.financesReviewBack).performClick()
+        compose.waitForIdle()
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        assertEquals("children", vm.review?.rows?.single()?.beneficiary)
+        assertEquals("food.groceries", vm.review?.rows?.single()?.categoryKey)
+
+        compose.onNodeWithText(strings.financesReviewContinue).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled().performClick()
+        waitForMain { vm.review?.result != null }
+
+        assertEquals(1, confirmCalls)
+        assertNotNull(confirmBody)
+        assertTrue(confirmBody!!.contains("\"category_key\":\"food.groceries\""))
+        assertTrue(confirmBody!!.contains("\"beneficiary\":\"children\""))
+        compose.onNodeWithText(strings.financesImportComplete).assertExists()
+    }
+
+    @Test
+    fun reviewChecksumMismatchBlocksContinueAndTheStepSurvivesRecreation() {
+        val vm = viewModel()
+        vm.openReview(
+            reviewDto().copy(
+                rows = listOf(rowDto("r1", "COMPRA MERCADONA")),
+                checksum = FinancesChecksumDto(status = "mismatch", ok = false, ackRequired = true),
+                checksumOk = false,
+                checksumAckRequired = true,
+                rowCount = 1,
+            ),
+            "key-1",
+        )
+        var visible by mutableStateOf(true)
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        if (visible) {
+                            FinancesImportContent(
+                                api = api(),
+                                vm = vm,
+                                strings = strings,
+                                locale = "es",
+                                onViewMovements = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesAckMismatch).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsNotEnabled()
+
+        compose.onNodeWithText(strings.financesAckMismatch).performClick()
+        compose.waitForIdle()
+        assertTrue(vm.review?.acknowledged == true)
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, vm.review?.step)
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+        compose.onNodeWithText(strings.financesReviewSummaryTitle).assertExists()
+        compose.onNodeWithText(strings.financesReviewBack).assertExists()
     }
 }

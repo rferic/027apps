@@ -173,6 +173,100 @@ class FinancesStateTest {
         assertEquals("transfer", internal.rows.single().nature)
     }
 
+
+    @Test
+    fun `review starts at step 1 and advances only after blockers are resolved`() {
+        val blocked = createReviewState(
+            review(listOf(row(categoryKey = null, nature = null, recurring = null, costType = null, beneficiary = null, reimbursable = null))),
+            "key-1",
+        )
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, blocked.step)
+        assertTrue(blocked.hasBlockers())
+        assertFalse(blocked.canContinue())
+        val refused = blocked.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, refused.step)
+        assertTrue(refused.blockedNotice)
+
+        val fixed = blocked.withCategory("r1", "food.groceries")
+        assertFalse(fixed.hasBlockers())
+        assertTrue(fixed.canContinue())
+        val step2 = fixed.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, step2.step)
+        assertFalse(step2.blockedNotice)
+
+        val edited = step2.withUpdatedRow("r1") { it.copy(beneficiary = "children") }
+        val back = edited.withStep(FINANCES_REVIEW_STEP_BLOCKERS)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, back.step)
+        assertEquals("children", back.rows.single().beneficiary)
+        assertEquals(buildConfirmBody(edited), buildConfirmBody(back))
+        val again = back.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, again.step)
+        assertEquals(buildConfirmBody(edited), buildConfirmBody(again))
+    }
+
+    @Test
+    fun `checksum mismatch blocks continue until acknowledged and ok skips the ack`() {
+        val mismatch = createReviewState(
+            review(listOf(row()), checksumStatus = "mismatch", ackRequired = true),
+            "key-1",
+        )
+        assertTrue(mismatch.blockers().ackMissing)
+        assertFalse(mismatch.canContinue())
+        assertTrue(mismatch.withStep(FINANCES_REVIEW_STEP_CONFIRM).blockedNotice)
+        val acknowledged = mismatch.withAcknowledged(true)
+        assertTrue(acknowledged.canContinue())
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, acknowledged.withStep(FINANCES_REVIEW_STEP_CONFIRM).step)
+
+        val ok = createReviewState(review(listOf(row()), checksumStatus = "ok"), "key-2")
+        assertFalse(ok.needsChecksumAck())
+        assertFalse(ok.blockers().ackMissing)
+        assertTrue(ok.canContinue())
+    }
+
+    @Test
+    fun `summary reports rows to create omitted rules identical rows and confidence`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "a", concept = "CAFE", matchedRuleId = null, confidence = "high"),
+                    row(id = "b", concept = "CAFE", matchedRuleId = "rule-1", confidence = "medium"),
+                    row(id = "c", concept = "COCHE", confidence = "low"),
+                ),
+            ).copy(droppedRows = 1, warnings = listOf("deterministic_fallback")),
+            "key-1",
+        )
+        val afterDrop = state.withRemovedRow("c")
+        val summary = afterDrop.summary()
+        assertEquals(2, summary.selectedCount)
+        assertEquals(3, summary.totalCount)
+        assertEquals(2, summary.omittedCount)
+        assertEquals(1, summary.learnRuleCount)
+        assertEquals(1, summary.newRowCount)
+        assertEquals(1, summary.matchedRuleCount)
+        assertEquals(2, summary.identicalCount)
+        assertEquals(1, summary.highCount)
+        assertEquals(1, summary.mediumCount)
+        assertEquals(0, summary.lowCount)
+        assertTrue(financesReviewWarningText("deterministic_fallback", strings).contains("analizador determinista"))
+        assertTrue(financesReviewWarningText("ai_rows_dropped:3", strings).contains("3"))
+        assertEquals("model note", financesReviewWarningText("model note", strings))
+    }
+
+    @Test
+    fun `review failure returns to step 1 when blockers remain and a new review resets the step`() {
+        val vm = FinancesViewModel()
+        vm.openReview(review(listOf(row())), "key-1")
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, vm.review?.step)
+        vm.reviewFailed("error", returnToBlockers = true)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        assertEquals(true, vm.review?.blockedNotice)
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        vm.openReview(review(listOf(row(id = "r2"))), "key-2")
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        assertEquals(false, vm.review?.blockedNotice)
+    }
+
     @Test
     fun `movement filters validate dates and count active filters`() {
         val base = FinancesMovementFilters()

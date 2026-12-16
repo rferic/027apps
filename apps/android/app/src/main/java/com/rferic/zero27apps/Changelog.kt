@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.10",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: the import review now goes in two steps: resolve the blocking issues first, then confirm the import from a read-only summary."),
+                "es" to listOf("Finanzas: la revisión de importación ahora va en dos pasos: primero resuelve los bloqueantes y después confirma la importación desde un resumen de solo lectura."),
+                "ca" to listOf("Finances: la revisió d'importació ara va en dos passos: primer resol els blocants i després confirma la importació des d'un resum de només lectura."),
+                "gl" to listOf("Finanzas: a revisión da importación agora vai en dous pasos: primeiro resolve os bloqueantes e despois confirma a importación desde un resumo de só lectura."),
+                "eu" to listOf("Finantzak: inportazioaren berrikuspena orain bi urratsetan egiten da: lehenengoan blokeatzaileak konpondu, eta ondoren inportazioa berretsi irakurtzeko soilik den laburpen batetik."),
+                "pt" to listOf("Finanças: a revisão da importação agora decorre em dois passos: resolve primeiro os bloqueios e depois confirma a importação a partir de um resumo só de leitura."),
+                "fr" to listOf("Finances : la révision de l'import se fait désormais en deux étapes : résolvez d'abord les blocages, puis confirmez l'import depuis un récapitulatif en lecture seule."),
+                "it" to listOf("Finanze: la revisione dell'importazione ora si svolge in due passaggi: risolvi prima i bloccanti e poi conferma l'importazione da un riepilogo di sola lettura."),
+                "de" to listOf("Finanzen: Die Importprüfung erfolgt jetzt in zwei Schritten: zuerst die Blocker beheben und dann den Import aus einer schreibgeschützten Übersicht bestätigen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.9",
             date = "2026-12-16",
             notes = mapOf(

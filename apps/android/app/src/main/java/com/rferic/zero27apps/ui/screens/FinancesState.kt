@@ -53,6 +53,9 @@ data class FinancesReviewRow(
     val learnRule: Boolean,
 )
 
+internal const val FINANCES_REVIEW_STEP_BLOCKERS = 1
+internal const val FINANCES_REVIEW_STEP_CONFIRM = 2
+
 /** The client-side review (spec §6.2): a statement review lives only in memory. */
 data class FinancesReviewState(
     val accountId: String,
@@ -70,6 +73,13 @@ data class FinancesReviewState(
     val idempotencyKey: String,
     val result: FinancesConfirmResponse? = null,
     val expired: Boolean = false,
+    val warnings: List<String> = emptyList(),
+    val droppedRows: Int = 0,
+    val initialRowCount: Int = 0,
+    /** Review UX step: 1 = blocking issues, 2 = confirmations. */
+    val step: Int = FINANCES_REVIEW_STEP_BLOCKERS,
+    /** True when the review was returned to step 1 because blockers remained. */
+    val blockedNotice: Boolean = false,
 )
 
 data class FinancesReviewBlockers(
@@ -78,6 +88,19 @@ data class FinancesReviewBlockers(
     val missingAttributes: Int,
     val ackMissing: Boolean,
     val ackRequired: Boolean,
+)
+
+data class FinancesReviewSummary(
+    val selectedCount: Int,
+    val totalCount: Int,
+    val omittedCount: Int,
+    val learnRuleCount: Int,
+    val newRowCount: Int,
+    val matchedRuleCount: Int,
+    val identicalCount: Int,
+    val highCount: Int,
+    val mediumCount: Int,
+    val lowCount: Int,
 )
 
 /**
@@ -147,6 +170,11 @@ internal fun createReviewState(
         checksumAckRequired = review.checksumAckRequired,
         rows = financesRecomputeIdentical(review.rows.map(::financesRowFromDto)),
         idempotencyKey = idempotencyKey,
+        warnings = review.warnings,
+        droppedRows = review.droppedRows,
+        initialRowCount = review.rows.size,
+        step = FINANCES_REVIEW_STEP_BLOCKERS,
+        blockedNotice = false,
     )
 
 /** A checksum that is not `ok` always needs the explicit acknowledgement. */
@@ -169,13 +197,61 @@ internal fun FinancesReviewState.blockers(): FinancesReviewBlockers {
     )
 }
 
+internal fun FinancesReviewState.hasBlockers(): Boolean {
+    val blockers = blockers()
+    return blockers.noRows ||
+        blockers.missingCategory > 0 ||
+        blockers.missingAttributes > 0 ||
+        blockers.ackMissing
+}
+
 internal fun FinancesReviewState.canConfirm(): Boolean {
     if (submitting || result != null || expired) return false
-    val blockers = blockers()
-    return !blockers.noRows &&
-        blockers.missingCategory == 0 &&
-        blockers.missingAttributes == 0 &&
-        !blockers.ackMissing
+    return !hasBlockers()
+}
+
+/** Step 1's primary action: available once no blocking issue remains. */
+internal fun FinancesReviewState.canContinue(): Boolean = canConfirm()
+
+internal fun FinancesReviewState.withStep(step: Int): FinancesReviewState =
+    when {
+        step == FINANCES_REVIEW_STEP_CONFIRM && canContinue() ->
+            copy(step = FINANCES_REVIEW_STEP_CONFIRM, blockedNotice = false)
+        step == FINANCES_REVIEW_STEP_CONFIRM && hasBlockers() ->
+            copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = true)
+        step == FINANCES_REVIEW_STEP_BLOCKERS ->
+            copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = false)
+        else -> this
+    }
+
+/** Maps extraction warning codes to localised copy; unknown notes stay verbatim. */
+internal fun financesReviewWarningText(warning: String, strings: Strings): String {
+    val droppedPrefix = "ai_rows_dropped:"
+    return when {
+        warning == "deterministic_fallback" -> strings.financesReviewWarningFallback
+        warning == "row_errors_skipped" -> strings.financesReviewWarningRowsSkipped
+        warning == "ambiguous_date_format" -> strings.financesReviewWarningAmbiguousDate
+        warning == "ambiguous_amount_format" -> strings.financesReviewWarningAmbiguousAmount
+        warning.startsWith(droppedPrefix) -> strings.financesReviewWarningAiRowsDropped
+            .replace("{count}", warning.removePrefix(droppedPrefix))
+        else -> warning
+    }
+}
+
+internal fun FinancesReviewState.summary(): FinancesReviewSummary {
+    val total = if (initialRowCount > 0) initialRowCount else rows.size
+    return FinancesReviewSummary(
+        selectedCount = rows.size,
+        totalCount = total,
+        omittedCount = maxOf(0, initialRowCount - rows.size) + maxOf(0, droppedRows),
+        learnRuleCount = rows.count { it.learnRule },
+        newRowCount = rows.count { it.matchedRuleId == null },
+        matchedRuleCount = rows.count { it.matchedRuleId != null },
+        identicalCount = rows.count { it.identicalInBatch },
+        highCount = rows.count { it.confidence == "high" },
+        mediumCount = rows.count { it.confidence == "medium" },
+        lowCount = rows.count { it.confidence == "low" },
+    )
 }
 
 internal fun FinancesReviewRow.withCategory(categoryKey: String): FinancesReviewRow {
@@ -363,9 +439,22 @@ class FinancesViewModel : ViewModel() {
         review = current.copy(submitting = true)
     }
 
-    fun reviewFailed(message: String, expired: Boolean = false) {
+    fun reviewFailed(
+        message: String,
+        expired: Boolean = false,
+        returnToBlockers: Boolean = false,
+    ) {
         val current = review ?: return
-        review = if (expired) null else current.copy(submitting = false)
+        review = when {
+            expired -> null
+            returnToBlockers || current.hasBlockers() ->
+                current.copy(
+                    submitting = false,
+                    step = FINANCES_REVIEW_STEP_BLOCKERS,
+                    blockedNotice = true,
+                )
+            else -> current.copy(submitting = false)
+        }
         error = message
     }
 

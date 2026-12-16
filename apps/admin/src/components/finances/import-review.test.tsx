@@ -27,8 +27,12 @@ import {
   applyActions,
   buildConfirmPayload,
   canConfirm,
+  canContinue,
   createReviewState,
+  hasReviewBlockers,
+  reviewBlockers,
   reviewReducer,
+  reviewSummary,
   visibleRows,
   type ReviewState,
 } from "./review-state";
@@ -161,10 +165,18 @@ function renderReview(state: ReviewState, overrides: Partial<ComponentProps<type
   );
 }
 
-function confirmTag(html: string): string {
-  const match = /<button[^>]*data-testid="finances-import-confirm"[^>]*>/.exec(html);
-  expect(match, "confirm button").not.toBeNull();
+function buttonTag(html: string, testId: string): string {
+  const match = new RegExp(`<button[^>]*data-testid="${testId}"[^>]*>`).exec(html);
+  expect(match, `${testId} button`).not.toBeNull();
   return match![0];
+}
+
+function confirmTag(html: string): string {
+  return buttonTag(html, "finances-import-confirm");
+}
+
+function continueTag(html: string): string {
+  return buttonTag(html, "finances-review-continue");
 }
 
 function isDisabled(tag: string): boolean {
@@ -323,7 +335,7 @@ describe("Finances import review", () => {
     expect(html).toContain("Cuenta nómina");
   });
 
-  it("blocks confirm on a mismatch until the checksum is acknowledged", () => {
+  it("blocks Continue on a mismatch until the checksum is acknowledged and never reaches step 2 before ack", () => {
     const mismatch = review({
       checksum: checksum({
         status: "mismatch",
@@ -336,18 +348,34 @@ describe("Finances import review", () => {
       }),
     });
     const blocked = createReviewState(mismatch);
+    expect(blocked.step).toBe(1);
     const blockedHtml = renderReview(blocked);
+    expect(blockedHtml).toContain("Paso 1 de 2 · Bloqueantes");
     expect(blockedHtml).toContain("El extracto no cuadra.");
     expect(blockedHtml).toContain("Dice el extracto");
     expect(blockedHtml).toContain("Da la suma");
     expect(blockedHtml).toContain("He revisado la diferencia");
-    expect(isDisabled(confirmTag(blockedHtml))).toBe(true);
+    expect(blockedHtml).toContain("Acepta el checksum del extracto antes de confirmar.");
+    expect(isDisabled(continueTag(blockedHtml))).toBe(true);
+    expect(blockedHtml).not.toContain('data-testid="finances-import-confirm"');
     expect(canConfirm(blocked)).toBe(false);
+    expect(canContinue(blocked)).toBe(false);
+    expect(reviewBlockers(blocked).map((entry) => entry.kind)).toEqual(["checksumAck"]);
+
+    const refused = reviewReducer(blocked, { type: "setStep", step: 2 });
+    expect(refused.step).toBe(1);
+    expect(refused.stepNotice).toBe("blocked");
+    expect(renderReview(refused)).toContain("Resuelve los bloqueantes antes de confirmar.");
 
     const acknowledged = reviewReducer(blocked, { type: "acknowledge", value: true });
-    const allowedHtml = renderReview(acknowledged);
+    expect(acknowledged.step).toBe(1);
+    expect(canContinue(acknowledged)).toBe(true);
+    expect(isDisabled(continueTag(renderReview(acknowledged)))).toBe(false);
+    const allowed = reviewReducer(acknowledged, { type: "setStep", step: 2 });
+    expect(allowed.step).toBe(2);
+    const allowedHtml = renderReview(allowed);
     expect(isDisabled(confirmTag(allowedHtml))).toBe(false);
-    expect(buildConfirmPayload(acknowledged)).toMatchObject({
+    expect(buildConfirmPayload(allowed)).toMatchObject({
       acknowledge_checksum: true,
       reason: "mismatch",
     });
@@ -376,7 +404,8 @@ describe("Finances import review", () => {
     expect(html).toContain("El extracto no se puede verificar.");
     expect(html).toContain("El extracto no da saldos ni totales.");
     expect(html).toContain("El banco no permite verificar");
-    expect(isDisabled(confirmTag(html))).toBe(true);
+    expect(isDisabled(continueTag(html))).toBe(true);
+    expect(reviewReducer(state, { type: "setStep", step: 2 }).step).toBe(1);
     const acked = reviewReducer(state, { type: "acknowledge", value: true });
     expect(buildConfirmPayload(acked)).toMatchObject({
       acknowledge_checksum: true,
@@ -500,12 +529,14 @@ describe("Finances import review", () => {
       rowId: state.rows[0]!.row_id,
       patch: { category_key: "vehicle.fuel", beneficiary: "children" },
     });
+    state = reviewReducer(state, { type: "setStep", step: 2 });
     state = reviewReducer(state, { type: "startSubmit" });
     state = reviewReducer(state, {
       type: "submitFailed",
       failure: { code: "conflict", reason: "review_expired", requestId: null },
     });
     expect(state.status).toBe("error");
+    expect(state.step).toBe(2);
     expect(state.rows).toHaveLength(1);
     expect(state.rows[0]).toMatchObject({
       category_key: "vehicle.fuel",
@@ -513,9 +544,172 @@ describe("Finances import review", () => {
     });
     const html = renderReview(state);
     expect(html).toContain("La revisión ha caducado. Vuelve a subir el extracto.");
-    expect(html).toContain("Combustible");
-    expect(html).toContain("children");
     expect(isDisabled(confirmTag(html))).toBe(false);
+    const back = reviewReducer(state, { type: "setStep", step: 1 });
+    expect(back.rows[0]).toMatchObject({
+      category_key: "vehicle.fuel",
+      beneficiary: "children",
+    });
+    const backHtml = renderReview(back);
+    expect(backHtml).toContain("Combustible");
+    expect(backHtml).toContain("children");
+  });
+
+  it("returns to step 1 with a visible explanation when a server validation error means blockers remain", () => {
+    let state = createReviewState(review());
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    state = reviewReducer(state, { type: "startSubmit" });
+    state = reviewReducer(state, {
+      type: "submitFailed",
+      failure: { code: "conflict", reason: "uncategorised_movements", requestId: null },
+    });
+    expect(state.status).toBe("error");
+    expect(state.step).toBe(1);
+    expect(state.stepNotice).toBe("blocked");
+    const html = renderReview(state);
+    expect(html).toContain("Resuelve los bloqueantes antes de confirmar.");
+    expect(html).toContain("Algunas filas seleccionadas no tienen categoría.");
+    expect(html).toContain('data-testid="finances-review-continue"');
+    expect(html).not.toContain('data-testid="finances-import-confirm"');
+  });
+
+  it("starts at step 1, lists the blockers and enables Continue once the uncategorised row is categorised or removed", () => {
+    const missing = row({ row_id: "55555555-5555-4555-8555-555555555551", category_key: null });
+    const other = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      concept: "COCHE",
+      category_key: "vehicle.fuel",
+    });
+    const state = createReviewState(review({}, [missing, other]));
+    expect(state.step).toBe(1);
+    expect(hasReviewBlockers(state)).toBe(true);
+    const html = renderReview(state);
+    expect(html).toContain("Paso 1 de 2 · Bloqueantes");
+    expect(html).toContain("1 filas seleccionadas no tienen categoría.");
+    expect(isDisabled(continueTag(html))).toBe(true);
+    expect(continueTag(html)).toContain('aria-describedby="finances-review-blockers"');
+    expect(html).not.toContain('data-testid="finances-import-confirm"');
+
+    const categorised = reviewReducer(state, {
+      type: "updateRow",
+      rowId: missing.row_id,
+      patch: { category_key: "food.groceries" },
+    });
+    expect(hasReviewBlockers(categorised)).toBe(false);
+    expect(isDisabled(continueTag(renderReview(categorised)))).toBe(false);
+
+    const removed = reviewReducer(state, { type: "dropRow", rowId: missing.row_id });
+    expect(hasReviewBlockers(removed)).toBe(false);
+    expect(isDisabled(continueTag(renderReview(removed)))).toBe(false);
+  });
+
+  it("shows the read-only confirmation summary at step 2 with rules, omitted rows, identical rows and warnings", () => {
+    const checksumOk = checksum();
+    const first = row({
+      row_id: "55555555-5555-4555-8555-555555555551",
+      concept: "CAFÉ",
+      identical_in_batch: true,
+      matched_rule_id: null,
+    });
+    const second = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      concept: "CAFÉ",
+      identical_in_batch: true,
+      matched_rule_id: "66666666-6666-4666-8666-666666666666",
+    });
+    const third = row({
+      row_id: "55555555-5555-4555-8555-555555555553",
+      concept: "COCHE",
+      category_key: "vehicle.fuel",
+    });
+    let state = createReviewState(
+      review(
+        {
+          checksum: checksumOk,
+          checksum_ok: true,
+          checksum_ack_required: false,
+          dropped_rows: 1,
+          warnings: ["deterministic_fallback", "ai_rows_dropped:2", "model note"],
+        },
+        [first, second, third],
+      ),
+    );
+    state = reviewReducer(state, {
+      type: "toggleLearnRule",
+      rowId: second.row_id,
+    });
+    state = reviewReducer(state, { type: "dropRow", rowId: third.row_id });
+    // Second row now learns a rule too; 1 row is new and 1 matched an existing rule.
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    expect(state.step).toBe(2);
+    const html = renderReview(state);
+    expect(html).toContain("Paso 2 de 2 · Confirmación");
+    expect(html).toContain("Resumen de confirmación");
+    expect(html).toContain("Periodo");
+    expect(html).toContain("Moneda");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain("Movimientos a crear");
+    expect(html).toContain("2 · 2 de 2 seleccionadas");
+    expect(html).toContain("Filas omitidas");
+    expect(html).toContain("Reglas a aprender o actualizar");
+    expect(html).toContain("Filas nuevas");
+    expect(html).toContain("Coinciden con una regla existente");
+    expect(html).toContain("Filas idénticas");
+    expect(html).toContain("Dos movimientos idénticos en este extracto, ¿son correctos?");
+    expect(html).toContain("Avisos");
+    expect(html).toContain("La IA no pudo interpretar el extracto; se usó el analizador determinista en su lugar.");
+    expect(html).toContain("La IA devolvió 2 filas que no se pudieron usar y se omitieron.");
+    expect(html).toContain("model note");
+    expect(html).toContain("Checksum correcto");
+    expect(html).not.toContain('data-testid="review-row');
+    expect(html).not.toContain('data-testid="finances-review-continue"');
+    expect(html).toContain('data-testid="finances-review-back"');
+    expect(isDisabled(confirmTag(html))).toBe(false);
+    expect(reviewSummary(state)).toMatchObject({
+      selectedCount: 2,
+      totalCount: 3,
+      omittedCount: 2,
+      learnRuleCount: 2,
+      newRowCount: 1,
+      matchedRuleCount: 1,
+      identicalCount: 2,
+      highCount: 2,
+      mediumCount: 0,
+      lowCount: 0,
+    });
+  });
+
+  it("keeps step 2 edits intact when going back and builds the same payload once", () => {
+    let state = createReviewState(review());
+    state = reviewReducer(state, {
+      type: "updateRow",
+      rowId: state.rows[0]!.row_id,
+      patch: { category_key: "vehicle.fuel", beneficiary: "children" },
+    });
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    const payloadAtStep2 = buildConfirmPayload(state);
+    const back = reviewReducer(state, { type: "setStep", step: 1 });
+    expect(back.step).toBe(1);
+    expect(back.rows[0]).toMatchObject({
+      category_key: "vehicle.fuel",
+      beneficiary: "children",
+    });
+    expect(buildConfirmPayload(back)).toEqual(payloadAtStep2);
+    const again = reviewReducer(back, { type: "setStep", step: 2 });
+    expect(again.step).toBe(2);
+    expect(buildConfirmPayload(again)).toEqual(payloadAtStep2);
+
+    const submitting = reviewReducer(again, { type: "startSubmit" });
+    expect(submitting.status).toBe("submitting");
+    expect(renderReview(submitting)).toContain("Confirmando…");
+    const confirmed = reviewReducer(submitting, {
+      type: "submitSucceeded",
+      result: { import_id: "44444444-4444-4444-8444-444444444444", created: 1, skipped: [] },
+    });
+    expect(confirmed.status).toBe("confirmed");
+    expect(confirmed.result?.created).toBe(1);
+    expect(confirmed.result?.skipped).toEqual([]);
   });
 
   it("defaults learn_rule from the rule source and toggles it per row", () => {

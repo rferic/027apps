@@ -77,7 +77,11 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   same key and payload replay the stored `{ import_id, created, skipped }`
   result, where `skipped` lists `{ row_id, reason: "already_imported" }` for
   rows already stored. It uses the Core `withIdempotency` contract over
-  `public.api_idempotency` with endpoint `finances/imports`.
+  `public.api_idempotency` with endpoint `finances/imports`. The panel, PWA
+  and Android present the in-memory review in two client-side steps: step 1
+  resolves blocking issues (uncategorised rows, missing attributes and checksum
+  acknowledgement) and step 2 shows a read-only confirmation summary before
+  sending this same payload; the server contract is unchanged.
 - `GET /imports` (`finances:read`): confirmed imports visible to the caller
   through active membership, newest first; optional `account_id` filter.
 - `GET /imports/{id}` (`finances:read`): one import with its

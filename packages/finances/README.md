@@ -241,9 +241,17 @@ first so demo data does not block the uninstall.
   category, the five attributes, envelope, row selection, per-row `learn_rule`
   and drops rows; identical rows warn with a shortcut to drop one; a
   `mismatch`/`unverifiable` checksum shows the declared versus calculated
-  values and requires explicit acknowledgement before confirming. One action
-  confirms the selected batch with a fresh `Idempotency-Key`, then reports
-  created rows, skipped rows with their reason and a link to the movements. The
+  values and requires explicit acknowledgement before confirming. The review
+  is split in two steps: **step 1 of 2 — blocking issues** explains and lists
+  every blocker live (selected rows without a category, missing attributes,
+  checksum acknowledgement) with editable rows and a disabled *Continue to
+  confirmation* until they are resolved; **step 2 of 2 — confirmations** is a
+  read-only summary (destination, period, currency, rows to create, omitted or
+  dropped rows, rules to learn or update, identical-row warnings, confidence
+  breakdown, checksum state and extraction warnings) with *Back* returning to
+  step 1 with all edits intact. One action confirms the selected batch with a
+  fresh `Idempotency-Key`, then reports created rows, skipped rows with their
+  reason and a link to the movements. The
   movements list on the same screen opens a correction dialog that calls
   `PATCH /api/v1/finances/movements/{id}`. The upload step rejects files over
   4 MB before requesting with the `file_too_large_over_4mb` reason (the panel,
@@ -272,7 +280,9 @@ first so demo data does not block the uninstall.
   movements list and import selectors through active membership.
 - **Android app:** the Finances screen lists accounts, bank accounts, recent
   imports and members; owners manage members; import extracts a PDF/CSV/XLSX
-  and keeps the review in memory; Movimientos supports filters, detail and
+  and keeps the review in memory with the same two-step flow (step 1 blocking
+  issues with editable rows and checksum acknowledgement, step 2 read-only
+  confirmation summary with Back preserving the ViewModel state); Movimientos supports filters, detail and
   classification correction; the report supports filters, category drill-down
   and yearly cost; category pickers, filter sheet, movements and report show
   each category's icon and group colour (palette mirrored in
@@ -286,8 +296,10 @@ first so demo data does not block the uninstall.
   (60 pages) and keeps the review in memory with the same category, closed
   attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule`,
   variable-category toggle (`category_variable` variable / "always this
-  category, remember it") and checksum acknowledgement controls as the panel;
-  category and group labels come localized from the request locale. Movimientos
+  category, remember it") and checksum acknowledgement controls as the panel,
+  with the same two-step review (blocking issues first, confirmation summary
+  and confirm second, Back preserving edits); category and group labels come
+  localized from the request locale. Movimientos
   lists confirmed movements with date-range, multi-category, attribute and
   envelope filters (a compact Filters button with removable chips) and
   corrects classification through `PATCH /api/v1/finances/movements/{id}` with

@@ -6,7 +6,11 @@ import type { ImportOptions } from "@027apps/finances/movements.js";
 import {
   applyActions,
   buildConfirmPayload,
+  canContinue,
   createReviewState,
+  hasReviewBlockers,
+  reviewBlockers,
+  reviewSummary,
   type ReviewState,
 } from "@/components/finances/review-state";
 import {
@@ -231,16 +235,22 @@ describe("Finances PWA review flow", () => {
     );
   });
 
-  it("renders the in-memory review with checksum ack, identical warning, model estimate and disabled confirm", () => {
-    const html = renderReview(reviewState());
+  it("starts at step 1 with checksum ack, identical warning, model estimate and disabled Continue", () => {
+    const state = reviewState();
+    expect(state.step).toBe(1);
+    const html = renderReview(state);
+    expect(html).toContain("Step 1 of 2 · Blocking issues");
     expect(html).toContain("This review lives in memory.");
     expect(html).toContain("The statement does not add up.");
     expect(html).toContain("I have reviewed the difference");
+    expect(html).toContain("Acknowledge the statement checksum before confirming.");
     expect(html).toContain("Two identical movements in this extract, are they correct?");
     expect(html).toContain("Drop one");
     expect(html).toContain("Model estimate: 91%");
     expect(html).toContain("Filters");
-    expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+    expect(html).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+    expect(html).toContain('aria-describedby="finances-review-blockers"');
+    expect(html).not.toContain('data-testid="finances-import-confirm"');
   });
 
   it("marks variable-category rows, disables their rule by default and sends the explicit toggle", () => {
@@ -299,13 +309,20 @@ describe("Finances PWA review flow", () => {
     expect(buildConfirmPayload(marked).rows[0]!.category_variable).toBe(true);
   });
 
-  it("enables Confirm once the checksum is acknowledged", () => {
-    const state = applyActions(reviewState(), [{ type: "acknowledge", value: true }]);
-    const html = renderReview(state);
+  it("enables Continue once the checksum is acknowledged and only then reaches step 2", () => {
+    const blocked = reviewState();
+    expect(applyActions(blocked, [{ type: "setStep", step: 2 }]).step).toBe(1);
+    const state = applyActions(blocked, [{ type: "acknowledge", value: true }]);
+    expect(canContinue(state)).toBe(true);
+    expect(renderReview(state)).not.toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+    const step2 = applyActions(state, [{ type: "setStep", step: 2 }]);
+    expect(step2.step).toBe(2);
+    const html = renderReview(step2);
+    expect(html).toMatch(/data-testid="finances-import-confirm"/);
     expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
   });
 
-  it("shows the uncategorised blocker and keeps Confirm disabled", () => {
+  it("shows the uncategorised blocker and keeps Continue disabled until it is resolved", () => {
     const state = reviewState({
       checksum: {
         ...reviewState().source.checksum,
@@ -318,9 +335,143 @@ describe("Finances PWA review flow", () => {
       checksum_ack_required: false,
       rows: [row({ category_key: null })],
     });
+    expect(reviewBlockers(state).map((entry) => entry.kind)).toContain("missingCategory");
     const html = renderReview(state);
     expect(html).toContain("1 selected rows have no category.");
-    expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+    expect(html).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+    expect(html).not.toContain('data-testid="finances-import-confirm"');
+
+    const categorised = applyActions(state, [
+      {
+        type: "updateRow",
+        rowId: state.rows[0]!.row_id,
+        patch: { category_key: "food.groceries" },
+      },
+    ]);
+    expect(hasReviewBlockers(categorised)).toBe(false);
+    expect(renderReview(categorised)).not.toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+
+    const removed = applyActions(state, [{ type: "dropRow", rowId: state.rows[0]!.row_id }]);
+    expect(reviewBlockers(removed).map((entry) => entry.kind)).toEqual(["noSelection"]);
+    expect(renderReview(removed)).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+  });
+
+  it("skips the checksum blocker when the checksum is ok and shows the read-only summary at step 2", () => {
+    const base = reviewState({
+      checksum: {
+        ...reviewState().source.checksum,
+        status: "ok",
+        ok: true,
+        ack_required: false,
+        checks: [],
+      },
+      checksum_ok: true,
+      checksum_ack_required: false,
+      dropped_rows: 1,
+      warnings: ["deterministic_fallback", "ai_rows_dropped:2"],
+      rows: [
+        row({
+          row_id: "55555555-5555-4555-8555-555555555551",
+          identical_in_batch: true,
+          matched_rule_id: "66666666-6666-4666-8666-666666666666",
+        }),
+        row({
+          row_id: "55555555-5555-4555-8555-555555555552",
+          identical_in_batch: true,
+          concept: "COMPRA MERCADONA",
+          amount_minor: -4250,
+        }),
+        row({
+          row_id: "55555555-5555-4555-8555-555555555553",
+          concept: "COCHE",
+          category_key: "vehicle.fuel",
+        }),
+      ],
+      row_count: 3,
+    });
+    expect(reviewBlockers(base)).toEqual([]);
+    expect(renderReview(base)).not.toContain("I have reviewed the difference");
+
+    let state = applyActions(base, [{ type: "dropRow", rowId: "55555555-5555-4555-8555-555555555553" }]);
+    state = applyActions(state, [{ type: "setStep", step: 2 }]);
+    expect(state.step).toBe(2);
+    const html = renderReview(state);
+    expect(html).toContain("Step 2 of 2 · Confirmations");
+    expect(html).toContain("Confirmation summary");
+    expect(html).toContain("Period");
+    expect(html).toContain("Currency");
+    expect(html).toContain("Familia");
+    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain("Movements to create");
+    expect(html).toContain("2 · 2 of 2 selected");
+    expect(html).toContain("Rows omitted");
+    expect(html).toContain("Rules to learn or update");
+    expect(html).toContain("New rows");
+    expect(html).toContain("Matched to an existing rule");
+    expect(html).toContain("Identical rows");
+    expect(html).toContain("Two identical movements in this extract, are they correct?");
+    expect(html).toContain("Warnings");
+    expect(html).toContain("The AI could not interpret the statement; the deterministic parser was used instead.");
+    expect(html).toContain("The AI returned 2 rows that could not be used and were dropped.");
+    expect(html).toContain("Checksum OK");
+    expect(html).not.toContain('data-testid="review-row-');
+    expect(html).not.toContain("Filters");
+    expect(html).toContain('data-testid="finances-review-back"');
+    expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+    expect(reviewSummary(state)).toMatchObject({
+      selectedCount: 2,
+      totalCount: 3,
+      omittedCount: 2,
+      learnRuleCount: 1,
+      identicalCount: 2,
+    });
+  });
+
+  it("returns to step 1 with edits intact and builds the same confirmation payload", () => {
+    const base = applyActions(reviewState(), [
+      { type: "updateRow", rowId: "55555555-5555-4555-8555-555555555551", patch: { beneficiary: "children" } },
+      { type: "acknowledge", value: true },
+    ]);
+    const step2 = applyActions(base, [{ type: "setStep", step: 2 }]);
+    const payload = buildConfirmPayload(step2);
+    expect(payload.rows[0]!.beneficiary).toBe("children");
+    expect(payload.acknowledge_checksum).toBe(true);
+
+    const back = applyActions(step2, [{ type: "setStep", step: 1 }]);
+    expect(back.step).toBe(1);
+    expect(back.rows[0]!.beneficiary).toBe("children");
+    expect(buildConfirmPayload(back)).toEqual(payload);
+    expect(renderReview(back)).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+
+    const again = applyActions(back, [{ type: "setStep", step: 2 }]);
+    expect(again.step).toBe(2);
+    expect(buildConfirmPayload(again)).toEqual(payload);
+    const submitting = applyActions(again, [{ type: "startSubmit" }]);
+    const html = renderReview(submitting);
+    expect(html).toContain("Confirming…");
+    expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*aria-busy="true"/);
+    const confirmed = applyActions(submitting, [
+      { type: "submitSucceeded", result: { import_id: "imp-1", created: 2, skipped: [] } },
+    ]);
+    expect(confirmed.status).toBe("confirmed");
+    expect(confirmed.result?.created).toBe(2);
+  });
+
+  it("returns to step 1 when a validation failure means blockers remain", () => {
+    let state = applyActions(reviewState(), [
+      { type: "acknowledge", value: true },
+      { type: "setStep", step: 2 },
+      { type: "startSubmit" },
+    ]);
+    state = applyActions(state, [
+      { type: "submitFailed", failure: { code: "conflict", reason: "checksum_ack_required", requestId: null } },
+    ]);
+    expect(state.step).toBe(1);
+    expect(state.status).toBe("error");
+    const html = renderReview(state);
+    expect(html).toContain("Resolve the blocking issues before confirming.");
+    expect(html).toContain("Review and acknowledge the statement checksum first.");
+    expect(html).not.toContain('data-testid="finances-import-confirm"');
   });
 
   it("shows the account and bank account explicitly in the review summary", () => {

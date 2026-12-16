@@ -44,6 +44,9 @@ export interface ConfirmResultView {
 
 export type ReviewStatus = "review" | "submitting" | "confirmed" | "error";
 
+/** The import review is presented in two steps: blockers first, then confirmations. */
+export type ReviewStepNumber = 1 | 2;
+
 export interface ReviewState {
   source: StatementReview;
   rows: ReviewRowDraft[];
@@ -52,6 +55,10 @@ export interface ReviewState {
   status: ReviewStatus;
   failure: FinancesFailure | null;
   result: ConfirmResultView | null;
+  /** Starts at 1 (blocking issues); reset when a different review opens. */
+  step: ReviewStepNumber;
+  /** Set when the review was returned to step 1 because blockers remained. */
+  stepNotice: "blocked" | null;
 }
 
 export type ReviewRowPatch = Partial<
@@ -78,6 +85,7 @@ export type ReviewAction =
   | { type: "setCategoryVariable"; rowId: string; variable: boolean }
   | { type: "setFilter"; filters: Partial<ReviewFilters> }
   | { type: "acknowledge"; value: boolean }
+  | { type: "setStep"; step: ReviewStepNumber }
   | { type: "startSubmit" }
   | { type: "submitFailed"; failure: FinancesFailure }
   | { type: "submitSucceeded"; result: { import_id: string; created: number; skipped: Array<{ row_id: string; reason: "already_imported" }> } };
@@ -91,12 +99,37 @@ export interface ConfirmBlockers {
   selectedCount: number;
 }
 
+export interface ReviewBlocker {
+  kind: "noSelection" | "missingCategory" | "missingAttributes" | "checksumAck";
+  count?: number;
+}
+
+export interface ReviewSummary {
+  selectedCount: number;
+  totalCount: number;
+  omittedCount: number;
+  learnRuleCount: number;
+  newRowCount: number;
+  matchedRuleCount: number;
+  identicalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  checksumStatus: StatementReview["checksum"]["status"];
+  ackRequired: boolean;
+  acknowledged: boolean;
+}
+
 const EMPTY_ATTRIBUTE_DEFAULTS = {
   recurring: "no",
   cost_type: "variable",
   beneficiary: "household",
   reimbursable: "no",
 } as const;
+
+function hasCategory(row: Pick<ReviewRow, "category_key">): boolean {
+  return row.category_key !== null && row.category_key.trim() !== "";
+}
 
 function identityKey(row: Pick<ReviewRow, "occurred_on" | "amount_minor" | "concept">): string {
   return `${row.occurred_on}|${row.amount_minor}|${row.concept.trim().toLowerCase().replace(/\s+/g, " ")}`;
@@ -134,6 +167,8 @@ export function createReviewState(review: StatementReview): ReviewState {
     status: "review",
     failure: null,
     result: null,
+    step: 1,
+    stepNotice: null,
   };
 }
 
@@ -159,10 +194,10 @@ export function confirmBlockers(state: ReviewState): ConfirmBlockers {
       (state.source.checksum_ack_required || state.source.checksum.status !== "ok") &&
       !state.acknowledged,
     noSelection: selected.length === 0,
-    missingCategory: selected.filter((row) => row.category_key === null).length,
+    missingCategory: selected.filter((row) => !hasCategory(row)).length,
     missingAttributes: selected.filter(
       (row) =>
-        row.category_key !== null &&
+        hasCategory(row) &&
         (row.nature === null ||
           row.recurring === null ||
           row.cost_type === null ||
@@ -173,14 +208,67 @@ export function confirmBlockers(state: ReviewState): ConfirmBlockers {
   };
 }
 
+/** Every blocking issue that keeps the review from reaching confirmation. */
+export function reviewBlockers(state: ReviewState): ReviewBlocker[] {
+  const blockers = confirmBlockers(state);
+  const list: ReviewBlocker[] = [];
+  if (blockers.noSelection) list.push({ kind: "noSelection" });
+  if (blockers.missingCategory > 0) {
+    list.push({ kind: "missingCategory", count: blockers.missingCategory });
+  }
+  if (blockers.missingAttributes > 0) {
+    list.push({ kind: "missingAttributes", count: blockers.missingAttributes });
+  }
+  if (blockers.ackMissing) list.push({ kind: "checksumAck" });
+  return list;
+}
+
+export function hasReviewBlockers(state: ReviewState): boolean {
+  return reviewBlockers(state).length > 0;
+}
+
 export function canConfirm(state: ReviewState): boolean {
   if (state.status === "submitting" || state.status === "confirmed") return false;
-  const blockers = confirmBlockers(state);
+  return !hasReviewBlockers(state);
+}
+
+/** Step 1's primary action: available once no blocking issue remains. */
+export function canContinue(state: ReviewState): boolean {
+  return canConfirm(state);
+}
+
+/** Read-only figures shown in the step 2 confirmation summary. */
+export function reviewSummary(state: ReviewState): ReviewSummary {
+  const selected = selectedRows(state);
+  const totalCount = state.source.row_count;
+  const excluded = Math.max(0, totalCount - selected.length);
+  return {
+    selectedCount: selected.length,
+    totalCount,
+    omittedCount: excluded + Math.max(0, state.source.dropped_rows),
+    learnRuleCount: selected.filter((row) => row.learn_rule).length,
+    newRowCount: selected.filter((row) => row.matched_rule_id === null).length,
+    matchedRuleCount: selected.filter((row) => row.matched_rule_id !== null).length,
+    identicalCount: selected.filter((row) => row.identical_in_batch).length,
+    highCount: selected.filter((row) => row.confidence === "high").length,
+    mediumCount: selected.filter((row) => row.confidence === "medium").length,
+    lowCount: selected.filter((row) => row.confidence === "low").length,
+    checksumStatus: state.source.checksum.status,
+    ackRequired: state.source.checksum_ack_required || state.source.checksum.status !== "ok",
+    acknowledged: state.acknowledged,
+  };
+}
+
+/** Server reasons that mean the user must fix a blocking issue before confirming. */
+export function failureReturnsToBlockers(failure: FinancesFailure): boolean {
   return (
-    !blockers.noSelection &&
-    !blockers.ackMissing &&
-    blockers.missingCategory === 0 &&
-    blockers.missingAttributes === 0
+    failure.reason === "uncategorised_movements" ||
+    failure.reason === "checksum_ack_required" ||
+    failure.reason === "invalid_rows" ||
+    failure.reason === "invalid_category" ||
+    failure.reason === "invalid_nature_for_category" ||
+    failure.reason === "reimbursable_requires_work_category" ||
+    failure.reason === "invalid_envelope"
   );
 }
 
@@ -288,6 +376,24 @@ function reduceRows(
   }
 }
 
+function setStepResult(state: ReviewState, step: ReviewStepNumber): ReviewState {
+  if (step === 2) {
+    if (hasReviewBlockers(state)) {
+      return { ...state, step: 1, stepNotice: "blocked" };
+    }
+    return { ...state, step: 2, stepNotice: null };
+  }
+  return { ...state, step: 1, stepNotice: null };
+}
+
+function submitFailedResult(state: ReviewState, failure: FinancesFailure): ReviewState {
+  const next: ReviewState = { ...state, status: "error", failure };
+  if (failureReturnsToBlockers(failure) || hasReviewBlockers(next)) {
+    return { ...next, step: 1, stepNotice: "blocked" };
+  }
+  return next;
+}
+
 function reduceResult(
   state: ReviewState,
   action: ReviewAction,
@@ -297,10 +403,12 @@ function reduceResult(
       return { ...state, filters: { ...state.filters, ...action.filters } };
     case "acknowledge":
       return { ...state, acknowledged: action.value };
+    case "setStep":
+      return setStepResult(state, action.step);
     case "startSubmit":
       return { ...state, status: "submitting", failure: null };
     case "submitFailed":
-      return { ...state, status: "error", failure: action.failure };
+      return submitFailedResult(state, action.failure);
     case "submitSucceeded": {
       const byId = new Map(state.rows.map((row) => [row.row_id, row]));
       return {

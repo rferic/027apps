@@ -413,10 +413,18 @@ private fun FinancesReviewContent(
     var confirmDiscard by remember { mutableStateOf(false) }
     val account = vm.accounts.firstOrNull { it.id == state.accountId }
     val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
-    val blockers = state.blockers()
     val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
+    val step = if (state.step == FINANCES_REVIEW_STEP_CONFIRM && !state.hasBlockers()) {
+        FINANCES_REVIEW_STEP_CONFIRM
+    } else {
+        FINANCES_REVIEW_STEP_BLOCKERS
+    }
 
     fun confirm() {
+        if (state.hasBlockers()) {
+            vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+            return
+        }
         if (!state.canConfirm()) return
         vm.setReviewSubmitting()
         vm.error = null
@@ -430,7 +438,14 @@ private fun FinancesReviewContent(
                 .onFailure { failure ->
                     val reason = (failure as? ApiException)?.let { it.reason ?: it.detailsCode }
                     val expired = reason == "review_expired" || reason == "forbidden"
-                    vm.reviewFailed(financesErrorText(failure, strings), expired)
+                    val blockerReason = reason == "uncategorised_movements" ||
+                        reason == "checksum_ack_required" ||
+                        reason == "invalid_rows" ||
+                        reason == "invalid_category" ||
+                        reason == "invalid_nature_for_category" ||
+                        reason == "reimbursable_requires_work_category" ||
+                        reason == "invalid_envelope"
+                    vm.reviewFailed(financesErrorText(failure, strings), expired, blockerReason)
                 }
         }
     }
@@ -439,6 +454,16 @@ private fun FinancesReviewContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(strings.financesReviewTitle, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (step == FINANCES_REVIEW_STEP_BLOCKERS) {
+                        strings.financesReviewStepBlockers
+                    } else {
+                        strings.financesReviewStepConfirm
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.accent,
+                )
                 Text(
                     strings.financesImportDestination,
                     fontSize = 10.sp,
@@ -468,68 +493,107 @@ private fun FinancesReviewContent(
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.error = null }) { Text(strings.close) }
         }
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
-            ChecksumCard(state, strings, locale) { checked ->
-                vm.updateReview { it.withAcknowledged(checked) }
-            }
-            Text(
-                strings.financesMovementsCount.replace("{count}", state.rows.size.toString()),
-                fontSize = 11.sp,
-                color = palette.mutedForeground,
-            )
-            for (row in state.rows) {
-                ReviewRowCard(
-                    row = row,
-                    expanded = expandedRowId == row.rowId,
-                    state = state,
-                    vm = vm,
-                    strings = strings,
-                    locale = locale,
-                    onToggle = {
-                        expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
-                    },
-                    onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.surface, RoundedCornerShape(16.dp))
-                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val hint = when {
-                blockers.missingCategory > 0 -> strings.financesMissingCategoryHint
-                    .replace("{count}", blockers.missingCategory.toString())
-                blockers.missingAttributes > 0 -> strings.financesMissingAttributesHint
-                    .replace("{count}", blockers.missingAttributes.toString())
-                blockers.ackMissing -> strings.financesAckHint
-                else -> null
-            }
-            if (hint != null) {
-                Text(hint, fontSize = 11.sp, color = palette.mutedForeground)
-            }
-            Button(
-                onClick = ::confirm,
-                enabled = state.canConfirm(),
-                modifier = Modifier.fillMaxWidth().height(46.dp),
+        if (step == FINANCES_REVIEW_STEP_BLOCKERS) {
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                ReviewBlockersCard(state, strings)
+                ChecksumCard(state, strings, locale) { checked ->
+                    vm.updateReview { it.withAcknowledged(checked) }
+                }
                 Text(
-                    if (state.submitting) {
-                        strings.financesConfirming
-                    } else {
-                        strings.financesConfirmWithCount.replace("{count}", state.rows.size.toString())
-                    },
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    strings.financesMovementsCount.replace("{count}", state.rows.size.toString()),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
                 )
+                for (row in state.rows) {
+                    ReviewRowCard(
+                        row = row,
+                        expanded = expandedRowId == row.rowId,
+                        state = state,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                        onToggle = {
+                            expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
+                        },
+                        onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (!state.canContinue()) {
+                    val blockers = state.blockers()
+                    val hint = when {
+                        blockers.noRows -> strings.financesReviewNoRows
+                        blockers.missingCategory > 0 -> strings.financesMissingCategoryHint
+                            .replace("{count}", blockers.missingCategory.toString())
+                        blockers.missingAttributes > 0 -> strings.financesMissingAttributesHint
+                            .replace("{count}", blockers.missingAttributes.toString())
+                        blockers.ackMissing -> strings.financesAckHint
+                        else -> null
+                    }
+                    if (hint != null) {
+                        Text(hint, fontSize = 11.sp, color = palette.mutedForeground)
+                    }
+                }
+                Button(
+                    onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
+                    enabled = state.canContinue(),
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                ) {
+                    Text(
+                        strings.financesReviewContinue,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                ReviewSummaryCard(state, strings, locale)
+                Spacer(Modifier.height(8.dp))
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_BLOCKERS) } },
+                    enabled = !state.submitting,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                ) {
+                    Text(strings.financesReviewBack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = ::confirm,
+                    enabled = state.canConfirm(),
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                ) {
+                    Text(
+                        if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }
@@ -652,6 +716,124 @@ private fun FinancesReviewContent(
                 TextButton(onClick = { confirmDiscard = false }) { Text(strings.cancel) }
             },
         )
+    }
+}
+
+@Composable
+private fun ReviewBlockersCard(state: FinancesReviewState, strings: Strings) {
+    val palette = LocalPalette.current
+    val blockers = state.blockers()
+    val lines = buildList {
+        if (blockers.noRows) add(strings.financesReviewNoRows)
+        if (blockers.missingCategory > 0) {
+            add(strings.financesMissingCategoryHint.replace("{count}", blockers.missingCategory.toString()))
+        }
+        if (blockers.missingAttributes > 0) {
+            add(strings.financesMissingAttributesHint.replace("{count}", blockers.missingAttributes.toString()))
+        }
+        if (blockers.ackMissing) add(strings.financesAckHint)
+    }
+    val blocking = lines.isNotEmpty()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (blocking) palette.destructive.copy(alpha = 0.08f) else palette.surface,
+                RoundedCornerShape(16.dp),
+            )
+            .border(
+                1.dp,
+                if (blocking) palette.destructive.copy(alpha = 0.5f) else palette.border,
+                RoundedCornerShape(16.dp),
+            )
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (state.blockedNotice || state.step == FINANCES_REVIEW_STEP_CONFIRM) {
+            Text(
+                strings.financesReviewBlockedNotice,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.destructive,
+            )
+        }
+        if (!blocking) {
+            Text(strings.financesReviewNoBlockers, fontSize = 12.sp, color = palette.mutedForeground)
+        } else {
+            Text(
+                strings.financesReviewBlockingTitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.destructive,
+            )
+            for (line in lines) {
+                Text("• $line", fontSize = 12.sp, color = palette.destructive)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReviewSummaryLine(text: String) {
+    Text(text, fontSize = 12.sp, color = LocalPalette.current.foreground)
+}
+
+@Composable
+private fun ReviewSummaryCard(state: FinancesReviewState, strings: Strings, locale: String) {
+    val palette = LocalPalette.current
+    val summary = state.summary()
+    val checksumLabel = when (state.checksum.status) {
+        "ok" -> strings.financesChecksumOk
+        "mismatch" -> strings.financesChecksumMismatch
+        else -> strings.financesChecksumUnverifiable
+    }
+    val checksumValue = if (state.needsChecksumAck()) {
+        "$checksumLabel · ${if (state.acknowledged) strings.financesReviewAcknowledged else strings.financesAckHint}"
+    } else {
+        checksumLabel
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(strings.financesReviewSummaryTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        ReviewSummaryLine(
+            strings.financesPeriod
+                .replace("{from}", formatDay(state.periodStart, locale))
+                .replace("{to}", formatDay(state.periodEnd, locale)),
+        )
+        ReviewSummaryLine("${strings.financesCurrency}: ${state.currency}")
+        ReviewSummaryLine("${strings.financesReviewMovementsToCreate}: ${summary.selectedCount}")
+        if (summary.omittedCount > 0) {
+            ReviewSummaryLine("${strings.financesReviewRowsOmitted}: ${summary.omittedCount}")
+        }
+        ReviewSummaryLine("${strings.financesReviewRulesToLearn}: ${summary.learnRuleCount}")
+        ReviewSummaryLine("${strings.financesReviewNewRows}: ${summary.newRowCount}")
+        ReviewSummaryLine("${strings.financesReviewMatchedRuleRows}: ${summary.matchedRuleCount}")
+        if (summary.identicalCount > 0) {
+            ReviewSummaryLine("${strings.financesReviewIdenticalRows}: ${summary.identicalCount}")
+            Text(strings.financesIdenticalWarning, fontSize = 12.sp, color = palette.warning)
+        }
+        ReviewSummaryLine(
+            "${strings.financesConfidenceHigh}: ${summary.highCount} · " +
+                "${strings.financesConfidenceMedium}: ${summary.mediumCount} · " +
+                "${strings.financesConfidenceLow}: ${summary.lowCount}",
+        )
+        ReviewSummaryLine("${strings.financesChecksumTitle}: $checksumValue")
+        if (state.warnings.isNotEmpty()) {
+            Text(strings.financesReviewWarnings, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            for (warning in state.warnings) {
+                Text(
+                    "• ${financesReviewWarningText(warning, strings)}",
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+        }
     }
 }
 
