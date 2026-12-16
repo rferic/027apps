@@ -169,6 +169,20 @@ export async function extractStatement(
     });
   }
 
+  // Fail closed before parsing or spending a provider call: a review that can
+  // never be signed must not leave the server.
+  if (!deps.settingsEncryptionKey) {
+    throw new DomainError("internal", "The review signing key is not configured", {
+      reason: "review_token_unavailable",
+    });
+  }
+  const signingKey = deriveReviewKey(deps.settingsEncryptionKey);
+  if (!signingKey) {
+    throw new DomainError("internal", "The review signing key is not usable", {
+      reason: "review_token_unavailable",
+    });
+  }
+
   const role = await membershipRole(deps.db, userId, accountId);
   if (role === null) throw new DomainError("not_found");
   if (role === "viewer") throw new DomainError("forbidden");
@@ -401,17 +415,6 @@ export async function extractStatement(
     };
   });
 
-  if (!deps.settingsEncryptionKey) {
-    throw new DomainError("internal", "The review signing key is not configured", {
-      reason: "review_token_unavailable",
-    });
-  }
-  const key = deriveReviewKey(deps.settingsEncryptionKey);
-  if (!key) {
-    throw new DomainError("internal", "The review signing key is not usable", {
-      reason: "review_token_unavailable",
-    });
-  }
   const now = deps.now?.() ?? new Date();
   const signed = signReviewToken(
     {
@@ -428,7 +431,7 @@ export async function extractStatement(
       checksum_ack_required: checksum.ack_required,
       row_count: rows.length,
     },
-    key,
+    signingKey,
     now,
   );
 

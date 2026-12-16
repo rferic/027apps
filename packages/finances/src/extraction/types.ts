@@ -44,6 +44,7 @@ export type RowErrorReason =
   | "invalid_balance"
   | "invalid_currency"
   | "missing_concept"
+  | "concept_too_long"
   | "missing_required"
   | "both_debit_and_credit"
   | "zero_amount"

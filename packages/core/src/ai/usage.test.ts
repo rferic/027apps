@@ -97,7 +97,16 @@ describe("reserveAiUsage", () => {
       spentMicros: 0,
       remainingMicros: 500000,
     });
-    expect(usage.rows()).toHaveLength(0);
+    expect(reservation.reservationId).toEqual(expect.any(String));
+    // A pending reservation is written at the estimated cost so concurrent
+    // callers see the budget before the provider answers.
+    expect(usage.rows()).toHaveLength(1);
+    expect(usage.rows()[0]).toMatchObject({
+      id: reservation.reservationId,
+      estimatedMicros: 216000,
+      costMicros: 216000,
+      outcome: "error",
+    });
   });
 
   it("refuses a call over the cap before it happens and records cap_blocked", async () => {
@@ -186,6 +195,80 @@ describe("reserveAiUsage", () => {
 
     expect(reservation.spentMicros).toBe(100000);
     expect(reservation.remainingMicros).toBe(400000);
+  });
+});
+
+describe("atomic reservation", () => {
+  it("lets only one of two concurrent reservations through when the cap fits one call", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors, { monthlyCapMicros: 300000 });
+    const deps = usageDeps(connectors, usage);
+
+    const results = await Promise.allSettled([
+      reserveAiUsage(deps, {
+        connectorId: id,
+        moduleKey: "finances",
+        operation: "extract_statement",
+        ...SELECTION,
+      }),
+      reserveAiUsage(deps, {
+        connectorId: id,
+        moduleKey: "finances",
+        operation: "extract_statement",
+        ...SELECTION,
+      }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
+    expect(rejected?.reason).toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_cap_exceeded" },
+    });
+    const pending = usage.rows().filter((row) => row.outcome === "error");
+    const blocked = usage.rows().filter((row) => row.outcome === "cap_blocked");
+    expect(pending).toHaveLength(1);
+    expect(blocked).toHaveLength(1);
+    expect(pending[0]?.costMicros).toBe(216000);
+    expect(blocked[0]?.costMicros).toBe(0);
+  });
+
+  it("settles a pending reservation row to the real cost and outcome", async () => {
+    const connectors = createInMemoryAiConnectorStore();
+    const usage = createInMemoryAiUsageStore();
+    const id = await connector(connectors, { monthlyCapMicros: 500000 });
+    const deps = usageDeps(connectors, usage);
+
+    const reservation = await reserveAiUsage(deps, {
+      connectorId: id,
+      moduleKey: "finances",
+      operation: "extract_statement",
+      ...SELECTION,
+    });
+    await consumeAiUsage(deps, {
+      connectorId: id,
+      model: "gpt-5-mini",
+      moduleKey: "finances",
+      operation: "extract_statement",
+      inputTokens: 1200,
+      outputTokens: 300,
+      estimatedMicros: reservation.estimatedMicros,
+      costMicros: 8100,
+      outcome: "ok",
+      reservationId: reservation.reservationId,
+    });
+
+    expect(usage.rows()).toHaveLength(1);
+    expect(usage.rows()[0]).toMatchObject({
+      id: reservation.reservationId,
+      inputTokens: 1200,
+      outputTokens: 300,
+      costMicros: 8100,
+      outcome: "ok",
+    });
   });
 });
 

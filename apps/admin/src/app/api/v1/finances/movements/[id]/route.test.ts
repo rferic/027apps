@@ -111,6 +111,8 @@ describe("PATCH /finances/movements/{id}", () => {
       params({ id: MOVEMENT }),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     await expect(response.json()).resolves.toEqual({ movement: corrected });
     expect(movements.correctMovement).toHaveBeenCalledWith(
       expect.objectContaining({ db: expect.anything() }),

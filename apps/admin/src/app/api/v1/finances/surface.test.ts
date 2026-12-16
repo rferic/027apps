@@ -159,6 +159,44 @@ function extractRequest(
   });
 }
 
+function rawMultipart(options: {
+  files?: Uint8Array[];
+  fields?: Array<[string, string]>;
+  headers?: Record<string, string>;
+} = {}): Request {
+  const boundary = "----auditboundary";
+  const parts: Buffer[] = [];
+  const fields = options.fields ?? [
+    ["account_id", ACCOUNT],
+    ["bank_account_id", BANK],
+  ];
+  for (const [name, value] of fields) {
+    parts.push(
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+      ),
+    );
+  }
+  for (const file of options.files ?? []) {
+    parts.push(
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="statement.csv"\r\nContent-Type: text/csv\r\n\r\n`,
+      ),
+    );
+    parts.push(Buffer.from(file));
+    parts.push(Buffer.from("\r\n"));
+  }
+  parts.push(Buffer.from(`--${boundary}--\r\n`));
+  return new Request("http://localhost/api/v1/finances/extract", {
+    method: "POST",
+    headers: {
+      "content-type": `multipart/form-data; boundary=${boundary}`,
+      ...(options.headers ?? {}),
+    },
+    body: Buffer.concat(parts),
+  });
+}
+
 function params<T extends Record<string, string>>(value: T): { params: Promise<T> } {
   return { params: Promise.resolve(value) };
 }
@@ -234,6 +272,8 @@ describe("POST /finances/extract", () => {
       ),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     await expect(response.json()).resolves.toEqual(review);
     const [deps, input] = extraction.extractStatement.mock.calls[0]!;
     expect(deps).toMatchObject({
@@ -262,6 +302,104 @@ describe("POST /finances/extract", () => {
     };
     expect(body.error.code).toBe("validation_failed");
     expect(body.error.details.fieldErrors.file).toEqual(["Required"]);
+    expect(extraction.extractStatement).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized body with no content-length before calling the use case", async () => {
+    const maxFileBytes = 4 * 1024 * 1024;
+    const body = new Uint8Array(maxFileBytes + 64 * 1024 + 1).fill(0x41);
+    const response = await extractStatementRoute(
+      new Request("http://localhost/api/v1/finances/extract", {
+        method: "POST",
+        headers: { "content-type": "multipart/form-data; boundary=x" },
+        body,
+      }),
+    );
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "payload_too_large", details: { reason: "file_too_large" } },
+    });
+    expect(extraction.extractStatement).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized body with an invalid content-length before calling the use case", async () => {
+    const maxFileBytes = 4 * 1024 * 1024;
+    const body = new Uint8Array(maxFileBytes + 64 * 1024 + 1).fill(0x41);
+    const response = await extractStatementRoute(
+      new Request("http://localhost/api/v1/finances/extract", {
+        method: "POST",
+        headers: {
+          "content-type": "multipart/form-data; boundary=x",
+          "content-length": "not-a-number",
+        },
+        body,
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(extraction.extractStatement).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized declared content-length before reading the body", async () => {
+    const response = await extractStatementRoute(
+      rawMultipart({
+        files: [new Uint8Array(10)],
+        headers: { "content-length": String(4 * 1024 * 1024 + 64 * 1024 + 1) },
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(extraction.extractStatement).not.toHaveBeenCalled();
+  });
+
+  it("accepts a file at the 4 MB boundary and sets no-store", async () => {
+    const maxFileBytes = 4 * 1024 * 1024;
+    const bytes = new Uint8Array(maxFileBytes).fill(0x41);
+    const response = await extractStatementRoute(rawMultipart({ files: [bytes] }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
+    const input = extraction.extractStatement.mock.calls[0]?.[1] as {
+      file?: { bytes?: Uint8Array };
+    };
+    expect(input.file?.bytes?.length).toBe(maxFileBytes);
+  });
+
+  it("rejects a file just over max_file_mb even when the body fits the cap", async () => {
+    const response = await extractStatementRoute(
+      rawMultipart({ files: [new Uint8Array(4 * 1024 * 1024 + 1)] }),
+    );
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "payload_too_large", details: { reason: "file_too_large" } },
+    });
+    expect(extraction.extractStatement).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized non-file fields and multiple file fields", async () => {
+    const tooLongField = await extractStatementRoute(
+      rawMultipart({
+        files: [new Uint8Array(10)],
+        fields: [
+          ["account_id", ACCOUNT],
+          ["bank_account_id", BANK],
+          ["extra", "x".repeat(1025)],
+        ],
+      }),
+    );
+    expect(tooLongField.status).toBe(400);
+    await expect(tooLongField.json()).resolves.toMatchObject({
+      error: { code: "validation_failed", details: { fieldErrors: { extra: ["Too long"] } } },
+    });
+
+    const multiple = await extractStatementRoute(
+      rawMultipart({ files: [new Uint8Array(10), new Uint8Array(10)] }),
+    );
+    expect(multiple.status).toBe(400);
+    await expect(multiple.json()).resolves.toMatchObject({
+      error: {
+        code: "validation_failed",
+        details: { fieldErrors: { file: ["Only one file is allowed"] } },
+      },
+    });
     expect(extraction.extractStatement).not.toHaveBeenCalled();
   });
 
@@ -340,6 +478,8 @@ describe("POST /finances/imports", () => {
       }),
     );
     expect(response.status).toBe(201);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     await expect(response.json()).resolves.toEqual({
       import_id: IMPORT_ID,
       created: 0,
@@ -388,6 +528,8 @@ describe("GET /finances/imports and /finances/imports/{id}", () => {
   it("lists imports with the optional account filter and validates the query envelope", async () => {
     const response = await listImportsRoute(jsonRequest(`/imports?account_id=${ACCOUNT}`));
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     await expect(response.json()).resolves.toEqual({ imports: [imported] });
     expect(imports.listImports).toHaveBeenCalledWith(expect.anything(), session.userId, {
       accountId: ACCOUNT,
@@ -406,6 +548,8 @@ describe("GET /finances/imports and /finances/imports/{id}", () => {
       params({ id: IMPORT_ID }),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     await expect(response.json()).resolves.toEqual({ import: imported });
 
     imports.getImport.mockRejectedValue(new DomainError("not_found"));

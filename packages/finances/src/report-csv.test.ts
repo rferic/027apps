@@ -239,3 +239,28 @@ describe("report CSV export", () => {
     expect(formatReportPercent(12.5, "en")).toBe("12.5%");
   });
 });
+
+
+describe("report CSV formula neutralisation", () => {
+  it("prefixes formula triggers in text cells and leaves numeric amount cells intact", () => {
+    const hostile: FinancesReport = {
+      ...report,
+      envelopes: [
+        { key: ENVELOPE, label: '=HYPERLINK("http://evil","x")', amount_minor: 100, movement_count: 1 },
+        { key: null, label: "+SUM(A1)", amount_minor: 200, movement_count: 1 },
+      ],
+    };
+    const csv = reportToCsv(hostile, { locale: "en", currency: "EUR" });
+    const [header, ...rows] = parseCsv(csv);
+    const labelIndex = header!.indexOf("envelope_label");
+    const sectionIndex = header!.indexOf("section");
+    const envelopeRows = rows.filter((entry) => entry[sectionIndex] === "envelope");
+    expect(envelopeRows.map((entry) => entry[labelIndex])).toContain(
+      `'=HYPERLINK("http://evil","x")`,
+    );
+    expect(envelopeRows.map((entry) => entry[labelIndex])).toContain("'+SUM(A1)");
+    const amountMinorIndex = header!.indexOf("amount_minor");
+    const internalRow = rows.find((entry) => entry[sectionIndex] === "total" && entry[header!.indexOf("label")] === "Internal");
+    expect(internalRow?.[amountMinorIndex]).toBe("-10000");
+  });
+});

@@ -1,6 +1,6 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { getImport } from "@027apps/finances/imports.js";
-import { financesDeps, json, routeOf } from "@/lib/finances";
+import { financesDeps, noStoreJson, routeOf } from "@/lib/finances";
 
 /** GET /api/v1/finances/imports/{id} — one import and its movement counts. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,6 +15,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       rateLimit: { identity: "user", limit: 120, route: routeOf(req) },
     },
     door,
-    async (ctx) => json({ import: await getImport(finances, callerId(ctx.caller), id) }),
+    async (ctx) => noStoreJson({ import: await getImport(finances, callerId(ctx.caller), id) }),
   );
 }

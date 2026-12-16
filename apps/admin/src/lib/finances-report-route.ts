@@ -107,6 +107,7 @@ export function reportCsvResponse(
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": `attachment; filename="finances-report-${report.from}_${report.to}.csv"`,
       "cache-control": "no-store",
+      pragma: "no-cache",
     },
   });
 }

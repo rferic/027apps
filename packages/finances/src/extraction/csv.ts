@@ -7,6 +7,19 @@ import type { ImportProfile, ParsedStatement } from "./types";
 const DELIMITERS = [";", ",", "\t"] as const;
 type CsvDelimiter = (typeof DELIMITERS)[number];
 
+export const MAX_CSV_ROWS = 50_000;
+export const MAX_CSV_COLUMNS = 1_000;
+export const MAX_CSV_CELL_CHARS = 10_000;
+export const MAX_CSV_TOTAL_CELLS = 200_000;
+const DELIMITER_SAMPLE_CHARS = 64 * 1024;
+
+export interface CsvParseLimits {
+  maxRows?: number;
+  maxColumns?: number;
+  maxCellChars?: number;
+  maxTotalCells?: number;
+}
+
 export interface CsvParseOptions {
   profile?: ImportProfile | null;
 }
@@ -19,6 +32,14 @@ export interface DecodedCsvText {
 function corrupt(): DomainError {
   return new DomainError("validation_failed", "The statement file is not a readable text file", {
     reason: "file_corrupt",
+  });
+}
+
+function tooLarge(limit: string, max: number): DomainError {
+  return new DomainError("payload_too_large", "The statement is larger than the allowed size", {
+    reason: "file_too_large",
+    limit,
+    max,
   });
 }
 
@@ -42,14 +63,30 @@ export function decodeCsvText(bytes: Uint8Array): DecodedCsvText {
 }
 
 /** RFC 4180-style reader: quoted cells, doubled quotes and embedded newlines. */
-export function splitCsvRows(text: string, delimiter: CsvDelimiter): string[][] {
+export function splitCsvRows(
+  text: string,
+  delimiter: CsvDelimiter,
+  limits: CsvParseLimits = {},
+): string[][] {
+  const maxRows = limits.maxRows ?? MAX_CSV_ROWS;
+  const maxColumns = limits.maxColumns ?? MAX_CSV_COLUMNS;
+  const maxCellChars = limits.maxCellChars ?? MAX_CSV_CELL_CHARS;
+  const maxTotalCells = limits.maxTotalCells ?? MAX_CSV_TOTAL_CELLS;
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
   let quoted = false;
   let cellWasQuoted = false;
+  let totalCells = 0;
 
+  const appendChar = (char: string) => {
+    cell += char;
+    if (cell.length > maxCellChars) throw tooLarge("cell_chars", maxCellChars);
+  };
   const pushCell = () => {
+    if (row.length + 1 > maxColumns) throw tooLarge("columns", maxColumns);
+    totalCells += 1;
+    if (totalCells > maxTotalCells) throw tooLarge("total_cells", maxTotalCells);
     row.push(cell.trim());
     cell = "";
     cellWasQuoted = false;
@@ -58,6 +95,7 @@ export function splitCsvRows(text: string, delimiter: CsvDelimiter): string[][] 
     pushCell();
     rows.push(row);
     row = [];
+    if (rows.length > maxRows) throw tooLarge("rows", maxRows);
   };
 
   for (let index = 0; index < text.length; index += 1) {
@@ -65,13 +103,13 @@ export function splitCsvRows(text: string, delimiter: CsvDelimiter): string[][] 
     if (quoted) {
       if (char === '"') {
         if (text[index + 1] === '"') {
-          cell += '"';
+          appendChar('"');
           index += 1;
         } else {
           quoted = false;
         }
       } else {
-        cell += char;
+        appendChar(char);
       }
       continue;
     }
@@ -85,7 +123,7 @@ export function splitCsvRows(text: string, delimiter: CsvDelimiter): string[][] 
       if (char === "\r" && text[index + 1] === "\n") index += 1;
       if (cell !== "" || row.length > 0 || cellWasQuoted) pushRow();
     } else {
-      cell += char;
+      appendChar(char);
     }
   }
   if (cell !== "" || row.length > 0 || cellWasQuoted) pushRow();
@@ -100,21 +138,45 @@ function columnScore(location: HeaderLocation): number {
   return score;
 }
 
+/** Delimiter choice only needs a bounded prefix: headers live before the data. */
+function delimiterSample(text: string): string {
+  if (text.length <= DELIMITER_SAMPLE_CHARS) return text;
+  const slice = text.slice(0, DELIMITER_SAMPLE_CHARS);
+  const lastBreak = Math.max(slice.lastIndexOf("\n"), slice.lastIndexOf("\r"));
+  return lastBreak > 0 ? slice.slice(0, lastBreak + 1) : slice;
+}
+
 function chooseDelimiter(
   text: string,
   storedProfile: ImportProfile | null,
 ): { matrix: CellValue[][]; delimiter: CsvDelimiter } {
-  let best: { matrix: CellValue[][]; delimiter: CsvDelimiter; score: number } | null = null;
+  const sample = delimiterSample(text);
+  let best: { delimiter: CsvDelimiter; score: number } | null = null;
   let bestError: DomainError | null = null;
   for (const delimiter of DELIMITERS) {
-    const matrix = splitCsvRows(text, delimiter);
+    let matrix: string[][];
+    try {
+      matrix = splitCsvRows(sample, delimiter);
+    } catch (error) {
+      if (error instanceof DomainError && error.details?.reason === "file_too_large") throw error;
+      if (!(error instanceof DomainError)) throw error;
+      const missing = Array.isArray(error.details?.missing_columns)
+        ? error.details.missing_columns.length
+        : Number.MAX_SAFE_INTEGER;
+      const currentMissing = Array.isArray(bestError?.details?.missing_columns)
+        ? bestError.details.missing_columns.length
+        : Number.MAX_SAFE_INTEGER;
+      if (!bestError || missing < currentMissing) bestError = error;
+      continue;
+    }
     try {
       const location = locateHeader(matrix, storedProfile);
       if (!location) continue;
       const score = columnScore(location);
-      if (!best || score > best.score) best = { matrix, delimiter, score };
+      if (!best || score > best.score) best = { delimiter, score };
     } catch (error) {
       if (!(error instanceof DomainError)) throw error;
+      if (error.details?.reason === "file_too_large") throw error;
       const missing = Array.isArray(error.details?.missing_columns)
         ? error.details.missing_columns.length
         : Number.MAX_SAFE_INTEGER;
@@ -124,7 +186,13 @@ function chooseDelimiter(
       if (!bestError || missing < currentMissing) bestError = error;
     }
   }
-  if (best) return { matrix: best.matrix, delimiter: best.delimiter };
+  if (best) {
+    // Parse the whole file once, with the caps applied to the real input.
+    return {
+      matrix: splitCsvRows(text, best.delimiter),
+      delimiter: best.delimiter,
+    };
+  }
   if (bestError) throw bestError;
   throw new DomainError("validation_failed", "Could not recognise the statement layout", {
     reason: "parser_error",

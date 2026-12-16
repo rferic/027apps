@@ -80,6 +80,18 @@ export interface AiProviderDocument {
   file?: AiProviderFile | null;
 }
 
+/**
+ * Conservative pre-call input estimate (4 UTF-8 bytes per token for text and
+ * PDF bytes). The selection's `maxInputTokens` is the hard admission bound;
+ * the same value backs the monthly cost reservation.
+ */
+export function estimateDocumentInputTokens(document: AiProviderDocument): number {
+  const textBytes =
+    Buffer.byteLength(document.system, "utf8") + Buffer.byteLength(document.user, "utf8");
+  const fileBytes = document.file ? document.file.bytes.length : 0;
+  return Math.ceil(textBytes / 4) + Math.ceil(fileBytes / 4);
+}
+
 export interface AiProviderExtractInput {
   connector: AiConnectorView;
   apiKey: string;
@@ -630,6 +642,8 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
 
     let lastCode = "no_connector";
     let lastWasKeyFailure = false;
+    let lastTooLarge: { estimated: number; max: number } | null = null;
+    const estimatedInputTokens = estimateDocumentInputTokens(request.document);
 
     for (const selection of selections) {
       const id = selection.connectorId;
@@ -673,6 +687,12 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
       }
 
       const connector = decrypted.connector;
+      if (estimatedInputTokens > selection.maxInputTokens) {
+        lastCode = "statement_too_large_for_connector";
+        lastWasKeyFailure = false;
+        lastTooLarge = { estimated: estimatedInputTokens, max: selection.maxInputTokens };
+        continue;
+      }
       const reservation = await reserveAiUsage(usageDeps, {
         connectorId: connector.id,
         model: selection.model,
@@ -708,6 +728,7 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
           estimatedMicros: reservation.estimatedMicros,
           costMicros,
           outcome: "ok",
+          reservationId: reservation.reservationId,
         });
         return {
           json: answer.json,
@@ -735,6 +756,7 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
           estimatedMicros: reservation.estimatedMicros,
           costMicros: 0,
           outcome: mapped.outcome,
+          reservationId: reservation.reservationId,
         });
         if (mapped.markStatus) {
           await deps.connectors.store.setStatus(connector.id, mapped.status, now().toISOString());
@@ -745,6 +767,13 @@ export function createAiGateway(deps: AiGatewayDeps): AiGateway {
       }
     }
 
+    if (lastCode === "statement_too_large_for_connector" && lastTooLarge) {
+      throw new DomainError("validation_failed", "The statement is too large for the selected connector", {
+        reason: "statement_too_large_for_connector",
+        estimated_input_tokens: lastTooLarge.estimated,
+        max_input_tokens: lastTooLarge.max,
+      });
+    }
     throw new DomainError("conflict", "No AI connector could complete the request", {
       reason: lastWasKeyFailure ? "ai_key_unavailable" : "ai_unavailable",
       last_code: lastCode,

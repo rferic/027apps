@@ -18,7 +18,9 @@ import type { AiConnectorRouteDeps } from "@027apps/core/ai/api.js";
 export async function aiConnectorRouteDeps(): Promise<AiConnectorRouteDeps> {
   const { deps, auth, settingsDeps } = await getInfra();
   const db = settingsDeps.db;
-  const usage = createPostgresAiUsageStore(db);
+  const usage = createPostgresAiUsageStore(db, {
+    withTransaction: settingsDeps.withTransaction,
+  });
   const connectors = {
     store: createPostgresAiConnectorStore(db),
     encryption: settingsDeps.encryption,

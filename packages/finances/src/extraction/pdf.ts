@@ -11,10 +11,19 @@ import type { CellValue } from "./cells";
  * (scanned/image or only hidden text) only AI extraction can read it.
  * Encrypted PDFs are refused with `pdf_encrypted` and unreadable files with
  * `file_corrupt`. Bytes are copied before PDF.js takes ownership.
+ *
+ * Every page is read once (`getTextContent`) and its text items are bounded
+ * before line grouping: a statement cannot allocate an unbounded item list or
+ * make the grouping quadratic.
  */
 
 const PDF_MAGIC = "%PDF-";
 const MAX_IMAGE_SIZE = 16_777_216;
+
+export const MAX_PDF_ITEMS_PER_PAGE = 5_000;
+export const MAX_PDF_ITEMS_TOTAL = 50_000;
+export const MAX_PDF_CHARS_PER_PAGE = 250_000;
+export const MAX_PDF_CHARS_TOTAL = 1_000_000;
 
 export interface PdfTextExtraction {
   has_text_layer: boolean;
@@ -34,6 +43,13 @@ function pdfEncrypted(): DomainError {
       hint: "Export the statement without a password and upload it again.",
     },
   );
+}
+
+function pdfTooLarge(message: string, details: Record<string, unknown>): DomainError {
+  return new DomainError("payload_too_large", message, {
+    reason: "file_too_large",
+    ...details,
+  });
 }
 
 function ascii(bytes: Uint8Array, length: number): string {
@@ -61,20 +77,28 @@ interface TextLineItem {
   fontSize: number;
 }
 
+function finiteOr(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
 function buildMatrix(pages: TextLineItem[][]): CellValue[][] {
   const matrix: CellValue[][] = [];
   for (const page of pages) {
     const items = page
       .filter((item) => typeof item.str === "string" && item.str.trim() !== "")
       .sort((left, right) => right.y - left.y || left.x - right.x);
+    // Items are sorted by y, so the only line an item can join is the last
+    // one: grouping is O(n log n) (the sort) instead of scanning every line.
     const lines: Array<{ y: number; items: TextLineItem[] }> = [];
     for (const item of items) {
       const tolerance = Math.max(2, (item.fontSize > 0 ? item.fontSize : 10) * 0.4);
-      const line = lines.find((candidate) => Math.abs(candidate.y - item.y) <= tolerance);
-      if (line) line.items.push(item);
-      else lines.push({ y: item.y, items: [item] });
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(last.y - item.y) <= tolerance) {
+        last.items.push(item);
+      } else {
+        lines.push({ y: item.y, items: [item] });
+      }
     }
-    lines.sort((left, right) => right.y - left.y);
 
     for (const line of lines) {
       const ordered = [...line.items].sort((left, right) => left.x - right.x);
@@ -118,8 +142,8 @@ export interface PdfTextOptions {
 
 /**
  * Reads the text layer in memory. Returns `has_text_layer: false` when the
- * document has no visible text (scanned/image or only hidden OCR text); the
- * caller then sends the original bytes to the AI connector.
+ * document has no text (scanned/image or an empty text layer); the caller then
+ * sends the original bytes to the AI connector.
  */
 export async function extractPdfText(
   bytes: Uint8Array,
@@ -158,16 +182,81 @@ export async function extractPdfText(
         total_pages: totalPages,
       });
     }
-    const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
-    const inspection = await unpdf.inspectPages(pdf, { pages });
-    const visibleCharacters = inspection.pages.reduce(
-      (total, page) => total + Math.max(0, page.textLength - page.invisibleTextLength),
-      0,
-    );
-    if (visibleCharacters === 0) return { has_text_layer: false, matrix: [] };
 
-    const extracted = await unpdf.extractTextItems(pdf, { pages });
-    const matrix = buildMatrix(extracted.items as TextLineItem[][]);
+    const pages: TextLineItem[][] = [];
+    let totalItems = 0;
+    let totalChars = 0;
+    for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      let content: { items?: unknown[] };
+      try {
+        content = (await page.getTextContent()) as { items?: unknown[] };
+      } finally {
+        page.cleanup();
+      }
+      const rawItems = Array.isArray(content.items) ? content.items : [];
+      const pageItems: TextLineItem[] = [];
+      let pageChars = 0;
+      for (const raw of rawItems) {
+        if (typeof raw !== "object" || raw === null) continue;
+        const item = raw as {
+          str?: unknown;
+          transform?: unknown;
+          width?: unknown;
+          height?: unknown;
+        };
+        if (typeof item.str !== "string" || item.str.trim() === "") continue;
+        pageChars += item.str.length;
+        totalChars += item.str.length;
+        if (pageChars > MAX_PDF_CHARS_PER_PAGE) {
+          throw pdfTooLarge("The PDF page has too much text", {
+            limit: "chars_per_page",
+            max: MAX_PDF_CHARS_PER_PAGE,
+          });
+        }
+        if (totalChars > MAX_PDF_CHARS_TOTAL) {
+          throw pdfTooLarge("The PDF has too much text", {
+            limit: "chars_total",
+            max: MAX_PDF_CHARS_TOTAL,
+          });
+        }
+        pageItems.push({
+          str: item.str,
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+          fontSize: 0,
+        });
+        totalItems += 1;
+        if (pageItems.length > MAX_PDF_ITEMS_PER_PAGE) {
+          throw pdfTooLarge("The PDF page has too many text items", {
+            limit: "items_per_page",
+            max: MAX_PDF_ITEMS_PER_PAGE,
+          });
+        }
+        if (totalItems > MAX_PDF_ITEMS_TOTAL) {
+          throw pdfTooLarge("The PDF has too many text items", {
+            limit: "items_total",
+            max: MAX_PDF_ITEMS_TOTAL,
+          });
+        }
+        const transform = Array.isArray(item.transform) ? (item.transform as unknown[]) : [];
+        const [, , c, d, e, f] = transform;
+        pageItems[pageItems.length - 1] = {
+          str: item.str,
+          x: finiteOr(e),
+          y: finiteOr(f),
+          width: finiteOr(item.width),
+          height: finiteOr(item.height),
+          fontSize: Math.hypot(finiteOr(c), finiteOr(d)),
+        };
+      }
+      pages.push(pageItems);
+    }
+
+    if (totalItems === 0) return { has_text_layer: false, matrix: [] };
+    const matrix = buildMatrix(pages);
     if (matrix.length === 0) return { has_text_layer: false, matrix: [] };
     return { has_text_layer: true, matrix };
   } catch (error) {
