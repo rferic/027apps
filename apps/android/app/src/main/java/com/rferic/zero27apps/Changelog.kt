@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.13",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: the import review now shows only the blocking rows in step 1, and the remaining rows to confirm in step 2."),
+                "es" to listOf("Finanzas: la revisión de importación ahora muestra solo las filas bloqueantes en el paso 1 y el resto de filas a confirmar en el paso 2."),
+                "ca" to listOf("Finances: la revisió d'importació ara mostra només les files blocants al pas 1 i la resta de files a confirmar al pas 2."),
+                "gl" to listOf("Finanzas: a revisión da importación agora mostra só as filas bloqueantes no paso 1 e o resto de filas a confirmar no paso 2."),
+                "eu" to listOf("Finantzak: inportazioaren berrikuspenak orain blokeatzaile diren errenkadak baino ez ditu erakusten 1. urratsean, eta gainerako errenkadak berresteko 2. urratsean."),
+                "pt" to listOf("Finanças: a revisão da importação agora mostra apenas as linhas bloqueantes no passo 1 e as restantes linhas a confirmar no passo 2."),
+                "fr" to listOf("Finances : la révision de l'import n'affiche désormais que les lignes bloquantes à l'étape 1 et les autres lignes à confirmer à l'étape 2."),
+                "it" to listOf("Finanze: la revisione dell'importazione ora mostra solo le righe bloccanti al passaggio 1 e le righe rimanenti da confermare al passaggio 2."),
+                "de" to listOf("Finanzen: Die Importprüfung zeigt jetzt in Schritt 1 nur die blockierenden Zeilen und in Schritt 2 die übrigen zu bestätigenden Zeilen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.12",
             date = "2026-12-16",
             notes = mapOf(

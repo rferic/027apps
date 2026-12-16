@@ -131,6 +131,43 @@ function hasCategory(row: Pick<ReviewRow, "category_key">): boolean {
   return row.category_key !== null && row.category_key.trim() !== "";
 }
 
+function missingRequiredAttributes(
+  row: Pick<
+    ReviewRow,
+    "category_key" | "nature" | "recurring" | "cost_type" | "beneficiary" | "reimbursable"
+  >,
+): boolean {
+  return (
+    hasCategory(row) &&
+    (row.nature === null ||
+      row.recurring === null ||
+      row.cost_type === null ||
+      row.beneficiary === null ||
+      row.reimbursable === null)
+  );
+}
+
+/**
+ * A selected row that blocks confirmation: it has no category or is missing a
+ * required attribute. Unselected rows are not imported and never block; dropped
+ * rows leave the state entirely.
+ */
+export function isBlockingRow(
+  row: Pick<
+    ReviewRowDraft,
+    | "selected"
+    | "category_key"
+    | "nature"
+    | "recurring"
+    | "cost_type"
+    | "beneficiary"
+    | "reimbursable"
+  >,
+): boolean {
+  if (!row.selected) return false;
+  return !hasCategory(row) || missingRequiredAttributes(row);
+}
+
 function identityKey(row: Pick<ReviewRow, "occurred_on" | "amount_minor" | "concept">): string {
   return `${row.occurred_on}|${row.amount_minor}|${row.concept.trim().toLowerCase().replace(/\s+/g, " ")}`;
 }
@@ -172,14 +209,29 @@ export function createReviewState(review: StatementReview): ReviewState {
   };
 }
 
+function matchesFilters(row: ReviewRowDraft, filters: ReviewFilters): boolean {
+  if (filters.confidence !== "all" && row.confidence !== filters.confidence) return false;
+  if (filters.identicalOnly && !row.identical_in_batch) return false;
+  return true;
+}
+
 export function visibleRows(state: ReviewState): ReviewRowDraft[] {
-  return state.rows.filter((row) => {
-    if (state.filters.confidence !== "all" && row.confidence !== state.filters.confidence) {
-      return false;
-    }
-    if (state.filters.identicalOnly && !row.identical_in_batch) return false;
-    return true;
-  });
+  return state.rows.filter((row) => matchesFilters(row, state.filters));
+}
+
+/** Rows that block confirmation: selected rows without a category or attributes. */
+export function blockingRows(state: ReviewState): ReviewRowDraft[] {
+  return state.rows.filter(isBlockingRow);
+}
+
+/** Every row that confirmation can show and import (non-blocking rows). */
+export function nonBlockingRows(state: ReviewState): ReviewRowDraft[] {
+  return state.rows.filter((row) => !isBlockingRow(row));
+}
+
+/** Non-blocking rows narrowed by the review filters. */
+export function visibleNonBlockingRows(state: ReviewState): ReviewRowDraft[] {
+  return nonBlockingRows(state).filter((row) => matchesFilters(row, state.filters));
 }
 
 export function selectedRows(state: ReviewState): ReviewRowDraft[] {
@@ -195,15 +247,7 @@ export function confirmBlockers(state: ReviewState): ConfirmBlockers {
       !state.acknowledged,
     noSelection: selected.length === 0,
     missingCategory: selected.filter((row) => !hasCategory(row)).length,
-    missingAttributes: selected.filter(
-      (row) =>
-        hasCategory(row) &&
-        (row.nature === null ||
-          row.recurring === null ||
-          row.cost_type === null ||
-          row.beneficiary === null ||
-          row.reimbursable === null),
-    ).length,
+    missingAttributes: selected.filter(missingRequiredAttributes).length,
     selectedCount: selected.length,
   };
 }

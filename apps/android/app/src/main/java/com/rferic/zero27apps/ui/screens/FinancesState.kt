@@ -183,17 +183,33 @@ internal fun createReviewState(
 internal fun FinancesReviewState.needsChecksumAck(): Boolean =
     checksumAckRequired || checksum.status != "ok"
 
+/** True when the row has no category and therefore blocks confirmation. */
+internal fun FinancesReviewRow.missingCategory(): Boolean = categoryKey.isNullOrBlank()
+
+/** True when the categorised row is missing one of the required attributes. */
+internal fun FinancesReviewRow.missingAttributes(): Boolean =
+    categoryKey != null && (
+        nature == null || recurring == null || costType == null ||
+            beneficiary == null || reimbursable == null
+        )
+
+/** A row that blocks confirmation: missing category or missing required attributes. */
+internal fun FinancesReviewRow.isBlocking(): Boolean = missingCategory() || missingAttributes()
+
+/** Rows shown in step 1: only the ones that block confirmation. */
+internal fun FinancesReviewState.blockingRows(): List<FinancesReviewRow> =
+    rows.filter { it.isBlocking() }
+
+/** Rows shown in step 2: every selected row that no longer blocks confirmation. */
+internal fun FinancesReviewState.nonBlockingRows(): List<FinancesReviewRow> =
+    rows.filterNot { it.isBlocking() }
+
 internal fun FinancesReviewState.blockers(): FinancesReviewBlockers {
     val ackRequired = needsChecksumAck()
     return FinancesReviewBlockers(
         noRows = rows.isEmpty(),
-        missingCategory = rows.count { it.categoryKey.isNullOrBlank() },
-        missingAttributes = rows.count { row ->
-            row.categoryKey != null && (
-                row.nature == null || row.recurring == null || row.costType == null ||
-                    row.beneficiary == null || row.reimbursable == null
-                )
-        },
+        missingCategory = rows.count { it.missingCategory() },
+        missingAttributes = rows.count { it.missingAttributes() },
         ackMissing = ackRequired && !acknowledged,
         ackRequired = ackRequired,
     )

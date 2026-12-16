@@ -205,6 +205,43 @@ class FinancesStateTest {
     }
 
     @Test
+    fun `blocking rows are rows missing category or required attributes and removal drops them`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "complete", concept = "COMPLETA"),
+                    row(id = "no-cat", concept = "SIN CATEGORIA", categoryKey = null),
+                    row(id = "no-attrs", concept = "SIN ATRIBUTOS", beneficiary = null),
+                ),
+            ),
+            "key-1",
+        )
+        assertEquals(listOf("no-cat", "no-attrs"), state.blockingRows().map { it.rowId })
+        assertEquals(listOf("complete"), state.nonBlockingRows().map { it.rowId })
+
+        val afterDrop = state.withRemovedRow("no-cat")
+        assertEquals(listOf("no-attrs"), afterDrop.blockingRows().map { it.rowId })
+        assertEquals(listOf("complete"), afterDrop.nonBlockingRows().map { it.rowId })
+    }
+
+    @Test
+    fun `step two edits that create a blocker disable confirm and stay on step two until going back`() {
+        val state = createReviewState(review(listOf(row())), "key-1")
+            .withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, state.step)
+        val edited = state.withUpdatedRow("r1") { it.copy(categoryKey = null) }
+        assertTrue(edited.hasBlockers())
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, edited.step)
+        assertFalse(edited.canConfirm())
+        assertEquals(listOf("r1"), edited.blockingRows().map { it.rowId })
+        assertTrue(edited.nonBlockingRows().isEmpty())
+
+        val back = edited.withStep(FINANCES_REVIEW_STEP_BLOCKERS)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, back.step)
+        assertEquals(listOf("r1"), back.blockingRows().map { it.rowId })
+    }
+
+    @Test
     fun `checksum mismatch blocks continue until acknowledged and ok skips the ack`() {
         val mismatch = createReviewState(
             review(listOf(row()), checksumStatus = "mismatch", ackRequired = true),

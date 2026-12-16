@@ -40,11 +40,13 @@ import {
   type FinancesFailure,
 } from "@/lib/finances-client";
 import {
+  blockingRows,
   buildConfirmPayload,
   canConfirm,
   canContinue,
   createReviewState,
   hasReviewBlockers,
+  nonBlockingRows,
   reviewBlockers,
   reviewReducer,
   reviewSummary,
@@ -847,24 +849,39 @@ function ReviewConfirmSummary({
 
 function ReviewConfirmStep({
   state,
+  catalogue,
+  envelopes,
   options,
   labels,
   failureMessages,
   locale,
+  filters,
+  onFiltersChange,
+  expandedId,
+  onExpandedChange,
   onAction,
   onConfirm,
   onReset,
 }: {
   state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
   options: ImportOptions;
   labels: FinancesImportLabels;
   failureMessages: TranslationMap;
   locale: Locale;
+  filters: FinancesFilterValues;
+  onFiltersChange: (filters: FinancesFilterValues) => void;
+  expandedId: string | null;
+  onExpandedChange: (id: string | null) => void;
   onAction: (action: ReviewAction) => void;
   onConfirm: () => void;
   onReset: () => void;
 }) {
   const submitting = state.status === "submitting";
+  const confirmable = nonBlockingRows(state);
+  const rows = confirmable.filter((row) => matchesFinancesFilters(row, filters));
+  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
   const { accountName, bankName } = importDestination(
     options,
     state.source.account_id,
@@ -878,6 +895,52 @@ function ReviewConfirmStep({
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </p>
       <ReviewConfirmSummary state={state} labels={labels} locale={locale} />
+      <LocalFinancesFilters
+        filters={filters}
+        onChange={onFiltersChange}
+        catalogue={catalogue}
+        envelopes={accountEnvelopes}
+        labels={labels.filters}
+        locale={locale}
+        note={labels.filtersNote}
+      />
+      <div className="app-fin-list-meta">
+        <span>{labels.rowsToConfirm}</span>
+        <span>{rows.length}</span>
+      </div>
+      {confirmable.length === 0 ? (
+        <p role="status" className="app-fin-empty">
+          {labels.noRowsToConfirm}
+        </p>
+      ) : rows.length === 0 ? (
+        <p role="status" className="app-fin-empty">
+          {labels.noRowsMatch}
+        </p>
+      ) : (
+        <ul role="list" className="app-fin-movement-list">
+          {rows.map((row) => (
+            <RowCard
+              key={row.row_id}
+              row={row}
+              currency={state.source.currency}
+              locale={locale}
+              catalogue={catalogue}
+              envelopes={accountEnvelopes}
+              labels={labels}
+              expanded={expandedId === row.row_id}
+              onToggleExpanded={() =>
+                onExpandedChange(expandedId === row.row_id ? null : row.row_id)
+              }
+              onAction={onAction}
+            />
+          ))}
+        </ul>
+      )}
+      {hasReviewBlockers(state) ? (
+        <p role="alert" className="app-fin-form-error">
+          {labels.blockedNotice}
+        </p>
+      ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
       <div className="app-fin-confirm-bar">
         <div className="app-fin-confirm-actions">
@@ -918,8 +981,6 @@ function ReviewBlockersStep({
   labels,
   failureMessages,
   locale,
-  filters,
-  onFiltersChange,
   expandedId,
   onExpandedChange,
   onAction,
@@ -932,14 +993,12 @@ function ReviewBlockersStep({
   labels: FinancesImportLabels;
   failureMessages: TranslationMap;
   locale: Locale;
-  filters: FinancesFilterValues;
-  onFiltersChange: (filters: FinancesFilterValues) => void;
   expandedId: string | null;
   onExpandedChange: (id: string | null) => void;
   onAction: (action: ReviewAction) => void;
   onReset: () => void;
 }) {
-  const rows = state.rows.filter((row) => matchesFinancesFilters(row, filters));
+  const blocking = blockingRows(state);
   const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
   const identical = state.rows.filter((row) => row.selected && row.identical_in_batch).length;
   const low = state.rows.filter((row) => row.selected && row.confidence === "low").length;
@@ -963,43 +1022,32 @@ function ReviewBlockersStep({
         locale={locale}
         onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
       />
-      <LocalFinancesFilters
-        filters={filters}
-        onChange={onFiltersChange}
-        catalogue={catalogue}
-        envelopes={accountEnvelopes}
-        labels={labels.filters}
-        locale={locale}
-        note={labels.filtersNote}
-      />
-      <div className="app-fin-list-meta">
-        <span>{labels.movements}</span>
-        <span>{rows.length}</span>
-      </div>
-      {rows.length === 0 ? (
-        <p role="status" className="app-fin-empty">
-          {labels.noRowsMatch}
-        </p>
-      ) : (
-        <ul role="list" className="app-fin-movement-list">
-          {rows.map((row) => (
-            <RowCard
-              key={row.row_id}
-              row={row}
-              currency={state.source.currency}
-              locale={locale}
-              catalogue={catalogue}
-              envelopes={accountEnvelopes}
-              labels={labels}
-              expanded={expandedId === row.row_id}
-              onToggleExpanded={() =>
-                onExpandedChange(expandedId === row.row_id ? null : row.row_id)
-              }
-              onAction={onAction}
-            />
-          ))}
-        </ul>
-      )}
+      {blocking.length > 0 ? (
+        <>
+          <div className="app-fin-list-meta">
+            <span>{labels.blockingRows}</span>
+            <span>{blocking.length}</span>
+          </div>
+          <ul role="list" className="app-fin-movement-list">
+            {blocking.map((row) => (
+              <RowCard
+                key={row.row_id}
+                row={row}
+                currency={state.source.currency}
+                locale={locale}
+                catalogue={catalogue}
+                envelopes={accountEnvelopes}
+                labels={labels}
+                expanded={expandedId === row.row_id}
+                onToggleExpanded={() =>
+                  onExpandedChange(expandedId === row.row_id ? null : row.row_id)
+                }
+                onAction={onAction}
+              />
+            ))}
+          </ul>
+        </>
+      ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
       <div className="app-fin-confirm-bar">
         <div className="app-fin-confirm-info">
@@ -1126,15 +1174,21 @@ export function ReviewStep({
 }) {
   const [filters, setFilters] = useState<FinancesFilterValues>(() => emptyFinancesFilters());
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const effectiveStep = state.step === 2 && !hasReviewBlockers(state) ? 2 : 1;
+  const effectiveStep = state.step === 2 ? 2 : 1;
   if (effectiveStep === 2) {
     return (
       <ReviewConfirmStep
         state={state}
+        catalogue={catalogue}
+        envelopes={envelopes}
         options={options}
         labels={labels}
         failureMessages={failureMessages}
         locale={locale}
+        filters={filters}
+        onFiltersChange={setFilters}
+        expandedId={expandedId}
+        onExpandedChange={setExpandedId}
         onAction={onAction}
         onConfirm={onConfirm}
         onReset={onReset}
@@ -1150,8 +1204,6 @@ export function ReviewStep({
       labels={labels}
       failureMessages={failureMessages}
       locale={locale}
-      filters={filters}
-      onFiltersChange={setFilters}
       expandedId={expandedId}
       onExpandedChange={setExpandedId}
       onAction={onAction}

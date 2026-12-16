@@ -2132,5 +2132,8 @@
   "Some rows could not be read and were skipped.": "Algunes files no s'han pogut llegir i s'han omès.",
   "The date format was ambiguous.": "El format de data era ambigu.",
   "The amount format was ambiguous.": "El format de l'import era ambigu.",
-  "The AI returned {count} rows that could not be used and were dropped.": "La IA va retornar {count} files que no s'han pogut fer servir i s'han omès."
+  "The AI returned {count} rows that could not be used and were dropped.": "La IA va retornar {count} files que no s'han pogut fer servir i s'han omès.",
+  "Blocking rows": "Files blocants",
+  "Rows to confirm": "Files a confirmar",
+  "No rows to confirm.": "No hi ha files per confirmar."
 }

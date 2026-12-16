@@ -398,5 +398,8 @@
   "The date format was ambiguous.": "The date format was ambiguous.",
   "The amount format was ambiguous.": "The amount format was ambiguous.",
   "The AI returned {count} rows that could not be used and were dropped.": "The AI returned {count} rows that could not be used and were dropped.",
-  "Checksum OK": "Checksum OK"
+  "Checksum OK": "Checksum OK",
+  "Blocking rows": "Blocking rows",
+  "Rows to confirm": "Rows to confirm",
+  "No rows to confirm.": "No rows to confirm."
 }

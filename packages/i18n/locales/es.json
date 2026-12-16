@@ -2132,5 +2132,8 @@
   "Some rows could not be read and were skipped.": "Algunas filas no se pudieron leer y se omitieron.",
   "The date format was ambiguous.": "El formato de fecha era ambiguo.",
   "The amount format was ambiguous.": "El formato del importe era ambiguo.",
-  "The AI returned {count} rows that could not be used and were dropped.": "La IA devolvió {count} filas que no se pudieron usar y se omitieron."
+  "The AI returned {count} rows that could not be used and were dropped.": "La IA devolvió {count} filas que no se pudieron usar y se omitieron.",
+  "Blocking rows": "Filas bloqueantes",
+  "Rows to confirm": "Filas a confirmar",
+  "No rows to confirm.": "No hay filas que confirmar."
 }

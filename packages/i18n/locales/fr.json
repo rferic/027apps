@@ -2132,5 +2132,8 @@
   "Some rows could not be read and were skipped.": "Certaines lignes n'ont pas pu être lues et ont été omises.",
   "The date format was ambiguous.": "Le format de date était ambigu.",
   "The amount format was ambiguous.": "Le format du montant était ambigu.",
-  "The AI returned {count} rows that could not be used and were dropped.": "L'IA a renvoyé {count} lignes inutilisables qui ont été écartées."
+  "The AI returned {count} rows that could not be used and were dropped.": "L'IA a renvoyé {count} lignes inutilisables qui ont été écartées.",
+  "Blocking rows": "Lignes bloquantes",
+  "Rows to confirm": "Lignes à confirmer",
+  "No rows to confirm.": "Aucune ligne à confirmer."
 }
