@@ -254,13 +254,16 @@ describe("CSV/XLSX AI-first extraction", () => {
       category_key: "food.groceries",
       model_estimate: 0.91,
     });
-    // AI rows lower confidence exactly like the PDF path.
-    expect(review.rows[0]!.confidence).toBe("low");
-    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
+    // Text statements keep the calculated confidence: no ocr penalty on AI CSV/XLSX.
+    expect(review.rows[0]!.confidence).toBe("medium");
+    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
     expect(review.rows[1]).toMatchObject({
       category_key: null,
       confidence: "low",
     });
+    expect(review.rows[1]!.confidence_reasons).toContain("unknown_category");
+    expect(review.rows[1]!.confidence_reasons).not.toContain("ocr");
 
     expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: CONNECTOR,
@@ -310,8 +313,12 @@ describe("CSV/XLSX AI-first extraction", () => {
     expect(review.format).toBe("xlsx");
     expect(review.rows).toHaveLength(2);
     expect(review.warnings).toEqual([]);
-    expect(review.rows.every((row) => row.confidence === "low")).toBe(true);
-    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
+    expect(review.rows[0]!.confidence).toBe("medium");
+    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
+    expect(review.rows[1]!.confidence).toBe("low");
+    expect(review.rows[1]!.confidence_reasons).toContain("unknown_category");
+    expect(review.rows[1]!.confidence_reasons).not.toContain("ocr");
     expect(writes).toEqual([]);
   });
 
@@ -443,6 +450,12 @@ describe("CSV/XLSX AI-first extraction", () => {
     const { db } = fakeDb({ rules: [rule()] });
     const answer = {
       ...VALID_ANSWER,
+      statement: {
+        ...VALID_ANSWER.statement,
+        closing_balance_minor: 98750,
+        total_in_minor: 0,
+        total_out_minor: -1250,
+      },
       movements: [
         {
           ...VALID_ANSWER.movements[0],
@@ -468,7 +481,52 @@ describe("CSV/XLSX AI-first extraction", () => {
       cost_type: "fixed",
       matched_rule_id: "55555555-5555-4555-8555-111111111111",
       rule_source: "rule",
+      confidence: "high",
+      confidence_reasons: ["rule_matched", "checksum_ok"],
     });
+  });
+
+  it("computes medium without ocr for an AI-first CSV row with an ok checksum and no rule", async () => {
+    const { db } = fakeDb();
+    const fake = fakeGateway(VALID_ANSWER);
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("raro.csv"),
+    );
+
+    expect(review.checksum.status).toBe("ok");
+    expect(review.rows[0]!.confidence).toBe("medium");
+    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
+  });
+
+  it("computes high for an AI-first CSV row classified by a rule with an ok checksum", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
+    const answer = {
+      ...VALID_ANSWER,
+      statement: {
+        ...VALID_ANSWER.statement,
+        closing_balance_minor: 98750,
+        total_in_minor: 0,
+        total_out_minor: -1250,
+      },
+      movements: [
+        {
+          ...VALID_ANSWER.movements[0],
+          concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+        },
+      ],
+    };
+    const fake = fakeGateway(answer);
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("raro.csv"),
+    );
+
+    expect(review.checksum.status).toBe("ok");
+    expect(review.rows[0]!.confidence).toBe("high");
+    expect(review.rows[0]!.confidence_reasons).toEqual(["rule_matched", "checksum_ok"]);
+    expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
   });
 
   it("drops bad AI amounts and dates like the PDF path and reports the count", async () => {

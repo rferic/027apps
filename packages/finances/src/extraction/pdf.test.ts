@@ -226,7 +226,7 @@ function tokenPayload(token: string): Record<string, unknown> {
 }
 
 describe("PDF statement extraction", () => {
-  it("interprets a text-layer PDF through the AI when configured", async () => {
+  it("interprets a text-layer PDF through the AI when configured without an ocr penalty", async () => {
     const { db, statements, writes } = fakeDb({ rules: [rule()] });
     const fake = fakeGateway(VALID_ANSWER);
 
@@ -262,8 +262,13 @@ describe("PDF statement extraction", () => {
       category_key: "food.groceries",
       model_estimate: 0.91,
     });
-    expect(review.rows[0]!.confidence).toBe("low");
-    expect(review.rows[0]!.confidence_reasons).toContain("ocr");
+    expect(review.rows[0]!.confidence).toBe("medium");
+    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
+    // An unknown category still lowers that row without turning a text-layer PDF into OCR.
+    expect(review.rows[1]!.confidence).toBe("low");
+    expect(review.rows[1]!.confidence_reasons).toContain("unknown_category");
+    expect(review.rows[1]!.confidence_reasons).not.toContain("ocr");
 
     const payload = tokenPayload(review.review_token);
     expect(payload).toMatchObject({
@@ -657,6 +662,7 @@ describe("PDF statement extraction", () => {
       [2, "2026-11-02"],
       [1, "2026-11-04"],
     ]);
+    expect(parsed.ocr_used).toBe(false);
   });
 });
 

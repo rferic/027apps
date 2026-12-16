@@ -237,6 +237,7 @@ export async function extractStatement(
           locale: deps.locale ?? "es",
           gateway: deps.gateway,
           selection: deps.selection,
+          ocrUsed: !extracted.has_text_layer,
         });
       } catch (aiError) {
         if (!extracted.has_text_layer) throw aiError;

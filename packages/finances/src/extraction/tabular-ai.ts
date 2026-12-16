@@ -99,6 +99,7 @@ export async function extractTabularWithAi(
     connectorId: completion.connectorId,
     model: completion.model,
     promptVersion: FINANCES_PROMPT_VERSION,
+    ocrUsed: false,
   });
   return {
     ...parsed,
