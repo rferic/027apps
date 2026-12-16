@@ -1,8 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sha256 } from "@027apps/core/modules/manifest.js";
 
 /** Opaque deps: the route itself is mocked, only its wiring is asserted. */
 const DEPS = { door: {}, auth: {}, modules: {} };
+
+const loadModuleManifestMock = vi.fn();
+
+vi.mock("@/lib/module-manifests", () => ({
+  loadModuleManifest: (key: string) => loadModuleManifestMock(key),
+}));
 
 const requirePanelMock = vi.fn();
 /** The handler returned by the mocked `modulesRoute(deps)`. */
@@ -96,6 +103,8 @@ beforeEach(() => {
   getSessionMock.mockResolvedValue({ data: { session: { access_token: "token-123" } } });
   redirectMock.mockClear();
   fetchMock.mockReset();
+  loadModuleManifestMock.mockReset();
+  loadModuleManifestMock.mockResolvedValue(null);
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -147,6 +156,59 @@ describe("ModulesPage", () => {
     expect(html.match(/href="\/panel\/modules\/expenses"/g)).toHaveLength(3);
     expect(html).toContain("cursor-pointer");
     expect(html).toContain("border-spacing-0");
+  });
+
+  it("shows an update button in the table and the cards only when the package is newer", async () => {
+    const newer = {
+      version: "1.3.0",
+      branding: { color: "teal", description: "Expenses", icon: "assets/icon.svg" },
+      admin_pages: [],
+    };
+    const older = {
+      version: "0.3.0",
+      branding: { color: "slate", description: "Notes", icon: "assets/icon.svg" },
+      admin_pages: [],
+    };
+    loadModuleManifestMock.mockImplementation(async (key: string) =>
+      key === "expenses" ? newer : older,
+    );
+    routeHandlerMock.mockResolvedValue(json({ modules: MODULES, total: 2 }));
+
+    const html = renderToStaticMarkup(await ModulesPage());
+
+    // Desktop table and mobile card each get the same inline update action.
+    expect(html.match(/Update v1\.3\.0/g)).toHaveLength(2);
+    expect(html).not.toContain("Update v0.3.0");
+    expect(html).not.toContain("This page is read-only");
+    expect(html).toContain("Modules installed on this instance.");
+  });
+
+  it("offers a sync when the packaged manifest changed at the installed version", async () => {
+    const manifest = {
+      version: "1.2.0",
+      branding: { color: "teal", description: "Expenses", icon: "assets/icon.svg" },
+      admin_pages: [],
+    };
+    loadModuleManifestMock.mockImplementation(async (key: string) =>
+      key === "expenses" ? manifest : null,
+    );
+    const digest = sha256(JSON.stringify(manifest));
+    routeHandlerMock.mockResolvedValue(
+      json({ modules: [{ ...MODULES[0], manifest_digest: digest }, MODULES[1]], total: 2 }),
+    );
+
+    const same = renderToStaticMarkup(await ModulesPage());
+    expect(same).not.toContain("Update v1.2.0");
+
+    const changed = { ...manifest, branding: { ...manifest.branding, description: "Changed" } };
+    loadModuleManifestMock.mockImplementation(async (key: string) =>
+      key === "expenses" ? changed : null,
+    );
+    routeHandlerMock.mockResolvedValue(
+      json({ modules: [{ ...MODULES[0], manifest_digest: digest }, MODULES[1]], total: 2 }),
+    );
+    const changedHtml = renderToStaticMarkup(await ModulesPage());
+    expect(changedHtml.match(/Update v1\.2\.0/g)).toHaveLength(2);
   });
 
   it("shows the empty state instead of a table when there are no modules", async () => {

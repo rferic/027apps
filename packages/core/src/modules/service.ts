@@ -1058,13 +1058,6 @@ export async function getModule(
 }
 
 /**
- * Applies a newer package over an installed module: only the migrations that
- * are not applied yet run, in manifest order; settings are added, updated in
- * their labels and removed, never resetting the stored values. Anything that
- * is not a strictly newer version is refused, and a failed migration rolls the
- * whole upgrade back.
- */
-/**
  * The manifest is the source of truth for a module's realtime channels. An
  * upgrade that adds, renames or drops one must be reflected here, or the
  * channel exists in the manifest and nowhere in the database.
@@ -1103,6 +1096,14 @@ async function syncChannels(
   }
 }
 
+/**
+ * Applies a newer package (or a same-version package whose manifest changed)
+ * over an installed module: only the migrations that are not applied yet run,
+ * in manifest order; settings are added, updated in their labels and removed,
+ * never resetting the stored values. A repeat of the installed version and
+ * digest is a no-op that answers the current module, an older version is
+ * refused, and a failed migration rolls the whole upgrade back.
+ */
 export async function upgradeModule(
   deps: ModulesDeps,
   caller: Caller,
@@ -1130,16 +1131,19 @@ export async function upgradeModule(
     const versionOrder = compareVersions(manifest.version, installedVersion);
     // A same-version package whose manifest changed is an explicit sync, not a
     // downgrade: it runs no new DDL unless the manifest also added a migration,
-    // but still reconciles settings, channels, scopes and translations.
+    // but still reconciles settings, channels, scopes and translations. A
+    // repeated upgrade of the same package is idempotent: it answers the
+    // installed module without touching DDL, rows or events.
     const sameVersionChanged =
       versionOrder === 0 && digest !== String(current.manifest_digest ?? "");
-    if (versionOrder < 0 || (versionOrder === 0 && !sameVersionChanged)) {
+    if (versionOrder < 0) {
       throw new DomainError(
         "conflict",
         `module ${manifest.key} is at ${installedVersion}; ${manifest.version} is not newer`,
         { code: "not_newer", installed: installedVersion },
       );
     }
+    if (versionOrder === 0 && !sameVersionChanged) return toModuleView(current);
     await assertRequirements(
       db,
       manifest.requires,

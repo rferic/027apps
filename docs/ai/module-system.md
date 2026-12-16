@@ -399,6 +399,9 @@ local y falla en el preview. Nunca se copian `.env` ni secretos.
   `syncModuleManifest` reconcilia ajustes, traducciones, canales y metadatos del registry: los
   ajustes nuevos entran con su `default`, los existentes conservan su valor y los eliminados se
   borran como en un upgrade. Un cambio de versión sigue siendo lo que aporta migraciones de DDL.
+  Un `POST /api/v1/modules/{key}/upgrade` repetido con la versión y el digest ya instalados es
+  idempotente: responde 200 con el módulo actual sin migraciones, eventos ni cambios; solo una
+  versión estrictamente anterior responde `409 conflict` (`details.code = not_newer`).
 - **Scopes por ruta**: la ruta declara `moduleKey`; el door comprueba módulo `active`, acceso
   (admin, público o grant activo) y que el scope esté declarado. Sin acceso → `403` uniforme.
 
@@ -433,6 +436,16 @@ las vistas junto con las tablas.
 
 Si una migración falla, se revierte la transacción y no se aplica nada. Los efectos externos
 se ejecutan después del commit.
+
+### Actualizaciones en el panel
+
+`/panel/modules` muestra cada actualización disponible —versión del paquete más nueva o manifest
+cambiado con la misma versión— en la tabla de escritorio y en las tarjetas móviles; el botón
+«Actualizar vX.Y.Z» llama a `POST /api/v1/modules/{key}/upgrade` y refresca la lista para que la
+versión y el botón desaparezcan. La ficha `/panel/modules/{key}` ofrece la misma acción en
+«Acciones». Ambas superficies son de administración y el Core comprueba `modules:manage` otra vez;
+un `409 not_newer` de una página obsoleta se trata como ya actualizado y refresca, no como un
+conflicto.
 
 ### Orden del catálogo
 
