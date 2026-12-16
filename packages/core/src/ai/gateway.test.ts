@@ -1195,3 +1195,111 @@ describe("POST /settings/ai/connectors/{id}/test wired to the gateway", () => {
     expect(actions.rows().at(-1)).toMatchObject({ action: "ai_connector.test", outcome: "failed" });
   });
 });
+
+describe("AI gateway input bound", () => {
+  it("rejects tabular text above maxInputTokens before transport and writes no usage", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const input = extractInput(primary.id);
+    input.document.user = "A".repeat(5000);
+
+    await expect(gateway.extract(input)).rejects.toMatchObject({
+      code: "validation_failed",
+      details: {
+        reason: "statement_too_large_for_connector",
+        estimated_input_tokens: 1258,
+        max_input_tokens: 1000,
+      },
+    });
+    expect(transport.calls).toHaveLength(0);
+    expect(usage.rows()).toHaveLength(0);
+  });
+
+  it("rejects PDF bytes above maxInputTokens before transport", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, usage, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const selection = {
+      primary: selectionFor(primary.id),
+      fallbacks: [],
+    };
+
+    await expect(
+      gateway.complete({
+        moduleKey: "finances",
+        operation: "extract_statement",
+        selection,
+        system: "s",
+        user: "u",
+        jsonSchema: { type: "object" },
+        file: {
+          bytes: new Uint8Array(4500),
+          mime: "application/pdf",
+          name: "big.pdf",
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: "validation_failed",
+      details: { reason: "statement_too_large_for_connector" },
+    });
+    expect(transport.calls).toHaveLength(0);
+    expect(usage.rows()).toHaveLength(0);
+  });
+
+  it("skips a primary with a small input budget and uses a fallback that fits", async () => {
+    const transport = fakeTransport(() => chatCompletion(ROWS));
+    const { store, gateway } = harness(transport.transport);
+    const primary = await connector(store);
+    const fallback = await connector(store, { name: "Fallback", model: "gpt-5.1" });
+    const input = extractInput(primary.id);
+    input.selection = {
+      primary: selectionFor(primary.id),
+      fallbacks: [selectionFor(fallback.id, { maxInputTokens: 5000 })],
+    };
+    input.document.user = "A".repeat(5000);
+
+    const result = await gateway.extract(input);
+    expect(result.connectorId).toBe(fallback.id);
+    expect(transport.calls).toHaveLength(1);
+  });
+});
+
+describe("AI gateway concurrent cap", () => {
+  it("allows only one concurrent provider call and keeps spend within the cap", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    const transport: AiTransport = async () => {
+      calls += 1;
+      await gate;
+      return chatCompletion(ROWS, { prompt: 10, completion: 5 });
+    };
+    const { store, usage, gateway } = harness(transport);
+    const primary = await connector(store, { monthlyCapMicros: 1500 });
+    // Each reservation is 1000*1 + 100*1 = 1100 micros; cap 1500 fits one only.
+    const settled = Promise.allSettled([
+      gateway.extract(extractInput(primary.id)),
+      gateway.extract(extractInput(primary.id)),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    release();
+    const results = await settled;
+
+    expect(calls).toBe(1);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
+    expect(rejected?.reason).toMatchObject({
+      code: "conflict",
+      details: { reason: "ai_cap_exceeded" },
+    });
+    const monthStart = new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), 1));
+    await expect(usage.monthSpendMicros(primary.id, monthStart)).resolves.toBeLessThanOrEqual(1500);
+    expect(usage.rows().filter((row) => row.outcome === "ok")).toHaveLength(1);
+    expect(usage.rows().filter((row) => row.outcome === "cap_blocked")).toHaveLength(1);
+  });
+});
