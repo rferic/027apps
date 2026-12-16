@@ -105,3 +105,13 @@ prioridad de reglas, la confianza calculada (solo los PDF escaneados sin capa de
 el impacto;
 no hay herramientas, red ni ejecución dinámica desde la salida del modelo. Se mantiene documentado
 y se añadió el tope de 500 movimientos por respuesta del modelo.
+
+## Nota de réplica: confianza de las filas extraídas con IA (2026-12-16)
+
+La extracción con IA de CSV/XLSX y de PDF con capa de texto dejó de marcar `ocr_used: true` por
+defecto: ahora solo un PDF escaneado sin capa de texto recibe el motivo `ocr` y baja a `low`
+(`extractStatement` pasa `!extracted.has_text_layer` a `extractScannedPdf`; la ruta tabular pasa
+`false`). Sin impacto de seguridad: la confianza sigue siendo metadata efímera de la revisión en
+cliente, no se persiste, no cambia autorización ni escrituras, y las reglas y el checksum siguen
+decidiendo la subida a `medium`/`high`. Pruebas de regresión en `pdf.test.ts`, `tabular-ai.test.ts`
+y `confidence.test.ts`.
