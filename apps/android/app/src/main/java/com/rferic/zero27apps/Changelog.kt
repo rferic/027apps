@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.8",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: analyzing a statement now keeps running when the phone is locked or the app goes to the background, and the review appears when it finishes."),
+                "es" to listOf("Finanzas: analizar un extracto ahora sigue en marcha cuando se bloquea el teléfono o la app pasa a segundo plano, y la revisión aparece al terminar."),
+                "ca" to listOf("Finances: analitzar l'extracte ara continua quan es bloqueja el telèfon o l'app passa a segon pla, i la revisió apareix en acabar."),
+                "gl" to listOf("Finanzas: analizar un extracto agora segue en marcha cando se bloquea o teléfono ou a app pasa a segundo plano, e a revisión aparece ao rematar."),
+                "eu" to listOf("Finantzak: estrakora aztertzen jarraitzen du orain telefonoa blokeatzean edo app-a atzeko planora pasatzean, eta berrikuspena amaitzean agertzen da."),
+                "pt" to listOf("Finanças: analisar um extrato agora continua ao bloquear o telefone ou ao passar a app para segundo plano, e a revisão aparece quando termina."),
+                "fr" to listOf("Finances : l'analyse d'un relevé continue désormais quand le téléphone est verrouillé ou que l'application passe en arrière-plan, et la révision s'affiche à la fin."),
+                "it" to listOf("Finanze: l'analisi di un estratto ora continua quando il telefono viene bloccato o l'app va in secondo piano, e la revisione appare al termine."),
+                "de" to listOf("Finanzen: Die Analyse eines Kontoauszugs läuft jetzt weiter, wenn das Telefon gesperrt wird oder die App in den Hintergrund wechselt, und die Prüfung erscheint nach dem Abschluss."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.7",
             date = "2026-12-16",
             notes = mapOf(

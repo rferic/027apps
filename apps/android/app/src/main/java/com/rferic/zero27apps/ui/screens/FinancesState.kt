@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
@@ -24,6 +25,10 @@ import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
 import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** One row of the in-memory review; owned by the ViewModel, never persisted. */
 data class FinancesReviewRow(
@@ -74,6 +79,20 @@ data class FinancesReviewBlockers(
     val ackMissing: Boolean,
     val ackRequired: Boolean,
 )
+
+/**
+ * State of an AI statement extraction owned by the ViewModel. The running HTTP
+ * request and the picked file live only in ViewModel memory so they survive
+ * composition disposal, rotation, lock/background and Activity recreation while
+ * the process is alive. If Android kills the process, the request cannot finish
+ * and the user has to pick the file and extract again (no foreground service or
+ * WorkManager is started for this 30–70 s call).
+ */
+sealed interface FinancesExtractionState {
+    data object Idle : FinancesExtractionState
+    data object Extracting : FinancesExtractionState
+    data class Failed(val message: String) : FinancesExtractionState
+}
 
 private const val EMPTY_NATURE = "one_off"
 private const val EMPTY_RECURRING = "no"
@@ -264,6 +283,71 @@ class FinancesViewModel : ViewModel() {
     var review by mutableStateOf<FinancesReviewState?>(null)
         private set
 
+    /** Extraction progress and error, retained across composition recreation. */
+    var extractionState by mutableStateOf<FinancesExtractionState>(FinancesExtractionState.Idle)
+        private set
+
+    /** Statement bytes picked for extraction; memory-only, never saved state. */
+    internal var pickedFile by mutableStateOf<FinancesPickedFile?>(null)
+        private set
+
+    private var extractionJob: Job? = null
+
+    val extracting: Boolean
+        get() = extractionState is FinancesExtractionState.Extracting
+
+    val extractError: String?
+        get() = (extractionState as? FinancesExtractionState.Failed)?.message
+
+    internal fun setPickedFile(file: FinancesPickedFile?) {
+        pickedFile = file
+        if (extractionState is FinancesExtractionState.Failed) {
+            extractionState = FinancesExtractionState.Idle
+        }
+    }
+
+    fun clearExtractionError() {
+        if (extractionState is FinancesExtractionState.Failed) {
+            extractionState = FinancesExtractionState.Idle
+        }
+    }
+
+    /**
+     * Starts the statement extraction in [viewModelScope] so it keeps running
+     * when the composition/Activity is recreated. Repeated calls while one is
+     * in flight are ignored; the account and bank account are captured at start
+     * so later picker changes cannot alter the request or its review.
+     */
+    fun startExtraction(
+        api: ApiClient,
+        accountId: String,
+        bankAccountId: String,
+        strings: Strings,
+    ) {
+        val file = pickedFile ?: return
+        if (extracting || extractionJob?.isActive == true) return
+        extractionState = FinancesExtractionState.Extracting
+        error = null
+        extractionJob = viewModelScope.launch {
+            try {
+                val review = api.financesExtract(
+                    accountId = accountId,
+                    bankAccountId = bankAccountId,
+                    fileName = file.name,
+                    mime = file.mime,
+                    bytes = file.bytes,
+                )
+                openReview(review, UUID.randomUUID().toString())
+                pickedFile = null
+                extractionState = FinancesExtractionState.Idle
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Throwable) {
+                extractionState = FinancesExtractionState.Failed(financesErrorText(failure, strings))
+            }
+        }
+    }
+
     fun openReview(review: FinancesReviewDto, idempotencyKey: String) {
         this.review = createReviewState(review, idempotencyKey)
         notice = null
@@ -348,6 +432,10 @@ class FinancesViewModel : ViewModel() {
         accounts.flatMap { it.bankAccounts }.firstOrNull { it.id == bankAccountId }?.name
 
     fun clear() {
+        extractionJob?.cancel()
+        extractionJob = null
+        extractionState = FinancesExtractionState.Idle
+        pickedFile = null
         accounts = emptyList()
         envelopes = emptyList()
         defaultCurrency = "EUR"
