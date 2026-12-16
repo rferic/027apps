@@ -37,6 +37,8 @@ export interface MatrixSource {
 
 const MAX_ROW_ERRORS = 5;
 const SAMPLE_ROWS = 80;
+/** Matches the `movements.concept`/`rules.pattern` check constraint (1..300). */
+const MAX_CONCEPT_LENGTH = 300;
 
 function parserError(message: string, hint: string, extra: Record<string, unknown> = {}): DomainError {
   return new DomainError("validation_failed", message, { reason: "parser_error", hint, ...extra });
@@ -384,6 +386,10 @@ export function parseMatrix(source: MatrixSource): ParsedStatement {
     const concept = cellText(row[map.concept] ?? null).trim();
     if (concept === "") {
       rowErrors.push(rowError(sourceRow, "missing_concept"));
+      continue;
+    }
+    if (concept.length > MAX_CONCEPT_LENGTH) {
+      rowErrors.push(rowError(sourceRow, "concept_too_long"));
       continue;
     }
 

@@ -26,6 +26,7 @@ import type {
  */
 
 export const FINANCES_PROMPT_VERSION = "finances.extract.v2";
+export const MAX_AI_MOVEMENTS = 500;
 
 const CATALOGUE_KEYS = new Set(FINANCES_CATEGORIES.map((category) => category.key));
 
@@ -71,6 +72,7 @@ export const STATEMENT_JSON_SCHEMA = {
     movements: {
       type: "array",
       minItems: 1,
+      maxItems: MAX_AI_MOVEMENTS,
       items: {
         type: "object",
         additionalProperties: false,
@@ -193,7 +195,7 @@ const movementSchema = z.object({
     .int()
     .refine((value) => value !== 0, "amount_minor must not be zero"),
   balance_after_minor: z.number().int().nullable().optional(),
-  concept: z.string(),
+  concept: z.string().max(300),
   category_key: z.string().nullable().optional(),
   nature: z.enum(NATURE_VALUES).nullable().optional(),
   recurring: z.enum(RECURRING_VALUES).nullable().optional(),
@@ -203,7 +205,7 @@ const movementSchema = z.object({
 
 const envelopeSchema = z.object({
   statement: statementSchema,
-  movements: z.array(z.unknown()).min(1),
+  movements: z.array(z.unknown()).min(1).max(MAX_AI_MOVEMENTS),
   warnings: z.array(z.string()).optional(),
 });
 

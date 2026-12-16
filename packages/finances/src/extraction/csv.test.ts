@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
 import { computeChecksum } from "./checksum";
-import { parseCsvStatement } from "./csv";
+import {
+  MAX_CSV_CELL_CHARS,
+  MAX_CSV_COLUMNS,
+  MAX_CSV_ROWS,
+  parseCsvStatement,
+  splitCsvRows,
+} from "./csv";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const fixture = (name: string): Uint8Array => readFileSync(resolve(FIXTURES, name));
@@ -307,5 +313,71 @@ describe("CSV statement parser", () => {
     expect(parsed.metadata.period_start).toBe("2026-11-01");
     expect(parsed.metadata.period_end).toBe("2026-11-30");
     expect(parsed.profile!.skip_rows).toBe(1);
+  });
+});
+
+
+describe("CSV resource limits", () => {
+  it("rejects a 4 MB ;\n file fast", () => {
+    const bytes = new Uint8Array(Buffer.from(";\n".repeat(2_000_000)));
+    const started = performance.now();
+    const error = domainError(() => parseCsvStatement(bytes));
+    expect(error.code).toBe("validation_failed");
+    expect(error.details).toMatchObject({ reason: "parser_error" });
+    expect(performance.now() - started).toBeLessThan(1500);
+  });
+
+  it("caps rows, columns, cell length and total cells while splitting", () => {
+    const rowsError = domainError(() =>
+      splitCsvRows("a\n".repeat(MAX_CSV_ROWS + 1), ";"),
+    );
+    expect(rowsError.code).toBe("payload_too_large");
+    expect(rowsError.details).toMatchObject({ reason: "file_too_large", limit: "rows" });
+
+    const columnsError = domainError(() =>
+      splitCsvRows(";".repeat(MAX_CSV_COLUMNS), ";"),
+    );
+    expect(columnsError.details).toMatchObject({ limit: "columns" });
+
+    const cellError = domainError(() =>
+      splitCsvRows("A".repeat(MAX_CSV_CELL_CHARS + 1), ";"),
+    );
+    expect(cellError.details).toMatchObject({ limit: "cell_chars" });
+
+    const totalError = domainError(() =>
+      splitCsvRows("a;b;c;d;e;f", ";", { maxTotalCells: 5 }),
+    );
+    expect(totalError.details).toMatchObject({ limit: "total_cells" });
+  });
+
+  it("rejects a real over-cap CSV at the row budget", () => {
+    const csv =
+      "Fecha;Concepto;Importe\n" +
+      "03/11/2026;CAFE;-3,50\n".repeat(MAX_CSV_ROWS + 1);
+    const error = domainError(() => parseCsvStatement(Buffer.from(csv, "utf8")));
+    expect(error.code).toBe("payload_too_large");
+    expect(error.details).toMatchObject({ reason: "file_too_large", limit: "rows" });
+  });
+
+  it("caps concept length to the database 300-char limit", () => {
+    const tooLong = `Fecha;Concepto;Importe\n03/11/2026;${"X".repeat(301)};-3,50\n`;
+    const rejected = parseCsvStatement(Buffer.from(tooLong, "utf8"));
+    expect(rejected.rows).toHaveLength(0);
+    expect(rejected.row_errors).toEqual([{ source_row: 2, reason: "concept_too_long" }]);
+
+    const boundary = `Fecha;Concepto;Importe\n03/11/2026;${"X".repeat(300)};-3,50\n`;
+    const accepted = parseCsvStatement(Buffer.from(boundary, "utf8"));
+    expect(accepted.rows).toHaveLength(1);
+    expect(accepted.rows[0]!.concept).toHaveLength(300);
+  });
+
+  it("detects the delimiter on a bounded sample and parses a larger file once", () => {
+    const csv =
+      "Fecha;Concepto;Importe\n" +
+      Array.from({ length: 2000 }, (_, index) => `03/11/2026;CAFE ${index};-3,50`).join("\n") +
+      "\n";
+    const parsed = parseCsvStatement(Buffer.from(csv, "utf8"));
+    expect(parsed.delimiter).toBe(";");
+    expect(parsed.rows).toHaveLength(2000);
   });
 });

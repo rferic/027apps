@@ -18,6 +18,11 @@ import {
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
 import { parseAiStatementAnswer } from "./pdf-ai";
+import {
+  extractPdfText,
+  MAX_PDF_CHARS_PER_PAGE,
+  MAX_PDF_ITEMS_PER_PAGE,
+} from "./pdf";
 import { extractStatement, type ExtractionDeps } from "./service";
 import { DETERMINISTIC_FALLBACK_WARNING } from "./tabular-ai";
 import { deriveReviewKey, verifyReviewToken } from "./token";
@@ -652,5 +657,106 @@ describe("PDF statement extraction", () => {
       [2, "2026-11-02"],
       [1, "2026-11-04"],
     ]);
+  });
+});
+
+
+function pdfLiteral(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function makePdf(options: { pages?: number; itemsPerPage?: number; text?: string | string[]; itemChars?: number } = {}): Uint8Array {
+  const pageCount = options.pages ?? 1;
+  const pageIds = Array.from({ length: pageCount }, (_, index) => 4 + index * 2);
+  const objects: string[] = [];
+  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
+  objects.push(
+    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>`,
+  );
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+    const contentId = 5 + pageIndex * 2;
+    const lines = ["BT", "/F1 8 Tf"];
+    if (options.text !== undefined) {
+      const texts = Array.isArray(options.text) ? options.text : [options.text];
+      texts.forEach((text, index) => {
+        lines.push(`1 0 0 1 10 ${100 + index * 20} Tm (${pdfLiteral(text)}) Tj`);
+      });
+    } else {
+      const count = options.itemsPerPage ?? 1;
+      const itemText = "T".repeat(options.itemChars ?? 1);
+      for (let index = 0; index < count; index += 1) {
+        const y = 190_000 - index * 10;
+        lines.push(`1 0 0 1 10 ${y} Tm (${itemText}) Tj`);
+      }
+    }
+    lines.push("ET");
+    const stream = lines.join("\n");
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 200000] ` +
+        `/Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`,
+    );
+    objects.push(
+      `<< /Length ${Buffer.byteLength(stream, "latin1")} >>\nstream\n${stream}\nendstream`,
+    );
+  }
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(body, "latin1"));
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xrefOffset = Buffer.byteLength(body, "latin1");
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) body += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(body, "latin1"));
+}
+
+describe("PDF extraction limits", () => {
+  it("refuses an encrypted PDF with pdf_encrypted", async () => {
+    await expect(
+      extractPdfText(fixture("statement-encrypted.pdf"), { maxPages: 60 }),
+    ).rejects.toMatchObject({
+      code: "validation_failed",
+      details: { reason: "pdf_encrypted" },
+    });
+  });
+
+  it("refuses a PDF over maxPages before extracting pages", async () => {
+    const bytes = makePdf({ pages: 3, itemsPerPage: 1 });
+    await expect(extractPdfText(bytes, { maxPages: 2 })).rejects.toMatchObject({
+      code: "validation_failed",
+      details: { reason: "parser_error", max_pages: 2, total_pages: 3 },
+    });
+  });
+
+  it("caps text items per page before building the matrix", async () => {
+    const bytes = makePdf({ itemsPerPage: MAX_PDF_ITEMS_PER_PAGE + 1 });
+    await expect(extractPdfText(bytes, { maxPages: 2 })).rejects.toMatchObject({
+      code: "payload_too_large",
+      details: { reason: "file_too_large", limit: "items_per_page" },
+    });
+  });
+
+  it("caps text characters per page before building the matrix", async () => {
+    const itemChars = 60;
+    const bytes = makePdf({
+      itemsPerPage: Math.ceil(MAX_PDF_CHARS_PER_PAGE / itemChars) + 1,
+      itemChars,
+    });
+    await expect(extractPdfText(bytes, { maxPages: 2 })).rejects.toMatchObject({
+      code: "payload_too_large",
+      details: { reason: "file_too_large", limit: "chars_per_page" },
+    });
+  });
+
+  it("groups many distinct lines within a linear time budget", async () => {
+    const bytes = makePdf({ itemsPerPage: 3000 });
+    const started = performance.now();
+    const result = await extractPdfText(bytes, { maxPages: 2 });
+    expect(result.has_text_layer).toBe(true);
+    expect(result.matrix).toHaveLength(3000);
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 });
