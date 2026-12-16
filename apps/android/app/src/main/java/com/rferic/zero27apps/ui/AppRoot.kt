@@ -34,7 +34,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -636,38 +635,24 @@ private fun Shell(
     val saved = viewModel.lastLocation()
     val savedModule = saved?.takeIf { it.startsWith("module:") }?.removePrefix("module:")
         ?.takeIf { key -> state.modules.any { it.key == key } }
-    var tab by rememberSaveable {
-        mutableIntStateOf(
-            when {
-                savedModule != null -> 0
-                saved == "modules" -> 1
-                saved == "settings" -> 2
-                else -> 0
-            },
-        )
+    var nav by rememberSaveable(stateSaver = ShellNavigation.Saver) {
+        mutableStateOf(ShellNavigation.restore(saved, savedModule))
     }
-    var openModule by rememberSaveable { mutableStateOf(savedModule) }
     val strings = LocalStrings.current
     val basePalette = LocalPalette.current
     // Inside a module the whole shell takes its colour: buttons, links and the wash.
-    val openBranding = state.modules.firstOrNull { it.key == openModule }?.branding
+    val openBranding = state.modules.firstOrNull { it.key == nav.openModule }?.branding
     val palette = basePalette.copy(
-        accent = if (openModule == null) basePalette.accent else moduleAccent(openBranding?.color),
-        successSubtle = if (openModule == null) {
+        accent = if (nav.openModule == null) basePalette.accent else moduleAccent(openBranding?.color),
+        successSubtle = if (nav.openModule == null) {
             basePalette.successSubtle
         } else {
             moduleAccent(openBranding?.color).copy(alpha = 0.12f)
         },
     )
 
-    LaunchedEffect(tab, openModule) {
-        val location = when {
-            openModule != null -> "module:$openModule"
-            tab == 1 -> "modules"
-            tab == 2 -> "settings"
-            else -> "home"
-        }
-        viewModel.rememberLocation(location)
+    LaunchedEffect(nav) {
+        viewModel.rememberLocation(nav.location)
     }
 
     val actions = state.modules.flatMap { module -> module.appActions }.distinctBy { it.key }
@@ -680,22 +665,22 @@ private fun Shell(
         when (StartAction.targetOf(initialAction)) {
             StartTarget.OWE_EXPENSE -> {
                 startAction = "expense"
-                openModule = "owe-no"
+                nav = nav.open("owe-no")
                 onStartConsumed()
             }
             StartTarget.OWE_GROUP -> {
                 targetGroup = initialGroup
-                openModule = "owe-no"
+                nav = nav.open("owe-no")
                 onStartConsumed()
             }
             StartTarget.TODO_GROUP -> {
                 targetGroup = initialGroup
-                openModule = "todo"
+                nav = nav.open("todo")
                 onStartConsumed()
             }
             StartTarget.TODO_NEW_TASK -> {
                 startAction = "new_task"
-                openModule = "todo"
+                nav = nav.open("todo")
                 onStartConsumed()
             }
             StartTarget.INVITE, null -> Unit
@@ -709,7 +694,7 @@ private fun Shell(
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (actions.isNotEmpty() && openModule == null && tab == 0) {
+            if (actions.isNotEmpty() && nav.openModule == null && nav.tab == ShellNavigation.HOME) {
                 FloatingActionButton(
                     onClick = { showActions = true },
                     containerColor = palette.accent,
@@ -747,15 +732,12 @@ private fun Shell(
                     }
                 }
                 AppBottomBar(
-                    selected = tab,
+                    selected = nav.selectedTab,
                     homeLabel = strings.home,
                     modulesLabel = strings.modules,
                     settingsLabel = strings.settings,
                     palette = basePalette,
-                    onSelect = { index ->
-                        tab = index
-                        openModule = null
-                    },
+                    onSelect = { index -> nav = nav.selectTab(index) },
                 )
             }
         },
@@ -765,7 +747,7 @@ private fun Shell(
             when {
                 // A module with screens opens in place of the launcher, under its
                 // own palette: inside it the module colour is the primary too.
-                openModule == "owe-no" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                nav.openModule == "owe-no" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
                     OweNoScreen(
                         api = viewModel.api()!!,
                         userId = (state as? AppState.SignedIn)?.user?.id,
@@ -774,7 +756,7 @@ private fun Shell(
                             ?.firstOrNull { it.key == "owe-no" }?.name ?: "OweNo",
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("owe-no"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
-                        onBack = { openModule = null },
+                        onBack = { nav = nav.closeModule() },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
                         realtime = viewModel.supabase(),
@@ -782,7 +764,7 @@ private fun Shell(
                         onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
-                openModule == "todo" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                nav.openModule == "todo" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
                     TodoScreen(
                         api = viewModel.api()!!,
                         userId = (state as? AppState.SignedIn)?.user?.id,
@@ -791,14 +773,14 @@ private fun Shell(
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("todo"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         locale = language,
-                        onBack = { openModule = null },
+                        onBack = { nav = nav.closeModule() },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
                         initialGroupId = targetGroup,
                         onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
-                openModule == "finances" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                nav.openModule == "finances" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
                     FinancesScreen(
                         api = viewModel.api()!!,
                         userId = (state as? AppState.SignedIn)?.user?.id,
@@ -807,23 +789,23 @@ private fun Shell(
                             ?.firstOrNull { it.key == "finances" }?.name ?: "Finanzas",
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("finances"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
-                        onBack = { openModule = null },
+                        onBack = { nav = nav.closeModule() },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
                     )
                 }
-                tab == 1 -> ModulesScreen(
+                nav.tab == ShellNavigation.MODULES -> ModulesScreen(
                     modules = state.modules,
-                    onOpen = { key -> openModule = key },
+                    onOpen = { key -> nav = nav.open(key) },
                     iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                     headers = viewModel.api()?.imageHeaders() ?: emptyMap(),
                 )
-                openModule != null -> LaunchedEffect(openModule) {
+                nav.openModule != null -> LaunchedEffect(nav.openModule) {
                     // A module without screens yet still answers, honestly.
-                    openModule = null
+                    nav = nav.closeModule()
                     scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                 }
-                tab == 2 -> SettingsScreen(
+                nav.tab == ShellNavigation.SETTINGS -> SettingsScreen(
                     instance = state.instance,
                     knownInstances = instances,
                     user = state.user,
@@ -865,20 +847,20 @@ private fun Shell(
                     onOpenModule = { key ->
                         if (key == "owe-no") {
                             startAction = null
-                            openModule = "owe-no"
+                            nav = nav.open("owe-no")
                         } else if (key == "todo") {
                             startAction = null
-                            openModule = "todo"
+                            nav = nav.open("todo")
                         } else if (key == "finances") {
                             startAction = null
-                            openModule = "finances"
+                            nav = nav.open("finances")
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }
                     },
                     onAddExpense = {
                         startAction = "expense"
-                        openModule = "owe-no"
+                        nav = nav.open("owe-no")
                     },
                     clubCard = {
                         InviteClubCard(
@@ -908,15 +890,15 @@ private fun Shell(
                                 when (action.screen) {
                                     "owe_expense", "owe_movement" -> {
                                         startAction = "expense"
-                                        openModule = "owe-no"
+                                        nav = nav.open("owe-no")
                                     }
                                     "new_task" -> {
                                         startAction = "new_task"
-                                        openModule = "todo"
+                                        nav = nav.open("todo")
                                     }
                                     "finances_import" -> {
                                         startAction = "finances_import"
-                                        openModule = "finances"
+                                        nav = nav.open("finances")
                                     }
                                     else -> scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                                 }
