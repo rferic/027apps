@@ -1,4 +1,4 @@
-/** Route-level skeleton so navigating to `/panel/modules/{key}` responds immediately. */
+/** Route-level skeleton so navigating to `/panel/{key}/settings` responds immediately. */
 export default function ModuleLoading() {
   return (
     <section aria-busy="true" className="flex flex-col gap-5">

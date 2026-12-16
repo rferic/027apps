@@ -20,7 +20,12 @@ export function PanelMobileMenu({
 }: {
   role: PanelRole;
   messages: TranslationMap;
-  modules?: Array<{ key: string; name: string; color?: string }>;
+  modules?: Array<{
+    key: string;
+    name: string;
+    color?: string;
+    state?: "active" | "installed" | "disabled";
+  }>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 

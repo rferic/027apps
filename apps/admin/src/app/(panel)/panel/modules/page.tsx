@@ -362,7 +362,7 @@ function ModulesTable({
                     className="mr-2 align-[-2px]"
                   />
                   <RowLink
-                    href={`/panel/modules/${encodeURIComponent(module.key)}`}
+                    href={`/panel/${encodeURIComponent(module.key)}/settings`}
                     label={module.name}
                     className="text-accent"
                   >
@@ -425,7 +425,7 @@ function ModulesCards({
           <li key={module.key}>
             <div className="flex min-h-11 flex-col gap-3 rounded-card border border-border bg-surface p-3">
               <Link
-                href={`/panel/modules/${encodeURIComponent(module.key)}`}
+                href={`/panel/${encodeURIComponent(module.key)}/settings`}
                 className="flex items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-control bg-muted">
@@ -462,7 +462,7 @@ function ModulesCards({
                 </span>
               </span>
               <div className="flex flex-wrap items-center gap-3 text-[11px]">
-                <Link href={`/panel/modules/${encodeURIComponent(module.key)}`} className="font-semibold text-muted-foreground hover:text-foreground hover:underline">
+                <Link href={`/panel/${encodeURIComponent(module.key)}/settings`} className="font-semibold text-muted-foreground hover:text-foreground hover:underline">
                   {t("Settings", messages)}
                 </Link>
                 {module.state === "active" && branding.get(module.key)?.hasPages ? (

@@ -1,8 +1,9 @@
 import { permanentRedirect } from "next/navigation";
 
 /**
- * The module pages moved to `/panel/<key>/<route>` (D27). `settings` now lives
- * at the module card itself, so both old shapes redirect.
+ * The module pages moved to `/panel/<key>/<route>` (D27). The built-in
+ * settings page lives at `/panel/<key>/settings`, so `settings` and every
+ * other old shape redirect there permanently.
  */
 export const instant = false;
 
@@ -13,6 +14,6 @@ export default async function LegacyModulePage({
 }) {
   const { key, route } = await params;
   const moduleKey = encodeURIComponent(key);
-  if (route === "settings") permanentRedirect(`/panel/modules/${moduleKey}`);
+  if (route === "settings") permanentRedirect(`/panel/${moduleKey}/settings`);
   permanentRedirect(`/panel/${moduleKey}/${encodeURIComponent(route)}`);
 }

@@ -271,7 +271,7 @@ The panel serves 15 `"use server"` files. Each one is a door: if it is the **onl
 | `app/(panel)/panel/keys/new/actions.ts` | Modules granted to a key's owner | `GET /users/{id}/modules` (`users:read`) | Covered. |
 | `app/(panel)/panel/keys/[id]/edit/actions.ts` | Edit name, scopes and expiry of a key | `PATCH /api-keys/{id}` | Covered: the action calls the endpoint in process. |
 | `app/(panel)/panel/modules/install/actions.ts` | Install a trusted package | `POST /modules/{key}/install` | Covered. |
-| `app/(panel)/panel/modules/[key]/settings/demo-actions.ts` | Seed / clear the demo dataset | `POST /demo`, `DELETE /demo` | Covered. |
+| `app/(panel)/panel/[module]/settings/demo-actions.ts` | Seed / clear the demo dataset | `POST /demo`, `DELETE /demo` | Covered. |
 | `app/(panel)/panel/modules/order.ts` | Reorder the catalogue | `PATCH /modules/order` | Covered. |
 | `lib/module-settings-actions.ts` | Write one module setting | `PATCH /modules/{key}/settings` | Covered. |
 | `lib/todo-actions.ts` | Delete a pending task as an administrator | **gap** — `DELETE /todo/tasks/{id}` enforces the member rule, not `panelDeleteTask` | Missing admin endpoint. |

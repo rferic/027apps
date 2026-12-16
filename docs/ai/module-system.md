@@ -137,7 +137,7 @@ Ejemplo completo:
   (`packages/core/src/openapi/registry.ts`), se publican en el OpenAPI como `deprecated` con
   `x-027-alias-of`, y `scripts/check-openapi.mjs` rechaza un alias que no apunte a una operación
   con handler. El slug público tampoco renombra la `key` técnica: `packages/owe-no`, el esquema
-  `module_owe_no`, los ajustes `owe_no.*` y `/panel/modules/owe-no` siguen en la `key`.
+  `module_owe_no`, los ajustes `owe_no.*` y `/panel/owe-no/settings` siguen en la `key`.
 - **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_names` es un
   mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
   resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`
@@ -199,7 +199,7 @@ Ejemplo completo:
 - `app`: `{ "visible": boolean }`, por defecto `true`. Un módulo con `visible: false` es de
   **fondo**: no aparece en el lanzador de la app ni tiene pantallas móviles, pero conserva panel,
   ajustes, eventos y workers. `is_public` sigue siendo visibilidad de acceso, no de UI.
-- **Quién puede usar el módulo** se cambia desde `/panel/modules/<key>` («Quién puede usarlo»,
+- **Quién puede usar el módulo** se cambia desde `/panel/<key>/settings` («Quién puede usarlo»,
   `PATCH /api/v1/modules/<key>` con `{ "is_public": true }`). Un módulo público y activo aparece en
   la app de **todos** los usuarios —listado, widgets y scopes de su API— sin concesión individual;
   uno privado necesita una concesión a un miembro o a una categoría. El valor del panel sobrevive a
@@ -298,10 +298,16 @@ Ejemplo completo:
   `%2e` ni rutas reservadas), `label` en inglés, `icon` del DS, `group` (`module`) y `role`
   (`admin`|`super_admin`). El componente vive en `packages/<key>/admin/<route>/page.tsx` y el
   CI del Core exigirá que exista; se sirve en **`/panel/<key>/<route>`** (y `overview` en
-  `/panel/<key>`) solo si el módulo está `active`. Un módulo activo con páginas aparece en la
-  barra lateral del panel, en el grupo **«Módulos»**, con su logo y su nombre; la ficha
-  (ajustes, concesiones, demo, trabajos) vive en `/panel/modules/<key>`. Las URLs antiguas
-  bajo `/panel/modules/<key>/<route>` redirigen con 308.
+  `/panel/<key>`) solo si el módulo está `active`; un módulo no activo muestra una pantalla de
+  «no disponible» con enlace a sus ajustes, sin cargar sus páginas. La ficha (ajustes,
+  concesiones, demo, trabajos) vive en `/panel/<key>/settings`, dentro del espacio del módulo y
+  con su pestaña **Ajustes**; sigue accesible aunque el módulo esté desactivado. Todo módulo
+  instalado con páginas aparece en la barra lateral del panel, en el grupo **«Módulos»**, en el
+  orden del catálogo y con su logo y su nombre: si está activo enlaza a `/panel/<key>`, y si está
+  desactivado o instalado sin activar enlaza directamente a `/panel/<key>/settings` con una
+  marca visual. Las URLs antiguas `/panel/modules/<key>` y `/panel/modules/<key>/settings`
+  redirigen con 308 a `/panel/<key>/settings`, y `/panel/modules/<key>/<route>` a
+  `/panel/<key>/<route>`.
 - `admin_screens`: `[{ key, title, api_route? }]` declara las pantallas de administración que el
   módulo ofrece a la **app** (D1 del sprint 21), para que la sección Administración sepa qué
   entrada mostrar sin hardcodear. `key` es técnico y `snake_case` (único en el módulo); `title` es

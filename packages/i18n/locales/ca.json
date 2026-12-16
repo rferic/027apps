@@ -2107,5 +2107,8 @@
   "The group already has an owner.": "El grup ja té propietari.",
   "The currency does not match the group.": "La moneda no coincideix amb el grup.",
   "Shared groups, rules and yearly cost per envelope.": "Grups compartits, regles i cost anual per sobre.",
-  "Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Grups compartits i comptes bancaris, extractes en CSV, XLSX o PDF i una revisió que viu en memòria fins que confirmes. Res de l'extracte es desa."
+  "Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Grups compartits i comptes bancaris, extractes en CSV, XLSX o PDF i una revisió que viu en memòria fins que confirmes. Res de l'extracte es desa.",
+  "Open settings": "Obrir configuració",
+  "This module is disabled. Open its settings to configure it or activate it.": "Aquest mòdul està desactivat. Obre'n la configuració per configurar-lo o activar-lo.",
+  "This module is installed but not active. Open its settings to activate it.": "Aquest mòdul està instal·lat però no està actiu. Obre'n la configuració per activar-lo."
 }

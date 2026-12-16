@@ -67,7 +67,8 @@ describe("module page host", () => {
   it("renders a declared page of an active module", async () => {
     const html = renderToStaticMarkup(await render());
     expect(html).toContain("Fixture");
-    expect(html).toContain('href="/panel/modules/fixture"');
+    expect(html).toContain('href="/panel/fixture"');
+    expect(html).toContain('href="/panel/fixture/settings"');
     expect(html).toContain('aria-label="Module pages"');
   });
 
@@ -89,10 +90,35 @@ describe("module page host", () => {
     await expect(render("imports")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("sends an inactive module to its settings page, where it can be activated", async () => {
+  it("shows an unavailable screen for an installed-but-inactive module with a link to its settings", async () => {
     loadModuleDetailMock.mockResolvedValue(detail("installed"));
-    await expect(render()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirectMock).toHaveBeenCalledWith("/panel/modules/fixture");
+    const html = renderToStaticMarkup(await render());
+    expect(html).toContain("This module is installed but not active. Open its settings to activate it.");
+    expect(html).toContain('href="/panel/fixture/settings"');
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the disabled screen for a disabled module without exposing its page", async () => {
+    loadModuleDetailMock.mockResolvedValue(detail("disabled"));
+    const html = renderToStaticMarkup(await render("groups"));
+    expect(html).toContain("This module is disabled. Open its settings to configure it or activate it.");
+    expect(html).toContain('href="/panel/fixture/settings"');
+    expect(html).not.toContain("Groups");
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the settings page when an active module has no overview", async () => {
+    loadModuleManifestMock.mockResolvedValue(
+      manifest([{ route: "groups", label: "Groups", icon: "users", group: "module", role: "admin" }]),
+    );
+    await expect(render("overview")).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirectMock).toHaveBeenCalledWith("/panel/fixture/settings");
+  });
+
+  it("404s an unknown module key", async () => {
+    loadModuleManifestMock.mockResolvedValue(null);
+    await expect(render()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(loadModuleDetailMock).not.toHaveBeenCalled();
   });
 
   it("404s when the package has no component for a declared route", async () => {

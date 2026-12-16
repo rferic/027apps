@@ -158,6 +158,39 @@ describe("PanelNav", () => {
     expect(html).toContain("url(/panel/modules/owe-no/icon)");
   });
 
+  it("points a disabled module at its settings page and still lists it", () => {
+    pathname.current = "/panel/finances/settings";
+    const html = renderToStaticMarkup(
+      <PanelNav
+        role="admin"
+        messages={{}}
+        modules={[
+          { key: "owe-no", name: "OweNo", color: "teal", state: "active" },
+          { key: "finances", name: "Finances", color: "graphite", state: "disabled" },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('href="/panel/owe-no"');
+    expect(html).toContain('href="/panel/finances/settings"');
+    expect(html).toContain("Finances");
+    expect(html).toContain(">Disabled</span>");
+    expect(currentHrefs(html)).toEqual(["/panel/finances/settings"]);
+  });
+
+  it("keeps the module row active on any route of its workspace", () => {
+    pathname.current = "/panel/finances/groups";
+    const html = renderToStaticMarkup(
+      <PanelNav
+        role="admin"
+        messages={{}}
+        modules={[{ key: "finances", name: "Finances", state: "disabled" }]}
+      />,
+    );
+
+    expect(currentHrefs(html)).toEqual(["/panel/finances/settings"]);
+  });
+
   it("has no module rows when nothing qualifies", () => {
     const html = renderToStaticMarkup(<PanelNav role="admin" messages={{}} />);
     expect(html).not.toContain('href="/panel/owe-no"');
