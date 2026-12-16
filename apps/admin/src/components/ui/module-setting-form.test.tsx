@@ -81,6 +81,34 @@ describe("module settings form", () => {
     expect(html).toContain('id="module-setting-default_power-help"');
   });
 
+  it("renders a locale setting through the shared select with the centred chevron", () => {
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="inventory"
+        items={[
+          {
+            key: "inventory.locale",
+            label: "Language",
+            help: null,
+            isSecret: false,
+            type: "locale",
+            value: "es",
+          },
+        ]}
+        messages={{}}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain('name="value"');
+    expect(html).toContain("appearance-none");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("pr-8");
+    expect(html).toContain(
+      'class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground"',
+    );
+  });
+
   it("keeps a JSON textarea inside its column without fixed minimums", () => {
     const html = renderToStaticMarkup(
       <ModuleSettingsForm

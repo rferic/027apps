@@ -18,6 +18,8 @@ import {
 import { saveModuleSettingValueAction, type SaveState } from "@/lib/module-settings-actions";
 import { aiProviderLabel } from "@/lib/ai-providers";
 import { loadAiConnectorModels } from "@/lib/ai-connector-mutations";
+import { AiProviderLogo } from "@/components/ai-provider-logo";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 
 export interface FinancesAiConnectorChoice {
@@ -109,6 +111,10 @@ function ModelChoiceEditor({
   const source = hasLoaded ? loaded.source : null;
   const loading = choice.connectorId !== "" && !hasLoaded;
 
+  const provider =
+    connectors.find((connector) => connector.id === choice.connectorId)?.provider ?? "";
+  const providerLogo = <AiProviderLogo provider={provider} className="h-5 w-5" />;
+
   const knownModel = models.some((option) => option.model === choice.model);
   const selectedOption = models.find((option) => option.model === choice.model);
   const selectValue =
@@ -182,10 +188,10 @@ function ModelChoiceEditor({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs font-semibold">
           {t("Connector", messages)}
-          <select
+          <Select
             value={choice.connectorId}
             onChange={(event) => chooseConnector(event.target.value)}
-            className={INPUT_CLASS}
+            leading={providerLogo}
           >
             <option value="">{t("Choose a connector", messages)}</option>
             {connectors.map((connector) => (
@@ -193,16 +199,16 @@ function ModelChoiceEditor({
                 {connector.name} · {aiProviderLabel(connector.provider)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-semibold">
           {t("Model", messages)}
-          <select
+          <Select
             value={selectValue}
             disabled={choice.connectorId === "" || loading}
             onChange={(event) => chooseModel(event.target.value)}
-            className={INPUT_CLASS}
+            leading={providerLogo}
           >
             <option value="">{loading ? t("Loading models…", messages) : t("Choose a model", messages)}</option>
             {models.map((option) => (
@@ -213,7 +219,7 @@ function ModelChoiceEditor({
               </option>
             ))}
             <option value="__custom__">{t("Other model…", messages)}</option>
-          </select>
+          </Select>
         </label>
       </div>
 
