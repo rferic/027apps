@@ -182,6 +182,8 @@ describe("GET /finances/report", () => {
       }),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     const body = (await response.json()) as {
       personal_total_minor: number;
       category_groups: { key: string; label: string; leaves: { category_key: string; label: string }[] }[];

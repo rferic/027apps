@@ -2,7 +2,7 @@ import { z } from "zod";
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { listMovements, type MovementQuery } from "@027apps/finances/movements.js";
-import { financesDeps, json, routeOf } from "@/lib/finances";
+import { financesDeps, noStoreJson, routeOf } from "@/lib/finances";
 
 const filterSchema = z
   .object({
@@ -74,6 +74,6 @@ export async function GET(req: Request) {
     },
     door,
     async (ctx) =>
-      json(await listMovements(finances, callerId(ctx.caller), movementQuery(ctx.searchParams))),
+      noStoreJson(await listMovements(finances, callerId(ctx.caller), movementQuery(ctx.searchParams))),
   );
 }

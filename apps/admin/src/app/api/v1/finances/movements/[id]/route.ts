@@ -1,7 +1,7 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { correctMovement, movementCorrectionSchema } from "@027apps/finances/movements.js";
-import { financesDeps, json, routeOf } from "@/lib/finances";
+import { financesDeps, noStoreJson, routeOf } from "@/lib/finances";
 
 /** PATCH /api/v1/finances/movements/{id} — audited classification correction. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -25,7 +25,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const movement = await correctMovement(finances, callerId(ctx.caller), id, ctx.body, {
         idempotencyKey,
       });
-      return json({ movement });
+      return noStoreJson({ movement });
     },
   );
 }

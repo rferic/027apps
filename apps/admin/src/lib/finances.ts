@@ -93,4 +93,16 @@ export function json<T>(value: T): JsonValue {
   return value as unknown as JsonValue;
 }
 
+/** Sensitive Finance responses must never be stored by a browser or proxy. */
+export function noStoreJson<T>(value: T, status = 200): Response {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      pragma: "no-cache",
+    },
+  });
+}
+
 export { routeOf };

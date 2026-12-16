@@ -3,7 +3,7 @@ import { withDoor } from "@027apps/core/api/door.js";
 import { DomainError } from "@027apps/core/errors.js";
 import { confirmImport, confirmImportSchema } from "@027apps/finances/confirm.js";
 import { listImports } from "@027apps/finances/imports.js";
-import { financesDeps, json, routeOf } from "@/lib/finances";
+import { financesDeps, noStoreJson, routeOf } from "@/lib/finances";
 
 const listQuerySchema = z.object({ account_id: z.uuid().optional() }).strict();
 
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
       const imports = await listImports(finances, callerId(ctx.caller), {
         ...(parsed.data.account_id ? { accountId: parsed.data.account_id } : {}),
       });
-      return json({ imports });
+      return noStoreJson({ imports });
     },
   );
 }
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
         callerId(ctx.caller),
         { ...body, idempotency_key: idempotencyKey },
       );
-      return { status: 201, body: json(result) };
+      return noStoreJson(result, 201);
     },
   );
 }

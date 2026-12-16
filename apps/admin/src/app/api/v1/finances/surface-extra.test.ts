@@ -87,6 +87,8 @@ describe("GET /finances/movements", () => {
       ),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     expect(movements.listMovements).toHaveBeenCalledWith(expect.anything(), session.userId, {
       accountId: ACCOUNT,
       from: "2026-11-01",

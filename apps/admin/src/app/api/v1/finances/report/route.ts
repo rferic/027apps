@@ -1,5 +1,5 @@
 import { withDoor } from "@027apps/core/api/door.js";
-import { financesDeps, json, routeOf } from "@/lib/finances";
+import { financesDeps, noStoreJson, routeOf } from "@/lib/finances";
 import {
   buildLocalizedReport,
   parseReportSearchParams,
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
         query,
         locale,
       );
-      return json(report);
+      return noStoreJson(report);
     },
   );
 }
