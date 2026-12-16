@@ -151,7 +151,7 @@ class FinancesImportScreenTest {
 
         compose.onNodeWithText("Familia").assertExists()
         compose.onNodeWithText("Nómina").assertExists()
-        compose.onNodeWithText("Extraer extracto").assertIsNotEnabled()
+        compose.onNodeWithText("Analizar extracto").assertIsNotEnabled()
     }
 
     @Test

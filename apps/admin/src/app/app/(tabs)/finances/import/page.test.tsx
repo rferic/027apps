@@ -83,7 +83,7 @@ describe("/app/finances/import", () => {
     expect(html).toContain('type="file"');
     expect(html).toContain("accept=\".pdf,.csv,.xlsx");
     expect(html).toContain("Up to 4 MB and 60 pages.");
-    expect(html).toContain("Extract statement");
+    expect(html).toContain("Analyze statement");
   });
 
   it("offers creating an account inline and keeps the link to accounts when the caller has none", async () => {
