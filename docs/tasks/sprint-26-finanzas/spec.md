@@ -99,9 +99,12 @@ tarea puede contradecirlas sin una decisión nueva escrita.
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
    rechazadas a propósito. El catálogo cerrado tiene **60 hojas en 14 grupos** (§5.1).
 6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien y concepto que
-   no es de categoría variable), media (comercio nuevo, categoría variable, fila consistente o
-   checksum no verificable), baja (parseo ambiguo, descuadre, concepto opaco). El número del modelo
-   se muestra en la revisión como «estimación del modelo» y **no se guarda**.
+   no es de categoría variable, o propuesta de la IA con categoría concreta, estimación alta y
+   checksum bien), media (comercio nuevo o estimación media/nula, categoría variable, fila
+   consistente o checksum no verificable), baja (parseo ambiguo, descuadre, concepto opaco,
+   estimación explícita baja). La estimación del modelo (`model_estimate`) se pide como su confianza
+   en la categoría y atributos propuestos, alimenta la confianza calculada de las filas propuestas
+   por la IA (§8.4) y se muestra en la revisión como «estimación del modelo»; **no se guarda**.
 7. **Conectores de IA como administración de instancia del Core, separados del modelo.** No son
    ajustes de usuario ni un ajuste del módulo. Administración → **Ajustes → IA**
    (`/panel/settings/ai`, `admin`/`super_admin`, sección de `settings-sections.ts` con
@@ -328,7 +331,7 @@ instalador (service) lo siembra.
 | `movements_skipped` | int | not null, `>= 0` (deduplicados) |
 | `ai_connector_id` | uuid | null, sin FK (§4.1); null en CSV/XLSX |
 | `ai_model` | text | null |
-| `ai_prompt_version` | text | null (`finances.extract.v2`) |
+| `ai_prompt_version` | text | null (`finances.extract.v3`) |
 | `checksum_ok` | boolean | null = no verificable |
 | `checksum_ack_reason` | text | null, `check in ('mismatch','unverifiable')` |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
@@ -955,8 +958,10 @@ El servidor:
    decodificado o filas XLSX visibles en TSV, nunca el fichero, con tamaño acotado). La revisión
    conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
    recibe la confianza `low` con motivo `ocr`; CSV/XLSX y PDF con capa de texto interpretados por
-   la IA conservan la confianza calculada (media sin regla, alta con regla y checksum `true`) y
-   las reglas ganan a la propuesta de categoría del modelo. Si la llamada de IA falla, CSV/XLSX y
+   la IA calculan la confianza de cada fila propuesta con `model_estimate` según §8.4 (alta con
+   estimación ≥ 0.8 y checksum `true`, media con estimación 0.5..< 0.8 o `null`, baja con
+   estimación explícita < 0.5), las reglas ganan a la propuesta de categoría del modelo y una
+   categoría variable nunca supera `medium`. Si la llamada de IA falla, CSV/XLSX y
    PDF con capa de texto caen al parser determinista (§6.6) si lo consigue, con el aviso no
    bloqueante `deterministic_fallback`; si no, se devuelve el error de IA. Sin conector/modelo se
    mantiene el camino determinista actual (CSV/XLSX y PDF con capa de texto) y un PDF escaneado
@@ -1355,7 +1360,7 @@ export interface StatementExtractionPort {
     catalogue: ReadonlyArray<{ key: string; label: string; direction: 'expense' | 'income' | 'internal' }>;
     attributes: { nature: string[]; recurring: string[]; costType: string[] };
     connectors: { primary: string; fallbacks: string[] };
-    promptVersion: 'finances.extract.v2';
+    promptVersion: 'finances.extract.v3';
     jsonSchema: unknown;
     system: string;
     user: string;
@@ -1394,15 +1399,25 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
   idioma, coma o punto decimal, separadores de miles, símbolos o sufijos de moneda, fechas
   `dd/MM/yyyy` u otros formatos, líneas de preámbulo y pie, y movimientos en orden más reciente o
   más antiguo; debe leer todos los movimientos y el periodo, moneda, saldos y totales declarados.
+  También exige, para cada movimiento, `model_estimate` como la confianza propia del modelo (0..1)
+  en la `category_key` y los atributos propuestos, según cómo de identificable sea el comercio o
+  concepto: 0.9–1.0 para marcas o comercios muy conocidos e inequívocos (por ejemplo McDonald's,
+  Netflix, Mercadona) o conceptos claros de transferencia o ingreso; 0.6–0.85 para conceptos
+  plausibles pero ambiguos; 0.2–0.5 para conceptos raros, opacos o ambiguos; y `null` cuando no
+  propone categoría o no puede juzgarlo. Le pide usar su conocimiento de comercios y marcas, razonar
+  qué es cada comercio y ser honesto con la incertidumbre, sin reutilizar una estimación fija para
+  todas las filas.
 - El prompt de usuario incluye: idioma, el **catálogo cerrado** (clave + etiqueta), los dominios de
   atributos, las reglas ya aprendidas del comercio si se conocen (como pista, no como verdad) y el
   PDF o el texto del extracto en las rutas de IA (§6.2). **Nunca** incluye identidad, correo ni el
   IBAN completo; el número de cuenta se omite o se trunca a 4.
 - La petición pide `response_format: json_schema` cuando el proveedor lo soporta; si no, se valida
   igual. `temperature = 0`.
-- Versión `finances.extract.v2` (v2 añade las reglas multi-banco, multi-idioma y multi-formato). Un
-  cambio de prompt sube la versión; viaja en el token de revisión y se guarda en `imports` al
-  confirmar, para poder explicar dos importaciones distintas del mismo banco.
+- Versión `finances.extract.v3` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
+  v3 añade la calibración de `model_estimate` como confianza declarada del modelo para calcular la
+  confianza de la revisión). Un cambio de prompt sube la versión; viaja en el token de revisión y
+  se guarda en `imports` al confirmar, para poder explicar dos importaciones distintas del mismo
+  banco.
 
 ### 8.3 Esquema de salida
 
@@ -1447,7 +1462,11 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
 - Atributos: la IA solo propone `nature`, `recurring` y `cost_type`; valor del dominio o `null`.
   **No propone `beneficiary` ni `reimbursable`**: no puede saber quién se beneficia ni si lo pagará
   la empresa; esos dos los fija la regla o el usuario, con sus defectos (`household`, `no`).
-  `model_estimate` numérico 0..1 o `null`.
+  `model_estimate` numérico 0..1 o `null`: la confianza propia del modelo en la `category_key` y
+  atributos que propone (0.9–1.0 marcas/comercios inequívocos o conceptos claros; 0.6–0.85
+  plausible pero ambiguo; 0.2–0.5 raro/opaco/ambiguo; `null` sin categoría o si no puede juzgar).
+  Se usa para calcular la confianza de la revisión en filas propuestas por la IA (§8.4) y se
+  muestra como «estimación del modelo»; nunca se guarda.
 - **Sin sobres**: el modelo no propone sobre; los sobres son del usuario y no se adivinan.
 - `movements` no vacío; una respuesta vacía es `ai_invalid_output`.
 - `concept` no vacío; si viene vacío se usa `"Sin concepto"` y baja a `low`.
@@ -1461,20 +1480,30 @@ guarda** en ninguna tabla. Se usa para construir la revisión y se descarta con 
 
 | Nivel | Condición (todas) |
 |---|---|
-| `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no marcado como variable (`category_variable = false`) |
-| `medium` | Sin regla (propuesta del modelo o sin categoría), **o** checksum `null`, **o** categoría variable (§7.6), con fila consistente |
-| `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, PDF escaneado sin capa de texto leído por OCR/visión de la IA, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
+| `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no marcado como variable (`category_variable = false`); **o** una propuesta de la IA con categoría concreta sin regla activa, `model_estimate >= 0.8` **y** checksum `true` **y** fila consistente **y** concepto no variable |
+| `medium` | Sin regla con propuesta de la IA y `model_estimate` en `0.5..< 0.8`, `null`/ausente o sin categoría; **o** checksum `null` (aunque la estimación sea ≥ 0.8); **o** categoría variable (§7.6), con fila consistente |
+| `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, PDF escaneado sin capa de texto leído por OCR/visión de la IA, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, categoría desconocida, concepto vacío, dos reglas empatadas hasta `updated_at`, **o** propuesta de la IA con categoría concreta y `model_estimate` explícito < 0.5 |
 
 `confidence_reasons` lleva los códigos (`rule_matched`, `no_rule`, `checksum_ok`, `checksum_null`,
 `checksum_failed`, `ocr`, `date_outside_period`, `opaque_concept`, `rule_ambiguous`,
-`category_variable`). El motivo `ocr` solo se aplica a un PDF escaneado sin capa de texto, no a la
-interpretación de la IA de CSV, XLSX o PDF con texto. Una categoría variable lleva
-`category_variable` y tiene techo `medium`: nunca se propone `high` para ella, ni siquiera con una
-regla con ancla de importe (§7.6). El número del
-modelo se pinta como «estimación del modelo», **nunca** como la confianza. **Ni la confianza ni la
-estimación se guardan**: son propiedades de la revisión en el cliente; el movimiento creado al
-confirmar no las conserva (§4.2). Una importación de CSV determinista no puede ser `low` por parseo
-(sería un fallo de fila), pero sí por checksum o concepto opaco.
+`parse_ambiguous`, `unknown_category`, `missing_concept`, `category_variable`, `ai_estimate_high`,
+`ai_estimate_medium`, `ai_estimate_low`). `ai_estimate_high` se añade cuando hay propuesta de la
+IA con categoría concreta y `model_estimate >= 0.8`; `ai_estimate_medium` para `0.5..< 0.8`;
+`ai_estimate_low` para un valor explícito < 0.5 (y baja la fila a `low`). Una estimación `null` o
+ausente con categoría propuesta no añade motivo de estimación y conserva el valor seguro anterior,
+`medium`. La estimación solo se aplica a filas con propuesta de la IA y categoría concreta sin
+regla que las clasifique: no eleva una fila sin categoría ni una fila clasificada por regla, y no
+supera nunca el techo de checksum (`unverifiable` deja como máximo `medium`) ni el de categoría
+variable. Checksum `false`, OCR, categoría desconocida, concepto vacío, parseo ambiguo o fecha fuera
+de periodo siguen siendo `low` aunque la estimación sea alta. El motivo `ocr` solo se aplica a un
+PDF escaneado sin capa de texto, no a la interpretación de la IA de CSV, XLSX o PDF con texto. Una
+categoría variable lleva `category_variable` y tiene techo `medium`: nunca se propone `high` para
+ella, ni siquiera con una regla con ancla de importe o una estimación alta (§7.6). La estimación del
+modelo se pinta como «estimación del modelo» en la revisión y la confianza calculada como nivel
+`high`/`medium`/`low`, nunca como porcentaje. **Ni la confianza ni la estimación se guardan**: son
+propiedades de la revisión en el cliente; el movimiento creado al confirmar no las conserva (§4.2).
+Una importación de CSV determinista no puede ser `low` por parseo (sería un fallo de fila), pero sí
+por checksum o concepto opaco.
 
 ### 8.5 Conectores, respaldos y sin saldo
 

@@ -64,6 +64,7 @@ function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> 
 
 function fakeDb(options: {
   rules?: Record<string, unknown>[];
+  conceptPatterns?: Record<string, unknown>[];
   profile?: unknown;
 } = {}): { db: QueryClient; writes: Statement[] } {
   const writes: Statement[] = [];
@@ -81,7 +82,9 @@ function fakeDb(options: {
         };
       }
       if (sql.includes("from module_finances.rules")) return { rows: options.rules ?? [] };
-      if (sql.includes("from module_finances.concept_patterns")) return { rows: [] };
+      if (sql.includes("from module_finances.concept_patterns")) {
+        return { rows: options.conceptPatterns ?? [] };
+      }
       throw new Error(`unexpected query: ${sql}`);
     },
   };
@@ -211,6 +214,41 @@ const VALID_ANSWER = {
   warnings: [],
 };
 
+function singleMovementAnswer(
+  movementOverrides: Record<string, unknown> = {},
+  statementOverrides: Record<string, unknown> = {},
+) {
+  return {
+    statement: {
+      period_start: "2026-11-01",
+      period_end: "2026-11-30",
+      currency: "EUR",
+      opening_balance_minor: 100000,
+      closing_balance_minor: 98750,
+      total_in_minor: 0,
+      total_out_minor: -1250,
+      bank_name: "Banco",
+      account_last4: "1234",
+      ...statementOverrides,
+    },
+    movements: [
+      {
+        occurred_on: "2026-11-02",
+        amount_minor: -1250,
+        balance_after_minor: 98750,
+        concept: "MCDONALDS",
+        category_key: "food.restaurants",
+        nature: "one_off",
+        recurring: "no",
+        cost_type: "variable",
+        model_estimate: 0.95,
+        ...movementOverrides,
+      },
+    ],
+    warnings: [],
+  };
+}
+
 function tokenPayload(token: string): Record<string, unknown> {
   const parts = token.split(".");
   return JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8")) as Record<string, unknown>;
@@ -236,6 +274,9 @@ describe("CSV/XLSX AI-first extraction", () => {
     expect(call.system).toMatch(/any bank/i);
     expect(call.system).toMatch(/decimal comma or dot/i);
     expect(call.system).toMatch(/dd\/MM\/yyyy/i);
+    expect(call.system).toMatch(/model_estimate/);
+    expect(call.system).toMatch(/McDonald/i);
+    expect(call.system).toMatch(/confidence/i);
     expect(call.user).toContain("alpha;beta;gamma");
     expect(call.user).toContain("food.groceries");
     expect(call.jsonSchema).toMatchObject({ type: "object" });
@@ -255,8 +296,12 @@ describe("CSV/XLSX AI-first extraction", () => {
       model_estimate: 0.91,
     });
     // Text statements keep the calculated confidence: no ocr penalty on AI CSV/XLSX.
-    expect(review.rows[0]!.confidence).toBe("medium");
-    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence).toBe("high");
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "no_rule",
+      "checksum_ok",
+      "ai_estimate_high",
+    ]);
     expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
     expect(review.rows[1]).toMatchObject({
       category_key: null,
@@ -268,7 +313,7 @@ describe("CSV/XLSX AI-first extraction", () => {
     expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v2",
+      prompt_version: "finances.extract.v3",
       checksum_ok: true,
       row_count: 2,
     });
@@ -313,8 +358,12 @@ describe("CSV/XLSX AI-first extraction", () => {
     expect(review.format).toBe("xlsx");
     expect(review.rows).toHaveLength(2);
     expect(review.warnings).toEqual([]);
-    expect(review.rows[0]!.confidence).toBe("medium");
-    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence).toBe("high");
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "no_rule",
+      "checksum_ok",
+      "ai_estimate_high",
+    ]);
     expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
     expect(review.rows[1]!.confidence).toBe("low");
     expect(review.rows[1]!.confidence_reasons).toContain("unknown_category");
@@ -486,7 +535,7 @@ describe("CSV/XLSX AI-first extraction", () => {
     });
   });
 
-  it("computes medium without ocr for an AI-first CSV row with an ok checksum and no rule", async () => {
+  it("computes high for an AI-first CSV row with a high model estimate, an ok checksum and no rule", async () => {
     const { db } = fakeDb();
     const fake = fakeGateway(VALID_ANSWER);
     const review = await extractStatement(
@@ -495,9 +544,181 @@ describe("CSV/XLSX AI-first extraction", () => {
     );
 
     expect(review.checksum.status).toBe("ok");
-    expect(review.rows[0]!.confidence).toBe("medium");
-    expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+    expect(review.rows[0]!.confidence).toBe("high");
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "no_rule",
+      "checksum_ok",
+      "ai_estimate_high",
+    ]);
     expect(review.rows[0]!.confidence_reasons).not.toContain("ocr");
+  });
+
+  it("maps the model estimate to high, medium or low on AI-proposed CSV rows", async () => {
+    const cases: Array<{ estimate: number | null; expected: string; reason?: string }> = [
+      { estimate: 0.95, expected: "high", reason: "ai_estimate_high" },
+      { estimate: 0.65, expected: "medium", reason: "ai_estimate_medium" },
+      { estimate: 0.35, expected: "low", reason: "ai_estimate_low" },
+      { estimate: null, expected: "medium" },
+    ];
+    for (const testCase of cases) {
+      const { db } = fakeDb();
+      const fake = fakeGateway(
+        singleMovementAnswer({ concept: "MCDONALDS", model_estimate: testCase.estimate }),
+      );
+      const review = await extractStatement(
+        deps(db, { gateway: fake.gateway }),
+        csvInput("raro.csv"),
+      );
+      expect(review.checksum.status).toBe("ok");
+      expect(review.rows[0]!.confidence).toBe(testCase.expected);
+      if (testCase.reason) {
+        expect(review.rows[0]!.confidence_reasons).toContain(testCase.reason);
+      } else {
+        expect(review.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+      }
+    }
+  });
+
+  it("keeps checksum, unknown-category and missing-category rows from being raised by the estimate", async () => {
+    const mismatchDb = fakeDb();
+    const mismatchFake = fakeGateway(
+      singleMovementAnswer(
+        { concept: "MCDONALDS", model_estimate: 0.99 },
+        { closing_balance_minor: 98000 },
+      ),
+    );
+    const mismatch = await extractStatement(
+      deps(mismatchDb.db, { gateway: mismatchFake.gateway }),
+      csvInput("raro.csv"),
+    );
+    expect(mismatch.checksum.status).toBe("mismatch");
+    expect(mismatch.rows[0]!.confidence).toBe("low");
+    expect(mismatch.rows[0]!.confidence_reasons).toContain("checksum_failed");
+
+    const unknownDb = fakeDb();
+    const unknownFake = fakeGateway(
+      singleMovementAnswer({
+        concept: "MCDONALDS",
+        category_key: "not.a.real_key",
+        model_estimate: 0.99,
+      }),
+    );
+    const unknown = await extractStatement(
+      deps(unknownDb.db, { gateway: unknownFake.gateway }),
+      csvInput("raro.csv"),
+    );
+    expect(unknown.rows[0]!.category_key).toBeNull();
+    expect(unknown.rows[0]!.confidence).toBe("low");
+    expect(unknown.rows[0]!.confidence_reasons).toContain("unknown_category");
+
+    const noCategoryDb = fakeDb();
+    const noCategoryFake = fakeGateway(
+      singleMovementAnswer({
+        concept: "MCDONALDS",
+        category_key: null,
+        model_estimate: 0.99,
+      }),
+    );
+    const noCategory = await extractStatement(
+      deps(noCategoryDb.db, { gateway: noCategoryFake.gateway }),
+      csvInput("raro.csv"),
+    );
+    expect(noCategory.rows[0]!.category_key).toBeNull();
+    expect(noCategory.rows[0]!.confidence).toBe("medium");
+    expect(noCategory.rows[0]!.confidence_reasons).toEqual(["no_rule", "checksum_ok"]);
+  });
+
+  it("keeps an AI-proposed row at medium when the checksum is unverifiable", async () => {
+    const { db } = fakeDb();
+    const fake = fakeGateway(
+      singleMovementAnswer(
+        { concept: "MCDONALDS", model_estimate: 0.95, balance_after_minor: null },
+        {
+          opening_balance_minor: null,
+          closing_balance_minor: null,
+          total_in_minor: null,
+          total_out_minor: null,
+        },
+      ),
+    );
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("raro.csv"),
+    );
+
+    expect(review.checksum.status).toBe("unverifiable");
+    expect(review.rows[0]!.confidence).toBe("medium");
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "no_rule",
+      "checksum_null",
+      "ai_estimate_high",
+    ]);
+  });
+
+  it("never raises a variable-category row above medium with a high model estimate", async () => {
+    const { db } = fakeDb({
+      conceptPatterns: [
+        {
+          id: "55555555-5555-4555-8555-333333333333",
+          pattern: "bizum",
+          match: "prefix",
+          category_variable: true,
+          reason: "Generic bank pattern: the category is variable by default.",
+          source: "seed",
+          updated_by: null,
+          created_at: "2026-12-14T10:00:00.000Z",
+          updated_at: "2026-12-14T10:00:00.000Z",
+        },
+      ],
+    });
+    const fake = fakeGateway(
+      singleMovementAnswer({
+        concept: "BIZUM ENVIADO A",
+        category_key: "food.cafes",
+        model_estimate: 0.95,
+      }),
+    );
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("raro.csv"),
+    );
+
+    expect(review.rows[0]).toMatchObject({
+      concept: "BIZUM ENVIADO A",
+      category_key: "food.cafes",
+      category_variable: true,
+      confidence: "medium",
+      model_estimate: 0.95,
+    });
+    expect(review.rows[0]!.confidence_reasons).toEqual([
+      "no_rule",
+      "checksum_ok",
+      "ai_estimate_high",
+      "category_variable",
+    ]);
+  });
+
+  it("keeps a rule-matched row high regardless of the model estimate", async () => {
+    const { db } = fakeDb({ rules: [rule()] });
+    const fake = fakeGateway(
+      singleMovementAnswer({
+        concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+        category_key: "food.groceries",
+        model_estimate: 0.1,
+      }),
+    );
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("raro.csv"),
+    );
+
+    expect(review.rows[0]).toMatchObject({
+      category_key: "home.insurance",
+      rule_source: "rule",
+      confidence: "high",
+      model_estimate: 0.1,
+    });
+    expect(review.rows[0]!.confidence_reasons).toEqual(["rule_matched", "checksum_ok"]);
   });
 
   it("computes high for an AI-first CSV row classified by a rule with an ok checksum", async () => {

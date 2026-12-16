@@ -150,4 +150,166 @@ describe("review confidence", () => {
       }).reasons,
     ).toContain("parse_ambiguous");
   });
+
+  it("uses the model estimate for an AI-proposed row with a concrete category and no rule", () => {
+    const noRule = { matched: false, source: "none" as const, ambiguous: false, silenced: false };
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.95,
+      }),
+    ).toEqual({ level: "high", reasons: ["no_rule", "checksum_ok", "ai_estimate_high"] });
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.8,
+      }).level,
+    ).toBe("high");
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.65,
+      }),
+    ).toEqual({ level: "medium", reasons: ["no_rule", "checksum_ok", "ai_estimate_medium"] });
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.5,
+      }).level,
+    ).toBe("medium");
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.35,
+      }),
+    ).toEqual({ level: "low", reasons: ["no_rule", "checksum_ok", "ai_estimate_low"] });
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.49,
+      }).level,
+    ).toBe("low");
+  });
+
+  it("keeps an AI-proposed row with a null or absent estimate at medium", () => {
+    const noRule = { matched: false, source: "none" as const, ambiguous: false, silenced: false };
+    for (const model_estimate of [null, undefined]) {
+      const result = computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate,
+      });
+      expect(result).toEqual({ level: "medium", reasons: ["no_rule", "checksum_ok"] });
+    }
+  });
+
+  it("does not use the model estimate to raise without an AI category or a verified checksum", () => {
+    const noRule = { matched: false, source: "none" as const, ambiguous: false, silenced: false };
+    const noProposal = computeConfidence({
+      ...base,
+      resolution: noRule,
+      ai_proposal: false,
+      model_estimate: 0.95,
+    });
+    expect(noProposal).toEqual({ level: "medium", reasons: ["no_rule", "checksum_ok"] });
+
+    const unverifiable = computeConfidence({
+      ...base,
+      resolution: noRule,
+      ai_proposal: true,
+      model_estimate: 0.95,
+      checksum: checksum({ status: "unverifiable", ok: null, ack_required: true }),
+    });
+    expect(unverifiable).toEqual({
+      level: "medium",
+      reasons: ["no_rule", "checksum_null", "ai_estimate_high"],
+    });
+  });
+
+  it("keeps every existing low reason ahead of a high model estimate", () => {
+    const noRule = { matched: false, source: "none" as const, ambiguous: false, silenced: false };
+    const cases: Array<{
+      input: Partial<Parameters<typeof computeConfidence>[0]>;
+      reason: string;
+    }> = [
+      {
+        input: { checksum: checksum({ status: "mismatch", ok: false, ack_required: true }) },
+        reason: "checksum_failed",
+      },
+      { input: { ocr: true }, reason: "ocr" },
+      { input: { unknown_category: true }, reason: "unknown_category" },
+      { input: { missing_concept: true }, reason: "missing_concept" },
+      { input: { parse_ambiguous: true }, reason: "parse_ambiguous" },
+      { input: { occurred_on: "2026-12-01" }, reason: "date_outside_period" },
+    ];
+    for (const testCase of cases) {
+      const result = computeConfidence({
+        ...base,
+        resolution: noRule,
+        ai_proposal: true,
+        model_estimate: 0.99,
+        ...testCase.input,
+      });
+      expect(result.level).toBe("low");
+      expect(result.reasons).toContain(testCase.reason);
+    }
+  });
+
+  it("never lets the model estimate change a rule-matched row or raise a variable-category row", () => {
+    const rule = { matched: true, source: "rule" as const, ambiguous: false, silenced: false };
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: rule,
+        ai_proposal: false,
+        model_estimate: 0.2,
+      }),
+    ).toEqual({ level: "high", reasons: ["rule_matched", "checksum_ok"] });
+
+    expect(
+      computeConfidence({
+        ...base,
+        resolution: rule,
+        ai_proposal: false,
+        model_estimate: 0.99,
+        checksum: checksum({ status: "unverifiable", ok: null, ack_required: true }),
+      }).level,
+    ).toBe("medium");
+
+    const variableHigh = computeConfidence({
+      ...base,
+      resolution: { matched: false, source: "none", ambiguous: false, silenced: false },
+      ai_proposal: true,
+      model_estimate: 0.99,
+      category_variable: true,
+    });
+    expect(variableHigh).toEqual({
+      level: "medium",
+      reasons: ["no_rule", "checksum_ok", "ai_estimate_high", "category_variable"],
+    });
+
+    const variableLow = computeConfidence({
+      ...base,
+      resolution: { matched: false, source: "none", ambiguous: false, silenced: false },
+      ai_proposal: true,
+      model_estimate: 0.35,
+      category_variable: true,
+    });
+    expect(variableLow.level).toBe("low");
+    expect(variableLow.reasons).toContain("ai_estimate_low");
+    expect(variableLow.reasons).toContain("category_variable");
+  });
 });
