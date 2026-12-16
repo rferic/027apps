@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
@@ -80,8 +81,20 @@ fun FinancesScreen(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
-    val vm = remember(userId) { FinancesViewModel() }
-    var tabKey by rememberSaveable { mutableStateOf(FinancesTab.HOME.key) }
+    // Activity-scoped so a pending extraction and its review survive rotation,
+    // lock/background recreation and Activity recreation while the process lives.
+    val vm: FinancesViewModel = viewModel(key = "finances-${userId.orEmpty()}")
+    // If a review or extraction is already in memory (re-entering the module,
+    // Activity recreation), land on Import so the spinner/review is visible.
+    var tabKey by rememberSaveable {
+        mutableStateOf(
+            if (vm.review != null || vm.extracting || vm.extractError != null) {
+                FinancesTab.IMPORT.key
+            } else {
+                FinancesTab.HOME.key
+            },
+        )
+    }
     val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.HOME
     var accountPicker by remember { mutableStateOf(false) }
     var showCreateAccount by remember { mutableStateOf(false) }

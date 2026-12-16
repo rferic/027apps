@@ -1,12 +1,20 @@
 package com.rferic.zero27apps.ui.screens
 
 import android.app.Application
+import android.os.Looper
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -37,12 +45,16 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -152,6 +164,228 @@ class FinancesImportScreenTest {
         compose.onNodeWithText("Familia").assertExists()
         compose.onNodeWithText("Nómina").assertExists()
         compose.onNodeWithText("Analizar extracto").assertIsNotEnabled()
+    }
+
+    private fun reviewJson() =
+        """
+        {"format":"pdf","account_id":"a1","bank_account_id":"b1",
+         "period_start":"2026-11-01","period_end":"2026-11-30","currency":"EUR",
+         "rows":[],"row_count":0,"checksum":{"status":"ok","ok":true,"ack_required":false},
+         "checksum_ok":true,"checksum_ack_required":false,"profile_detected":false,
+         "warnings":[],"dropped_rows":0,"review_token":"token",
+         "token_expires_at":"2026-12-15T12:00:00Z"}
+        """.trimIndent()
+
+    @Test
+    fun extractionSurvivesFinancesScreenCompositionRecreationWithViewModelStoreOwner() {
+        val requested = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            when {
+                request.method == HttpMethod.Post && path == "/api/v1/finances/extract" -> {
+                    requested.complete(Unit)
+                    gate.await()
+                    reply(reviewJson())
+                }
+                path == "/api/v1/finances/accounts" -> reply(
+                    """{"accounts":[{"id":"a1","name":"Familia","base_currency":"EUR","role":"owner",
+                       "bank_accounts":[{"id":"b1","name":"Nómina"}]}]}""",
+                )
+                path == "/api/v1/finances/envelopes" -> reply("""{"envelopes":[]}""")
+                path == "/api/v1/finances/categories" -> reply("{}")
+                path == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                path == "/api/v1/finances/accounts/a1/members" -> reply("""{"members":[]}""")
+                path == "/api/v1/currencies" ->
+                    reply("""{"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true}]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        var visible by mutableStateOf(true)
+        var startAction by mutableStateOf<String?>("import")
+        var owner: ViewModelStoreOwner? = null
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        owner = LocalViewModelStoreOwner.current
+                        if (visible) {
+                            FinancesScreen(
+                                api = client,
+                                userId = "u1",
+                                locale = "es",
+                                startAction = startAction,
+                                onStartConsumed = {},
+                                onBack = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val vm = ViewModelProvider(owner!!).get("finances-u1", FinancesViewModel::class.java)
+        compose.waitUntil(timeoutMillis = 5_000) { vm.accounts.isNotEmpty() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Analizar extracto").fetchSemanticsNodes().isNotEmpty()
+        }
+        vm.setPickedFile(FinancesPickedFile("extracto.pdf", "application/pdf", byteArrayOf(1, 2, 3)))
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizar extracto").performClick()
+        compose.waitForIdle()
+        assertTrue(vm.extracting)
+
+        // Leaving and recreating the Finances screen (Activity recreation)
+        // resolves the same Activity-scoped ViewModel and keeps the request.
+        compose.runOnIdle {
+            visible = false
+            startAction = null
+        }
+        compose.waitForIdle()
+        gate.complete(Unit)
+        waitForMain { vm.review != null }
+
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+        assertTrue(ViewModelProvider(owner!!).get("finances-u1", FinancesViewModel::class.java) === vm)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Revisar extracto").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("token", vm.review?.reviewToken)
+    }
+
+    /**
+     * viewModelScope resumes on Dispatchers.Main; Robolectric pauses the main
+     * looper, so drain it while waiting for the ViewModel coroutine result.
+     */
+    private fun waitForMain(timeoutMillis: Long = 5_000, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        while (!condition() && System.currentTimeMillis() < deadline) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+        assertTrue("condition not met within ${timeoutMillis}ms", condition())
+    }
+
+    @Test
+    fun extractionKeepsRunningWhenTheCompositionIsDisposedAndShowsTheReview() {
+        val requested = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            when {
+                request.method == HttpMethod.Post && request.url.encodedPath == "/api/v1/finances/extract" -> {
+                    requested.complete(Unit)
+                    gate.await()
+                    reply(reviewJson())
+                }
+                request.url.encodedPath == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                request.url.encodedPath == "/api/v1/finances/members" -> reply("""{"members":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = viewModel()
+        vm.setPickedFile(FinancesPickedFile("extracto.pdf", "application/pdf", byteArrayOf(1, 2, 3)))
+        var visible by mutableStateOf(true)
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        if (visible) {
+                            FinancesImportContent(
+                                api = client,
+                                vm = vm,
+                                strings = strings,
+                                locale = "es",
+                                onViewMovements = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizar extracto").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizando extracto…").assertIsNotEnabled()
+        assertTrue(vm.extracting)
+
+        // Dispose the UI composition, as lock/background rotation or Activity
+        // recreation does: the in-flight extraction must keep running.
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizando extracto…").assertDoesNotExist()
+        assertTrue(vm.extracting)
+
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizando extracto…").assertIsNotEnabled()
+
+        gate.complete(Unit)
+        waitForMain { vm.review != null }
+        compose.onNodeWithText("Revisar extracto").assertExists()
+        assertNull(vm.pickedFile)
+        assertEquals(
+            1,
+            engine.requestHistory.count { it.url.encodedPath == "/api/v1/finances/extract" },
+        )
+    }
+
+    @Test
+    fun extractionErrorSurvivesCompositionRecreationAndCanBeDismissed() {
+        val engine = MockEngine { request ->
+            when {
+                request.url.encodedPath == "/api/v1/finances/extract" -> reply(
+                    """{"error":{"code":"ai_unavailable","message":"AI provider unavailable"}}""",
+                    HttpStatusCode.ServiceUnavailable,
+                )
+                request.url.encodedPath == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                request.url.encodedPath == "/api/v1/finances/members" -> reply("""{"members":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = viewModel()
+        vm.setPickedFile(FinancesPickedFile("extracto.pdf", "application/pdf", byteArrayOf(1, 2, 3)))
+        var visible by mutableStateOf(true)
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        if (visible) {
+                            FinancesImportContent(
+                                api = client,
+                                vm = vm,
+                                strings = strings,
+                                locale = "es",
+                                onViewMovements = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizar extracto").performClick()
+
+        waitForMain { vm.extractError != null }
+        compose.onNodeWithText(strings.financesErrorAiUnavailable).assertExists()
+        compose.onNodeWithText("Analizar extracto").assertIsEnabled()
+        assertNotNull(vm.pickedFile)
+
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesErrorAiUnavailable).assertExists()
+        compose.onNodeWithText("Analizar extracto").assertIsEnabled()
+        compose.onNodeWithText(strings.close).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesErrorAiUnavailable).assertDoesNotExist()
     }
 
     @Test

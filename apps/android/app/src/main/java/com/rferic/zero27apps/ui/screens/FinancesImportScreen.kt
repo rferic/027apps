@@ -48,7 +48,6 @@ import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.maskedMoney
 import com.rferic.zero27apps.ui.theme.LocalPalette
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -166,22 +165,22 @@ private fun FinancesUploadContent(
     val scope = rememberCoroutineScope()
     val accounts = vm.accounts
     val account = vm.selectedAccount
+    val picked = vm.pickedFile
+    val extracting = vm.extracting
     var accountPicker by remember { mutableStateOf(false) }
     var showCreateAccount by remember { mutableStateOf(false) }
     var addBankForId by remember { mutableStateOf<String?>(null) }
     var bankId by remember(account?.id) { mutableStateOf(account?.bankAccounts?.firstOrNull()?.id) }
     var bankPicker by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<FinancesPickedFile?>(null) }
     var localError by remember { mutableStateOf<String?>(null) }
-    var extracting by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         localError = null
-        picked = null
+        vm.setPickedFile(null)
         scope.launch {
             when (val result = readFinancesFile(context, uri)) {
-                is FinancesPickResult.Ok -> picked = result.file
+                is FinancesPickResult.Ok -> vm.setPickedFile(result.file)
                 FinancesPickResult.TooBig -> localError = strings.financesFileTooBig
                 FinancesPickResult.Unreadable -> localError = strings.financesFileReadError
             }
@@ -275,31 +274,23 @@ private fun FinancesUploadContent(
             }
         }
         localError?.let { FinancesErrorBanner(it) }
+        vm.extractError?.let { error ->
+            FinancesErrorBanner(error)
+            TextButton(onClick = { vm.clearExtractionError() }) { Text(strings.close) }
+        }
         Button(
             onClick = {
                 val currentAccount = account ?: return@Button
                 val currentBank = bank ?: return@Button
-                val file = picked ?: return@Button
-                extracting = true
-                vm.error = null
+                if (viewer) return@Button
+                if (picked == null) return@Button
                 localError = null
-                scope.launch {
-                    runCatching {
-                        api.financesExtract(
-                            accountId = currentAccount.id,
-                            bankAccountId = currentBank.id,
-                            fileName = file.name,
-                            mime = file.mime,
-                            bytes = file.bytes,
-                        )
-                    }.onSuccess { review ->
-                        vm.openReview(review, UUID.randomUUID().toString())
-                        picked = null
-                    }.onFailure { failure ->
-                        localError = financesErrorText(failure, strings)
-                    }
-                    extracting = false
-                }
+                vm.startExtraction(
+                    api = api,
+                    accountId = currentAccount.id,
+                    bankAccountId = currentBank.id,
+                    strings = strings,
+                )
             },
             enabled = canExtract,
             modifier = Modifier.fillMaxWidth().height(48.dp),
