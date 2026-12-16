@@ -62,9 +62,16 @@ export function formatReportPercent(percent: number, locale: string): string {
   }
 }
 
-function csvCell(value: string | number | null | undefined): string {
+const NON_TEXT_COLUMNS = new Set<Column>(["amount", "amount_minor", "share_percent"]);
+
+function csvCell(value: string | number | null | undefined, column: Column): string {
   if (value === null || value === undefined) return "";
-  const text = String(value);
+  let text = String(value);
+  // Spreadsheet formula injection: user-controlled labels must not start a cell
+  // with a formula trigger, even when the CSV cell is quoted.
+  if (!NON_TEXT_COLUMNS.has(column) && /^[\t\r ]*[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
   if (/[",\n\r]/.test(text)) return `"${text.replaceAll('"', '""')}"`;
   return text;
 }
@@ -272,7 +279,7 @@ function buildRows(report: FinancesReport, options: ReportCsvOptions): CsvRow[] 
 export function reportToCsv(report: FinancesReport, options: ReportCsvOptions): string {
   const lines = [COLUMNS.join(",")];
   for (const row of buildRows(report, options)) {
-    lines.push(COLUMNS.map((column) => csvCell(row[column])).join(","));
+    lines.push(COLUMNS.map((column) => csvCell(row[column], column)).join(","));
   }
   return `${lines.join("\n")}\n`;
 }
