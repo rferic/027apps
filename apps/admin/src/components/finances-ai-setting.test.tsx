@@ -11,24 +11,24 @@ vi.mock("@/lib/ai-connector-mutations", () => ({
   loadAiConnectorModels: vi.fn(async () => ({ ok: false })),
 }));
 
-import { FinancesAiSetting } from "./finances-ai-setting";
+import { FinancesAiSetting, type FinancesAiConnectorChoice } from "./finances-ai-setting";
 
 const CONNECTOR = "00000000-0000-4000-8000-000000000001";
 const FALLBACK = "00000000-0000-4000-8000-000000000002";
-const CONNECTORS = [
+const CONNECTORS: FinancesAiConnectorChoice[] = [
   {
     id: CONNECTOR,
     name: "OpenCode Console",
     provider: "opencode_console",
-    status: "active" as const,
-    keyStatus: "ok" as const,
+    status: "active",
+    keyStatus: "ok",
   },
   {
     id: FALLBACK,
     name: "OpenAI",
     provider: "openai",
-    status: "active" as const,
-    keyStatus: "ok" as const,
+    status: "active",
+    keyStatus: "ok",
   },
 ];
 
@@ -61,18 +61,42 @@ const STORED = JSON.stringify({
   ],
 });
 
-function render() {
+function storedFor(connectorId: string): string {
+  return JSON.stringify({
+    primary: {
+      connector_id: connectorId,
+      model: "test-model",
+      input_price_micros_per_mtok: 100_000,
+      output_price_micros_per_mtok: 400_000,
+      max_input_tokens: 128_000,
+      max_output_tokens: 16_000,
+    },
+    fallbacks: [],
+  });
+}
+
+function renderWith({
+  initialValue = STORED,
+  connectors = CONNECTORS,
+}: {
+  initialValue?: string;
+  connectors?: FinancesAiConnectorChoice[];
+} = {}) {
   return renderToStaticMarkup(
     <FinancesAiSetting
       moduleKey="finances"
       settingKey="finances.ai"
-      initialValue={STORED}
-      connectors={CONNECTORS}
+      initialValue={initialValue}
+      connectors={connectors}
       label="AI connector and model"
       help="Connector and model used for scanned statements."
       messages={{}}
     />,
   );
+}
+
+function render() {
+  return renderWith();
 }
 
 describe("Finanzas AI module setting control", () => {
@@ -102,6 +126,128 @@ describe("Finanzas AI module setting control", () => {
     // Selected values are restored from the saved setting.
     expect(html).toContain(`value="${CONNECTOR}" selected=""`);
     expect(html).toContain(`value="${FALLBACK}" selected=""`);
+  });
+
+  it("renders every connector and model select with the shared centred chevron control", () => {
+    const html = render();
+    const selects = html.match(/<select\b[^>]*>/g) ?? [];
+
+    // Primary, fallback 1 and fallback 2 each have a connector and a model select.
+    expect(selects).toHaveLength(6);
+    for (const select of selects) {
+      expect(select).toContain("appearance-none");
+      expect(select).toContain("min-h-11");
+      expect(select).toContain("pl-10");
+      expect(select).toContain("pr-8");
+      expect(select).not.toContain("h-9");
+      expect(select).not.toContain("sm:h-10");
+    }
+    expect(html.match(/<span class="relative flex min-w-0">/g)).toHaveLength(6);
+    // One centred chevron and one leading provider logo per select.
+    expect(
+      html.match(/class="pointer-events-none absolute inset-y-0 right-3 flex items-center/g),
+    ).toHaveLength(6);
+    expect(
+      html.match(/class="pointer-events-none absolute inset-y-0 left-3 flex items-center/g),
+    ).toHaveLength(6);
+  });
+
+  it("shows the provider logo of the selected connector in primary and fallback connectors and models", () => {
+    const html = render();
+
+    // Primary uses OpenCode Console (2 controls); both fallbacks use OpenAI (4 controls).
+    expect(html.match(/data-provider="opencode_console"/g)).toHaveLength(2);
+    expect(html.match(/data-provider="openai"/g)).toHaveLength(4);
+    expect(html).not.toContain('data-provider="unknown"');
+  });
+
+  it.each([
+    ["openai", "OpenAI"],
+    ["gemini", "Google Gemini"],
+    ["anthropic", "Claude (Anthropic)"],
+    ["openrouter", "OpenRouter"],
+    ["opencode_console", "OpenCode Console"],
+  ] as const)("shows the %s provider logo when that provider is selected", (provider, name) => {
+    const connectorId = "00000000-0000-4000-8000-000000000010";
+    const html = renderWith({
+      connectors: [
+        {
+          id: connectorId,
+          name,
+          provider,
+          status: "active",
+          keyStatus: "ok",
+        },
+      ],
+      initialValue: storedFor(connectorId),
+    });
+
+    expect(html.match(new RegExp(`data-provider="${provider}"`, "g"))).toHaveLength(2);
+    expect(html).not.toContain('data-provider="unknown"');
+  });
+
+  it("shows the provider logo in a fallback editor for its own connector", () => {
+    const connectorId = "00000000-0000-4000-8000-000000000011";
+    const html = renderWith({
+      connectors: [
+        CONNECTORS[0]!,
+        {
+          id: connectorId,
+          name: "Claude",
+          provider: "anthropic",
+          status: "active",
+          keyStatus: "ok",
+        },
+      ],
+      initialValue: JSON.stringify({
+        primary: {
+          connector_id: CONNECTOR,
+          model: "glm-5.3-flash",
+          input_price_micros_per_mtok: 100_000,
+          output_price_micros_per_mtok: 400_000,
+          max_input_tokens: 128_000,
+          max_output_tokens: 16_000,
+        },
+        fallbacks: [
+          {
+            connector_id: connectorId,
+            model: "claude-sonnet-4",
+            input_price_micros_per_mtok: 3_000_000,
+            output_price_micros_per_mtok: 15_000_000,
+            max_input_tokens: 200_000,
+            max_output_tokens: 64_000,
+          },
+        ],
+      }),
+    });
+
+    expect(html.match(/data-provider="opencode_console"/g)).toHaveLength(2);
+    expect(html.match(/data-provider="anthropic"/g)).toHaveLength(2);
+  });
+
+  it("keeps the select layout and a neutral logo when no connector is chosen or the provider is unknown", () => {
+    const empty = renderWith({ initialValue: "null" });
+    expect(empty.match(/<select\b/g)).toHaveLength(2);
+    expect(empty).toContain(
+      'class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground"',
+    );
+    expect(empty.match(/data-provider="unknown"/g)).toHaveLength(2);
+
+    const unknownId = "00000000-0000-4000-8000-000000000012";
+    const unknown = renderWith({
+      connectors: [
+        {
+          id: unknownId,
+          name: "Mystery",
+          provider: "mystery_provider",
+          status: "active",
+          keyStatus: "ok",
+        },
+      ],
+      initialValue: storedFor(unknownId),
+    });
+    expect(unknown.match(/data-provider="unknown"/g)).toHaveLength(2);
+    expect(unknown.match(/class="pointer-events-none absolute inset-y-0 right-3 flex items-center/g)).toHaveLength(2);
   });
 
   it("renders the custom control from the generic module settings form for finances.ai", () => {

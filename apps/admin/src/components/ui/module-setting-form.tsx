@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { saveSettingAction, type SaveState } from "@/lib/module-settings-actions";
+import { Select } from "@/components/ui/select";
 import {
   FinancesAiSetting,
   type FinancesAiConnectorChoice,
@@ -124,20 +125,13 @@ function LocaleField({
   describedBy?: string;
 }) {
   return (
-    <select
-      key={item.value}
-      id={id}
-      aria-describedby={describedBy}
-      name="value"
-      defaultValue={item.value}
-      className={FIELD_CLASS}
-    >
+    <Select key={item.value} id={id} aria-describedby={describedBy} name="value" defaultValue={item.value}>
       {["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"].map((locale) => (
         <option key={locale} value={locale}>
           {locale}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
