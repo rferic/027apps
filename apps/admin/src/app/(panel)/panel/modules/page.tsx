@@ -2,6 +2,8 @@ import Link from "next/link";
 import { panelLocale } from "@/lib/panel-locale";
 import { redirect } from "next/navigation";
 import { modulesRoute } from "@027apps/core/modules/api.js";
+import { manifestDigest } from "@027apps/core/modules/manifest.js";
+import { compareVersions } from "@027apps/core/modules/service.js";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { PanelForbidden } from "@/components/panel-forbidden";
@@ -11,6 +13,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { RowLink, clickableRowClass } from "@/components/ui/row-link";
 import { ModuleIcon } from "@/components/ui/module-icon";
 import { ModuleOrderControl } from "@/components/module-order-control";
+import { ModuleUpdateButton } from "@/components/module-update-button";
 import { loadModuleManifest } from "@/lib/module-manifests";
 import { modulesRouteDeps } from "@/lib/modules-route-deps";
 import { loadPanelMessages } from "@/lib/panel-i18n";
@@ -38,6 +41,16 @@ interface ModuleRow {
   version: string;
   state: string;
   is_public: boolean;
+  manifest_digest: string;
+}
+
+/** Per-module package facts: branding, pages and whether an update is available. */
+interface ModuleBranding {
+  color: string;
+  description: string;
+  hasPages: boolean;
+  /** Packaged version that differs from the installed one, when there is an update. */
+  updateTo?: string;
 }
 
 type Catalogue =
@@ -61,7 +74,14 @@ function readModule(value: unknown): ModuleRow | null {
   const version = readString(value.version);
   const state = readString(value.state);
   if (!key || !name || !version || !state) return null;
-  return { key, name, version, state, is_public: value.is_public === true };
+  return {
+    key,
+    name,
+    version,
+    state,
+    is_public: value.is_public === true,
+    manifest_digest: readString(value.manifest_digest) ?? "",
+  };
 }
 
 /** Public envelope fields only: the API never returns internals here. */
@@ -157,6 +177,23 @@ async function loadCatalogue(input: {
 
 function stateVariant(state: string): BadgeVariant {
   return state === "active" ? "success" : "neutral";
+}
+
+/**
+ * The packaged version an installed module can update to: a newer manifest,
+ * or a same-version manifest whose digest changed (an explicit sync).
+ */
+function packagedUpdateTo(
+  manifest: Awaited<ReturnType<typeof loadModuleManifest>>,
+  module: ModuleRow,
+): string | undefined {
+  if (!manifest) return undefined;
+  const order = compareVersions(manifest.version, module.version);
+  if (order > 0) return manifest.version;
+  if (order === 0 && manifestDigest(manifest) !== module.manifest_digest) {
+    return manifest.version;
+  }
+  return undefined;
 }
 
 function stateLabel(state: string, messages: TranslationMap): string {
@@ -269,7 +306,7 @@ function ModulesTable({
 }: {
   modules: ModuleRow[];
   messages: TranslationMap;
-  branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  branding: Map<string, ModuleBranding>;
   reorderable: boolean;
 }) {
   return (
@@ -301,54 +338,68 @@ function ModulesTable({
           </tr>
         </thead>
         <tbody>
-          {modules.map((module, index) => (
-            <tr key={module.key} className={clickableRowClass}>
-              {reorderable && (
-                <td className="border-b border-border py-2 pr-3">
-                  <ModuleOrderControl
+          {modules.map((module, index) => {
+            const updateTo = branding.get(module.key)?.updateTo;
+            return (
+              <tr key={module.key} className={clickableRowClass}>
+                {reorderable && (
+                  <td className="border-b border-border py-2 pr-3">
+                    <ModuleOrderControl
+                      moduleKey={module.key}
+                      name={module.name}
+                      canMoveUp={index > 0}
+                      canMoveDown={index < modules.length - 1}
+                      messages={messages}
+                    />
+                  </td>
+                )}
+                <td className="border-b border-border py-2 pr-3 font-mono text-[11px]">{module.key}</td>
+                <td className="border-b border-border py-2 pr-3 font-semibold">
+                  <ModuleIcon
                     moduleKey={module.key}
-                    name={module.name}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < modules.length - 1}
-                    messages={messages}
+                    size={16}
+                    color={branding.get(module.key)?.color}
+                    className="mr-2 align-[-2px]"
                   />
-                </td>
-              )}
-              <td className="border-b border-border py-2 pr-3 font-mono text-[11px]">{module.key}</td>
-              <td className="border-b border-border py-2 pr-3 font-semibold">
-                <ModuleIcon
-                  moduleKey={module.key}
-                  size={16}
-                  color={branding.get(module.key)?.color}
-                  className="mr-2 align-[-2px]"
-                />
-                <RowLink
-                  href={`/panel/modules/${encodeURIComponent(module.key)}`}
-                  label={module.name}
-                  className="text-accent"
-                >
-                  {module.name}
-                </RowLink>{" "}
-                {module.state === "active" && branding.get(module.key)?.hasPages ? (
-                  <Link
-                    href={`/panel/${encodeURIComponent(module.key)}`}
-                    className="ml-2 text-[11px] font-normal text-accent hover:underline"
+                  <RowLink
+                    href={`/panel/modules/${encodeURIComponent(module.key)}`}
+                    label={module.name}
+                    className="text-accent"
                   >
-                    {t("Open module", messages)}
-                  </Link>
-                ) : null}
-              </td>
-              <td className="border-b border-border py-2 pr-3">{module.version}</td>
-              <td className="border-b border-border py-2 pr-3">
-                <Badge variant={stateVariant(module.state)}>
-                  {stateLabel(module.state, messages)}
-                </Badge>
-              </td>
-              <td className="border-b border-border py-2">
-                {publicLabel(module.is_public, messages)}
-              </td>
-            </tr>
-          ))}
+                    {module.name}
+                  </RowLink>{" "}
+                  {module.state === "active" && branding.get(module.key)?.hasPages ? (
+                    <Link
+                      href={`/panel/${encodeURIComponent(module.key)}`}
+                      className="ml-2 text-[11px] font-normal text-accent hover:underline"
+                    >
+                      {t("Open module", messages)}
+                    </Link>
+                  ) : null}
+                </td>
+                <td className="border-b border-border py-2 pr-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{module.version}</span>
+                    {updateTo ? (
+                      <ModuleUpdateButton
+                        moduleKey={module.key}
+                        version={updateTo}
+                        messages={messages}
+                      />
+                    ) : null}
+                  </div>
+                </td>
+                <td className="border-b border-border py-2 pr-3">
+                  <Badge variant={stateVariant(module.state)}>
+                    {stateLabel(module.state, messages)}
+                  </Badge>
+                </td>
+                <td className="border-b border-border py-2">
+                  {publicLabel(module.is_public, messages)}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -363,78 +414,88 @@ function ModulesCards({
 }: {
   modules: ModuleRow[];
   messages: TranslationMap;
-  branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  branding: Map<string, ModuleBranding>;
   reorderable: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-2 sm:hidden">
-      {modules.map((module, index) => (
-        <li key={module.key}>
-          <div className="flex min-h-11 flex-col gap-3 rounded-card border border-border bg-surface p-3">
-            <Link
-              href={`/panel/modules/${encodeURIComponent(module.key)}`}
-              className="flex items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <span className="grid size-10 shrink-0 place-items-center rounded-control bg-muted">
-                <ModuleIcon
-                  moduleKey={module.key}
-                  size={22}
-                  color={branding.get(module.key)?.color}
-                />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-semibold">{module.name}</span>
-                  <Badge variant={stateVariant(module.state)}>
-                    {stateLabel(module.state, messages)}
-                  </Badge>
+      {modules.map((module, index) => {
+        const updateTo = branding.get(module.key)?.updateTo;
+        return (
+          <li key={module.key}>
+            <div className="flex min-h-11 flex-col gap-3 rounded-card border border-border bg-surface p-3">
+              <Link
+                href={`/panel/modules/${encodeURIComponent(module.key)}`}
+                className="flex items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-control bg-muted">
+                  <ModuleIcon
+                    moduleKey={module.key}
+                    size={22}
+                    color={branding.get(module.key)?.color}
+                  />
                 </span>
-                {branding.get(module.key)?.description ? (
-                  <span className="line-clamp-2 text-xs text-muted-foreground">
-                    {branding.get(module.key)!.description}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-semibold">{module.name}</span>
+                    <Badge variant={stateVariant(module.state)}>
+                      {stateLabel(module.state, messages)}
+                    </Badge>
                   </span>
-                ) : null}
-              </span>
-            </Link>
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-              <span>
-                {t("Key", messages)} <code className="font-mono text-foreground">{module.key}</code>
-              </span>
-              <span>
-                {t("Version", messages)} <span className="text-foreground">{module.version}</span>
-              </span>
-              <span>
-                {t("Public", messages)}{" "}
-                <span className="text-foreground">{publicLabel(module.is_public, messages)}</span>
-              </span>
-            </span>
-            <span className="flex flex-wrap items-center gap-3 text-[11px]">
-              <Link href={`/panel/modules/${encodeURIComponent(module.key)}`} className="font-semibold text-muted-foreground hover:text-foreground hover:underline">
-                {t("Settings", messages)}
-              </Link>
-              {module.state === "active" && branding.get(module.key)?.hasPages ? (
-                <Link href={`/panel/${encodeURIComponent(module.key)}`} className="font-semibold text-accent hover:underline">
-                  {t("Open module", messages)}
-                </Link>
-              ) : null}
-            </span>
-            {reorderable ? (
-              <div className="flex items-center gap-2 border-t border-border pt-2">
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  {t("Order", messages)}
+                  {branding.get(module.key)?.description ? (
+                    <span className="line-clamp-2 text-xs text-muted-foreground">
+                      {branding.get(module.key)!.description}
+                    </span>
+                  ) : null}
                 </span>
-                <ModuleOrderControl
-                  moduleKey={module.key}
-                  name={module.name}
-                  canMoveUp={index > 0}
-                  canMoveDown={index < modules.length - 1}
-                  messages={messages}
-                />
+              </Link>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                <span>
+                  {t("Key", messages)} <code className="font-mono text-foreground">{module.key}</code>
+                </span>
+                <span>
+                  {t("Version", messages)} <span className="text-foreground">{module.version}</span>
+                </span>
+                <span>
+                  {t("Public", messages)}{" "}
+                  <span className="text-foreground">{publicLabel(module.is_public, messages)}</span>
+                </span>
+              </span>
+              <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                <Link href={`/panel/modules/${encodeURIComponent(module.key)}`} className="font-semibold text-muted-foreground hover:text-foreground hover:underline">
+                  {t("Settings", messages)}
+                </Link>
+                {module.state === "active" && branding.get(module.key)?.hasPages ? (
+                  <Link href={`/panel/${encodeURIComponent(module.key)}`} className="font-semibold text-accent hover:underline">
+                    {t("Open module", messages)}
+                  </Link>
+                ) : null}
+                {updateTo ? (
+                  <ModuleUpdateButton
+                    moduleKey={module.key}
+                    version={updateTo}
+                    messages={messages}
+                  />
+                ) : null}
               </div>
-            ) : null}
-          </div>
-        </li>
-      ))}
+              {reorderable ? (
+                <div className="flex items-center gap-2 border-t border-border pt-2">
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    {t("Order", messages)}
+                  </span>
+                  <ModuleOrderControl
+                    moduleKey={module.key}
+                    name={module.name}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < modules.length - 1}
+                    messages={messages}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -530,7 +591,7 @@ function CatalogueList({
 }: {
   modules: ModuleRow[];
   messages: TranslationMap;
-  branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  branding: Map<string, ModuleBranding>;
   reorderable: boolean;
 }) {
   return (
@@ -554,7 +615,7 @@ function ModulesBody({
   visibility: PublicFilter;
   page: number;
   messages: TranslationMap;
-  branding: Map<string, { color: string; description: string; hasPages: boolean }>;
+  branding: Map<string, ModuleBranding>;
 }) {
   if (!catalogue.ok) return <CatalogueError error={catalogue} messages={messages} />;
 
@@ -631,21 +692,23 @@ export default async function ModulesPage({
     );
   }
 
-  // Branding for each icon and its one-line pitch, read from the package
-  // manifests (cached per request).
-  const branding = new Map(
+  // Branding, its one-line pitch and any available update per module, read
+  // from the package manifests (cached per request).
+  const branding = new Map<string, ModuleBranding>(
     catalogue.ok
       ? await Promise.all(
-          catalogue.modules.map(async (module) => {
+          catalogue.modules.map(async (module): Promise<[string, ModuleBranding]> => {
             const manifest = await loadModuleManifest(module.key);
+            const updateTo = packagedUpdateTo(manifest, module);
             return [
               module.key,
               {
                 color: manifest?.branding.color ?? "slate",
                 description: manifest?.branding.description ?? "",
                 hasPages: (manifest?.admin_pages.length ?? 0) > 0,
+                ...(updateTo ? { updateTo } : {}),
               },
-            ] as const;
+            ];
           }),
         )
       : [],
@@ -657,7 +720,7 @@ export default async function ModulesPage({
         <div className="flex flex-col gap-1">
           <h1 className="text-base font-bold">{t("Modules", messages)}</h1>
           <p className="text-xs text-muted-foreground">
-            {t("Modules installed on this instance. This page is read-only.", messages)}
+            {t("Modules installed on this instance.", messages)}
           </p>
         </div>
         <Link

@@ -10,6 +10,7 @@ vi.mock("@/lib/module-mutations", () => ({
   activateModule: vi.fn(),
   deactivateModule: vi.fn(),
   uninstallModule: vi.fn(),
+  upgradeModule: vi.fn(),
 }));
 
 import { ModuleActions, uninstallOutcome } from "./module-actions";
@@ -52,6 +53,31 @@ describe("ModuleActions", () => {
     );
 
     expect(html).not.toContain("Uninstall");
+  });
+
+  it("shows the update action only when the package has a newer version", () => {
+    const withUpdate = renderToStaticMarkup(
+      <ModuleActions
+        moduleKey="inventory"
+        name="Inventory"
+        state="active"
+        canUninstall
+        updateTo="1.1.0"
+        messages={{}}
+      />,
+    );
+    expect(withUpdate).toContain("Update v1.1.0");
+
+    const withoutUpdate = renderToStaticMarkup(
+      <ModuleActions
+        moduleKey="inventory"
+        name="Inventory"
+        state="active"
+        canUninstall
+        messages={{}}
+      />,
+    );
+    expect(withoutUpdate).not.toContain("Update v");
   });
 });
 
