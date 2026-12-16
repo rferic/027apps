@@ -90,15 +90,16 @@ class ApiClient(
 
     /**
      * The engine's socket timeout fired while AI extraction was still
-     * interpreting a statement: the server answered 200 after 28-69 s, but the
-     * app had already reported that the instance was unreachable. The default
+     * interpreting a statement: the server answered 200 after 59-99 s, but the
+     * app had already reported the instance as unreachable. The default
      * stays short enough for ordinary requests; extraction gets its own
-     * request-bound wait.
+     * request-bound wait, and production engines send HTTP/2 keepalive pings
+     * so NAT and proxies do not drop the idle connection during the wait.
      */
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 15_000L
         const val REQUEST_TIMEOUT_MILLIS = 30_000L
-        const val EXTRACT_TIMEOUT_MILLIS = 120_000L
+        const val EXTRACT_TIMEOUT_MILLIS = 180_000L
     }
 
     private val http = HttpClient(engine) {

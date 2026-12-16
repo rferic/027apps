@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.9",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: analyzing a long statement now keeps the connection alive and waits up to three minutes for the AI answer instead of reporting the instance as unreachable after a minute."),
+                "es" to listOf("Finanzas: analizar un extracto largo ahora mantiene viva la conexión y espera hasta tres minutos la respuesta de la IA, en lugar de indicar que la instancia no está disponible al minuto."),
+                "ca" to listOf("Finances: analitzar un extracte llarg ara manté viva la connexió i espera fins a tres minuts la resposta de la IA, en lloc d'indicar que la instància no està disponible al cap d'un minut."),
+                "gl" to listOf("Finanzas: analizar un extracto longo agora mantén viva a conexión e espera ata tres minutos a resposta da IA, en lugar de indicar que a instancia non está dispoñible ao minuto."),
+                "eu" to listOf("Finantzak: estrakora luze bat aztertzean konexioa bizirik mantentzen du orain eta hiru minutu arte itxaron egiten dio IAren erantzunari, minutu bat igaro eta instantzia ez dagoela esan beharrean."),
+                "pt" to listOf("Finanças: analisar um extrato longo agora mantém a ligação viva e espera até três minutos pela resposta da IA, em vez de indicar que a instância não está disponível ao fim de um minuto."),
+                "fr" to listOf("Finances : l'analyse d'un relevé long maintient désormais la connexion active et attend jusqu'à trois minutes la réponse de l'IA, au lieu d'indiquer que l'instance est indisponible au bout d'une minute."),
+                "it" to listOf("Finanze: l'analisi di un estratto lungo ora mantiene viva la connessione e attende fino a tre minuti la risposta dell'IA, invece di segnalare che l'istanza non è raggiungibile dopo un minuto."),
+                "de" to listOf("Finanzen: Die Analyse eines langen Kontoauszugs hält jetzt die Verbindung aktiv und wartet bis zu drei Minuten auf die KI-Antwort, statt nach einer Minute zu melden, dass die Instanz nicht erreichbar ist."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.8",
             date = "2026-12-16",
             notes = mapOf(
