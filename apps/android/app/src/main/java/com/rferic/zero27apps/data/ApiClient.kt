@@ -5,7 +5,9 @@ import com.rferic.zero27apps.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -86,9 +88,27 @@ class ApiClient(
         encodeDefaults = false
     }
 
+    /**
+     * The engine's socket timeout fired while AI extraction was still
+     * interpreting a statement: the server answered 200 after 28-69 s, but the
+     * app had already reported that the instance was unreachable. The default
+     * stays short enough for ordinary requests; extraction gets its own
+     * request-bound wait.
+     */
+    private companion object {
+        const val CONNECT_TIMEOUT_MILLIS = 15_000L
+        const val REQUEST_TIMEOUT_MILLIS = 30_000L
+        const val EXTRACT_TIMEOUT_MILLIS = 120_000L
+    }
+
     private val http = HttpClient(engine) {
         expectSuccess = false
         install(ContentNegotiation) { json(json) }
+        install(HttpTimeout) {
+            connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+            requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+            socketTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+        }
     }
 
     /** Absolute URL of a module icon; the request still carries the session. */
@@ -646,7 +666,13 @@ class ApiClient(
             },
         )
         return read(
-            request(HttpMethod.Post, "/api/v1/finances/extract", content, multipart = true),
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extract",
+                content,
+                multipart = true,
+                timeoutMillis = EXTRACT_TIMEOUT_MILLIS,
+            ),
         )
     }
 
@@ -1243,16 +1269,17 @@ class ApiClient(
         authenticated: Boolean = true,
         headers: Map<String, String> = emptyMap(),
         multipart: Boolean = false,
+        timeoutMillis: Long? = null,
     ): HttpResponse {
-        val first = send(method, path, body, authenticated, headers, multipart)
-            ?: return retryWithoutCredential(method, path, body, authenticated, headers, multipart)
+        val first = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
+            ?: return retryWithoutCredential(method, path, body, authenticated, headers, multipart, timeoutMillis)
         if (first.status != HttpStatusCode.Unauthorized || !authenticated) return first
         return when (refresh()) {
             RefreshResult.Refreshed -> {
                 // A refresh and retry keep the same headers, including the
                 // Idempotency-Key: the server must see the same request.
-                val second = send(method, path, body, authenticated, headers, multipart)
-                    ?: return retryWithoutCredential(method, path, body, authenticated, headers, multipart)
+                val second = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
+                    ?: return retryWithoutCredential(method, path, body, authenticated, headers, multipart, timeoutMillis)
                 if (second.status == HttpStatusCode.Unauthorized) sessionRevoked()
                 second
             }
@@ -1261,7 +1288,7 @@ class ApiClient(
                 // verdict. Put the blob back once in case the SDK's copy was
                 // stale, and retry before signing out.
                 if (restoreSession()) {
-                    val retried = send(method, path, body, authenticated, headers, multipart)
+                    val retried = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
                         ?: return missingCredential()
                     if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
                     retried
@@ -1273,7 +1300,7 @@ class ApiClient(
             // blob may still be fine: restore it and retry, and ask for a plain
             // login only when it cannot come back.
             RefreshResult.Kept ->
-                retryWithoutCredential(method, path, body, authenticated, headers, multipart)
+                retryWithoutCredential(method, path, body, authenticated, headers, multipart, timeoutMillis)
             RefreshResult.Network ->
                 throw ApiException.networkFailure(IOException("network while refreshing the session"))
         }
@@ -1292,9 +1319,10 @@ class ApiClient(
         authenticated: Boolean,
         headers: Map<String, String>,
         multipart: Boolean = false,
+        timeoutMillis: Long? = null,
     ): HttpResponse {
         if (restoreSession()) {
-            val retried = send(method, path, body, authenticated, headers, multipart)
+            val retried = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
                 ?: return missingCredential()
             // The restored token did reach the server: a 401 now is a verdict.
             if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
@@ -1350,6 +1378,7 @@ class ApiClient(
         authenticated: Boolean,
         headers: Map<String, String> = emptyMap(),
         multipart: Boolean = false,
+        timeoutMillis: Long? = null,
     ): HttpResponse? {
         // One read: the header must carry exactly the token that was checked.
         val bearer = if (authenticated) token() else null
@@ -1360,6 +1389,12 @@ class ApiClient(
                 bearer?.let { header(HttpHeaders.Authorization, "Bearer $it") }
                 bypassToken()?.let { header("x-vercel-protection-bypass", it) }
                 headers.forEach { (name, value) -> header(name, value) }
+                timeoutMillis?.let { millis ->
+                    timeout {
+                        requestTimeoutMillis = millis
+                        socketTimeoutMillis = millis
+                    }
+                }
                 if (body != null) {
                     if (!multipart) contentType(ContentType.Application.Json)
                     setBody(body)
