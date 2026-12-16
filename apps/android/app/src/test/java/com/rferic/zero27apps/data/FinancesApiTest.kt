@@ -7,6 +7,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -171,6 +172,41 @@ class FinancesApiTest {
         )
         assertEquals(1, response.created)
         assertTrue(response.skipped.isEmpty())
+    }
+
+    @Test
+    fun `extraction waits past the default request timeout for a slow AI answer`() = runTest {
+        val slow = MockEngine {
+            // The server answered 200 after 28-69 s in production; the app's
+            // default engine timeout had already reported the instance as
+            // unreachable. Virtual time proves the 30 s default would expire
+            // here while the extract call still accepts the response.
+            delay(35_000)
+            respond(
+                content = """{"format":"pdf","row_count":0,"review_token":"token"}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val review = client(slow).financesExtract(account, bank, "extracto.pdf", "application/pdf", byteArrayOf(1))
+
+        assertEquals("token", review.reviewToken)
+    }
+
+    @Test
+    fun `ordinary requests keep the shorter request timeout`() = runTest {
+        val slow = MockEngine {
+            delay(35_000)
+            respond(
+                content = """{"user":{"id":"u1","display_name":"Ana","locale":"es","theme":"light","role":"user"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val error = runCatching { client(slow).me() }.exceptionOrNull()
+
+        assertTrue(error is ApiException)
+        assertEquals("network_error", (error as ApiException).code)
     }
 
     @Test

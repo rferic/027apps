@@ -13,6 +13,9 @@ import {
 } from "@/lib/finances";
 import { resolveLocale } from "@/lib/locale";
 
+/** Statement extraction may call the AI provider for over a minute. */
+export const maxDuration = 300;
+
 interface UploadedFile {
   bytes: Uint8Array;
   name: string | null;

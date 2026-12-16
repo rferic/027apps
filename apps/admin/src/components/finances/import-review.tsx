@@ -254,7 +254,7 @@ function UploadActions({
   onExtract: () => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const label = busy ? tr("Extracting statement…") : tr("Extract statement");
+  const label = busy ? tr("Analyzing statement…") : tr("Analyze statement");
   const showEmpty = !file && !busy;
   return (
     <div className="flex flex-wrap items-center gap-3">
