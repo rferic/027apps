@@ -269,7 +269,7 @@ function UploadNotices({
   );
 }
 
-function UploadStep({
+export function UploadStep({
   options,
   accountId,
   bankAccountId,
@@ -393,6 +393,11 @@ function UploadStep({
           {busy ? labels.extracting : labels.extract}
         </button>
       </div>
+      {busy ? (
+        <p role="status" data-testid="finances-extract-hint" className="app-fin-note">
+          {labels.extractingHint}
+        </p>
+      ) : null}
     </section>
   );
 }

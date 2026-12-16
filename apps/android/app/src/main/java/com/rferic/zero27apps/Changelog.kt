@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.12",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: while a statement is being analyzed, the app now explains that AI is reading and classifying the movements, may take a minute or two, and keeps running if you lock the phone."),
+                "es" to listOf("Finanzas: mientras se analiza un extracto, la app ahora explica que la IA está leyendo y clasificando los movimientos, que puede tardar un par de minutos y que seguirá en curso si bloqueas el móvil."),
+                "ca" to listOf("Finances: mentre s'analitza un extracte, l'app ara explica que la IA està llegint i classificant els moviments, que pot tardar un parell de minuts i que continuarà en marxa si bloques el mòbil."),
+                "gl" to listOf("Finanzas: mentres se analiza un extracto, a app agora explica que a IA está lendo e clasificando os movementos, que pode tardar un par de minutos e que seguirá en curso se bloqueas o teléfono."),
+                "eu" to listOf("Finantzak: estrakora bat analizatzen ari den bitartean, app-ak orain azaltzen du IAk mugimenduak irakurtzen eta sailkatzen ari direla, minutu pare bat behar dezakeela eta telefonoa blokeatzean lanean jarraituko duela."),
+                "pt" to listOf("Finanças: enquanto um extrato é analisado, a app explica agora que a IA está a ler e a classificar os movimentos, que pode demorar um par de minutos e que continua em curso se bloqueares o telemóvel."),
+                "fr" to listOf("Finances : pendant l'analyse d'un relevé, l'application explique désormais que l'IA lit et classe les mouvements, que cela peut prendre une ou deux minutes et que l'analyse continue si vous verrouillez le téléphone."),
+                "it" to listOf("Finanze: durante l'analisi di un estratto, l'app ora spiega che l'IA sta leggendo e classificando i movimenti, che può richiedere un paio di minuti e che continua in corso se blocchi il telefono."),
+                "de" to listOf("Finanzen: Während ein Kontoauszug analysiert wird, erklärt die App jetzt, dass die KI die Bewegungen liest und klassifiziert, dass es ein bis zwei Minuten dauern kann und dass die Analyse weiterläuft, wenn du das Telefon sperrst."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.11",
             date = "2026-12-16",
             notes = mapOf(

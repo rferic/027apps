@@ -15,6 +15,14 @@ class FinancesStringsTest {
     }
 
     @Test
+    fun `every shipped locale carries the extraction progress hint`() {
+        for (locale in listOf("en", "es", "ca", "gl", "eu", "pt", "fr", "it", "de")) {
+            val hint = financesStrings(locale)["financesExtractingHint"]
+            require(!hint.isNullOrBlank()) { "missing extraction hint in $locale" }
+        }
+    }
+
+    @Test
     fun `the Spanish file-size message is the exact pre-upload copy`() {
         assertEquals(
             "El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.",

@@ -354,6 +354,40 @@ class FinancesImportScreenTest {
     }
 
     @Test
+    fun extractionShowsTheAiProgressHintWhileExtractingAndHidesItOtherwise() {
+        val requested = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            when {
+                request.method == HttpMethod.Post && request.url.encodedPath == "/api/v1/finances/extract" -> {
+                    requested.complete(Unit)
+                    gate.await()
+                    reply(reviewJson())
+                }
+                request.url.encodedPath == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                request.url.encodedPath == "/api/v1/finances/members" -> reply("""{"members":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = viewModel()
+        vm.setPickedFile(FinancesPickedFile("extracto.pdf", "application/pdf", byteArrayOf(1, 2, 3)))
+        setContent(vm, client)
+        compose.onNodeWithText(strings.financesExtractingHint).assertDoesNotExist()
+
+        compose.onNodeWithText("Analizar extracto").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Analizando extracto…").assertIsNotEnabled()
+        compose.onNodeWithText(strings.financesExtractingHint).assertExists()
+        assertTrue(vm.extracting)
+
+        gate.complete(Unit)
+        waitForMain { vm.review != null }
+        compose.onNodeWithText("Revisar extracto").assertExists()
+        compose.onNodeWithText(strings.financesExtractingHint).assertDoesNotExist()
+    }
+
+    @Test
     fun extractionErrorSurvivesCompositionRecreationAndCanBeDismissed() {
         val engine = MockEngine { request ->
             when {

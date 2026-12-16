@@ -48,6 +48,7 @@ export interface FinancesImportLabels {
   noStatementYet: string;
   extract: string;
   extracting: string;
+  extractingHint: string;
   noAccountsYet: string;
   goToAccounts: string;
   viewerCannotImport: string;
@@ -347,6 +348,7 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     noStatementYet: tr("No statement uploaded yet."),
     extract: tr("Analyze statement"),
     extracting: tr("Analyzing statement…"),
+    extractingHint: tr("AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running."),
     noAccountsYet: tr("There are no groups yet. Create a group and a bank account first."),
     goToAccounts: tr("Go to groups"),
     viewerCannotImport: tr("A viewer can read this group but cannot import statements."),

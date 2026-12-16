@@ -117,6 +117,8 @@ class FinancesExtractionService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(strings.financesExtracting)
+            .setContentText(strings.financesExtractingHint)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(strings.financesExtractingHint))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
