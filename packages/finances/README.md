@@ -43,9 +43,12 @@ neither has a name field to normalize. Shared helpers: `capitalizeName` in
 - The Core's identity helper (`public.core_current_user_id()`), installed by the
   platform, and the Core's `currencies`, `profiles`, `settings`,
   `api_idempotency` and module tables.
-- For scanned PDFs: a Core AI connector configured in Administración → IA
+- For AI interpretation (CSV, XLSX and PDFs, including scanned PDFs without a
+  text layer): a Core AI connector configured in Administración → IA
   (`public.ai_connectors`) and the connector/model selected in the module's
-  `finances.ai` setting. CSV, XLSX and PDFs with a text layer use no AI.
+  `finances.ai` setting. Without a connector, CSV, XLSX and PDFs with a text
+  layer are parsed deterministically and a scanned PDF fails with
+  `pdf_requires_vision`.
 - `SETTINGS_ENCRYPTION_KEY`: signs the 2-hour review token and is reused by the
   Core to encrypt connector keys. Missing or malformed keys fail closed.
 - The module owns its schema (`module_finances`) and never reads another
@@ -192,8 +195,10 @@ first so demo data does not block the uninstall.
     the spec §8.3 zod schema. PDFs are attached; CSV is sent as decoded text;
     XLSX visible rows are converted to bounded TSV (never the raw file). The
     review keeps `format` (`csv`/`xlsx`/`pdf`), records connector/model/prompt
-    version in the token, drops invalid rows (`ai_rows_dropped:N`) and gives
-    them `ocr`/low confidence; matched rules win over AI proposals.
+    version in the token, drops invalid rows (`ai_rows_dropped:N`) and applies
+    the calculated confidence: `medium` without a rule and `high` with a
+    matched rule and an ok checksum; only a scanned PDF without a text layer
+    gets the `ocr`/low confidence reason. Matched rules win over AI proposals.
   - **Deterministic fallback:** if the AI call fails, CSV/XLSX and text-layer
     PDFs fall back to the deterministic parser when it succeeds and the review
     gets the `deterministic_fallback` warning; otherwise the AI error is
@@ -206,11 +211,13 @@ first so demo data does not block the uninstall.
     text layer fails with `pdf_requires_vision`. Encrypted PDFs fail with
     `pdf_encrypted`.
   - Every path applies the account rules, verifies the statement checksum
-    (`ok` / `mismatch` / `unverifiable`), computes per-row confidence (including
-    `ocr` on AI paths and a `medium` ceiling with `category_variable` for
-    variable-category concepts) and marks `identical_in_batch` rows without
-    dropping them. It returns the review plus an HMAC-SHA256 token (2 h)
-    carrying metadata only. The module writes nothing during extraction: only
+    (`ok` / `mismatch` / `unverifiable`), computes per-row confidence (the
+    `ocr` reason applies only to a scanned PDF without a text layer, not to AI
+    interpretation of text statements, and a `medium` ceiling with
+    `category_variable` for variable-category concepts) and marks
+    `identical_in_batch` rows without dropping them. It returns the review plus
+    an HMAC-SHA256 token (2 h) carrying metadata only. The module writes
+    nothing during extraction: only
     the Core gateway records `ai_usage` on an AI path. The XLSX reader is
     built on Node's `zlib`; the PDF text-layer reader is `unpdf` 3.1.0 (MIT,
     with its bundled serverless PDF.js build under Apache-2.0 and its

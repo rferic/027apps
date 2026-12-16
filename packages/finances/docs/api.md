@@ -120,12 +120,14 @@ thousands separators, currency symbols or suffixes, `dd/MM/yyyy` or other
 dates, preamble/footer lines, newest-first or oldest-first rows, never invent
 data) and the same zod validation. The review keeps the original `format`
 (`csv`, `xlsx` or `pdf`), records the connector, model and prompt version in
-the signed token, drops invalid rows (`ai_rows_dropped:N`) and gives AI rows
-the same `ocr` confidence reason and low confidence; matched account rules
-still win over the AI category proposal. If the AI call fails, CSV/XLSX and
-text-layer PDFs fall back to the deterministic parser when it succeeds and the
-review carries the `deterministic_fallback` warning; otherwise the AI error is
-surfaced. Without AI configured, CSV/XLSX and text-layer PDFs are parsed
+the signed token, drops invalid rows (`ai_rows_dropped:N`) and applies the
+calculated confidence: only a scanned PDF without a text layer gets the `ocr`
+confidence reason and low confidence, while AI-interpreted CSV/XLSX and
+text-layer PDFs are `medium` without a rule and `high` with a matched rule and
+an ok checksum. Matched account rules still win over the AI category proposal.
+If the AI call fails, CSV/XLSX and text-layer PDFs fall back to the
+deterministic parser when it succeeds and the review carries the
+`deterministic_fallback` warning; otherwise the AI error is surfaced. Without AI configured, CSV/XLSX and text-layer PDFs are parsed
 locally as before and a scanned PDF fails with `pdf_requires_vision`. Empty,
 corrupt, legacy `.xls`/password-protected and oversized files are rejected
 before any provider call. Every path parses in memory, applies the account

@@ -100,6 +100,8 @@ El informe largo de la revisión queda en `tmp/security-audit-finances-upload.md
 
 **Riesgo residual aceptado (L3):** la inyección de prompt en el contenido del extracto puede influir
 en las filas/categorías propuestas por el modelo, pero el esquema zod, el catálogo cerrado, la
-prioridad de reglas, la confianza `low` en rutas de IA y la confirmación humana acotan el impacto;
+prioridad de reglas, la confianza calculada (solo los PDF escaneados sin capa de texto bajan a
+`low` por `ocr`; el resto solo sube con regla y checksum verificado) y la confirmación humana acotan
+el impacto;
 no hay herramientas, red ni ejecución dinámica desde la salida del modelo. Se mantiene documentado
 y se añadió el tope de 500 movimientos por respuesta del modelo.

@@ -110,7 +110,10 @@ export interface ParsedStatement {
   warnings: string[];
   /** Rows the path could not read or validate and therefore dropped. */
   dropped_rows: number;
-  /** True on an AI path: a PDF, CSV or XLSX statement interpreted by the model. */
+  /**
+   * True only when the statement came from OCR/vision on a scanned PDF without
+   * a text layer. AI interpretation of CSV/XLSX or text-layer PDFs is false.
+   */
   ocr_used: boolean;
   /** Set only when the rows came from the AI connector. */
   ai: AiExtractionMetadata | null;

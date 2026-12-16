@@ -103,6 +103,24 @@ describe("review confidence", () => {
     expect(result.reasons).toEqual(["rule_matched", "checksum_failed"]);
   });
 
+  it("is low with ocr only when the scanned-PDF flag is set", () => {
+    const scanned = computeConfidence({
+      ...base,
+      ocr: true,
+      resolution: { matched: false, source: "none", ambiguous: false, silenced: false },
+    });
+    expect(scanned.level).toBe("low");
+    expect(scanned.reasons).toEqual(["no_rule", "checksum_ok", "ocr"]);
+
+    const text = computeConfidence({
+      ...base,
+      ocr: false,
+      resolution: { matched: false, source: "none", ambiguous: false, silenced: false },
+    });
+    expect(text.level).toBe("medium");
+    expect(text.reasons).not.toContain("ocr");
+  });
+
   it("is low for an ambiguous rule, an opaque concept, an outside date or an ambiguous parse", () => {
     expect(
       computeConfidence({

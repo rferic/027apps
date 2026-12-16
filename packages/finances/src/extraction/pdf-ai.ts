@@ -213,6 +213,11 @@ export interface AiAnswerMetadata {
   connectorId: string;
   model: string;
   promptVersion?: string;
+  /**
+   * True only when the model read a scanned/image PDF without a text layer
+   * (OCR/vision). AI interpretation of CSV/XLSX or text-layer PDFs is false.
+   */
+  ocrUsed?: boolean;
 }
 
 function invalidOutput(details: Record<string, unknown> = {}): DomainError {
@@ -323,7 +328,7 @@ export function parseAiStatementAnswer(
     parse_ambiguous: false,
     warnings,
     dropped_rows: dropped,
-    ocr_used: true,
+    ocr_used: meta.ocrUsed === true,
     ai: {
       connector_id: meta.connectorId,
       model: meta.model,
@@ -339,6 +344,8 @@ export interface ScannedPdfExtractionInput {
   locale: string;
   gateway: Pick<AiGateway, "complete">;
   selection: AiSelection;
+  /** True only when the PDF has no text layer and the model reads it as scanned OCR. */
+  ocrUsed: boolean;
 }
 
 /** Calls the Core gateway with the PDF attached and turns its answer into review rows. */
@@ -365,5 +372,6 @@ export async function extractScannedPdf(input: ScannedPdfExtractionInput): Promi
     connectorId: completion.connectorId,
     model: completion.model,
     promptVersion: FINANCES_PROMPT_VERSION,
+    ocrUsed: input.ocrUsed,
   });
 }

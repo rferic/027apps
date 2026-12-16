@@ -953,8 +953,10 @@ El servidor:
    interpreta primero cualquier extracto (CSV/XLSX y PDF, con o sin capa de texto) con el prompt y
    esquema de §8; el PDF se adjunta y CSV/XLSX se envían como texto en el mensaje de usuario (CSV
    decodificado o filas XLSX visibles en TSV, nunca el fichero, con tamaño acotado). La revisión
-   conserva el `format` original, aplica la misma confianza `ocr`/`low` que el resto de rutas de IA
-   y las reglas ganan a la propuesta de categoría del modelo. Si la llamada de IA falla, CSV/XLSX y
+   conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
+   recibe la confianza `low` con motivo `ocr`; CSV/XLSX y PDF con capa de texto interpretados por
+   la IA conservan la confianza calculada (media sin regla, alta con regla y checksum `true`) y
+   las reglas ganan a la propuesta de categoría del modelo. Si la llamada de IA falla, CSV/XLSX y
    PDF con capa de texto caen al parser determinista (§6.6) si lo consigue, con el aviso no
    bloqueante `deterministic_fallback`; si no, se devuelve el error de IA. Sin conector/modelo se
    mantiene el camino determinista actual (CSV/XLSX y PDF con capa de texto) y un PDF escaneado
@@ -1461,12 +1463,14 @@ guarda** en ninguna tabla. Se usa para construir la revisión y se descarta con 
 |---|---|
 | `high` | Una regla (no silenciada, no ambigua) clasificó **y** checksum `true` **y** fila consistente (fecha en periodo, importe parseado sin ambigüedad, continuidad de saldo si existe) **y** concepto no marcado como variable (`category_variable = false`) |
 | `medium` | Sin regla (propuesta del modelo o sin categoría), **o** checksum `null`, **o** categoría variable (§7.6), con fila consistente |
-| `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, OCR o IA usados (cualquier ruta de IA: PDF, CSV o XLSX), concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
+| `low` | Parseo ambiguo (fecha/importe deducidos), checksum `false`, PDF escaneado sin capa de texto leído por OCR/visión de la IA, concepto opaco (<3 letras o solo dígitos), fila fuera de periodo, o dos reglas empatadas hasta `updated_at` |
 
 `confidence_reasons` lleva los códigos (`rule_matched`, `no_rule`, `checksum_ok`, `checksum_null`,
 `checksum_failed`, `ocr`, `date_outside_period`, `opaque_concept`, `rule_ambiguous`,
-`category_variable`). Una categoría variable lleva `category_variable` y tiene techo `medium`: nunca
-se propone `high` para ella, ni siquiera con una regla con ancla de importe (§7.6). El número del
+`category_variable`). El motivo `ocr` solo se aplica a un PDF escaneado sin capa de texto, no a la
+interpretación de la IA de CSV, XLSX o PDF con texto. Una categoría variable lleva
+`category_variable` y tiene techo `medium`: nunca se propone `high` para ella, ni siquiera con una
+regla con ancla de importe (§7.6). El número del
 modelo se pinta como «estimación del modelo», **nunca** como la confianza. **Ni la confianza ni la
 estimación se guardan**: son propiedades de la revisión en el cliente; el movimiento creado al
 confirmar no las conserva (§4.2). Una importación de CSV determinista no puede ser `low` por parseo
