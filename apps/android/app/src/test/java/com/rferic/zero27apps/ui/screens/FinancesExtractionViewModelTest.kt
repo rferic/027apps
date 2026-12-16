@@ -3,6 +3,7 @@ package com.rferic.zero27apps.ui.screens
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
+import com.rferic.zero27apps.data.FinancesExtractionRunner
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import io.ktor.client.engine.mock.MockEngine
@@ -32,10 +33,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Extraction runs in [FinancesViewModel.viewModelScope] and owns its state. */
+/** The ViewModel delegates extraction to the application-scoped coordinator and mirrors its state. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FinancesExtractionViewModelTest {
     private val strings = AppStrings.es
+    private lateinit var runner: FinancesExtractionRunner
     private val reviewJson =
         """
         {"format":"pdf","account_id":"a1","bank_account_id":"b1",
@@ -51,12 +53,16 @@ class FinancesExtractionViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        runner = FinancesExtractionRunner()
     }
 
     @After
     fun tearDown() {
+        runner.reset()
         Dispatchers.resetMain()
     }
+
+    private fun viewModel() = FinancesViewModel(runner)
 
     private fun pickedFile() =
         FinancesPickedFile("extracto.pdf", "application/pdf", byteArrayOf(1, 2, 3))
@@ -89,7 +95,7 @@ class FinancesExtractionViewModelTest {
             gate.await()
             json(reviewJson)
         }
-        val vm = FinancesViewModel()
+        val vm = viewModel()
         vm.setPickedFile(pickedFile())
 
         val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -124,7 +130,7 @@ class FinancesExtractionViewModelTest {
             json(reviewJson)
         }
         val api = client(engine)
-        val vm = FinancesViewModel()
+        val vm = viewModel()
         vm.setPickedFile(pickedFile())
 
         vm.startExtraction(api, "a1", "b1", strings)
@@ -150,7 +156,7 @@ class FinancesExtractionViewModelTest {
             }
         }
         val api = client(engine)
-        val vm = FinancesViewModel()
+        val vm = viewModel()
         vm.setPickedFile(pickedFile())
         vm.startExtraction(api, "a1", "b1", strings)
 
@@ -178,7 +184,7 @@ class FinancesExtractionViewModelTest {
             gate.await()
             json(reviewJson)
         }
-        val vm = FinancesViewModel()
+        val vm = viewModel()
         vm.accounts = listOf(
             FinancesAccountDto(
                 id = "a1",
@@ -213,7 +219,7 @@ class FinancesExtractionViewModelTest {
             calls.incrementAndGet()
             json(reviewJson)
         }
-        val vm = FinancesViewModel()
+        val vm = viewModel()
         vm.startExtraction(client(engine), "a1", "b1", strings)
 
         assertEquals(0, calls.get())
@@ -222,9 +228,35 @@ class FinancesExtractionViewModelTest {
     }
 
     @Test
+    fun `a new view model picks up a running extraction and the review opens once`() {
+        val requested = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val engine = MockEngine {
+            requested.complete(Unit)
+            gate.await()
+            json(reviewJson)
+        }
+        val api = client(engine)
+        val first = viewModel()
+        first.setPickedFile(pickedFile())
+        first.startExtraction(api, "a1", "b1", strings)
+        runBlocking { withTimeout(5_000) { requested.await() } }
+
+        val second = viewModel()
+        waitUntil { second.extracting }
+
+        gate.complete(Unit)
+        waitUntil { first.review != null || second.review != null }
+        waitUntil { !first.extracting && !second.extracting }
+        assertEquals(1, listOf(first, second).count { it.review != null })
+        assertEquals("token", (first.review ?: second.review)?.reviewToken)
+        assertEquals(1, engine.requestHistory.size)
+    }
+
+    @Test
     fun `dismissing the extraction error returns to idle`() {
         val engine = MockEngine { json(errorJson, HttpStatusCode.ServiceUnavailable) }
-        val vm = FinancesViewModel()
+        val vm = viewModel()
         vm.setPickedFile(pickedFile())
         vm.startExtraction(client(engine), "a1", "b1", strings)
         waitUntil { vm.extractError != null }

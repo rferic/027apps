@@ -34,6 +34,7 @@ import com.rferic.zero27apps.data.FinancesConfirmResponse
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
+import com.rferic.zero27apps.data.FinancesExtractionRunner
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -49,6 +50,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -75,6 +78,17 @@ class FinancesImportScreenTest {
 
     private val strings = AppStrings.es
 
+    @Before
+    fun resetExtractionRunner() {
+        // The coordinator is process-scoped; each test starts from Idle.
+        FinancesExtractionRunner.shared.reset()
+    }
+
+    @After
+    fun tearDownExtractionRunner() {
+        FinancesExtractionRunner.shared.reset()
+    }
+
     private fun api(): ApiClient {
         val engine = MockEngine { request ->
             val body = when (request.url.encodedPath) {
@@ -92,7 +106,9 @@ class FinancesImportScreenTest {
     }
 
     private fun viewModel(): FinancesViewModel {
-        val vm = FinancesViewModel()
+        // A fresh coordinator per ViewModel keeps direct ViewModels from
+        // leaking a collector into another test.
+        val vm = FinancesViewModel(FinancesExtractionRunner())
         vm.accounts = listOf(
             FinancesAccountDto(
                 id = "a1",

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.11",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: analyzing a statement now runs in a foreground service with a notification, so locking the phone or leaving the app does not interrupt the request."),
+                "es" to listOf("Finanzas: analizar un extracto ahora se ejecuta en un servicio en primer plano con una notificación, así que bloquear el teléfono o salir de la app no interrumpe la solicitud."),
+                "ca" to listOf("Finances: analitzar un extracte ara s'executa en un servei en primer pla amb una notificació, de manera que bloquejar el telèfon o sortir de l'app no interromp la sol·licitud."),
+                "gl" to listOf("Finanzas: analizar un extracto agora execútase nun servizo en primeiro plano cunha notificación, así que bloquear o teléfono ou saír da app non interrompe a solicitude."),
+                "eu" to listOf("Finantzak: estrakora bat aztertzea lehen planoan dagoen zerbitzu batean egiten da orain jakinarazpen batekin, beraz, telefonoa blokeatzeak edo app-a uzteak ez du eskaera eteten."),
+                "pt" to listOf("Finanças: analisar um extrato agora é executado num serviço em primeiro plano com uma notificação, pelo que bloquear o telefone ou sair da app não interrompe o pedido."),
+                "fr" to listOf("Finances : l'analyse d'un relevé s'exécute désormais dans un service au premier plan avec une notification, si bien que verrouiller le téléphone ou quitter l'application n'interrompt plus la requête."),
+                "it" to listOf("Finanze: l'analisi di un estratto ora viene eseguita in un servizio in primo piano con una notifica, quindi bloccare il telefono o uscire dall'app non interrompe la richiesta."),
+                "de" to listOf("Finanzen: Die Analyse eines Kontoauszugs läuft jetzt in einem Vordergrunddienst mit Benachrichtigung, sodass das Sperren des Telefons oder das Verlassen der App die Anfrage nicht abbricht."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.10",
             date = "2026-12-16",
             notes = mapOf(

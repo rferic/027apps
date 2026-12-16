@@ -64,7 +64,7 @@ internal fun financesCanExtract(
     extracting: Boolean,
 ): Boolean = account != null && bank != null && hasFile && !viewer && !extracting
 
-internal data class FinancesPickedFile(
+data class FinancesPickedFile(
     val name: String,
     val mime: String,
     val bytes: ByteArray,
@@ -290,6 +290,7 @@ private fun FinancesUploadContent(
                     accountId = currentAccount.id,
                     bankAccountId = currentBank.id,
                     strings = strings,
+                    context = context.applicationContext,
                 )
             },
             enabled = canExtract,
