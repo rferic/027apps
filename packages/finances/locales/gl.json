@@ -398,5 +398,8 @@
   "The date format was ambiguous.": "O formato de data era ambiguo.",
   "The amount format was ambiguous.": "O formato do importe era ambiguo.",
   "The AI returned {count} rows that could not be used and were dropped.": "A IA devolveu {count} filas que non se puideron usar e omitíronse.",
-  "Checksum OK": "Checksum correcto"
+  "Checksum OK": "Checksum correcto",
+  "Blocking rows": "Filas bloqueantes",
+  "Rows to confirm": "Filas a confirmar",
+  "No rows to confirm.": "Non hai filas que confirmar."
 }

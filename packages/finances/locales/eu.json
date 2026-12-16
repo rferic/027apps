@@ -398,5 +398,8 @@
   "The date format was ambiguous.": "Data-formatua anbiguoa zen.",
   "The amount format was ambiguous.": "Zenbatekoaren formatua anbiguoa zen.",
   "The AI returned {count} rows that could not be used and were dropped.": "IAk {count} errenkada itzuli zituen erabili ezin zirenak eta baztertu egin ziren.",
-  "Checksum OK": "Checksum zuzena"
+  "Checksum OK": "Checksum zuzena",
+  "Blocking rows": "Errenkada blokeatzaileak",
+  "Rows to confirm": "Berresteko errenkadak",
+  "No rows to confirm.": "Ez dago berresteko errenkadarik."
 }

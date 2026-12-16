@@ -428,7 +428,7 @@ private fun FinancesReviewContent(
     val account = vm.accounts.firstOrNull { it.id == state.accountId }
     val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
     val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
-    val step = if (state.step == FINANCES_REVIEW_STEP_CONFIRM && !state.hasBlockers()) {
+    val step = if (state.step == FINANCES_REVIEW_STEP_CONFIRM) {
         FINANCES_REVIEW_STEP_CONFIRM
     } else {
         FINANCES_REVIEW_STEP_BLOCKERS
@@ -517,24 +517,27 @@ private fun FinancesReviewContent(
                 ChecksumCard(state, strings, locale) { checked ->
                     vm.updateReview { it.withAcknowledged(checked) }
                 }
-                Text(
-                    strings.financesMovementsCount.replace("{count}", state.rows.size.toString()),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-                for (row in state.rows) {
-                    ReviewRowCard(
-                        row = row,
-                        expanded = expandedRowId == row.rowId,
-                        state = state,
-                        vm = vm,
-                        strings = strings,
-                        locale = locale,
-                        onToggle = {
-                            expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
-                        },
-                        onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
+                val blocking = state.blockingRows()
+                if (blocking.isNotEmpty()) {
+                    Text(
+                        "${strings.financesReviewBlockingRows}: ${blocking.size}",
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
                     )
+                    for (row in blocking) {
+                        ReviewRowCard(
+                            row = row,
+                            expanded = expandedRowId == row.rowId,
+                            state = state,
+                            vm = vm,
+                            strings = strings,
+                            locale = locale,
+                            onToggle = {
+                                expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
+                            },
+                            onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -580,6 +583,34 @@ private fun FinancesReviewContent(
             ) {
                 FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
                 ReviewSummaryCard(state, strings, locale)
+                val confirmRows = state.nonBlockingRows()
+                if (confirmRows.isEmpty()) {
+                    Text(
+                        strings.financesReviewNoRowsToConfirm,
+                        fontSize = 12.sp,
+                        color = palette.mutedForeground,
+                    )
+                } else {
+                    Text(
+                        "${strings.financesReviewRowsToConfirm}: ${confirmRows.size}",
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                    for (row in confirmRows) {
+                        ReviewRowCard(
+                            row = row,
+                            expanded = expandedRowId == row.rowId,
+                            state = state,
+                            vm = vm,
+                            strings = strings,
+                            locale = locale,
+                            onToggle = {
+                                expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
+                            },
+                            onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
+                        )
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
             }
             Column(
@@ -590,6 +621,14 @@ private fun FinancesReviewContent(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (state.hasBlockers()) {
+                    Text(
+                        strings.financesReviewBlockedNotice,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.destructive,
+                    )
+                }
                 OutlinedButton(
                     onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_BLOCKERS) } },
                     enabled = !state.submitting,

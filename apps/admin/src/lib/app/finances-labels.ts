@@ -95,6 +95,9 @@ export interface FinancesImportLabels {
   stepBlockers: string;
   stepConfirm: string;
   blockingIssues: string;
+  blockingRows: string;
+  rowsToConfirm: string;
+  noRowsToConfirm: string;
   continueToConfirmation: string;
   blockedNotice: string;
   noBlockers: string;
@@ -395,6 +398,9 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     stepBlockers: tr("Step 1 of 2 · Blocking issues"),
     stepConfirm: tr("Step 2 of 2 · Confirmations"),
     blockingIssues: tr("Blocking issues"),
+    blockingRows: tr("Blocking rows"),
+    rowsToConfirm: tr("Rows to confirm"),
+    noRowsToConfirm: tr("No rows to confirm."),
     continueToConfirmation: tr("Continue to confirmation"),
     blockedNotice: tr("Resolve the blocking issues before confirming."),
     noBlockers: tr("No blocking issues remain."),

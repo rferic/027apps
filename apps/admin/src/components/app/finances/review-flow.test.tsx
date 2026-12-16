@@ -146,6 +146,22 @@ function reviewState(overrides: Partial<StatementReview> = {}): ReviewState {
   return createReviewState(review);
 }
 
+function okReview(overrides: Partial<StatementReview> = {}): ReviewState {
+  const base = reviewState();
+  return reviewState({
+    checksum: {
+      ...base.source.checksum,
+      status: "ok",
+      ok: true,
+      ack_required: false,
+      checks: [],
+    },
+    checksum_ok: true,
+    checksum_ack_required: false,
+    ...overrides,
+  });
+}
+
 function renderReview(state: ReviewState): string {
   return renderToStaticMarkup(
     <ReviewStep
@@ -272,7 +288,7 @@ describe("Finances PWA review flow", () => {
     );
   });
 
-  it("starts at step 1 with checksum ack, identical warning, model estimate and disabled Continue", () => {
+  it("starts at step 1 with checksum ack and disabled Continue, and shows rows at step 2", () => {
     const state = reviewState();
     expect(state.step).toBe(1);
     const html = renderReview(state);
@@ -281,13 +297,23 @@ describe("Finances PWA review flow", () => {
     expect(html).toContain("The statement does not add up.");
     expect(html).toContain("I have reviewed the difference");
     expect(html).toContain("Acknowledge the statement checksum before confirming.");
-    expect(html).toContain("Two identical movements in this extract, are they correct?");
-    expect(html).toContain("Drop one");
-    expect(html).toContain("Model estimate: 91%");
-    expect(html).toContain("Filters");
+    expect(html).not.toContain('data-testid="review-row-');
+    expect(html).not.toContain("Filters");
     expect(html).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
     expect(html).toContain('aria-describedby="finances-review-blockers"');
     expect(html).not.toContain('data-testid="finances-import-confirm"');
+
+    const step2 = applyActions(state, [
+      { type: "acknowledge", value: true },
+      { type: "setStep", step: 2 },
+    ]);
+    const step2Html = renderReview(step2);
+    expect(step2Html).toContain("Step 2 of 2 · Confirmations");
+    expect(step2Html).toContain("Two identical movements in this extract, are they correct?");
+    expect(step2Html).toContain("Drop one");
+    expect(step2Html).toContain("Model estimate: 91%");
+    expect(step2Html).toContain("Filters");
+    expect(step2Html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
   });
 
   it("marks variable-category rows, disables their rule by default and sends the explicit toggle", () => {
@@ -305,7 +331,7 @@ describe("Finances PWA review flow", () => {
     });
     expect(state.rows[0]!.learn_rule).toBe(false);
     expect(buildConfirmPayload(state).rows[0]!.category_variable).toBeUndefined();
-    const html = renderReview(state);
+    const html = renderReview(applyActions(state, [{ type: "setStep", step: 2 }]));
     expect(html).toContain("Variable category: it will not be remembered");
     const es = pwaTranslator("es");
     expect(es("Variable category: it will not be remembered")).toBe(
@@ -393,7 +419,104 @@ describe("Finances PWA review flow", () => {
     expect(renderReview(removed)).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
   });
 
-  it("skips the checksum blocker when the checksum is ok and shows the read-only summary at step 2", () => {
+  it("shows only blocking rows in step 1 and every non-blocking row in step 2", () => {
+    const missing = row({
+      row_id: "55555555-5555-4555-8555-555555555551",
+      concept: "SIN CATEGORIA",
+      category_key: null,
+    });
+    const complete = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      concept: "COCHE",
+      category_key: "vehicle.fuel",
+    });
+    let state = okReview({ rows: [missing, complete], row_count: 2 });
+    const step1 = renderReview(state);
+    expect(step1).toContain("Blocking rows");
+    expect(step1).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(step1).not.toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
+    expect(step1).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+
+    const resolved = applyActions(state, [
+      {
+        type: "updateRow",
+        rowId: missing.row_id,
+        patch: { category_key: "food.groceries" },
+      },
+    ]);
+    const resolvedHtml = renderReview(resolved);
+    expect(resolvedHtml).not.toContain('data-testid="review-row-');
+    expect(resolvedHtml).toContain("No blocking issues remain.");
+    expect(resolvedHtml).not.toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+
+    state = applyActions(resolved, [{ type: "setStep", step: 2 }]);
+    expect(state.step).toBe(2);
+    const step2 = renderReview(state);
+    expect(step2).toContain("Rows to confirm");
+    expect(step2).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(step2).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
+    expect(step2).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+  });
+
+  it("shows no rows in step 1 and every row in step 2 when there are no blockers", () => {
+    const state = okReview();
+    const step1 = renderReview(state);
+    expect(step1).toContain("No blocking issues remain.");
+    expect(step1).not.toContain('data-testid="review-row-');
+    expect(step1).not.toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+
+    const step2 = applyActions(state, [{ type: "setStep", step: 2 }]);
+    const html = renderReview(step2);
+    expect(html).toContain("Rows to confirm");
+    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+  });
+
+  it("keeps step 2 open with a disabled Confirm and inline reason when an edit creates a blocker", () => {
+    const state = applyActions(okReview({ rows: [row()], row_count: 1 }), [
+      { type: "setStep", step: 2 },
+    ]);
+    const id = state.rows[0]!.row_id;
+    expect(renderReview(state)).toContain(`data-testid="review-row-${id}"`);
+
+    const edited = applyActions(state, [
+      { type: "updateRow", rowId: id, patch: { category_key: null } },
+    ]);
+    expect(edited.step).toBe(2);
+    expect(hasReviewBlockers(edited)).toBe(true);
+    const html = renderReview(edited);
+    expect(html).toContain("Step 2 of 2 · Confirmations");
+    expect(html).toContain("No rows to confirm.");
+    expect(html).not.toContain(`data-testid="review-row-${id}"`);
+    expect(html).toContain("Resolve the blocking issues before confirming.");
+    expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
+    expect(html).toContain('data-testid="finances-review-back"');
+
+    const back = applyActions(edited, [{ type: "setStep", step: 1 }]);
+    expect(back.step).toBe(1);
+    const backHtml = renderReview(back);
+    expect(backHtml).toContain(`data-testid="review-row-${id}"`);
+    expect(backHtml).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
+  });
+
+  it("preserves step 2 edits and learn_rule when going back and builds the same payload", () => {
+    let state = applyActions(okReview(), [{ type: "setStep", step: 2 }]);
+    const id = state.rows[0]!.row_id;
+    state = applyActions(state, [
+      { type: "updateRow", rowId: id, patch: { beneficiary: "children" } },
+      { type: "toggleLearnRule", rowId: id },
+    ]);
+    const payload = buildConfirmPayload(state);
+    expect(payload.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: false });
+    const back = applyActions(state, [{ type: "setStep", step: 1 }]);
+    expect(back.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: false });
+    expect(buildConfirmPayload(back)).toEqual(payload);
+    const again = applyActions(back, [{ type: "setStep", step: 2 }]);
+    expect(renderReview(again)).toContain(`data-testid="review-row-${id}"`);
+    expect(buildConfirmPayload(again)).toEqual(payload);
+  });
+
+  it("skips the checksum blocker when the checksum is ok and shows the summary and non-blocking rows at step 2", () => {
     const base = reviewState({
       checksum: {
         ...reviewState().source.checksum,
@@ -451,8 +574,11 @@ describe("Finances PWA review flow", () => {
     expect(html).toContain("The AI could not interpret the statement; the deterministic parser was used instead.");
     expect(html).toContain("The AI returned 2 rows that could not be used and were dropped.");
     expect(html).toContain("Checksum OK");
-    expect(html).not.toContain('data-testid="review-row-');
-    expect(html).not.toContain("Filters");
+    expect(html).toContain("Rows to confirm");
+    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
+    expect(html).not.toContain('data-testid="review-row-55555555-5555-4555-8555-555555555553"');
+    expect(html).toContain("Filters");
     expect(html).toContain('data-testid="finances-review-back"');
     expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
     expect(reviewSummary(state)).toMatchObject({
@@ -478,11 +604,16 @@ describe("Finances PWA review flow", () => {
     expect(back.step).toBe(1);
     expect(back.rows[0]!.beneficiary).toBe("children");
     expect(buildConfirmPayload(back)).toEqual(payload);
-    expect(renderReview(back)).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    const backHtml = renderReview(back);
+    expect(backHtml).not.toContain('data-testid="review-row-');
+    expect(backHtml).toContain("No blocking issues remain.");
 
     const again = applyActions(back, [{ type: "setStep", step: 2 }]);
     expect(again.step).toBe(2);
     expect(buildConfirmPayload(again)).toEqual(payload);
+    expect(renderReview(again)).toContain(
+      'data-testid="review-row-55555555-5555-4555-8555-555555555551"',
+    );
     const submitting = applyActions(again, [{ type: "startSubmit" }]);
     const html = renderReview(submitting);
     expect(html).toContain("Confirming…");

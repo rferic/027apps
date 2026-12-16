@@ -760,6 +760,76 @@ class FinancesImportScreenTest {
     }
 
     @Test
+    fun reviewShowsOnlyBlockingRowsInStep1AndNonBlockingRowsInStep2() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "SIN CATEGORIA", categoryKey = null),
+                    rowDto("r2", "COMPLETA", categoryKey = "food.groceries"),
+                ),
+            ),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithText("${strings.financesReviewBlockingRows}: 1").assertExists()
+        compose.onNodeWithText("SIN CATEGORIA").assertExists()
+        compose.onNodeWithText("COMPLETA").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsNotEnabled()
+
+        compose.runOnIdle { vm.updateReview { it.withCategory("r1", "food.groceries") } }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewBlockingRows, substring = true).assertDoesNotExist()
+        compose.onNodeWithText("SIN CATEGORIA").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesReviewNoBlockers).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+        compose.onNodeWithText("${strings.financesReviewRowsToConfirm}: 2").assertExists()
+        compose.onNodeWithText("SIN CATEGORIA").assertExists()
+        compose.onNodeWithText("COMPLETA").assertExists()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled()
+    }
+
+    @Test
+    fun step2ListsNonBlockingRowsAndBlocksConfirmWhenAnEditCreatesABlocker() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(listOf(rowDto("r1", "UNO"), rowDto("r2", "DOS"))),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithText("UNO").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesReviewNoBlockers).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinue).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+        compose.onNodeWithText("${strings.financesReviewRowsToConfirm}: 2").assertExists()
+        compose.onNodeWithText("UNO").assertExists()
+        compose.onNodeWithText("DOS").assertExists()
+
+        compose.runOnIdle {
+            vm.updateReview { it.withUpdatedRow("r1") { row -> row.copy(categoryKey = null) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewBlockedNotice).assertExists()
+        compose.onNodeWithText("UNO").assertDoesNotExist()
+        compose.onNodeWithText("${strings.financesReviewRowsToConfirm}: 1").assertExists()
+        compose.onNodeWithText("DOS").assertExists()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsNotEnabled()
+
+        compose.onNodeWithText(strings.financesReviewBack).performClick()
+        compose.waitForIdle()
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        compose.onNodeWithText("${strings.financesReviewBlockingRows}: 1").assertExists()
+        compose.onNodeWithText("UNO").assertExists()
+        compose.onNodeWithText("DOS").assertDoesNotExist()
+    }
+
+    @Test
     fun reviewChecksumMismatchBlocksContinueAndTheStepSurvivesRecreation() {
         val vm = viewModel()
         vm.openReview(

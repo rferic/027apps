@@ -42,16 +42,18 @@ import {
   categoryLabel,
 } from "@/components/finances/classification-fields";
 import {
+  blockingRows,
   buildConfirmPayload,
   canConfirm,
   canContinue,
   confirmBlockers,
   createReviewState,
   hasReviewBlockers,
+  nonBlockingRows,
   reviewBlockers,
   reviewReducer,
   reviewSummary,
-  visibleRows,
+  visibleNonBlockingRows,
   type ConfirmResultView,
   type ReviewAction,
   type ReviewBlocker,
@@ -945,6 +947,7 @@ function MemoryWarning({ messages }: { messages: TranslationMap }) {
 }
 
 function ReviewRowTable({
+  rows,
   state,
   catalogue,
   envelopes,
@@ -952,6 +955,7 @@ function ReviewRowTable({
   locale,
   onAction,
 }: {
+  rows: ReviewRowDraft[];
   state: ReviewState;
   catalogue: LocalizedCatalogue;
   envelopes: EnvelopeOption[];
@@ -960,7 +964,6 @@ function ReviewRowTable({
   onAction: (action: ReviewAction) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const rows = visibleRows(state);
   if (rows.length === 0) {
     return (
       <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
@@ -1014,6 +1017,7 @@ function ReviewBlockersStep({
   onReset,
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const blocking = blockingRows(state);
   const { accountName, bankName } = importDestination(
     options,
     state.source.account_id,
@@ -1031,15 +1035,23 @@ function ReviewBlockersStep({
         locale={locale}
         onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
       />
-      <BulkToolbar state={state} messages={messages} onAction={onAction} />
-      <ReviewRowTable
-        state={state}
-        catalogue={catalogue}
-        envelopes={envelopes}
-        messages={messages}
-        locale={locale}
-        onAction={onAction}
-      />
+      {blocking.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center justify-between text-xs">
+            <h3 className="font-semibold">{tr("Blocking rows")}</h3>
+            <span className="text-muted-foreground">{blocking.length}</span>
+          </div>
+          <ReviewRowTable
+            rows={blocking}
+            state={state}
+            catalogue={catalogue}
+            envelopes={envelopes}
+            messages={messages}
+            locale={locale}
+            onAction={onAction}
+          />
+        </section>
+      ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
       <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-end">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -1159,6 +1171,8 @@ function ReviewConfirmSummary({
 
 function ReviewConfirmStep({
   state,
+  catalogue,
+  envelopes,
   options,
   messages,
   locale,
@@ -1168,6 +1182,8 @@ function ReviewConfirmStep({
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const submitting = state.status === "submitting";
+  const confirmable = nonBlockingRows(state);
+  const rows = visibleNonBlockingRows(state);
   const { accountName, bankName } = importDestination(
     options,
     state.source.account_id,
@@ -1179,6 +1195,37 @@ function ReviewConfirmStep({
       <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
       <MemoryWarning messages={messages} />
       <ReviewConfirmSummary state={state} messages={messages} locale={locale} />
+      <BulkToolbar state={state} messages={messages} onAction={onAction} />
+      {confirmable.length === 0 ? (
+        <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
+          {tr("No rows to confirm.")}
+        </p>
+      ) : (
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center justify-between text-xs">
+            <h3 className="font-semibold">{tr("Rows to confirm")}</h3>
+            <span className="text-muted-foreground">{rows.length}</span>
+          </div>
+          <ReviewRowTable
+            rows={rows}
+            state={state}
+            catalogue={catalogue}
+            envelopes={envelopes}
+            messages={messages}
+            locale={locale}
+            onAction={onAction}
+          />
+        </section>
+      )}
+      {hasReviewBlockers(state) ? (
+        <p
+          role="alert"
+          data-testid="finances-review-step-blocked"
+          className="rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+        >
+          {tr("Resolve the blocking issues before confirming.")}
+        </p>
+      ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
       <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <Button
@@ -1232,7 +1279,7 @@ export interface ReviewStepProps {
 
 /** The in-memory review: step 1 resolves blocking issues, step 2 confirms. */
 export function ReviewStep(props: ReviewStepProps) {
-  const effectiveStep = props.state.step === 2 && !hasReviewBlockers(props.state) ? 2 : 1;
+  const effectiveStep = props.state.step === 2 ? 2 : 1;
   if (effectiveStep === 2) return <ReviewConfirmStep {...props} />;
   return <ReviewBlockersStep {...props} />;
 }

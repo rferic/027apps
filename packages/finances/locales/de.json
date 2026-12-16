@@ -398,5 +398,8 @@
   "The date format was ambiguous.": "Das Datumsformat war mehrdeutig.",
   "The amount format was ambiguous.": "Das Betragsformat war mehrdeutig.",
   "The AI returned {count} rows that could not be used and were dropped.": "Die KI hat {count} unbrauchbare Zeilen geliefert, die verworfen wurden.",
-  "Checksum OK": "Prüfsumme OK"
+  "Checksum OK": "Prüfsumme OK",
+  "Blocking rows": "Blockierende Zeilen",
+  "Rows to confirm": "Zu bestätigende Zeilen",
+  "No rows to confirm.": "Keine Zeilen zu bestätigen."
 }
