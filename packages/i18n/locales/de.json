@@ -1721,6 +1721,7 @@
   "Envelope": "Umschlag",
   "Analyze statement": "Kontoauszug analysieren",
   "Analyzing statement…": "Kontoauszug wird analysiert…",
+  "AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.": "Die KI liest den Kontoauszug und klassifiziert die Bewegungen. Das kann ein bis zwei Minuten dauern; du kannst dein Telefon sperren, die Analyse läuft weiter.",
   "Fee": "Gebühr",
   "Fixed": "Fest",
   "High": "Hoch",

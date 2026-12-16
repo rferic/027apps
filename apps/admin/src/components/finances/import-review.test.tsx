@@ -272,6 +272,46 @@ describe("Finances import review", () => {
     expect(html).not.toContain('data-testid="review-row');
   });
 
+  it("shows the AI progress hint only while the extraction is running", () => {
+    const busyHtml = renderToStaticMarkup(
+      <UploadStep
+        options={options}
+        messages={messages}
+        accountId={ACCOUNT}
+        bankAccountId={BANK}
+        file={null}
+        busy
+        failure={null}
+        onAccountChange={() => {}}
+        onBankChange={() => {}}
+        onFileChange={() => {}}
+        onExtract={() => {}}
+      />,
+    );
+    expect(busyHtml).toContain('role="status" data-testid="finances-extract-hint"');
+    expect(busyHtml).toContain(
+      "La IA está leyendo el extracto y clasificando los movimientos. Puede tardar un par de minutos; puedes bloquear el móvil y seguirá en curso.",
+    );
+
+    const idleHtml = renderToStaticMarkup(
+      <UploadStep
+        options={options}
+        messages={messages}
+        accountId={ACCOUNT}
+        bankAccountId={BANK}
+        file={null}
+        busy={false}
+        failure={null}
+        onAccountChange={() => {}}
+        onBankChange={() => {}}
+        onFileChange={() => {}}
+        onExtract={() => {}}
+      />,
+    );
+    expect(idleHtml).not.toContain('data-testid="finances-extract-hint"');
+    expect(idleHtml).not.toContain("La IA está leyendo el extracto");
+  });
+
   it("rejects an oversized file before uploading and explains the 4 MB limit", () => {
     expect(statementFileFailure({ size: MAX_STATEMENT_BYTES })).toBeNull();
     expect(statementFileFailure({ size: MAX_STATEMENT_BYTES + 1 })).toEqual({

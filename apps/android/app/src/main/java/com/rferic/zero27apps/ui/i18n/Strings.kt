@@ -684,6 +684,7 @@ class Strings(private val values: Map<String, String>) {
     val financesSelectedFile: String get() = values.getValue("financesSelectedFile")
     val financesExtract: String get() = values.getValue("financesExtract")
     val financesExtracting: String get() = values.getValue("financesExtracting")
+    val financesExtractingHint: String get() = values.getValue("financesExtractingHint")
     val financesFileTooBig: String get() = values.getValue("financesFileTooBig")
     val financesFileReadError: String get() = values.getValue("financesFileReadError")
     val financesFileTypes: String get() = values.getValue("financesFileTypes")

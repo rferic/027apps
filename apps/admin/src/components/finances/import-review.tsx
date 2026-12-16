@@ -263,21 +263,32 @@ function UploadActions({
   const label = busy ? tr("Analyzing statement…") : tr("Analyze statement");
   const showEmpty = !file && !busy;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button
-        type="button"
-        className="min-h-11"
-        data-testid="finances-extract"
-        disabled={!ready}
-        aria-busy={busy}
-        onClick={onExtract}
-      >
-        {label}
-      </Button>
-      {showEmpty ? (
-        <span className="text-[11px] text-muted-foreground">
-          {tr("No statement uploaded yet.")}
-        </span>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          className="min-h-11"
+          data-testid="finances-extract"
+          disabled={!ready}
+          aria-busy={busy}
+          onClick={onExtract}
+        >
+          {label}
+        </Button>
+        {showEmpty ? (
+          <span className="text-[11px] text-muted-foreground">
+            {tr("No statement uploaded yet.")}
+          </span>
+        ) : null}
+      </div>
+      {busy ? (
+        <p
+          role="status"
+          data-testid="finances-extract-hint"
+          className="text-xs text-muted-foreground"
+        >
+          {tr("AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.")}
+        </p>
       ) : null}
     </div>
   );

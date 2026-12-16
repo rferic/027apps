@@ -157,6 +157,7 @@
   "AI connector and model",
   "AI connectors are instance infrastructure: modules use them and individual users never configure AI. Only administrators see this page.",
   "AI integration",
+  "AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.",
   "AI usage",
   "All",
   "All 5 core tables exist.",

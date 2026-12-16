@@ -94,6 +94,15 @@ class FinancesExtractionServiceTest {
         val notification: Notification? = shadow.lastForegroundNotification
         assertNotNull("service must enter the foreground promptly", notification)
         assertEquals(FinancesExtractionService.NOTIFICATION_ID, shadow.lastForegroundNotificationId)
+        val expectedStrings = AppStrings.forLanguage(java.util.Locale.getDefault().language)
+        assertEquals(
+            expectedStrings.financesExtracting,
+            notification!!.extras.getString(Notification.EXTRA_TITLE),
+        )
+        assertEquals(
+            expectedStrings.financesExtractingHint,
+            notification.extras.getString(Notification.EXTRA_TEXT),
+        )
         assertFalse(shadow.isStoppedBySelf)
 
         gate.complete(Unit)

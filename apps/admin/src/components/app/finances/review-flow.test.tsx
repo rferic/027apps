@@ -23,6 +23,7 @@ import {
   FinancesImportFlow,
   ResultStep,
   ReviewStep,
+  UploadStep,
   MAX_STATEMENT_BYTES,
 } from "./review-flow";
 
@@ -223,6 +224,42 @@ describe("Finances PWA import account and bank creation", () => {
     const html = renderFlow(OPTIONS, ACCOUNT);
     expect(html).toMatch(/<option value="11111111-1111-4111-8111-111111111111" selected="">Familia<\/option>/);
     expect(html).toMatch(/<option value="22222222-2222-4222-8222-222222222222" selected="">Cuenta nómina · 4821<\/option>/);
+  });
+
+  it("shows the AI progress hint only while the extraction is busy", () => {
+    function renderUpload(busy: boolean): string {
+      return renderToStaticMarkup(
+        <UploadStep
+          options={OPTIONS}
+          accountId={ACCOUNT}
+          bankAccountId={BANK}
+          file={null}
+          oversize={false}
+          busy={busy}
+          failure={null}
+          labels={labels}
+          homeLabels={homeLabels}
+          currencies={["EUR"]}
+          failureMessages={failureMessages}
+          createAccountAction={noopAction}
+          onAccountCreated={() => undefined}
+          onRequestNewBank={() => undefined}
+          onAccountChange={() => undefined}
+          onBankChange={() => undefined}
+          onFileChange={() => undefined}
+          onExtract={() => undefined}
+        />,
+      );
+    }
+
+    const busyHtml = renderUpload(true);
+    expect(busyHtml).toContain('role="status" data-testid="finances-extract-hint"');
+    expect(busyHtml).toContain(
+      "AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.",
+    );
+    const idleHtml = renderUpload(false);
+    expect(idleHtml).not.toContain('data-testid="finances-extract-hint"');
+    expect(idleHtml).not.toContain("AI is reading the statement");
   });
 });
 
