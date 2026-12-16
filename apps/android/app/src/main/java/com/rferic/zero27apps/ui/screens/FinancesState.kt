@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +8,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinancesExtractionResult
+import com.rferic.zero27apps.data.FinancesExtractionRunner
+import com.rferic.zero27apps.data.FinancesExtractionStatus
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
@@ -26,8 +30,7 @@ import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /** One row of the in-memory review; owned by the ViewModel, never persisted. */
@@ -104,12 +107,11 @@ data class FinancesReviewSummary(
 )
 
 /**
- * State of an AI statement extraction owned by the ViewModel. The running HTTP
- * request and the picked file live only in ViewModel memory so they survive
- * composition disposal, rotation, lock/background and Activity recreation while
- * the process is alive. If Android kills the process, the request cannot finish
- * and the user has to pick the file and extract again (no foreground service or
- * WorkManager is started for this 30–70 s call).
+ * UI mirror of the application-scoped extraction owned by
+ * [FinancesExtractionRunner]. The running HTTP request and the file bytes live
+ * only in memory (never saved state or disk) and a foreground service keeps the
+ * process alive while the phone is locked or the app is backgrounded. The
+ * ViewModel only mirrors progress and consumes the terminal result once.
  */
 sealed interface FinancesExtractionState {
     data object Idle : FinancesExtractionState
@@ -342,7 +344,11 @@ internal fun buildConfirmBody(state: FinancesReviewState): FinancesConfirmBody {
  * The review is created here and lost when the screen/process goes away;
  * nothing about the statement is written to the server before confirmation.
  */
-class FinancesViewModel : ViewModel() {
+class FinancesViewModel(
+    private val extractionRunner: FinancesExtractionRunner,
+) : ViewModel() {
+    constructor() : this(FinancesExtractionRunner.shared)
+
     var accounts by mutableStateOf<List<FinancesAccountDto>>(emptyList())
     var envelopes by mutableStateOf<List<FinancesEnvelopeDto>>(emptyList())
     /** Instance default currency, loaded from `/api/v1/currencies` for the account form. */
@@ -367,7 +373,13 @@ class FinancesViewModel : ViewModel() {
     internal var pickedFile by mutableStateOf<FinancesPickedFile?>(null)
         private set
 
-    private var extractionJob: Job? = null
+    init {
+        // A new ViewModel/Activity picks up a run already in progress or a
+        // pending terminal result/error; the result is consumed exactly once.
+        viewModelScope.launch {
+            extractionRunner.status.collect { status -> mirrorExtractionStatus(status) }
+        }
+    }
 
     val extracting: Boolean
         get() = extractionState is FinancesExtractionState.Extracting
@@ -388,39 +400,66 @@ class FinancesViewModel : ViewModel() {
         }
     }
 
+    private fun mirrorExtractionStatus(status: FinancesExtractionStatus) {
+        when (status) {
+            FinancesExtractionStatus.Idle -> {
+                extractionState = FinancesExtractionState.Idle
+            }
+            FinancesExtractionStatus.Running -> {
+                extractionState = FinancesExtractionState.Extracting
+            }
+            is FinancesExtractionStatus.Success,
+            is FinancesExtractionStatus.Failed,
+            -> {
+                when (val result = extractionRunner.consumeResult()) {
+                    is FinancesExtractionResult.Success -> {
+                        openReview(result.review, UUID.randomUUID().toString())
+                        pickedFile = null
+                        extractionState = FinancesExtractionState.Idle
+                    }
+                    is FinancesExtractionResult.Failed -> {
+                        extractionState = FinancesExtractionState.Failed(result.message)
+                    }
+                    null -> {
+                        // Another observer already consumed this terminal result;
+                        // this ViewModel must not stay stuck on its spinner.
+                        if (extractionState is FinancesExtractionState.Extracting) {
+                            extractionState = FinancesExtractionState.Idle
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /**
-     * Starts the statement extraction in [viewModelScope] so it keeps running
-     * when the composition/Activity is recreated. Repeated calls while one is
-     * in flight are ignored; the account and bank account are captured at start
-     * so later picker changes cannot alter the request or its review.
+     * Delegates the statement extraction to the application-scoped
+     * [FinancesExtractionRunner], which raises the foreground service when
+     * [context] is supplied. Repeated calls while one is in flight are ignored;
+     * the account and bank account are captured at start so later picker
+     * changes cannot alter the request or its review.
      */
     fun startExtraction(
         api: ApiClient,
         accountId: String,
         bankAccountId: String,
         strings: Strings,
+        context: Context? = null,
     ) {
         val file = pickedFile ?: return
-        if (extracting || extractionJob?.isActive == true) return
-        extractionState = FinancesExtractionState.Extracting
+        if (extracting) return
+        val started = extractionRunner.start(
+            api = api,
+            accountId = accountId,
+            bankAccountId = bankAccountId,
+            file = file,
+            strings = strings,
+            context = context,
+        )
+        if (!started) return
         error = null
-        extractionJob = viewModelScope.launch {
-            try {
-                val review = api.financesExtract(
-                    accountId = accountId,
-                    bankAccountId = bankAccountId,
-                    fileName = file.name,
-                    mime = file.mime,
-                    bytes = file.bytes,
-                )
-                openReview(review, UUID.randomUUID().toString())
-                pickedFile = null
-                extractionState = FinancesExtractionState.Idle
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (failure: Throwable) {
-                extractionState = FinancesExtractionState.Failed(financesErrorText(failure, strings))
-            }
+        if (extractionRunner.status.value is FinancesExtractionStatus.Running) {
+            extractionState = FinancesExtractionState.Extracting
         }
     }
 
@@ -521,8 +560,7 @@ class FinancesViewModel : ViewModel() {
         accounts.flatMap { it.bankAccounts }.firstOrNull { it.id == bankAccountId }?.name
 
     fun clear() {
-        extractionJob?.cancel()
-        extractionJob = null
+        extractionRunner.reset()
         extractionState = FinancesExtractionState.Idle
         pickedFile = null
         accounts = emptyList()

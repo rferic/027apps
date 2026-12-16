@@ -3,6 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Long AI statement extraction: keep the process alive while backgrounded. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Phone migration: only the new phone scans the QR, never in the background. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Self-update: the app hands the downloaded APK to the system installer. -->
@@ -57,6 +60,13 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Keeps a long AI statement extraction in the foreground while the
+             phone is locked or the app is in the background. -->
+        <service
+            android:name=".FinancesExtractionService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Accept/Deny on a NotNow request notification (spec §10). -->
         <receiver
