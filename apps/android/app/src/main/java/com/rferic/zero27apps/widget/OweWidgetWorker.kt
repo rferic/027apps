@@ -14,9 +14,9 @@ import com.rferic.zero27apps.auth.KeystoreSecretCipher
 import com.rferic.zero27apps.auth.StoredSession
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.data.keepaliveOkHttpEngine
 import com.rferic.zero27apps.prefs.PrefsStringStore
 import androidx.glance.appwidget.updateAll
-import io.ktor.client.engine.okhttp.OkHttp
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,7 +43,7 @@ class OweWidgetWorker(
             // token or a 401 only blanks the snapshot until the next run.
             api = ApiClient(
                 baseUrl = instanceStore.current(),
-                engine = OkHttp.create(),
+                engine = keepaliveOkHttpEngine(),
                 protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,
                 token = { StoredSession.accessToken(sessionStore) },
                 refresh = { RefreshResult.Rejected },

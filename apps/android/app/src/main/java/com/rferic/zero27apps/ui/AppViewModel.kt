@@ -27,6 +27,7 @@ import com.rferic.zero27apps.data.AuthConfig
 import com.rferic.zero27apps.data.PatchMeRequest
 import com.rferic.zero27apps.data.RedeemRequest
 import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.data.keepaliveOkHttpEngine
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
 import com.rferic.zero27apps.prefs.PrefsStringStore
@@ -37,7 +38,6 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.user.UserSession
-import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -1095,7 +1095,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         client?.close()
         val api = ApiClient(
             baseUrl = base,
-            engine = OkHttp.create(),
+            engine = keepaliveOkHttpEngine(),
             token = { supabase?.auth?.currentSessionOrNull()?.accessToken },
             // One renewal at a time, and none while the token is still good:
             // two clients rotating the same refresh token is what ends the
@@ -1175,7 +1175,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun publicApi(base: String): ApiClient =
         ApiClient(
             baseUrl = base,
-            engine = OkHttp.create(),
+            engine = keepaliveOkHttpEngine(),
             token = { null },
             refresh = { RefreshResult.Rejected },
             onSessionEnded = {},

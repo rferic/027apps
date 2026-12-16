@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.data
 
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -8,6 +9,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -37,6 +40,28 @@ class FinancesApiTest {
             headers = headersOf(HttpHeaders.ContentType, "application/json"),
         )
     }
+
+    /**
+     * A server that answers after [millis]. Its dispatcher is the test
+     * scheduler, so the delay and Ktor's timeout share virtual time instead of
+     * holding the suite for real minutes.
+     */
+    private fun TestScope.delayedOk(
+        millis: Long,
+        body: String = """{"format":"pdf","row_count":0,"review_token":"token"}""",
+    ) = MockEngine(
+        MockEngineConfig().apply {
+            dispatcher = StandardTestDispatcher(testScheduler)
+            addHandler {
+                delay(millis)
+                respond(
+                    content = body,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        },
+    )
 
     @Test
     fun `loads accounts, catalogue and members with their shapes`() = runTest {
@@ -175,34 +200,34 @@ class FinancesApiTest {
     }
 
     @Test
-    fun `extraction waits past the default request timeout for a slow AI answer`() = runTest {
-        val slow = MockEngine {
-            // The server answered 200 after 28-69 s in production; the app's
-            // default engine timeout had already reported the instance as
-            // unreachable. Virtual time proves the 30 s default would expire
-            // here while the extract call still accepts the response.
-            delay(35_000)
-            respond(
-                content = """{"format":"pdf","row_count":0,"review_token":"token"}""",
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
-        }
+    fun `extraction waits up to three minutes for a slow AI answer`() = runTest {
+        // The server answered 200 after 59-99 s in production; the app's
+        // 120 s extract budget was too thin and the 30 s default would expire
+        // long before. Virtual time proves a 150 s answer still lands while
+        // ordinary requests keep their shorter timeout.
+        val slow = delayedOk(150_000)
         val review = client(slow).financesExtract(account, bank, "extracto.pdf", "application/pdf", byteArrayOf(1))
 
         assertEquals("token", review.reviewToken)
     }
 
     @Test
+    fun `extraction gives up past its three minute budget`() = runTest {
+        val tooSlow = delayedOk(185_000)
+        val error = runCatching {
+            client(tooSlow).financesExtract(account, bank, "extracto.pdf", "application/pdf", byteArrayOf(1))
+        }.exceptionOrNull()
+
+        assertTrue(error is ApiException)
+        assertEquals("network_error", (error as ApiException).code)
+    }
+
+    @Test
     fun `ordinary requests keep the shorter request timeout`() = runTest {
-        val slow = MockEngine {
-            delay(35_000)
-            respond(
-                content = """{"user":{"id":"u1","display_name":"Ana","locale":"es","theme":"light","role":"user"}}""",
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
-        }
+        val slow = delayedOk(
+            35_000,
+            """{"user":{"id":"u1","display_name":"Ana","locale":"es","theme":"light","role":"user"}}""",
+        )
         val error = runCatching { client(slow).me() }.exceptionOrNull()
 
         assertTrue(error is ApiException)
