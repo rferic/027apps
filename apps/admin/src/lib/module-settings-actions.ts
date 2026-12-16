@@ -37,7 +37,7 @@ export async function saveSettingAction(
 
   const result = await saveModuleSetting(moduleKey, settingKey, value);
   if (!result.ok) return { status: "error" };
-  revalidatePath(`/panel/modules/${encodeURIComponent(moduleKey)}/settings`);
+  revalidatePath(`/panel/${encodeURIComponent(moduleKey)}/settings`);
   return { status: "ok" };
 }
 
@@ -63,6 +63,6 @@ export async function saveModuleSettingValueAction(
 
   const result = await saveModuleSetting(moduleKey, settingKey, next);
   if (!result.ok) return { status: "error" };
-  revalidatePath(`/panel/modules/${encodeURIComponent(moduleKey)}`);
+  revalidatePath(`/panel/${encodeURIComponent(moduleKey)}/settings`);
   return { status: "ok" };
 }

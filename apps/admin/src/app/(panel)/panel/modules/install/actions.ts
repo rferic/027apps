@@ -39,5 +39,5 @@ export async function installModuleAction(key: string): Promise<InstallActionSta
   }
 
   revalidatePath("/panel/modules");
-  redirect(`/panel/modules/${encodeURIComponent(parsed.data.key)}`);
+  redirect(`/panel/${encodeURIComponent(parsed.data.key)}/settings`);
 }

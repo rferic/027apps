@@ -72,12 +72,12 @@ describe("installModuleAction", () => {
 
   it("installs, revalidates the list and redirects to the module detail", async () => {
     await expect(installModuleAction("debug")).rejects.toThrow(
-      "NEXT_REDIRECT:/panel/modules/debug",
+      "NEXT_REDIRECT:/panel/debug/settings",
     );
 
     expect(installModuleMock).toHaveBeenCalledWith("debug");
     expect(revalidatePathMock).toHaveBeenCalledWith("/panel/modules");
-    expect(redirectMock).toHaveBeenCalledWith("/panel/modules/debug");
+    expect(redirectMock).toHaveBeenCalledWith("/panel/debug/settings");
   });
 
   it("reports an already-installed module with its request id", async () => {

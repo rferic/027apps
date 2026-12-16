@@ -2107,5 +2107,8 @@
   "The group already has an owner.": "O grupo já tem proprietário.",
   "The currency does not match the group.": "A moeda não corresponde ao grupo.",
   "Shared groups, rules and yearly cost per envelope.": "Grupos partilhados, regras e custo anual por envelope.",
-  "Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Grupos partilhados e contas bancárias, extratos em CSV, XLSX ou PDF e uma revisão que fica em memória até confirmar. Nada do extrato é guardado."
+  "Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Grupos partilhados e contas bancárias, extratos em CSV, XLSX ou PDF e uma revisão que fica em memória até confirmar. Nada do extrato é guardado.",
+  "Open settings": "Abrir definições",
+  "This module is disabled. Open its settings to configure it or activate it.": "Este módulo está desativado. Abre as suas definições para o configurar ou ativar.",
+  "This module is installed but not active. Open its settings to activate it.": "Este módulo está instalado mas não está ativo. Abre as suas definições para o ativar."
 }

@@ -88,7 +88,7 @@ terminar, junto con el miembro temporal `qa-verify-member@test.local`):
    tablas y sus migraciones `up`. Una fila sin esquema es una instalación rota y falla aquí, no
    en el navegador del propietario.
 2. **Cada página del panel responde 200** para los módulos instalados (`/panel`,
-   `/panel/modules`, `/panel/modules/<key>` y cada `admin_pages[].route` del manifest) y el HTML
+   `/panel/modules`, `/panel/<key>/settings` (y `/panel/modules/<key>`, que redirige) y cada `admin_pages[].route` del manifest) y el HTML
    no contiene `Runtime error`, `Application error` ni `relation "…" does not exist`.
 3. **La API responde** con esa sesión (`/api/v1/me`, `/api/v1/modules` y los endpoints del
    módulo que declara el script).

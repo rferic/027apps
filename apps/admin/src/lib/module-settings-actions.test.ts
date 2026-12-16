@@ -47,7 +47,7 @@ describe("saveModuleSettingValueAction", () => {
     expect(result).toEqual({ status: "ok" });
     expect(requirePanelMock).toHaveBeenCalledWith("admin");
     expect(saveModuleSettingMock).toHaveBeenCalledWith("finances", "finances.ai", VALID);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/panel/modules/finances");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/panel/finances/settings");
   });
 
   it("refuses to save a selection without explicit prices", async () => {

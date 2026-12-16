@@ -17,6 +17,10 @@ export default async function ModuleWorkspaceRoutePage({
 }) {
   const { module, route } = await params;
   if (route === "overview") redirect(`/panel/${encodeURIComponent(module)}`);
+  // `settings` is reserved for the built-in module settings page; the static
+  // `/panel/<key>/settings` route serves it, and this guard keeps the dynamic
+  // route from ever rendering a module page there.
+  if (route === "settings") redirect(`/panel/${encodeURIComponent(module)}/settings`);
   return (
     <ModulePageHost
       moduleKey={module}

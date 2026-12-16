@@ -1,8 +1,8 @@
 import { permanentRedirect } from "next/navigation";
 
 /**
- * The module card moved to `/panel/modules/<key>` (D27): the settings *are* the
- * card. This address stays as a 308 for links created before the move.
+ * The module settings moved into the module workspace at `/panel/<key>/settings`.
+ * This address stays as a permanent redirect for bookmarks and old links.
  */
 export const instant = false;
 
@@ -12,5 +12,5 @@ export default async function LegacyModuleSettingsPage({
   params: Promise<{ key: string }>;
 }) {
   const { key } = await params;
-  permanentRedirect(`/panel/modules/${encodeURIComponent(key)}`);
+  permanentRedirect(`/panel/${encodeURIComponent(key)}/settings`);
 }

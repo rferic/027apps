@@ -2107,5 +2107,8 @@
   "The group already has an owner.": "Taldeak jabea du jada.",
   "The currency does not match the group.": "Moneta ez dator bat taldearekin.",
   "Shared groups, rules and yearly cost per envelope.": "Talde partekatuak, arauak eta gutun-azal bakoitzeko urteko kostua.",
-  "Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Talde partekatuak eta banku kontuak, CSV, XLSX edo PDF estraktuak eta berrikuspena memorian gordetzen da berresten duzun arte. Estraktutik ezer ez da gordetzen."
+  "Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.": "Talde partekatuak eta banku kontuak, CSV, XLSX edo PDF estraktuak eta berrikuspena memorian gordetzen da berresten duzun arte. Estraktutik ezer ez da gordetzen.",
+  "Open settings": "Ezarpenak ireki",
+  "This module is disabled. Open its settings to configure it or activate it.": "Modulu hau desgaituta dago. Ireki bere ezarpenak konfiguratzeko edo aktibatzeko.",
+  "This module is installed but not active. Open its settings to activate it.": "Modulu hau instalatuta dago baina ez dago aktibo. Ireki bere ezarpenak aktibatzeko."
 }

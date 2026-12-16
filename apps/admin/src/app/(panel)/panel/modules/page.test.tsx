@@ -150,10 +150,10 @@ describe("ModulesPage", () => {
       await ModulesPage({ searchParams: Promise.resolve({ state: "all" }) }),
     );
 
-    expect(html).toContain('href="/panel/modules/expenses"');
-    expect(html).toContain('href="/panel/modules/notes"');
+    expect(html).toContain('href="/panel/expenses/settings"');
+    expect(html).toContain('href="/panel/notes/settings"');
     // Row, card header and the card's "Settings" action all open the ficha.
-    expect(html.match(/href="\/panel\/modules\/expenses"/g)).toHaveLength(3);
+    expect(html.match(/href="\/panel\/expenses\/settings"/g)).toHaveLength(3);
     expect(html).toContain("cursor-pointer");
     expect(html).toContain("border-spacing-0");
   });
