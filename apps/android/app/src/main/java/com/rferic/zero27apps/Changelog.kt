@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.7",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("The bottom bar now highlights Modules while a module is open, including after closing and reopening the app, instead of Home."),
+                "es" to listOf("La barra inferior ahora marca Módulos mientras hay un módulo abierto, también al cerrar y volver a abrir la app, en lugar de Inicio."),
+                "ca" to listOf("La barra inferior ara marca Mòduls mentre hi ha un mòdul obert, també en tancar i tornar a obrir l'app, en lloc d'Inici."),
+                "gl" to listOf("A barra inferior agora marca Módulos mentres hai un módulo aberto, tamén ao pechar e volver abrir a app, en lugar de Inicio."),
+                "eu" to listOf("Beheko barrak orain Moduluak markatzen ditu modulu bat irekita dagoen bitartean, app-a itxi eta berriro irekitzean ere, Hasieraren ordez."),
+                "pt" to listOf("A barra inferior agora destaca Módulos enquanto há um módulo aberto, também ao fechar e reabrir a app, em vez de Início."),
+                "fr" to listOf("La barre inférieure met désormais en évidence Modules tant qu'un module est ouvert, y compris après avoir fermé et rouvert l'application, au lieu d'Accueil."),
+                "it" to listOf("La barra inferiore ora evidenzia Moduli mentre un modulo è aperto, anche dopo aver chiuso e riaperto l'app, invece di Home."),
+                "de" to listOf("Die untere Leiste hebt jetzt Module hervor, solange ein Modul geöffnet ist, auch nach dem Schließen und erneuten Öffnen der App, statt Start."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.6",
             date = "2026-12-16",
             notes = mapOf(
