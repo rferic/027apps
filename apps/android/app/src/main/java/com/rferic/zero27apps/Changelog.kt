@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.6",
+            date = "2026-12-16",
+            notes = mapOf(
+                "en" to listOf("Finances: extracting a statement no longer reports the instance as unreachable while the AI is still reading it, and the button now reads Analyze statement."),
+                "es" to listOf("Finanzas: extraer un extracto ya no muestra que la instancia no está disponible mientras la IA lo sigue leyendo, y el botón ahora dice Analizar extracto."),
+                "ca" to listOf("Finances: extreure un extracte ja no indica que la instància no està disponible mentre la IA encara el llegeix, i el botó ara diu Analitza l'extracte."),
+                "gl" to listOf("Finanzas: extraer un extracto xa non indica que a instancia non está dispoñible mentres a IA aínda o le, e o botón agora di Analizar extracto."),
+                "eu" to listOf("Finantzak: estrakora bat ateratzean jada ez du adierazten instantzia ez dagoenik erabilgarri IA oraindik irakurtzen ari den bitartean, eta botoiak Aztertu estrakora dio orain."),
+                "pt" to listOf("Finanças: extrair um extrato já não indica que a instância não está disponível enquanto a IA ainda o está a ler, e o botão agora diz Analisar o extrato."),
+                "fr" to listOf("Finances : extraire un relevé n'indique plus que l'instance est indisponible pendant que l'IA le lit encore, et le bouton affiche désormais Analyser le relevé."),
+                "it" to listOf("Finanze: estrarre un estratto non segnala più che l'istanza non è raggiungibile mentre l'IA lo sta ancora leggendo, e il pulsante ora recita Analizza l'estratto."),
+                "de" to listOf("Finanzen: Beim Extrahieren eines Kontoauszugs wird die Instanz nicht mehr als nicht erreichbar gemeldet, während die KI ihn noch liest, und die Schaltfläche heißt jetzt Kontoauszug analysieren."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.5",
             date = "2026-12-15",
             notes = mapOf(
