@@ -162,17 +162,54 @@ describe("upgradeModule", () => {
     });
   });
 
-  it("refuses the same or an older version", async () => {
+  it("refuses an older version", async () => {
     await inRollback(async (c) => {
       const admin = await session(c, "admin");
       await installModule(deps(c), admin, base());
 
       await expect(
-        upgradeModule(deps(c), admin, "demo-module", base({ version: "1.0.0" })),
-      ).rejects.toMatchObject({ details: { code: "not_newer" } });
-      await expect(
         upgradeModule(deps(c), admin, "demo-module", base({ version: "0.9.0" })),
       ).rejects.toMatchObject({ details: { code: "not_newer" } });
+    });
+  });
+
+  it("answers the installed module without changes when the same upgrade is repeated", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const manifest = base();
+      await installModule(deps(c), admin, manifest);
+      const registryQuery =
+        "select version, manifest_digest, updated_at from public.module_registry where key = 'demo-module'";
+      const { rows: registryBefore } = await query(c, registryQuery);
+      const { rows: migrationsBefore } = await query(
+        c,
+        "select count(*)::int as count from public.module_migrations where module_key = 'demo-module'",
+      );
+      const { rows: eventsBefore } = await query(
+        c,
+        "select count(*)::int as count from public.event_outbox where module_key = 'demo-module'",
+      );
+
+      const repeated = await upgradeModule(deps(c), admin, "demo-module", manifest);
+
+      expect(repeated.version).toBe("1.0.0");
+      expect(repeated.state).toBe("installed");
+      const { rows: registryAfter } = await query(c, registryQuery);
+      expect(registryAfter).toEqual(registryBefore);
+      const { rows: migrationsAfter } = await query(
+        c,
+        "select count(*)::int as count from public.module_migrations where module_key = 'demo-module'",
+      );
+      expect(migrationsAfter).toEqual(migrationsBefore);
+      const { rows: eventsAfter } = await query(
+        c,
+        "select count(*)::int as count from public.event_outbox where module_key = 'demo-module'",
+      );
+      expect(eventsAfter).toEqual(eventsBefore);
+      // A second repeat stays a no-op too.
+      await expect(
+        upgradeModule(deps(c), admin, "demo-module", manifest),
+      ).resolves.toMatchObject({ version: "1.0.0" });
     });
   });
 
