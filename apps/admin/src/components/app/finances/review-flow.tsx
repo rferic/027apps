@@ -42,11 +42,15 @@ import {
 import {
   buildConfirmPayload,
   canConfirm,
-  confirmBlockers,
+  canContinue,
   createReviewState,
+  hasReviewBlockers,
+  reviewBlockers,
   reviewReducer,
+  reviewSummary,
   type ConfirmResultView,
   type ReviewAction,
+  type ReviewBlocker,
   type ReviewRowDraft,
   type ReviewState,
 } from "@/components/finances/review-state";
@@ -665,37 +669,362 @@ function RowCard({
   );
 }
 
-function BlockerNotice({
+function pwaWarningText(warning: string, labels: FinancesImportLabels): string {
+  switch (warning) {
+    case "deterministic_fallback":
+      return labels.warningFallback;
+    case "row_errors_skipped":
+      return labels.warningRowsSkipped;
+    case "ambiguous_date_format":
+      return labels.warningAmbiguousDate;
+    case "ambiguous_amount_format":
+      return labels.warningAmbiguousAmount;
+    default: {
+      const dropped = /^ai_rows_dropped:(\d+)$/.exec(warning);
+      if (dropped) {
+        return t(labels.warningAiRowsDropped, undefined, { count: dropped[1] ?? "0" });
+      }
+      return warning;
+    }
+  }
+}
+
+function pwaBlockerText(blocker: ReviewBlocker, labels: FinancesImportLabels): string {
+  switch (blocker.kind) {
+    case "noSelection":
+      return labels.selectAtLeastOne;
+    case "missingCategory":
+      return labels.missingCategories.replace("{count}", String(blocker.count ?? 0));
+    case "missingAttributes":
+      return labels.missingAttributes.replace("{count}", String(blocker.count ?? 0));
+    case "checksumAck":
+      return labels.ackMissing;
+  }
+}
+
+function ReviewStepIndicator({
+  step,
+  labels,
+}: {
+  step: 1 | 2;
+  labels: FinancesImportLabels;
+}) {
+  return (
+    <header data-testid="finances-review-step" className="app-fin-step-head">
+      <p className="app-fin-note">{step === 1 ? labels.stepBlockers : labels.stepConfirm}</p>
+      <h2 className="app-fin-card-title">
+        {step === 1 ? labels.blockingIssues : labels.confirmationSummary}
+      </h2>
+    </header>
+  );
+}
+
+function BlockersList({ state, labels }: { state: ReviewState; labels: FinancesImportLabels }) {
+  const blockers = reviewBlockers(state);
+  const showBlockedNotice = state.stepNotice === "blocked" || state.step === 2;
+  return (
+    <section
+      id="finances-review-blockers"
+      data-testid="finances-review-blockers"
+      aria-live="polite"
+      className="app-fin-card"
+    >
+      {showBlockedNotice ? (
+        <p role="alert" className="app-fin-form-error">{labels.blockedNotice}</p>
+      ) : null}
+      {blockers.length === 0 ? (
+        <p role="status" className="app-fin-note">{labels.noBlockers}</p>
+      ) : (
+        <>
+          <h3 className="app-fin-form-error">{labels.blockingIssues}</h3>
+          <ul role="list" className="app-fin-skipped-list">
+            {blockers.map((blocker) => (
+              <li key={blocker.kind} className="app-fin-form-error">
+                {pwaBlockerText(blocker, labels)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SummaryItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+function pwaChecksumValue(summary: ReturnType<typeof reviewSummary>, labels: FinancesImportLabels): string {
+  const label =
+    summary.checksumStatus === "ok"
+      ? labels.checksumOk
+      : summary.checksumStatus === "mismatch"
+        ? labels.statementNotAddUp
+        : labels.statementCannotVerify;
+  if (!summary.ackRequired) return label;
+  const acknowledgement = summary.acknowledged ? labels.acknowledged : labels.ackMissing;
+  return `${label} · ${acknowledgement}`;
+}
+
+function ReviewConfirmSummary({
   state,
   labels,
+  locale,
 }: {
   state: ReviewState;
   labels: FinancesImportLabels;
+  locale: Locale;
 }) {
-  const blockers = confirmBlockers(state);
-  if (blockers.noSelection) return <p className="app-fin-note">{labels.selectAtLeastOne}</p>;
-  if (blockers.missingCategory > 0) {
-    return (
-      <p role="status" className="app-fin-form-error">
-        {t(labels.missingCategories, undefined, { count: blockers.missingCategory })}
+  const summary = reviewSummary(state);
+  return (
+    <section
+      id="finances-review-summary"
+      data-testid="finances-review-summary"
+      aria-label={labels.confirmationSummary}
+      className="app-fin-card"
+    >
+      <h3 className="app-fin-card-title">{labels.confirmationSummary}</h3>
+      <dl className="app-fin-checksum-grid">
+        <SummaryItem
+          label={labels.period}
+          value={`${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`}
+        />
+        <SummaryItem label={labels.currency} value={state.source.currency} />
+        <SummaryItem
+          label={labels.movementsToCreate}
+          value={`${summary.selectedCount} · ${t(labels.selectedOfTotal, undefined, {
+            selected: summary.selectedCount,
+            total: state.rows.length,
+          })}`}
+        />
+        {summary.omittedCount > 0 ? (
+          <SummaryItem label={labels.rowsOmitted} value={String(summary.omittedCount)} />
+        ) : null}
+        <SummaryItem label={labels.rulesToLearn} value={String(summary.learnRuleCount)} />
+        <SummaryItem label={labels.newRows} value={String(summary.newRowCount)} />
+        <SummaryItem label={labels.matchedRuleRows} value={String(summary.matchedRuleCount)} />
+        {summary.identicalCount > 0 ? (
+          <SummaryItem label={labels.identicalRows} value={String(summary.identicalCount)} />
+        ) : null}
+        <SummaryItem
+          label={labels.confidence}
+          value={t(labels.confidenceBreakdown, undefined, {
+            high: summary.highCount,
+            medium: summary.mediumCount,
+            low: summary.lowCount,
+          })}
+        />
+        <SummaryItem label={labels.statementChecksum} value={pwaChecksumValue(summary, labels)} />
+      </dl>
+      {summary.identicalCount > 0 ? (
+        <p role="status" className="app-fin-warning">{labels.identicalWarning}</p>
+      ) : null}
+      {state.source.warnings.length > 0 ? (
+        <div data-testid="finances-review-warnings">
+          <h4 className="app-field-label">{labels.warnings}</h4>
+          <ul role="list" className="app-fin-skipped-list">
+            {state.source.warnings.map((warning, index) => (
+              <li key={`${warning}-${index}`} className="app-fin-note">
+                {pwaWarningText(warning, labels)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function ReviewConfirmStep({
+  state,
+  options,
+  labels,
+  failureMessages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: {
+  state: ReviewState;
+  options: ImportOptions;
+  labels: FinancesImportLabels;
+  failureMessages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onConfirm: () => void;
+  onReset: () => void;
+}) {
+  const submitting = state.status === "submitting";
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  return (
+    <div className="app-fin-review">
+      <ReviewStepIndicator step={2} labels={labels} />
+      <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
+      <p role="status" className="app-fin-memory-warning">
+        <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </p>
-    );
-  }
-  if (blockers.missingAttributes > 0) {
-    return (
-      <p role="status" className="app-fin-form-error">
-        {t(labels.missingAttributes, undefined, { count: blockers.missingAttributes })}
+      <ReviewConfirmSummary state={state} labels={labels} locale={locale} />
+      {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
+      <div className="app-fin-confirm-bar">
+        <div className="app-fin-confirm-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--ghost"
+            data-testid="finances-review-back"
+            disabled={submitting}
+            onClick={() => onAction({ type: "setStep", step: 1 })}
+          >
+            {labels.back}
+          </button>
+          <button type="button" className="app-btn app-btn--ghost" onClick={onReset} disabled={submitting}>
+            {labels.discardReview}
+          </button>
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            data-testid="finances-import-confirm"
+            disabled={!canConfirm(state)}
+            aria-busy={submitting}
+            aria-describedby="finances-review-summary"
+            onClick={onConfirm}
+          >
+            {submitting ? labels.confirming : labels.confirmImport}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewBlockersStep({
+  state,
+  catalogue,
+  envelopes,
+  options,
+  labels,
+  failureMessages,
+  locale,
+  filters,
+  onFiltersChange,
+  expandedId,
+  onExpandedChange,
+  onAction,
+  onReset,
+}: {
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  options: ImportOptions;
+  labels: FinancesImportLabels;
+  failureMessages: TranslationMap;
+  locale: Locale;
+  filters: FinancesFilterValues;
+  onFiltersChange: (filters: FinancesFilterValues) => void;
+  expandedId: string | null;
+  onExpandedChange: (id: string | null) => void;
+  onAction: (action: ReviewAction) => void;
+  onReset: () => void;
+}) {
+  const rows = state.rows.filter((row) => matchesFinancesFilters(row, filters));
+  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  const identical = state.rows.filter((row) => row.selected && row.identical_in_batch).length;
+  const low = state.rows.filter((row) => row.selected && row.confidence === "low").length;
+  const selectedCount = state.rows.filter((row) => row.selected).length;
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  return (
+    <div className="app-fin-review">
+      <ReviewStepIndicator step={1} labels={labels} />
+      <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
+      <p role="status" className="app-fin-memory-warning">
+        <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </p>
-    );
-  }
-  if (blockers.ackMissing) {
-    return (
-      <p role="status" className="app-fin-form-error">
-        {labels.ackMissing}
-      </p>
-    );
-  }
-  return null;
+      <BlockersList state={state} labels={labels} />
+      <ChecksumPanel
+        state={state}
+        labels={labels}
+        locale={locale}
+        onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
+      />
+      <LocalFinancesFilters
+        filters={filters}
+        onChange={onFiltersChange}
+        catalogue={catalogue}
+        envelopes={accountEnvelopes}
+        labels={labels.filters}
+        locale={locale}
+        note={labels.filtersNote}
+      />
+      <div className="app-fin-list-meta">
+        <span>{labels.movements}</span>
+        <span>{rows.length}</span>
+      </div>
+      {rows.length === 0 ? (
+        <p role="status" className="app-fin-empty">
+          {labels.noRowsMatch}
+        </p>
+      ) : (
+        <ul role="list" className="app-fin-movement-list">
+          {rows.map((row) => (
+            <RowCard
+              key={row.row_id}
+              row={row}
+              currency={state.source.currency}
+              locale={locale}
+              catalogue={catalogue}
+              envelopes={accountEnvelopes}
+              labels={labels}
+              expanded={expandedId === row.row_id}
+              onToggleExpanded={() =>
+                onExpandedChange(expandedId === row.row_id ? null : row.row_id)
+              }
+              onAction={onAction}
+            />
+          ))}
+        </ul>
+      )}
+      {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
+      <div className="app-fin-confirm-bar">
+        <div className="app-fin-confirm-info">
+          <p className="app-fin-note">
+            {t(labels.selectedOfTotal, undefined, {
+              selected: selectedCount,
+              total: state.rows.length,
+            })}
+            {identical > 0 ? ` · ${identical} × 2` : ""}
+            {low > 0 ? ` · ${low} ${labels.low}` : ""}
+          </p>
+        </div>
+        <div className="app-fin-confirm-actions">
+          <button type="button" className="app-btn app-btn--ghost" onClick={onReset}>
+            {labels.discardReview}
+          </button>
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            data-testid="finances-review-continue"
+            disabled={!canContinue(state)}
+            aria-describedby="finances-review-blockers"
+            onClick={() => onAction({ type: "setStep", step: 2 })}
+          >
+            {labels.continueToConfirmation}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function ResultStep({
@@ -792,103 +1121,37 @@ export function ReviewStep({
 }) {
   const [filters, setFilters] = useState<FinancesFilterValues>(() => emptyFinancesFilters());
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const rows = state.rows.filter((row) => matchesFinancesFilters(row, filters));
-  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
-  const submitting = state.status === "submitting";
-  const blockers = confirmBlockers(state);
-  const identical = state.rows.filter((row) => row.selected && row.identical_in_batch).length;
-  const low = state.rows.filter((row) => row.selected && row.confidence === "low").length;
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
-  );
-
-  return (
-    <div className="app-fin-review">
-      <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
-      <p role="status" className="app-fin-memory-warning">
-        <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
-      </p>
-
-      <ChecksumPanel
+  const effectiveStep = state.step === 2 && !hasReviewBlockers(state) ? 2 : 1;
+  if (effectiveStep === 2) {
+    return (
+      <ReviewConfirmStep
         state={state}
+        options={options}
         labels={labels}
+        failureMessages={failureMessages}
         locale={locale}
-        onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
+        onAction={onAction}
+        onConfirm={onConfirm}
+        onReset={onReset}
       />
-
-      <LocalFinancesFilters
-        filters={filters}
-        onChange={setFilters}
-        catalogue={catalogue}
-        envelopes={accountEnvelopes}
-        labels={labels.filters}
-        locale={locale}
-        note={labels.filtersNote}
-      />
-
-      <div className="app-fin-list-meta">
-        <span>{labels.movements}</span>
-        <span>{rows.length}</span>
-      </div>
-
-      {rows.length === 0 ? (
-        <p role="status" className="app-fin-empty">
-          {labels.noRowsMatch}
-        </p>
-      ) : (
-        <ul role="list" className="app-fin-movement-list">
-          {rows.map((row) => (
-            <RowCard
-              key={row.row_id}
-              row={row}
-              currency={state.source.currency}
-              locale={locale}
-              catalogue={catalogue}
-              envelopes={accountEnvelopes}
-              labels={labels}
-              expanded={expandedId === row.row_id}
-              onToggleExpanded={() =>
-                setExpandedId((current) => (current === row.row_id ? null : row.row_id))
-              }
-              onAction={onAction}
-            />
-          ))}
-        </ul>
-      )}
-
-      {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
-
-      <div className="app-fin-confirm-bar">
-        <div className="app-fin-confirm-info">
-          <BlockerNotice state={state} labels={labels} />
-          <p className="app-fin-note">
-            {t("{selected} of {total} selected", undefined, {
-              selected: blockers.selectedCount,
-              total: state.rows.length,
-            })}
-            {identical > 0 ? ` · ${identical} × 2` : ""}
-            {low > 0 ? ` · ${low} ${labels.low}` : ""}
-          </p>
-        </div>
-        <div className="app-fin-confirm-actions">
-          <button type="button" className="app-btn app-btn--ghost" onClick={onReset} disabled={submitting}>
-            {labels.discardReview}
-          </button>
-          <button
-            type="button"
-            className="app-btn app-btn--primary"
-            data-testid="finances-import-confirm"
-            disabled={!canConfirm(state)}
-            aria-busy={submitting}
-            onClick={onConfirm}
-          >
-            {submitting ? labels.confirming : labels.confirmImport}
-          </button>
-        </div>
-      </div>
-    </div>
+    );
+  }
+  return (
+    <ReviewBlockersStep
+      state={state}
+      catalogue={catalogue}
+      envelopes={envelopes}
+      options={options}
+      labels={labels}
+      failureMessages={failureMessages}
+      locale={locale}
+      filters={filters}
+      onFiltersChange={setFilters}
+      expandedId={expandedId}
+      onExpandedChange={setExpandedId}
+      onAction={onAction}
+      onReset={onReset}
+    />
   );
 }
 
@@ -1027,7 +1290,12 @@ export function FinancesImportFlow({
   }
 
   async function confirm(): Promise<void> {
-    if (!review || !canConfirm(review)) return;
+    if (!review) return;
+    if (hasReviewBlockers(review)) {
+      dispatch({ type: "setStep", step: 2 });
+      return;
+    }
+    if (!canConfirm(review)) return;
     const payload = buildConfirmPayload(review);
     dispatch({ type: "startSubmit" });
     const result = await requestConfirmImport(payload, freshIdempotencyKey());

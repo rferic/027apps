@@ -44,15 +44,21 @@ import {
 import {
   buildConfirmPayload,
   canConfirm,
+  canContinue,
   confirmBlockers,
   createReviewState,
+  hasReviewBlockers,
+  reviewBlockers,
   reviewReducer,
+  reviewSummary,
   visibleRows,
   type ConfirmResultView,
   type ReviewAction,
+  type ReviewBlocker,
   type ReviewRowDraft,
   type ReviewState,
 } from "@/components/finances/review-state";
+import { reviewWarningText } from "@/components/finances/review-warning";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -832,7 +838,34 @@ function ReviewRow({
   );
 }
 
-function BlockerNotice({
+function ReviewStepIndicator({ step, messages }: { step: 1 | 2; messages: TranslationMap }) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  return (
+    <header data-testid="finances-review-step" className="flex flex-col gap-0.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {step === 1 ? tr("Step 1 of 2 · Blocking issues") : tr("Step 2 of 2 · Confirmations")}
+      </p>
+      <h2 className="text-sm font-bold">
+        {step === 1 ? tr("Blocking issues") : tr("Confirmation summary")}
+      </h2>
+    </header>
+  );
+}
+
+function blockerText(blocker: ReviewBlocker, tr: Translate): string {
+  switch (blocker.kind) {
+    case "noSelection":
+      return tr("Select at least one row to import.");
+    case "missingCategory":
+      return tr("{count} selected rows have no category.", { count: blocker.count ?? 0 });
+    case "missingAttributes":
+      return tr("{count} selected rows are missing attributes.", { count: blocker.count ?? 0 });
+    case "checksumAck":
+      return tr("Acknowledge the statement checksum before confirming.");
+  }
+}
+
+function BlockersList({
   state,
   messages,
 }: {
@@ -840,32 +873,338 @@ function BlockerNotice({
   messages: TranslationMap;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const blockers = confirmBlockers(state);
-  if (blockers.noSelection) {
-    return <p role="status" className="text-xs text-muted-foreground">{tr("Select at least one row to import.")}</p>;
-  }
-  if (blockers.missingCategory > 0) {
+  const blockers = reviewBlockers(state);
+  const showBlockedNotice = state.stepNotice === "blocked" || state.step === 2;
+  return (
+    <section
+      id="finances-review-blockers"
+      data-testid="finances-review-blockers"
+      aria-live="polite"
+      className={`flex flex-col gap-2 rounded-card border p-4 ${
+        blockers.length > 0 ? "border-destructive bg-destructive/10" : "border-border bg-surface"
+      }`}
+    >
+      {showBlockedNotice ? (
+        <p role="alert" className="text-xs font-semibold text-destructive">
+          {tr("Resolve the blocking issues before confirming.")}
+        </p>
+      ) : null}
+      {blockers.length === 0 ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {tr("No blocking issues remain.")}
+        </p>
+      ) : (
+        <>
+          <h3 className="text-xs font-semibold text-destructive">{tr("Blocking issues")}</h3>
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-destructive">
+            {blockers.map((blocker) => (
+              <li key={blocker.kind}>{blockerText(blocker, tr)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SummaryItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="break-words font-semibold">{value}</dd>
+    </div>
+  );
+}
+
+function MemoryWarning({ messages }: { messages: TranslationMap }) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  return (
+    <section
+      role="status"
+      className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
+    >
+      <p className="font-semibold">
+        {tr("This review lives only in this browser tab.")}
+      </p>
+      <p className="mt-1 text-muted-foreground">
+        {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
+      </p>
+    </section>
+  );
+}
+
+function ReviewRowTable({
+  state,
+  catalogue,
+  envelopes,
+  messages,
+  locale,
+  onAction,
+}: {
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const rows = visibleRows(state);
+  if (rows.length === 0) {
     return (
-      <p role="status" className="text-xs text-destructive">
-        {tr("{count} selected rows have no category.", { count: blockers.missingCategory })}
+      <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
+        {tr("No rows match this filter.")}
       </p>
     );
   }
-  if (blockers.missingAttributes > 0) {
-    return (
-      <p role="status" className="text-xs text-destructive">
-        {tr("{count} selected rows are missing attributes.", { count: blockers.missingAttributes })}
-      </p>
-    );
-  }
-  if (blockers.ackMissing) {
-    return (
-      <p role="status" className="text-xs text-destructive">
-        {tr("Acknowledge the statement checksum before confirming.")}
-      </p>
-    );
-  }
-  return null;
+  return (
+    <div className="overflow-x-auto rounded-card border border-border bg-surface p-3">
+      <table className="block w-full border-collapse text-left text-xs sm:table">
+        <caption className="sr-only">{tr("Statement review")}</caption>
+        <thead className="hidden text-[11px] uppercase text-muted-foreground sm:table-header-group">
+          <tr>
+            <th scope="col" className="px-2 py-2">{tr("Include")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Date")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Concept")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Amount")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Category and attributes")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Confidence")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Envelope")}</th>
+            <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
+          </tr>
+        </thead>
+        <tbody className="block sm:table-row-group">
+          {rows.map((row) => (
+            <ReviewRow
+              key={row.row_id}
+              row={row}
+              state={state}
+              catalogue={catalogue}
+              envelopes={envelopes}
+              messages={messages}
+              locale={locale}
+              onAction={onAction}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ReviewBlockersStep({
+  state,
+  catalogue,
+  envelopes,
+  options,
+  messages,
+  locale,
+  onAction,
+  onReset,
+}: ReviewStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <ReviewStepIndicator step={1} messages={messages} />
+      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <MemoryWarning messages={messages} />
+      <BlockersList state={state} messages={messages} />
+      <ChecksumPanel
+        state={state}
+        messages={messages}
+        locale={locale}
+        onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
+      />
+      <BulkToolbar state={state} messages={messages} onAction={onAction} />
+      <ReviewRowTable
+        state={state}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        messages={messages}
+        locale={locale}
+        onAction={onAction}
+      />
+      {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={onReset}
+          >
+            {tr("Discard review")}
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11 w-full sm:w-auto"
+            data-testid="finances-review-continue"
+            disabled={!canContinue(state)}
+            aria-describedby="finances-review-blockers"
+            onClick={() => onAction({ type: "setStep", step: 2 })}
+          >
+            {tr("Continue to confirmation")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function reviewChecksumValue(summary: ReturnType<typeof reviewSummary>, tr: Translate): string {
+  const label =
+    summary.checksumStatus === "ok"
+      ? tr("Checksum OK")
+      : summary.checksumStatus === "mismatch"
+        ? tr("The statement does not add up.")
+        : tr("The statement cannot be verified.");
+  if (!summary.ackRequired) return label;
+  const acknowledgement = summary.acknowledged
+    ? tr("Acknowledged")
+    : tr("Acknowledge the statement checksum before confirming.");
+  return `${label} · ${acknowledgement}`;
+}
+
+function ReviewConfirmSummary({
+  state,
+  messages,
+  locale,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+  locale: Locale;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const summary = reviewSummary(state);
+  return (
+    <section
+      id="finances-review-summary"
+      data-testid="finances-review-summary"
+      aria-label={tr("Confirmation summary")}
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+    >
+      <h3 className="text-sm font-bold">{tr("Confirmation summary")}</h3>
+      <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+        <SummaryItem
+          label={tr("Period")}
+          value={`${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`}
+        />
+        <SummaryItem label={tr("Currency")} value={state.source.currency} />
+        <SummaryItem
+          label={tr("Movements to create")}
+          value={`${summary.selectedCount} · ${tr("{selected} of {total} selected", {
+            selected: summary.selectedCount,
+            total: state.rows.length,
+          })}`}
+        />
+        {summary.omittedCount > 0 ? (
+          <SummaryItem label={tr("Rows omitted")} value={String(summary.omittedCount)} />
+        ) : null}
+        <SummaryItem label={tr("Rules to learn or update")} value={String(summary.learnRuleCount)} />
+        <SummaryItem label={tr("New rows")} value={String(summary.newRowCount)} />
+        <SummaryItem
+          label={tr("Matched to an existing rule")}
+          value={String(summary.matchedRuleCount)}
+        />
+        {summary.identicalCount > 0 ? (
+          <SummaryItem label={tr("Identical rows")} value={String(summary.identicalCount)} />
+        ) : null}
+        <SummaryItem
+          label={tr("Confidence")}
+          value={tr("{high} high · {medium} medium · {low} low", {
+            high: summary.highCount,
+            medium: summary.mediumCount,
+            low: summary.lowCount,
+          })}
+        />
+        <SummaryItem label={tr("Statement checksum")} value={reviewChecksumValue(summary, tr)} />
+      </dl>
+      {summary.identicalCount > 0 ? (
+        <p
+          role="status"
+          className="rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+        >
+          {tr("Two identical movements in this extract, are they correct?")}
+        </p>
+      ) : null}
+      {state.source.warnings.length > 0 ? (
+        <div data-testid="finances-review-warnings" className="flex flex-col gap-1">
+          <h4 className="text-xs font-semibold">{tr("Warnings")}</h4>
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-muted-foreground">
+            {state.source.warnings.map((warning, index) => (
+              <li key={`${warning}-${index}`}>{reviewWarningText(warning, tr)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function ReviewConfirmStep({
+  state,
+  options,
+  messages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: ReviewStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const submitting = state.status === "submitting";
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <ReviewStepIndicator step={2} messages={messages} />
+      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <MemoryWarning messages={messages} />
+      <ReviewConfirmSummary state={state} messages={messages} locale={locale} />
+      {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
+      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-11 w-full sm:w-auto"
+          data-testid="finances-review-back"
+          disabled={submitting}
+          onClick={() => onAction({ type: "setStep", step: 1 })}
+        >
+          {tr("Back")}
+        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={onReset}
+            disabled={submitting}
+          >
+            {tr("Discard review")}
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11 w-full sm:w-auto"
+            data-testid="finances-import-confirm"
+            disabled={!canConfirm(state)}
+            aria-busy={submitting}
+            aria-describedby="finances-review-summary"
+            onClick={onConfirm}
+          >
+            {submitting ? tr("Confirming…") : tr("Confirm import")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export interface ReviewStepProps {
@@ -880,111 +1219,11 @@ export interface ReviewStepProps {
   onReset: () => void;
 }
 
-/** Step 2: the in-memory review table, checksum acknowledgement and confirm. */
-export function ReviewStep({
-  state,
-  catalogue,
-  envelopes,
-  options,
-  messages,
-  locale,
-  onAction,
-  onConfirm,
-  onReset,
-}: ReviewStepProps) {
-  const tr: Translate = (text, params) => t(text, messages, params);
-  const rows = visibleRows(state);
-  const submitting = state.status === "submitting";
-  const confirmEnabled = canConfirm(state);
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
-  );
-  return (
-    <div className="flex flex-col gap-4">
-      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
-      <section
-        role="status"
-        className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
-      >
-        <p className="font-semibold">
-          {tr("This review lives only in this browser tab.")}
-        </p>
-        <p className="mt-1 text-muted-foreground">
-          {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
-        </p>
-      </section>
-
-      <ChecksumPanel
-        state={state}
-        messages={messages}
-        locale={locale}
-        onAcknowledge={(value) => onAction({ type: "acknowledge", value })}
-      />
-
-      <BulkToolbar state={state} messages={messages} onAction={onAction} />
-
-      {rows.length === 0 ? (
-        <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
-          {tr("No rows match this filter.")}
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface p-3">
-          <table className="block w-full border-collapse text-left text-xs sm:table">
-            <caption className="sr-only">{tr("Statement review")}</caption>
-            <thead className="hidden text-[11px] uppercase text-muted-foreground sm:table-header-group">
-              <tr>
-                <th scope="col" className="px-2 py-2">{tr("Include")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Date")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Concept")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Amount")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Category and attributes")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Confidence")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Envelope")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
-              </tr>
-            </thead>
-            <tbody className="block sm:table-row-group">
-              {rows.map((row) => (
-                <ReviewRow
-                  key={row.row_id}
-                  row={row}
-                  state={state}
-                  catalogue={catalogue}
-                  envelopes={envelopes}
-                  messages={messages}
-                  locale={locale}
-                  onAction={onAction}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
-
-      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <BlockerNotice state={state} messages={messages} />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="secondary" className="min-h-11" onClick={onReset}>
-            {tr("Discard review")}
-          </Button>
-          <Button
-            type="button"
-            className="min-h-11"
-            data-testid="finances-import-confirm"
-            disabled={!confirmEnabled}
-            aria-busy={submitting}
-            onClick={onConfirm}
-          >
-            {submitting ? tr("Confirming…") : tr("Confirm import")}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+/** The in-memory review: step 1 resolves blocking issues, step 2 confirms. */
+export function ReviewStep(props: ReviewStepProps) {
+  const effectiveStep = props.state.step === 2 && !hasReviewBlockers(props.state) ? 2 : 1;
+  if (effectiveStep === 2) return <ReviewConfirmStep {...props} />;
+  return <ReviewBlockersStep {...props} />;
 }
 
 function SkippedList({
@@ -1236,6 +1475,10 @@ export function FinancesImportReview({
 
   async function confirm() {
     if (!review) return;
+    if (hasReviewBlockers(review)) {
+      dispatch({ type: "setStep", step: 2 });
+      return;
+    }
     if (!canConfirm(review)) return;
     const payload = buildConfirmPayload(review);
     dispatch({ type: "startSubmit" });

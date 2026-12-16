@@ -91,6 +91,33 @@ export interface FinancesImportLabels {
   missingCategories: string;
   missingAttributes: string;
   ackMissing: string;
+  stepBlockers: string;
+  stepConfirm: string;
+  blockingIssues: string;
+  continueToConfirmation: string;
+  blockedNotice: string;
+  noBlockers: string;
+  back: string;
+  confirmationSummary: string;
+  movementsToCreate: string;
+  rowsOmitted: string;
+  rulesToLearn: string;
+  identicalRows: string;
+  newRows: string;
+  matchedRuleRows: string;
+  acknowledged: string;
+  warnings: string;
+  confidenceBreakdown: string;
+  warningFallback: string;
+  warningRowsSkipped: string;
+  warningAmbiguousDate: string;
+  warningAmbiguousAmount: string;
+  warningAiRowsDropped: string;
+  checksumOk: string;
+  period: string;
+  currency: string;
+  confidence: string;
+  selectedOfTotal: string;
   discardReview: string;
   confirmImport: string;
   confirming: string;
@@ -363,6 +390,33 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     missingCategories: tr("{count} selected rows have no category."),
     missingAttributes: tr("{count} selected rows are missing attributes."),
     ackMissing: tr("Acknowledge the statement checksum before confirming."),
+    stepBlockers: tr("Step 1 of 2 · Blocking issues"),
+    stepConfirm: tr("Step 2 of 2 · Confirmations"),
+    blockingIssues: tr("Blocking issues"),
+    continueToConfirmation: tr("Continue to confirmation"),
+    blockedNotice: tr("Resolve the blocking issues before confirming."),
+    noBlockers: tr("No blocking issues remain."),
+    back: tr("Back"),
+    confirmationSummary: tr("Confirmation summary"),
+    movementsToCreate: tr("Movements to create"),
+    rowsOmitted: tr("Rows omitted"),
+    rulesToLearn: tr("Rules to learn or update"),
+    identicalRows: tr("Identical rows"),
+    newRows: tr("New rows"),
+    matchedRuleRows: tr("Matched to an existing rule"),
+    acknowledged: tr("Acknowledged"),
+    warnings: tr("Warnings"),
+    confidenceBreakdown: tr("{high} high · {medium} medium · {low} low"),
+    warningFallback: tr("The AI could not interpret the statement; the deterministic parser was used instead."),
+    warningRowsSkipped: tr("Some rows could not be read and were skipped."),
+    warningAmbiguousDate: tr("The date format was ambiguous."),
+    warningAmbiguousAmount: tr("The amount format was ambiguous."),
+    warningAiRowsDropped: tr("The AI returned {count} rows that could not be used and were dropped."),
+    checksumOk: tr("Checksum OK"),
+    period: tr("Period"),
+    currency: tr("Currency"),
+    confidence: tr("Confidence"),
+    selectedOfTotal: tr("{selected} of {total} selected"),
     discardReview: tr("Discard review"),
     confirmImport: tr("Confirm import"),
     confirming: tr("Confirming…"),
