@@ -9,6 +9,7 @@ import { loadModuleManifest } from "@/lib/module-manifests";
 import { loadModuleMessages } from "@/lib/module-messages";
 import { MODULE_PAGES } from "@/lib/module-pages";
 import { FinancesGroupBar } from "@/components/finances/group-bar";
+import { listAccountsForPanel } from "@027apps/finances/accounts.js";
 import { listImportOptions } from "@027apps/finances/movements.js";
 import { PanelForbidden } from "@/components/panel-forbidden";
 import {
@@ -78,6 +79,7 @@ interface FinanceGroupChrome {
   id: string;
   name: string;
   role: string;
+  isMember: boolean;
   banks: { id: string; name: string }[];
 }
 
@@ -103,6 +105,9 @@ function stringQuery(searchParams: Record<string, string | string[] | undefined>
   return record;
 }
 
+/** Routes a panel admin without membership can open: read-only account and member management. */
+const FINANCE_ADMIN_ROUTES = new Set(["overview", "members"]);
+
 // eslint-disable-next-line complexity
 async function resolveFinanceWorkspace(input: {
   moduleKey: string;
@@ -111,6 +116,7 @@ async function resolveFinanceWorkspace(input: {
   base: string;
   db: Parameters<typeof listImportOptions>[0]["db"];
   userId: string;
+  callerRole: ModuleWorkspaceRole;
 }): Promise<FinanceWorkspace> {
   const active = input.moduleKey === "finances";
   const empty: FinanceWorkspace = {
@@ -127,15 +133,42 @@ async function resolveFinanceWorkspace(input: {
     if (input.route !== "overview") redirect(input.base);
     return empty;
   }
-  const options = await listImportOptions({ db: input.db }, input.userId);
-  const match = options.accounts.find((account) => account.id === requestedAccountId);
-  if (!match) redirect(input.base);
-  const group: FinanceGroupChrome = {
-    id: match.id,
-    name: match.name,
-    role: match.role,
-    banks: match.bank_accounts.map((bank) => ({ id: bank.id, name: bank.name })),
-  };
+  const isPanelAdmin = input.callerRole === "admin" || input.callerRole === "super_admin";
+  let group: FinanceGroupChrome;
+  if (isPanelAdmin) {
+    // The panel is the instance administration surface: it lists and manages
+    // every group, including groups the admin is not a member of (creating a
+    // group for another owner and rescuing an orphaned group). Non-member
+    // admins stay read-only on group data; only the management pages open.
+    const accounts = await listAccountsForPanel({ db: input.db }, input.userId, {
+      includeAll: true,
+    });
+    const match = accounts.find((account) => account.id === requestedAccountId);
+    if (!match) redirect(input.base);
+    if (!match.is_member && !FINANCE_ADMIN_ROUTES.has(input.route)) {
+      redirect(`${input.base}?account=${encodeURIComponent(match.id)}`);
+    }
+    group = {
+      id: match.id,
+      name: match.name,
+      role: match.role ?? "none",
+      isMember: match.is_member,
+      banks: match.bank_accounts
+        .filter((bank) => bank.archived_at === null)
+        .map((bank) => ({ id: bank.id, name: bank.name })),
+    };
+  } else {
+    const options = await listImportOptions({ db: input.db }, input.userId);
+    const match = options.accounts.find((account) => account.id === requestedAccountId);
+    if (!match) redirect(input.base);
+    group = {
+      id: match.id,
+      name: match.name,
+      role: match.role,
+      isMember: true,
+      banks: match.bank_accounts.map((bank) => ({ id: bank.id, name: bank.name })),
+    };
+  }
   const query = stringQuery(input.searchParams);
   let selectedBankId: string | null = null;
   if (group.banks.length > 1) {
@@ -149,7 +182,8 @@ async function resolveFinanceWorkspace(input: {
     selectedBankId,
     chooserRoot: false,
     dataRoute:
-      input.route === "report" || input.route === "movements" || input.route === "recurring",
+      group.isMember &&
+      (input.route === "report" || input.route === "movements" || input.route === "recurring"),
   };
 }
 
@@ -230,10 +264,17 @@ export async function ModulePageHost({
     base,
     db: settingsDeps.db,
     userId: gate.user.id,
+    callerRole: role,
   });
   const financeGroup = financeWorkspace.group;
   const financeChooserRoot = financeWorkspace.chooserRoot;
   const isFinances = financeWorkspace.active;
+  // A panel admin who is not a member can only open the group overview and
+  // members page; group data and write routes stay membership-scoped.
+  const modulePages =
+    isFinances && financeGroup !== null && !financeGroup.isMember
+      ? pages.filter((candidate) => FINANCE_ADMIN_ROUTES.has(candidate.route))
+      : pages;
 
   return (
     <section className="flex flex-col gap-5">
@@ -265,7 +306,7 @@ export async function ModulePageHost({
         <ModuleTabs
           moduleKey={moduleKey}
           route={route}
-          pages={pages}
+          pages={modulePages}
           role={role}
           messages={messages}
           moduleMessages={moduleMessages}

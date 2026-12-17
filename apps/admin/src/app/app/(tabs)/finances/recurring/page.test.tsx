@@ -18,7 +18,10 @@ vi.mock("@/lib/app/finances", () => ({
   loadFinancesRecurring: mocks.loadFinancesRecurring,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  redirect: (href: string) => {
+    throw new Error(`NEXT_REDIRECT:${href}`);
+  },
 }));
 
 import FinancesRecurringPage from "./page";
@@ -97,7 +100,7 @@ beforeEach(() => {
 
 describe("/app/finances/recurring", () => {
   it("renders the recurring view with the Finances tab navigation and summary", async () => {
-    const html = await render();
+    const html = await render({ account: ACCOUNT });
     expect(html).toContain("Recurring expenses");
     expect(html).toContain("NETFLIX.COM");
     expect(html).toContain("€12.99");
@@ -155,10 +158,13 @@ describe("/app/finances/recurring", () => {
     expect(oneBank).not.toContain('data-testid="finances-bank-filter"');
   });
 
-  it("shows the empty state when there is no group", async () => {
+  it("redirects to the group chooser without a valid account", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
-    const html = await render();
-    expect(html).toContain("No groups yet.");
+    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app/finances");
+    mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+    await expect(render({ account: "not-an-account" })).rejects.toThrow(
+      "NEXT_REDIRECT:/app/finances",
+    );
     expect(mocks.loadFinancesRecurring).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
 import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
@@ -25,6 +28,7 @@ import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -306,6 +310,29 @@ class FinancesReportScreenTest {
             .assertExists()
         compose.onNodeWithTag("finances-report-monthly-legend", useUnmergedTree = true)
             .assertExists()
+    }
+
+    @Test
+    fun reportFilterSheetOffersNoEnvelopeEvenWithoutEnvelopes() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        var applied: FinancesMovementFilters? = null
+        setContent {
+            FinancesMovementFiltersSheet(
+                initial = FinancesMovementFilters(),
+                catalogue = vm.catalogue,
+                envelopes = emptyList(),
+                strings = strings,
+                onApply = { applied = it },
+                onDismiss = {},
+            )
+        }
+        compose.onNodeWithText(strings.financesNoEnvelope).performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesApply).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(true, applied?.noEnvelope)
+        assertTrue(applied?.envelopeId == null)
     }
 
     @Test

@@ -20,7 +20,10 @@ vi.mock("@/lib/app/finances", () => ({
   loadFinancesBudgets: mocks.loadFinancesBudgets,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  redirect: (href: string) => {
+    throw new Error(`NEXT_REDIRECT:${href}`);
+  },
 }));
 
 import FinancesReportPage from "./page";
@@ -126,7 +129,7 @@ beforeEach(() => {
 
 describe("/app/finances/report", () => {
   it("renders the read-only report with totals, envelopes, categories, people, year and work", async () => {
-    const html = await render({ from: "2026-01-01", to: "2026-12-31" });
+    const html = await render({ account: ACCOUNT, from: "2026-01-01", to: "2026-12-31" });
     expect(html).toContain("Report");
     expect(html).toContain("Personal spend");
     expect(html).toContain("€1,372.32");
@@ -156,7 +159,7 @@ describe("/app/finances/report", () => {
   });
 
   it("defaults the report to the current calendar year", async () => {
-    await render();
+    await render({ account: ACCOUNT });
     const currentYear = new Date().getUTCFullYear();
     expect(mocks.loadFinancesReport).toHaveBeenCalledWith(
       USER.id,
@@ -170,6 +173,7 @@ describe("/app/finances/report", () => {
 
   it("passes the filters to the report use case", async () => {
     await render({
+      account: ACCOUNT,
       from: "2026-02-01",
       to: "2026-02-28",
       categories: "vehicle.fuel",
@@ -231,15 +235,19 @@ describe("/app/finances/report", () => {
     expect(mocks.loadFinancesReport.mock.calls.at(-1)?.[1].bankAccountId).toBeUndefined();
   });
 
-  it("shows the empty state when there is no account", async () => {
+  it("redirects to the group chooser without a valid account", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
-    const html = await render();
-    expect(html).toContain("No groups yet.");
+    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app/finances");
+    mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+    await expect(render({ account: "not-an-account" })).rejects.toThrow(
+      "NEXT_REDIRECT:/app/finances",
+    );
     expect(mocks.loadFinancesReport).not.toHaveBeenCalled();
   });
 
   it("links each category group to its detail preserving date range and filters", async () => {
     const html = await render({
+      account: ACCOUNT,
       from: "2026-02-01",
       to: "2026-02-28",
       nature: "one_off",
@@ -266,6 +274,7 @@ describe("/app/finances/report", () => {
       by_category: [{ key: "vehicle.fuel", amount_minor: 12000, count: 1 }],
     });
     const html = await render({
+      account: ACCOUNT,
       from: "2026-02-01",
       to: "2026-02-28",
       category: "vehicle",
@@ -307,6 +316,7 @@ describe("/app/finances/report", () => {
 
   it("narrows the detail to the active category filter when it selects part of the group", async () => {
     await render({
+      account: ACCOUNT,
       from: "2026-02-01",
       to: "2026-02-28",
       categories: "vehicle.fuel",
@@ -317,14 +327,19 @@ describe("/app/finances/report", () => {
   });
 
   it("ignores an unknown category detail and renders the full report", async () => {
-    const html = await render({ category: "not-a-group" });
+    const html = await render({ account: ACCOUNT, category: "not-a-group" });
     expect(mocks.loadFinancesReport.mock.calls.at(-1)?.[1].categories).toBeUndefined();
     expect(html).not.toContain('data-testid="finances-report-category-detail"');
     expect(html).toContain('data-testid="finances-report-category-vehicle"');
   });
 
   it("loads the selected group's budgets for the report's budget card and requested month", async () => {
-    const html = await render({ from: "2026-01-01", to: "2026-12-31", budget_month: "2026-12" });
+    const html = await render({
+      account: ACCOUNT,
+      from: "2026-01-01",
+      to: "2026-12-31",
+      budget_month: "2026-12",
+    });
     expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, "2026-12", null);
     expect(html).toContain('data-testid="finances-pwa-budgets"');
     expect(html).toContain('data-testid="finances-pwa-budget-row-food"');

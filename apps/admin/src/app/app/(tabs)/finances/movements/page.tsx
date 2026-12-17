@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/app/states";
 import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
@@ -62,7 +63,7 @@ function accountHref(
 }
 
 function selectedAccount(options: ImportOptions, requested: string | null) {
-  return options.accounts.find((account) => account.id === requested) ?? options.accounts[0] ?? null;
+  return requested ? options.accounts.find((account) => account.id === requested) ?? null : null;
 }
 
 interface MovementsData {
@@ -231,6 +232,7 @@ export default async function FinancesMovementsPage({
   const options = await loadFinancesImportOptions(user.id);
   const requested = firstValue(query.account) ?? null;
   const preview = selectedAccount(options, requested);
+  if (!preview) redirect("/app/finances");
   const banks = financesBankChoices(preview);
   const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   const data = await loadMovementsData({

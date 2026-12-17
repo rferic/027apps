@@ -2254,5 +2254,7 @@
   "Enter group": "Entrar al grupo",
   "Change group": "Cambiar de grupo",
   "All bank accounts": "Todas las cuentas bancarias",
-  "Select a group to see its report, movements and budgets.": "Elige un grupo para ver su informe, movimientos y presupuestos."
+  "Select a group to see its report, movements and budgets.": "Elige un grupo para ver su informe, movimientos y presupuestos.",
+  "Spent this month": "Gasto del mes",
+  "{count} imports this month": "{count} importaciones este mes"
 }

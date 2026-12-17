@@ -1074,7 +1074,9 @@ function accumulateRange(movements: readonly ReportMovement[]): Aggregation {
         aggregation.savingsCategories.add(movement.category_key, amount);
       }
     } else if (kind === "internal") {
-      aggregation.transfers += -movement.amount_minor;
+      // Signed like the panel/Android report (`internal.total_minor`): an
+      // outgoing transfer is negative on every surface.
+      aggregation.transfers += movement.amount_minor;
     } else {
       aggregation.income += movement.amount_minor;
       if (movement.category_key === "income.refund") {

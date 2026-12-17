@@ -25,7 +25,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
-import { FinancesBudgetsSection } from "@/components/finances/budgets-section";
+import { FinancesBudgetsSection, budgetsScopeKey } from "@/components/finances/budgets-section";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
@@ -750,6 +750,11 @@ export function FinancesReportScreen({
 
       {budgetAccounts.length > 0 && budgetMonth ? (
         <FinancesBudgetsSection
+          key={budgetsScopeKey(
+            budgetAccountId ?? budgetAccounts[0]?.id ?? null,
+            bankAccountId,
+            budgetMonth,
+          )}
           initial={budgets}
           accounts={budgetAccounts}
           initialAccountId={budgetAccountId ?? budgetAccounts[0]?.id ?? null}

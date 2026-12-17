@@ -178,8 +178,9 @@ export async function loadFinancesRecurring(
 
 /**
  * Compact budget summary for the PWA home card: the first active group of the
- * caller and the current month. Any failure hides the widget's budget block
- * instead of breaking the home.
+ * caller (same ordering as `widget_summary`'s main group) and the current
+ * month. Any failure hides the widget's budget block instead of breaking the
+ * home.
  */
 export async function loadFinancesHomeBudgets(userId: string): Promise<BudgetsView | null> {
   try {

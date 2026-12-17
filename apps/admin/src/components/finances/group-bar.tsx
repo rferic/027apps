@@ -40,7 +40,9 @@ export function FinancesGroupBar({
         ? tr("Member")
         : role === "viewer"
           ? tr("Viewer")
-          : role;
+          : role === "none"
+            ? tr("Not a member")
+            : role;
   return (
     <section
       aria-label={tr("Group")}

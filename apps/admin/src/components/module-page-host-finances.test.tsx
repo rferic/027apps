@@ -8,6 +8,7 @@ const redirectMock = vi.fn((href: string) => {
   throw new Error(`NEXT_REDIRECT:${href}`);
 });
 const listImportOptionsMock = vi.fn();
+const listAccountsForPanelMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -32,13 +33,20 @@ vi.mock("@/lib/module-messages", () => ({
   loadModuleMessages: async () => ({
     Groups: "Groups",
     "Finances overview": "Finances overview",
+    Members: "Members",
     Report: "Report",
     Movements: "Movements",
+    Owner: "Owner",
+    Viewer: "Viewer",
+    "Not a member": "Not a member",
   }),
 }));
 vi.mock("@/components/panel-forbidden", () => ({ PanelForbidden: () => <p>forbidden</p> }));
 vi.mock("@027apps/finances/movements.js", () => ({
   listImportOptions: (...args: unknown[]) => listImportOptionsMock(...args),
+}));
+vi.mock("@027apps/finances/accounts.js", () => ({
+  listAccountsForPanel: (...args: unknown[]) => listAccountsForPanelMock(...args),
 }));
 vi.mock("@/lib/module-pages", () => ({
   MODULE_PAGES: {
@@ -46,6 +54,7 @@ vi.mock("@/lib/module-pages", () => ({
       <p>page:overview:{String(context.searchParams.account ?? "none")}</p>
     ),
     "finances/report": () => <p>page:report</p>,
+    "finances/members": () => <p>page:members</p>,
     "finances/movements": () => <p>page:movements</p>,
     "finances/recurring": () => <p>page:recurring</p>,
   },
@@ -61,32 +70,38 @@ const manifest = {
   key: "finances",
   admin_pages: [
     { route: "overview", label: "Finances overview", icon: "wallet", group: "module", role: "admin" },
+    { route: "members", label: "Members", icon: "users", group: "module", role: "admin" },
     { route: "report", label: "Report", icon: "chart", group: "module", role: "admin" },
     { route: "movements", label: "Movements", icon: "box", group: "module", role: "admin" },
     { route: "recurring", label: "Recurring expenses", icon: "repeat", group: "module", role: "admin" },
   ],
 };
 
-function options(bankCount: 1 | 2) {
-  return {
-    accounts: [
-      {
-        id: ACCOUNT,
-        name: "Familia",
-        base_currency: "EUR",
-        role: "owner",
-        bank_accounts:
-          bankCount === 2
-            ? [
-                { id: BANK_A, name: "Cuenta nómina" },
-                { id: BANK_B, name: "Ahorro" },
-              ]
-            : [{ id: BANK_A, name: "Cuenta nómina" }],
-      },
-    ],
-    envelopes: [],
-  };
+function panelAccounts(
+  bankCount: 1 | 2,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown>[] {
+  return [
+    {
+      id: ACCOUNT,
+      name: "Familia",
+      base_currency: "EUR",
+      role: "owner",
+      is_member: true,
+      orphaned: false,
+      archived_at: null,
+      bank_accounts:
+        bankCount === 2
+          ? [
+              { id: BANK_A, name: "Cuenta nómina", archived_at: null },
+              { id: BANK_B, name: "Ahorro", archived_at: null },
+            ]
+          : [{ id: BANK_A, name: "Cuenta nómina", archived_at: null }],
+      ...overrides,
+    },
+  ];
 }
+
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -96,7 +111,8 @@ beforeEach(() => {
     ok: true,
     module: { key: "finances", name: "Finances", state: "active" },
   });
-  listImportOptionsMock.mockResolvedValue(options(2));
+  listAccountsForPanelMock.mockResolvedValue(panelAccounts(2));
+  listAccountsForPanelMock.mockResolvedValue(panelAccounts(2));
 });
 
 describe("Finances group-first module host", () => {
@@ -108,6 +124,7 @@ describe("Finances group-first module host", () => {
     expect(html).not.toContain("Module pages");
     expect(html).not.toContain('data-testid="finances-group-bar"');
     expect(listImportOptionsMock).not.toHaveBeenCalled();
+    expect(listAccountsForPanelMock).not.toHaveBeenCalled();
   });
 
   it("redirects a workspace route without an account to the group list", async () => {
@@ -151,7 +168,7 @@ describe("Finances group-first module host", () => {
   });
 
   it("hides the bank filter with one bank account and on non-data routes", async () => {
-    listImportOptionsMock.mockResolvedValue(options(1));
+    listAccountsForPanelMock.mockResolvedValue(panelAccounts(1));
     const report = renderToStaticMarkup(
       await ModulePageHost({
         moduleKey: "finances",
@@ -161,7 +178,7 @@ describe("Finances group-first module host", () => {
     );
     expect(report).not.toContain('data-testid="finances-bank-account-filter"');
 
-    listImportOptionsMock.mockResolvedValue(options(2));
+    listAccountsForPanelMock.mockResolvedValue(panelAccounts(2));
     const overview = renderToStaticMarkup(
       await ModulePageHost({
         moduleKey: "finances",
@@ -171,5 +188,71 @@ describe("Finances group-first module host", () => {
     );
     expect(overview).not.toContain('data-testid="finances-bank-account-filter"');
     expect(overview).toContain("page:overview:" + ACCOUNT);
+  });
+
+  it("lets panel admins open and manage overview and members of groups they do not belong to", async () => {
+    listAccountsForPanelMock.mockResolvedValue(
+      panelAccounts(1, { role: null, is_member: false, orphaned: true }),
+    );
+    const overview = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "overview",
+        searchParams: { account: ACCOUNT },
+      }),
+    );
+    expect(overview).toContain("page:overview:" + ACCOUNT);
+    expect(overview).toContain("Not a member");
+    expect(overview).not.toContain(">Report<");
+
+    const members = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "members",
+        searchParams: { account: ACCOUNT },
+      }),
+    );
+    expect(members).toContain("page:members");
+    expect(members).toContain("Members");
+  });
+
+  it("keeps group data routes closed for a panel admin who is not a member", async () => {
+    listAccountsForPanelMock.mockResolvedValue(
+      panelAccounts(2, { role: null, is_member: false }),
+    );
+    await expect(
+      ModulePageHost({
+        moduleKey: "finances",
+        route: "report",
+        searchParams: { account: ACCOUNT, bank_account: BANK_B },
+      }),
+    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances?account=${ACCOUNT}`);
+  });
+
+  it("denies a normal user before loading any Finances groups", async () => {
+    requirePanelMock.mockResolvedValue({
+      denied: true,
+      user: { role: "user", id: "u1" },
+    });
+    const html = renderToStaticMarkup(
+      await ModulePageHost({ moduleKey: "finances", route: "overview" }),
+    );
+    expect(html).toContain("forbidden");
+    expect(listAccountsForPanelMock).not.toHaveBeenCalled();
+    expect(listImportOptionsMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps a member viewer on the normal workspace with all tabs and viewer role", async () => {
+    listAccountsForPanelMock.mockResolvedValue(panelAccounts(2, { role: "viewer" }));
+    const html = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "report",
+        searchParams: { account: ACCOUNT },
+      }),
+    );
+    expect(html).toContain("page:report");
+    expect(html).toContain("Viewer");
+    expect(html).toContain("Report");
   });
 });

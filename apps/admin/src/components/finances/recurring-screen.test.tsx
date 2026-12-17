@@ -6,6 +6,7 @@ import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { RecurringSeriesView, RecurringView } from "@027apps/finances/recurring.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
 import { FinancesRecurringScreen } from "./recurring-screen";
+import { recurringScopeKey } from "@027apps/finances/admin/recurring/page";
 
 const messages = JSON.parse(
   readFileSync(new URL("../../../../../packages/finances/locales/es.json", import.meta.url), "utf8"),
@@ -74,6 +75,11 @@ function view(overrides: Partial<RecurringView> = {}): RecurringView {
 const accounts = [{ id: ACCOUNT, name: "Familia", base_currency: "EUR", role: "owner" }];
 
 describe("FinancesRecurringScreen (panel)", () => {
+  it("builds a distinct remount key for each group and bank scope", () => {
+    expect(recurringScopeKey(ACCOUNT, null)).toBe(`${ACCOUNT}:all`);
+    expect(recurringScopeKey(ACCOUNT, "bank-1")).toBe(`${ACCOUNT}:bank-1`);
+    expect(recurringScopeKey(ACCOUNT, "bank-1")).not.toBe(recurringScopeKey(ACCOUNT, "bank-2"));
+  });
   it("renders summary totals, rows with badges and owner actions", () => {
     const html = renderToStaticMarkup(
       <FinancesRecurringScreen

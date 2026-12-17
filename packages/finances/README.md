@@ -63,14 +63,14 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.11.0 after the owner-approved recurring expenses and missing-statement
-> reminder features). An environment that installed the old key (for example
+> 1.12.0 after the owner-approved recurring expenses, missing-statement
+> reminder and group-scoped home widget changes). An environment that installed the old key (for example
 > staging) must uninstall `finanzas` with the previous build and then install
 > and activate `finances`; there is no in-place upgrade path from the old key.
 > An already-installed `finances` needs the module updated/reinstalled to apply
-> the 1.8.0 palette, 1.9.0 monthly budgets, 1.10.0 recurring overrides and
-> 1.11.0 statement reminder migrations; never edit the staging database by
-> hand.
+> the 1.8.0 palette, 1.9.0 monthly budgets, 1.10.0 recurring overrides, 1.11.0
+> statement reminders and 1.12.0 group-scoped home widget migrations; never
+> edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
@@ -109,6 +109,10 @@ runs, in order:
   `statement_reminders_at(now, days, timezone)` core used by tests and the
   dispatcher entry point `job_statement_reminders()`. The `down` drops the two
   functions, the log table and policy and the added column only.
+- `1.12.0` (`sql/013-widget-summary-group.sql`): scopes `widget_summary(uid)` to
+  the first active group by name so its month spending, imports, recent imports
+  and budgets all belong to the same group; the `down` restores the 1.11.0
+  definition from `010-budgets.sql`.
 
 Then it seeds its seven settings (`default_currency`, `ocr_enabled`,
 `max_file_mb`, `max_pages`, `ai`, `statement_reminder_enabled` and
@@ -116,9 +120,10 @@ Then it seeds its seven settings (`default_currency`, `ocr_enabled`,
 module visible to the users it is granted to. Because `finances.ai` was added
 without changing the module version (1.6.0 at the time), a staging environment
 with an already-installed Finances must reinstall the module to seed that
-setting; the 1.7.0 icon/colour, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring
-and 1.11.0 reminder migrations are applied by updating/reinstalling the module
-in staging (never by editing the staging database by hand).
+setting; the 1.7.0 icon/colour, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring,
+1.11.0 reminder and 1.12.0 widget-scope migrations are applied by
+updating/reinstalling the module in staging (never by editing the staging
+database by hand).
 Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
 first so demo data does not block the uninstall.
 
@@ -209,8 +214,12 @@ first so demo data does not block the uninstall.
   routes use `/panel/finances` as the chooser and
   `/panel/finances/<page>?account=<groupId>` for the workspace; PWA uses
   `/app/finances` without `account` as the chooser and `?account=<groupId>` on
-  its workspace pages; Android starts in the chooser and enters the selected
-  group's workspace. Inside a group with more than one active bank account,
+  its workspace pages (a missing or invalid group redirects to the chooser);
+  Android starts in the chooser and enters the selected group's workspace.
+  Panel admins list every group in the chooser and can open the overview and
+  members pages of groups they do not belong to (read-only group data, member
+  management, and super_admin orphaned-group owner assignment); group data
+  routes remain membership-scoped. Inside a group with more than one active bank account,
   Informe/Report, Movimientos, Presupuestos and Recurrentes share a "Bank
   account" filter (all bank accounts or one), persisted while moving within the
   group and cleared when switching group; with one or zero bank accounts the
@@ -218,8 +227,7 @@ first so demo data does not block the uninstall.
   `account_id` and validated `bank_account_id` query parameters on report
   (and CSV export), movements (and bulk reclassification filters), budgets and
   recurring; a foreign or unknown bank account answers `not_found`, a malformed
-  id `validation_failed`, without leaking another group's data. No database
-  migration or module update step is needed.
+  id `validation_failed`, without leaking another group's data.
 - **Monthly budgets by category group (1.9.0):** optional per-account budget
   for a personal-spending group (`home`, `utilities`, `food`, `vehicle`,
   `health`, `family`, `leisure`, `shopping`, `finance`, `otros`) in base
@@ -260,10 +268,10 @@ first so demo data does not block the uninstall.
   restore and a show-silenced toggle; viewers read only. The missing-statement
   reminder switch lives on each bank-account row (editable for owner/member,
   disabled for viewers).
-- **Dashboard widgets:** `finances.summary` (app; migrations 1.5.0 and 1.9.0,
-  month spending, recent imports and the current month's top budgets by
-  warning/exceeded state) and `finances.metric` (panel; migration 1.4.0,
-  imports this month and monthly consumption spend).
+- **Dashboard widgets:** `finances.summary` (app; migrations 1.5.0, 1.9.0 and
+  1.12.0, one group's month spending, recent imports and the current month's top
+  budgets by warning/exceeded state) and `finances.metric` (panel; migration
+  1.4.0, imports this month and monthly consumption spend).
 - **REST API:** accounts and bank accounts, members and roles, statement
   extraction, import confirmation (with additive `budget_alerts`) and history,
   movement listing and correction, catalogue/categories, concept dictionary,
@@ -425,7 +433,9 @@ first so demo data does not block the uninstall.
   notice and no review; Movimientos supports filters, detail and
   classification correction plus the bulk reclassification sheet (choose
   partial changes, preview, confirm, optional rule update for one shared
-  concept) hidden for a viewer; the report supports filters, category drill-down
+  concept) hidden for a viewer; movement and report filters include "No
+  envelope", and a failed initial load offers Retry instead of the empty-group
+  state; the report supports filters, category drill-down
   and yearly cost; the report tab includes the monthly budgets section with
   progress bars, thresholds and add/edit/remove controls (read-only for a
   viewer), and the import result lists budget alerts with a shortcut to
@@ -477,7 +487,9 @@ first so demo data does not block the uninstall.
   badges and confirm/silence/restore (viewers read-only, show-silenced toggle).
   Each bank account row on the overview exposes the missing-statement reminder
   switch through a server action (owner/member editable, viewer read-only).
-  No widgets, FCM, connector configuration or rules editing appear in the PWA.
+  The home screen renders the same `finances.summary` dashboard card as the app
+  (formatted in the request locale); no FCM, connector configuration or rules
+  editing appear in the PWA.
 - **Account, bank-account, filter and report use cases**
   (`@027apps/finances/accounts.js`, `@027apps/finances/filters.js` and
   `@027apps/finances/report.js`): active-membership account reads with the

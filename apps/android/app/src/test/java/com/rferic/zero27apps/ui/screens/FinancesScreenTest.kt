@@ -320,4 +320,57 @@ class FinancesScreenTest {
         compose.waitUntil(timeoutMillis = 5_000) { patchBody != null }
         assertTrue(patchBody!!.contains("\"statement_reminder_enabled\":false"))
     }
+
+    @Test
+    fun initialLoadFailureShowsRetryInsteadOfNoGroupsEmptyState() {
+        var failFirst = true
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            if (request.method == HttpMethod.Get && path == "/api/v1/finances/accounts" && failFirst) {
+                failFirst = false
+                respond(
+                    content = """{"error":{"code":"internal","message":"unavailable"}}""",
+                    status = HttpStatusCode.InternalServerError,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            } else {
+                val body = when (path) {
+                    "/api/v1/finances/accounts" ->
+                        """{"accounts":[{"id":"a1","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":[]}]}"""
+                    "/api/v1/finances/envelopes" -> """{"envelopes":[]}"""
+                    "/api/v1/finances/categories" -> "{}"
+                    "/api/v1/currencies" ->
+                        """{"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true}]}"""
+                    else -> "{}"
+                }
+                respond(
+                    content = body,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        FinancesScreen(api = api, userId = "u1", locale = "es", onBack = {})
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("finances-load-retry").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("finances-load-error").assertExists()
+        assertTrue(compose.onAllNodesWithText("Nuevo grupo").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("finances-load-retry").performClick()
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("finances-group-a1").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(compose.onAllNodesWithTag("finances-load-retry").fetchSemanticsNodes().isEmpty())
+    }
 }

@@ -679,4 +679,40 @@ class FinancesApiTest {
         assertEquals("review_expired", api.reason)
         assertNull(api.detailsCode)
     }
+
+    @Test
+    fun `no-envelope filter uses no_envelope on movements and bulk and envelope none on reports`() = runTest {
+        val engine = jsonOk("""{"movements":[],"total":0}""")
+        client(engine).financesMovements(accountId = account, noEnvelope = true)
+        val request = engine.requestHistory.single()
+        assertEquals("true", request.url.parameters["no_envelope"])
+        assertNull(request.url.parameters["envelope_id"])
+
+        val reportEngine = jsonOk(
+            """{"from":"2026-01-01","to":"2026-12-31","group_by":"category"}""",
+        )
+        client(reportEngine).financesReport(
+            from = "2026-01-01",
+            to = "2026-12-31",
+            envelopeId = "none",
+        )
+        assertEquals("none", reportEngine.requestHistory.single().url.parameters["envelope"])
+
+        val bulkEngine = jsonOk(
+            """{"dry_run":true,"matched_count":0,"updated_count":0,"rule_updated":false,
+               "distinct_concepts":0,"learn_rule_possible":false,"truncated":false,"sample":[]}""",
+        )
+        client(bulkEngine).financesBulkMovements(
+            accountId = account,
+            noEnvelope = true,
+            changes = FinancesBulkChanges(categoryKey = "home.goods"),
+            dryRun = true,
+        )
+        val body = Json.parseToJsonElement(
+            (bulkEngine.requestHistory.single().body as OutgoingContent.ByteArrayContent)
+                .bytes()
+                .decodeToString(),
+        ).jsonObject
+        assertEquals("true", body["filters"]!!.jsonObject["no_envelope"]!!.jsonPrimitive.content)
+    }
 }

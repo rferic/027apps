@@ -102,9 +102,15 @@ private fun filterChips(
             onChange(filters.copy(reimbursable = null))
         }
     }
-    filters.envelopeId?.let { id ->
-        chips += "${strings.financesEnvelope}: ${financesEnvelopeLabel(id, envelopes, strings)}" to {
-            onChange(filters.copy(envelopeId = null))
+    if (filters.noEnvelope) {
+        chips += "${strings.financesEnvelope}: ${strings.financesNoEnvelope}" to {
+            onChange(filters.copy(noEnvelope = false))
+        }
+    } else {
+        filters.envelopeId?.let { id ->
+            chips += "${strings.financesEnvelope}: ${financesEnvelopeLabel(id, envelopes, strings)}" to {
+                onChange(filters.copy(envelopeId = null))
+            }
         }
     }
     return chips
@@ -188,6 +194,7 @@ internal fun FinancesMovementsContent(
                 beneficiary = filters.beneficiary,
                 reimbursable = filters.reimbursable,
                 envelopeId = filters.envelopeId,
+                noEnvelope = filters.noEnvelope,
                 limit = 100,
                 offset = 0,
             )
@@ -263,6 +270,7 @@ internal fun FinancesMovementsContent(
                                     beneficiary = filters.beneficiary,
                                     reimbursable = filters.reimbursable,
                                     envelopeId = filters.envelopeId,
+                                    noEnvelope = filters.noEnvelope,
                                     limit = 100,
                                     offset = items.size,
                                 )
@@ -690,7 +698,7 @@ internal fun FinancesReportContent(
                 costType = filters.costType,
                 beneficiary = filters.beneficiary,
                 reimbursable = filters.reimbursable,
-                envelopeId = filters.envelopeId,
+                envelopeId = if (filters.noEnvelope) "none" else filters.envelopeId,
                 year = to.take(4).toIntOrNull(),
                 groupBy = "category",
                 locale = locale,
@@ -720,7 +728,7 @@ internal fun FinancesReportContent(
                 costType = filters.costType,
                 beneficiary = filters.beneficiary,
                 reimbursable = filters.reimbursable,
-                envelopeId = filters.envelopeId,
+                envelopeId = if (filters.noEnvelope) "none" else filters.envelopeId,
                 year = to.take(4).toIntOrNull(),
                 groupBy = "category",
                 locale = locale,

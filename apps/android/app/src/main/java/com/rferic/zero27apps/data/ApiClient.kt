@@ -727,6 +727,7 @@ class ApiClient(
         beneficiary: String? = null,
         reimbursable: String? = null,
         envelopeId: String? = null,
+        noEnvelope: Boolean = false,
         limit: Int = 100,
         offset: Int = 0,
         bankAccountId: String? = null,
@@ -746,6 +747,7 @@ class ApiClient(
                     beneficiary = beneficiary,
                     reimbursable = reimbursable,
                     envelopeId = envelopeId,
+                    noEnvelope = noEnvelope,
                     limit = limit,
                     offset = offset,
                 ),
@@ -1010,6 +1012,7 @@ class ApiClient(
         beneficiary: String? = null,
         reimbursable: String? = null,
         envelopeId: String? = null,
+        noEnvelope: Boolean = false,
         limit: Int? = null,
         offset: Int? = null,
         year: Int? = null,
@@ -1030,7 +1033,8 @@ class ApiClient(
             add("cost_type", costType)
             add("beneficiary", beneficiary)
             add("reimbursable", reimbursable)
-            add("envelope_id", envelopeId)
+            if (noEnvelope) add("no_envelope", "true")
+            else add("envelope_id", envelopeId)
             if (limit != null) add("limit", limit.toString())
             if (offset != null) add("offset", offset.toString())
             if (year != null) add("year", year.toString())

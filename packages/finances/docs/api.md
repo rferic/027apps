@@ -28,10 +28,15 @@ views. Every read and write stays scoped to that selected group.
   `/panel/finances/report?account=…`, `/panel/finances/movements?account=…`)
   with `?bank_account=<bankId>` carrying the bank-account filter on data views.
   Navigating tabs keeps the selected group, and "Groups" returns to the list.
+  Panel admins see every group in the chooser (including non-member and
+  orphaned groups) and can open the overview and members pages of a non-member
+  group read-only to manage members or assign an owner; group data routes stay
+  membership-scoped.
 - **PWA:** `/app/finances` without `account` is the group chooser; the
   workspace pages are `/app/finances`, `/app/finances/report`,
   `/app/finances/movements`, `/app/finances/recurring` and
-  `/app/finances/import` with `?account=<groupId>` (and `?bank_account=<bankId>`
+  `/app/finances/import` with `?account=<groupId>` (and `?bank_account=<bankId>`;
+  a missing or invalid group redirects to `/app/finances`)
   for the filter). Deep links and push notifications that carry a group open
   that group directly.
 - **Android:** the module root lists the groups; choosing one enters its
@@ -81,7 +86,8 @@ rendered.
   query and preserves both scopes in the CSV.
 - `widget_summary(uid)` is not an HTTP route: migration `1.5.0` installs the
   module's SQL resolver for the `finances.summary` app home widget (month
-  spending and recent imports). `widget_imports(uid)` (migration `1.4.0`) feeds
+  spending and recent imports), extended with budgets in `1.9.0` and scoped to
+  the first active group by name in `1.12.0`. `widget_imports(uid)` (migration `1.4.0`) feeds
   the panel metric `finances.metric` (imports this month and monthly
   consumption spend).
 

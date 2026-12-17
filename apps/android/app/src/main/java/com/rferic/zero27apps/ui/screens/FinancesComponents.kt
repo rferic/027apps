@@ -490,15 +490,23 @@ internal fun FinancesMovementFiltersSheet(
             anyLabel = strings.financesAny,
             onSelect = { draft = draft.copy(reimbursable = it) },
         )
-        if (envelopes.isNotEmpty()) {
-            FinancesAttributeFilter(
-                label = strings.financesEnvelope,
-                options = envelopes.map { it.id to it.name },
-                selected = draft.envelopeId,
-                anyLabel = strings.financesAny,
-                onSelect = { draft = draft.copy(envelopeId = it) },
-            )
-        }
+        FinancesAttributeFilter(
+            label = strings.financesEnvelope,
+            options = listOf("none" to strings.financesNoEnvelope) +
+                envelopes.map { it.id to it.name },
+            selected = when {
+                draft.noEnvelope -> "none"
+                else -> draft.envelopeId
+            },
+            anyLabel = strings.financesAny,
+            onSelect = { value ->
+                draft = when (value) {
+                    null -> draft.copy(envelopeId = null, noEnvelope = false)
+                    "none" -> draft.copy(envelopeId = null, noEnvelope = true)
+                    else -> draft.copy(envelopeId = value, noEnvelope = false)
+                }
+            },
+        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(

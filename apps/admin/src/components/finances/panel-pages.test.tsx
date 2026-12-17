@@ -260,6 +260,54 @@ describe("Finances panel pages", () => {
     expect(html).toContain("Familia");
     expect(html).toContain("Correcto");
     expect(html).toContain(`href="/panel/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain(`href="/panel/finances/imports?account=${ACCOUNT}"`);
+  });
+
+  it("includes non-member groups in the admin chooser but only memberships for a normal user", async () => {
+    const OTHER = "12121212-1212-4212-8212-121212121212";
+    const rows = [
+      accountRow(),
+      accountRow({ id: OTHER, name: "Casa", role: null }),
+    ];
+    const admin = renderToStaticMarkup(
+      await OverviewPage({
+        context: context(fakeDb({ accounts: rows }).db),
+        AccountsPanel: ({ accounts }) => (
+          <p>chooser:{accounts.map((account) => `${account.name}:${account.is_member}`).join("|")}</p>
+        ),
+      }),
+    );
+    expect(admin).toContain("chooser:Familia:true|Casa:false");
+
+    const user = renderToStaticMarkup(
+      await OverviewPage({
+        context: context(fakeDb({ accounts: rows }).db, {}, "user"),
+        AccountsPanel: ({ accounts }) => (
+          <p>chooser:{accounts.map((account) => `${account.name}:${account.is_member}`).join("|")}</p>
+        ),
+      }),
+    );
+    expect(user).toContain("chooser:Familia:true");
+    expect(user).not.toContain("Casa:false");
+  });
+
+  it("lets an admin open a non-member group overview without reading its financial data", async () => {
+    const { db, statements } = fakeDb({ accounts: [accountRow({ role: null })] });
+    const html = renderToStaticMarkup(
+      await OverviewPage({
+        context: context(db, { account: ACCOUNT }),
+        AccountsPanel: ({ accounts, variant }) => (
+          <p>
+            accounts:{accounts.length}:{String(accounts[0]?.role)}:{variant}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Resumen de Finanzas");
+    expect(html).toContain("accounts:1:null:manage");
+    expect(html).not.toContain("Importaciones recientes");
+    expect(html).not.toContain("Import a statement");
+    expect(statements.some((entry) => entry.sql.includes("from module_finances.imports"))).toBe(false);
   });
 
   it("renders the chooser fallback without injection", async () => {
@@ -284,6 +332,33 @@ describe("Finances panel pages", () => {
     expect(html).toContain("Miembros");
     expect(html).toContain("manager:Familia:1");
     expect(html).not.toContain("/panel/finances/members?account=");
+  });
+
+  it("lets an admin read members of a non-member or orphaned group and blocks a normal user", async () => {
+    const { db, statements } = fakeDb({
+      accounts: [accountRow({ role: null, orphaned: true })],
+    });
+    const admin = renderToStaticMarkup(
+      await MembersPage({
+        context: context(db, { account: ACCOUNT }),
+        Manager: ({ account, members, isSuperAdmin }) => (
+          <p>
+            manager:{account.name}:{account.role ?? "none"}:{members.length}:{String(isSuperAdmin)}
+          </p>
+        ),
+      }),
+    );
+    expect(admin).toContain("manager:Familia:none:1:false");
+    expect(statements.some((entry) => entry.sql.includes("left join module_finances.members"))).toBe(true);
+
+    const user = renderToStaticMarkup(
+      await MembersPage({
+        context: context(db, { account: ACCOUNT }, "user"),
+        Manager: () => <p>manager:unexpected</p>,
+      }),
+    );
+    expect(user).toContain("Elige un grupo");
+    expect(user).not.toContain("manager:unexpected");
   });
 
   it("renders confirmed imports without file or extraction detail", async () => {

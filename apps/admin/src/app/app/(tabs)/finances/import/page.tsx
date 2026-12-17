@@ -1,8 +1,8 @@
+import { redirect } from "next/navigation";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesImportFlow } from "@/components/app/finances/review-flow";
 import { loadFinancesCurrencies, loadFinancesImportOptions } from "@/lib/app/finances";
-import { resolveImportAccount } from "@/lib/app/finances-import";
 import {
   financesBankChoices,
   resolveFinancesBankFilter,
@@ -32,6 +32,7 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 }
 
 /** `/app/finances/import`: extraction and the in-memory review. */
+// eslint-disable-next-line complexity
 export default async function FinancesImportPage({
   searchParams,
 }: {
@@ -51,7 +52,10 @@ export default async function FinancesImportPage({
   const tr = pwaTranslator(locale);
   const title = appModuleFor(modules, "finances")?.name ?? "Finanzas";
   const requested = firstValue(query.account) ?? null;
-  const selectedAccount = resolveImportAccount(options, requested);
+  const selectedAccount = requested
+    ? options.accounts.find((account) => account.id === requested) ?? null
+    : null;
+  if (!selectedAccount) redirect("/app/finances");
   const banks = financesBankChoices(selectedAccount);
   const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   const scopedOptions = selectedAccount

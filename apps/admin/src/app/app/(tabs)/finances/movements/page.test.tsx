@@ -18,7 +18,10 @@ vi.mock("@/lib/app/finances", () => ({
   loadFinancesMovements: mocks.loadFinancesMovements,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  redirect: (href: string) => {
+    throw new Error(`NEXT_REDIRECT:${href}`);
+  },
 }));
 
 import FinancesMovementsPage from "./page";
@@ -91,7 +94,7 @@ beforeEach(() => {
 
 describe("/app/finances/movements", () => {
   it("lists confirmed movements with category, attributes, envelope and edit action", async () => {
-    const html = await render();
+    const html = await render({ account: ACCOUNT });
     expect(html).toContain("Movements");
     expect(html).toContain("COMPRA MERCADONA");
     expect(html).toContain("Groceries · Coche");
@@ -106,6 +109,7 @@ describe("/app/finances/movements", () => {
 
   it("passes parsed filters to the module and paints the applied chips", async () => {
     const html = await render({
+      account: ACCOUNT,
       from: "2026-11-01",
       to: "2026-11-30",
       categories: "food.groceries",
@@ -172,9 +176,16 @@ describe("/app/finances/movements", () => {
       ...OPTIONS,
       accounts: [{ ...OPTIONS.accounts[0], role: "viewer" }],
     });
-    const html = await render();
+    const html = await render({ account: ACCOUNT });
     expect(html).not.toContain(`movement-edit-${MOVEMENT}`);
     expect(html).toContain("A viewer can read this group but cannot correct movements.");
+  });
+
+  it("redirects to the group chooser without a valid account", async () => {
+    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app/finances");
+    await expect(render({ account: "not-an-account" })).rejects.toThrow(
+      "NEXT_REDIRECT:/app/finances",
+    );
   });
 
   it("renders pagination links that keep the filters and account", async () => {
@@ -182,7 +193,7 @@ describe("/app/finances/movements", () => {
       movements: [MOVEMENT_ROW],
       total: 60,
     });
-    const html = await render({ categories: "food.groceries" });
+    const html = await render({ account: ACCOUNT, categories: "food.groceries" });
     expect(html).toContain("Pagination");
     expect(html).toContain("1 / 3");
     expect(html).toContain("page=2");

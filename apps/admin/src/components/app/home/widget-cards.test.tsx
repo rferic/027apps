@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import { formatMoney } from "@/lib/app/format";
 import { WidgetCards } from "./widget-cards";
 
 /**
@@ -17,7 +19,13 @@ const SPANISH: Record<string, string> = {
   tasks: "tareas",
 };
 
-const tr: Translator = (text) => SPANISH[text] ?? text;
+const tr: Translator = (text, params) => {
+  const resolved = SPANISH[text] ?? text;
+  if (!params) return resolved;
+  return resolved.replace(/\{([^{}]+)\}/g, (match, name: string) =>
+    params[name] === undefined ? match : String(params[name]),
+  );
+};
 
 function todoWidget(detail: string, value = "6"): AppWidget {
   return {
@@ -165,5 +173,38 @@ describe("WidgetCards", () => {
 
     expect(html).toContain(">Los gastos</a>");
     expect(html).not.toContain(">OweNo</a>");
+  });
+
+  it("formats the Finances home widget money and labels its import count", () => {
+    const widget: AppWidget = {
+      key: "finances.summary",
+      moduleKey: "finances",
+      title: "Spending",
+      icon: "wallet",
+      type: "summary",
+      order: 10,
+      data: {
+        value: "123450",
+        label: "EUR",
+        detail: "3",
+        currency: "EUR",
+        amountMinor: 123450,
+        count: 3,
+      },
+    };
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[widget]}
+        modules={new Map([["finances", { ...oweModule(), key: "finances", name: "Finances" }]])}
+        tr={tr}
+        locale="en"
+        oweHome={null}
+        catalogue={localizedCatalogue("en")}
+      />,
+    );
+    expect(html).toContain(formatMoney(123450, "EUR", "en"));
+    expect(html).toContain("Spent this month");
+    expect(html).toContain("3 imports this month");
+    expect(html).not.toContain(">123450<");
   });
 });

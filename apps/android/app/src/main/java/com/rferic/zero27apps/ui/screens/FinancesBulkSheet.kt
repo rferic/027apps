@@ -364,6 +364,7 @@ internal fun FinancesBulkSheet(
                                     beneficiary = filters.beneficiary,
                                     reimbursable = filters.reimbursable,
                                     envelopeId = filters.envelopeId,
+                                    noEnvelope = filters.noEnvelope,
                                     changes = changes,
                                     dryRun = true,
                                 )
@@ -410,6 +411,7 @@ internal fun FinancesBulkSheet(
                                     beneficiary = filters.beneficiary,
                                     reimbursable = filters.reimbursable,
                                     envelopeId = filters.envelopeId,
+                                    noEnvelope = filters.noEnvelope,
                                     changes = changes,
                                     learnRule = rule,
                                     dryRun = false,
