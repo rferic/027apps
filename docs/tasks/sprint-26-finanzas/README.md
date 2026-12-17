@@ -129,8 +129,8 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   realmente entregado (cuentas compartidas y bancarias, importación CSV/XLSX/PDF con respaldo de
   visión por IA, revisión en memoria y confirmación explícita, reglas y conceptos variables,
   sobres, Movimientos con filtros, informe con coste anual/desglose/CSV y superficies panel, app,
-  PWA y MCP de solo lectura). La ficha usa el logo G en `graphite` y texto; no hay maqueta que
-  finja una captura, y las capturas reales quedan pendientes en la próxima tanda conjunta.
+  PWA y MCP de solo lectura). La ficha usa el logo G en `graphite` y texto; las capturas reales
+  de la PWA (`/app`) se añadieron después en el PR de landing del 2026-12-17.
   `packages/finances/README.md`, `docs/api.md`, `docs/mcp.md`, `docs/settings.md` y
   `docs/api/README.md` reflejan el manifest 1.6.0, las migraciones 1.0.0–1.6.0, los cuatro ajustes
   genéricos y `finances.ai` sin `ai_connectors` y las rutas realmente implementadas (sobres y reglas manuales sin

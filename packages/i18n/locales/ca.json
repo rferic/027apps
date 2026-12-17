@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Aquest grup no pot tenir pressupost.",
   "View monthly budgets": "Veure pressupostos mensuals",
   "Warning": "Avís",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Pressupostos mensuals per grup de categories amb avisos al 80 % i al 100 %"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Pressupostos mensuals per grup de categories amb avisos al 80 % i al 100 %",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "La IA interpreta extractes CSV, XLSX i PDF, amb un analitzador determinista de reserva",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Categories i atributs automàtics amb confiança, regles apreses i conceptes variables",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Reclassificació en lot, esborrat de les dades d'un grup, panell, app Android, PWA i eines MCP de només lectura",
+  "Groups, bank accounts and budgets": "Grups, comptes bancaris i pressupostos",
+  "Import review": "Revisió de la importació",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Informes amb percentatge per categoria, evolució a 12 mesos, sobres, exportació CSV i pressupostos mensuals amb avisos al 80 % i al 100 %",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Grups compartits i comptes bancaris, extractes CSV, XLSX i PDF llegits per IA i una revisió en dos passos que viu en memòria fins que confirmes. Res de l'extracte no es desa.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Grups compartits, extractes llegits per IA, regles, informes i pressupostos mensuals.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Revisió en memòria en dos passos amb comprovació del checksum, ocultació de duplicats i confirmació explícita"
 }

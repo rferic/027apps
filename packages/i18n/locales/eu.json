@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Talde honek ezin du aurrekonturik izan.",
   "View monthly budgets": "Ikusi hileko aurrekontuak",
   "Warning": "Abisua",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Hileko aurrekontuak kategoria-taldeka, ehuneko 80 eta 100ean abisuekin"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Hileko aurrekontuak kategoria-taldeka, ehuneko 80 eta 100ean abisuekin",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "IAk CSV, XLSX eta PDF estrakorrak interpretatzen ditu, aztertzaile determinista ordezko gisa",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Kategoria eta atributu automatikoak konfiantzarekin, ikasitako arauak eta kontzeptu aldakorrak",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Lote-birklasifikazioa, talde baten datuak garbitzea, panela, Android aplikazioa, PWA eta irakurtzeko soilik MCP tresnak",
+  "Groups, bank accounts and budgets": "Taldeak, banku-kontuak eta aurrekontuak",
+  "Import review": "Inportazioaren berrikuspena",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Txostenak kategoria bakoitzeko ehunekoarekin, 12 hilabeteko bilakaera, gutun-azalak, CSV esportazioa eta hileko aurrekontuak 80 % eta 100 % ohartarazpenekin",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Partekatutako taldeak eta banku-kontuak, IAk irakurritako CSV, XLSX eta PDF estrakorrak, eta bi urratseko berrikuspena memorian, berretsi arte. Estrakorretik ezer ez da gordetzen.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Partekatutako taldeak, IAk irakurritako estrakorrak, arauak, txostenak eta hileko aurrekontuak.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Bi urratseko berrikuspena memorian, checksumaren egiaztapenarekin, bikoiztuen ezkutatzearekin eta berrespen esplizituarekin"
 }

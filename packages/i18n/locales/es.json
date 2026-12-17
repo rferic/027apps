@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Este grupo no puede tener presupuesto.",
   "View monthly budgets": "Ver presupuestos mensuales",
   "Warning": "Aviso",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Presupuestos mensuales por grupo de categorías con avisos al 80 % y al 100 %"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Presupuestos mensuales por grupo de categorías con avisos al 80 % y al 100 %",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "La IA interpreta extractos CSV, XLSX y PDF, con un analizador determinista de respaldo",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Categorías y atributos automáticos con confianza, reglas aprendidas y conceptos variables",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Reclasificación en lote, borrado de los datos de un grupo, panel, app Android, PWA y herramientas MCP de solo lectura",
+  "Groups, bank accounts and budgets": "Grupos, cuentas bancarias y presupuestos",
+  "Import review": "Revisión de la importación",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Informes con porcentaje por categoría, evolución a 12 meses, sobres, exportación CSV y presupuestos mensuales con avisos al 80 % y al 100 %",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Grupos compartidos y cuentas bancarias, extractos CSV, XLSX y PDF leídos por IA y una revisión en dos pasos que vive en memoria hasta que confirmas. Nada del extracto se guarda.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Grupos compartidos, extractos leídos por IA, reglas, informes y presupuestos mensuales.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Revisión en memoria en dos pasos con comprobación del checksum, ocultación de duplicados y confirmación explícita"
 }

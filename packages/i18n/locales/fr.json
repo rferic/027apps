@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Ce groupe ne peut pas avoir de budget.",
   "View monthly budgets": "Voir les budgets mensuels",
   "Warning": "Alerte",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Budgets mensuels par groupe de catégories avec alertes à 80 % et 100 %"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Budgets mensuels par groupe de catégories avec alertes à 80 % et 100 %",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "L'IA interprète les relevés CSV, XLSX et PDF, avec un analyseur déterministe en secours",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Catégories et attributs automatiques avec confiance, règles apprises et concepts variables",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Reclassification groupée, effacement des données d'un groupe, panneau, app Android, PWA et outils MCP en lecture seule",
+  "Groups, bank accounts and budgets": "Groupes, comptes bancaires et budgets",
+  "Import review": "Révision de l'import",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Rapports avec part par catégorie, évolution sur 12 mois, enveloppes, export CSV et budgets mensuels avec alertes à 80 % et 100 %",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Groupes partagés et comptes bancaires, relevés CSV, XLSX et PDF lus par l'IA et révision en deux étapes gardée en mémoire jusqu'à confirmation. Rien du relevé n'est conservé.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Groupes partagés, relevés lus par l'IA, règles, rapports et budgets mensuels.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Révision en mémoire en deux étapes avec vérification de la somme de contrôle, masquage des doublons et confirmation explicite"
 }

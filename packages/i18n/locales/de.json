@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Diese Gruppe kann kein Budget haben.",
   "View monthly budgets": "Monatsbudgets ansehen",
   "Warning": "Warnung",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Monatsbudgets pro Kategoriegruppe mit Warnungen bei 80 % und 100 %"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Monatsbudgets pro Kategoriegruppe mit Warnungen bei 80 % und 100 %",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "Die KI interpretiert CSV-, XLSX- und PDF-Auszüge, mit deterministischem Parser als Rückfall",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Automatische Kategorien und Attribute mit Zuverlässigkeit, gelernte Regeln und variable Konzepte",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Sammel-Umklassifizierung, Löschen der Daten einer Gruppe, Panel, Android-App, PWA und schreibgeschützte MCP-Tools",
+  "Groups, bank accounts and budgets": "Gruppen, Bankkonten und Budgets",
+  "Import review": "Importprüfung",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Berichte mit Kategorieanteil, 12-Monats-Entwicklung, Umschlägen, CSV-Export und Monatsbudgets mit Warnungen bei 80 % und 100 %",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Geteilte Gruppen und Bankkonten, KI-gelesene CSV-, XLSX- und PDF-Auszüge und eine zweistufige Prüfung im Arbeitsspeicher bis zur Bestätigung. Nichts aus dem Auszug wird gespeichert.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Geteilte Gruppen, KI-gelesene Auszüge, Regeln, Berichte und Monatsbudgets.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Zweistufige Prüfung im Arbeitsspeicher mit Prüfsummenkontrolle, Ausblenden von Duplikaten und ausdrücklicher Bestätigung"
 }
