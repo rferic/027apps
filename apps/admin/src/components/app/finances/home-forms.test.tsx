@@ -40,11 +40,12 @@ function renderMembers(viewerRole: "owner" | "member" | "viewer", orphaned = fal
   return renderToStaticMarkup(
     <FinancesMembersManager
       accountId="11111111-1111-4111-8111-111111111111"
+      accountName="Familia"
       viewerUserId="u-1"
       viewerRole={viewerRole}
       orphaned={orphaned}
       members={MEMBERS}
-      actions={{ invite: noop, changeRole: noop, remove: noop, leave: noop }}
+      actions={{ invite: noop, changeRole: noop, remove: noop, leave: noop, reset: noop }}
       labels={labels}
     />,
   );
@@ -59,8 +60,30 @@ describe("Finances home forms", () => {
     expect(html).toContain("Save role");
     expect(html).toContain("Remove");
     expect(html).toContain("Leave group");
+    expect(html).toContain("Clear imported data");
     // Self has a role badge, not a role form or a remove button.
     expect(html).toContain("app-fin-role-badge");
+  });
+
+  it("opens the clear-data sheet with the exact-name confirmation disabled until it matches", () => {
+    const html = renderToStaticMarkup(
+      <FinancesMembersManager
+        accountId="11111111-1111-4111-8111-111111111111"
+        accountName="Familia"
+        viewerUserId="u-1"
+        viewerRole="owner"
+        orphaned={false}
+        members={MEMBERS}
+        actions={{ invite: noop, changeRole: noop, remove: noop, leave: noop, reset: noop }}
+        labels={labels}
+        initialResetOpen
+      />,
+    );
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain("Type Familia to confirm");
+    expect(html).toContain("permanently deletes all movements and import history of Familia");
+    expect(html).toContain("The group, members, bank accounts, envelopes, rules and settings are kept.");
+    expect(html).toMatch(/type="submit"[^>]*disabled=""/);
   });
 
   it("shows a non-owner the read-only note and only the leave action", () => {
@@ -69,17 +92,20 @@ describe("Finances home forms", () => {
     expect(html).not.toContain("Add member");
     expect(html).not.toContain("Save role");
     expect(html).toContain("Leave group");
+    expect(html).not.toContain("Clear imported data");
   });
 
   it("hides every action from a viewer and disables all writes for an orphaned account", () => {
     const viewer = renderMembers("viewer");
     expect(viewer).not.toContain("Leave group");
     expect(viewer).not.toContain("Add member");
+    expect(viewer).not.toContain("Clear imported data");
 
     const orphaned = renderMembers("owner", true);
     expect(orphaned).toContain("This group has no active owner.");
     expect(orphaned).not.toContain("Add member");
     expect(orphaned).not.toContain("Leave group");
+    expect(orphaned).not.toContain("Clear imported data");
   });
 
   it("renders the new-account and new-bank-account triggers", () => {

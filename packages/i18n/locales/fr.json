@@ -2145,5 +2145,10 @@
   "Personal spending per month, stacked by category group.": "Dépenses personnelles par mois, empilées par groupe de catégorie.",
   "Month": "Mois",
   "View monthly data": "Voir les données mensuelles",
-  "Last 12 months": "12 derniers mois"
+  "Last 12 months": "12 derniers mois",
+  "Clear imported data": "Effacer les données importées",
+  "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.": "Cela supprime définitivement tous les mouvements et l'historique d'importation de {name}, y compris les mouvements liés aux règles et leurs décisions d'audit. Le groupe, les membres, les comptes bancaires, les enveloppes, les règles et les paramètres sont conservés.",
+  "Imported data cleared: {movements} movements and {imports} imports deleted.": "Données importées effacées : {movements} mouvements et {imports} importations supprimés.",
+  "Clearing…": "Effacement…",
+  "The group name does not match.": "Le nom du groupe ne correspond pas."
 }

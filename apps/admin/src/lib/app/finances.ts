@@ -12,6 +12,7 @@ import {
   createBankAccount,
   listAccountsDetailed,
   listCurrencyOptions,
+  resetAccountData,
   type AccountView,
   type CreateAccountInput,
   type CreateBankAccountInput,
@@ -157,6 +158,14 @@ export async function removeFinancesMember(
   memberId: string,
 ): Promise<void> {
   await removeMember(await financesAppDeps(), userId, accountId, memberId);
+}
+
+export async function resetFinancesAccountData(
+  userId: string,
+  accountId: string,
+  confirmName: string,
+): Promise<{ account_id: string; deleted: { movements: number; imports: number } }> {
+  return resetAccountData(await financesAppDeps(), userId, accountId, { confirmName });
 }
 
 export async function leaveFinancesAccount(userId: string, accountId: string): Promise<void> {

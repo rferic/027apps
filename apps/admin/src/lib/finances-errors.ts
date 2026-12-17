@@ -33,6 +33,7 @@ const REASON_LABELS: Record<string, string> = {
   rule_not_manual: "Only manual rules can be deleted.",
   not_orphaned: "The group already has an owner.",
   owner_not_found: "No user with that email. Invite them from Invitations first.",
+  confirmation_mismatch: "The group name does not match.",
 };
 
 const CODE_LABELS: Record<string, string> = {

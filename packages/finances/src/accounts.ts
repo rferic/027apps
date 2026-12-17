@@ -63,6 +63,99 @@ export interface CreateAccountActor {
   role: string;
 }
 
+export interface ResetAccountDataInput {
+  /** Must exactly match the group's current name (after trimming). */
+  confirmName: string;
+}
+
+export interface ResetAccountDataResult {
+  account_id: string;
+  deleted: {
+    movements: number;
+    imports: number;
+  };
+}
+
+/**
+ * Clears everything imported into a shared account (owner only): movements,
+ * import history and movement decisions go in one transaction. The group,
+ * its members, bank accounts (including their import profile), envelopes,
+ * rules, learned concepts, settings and Core audit rows stay untouched.
+ * The caller must type the exact current group name; a mismatch fails with
+ * `validation_failed` and `details.reason = "confirmation_mismatch"`.
+ */
+export async function resetAccountData(
+  deps: AccountWriteDeps,
+  actorId: string,
+  rawAccountId: string,
+  input: ResetAccountDataInput,
+  options: WriteOptions = {},
+): Promise<ResetAccountDataResult> {
+  const normalizedActor = requireId(actorId, "user id");
+  const accountId = requireId(rawAccountId, "account id");
+  const confirmed = typeof input.confirmName === "string" ? input.confirmName.trim() : "";
+  return idempotent(
+    deps,
+    normalizedActor,
+    `finances/accounts/${accountId}/reset`,
+    options,
+    { account_id: accountId, confirm_name: confirmed },
+    () =>
+      run(deps, async (db) => {
+        const { rows } = await db.query(
+          `select a.id, a.name, a.archived_at, m.role
+             from module_finances.accounts a
+             join module_finances.members m
+               on m.account_id = a.id
+              and m.user_id = $2
+              and m.state = 'active'
+            where a.id = $1
+            for update of a`,
+          [accountId, normalizedActor],
+        );
+        const account = rows[0];
+        if (!account) throw new DomainError("not_found");
+        if (String(account.role) !== "owner") throw new DomainError("forbidden");
+        if (account.archived_at !== null && account.archived_at !== undefined) {
+          throw new DomainError("conflict", "The account is archived", {
+            reason: "account_archived",
+          });
+        }
+        if (confirmed === "" || confirmed !== String(account.name).trim()) {
+          throw new DomainError("validation_failed", "Type the group name to confirm", {
+            reason: "confirmation_mismatch",
+          });
+        }
+        // Decisions can reference a movement through their own account_id or
+        // follow the movement; delete them before the movements they audit.
+        await db.query(
+          `delete from module_finances.movement_decisions
+            where account_id = $1
+               or movement_id in (select id from module_finances.movements where account_id = $1)
+            returning id`,
+          [accountId],
+        );
+        const movements = await db.query(
+          "delete from module_finances.movements where account_id = $1 returning id",
+          [accountId],
+        );
+        const imports = await db.query(
+          "delete from module_finances.imports where account_id = $1 returning id",
+          [accountId],
+        );
+        // rules.learned_from is jsonb traceability without an FK: rules stay
+        // untouched, while rules.hits/last_hit_at remain as historical counters.
+        return {
+          account_id: accountId,
+          deleted: {
+            movements: movements.rows.length,
+            imports: imports.rows.length,
+          },
+        };
+      }),
+  );
+}
+
 export interface AddBankAccountInput {
   name: string;
   institution?: string | null;

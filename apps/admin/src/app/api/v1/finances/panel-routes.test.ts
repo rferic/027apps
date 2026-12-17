@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Caller } from "@027apps/core/api/types.js";
 import { GET as listAccountsRoute, POST as createAccountRoute } from "./accounts/route";
 import { POST as archiveAccountRoute } from "./accounts/[id]/archive/route";
+import { POST as resetAccountRoute } from "./accounts/[id]/reset/route";
 import { POST as assignOwnerRoute } from "./accounts/[id]/owner/route";
 import {
   GET as listBankAccountsRoute,
@@ -32,6 +33,7 @@ const accounts = vi.hoisted(() => ({
   listBankAccounts: vi.fn(),
   addBankAccount: vi.fn(),
   archiveAccount: vi.fn(),
+  resetAccountData: vi.fn(),
   assignOwner: vi.fn(),
 }));
 const rules = vi.hoisted(() => ({
@@ -89,6 +91,10 @@ beforeEach(() => {
   accounts.listBankAccounts.mockResolvedValue([bank]);
   accounts.addBankAccount.mockResolvedValue(bank);
   accounts.archiveAccount.mockResolvedValue({ ...account, archived_at: "2026-12-15T10:00:00.000Z" });
+  accounts.resetAccountData.mockResolvedValue({
+    account_id: ACCOUNT,
+    deleted: { movements: 4, imports: 2 },
+  });
   accounts.assignOwner.mockResolvedValue({ message: "The account now has an owner." });
   rules.listRules.mockResolvedValue([rule]);
   rules.updateRule.mockResolvedValue(rule);
@@ -250,6 +256,59 @@ describe("Finances account and rule routes", () => {
     expect(accounts.archiveAccount).toHaveBeenCalledWith(expect.anything(), USER, ACCOUNT, {
       idempotencyKey: "k3",
     });
+  });
+
+  it("requires scope, body and Idempotency-Key to clear a group's imported data", async () => {
+    infra.scopes = ["finances:read"];
+    expect(
+      (
+        await resetAccountRoute(
+          request(`/accounts/${ACCOUNT}/reset`, "POST", { confirm_name: "Familia" }, { "idempotency-key": "r0" }),
+          params({ id: ACCOUNT }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(accounts.resetAccountData).not.toHaveBeenCalled();
+
+    infra.scopes = ["finances:read", "finances:read_write"];
+    const missingKey = await resetAccountRoute(
+      request(`/accounts/${ACCOUNT}/reset`, "POST", { confirm_name: "Familia" }),
+      params({ id: ACCOUNT }),
+    );
+    expect(missingKey.status).toBe(400);
+    const blank = await resetAccountRoute(
+      request(`/accounts/${ACCOUNT}/reset`, "POST", { confirm_name: "  " }, { "idempotency-key": "r1" }),
+      params({ id: ACCOUNT }),
+    );
+    expect(blank.status).toBe(400);
+    const extra = await resetAccountRoute(
+      request(
+        `/accounts/${ACCOUNT}/reset`,
+        "POST",
+        { confirm_name: "Familia", force: true },
+        { "idempotency-key": "r1" },
+      ),
+      params({ id: ACCOUNT }),
+    );
+    expect(extra.status).toBe(400);
+    expect(accounts.resetAccountData).not.toHaveBeenCalled();
+
+    const ok = await resetAccountRoute(
+      request(`/accounts/${ACCOUNT}/reset`, "POST", { confirm_name: " Familia " }, { "idempotency-key": "r2" }),
+      params({ id: ACCOUNT }),
+    );
+    expect(ok.status).toBe(200);
+    await expect(ok.json()).resolves.toEqual({
+      account_id: ACCOUNT,
+      deleted: { movements: 4, imports: 2 },
+    });
+    expect(accounts.resetAccountData).toHaveBeenCalledWith(
+      expect.anything(),
+      USER,
+      ACCOUNT,
+      { confirmName: "Familia" },
+      { idempotencyKey: "r2" },
+    );
   });
 
   it("passes the caller role to owner assignment and requires super_admin in the use case", async () => {

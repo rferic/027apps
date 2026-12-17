@@ -493,6 +493,28 @@ class FinancesApiTest {
     }
 
     @Test
+    fun `clears a group's imported data with the exact confirmation and idempotency key`() = runTest {
+        val engine = MockEngine { request ->
+            val body = Json.parseToJsonElement(
+                (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+            ).jsonObject
+            assertEquals("Familia", body["confirm_name"]?.jsonPrimitive?.content)
+            assertTrue(request.headers["Idempotency-Key"]?.isNotBlank() == true)
+            assertTrue(request.url.encodedPath == "/api/v1/finances/accounts/$account/reset")
+            assertTrue(request.method == HttpMethod.Post)
+            respond(
+                content = """{"account_id":"$account","deleted":{"movements":38,"imports":3}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val result = client(engine).financesResetAccount(account, " Familia ")
+        assertEquals(account, result.accountId)
+        assertEquals(38, result.deleted.movements)
+        assertEquals(3, result.deleted.imports)
+    }
+
+    @Test
     fun `error envelopes expose details reason for Finances errors`() = runTest {
         val engine = MockEngine {
             respond(

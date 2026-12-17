@@ -11,6 +11,7 @@ import {
   leaveFinancesAccount,
   loadFinancesAccounts,
   removeFinancesMember,
+  resetFinancesAccountData,
 } from "@/lib/app/finances";
 import { requireAppSession } from "@/lib/app/session";
 import { appWriteBlock } from "@/lib/app/write-guard";
@@ -33,6 +34,7 @@ export type FinancesWriteFailure =
   | "orphaned"
   | "bank_account_exists"
   | "currency_mismatch"
+  | "confirmation_mismatch"
   | "not_allowed";
 
 export interface FinancesCreatedAccount {
@@ -58,6 +60,8 @@ export interface FinancesFormState {
   /** Present after a successful creation so the caller can select it without waiting for a reload. */
   createdAccount?: FinancesCreatedAccount;
   createdBankAccount?: FinancesCreatedBankAccount;
+  /** Counts deleted by a successful group reset. */
+  deleted?: { movements: number; imports: number };
 }
 
 const roleSchema = z.enum(["owner", "member", "viewer"]);
@@ -88,6 +92,11 @@ const roleChangeSchema = z.object({
   role: roleSchema,
 });
 
+const resetSchema = z.object({
+  account: z.uuid(),
+  confirm: z.string().trim().min(1).max(80),
+});
+
 const memberIdSchema = z.object({
   account: z.uuid(),
   member: z.uuid().optional(),
@@ -110,6 +119,7 @@ const REASON_FAILURES: Record<string, FinancesWriteFailure> = {
   orphaned: "orphaned",
   bank_account_exists: "bank_account_exists",
   currency_mismatch: "currency_mismatch",
+  confirmation_mismatch: "confirmation_mismatch",
 };
 
 function failureOf(error: unknown): FinancesWriteFailure {
@@ -271,6 +281,32 @@ export async function removeMemberAction(
   }
   refresh();
   return { status: "success" };
+}
+
+/** Owner clears every movement and import of a group after typing its exact name. */
+export async function resetAccountDataAction(
+  _previous: FinancesFormState,
+  formData: FormData,
+): Promise<FinancesFormState> {
+  const user = await requireAppSession();
+  const parsed = resetSchema.safeParse({
+    account: text(formData, "account"),
+    confirm: text(formData, "confirm"),
+  });
+  if (!parsed.success) return { status: "error", failure: "failed" };
+  const blocked = await blockedOrOrphaned(user.id, parsed.data.account);
+  if (blocked) return { status: "error", failure: blocked };
+  try {
+    const result = await resetFinancesAccountData(
+      user.id,
+      parsed.data.account,
+      parsed.data.confirm,
+    );
+    refresh();
+    return { status: "success", deleted: result.deleted };
+  } catch (error) {
+    return { status: "error", failure: failureOf(error) };
+  }
 }
 
 /** The caller leaves a shared account; the last owner must transfer first. */

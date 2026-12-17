@@ -576,6 +576,7 @@ private fun FinancesMembersContent(
     var rolePickerFor by remember { mutableStateOf<FinancesMemberDto?>(null) }
     var removeCandidate by remember { mutableStateOf<FinancesMemberDto?>(null) }
     var confirmLeave by remember { mutableStateOf(false) }
+    var showReset by remember { mutableStateOf(false) }
     val isOwner = account?.effectiveRole == "owner"
     val me = vm.members.firstOrNull { it.userId == userId }
 
@@ -694,6 +695,15 @@ private fun FinancesMembersContent(
             }
         }
 
+        if (isOwner) {
+            TextButton(
+                onClick = { showReset = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(strings.financesClearImportedData, color = palette.destructive)
+            }
+        }
+
         if (account.effectiveRole != "viewer") {
             TextButton(
                 onClick = { confirmLeave = true },
@@ -703,6 +713,21 @@ private fun FinancesMembersContent(
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+
+    if (showReset) {
+        FinancesResetAccountSheet(
+            api = api,
+            account = account,
+            strings = strings,
+            onReset = { result ->
+                showReset = false
+                vm.applyImportedDataCleared(account.id)
+                error = null
+                notice = financesResetSuccessText(result, strings)
+            },
+            onDismiss = { showReset = false },
+        )
     }
 
     rolePickerFor?.let { member ->

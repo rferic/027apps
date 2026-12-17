@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.17",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: group owners can clear everything imported into a group (movements and import history) from Members after typing the exact group name; the group, members, bank accounts, envelopes and rules are kept."),
+                "es" to listOf("Finanzas: los propietarios de un grupo pueden limpiar todo lo importado en un grupo (movimientos e historial de importaciones) desde Miembros tras escribir el nombre exacto del grupo; el grupo, los miembros, las cuentas bancarias, los sobres y las reglas se conservan."),
+                "ca" to listOf("Finances: els propietaris d'un grup poden netejar tot el que s'ha importat en un grup (moviments i historial d'importacions) des de Membres després d'escriure el nom exacte del grup; el grup, els membres, els comptes bancaris, els sobres i les regles es conserven."),
+                "gl" to listOf("Finanzas: os propietarios dun grupo poden limpar todo o importado nun grupo (movementos e historial de importacións) desde Membros tras escribir o nome exacto do grupo; o grupo, os membros, as contas bancarias, os sobres e as regras consérvanse."),
+                "eu" to listOf("Finantzak: talde baten jabeek taldean inportatutako guztia (mugimenduak eta inportazio-historia) garbi dezakete Kideak ataletik, taldearen izen zehatza idatzi ondoren; taldea, kideak, banku-kontuak, gutun-azalak eta arauak gordetzen dira."),
+                "pt" to listOf("Finanças: os proprietários de um grupo podem limpar tudo o que foi importado num grupo (movimentos e histórico de importações) em Membros depois de escrever o nome exato do grupo; o grupo, os membros, as contas bancárias, os envelopes e as regras são mantidos."),
+                "fr" to listOf("Finances : les propriétaires d'un groupe peuvent effacer tout ce qui a été importé dans un groupe (mouvements et historique d'importation) depuis Membres après avoir saisi le nom exact du groupe ; le groupe, les membres, les comptes bancaires, les enveloppes et les règles sont conservés."),
+                "it" to listOf("Finanze: i proprietari di un gruppo possono cancellare tutto ciò che è stato importato in un gruppo (movimenti e cronologia delle importazioni) da Membri dopo aver digitato il nome esatto del gruppo; il gruppo, i membri, i conti bancari, le buste e le regole vengono mantenuti."),
+                "de" to listOf("Finanzen: Gruppeninhaber können in Mitglieder alles löschen, was in eine Gruppe importiert wurde (Bewegungen und Importhistorie), nachdem sie den exakten Gruppennamen eingetippt haben; Gruppe, Mitglieder, Bankkonten, Umschläge und Regeln bleiben erhalten."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.16",
             date = "2026-12-17",
             notes = mapOf(

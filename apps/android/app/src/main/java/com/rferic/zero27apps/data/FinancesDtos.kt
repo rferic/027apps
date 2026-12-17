@@ -37,6 +37,24 @@ data class FinancesCreateAccountBody(
 @Serializable
 data class FinancesAccountResponse(val account: FinancesAccountDto)
 
+/** Body of `POST /api/v1/finances/accounts/{id}/reset`. */
+@Serializable
+data class FinancesResetAccountBody(
+    @SerialName("confirm_name") val confirmName: String,
+)
+
+@Serializable
+data class FinancesResetDeletedDto(
+    val movements: Int = 0,
+    val imports: Int = 0,
+)
+
+@Serializable
+data class FinancesResetAccountResponse(
+    @SerialName("account_id") val accountId: String = "",
+    val deleted: FinancesResetDeletedDto = FinancesResetDeletedDto(),
+)
+
 /** Body of `POST /api/v1/finances/accounts/{id}/bank-accounts`. */
 @Serializable
 data class FinancesAddBankAccountBody(

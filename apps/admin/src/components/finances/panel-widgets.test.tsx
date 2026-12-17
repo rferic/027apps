@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
+}));
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
@@ -175,6 +178,7 @@ describe("Finances accounts panel", () => {
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("Añadir cuenta bancaria");
     expect(html).toContain("Archivar grupo");
+    expect(html).toContain("Limpiar datos importados");
     expect(html).toContain("Grupos archivados");
     expect(html).toContain("Antigua");
     expect(html).toContain("Nuevo grupo");
@@ -269,6 +273,9 @@ describe("Finances accounts panel", () => {
     expect(html).toContain("Sin cuentas bancarias");
     expect(html).not.toContain(`data-testid="finances-add-bank-${ARCHIVED_ACCOUNT}"`);
     expect(html).not.toContain(`data-testid="finances-archive-account-${ARCHIVED_ACCOUNT}"`);
+    expect(html).not.toContain(`data-testid="finances-reset-account-${ARCHIVED_ACCOUNT}"`);
+    expect(html).toContain('data-testid="finances-confirm-reset-account"');
+    expect(html).toMatch(/data-testid="finances-confirm-reset-account"[^>]*disabled=""/);
   });
 });
 

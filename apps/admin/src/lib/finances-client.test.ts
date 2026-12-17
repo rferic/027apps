@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { resetConfirmationMatches, resetSuccessNotice } from "./finances-reset";
 import {
   failureOf,
   requestConfirmImport,
@@ -6,6 +7,7 @@ import {
   requestCreateAccount,
   requestExtractStatement,
   requestMovementCorrection,
+  requestResetAccountData,
   requestSetConceptVariable,
   requestUpdateRule,
 } from "./finances-client";
@@ -137,6 +139,52 @@ describe("Finances browser client", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/v1/finances/concepts/c1");
     expect(JSON.parse(String(init.body))).toEqual({ category_variable: false });
+  });
+
+  it("requests a group reset with the exact confirmation name and idempotency key", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(200, { account_id: "a1", deleted: { movements: 38, imports: 3 } }),
+    );
+    const result = await requestResetAccountData("a1", "Familia", "idem-reset", fetchMock);
+    expect(result).toEqual({
+      ok: true,
+      value: { account_id: "a1", deleted: { movements: 38, imports: 3 } },
+    });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/v1/finances/accounts/a1/reset");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["idempotency-key"]).toBe("idem-reset");
+    expect(JSON.parse(String(init.body))).toEqual({ confirm_name: "Familia" });
+
+    const mismatch = vi.fn(async () =>
+      jsonResponse(400, {
+        error: { code: "validation_failed", details: { reason: "confirmation_mismatch" } },
+      }),
+    );
+    const failed = await requestResetAccountData("a1", "Casa", "idem-reset-2", mismatch);
+    expect(failed).toEqual({
+      ok: false,
+      failure: {
+        code: "validation_failed",
+        reason: "confirmation_mismatch",
+        requestId: null,
+        details: { reason: "confirmation_mismatch" },
+      },
+    });
+  });
+
+  it("matches the reset confirmation on the trimmed name and fills count templates", () => {
+    expect(resetConfirmationMatches("Familia", "Familia")).toBe(true);
+    expect(resetConfirmationMatches("Familia", "  Familia ")).toBe(true);
+    expect(resetConfirmationMatches("Familia", "familia")).toBe(false);
+    expect(resetConfirmationMatches("Familia", "Casa")).toBe(false);
+    expect(resetConfirmationMatches("", "")).toBe(false);
+    expect(
+      resetSuccessNotice("Cleared: {movements} movements and {imports} imports deleted.", {
+        movements: 38,
+        imports: 3,
+      }),
+    ).toBe("Cleared: 38 movements and 3 imports deleted.");
   });
 
   it("turns a transport failure into a network failure and parses absent envelopes", async () => {

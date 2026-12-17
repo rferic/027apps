@@ -24,6 +24,7 @@ import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesMemberDto
 import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
@@ -544,6 +545,16 @@ class FinancesViewModel(
         accounts = mergeFinancesBankAccount(accounts, accountId, bankAccount)
     }
 
+    /**
+     * After a successful reset the group keeps its accounts, members and bank
+     * accounts, while the cached imports of that group are no longer valid.
+     */
+    fun applyImportedDataCleared(accountId: String) {
+        if (selectedAccountId == accountId || selectedAccountId == null) {
+            imports = emptyList()
+        }
+    }
+
     /** Reloads accounts, bank lists and envelopes, keeping or selecting [selectAccountId]. */
     suspend fun refreshAccounts(api: ApiClient, selectAccountId: String? = null) {
         val response = api.financesAccounts()
@@ -739,6 +750,20 @@ internal fun financesValidBankName(value: String): Boolean =
 
 internal fun financesValidIbanLast4(value: String): Boolean =
     value.isBlank() || Regex("^[A-Za-z0-9]{4}$").matches(value.trim())
+
+/** Exact group name confirmation for clearing imported data (trimmed, case-sensitive). */
+internal fun financesResetConfirmationMatches(groupName: String, typed: String): Boolean {
+    val expected = groupName.trim()
+    return expected.isNotEmpty() && typed.trim() == expected
+}
+
+/** Success notice with the deleted movement and import counts. */
+internal fun financesResetSuccessText(
+    result: FinancesResetAccountResponse,
+    strings: Strings,
+): String = strings.financesClearImportedDataSuccess
+    .replace("{movements}", result.deleted.movements.toString())
+    .replace("{imports}", result.deleted.imports.toString())
 
 /**
  * Capitalizes the first letter of each word of a Finances name field and
@@ -1013,6 +1038,7 @@ internal fun financesErrorText(error: Throwable, strings: Strings): String {
         "forbidden" -> strings.financesErrorForbidden
         "last_owner" -> strings.financesErrorLastOwner
         "cannot_remove_self" -> strings.financesErrorCannotRemoveSelf
+        "confirmation_mismatch" -> strings.financesResetNameMismatch
         "uncategorised_movements" -> strings.financesErrorUncategorised
         "checksum_ack_required" -> strings.financesErrorAckRequired
         "invalid_rows" -> strings.financesErrorInvalidRows

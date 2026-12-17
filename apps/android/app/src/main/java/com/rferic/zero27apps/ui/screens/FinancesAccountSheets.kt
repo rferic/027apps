@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
+import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -225,6 +226,69 @@ internal fun FinancesAddBankAccountSheet(
         if (ibanInvalid) {
             Text(strings.financesIbanLast4Invalid, fontSize = 11.sp, color = palette.destructive)
         }
+        error?.let { FinancesErrorBanner(it) }
+    }
+}
+
+/** Destructive confirmation that clears every movement and import of a group. */
+@Composable
+internal fun FinancesResetAccountSheet(
+    api: ApiClient,
+    account: FinancesAccountDto,
+    strings: Strings,
+    onReset: (FinancesResetAccountResponse) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    var confirm by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val matches = financesResetConfirmationMatches(account.name, confirm)
+
+    fun submit() {
+        if (busy || !matches) return
+        busy = true
+        error = null
+        scope.launch {
+            runCatching { api.financesResetAccount(account.id, confirm.trim()) }
+                .onSuccess { onReset(it) }
+                .onFailure { error = financesErrorText(it, strings) }
+            busy = false
+        }
+    }
+
+    AppSheet(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = strings.financesClearImportedData,
+        subtitle = account.name,
+        primaryLabel = if (busy) strings.financesClearing else strings.financesClearImportedData,
+        onPrimary = { submit() },
+        primaryEnabled = !busy && matches,
+        destructive = true,
+        secondaryLabel = strings.cancel,
+        onSecondary = { if (!busy) onDismiss() },
+    ) {
+        Text(
+            strings.financesClearImportedDataBody.replace("{name}", account.name),
+            fontSize = 12.sp,
+            color = palette.mutedForeground,
+        )
+        OutlinedTextField(
+            value = confirm,
+            onValueChange = { value ->
+                confirm = value.take(80)
+                error = null
+            },
+            label = {
+                Text(
+                    strings.financesClearImportedDataConfirmLabel.replace("{name}", account.name),
+                    fontSize = 12.sp,
+                )
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         error?.let { FinancesErrorBanner(it) }
     }
 }
