@@ -41,6 +41,10 @@ fun moduleAccentSoft(name: String?): Color = when (name?.lowercase()) {
     else -> Color(0xFF2DD4BF)
 }
 
+/** The module's tone for the active theme: the light or dark readable variant. */
+fun moduleAccentFor(colorName: String?, dark: Boolean): Color =
+    if (dark) moduleAccentSoft(colorName) else moduleAccent(colorName)
+
 /**
  * The palette and Material scheme of one module: its accent drives **both** the
  * extra roles (`accent`, links, badges) and the primary ones — filled buttons,

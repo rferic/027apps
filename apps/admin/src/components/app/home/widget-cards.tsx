@@ -114,6 +114,7 @@ export function WidgetCards({
             <li key={widget.key}>
               <OweNoCard
                 summary={oweHome}
+                appModule={appModule}
                 name={oweNoName(appModule)}
                 href="/app/owe-no"
                 addHref="/app/owe-no?new=expense"

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.15",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Home: module tiles and widgets now show each module's own icon and branding colour, with the initial as fallback."),
+                "es" to listOf("Inicio: las tarjetas de módulo y los widgets ahora muestran el icono y el color de marca de cada módulo, con la inicial como respaldo."),
+                "ca" to listOf("Inici: les targetes de mòdul i els widgets ara mostren la icona i el color de marca de cada mòdul, amb la inicial com a alternativa."),
+                "gl" to listOf("Inicio: as tarxetas de módulo e os widgets agora mostran a icona e a cor de marca de cada módulo, coa inicial como respaldo."),
+                "eu" to listOf("Hasiera: modulu-txartelek eta widgetek orain modulu bakoitzaren ikurra eta marka-kolorea erakusten dute, hasierako letra ordezko gisa."),
+                "pt" to listOf("Início: os cartões de módulo e os widgets agora mostram o ícone e a cor de marca de cada módulo, com a inicial como alternativa."),
+                "fr" to listOf("Accueil : les cartes de module et les widgets affichent désormais l'icône et la couleur de marque de chaque module, avec l'initiale en secours."),
+                "it" to listOf("Home: le schede dei moduli e i widget ora mostrano l'icona e il colore di marca di ogni modulo, con l'iniziale come alternativa."),
+                "de" to listOf("Start: Modulkarten und Widgets zeigen jetzt das eigene Symbol und die Markenfarbe jedes Moduls, mit dem Anfangsbuchstaben als Ersatz."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.14",
             date = "2026-12-17",
             notes = mapOf(

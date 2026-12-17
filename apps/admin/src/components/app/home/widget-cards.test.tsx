@@ -120,6 +120,38 @@ describe("WidgetCards", () => {
     expect(renderOwe(undefined)).toContain(">€<");
   });
 
+  it("paints the module's own icon and branding tone on the OweNo home card", () => {
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[oweWidget()]}
+        modules={new Map([["owe-no", oweModule()]])}
+        tr={tr}
+        locale="en"
+        oweHome={{ totals: [], groups: [], last: null }}
+      />,
+    );
+
+    expect(html).toContain("data:image/svg+xml");
+    expect(html).toContain("app-mod-glyph");
+    expect(html).toContain("--tile-tone:var(--module-emerald, currentColor)");
+    expect(html).not.toContain(">€<");
+  });
+
+  it("falls back to the euro on the OweNo card when the module ships no icon", () => {
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[oweWidget()]}
+        modules={new Map([["owe-no", oweModule({ iconSvg: null })]])}
+        tr={tr}
+        locale="en"
+        oweHome={{ totals: [], groups: [], last: null }}
+      />,
+    );
+
+    expect(html).not.toContain("data:image/svg+xml");
+    expect(html).toContain(">€<");
+  });
+
   it("paints the instance's module name on the OweNo card", () => {
     const html = renderToStaticMarkup(
       <WidgetCards
