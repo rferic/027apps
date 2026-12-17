@@ -4370,6 +4370,402 @@
         ],
         "type": "object"
       },
+      "FinanceBudgetAlert": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "group_key": {
+            "enum": [
+              "home",
+              "utilities",
+              "food",
+              "vehicle",
+              "health",
+              "family",
+              "leisure",
+              "shopping",
+              "finance",
+              "otros"
+            ],
+            "type": "string"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          },
+          "percent": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "spent_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "warning",
+              "exceeded"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_key",
+          "month",
+          "amount_minor",
+          "spent_minor",
+          "percent",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FinanceBudgetProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "group_key": {
+            "enum": [
+              "home",
+              "utilities",
+              "food",
+              "vehicle",
+              "health",
+              "family",
+              "leisure",
+              "shopping",
+              "finance",
+              "otros"
+            ],
+            "type": "string"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          },
+          "percent": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "remaining_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "spent_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "warning",
+              "exceeded"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_key",
+          "month",
+          "amount_minor",
+          "spent_minor",
+          "remaining_minor",
+          "percent",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FinanceBudgetResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "additionalProperties": false,
+            "properties": {
+              "account_id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "amount_minor": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              "created_at": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "created_by": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "group_key": {
+                "enum": [
+                  "home",
+                  "utilities",
+                  "food",
+                  "vehicle",
+                  "health",
+                  "family",
+                  "leisure",
+                  "shopping",
+                  "finance",
+                  "otros"
+                ],
+                "type": "string"
+              },
+              "updated_at": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "updated_by": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "account_id",
+              "group_key",
+              "amount_minor",
+              "created_by",
+              "updated_by",
+              "created_at",
+              "updated_at"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "budget"
+        ],
+        "type": "object"
+      },
+      "FinanceBudgetsQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "type": "object"
+      },
+      "FinanceBudgetsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "budgets": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "group_key": {
+                  "enum": [
+                    "home",
+                    "utilities",
+                    "food",
+                    "vehicle",
+                    "health",
+                    "family",
+                    "leisure",
+                    "shopping",
+                    "finance",
+                    "otros"
+                  ],
+                  "type": "string"
+                },
+                "month": {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                "percent": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "remaining_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "spent_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "status": {
+                  "enum": [
+                    "ok",
+                    "warning",
+                    "exceeded"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "group_key",
+                "month",
+                "amount_minor",
+                "spent_minor",
+                "remaining_minor",
+                "percent",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "type": "string"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "currency",
+          "month",
+          "budgets"
+        ],
+        "type": "object"
+      },
+      "FinanceBudgetUpsert": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_minor"
+        ],
+        "type": "object"
+      },
+      "FinanceBudgetView": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "amount_minor": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_key": {
+            "enum": [
+              "home",
+              "utilities",
+              "food",
+              "vehicle",
+              "health",
+              "family",
+              "leisure",
+              "shopping",
+              "finance",
+              "otros"
+            ],
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "account_id",
+          "group_key",
+          "amount_minor",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
       "FinanceCatalogue": {
         "additionalProperties": false,
         "properties": {
@@ -5331,6 +5727,64 @@
       "FinanceConfirmImportResponse": {
         "additionalProperties": false,
         "properties": {
+          "budget_alerts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "group_key": {
+                  "enum": [
+                    "home",
+                    "utilities",
+                    "food",
+                    "vehicle",
+                    "health",
+                    "family",
+                    "leisure",
+                    "shopping",
+                    "finance",
+                    "otros"
+                  ],
+                  "type": "string"
+                },
+                "month": {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                "percent": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "spent_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "status": {
+                  "enum": [
+                    "warning",
+                    "exceeded"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "group_key",
+                "month",
+                "amount_minor",
+                "spent_minor",
+                "percent",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "created": {
             "maximum": 9007199254740991,
             "minimum": -9007199254740991,
@@ -5367,7 +5821,8 @@
         "required": [
           "import_id",
           "created",
-          "skipped"
+          "skipped",
+          "budget_alerts"
         ],
         "type": "object"
       },
@@ -24935,6 +25390,162 @@
         ]
       }
     },
+    "/finances/budgets": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceBudgetsResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Monthly budgets by personal-spending category group for a shared account, with the month's spending, remaining amount, percent and status (ok, warning at 80 %, exceeded at 100 %). Any active member may read.",
+        "x-027-scopes": [
+          "finances:read"
+        ]
+      }
+    },
+    "/finances/budgets/{groupKey}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Remove the monthly budget of a category group (owner or member); idempotent.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceBudgetUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceBudgetResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create or replace the monthly budget of a personal-spending category group in the account base currency (owner or member; amount_minor > 0).",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      }
+    },
     "/finances/catalogue": {
       "get": {
         "responses": {
@@ -25261,7 +25872,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Confirm the reviewed rows and review token in one transaction; requires Idempotency-Key.",
+        "summary": "Confirm the reviewed rows and review token in one transaction; requires Idempotency-Key. Returns any monthly budgets the import pushed past 80 % or 100 % in budget_alerts.",
         "x-027-scopes": [
           "finances:read_write"
         ]

@@ -7,7 +7,18 @@ import {
   NewBankAccountSheet,
 } from "@/components/app/finances/home-forms";
 import { formatCalendarDate } from "@/lib/app/format";
-import { loadFinancesHome } from "@/lib/app/finances";
+import { loadFinancesBudgets, loadFinancesHome } from "@/lib/app/finances";
+import { CategoryIcon } from "@/components/finances/category-icon";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import {
+  budgetBarWidth,
+  budgetGroupLabel,
+  budgetRemainingText,
+  budgetSpentText,
+  budgetStatusText,
+} from "@/lib/app/budgets";
+import { formatMoney } from "@/lib/app/format";
+import type { BudgetsResult } from "@/lib/finances-client";
 import { financesHomeLabels, financesTabLabels } from "@/lib/app/finances-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
@@ -141,6 +152,7 @@ function AccountBanks({
  * and members. The owner manages members, roles, removals and leaving; the
  * module protects the last owner and the screen shows its refusal.
  */
+// eslint-disable-next-line complexity
 export default async function FinancesOverviewPage({
   searchParams,
 }: {
@@ -160,6 +172,15 @@ export default async function FinancesOverviewPage({
   const tabs = financesTabLabels(tr);
   const selected =
     home.accounts.find((account) => account.id === home.selectedAccountId) ?? null;
+  let budgets: BudgetsResult | null = null;
+  if (selected) {
+    try {
+      budgets = await loadFinancesBudgets(user.id, selected.id);
+    } catch {
+      budgets = null;
+    }
+  }
+  const catalogue = localizedCatalogue(locale);
   const accountLinks = home.accounts.map((account) => ({
     id: account.id,
     name: account.name,
@@ -212,6 +233,95 @@ export default async function FinancesOverviewPage({
               </div>
             ) : null}
           </section>
+
+          {budgets && budgets.budgets.length > 0 ? (
+            <section className="app-fin-card" data-testid="finances-overview-budgets">
+              <div className="app-fin-card-head">
+                <h2 className="app-fin-card-title">{tr("Monthly budgets")}</h2>
+                <Link
+                  className="app-fin-link-button"
+                  href={`/app/finances/report?account=${encodeURIComponent(selected.id)}`}
+                >
+                  {tr("View monthly budgets")}
+                </Link>
+              </div>
+              <ul role="list" className="app-fin-report-list">
+                {budgets.budgets.map((budget) => {
+                  const group = catalogue.groups.find(
+                    (entry) => entry.key === budget.group_key,
+                  );
+                  const label = budgetGroupLabel(budget.group_key, catalogue);
+                  const status = budgetStatusText(budget.status, tr);
+                  return (
+                    <li
+                      key={budget.group_key}
+                      className="app-fin-report-row app-fin-budget-row"
+                      data-testid={`finances-overview-budget-${budget.group_key}`}
+                    >
+                      <span className="app-fin-report-row-head">
+                        <span className="app-fin-report-name app-fin-category-inline">
+                          {group ? (
+                            <CategoryIcon
+                              icon={group.icon}
+                              colorSlot={group.color_slot}
+                              size={20}
+                              iconSize={12}
+                            />
+                          ) : null}
+                          <span>{label}</span>
+                        </span>
+                        <span className={`app-fin-budget-status app-fin-budget-status--${budget.status}`}>
+                          {budget.percent}% · {status}
+                        </span>
+                      </span>
+                      <span
+                        className="app-fin-bar"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={budgetBarWidth(budget.percent)}
+                        aria-valuetext={`${label}: ${budget.percent}% — ${budgetSpentText(
+                          budget,
+                          (minor) => formatMoney(minor, budgets.currency, locale),
+                          tr,
+                        )}`}
+                        aria-label={label}
+                        data-testid={`finances-overview-budget-bar-${budget.group_key}`}
+                        data-status={budget.status}
+                      >
+                        <span
+                          className={
+                            budget.status === "exceeded"
+                              ? "app-fin-bar-fill app-fin-bar-fill--exceeded"
+                              : budget.status === "warning"
+                                ? "app-fin-bar-fill app-fin-bar-fill--warning"
+                                : "app-fin-bar-fill"
+                          }
+                          style={{ width: `${budgetBarWidth(budget.percent)}%` }}
+                        />
+                      </span>
+                      <span className="app-fin-budget-meta">
+                        <span>
+                          {budgetSpentText(
+                            budget,
+                            (minor) => formatMoney(minor, budgets.currency, locale),
+                            tr,
+                          )}
+                        </span>
+                        <span>
+                          {budgetRemainingText(
+                            budget,
+                            (minor) => formatMoney(minor, budgets.currency, locale),
+                            tr,
+                          )}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="app-fin-card">
             <div className="app-fin-card-head">

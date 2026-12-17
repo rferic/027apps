@@ -830,6 +830,36 @@ class ApiClient(
         )
     }
 
+    suspend fun financesBudgets(accountId: String, month: String? = null): FinancesBudgetsResponse {
+        val query = buildString {
+            append("?account_id=").append(accountId.encodeURLParameter())
+            if (!month.isNullOrBlank()) append("&month=").append(month.encodeURLParameter())
+        }
+        return read(request(HttpMethod.Get, "/api/v1/finances/budgets$query"))
+    }
+
+    suspend fun financesUpsertBudget(
+        accountId: String,
+        groupKey: String,
+        amountMinor: Long,
+    ): FinancesBudgetDto =
+        read<FinancesBudgetResponse>(
+            request(
+                HttpMethod.Put,
+                "/api/v1/finances/budgets/${groupKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+                FinancesBudgetUpsertBody(amountMinor = amountMinor),
+            ),
+        ).budget
+
+    suspend fun financesDeleteBudget(accountId: String, groupKey: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/finances/budgets/${groupKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+            ),
+        )
+    }
+
     suspend fun financesReport(
         from: String,
         to: String,

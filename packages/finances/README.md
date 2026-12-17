@@ -63,12 +63,12 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.8.0 after the owner review of the category palette). An environment that
+> 1.9.0 after the owner-approved monthly budgets feature). An environment that
 > installed the old key (for example staging) must uninstall `finanzas` with the
 > previous build and then install and activate `finances`; there is no in-place
-> upgrade path from the old key. An already-installed `finances` at 1.7.0 needs
-> the module updated/reinstalled to apply migration 1.8.0 and the unique
-> 14-colour palette; never edit the staging database by hand.
+> upgrade path from the old key. An already-installed `finances` at 1.7.0/1.8.0
+> needs the module updated/reinstalled to apply the 1.8.0 palette and 1.9.0
+> monthly budgets migrations; never edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
@@ -158,14 +158,33 @@ first so demo data does not block the uninstall.
   `apps/admin/src/lib/mcp/finances.ts` and reading through
   `@027apps/finances/accounts.js`, `movements.js` and `report.js` with active
   membership filtering. There is no write tool in v1; see `docs/mcp.md`.
-- **Dashboard widgets:** `finances.summary` (app; migration 1.5.0, month
-  spending and recent imports) and `finances.metric` (panel; migration 1.4.0,
+- **Monthly budgets by category group (1.9.0):** optional per-account budget
+  for a personal-spending group (`home`, `utilities`, `food`, `vehicle`,
+  `health`, `family`, `leisure`, `shopping`, `finance`, `otros`) in base
+  currency minor units; `GET /budgets` returns each configured budget with the
+  month's `spent_minor` (same netting as personal spending in the report),
+  `remaining_minor`, `percent` and `status` (`ok`, `warning` at >=80 %,
+  `exceeded` at >=100 %, exact integer comparison), `PUT /budgets/{groupKey}`
+  upserts (`owner`/`member`) and `DELETE` removes idempotently (`viewer` is
+  `forbidden`; non-personal or unknown groups fail with `invalid_group`).
+  Confirmation (`POST /imports`) adds `budget_alerts` when the new movements
+  push a budgeted group and month to a strictly worse status (`ok` to
+  `warning`/`exceeded`, `warning` to `exceeded`); groups already over the
+  threshold or lowered by a refund stay quiet. `POST /accounts/{id}/reset`
+  keeps budgets (configuration) untouched. Panel report, PWA report/home and
+  Android report/home show progress bars with 80/100 % warnings, add/edit/remove
+  controls for editors and read-only progress for viewers, plus import alerts.
+  Budget warnings are in-app only (no push notifications).
+- **Dashboard widgets:** `finances.summary` (app; migrations 1.5.0 and 1.9.0,
+  month spending, recent imports and the current month's top budgets by
+  warning/exceeded state) and `finances.metric` (panel; migration 1.4.0,
   imports this month and monthly consumption spend).
 - **REST API:** accounts and bank accounts, members and roles, statement
-  extraction, import confirmation and history, movement listing and
-  correction, catalogue/categories, concept dictionary, rules, report and CSV
-  export, and read-only envelopes. See `docs/api.md` for every route, scope,
-  idempotency requirement and error reason.
+  extraction, import confirmation (with additive `budget_alerts`) and history,
+  movement listing and correction, catalogue/categories, concept dictionary,
+  rules, monthly budgets, report and CSV export, and read-only envelopes. See
+  `docs/api.md` for every route, scope, idempotency requirement and error
+  reason.
 - **Privacy — the statement never persists:** files, copies and raw model
   responses are discarded in the request; only confirmed imports, movements and
   rule decisions are stored. The review token carries metadata only (account,
@@ -321,10 +340,13 @@ first so demo data does not block the uninstall.
   classification correction plus the bulk reclassification sheet (choose
   partial changes, preview, confirm, optional rule update for one shared
   concept) hidden for a viewer; the report supports filters, category drill-down
-  and yearly cost; category pickers, filter sheet, movements and report show
-  each category's icon and group colour (palette mirrored in
-  `FinancesIcons.kt`); the app home widget `finances.summary` shows month
-  spending and recent imports.
+  and yearly cost; the report tab includes the monthly budgets section with
+  progress bars, thresholds and add/edit/remove controls (read-only for a
+  viewer), and the import result lists budget alerts with a shortcut to
+  budgets; category pickers, filter sheet, movements and report show each
+  category's icon and group colour (palette mirrored in `FinancesIcons.kt`);
+  the app home widget `finances.summary` shows month spending, recent imports
+  and up to three budget bars of the current month.
 - **PWA** (`/app/finances`, `/app/finances/import`, `/app/finances/movements`,
   `/app/finances/report`): the app's Finances screen lists the caller's shared
   accounts with their bank accounts, recent imports and members; an owner adds
@@ -354,8 +376,11 @@ first so demo data does not block the uninstall.
   date range and other filters and recomputing the totals, with back
   navigation. Category pickers, filters, movements and report show the
   catalogue icon and group colour; the full category list screen is panel-only.
-  No widgets, FCM, connector configuration or rules editing appear
-  in the PWA.
+  The report also carries the monthly budgets card (progress, thresholds,
+  add/edit/remove for owners/editors, read-only for viewers), the home card and
+  group overview show compact budget progress for the current month, and the
+  import result lists budget alerts with a link to monthly budgets. No widgets,
+  FCM, connector configuration or rules editing appear in the PWA.
 - **Account, bank-account, filter and report use cases**
   (`@027apps/finances/accounts.js`, `@027apps/finances/filters.js` and
   `@027apps/finances/report.js`): active-membership account reads with the

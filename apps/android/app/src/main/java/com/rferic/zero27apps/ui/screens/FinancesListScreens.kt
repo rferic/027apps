@@ -787,6 +787,13 @@ internal fun FinancesReportContent(
                 filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
             )
             error?.let { FinancesErrorBanner(it) }
+            FinancesBudgetsSection(
+                account = account,
+                api = api,
+                vm = vm,
+                strings = strings,
+                locale = locale,
+            )
             val current = report
             if (loading && current == null) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {

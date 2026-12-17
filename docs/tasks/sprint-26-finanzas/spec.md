@@ -1,12 +1,12 @@
 # Spec — Sprint 26: módulo de finanzas (extractos, reglas y sobres)
 
-**Fecha:** 2026-12-14 · **Actualizada:** 2026-12-15 (revisión del propietario: 14 colores únicos)
+**Fecha:** 2026-12-14 · **Actualizada:** 2026-12-17 (presupuestos mensuales por grupo, decisión del propietario)
 **Estado:** Aprobada por el propietario y actualizada con las decisiones del prototipo clicable.
 Sprint cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la tarea 15 (landing, docs
-del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.8.0
-(migraciones 1.0.0–1.8.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
-catálogo en 1.7.0 y paleta de 14 colores únicos por grupo en 1.8.0, revisión del propietario del
-2026-12-15).
+del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.9.0
+(migraciones 1.0.0–1.9.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
+catálogo en 1.7.0, paleta de 14 colores únicos por grupo en 1.8.0 y presupuestos mensuales por
+grupo en 1.9.0, decisión del propietario del 2026-12-17).
 **Sprint:** [`sprint-26-finanzas`](README.md) · **Rama:** `sprint/26-finanzas`
 **Base:** [sistema de módulos](../../ai/module-system.md) · [spec de diseño](../../superpowers/specs/2026-10-24-027apps-design.md) ·
 [paridad de clientes](../../conventions/client-parity.md) · [DoD](../../conventions/definition-of-done.md) ·
@@ -69,7 +69,9 @@ confirmación.**
 - Guardar el extracto en cualquier forma: ni el fichero, ni una copia temporal, ni la respuesta
   cruda del modelo (decisión 10).
 - Escritura por MCP: un movimiento nace de una importación, no de un asistente (§11.2).
-- Presupuestos y alertas de gasto; multi-divisa real (una moneda por cuenta) y conversión.
+- Presupuestos generales y alertas push de gasto; multi-divisa real (una moneda por cuenta) y
+  conversión. Los **presupuestos mensuales por grupo de categoría** con avisos en la app sí se
+  incorporan por decisión del propietario del 2026-12-17 (§3.15, §6.8).
 - Facturas o recibos: solo extractos.
 - Edición masiva implícita del pasado por cambio de regla: cambiar una regla
   sigue sin reescribir movimientos. La **reclasificación en lote explícita** de
@@ -167,6 +169,24 @@ tarea puede contradecirlas sin una decisión nueva escrita.
     siempre visible. Hay una pantalla **Movimientos** en el panel (`/panel/finances/movements`), la
     app y la PWA con listado filtrado, detalle y corrección donde la API lo permite
     (`PATCH /movements/{id}`).
+15. **Presupuestos mensuales por grupo de categoría (decisión del propietario, 2026-12-17).** El
+    propietario aprobó presupuestos mensuales por **grupo de categoría** (no por sobre ni por
+    categoría hoja), por grupo compartido y en la moneda base de la cuenta. Solo los grupos de
+    gasto personal pueden presupuestarse: `home`, `utilities`, `food`, `vehicle`, `health`,
+    `family`, `leisure`, `shopping`, `finance` y `otros`; `banca`, `internal`, `income` y
+    `trabajo` quedan excluidos porque no son consumo personal. El importe es un entero positivo en
+    céntimos (`amount_minor > 0`); sin fila no hay presupuesto. El gasto del mes se calcula con el
+    mismo neteo que el gasto personal del informe (salidas negativas suman y una devolución con
+    `nature = refund` resta; resto de positivos ignora). Los umbrales son **aviso al 80 %** y
+    **superado al 100 %**, comparados en enteros exactos; una barra de progreso muestra gastado,
+    restante o excedido. Los avisos son **solo dentro de la app** (no push). El panel, la PWA y
+    Android muestran un presupuesto con progreso, permiten a owner/member añadir, editar y quitar
+    y dejan al viewer solo lectura. Al confirmar una importación se devuelven `budget_alerts`
+    aditivos cuando el importe mete un grupo presupuestado en un estado peor (de `ok` a `warning` o
+    `exceeded`, o de `warning` a `exceeded`); un grupo que ya estaba por encima antes de la
+    importación no avisa, y una devolución que baja el estado tampoco. La tarjeta de inicio de la
+    app/PWA muestra el progreso compacto del mes actual. Vaciar los datos importados de un grupo
+    (`POST /accounts/{id}/reset`, 1.9.0) conserva los presupuestos y la configuración.
 
 ## 4. Modelo de datos
 
@@ -202,11 +222,16 @@ tarea puede contradecirlas sin una decisión nueva escrita.
   (widget de app), `1.6.0` (hooks de demo), `1.7.0` (icono por grupo y hoja y `color_slot` por
   grupo; `sql/008-category-icons.sql`, con su `down`) y **`1.8.0`** (amplía `color_slot` de
   `category_groups` a 14 tokens y asigna uno distinto a cada uno de los 14 grupos;
-  `sql/009-category-palette.sql`, con su `down`). Los ficheros son
-  `packages/finances/sql/001-init.sql` … `009-category-palette.sql` con su `NNN-*.down.sql`, con
+  `sql/009-category-palette.sql`, con su `down`) y **`1.9.0`** (tabla
+  `module_finances.category_budgets` con `unique(account_id, group_key)`, `amount_minor > 0`,
+  FK a `category_groups`, RLS de lectura por membresía y `widget_summary` ampliado con
+  `budgets` del mes actual; `sql/010-budgets.sql`, con su `down` que restaura `widget_summary` y
+  borra la tabla). Los ficheros son
+  `packages/finances/sql/001-init.sql` … `010-budgets.sql` con su `NNN-*.down.sql`, con
   `digest` y `down_digest`; el generador del catálogo actualiza ambos digests al regenerar.
-  **Staging:** las migraciones `1.7.0` y `1.8.0` y la semilla de iconos/colores exigen
-  actualizar/reinstalar el módulo (no se edita la base de staging a mano).
+  **Staging:** las migraciones `1.7.0`, `1.8.0` y `1.9.0` y la semilla de iconos/colores exigen
+  actualizar/reinstalar el módulo (no se edita la base de staging a mano); tras desplegar el
+  código hay que actualizar el módulo en el panel para aplicar `010-budgets.sql`.
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
   la tabla en `1.2.0`.
@@ -1229,6 +1254,48 @@ se informa.
   breve localizada que explica qué es un sobre (hucha opcional para un objetivo, asignado en
   revisión o por regla) sin renombrar el concepto ni añadir creación de sobres.
 
+### 6.8 Presupuestos mensuales por grupo
+
+- **Datos.** `module_finances.category_budgets` guarda un presupuesto opcional por
+  `(account_id, group_key)` con `amount_minor bigint > 0` (moneda base de la cuenta),
+  `created_by`/`updated_by` y timestamps. `group_key` referencia `category_groups` y un check
+  limita los grupos a los diez de gasto personal (`home`, `utilities`, `food`, `vehicle`,
+  `health`, `family`, `leisure`, `shopping`, `finance`, `otros`); `banca`, `internal`, `income`
+  y `trabajo` quedan fuera. RLS de solo lectura por membresía activa; las escrituras van por los
+  casos de uso con service_role, igual que el resto del módulo.
+- **Progreso.** Para un mes calendario (`YYYY-MM`, por defecto el mes actual en el huso de la
+  instancia) y una cuenta: `spent_minor` suma las contribuciones de gasto personal de ese mes con
+  el mismo neteo que el informe (salidas y devoluciones de los grupos personales), `remaining_minor
+  = amount_minor - spent_minor`, `percent = round(spent_minor * 100 / amount_minor)` y `status`
+  `ok | warning | exceeded` según `spent_minor * 5 >= amount_minor * 4` (80 %) y
+  `spent_minor >= amount_minor` (100 %). Cualquier miembro activo (incluido `viewer`) lee.
+- **API.** `GET /api/v1/finances/budgets?account_id&month?` (`finances:read`) devuelve
+  `{ account_id, currency, month, budgets: [{ group_key, month, amount_minor, spent_minor,
+  remaining_minor, percent, status }] }`. `PUT /api/v1/finances/budgets/{groupKey}?account_id`
+  (`finances:read_write`, body `{ amount_minor }`, >0 entero) hace upsert (`on conflict`) y
+  devuelve `{ budget }`; `DELETE /api/v1/finances/budgets/{groupKey}?account_id` lo elimina y es
+  idempotente (204). `viewer` es `forbidden`, no miembro `not_found`, grupo no personal o
+  desconocido `validation_failed` con `reason = invalid_group`, importe inválido con
+  `reason = invalid_amount`, grupo archivado `conflict`/`account_archived`. Serializar y eliminar
+  no exigen `Idempotency-Key` (el upsert es naturalmente idempotente).
+- **Alertas al confirmar.** `POST /imports` evalúa dentro de la misma transacción los
+  presupuestos de los meses tocados por los movimientos nuevos: calcula `before` (gasto del mes
+  menos la contribución de las filas nuevas) y `after`; emite una alerta por grupo y mes cuando el
+  estado empeora estrictamente (`ok → warning/exceeded`, `warning → exceeded`), con
+  `{ group_key, month, amount_minor, spent_minor, percent, status: "warning"|"exceeded" }` en el
+  campo aditivo `budget_alerts`. Si la transacción falla no hay alertas ni escrituras; una
+  importación sin filas nuevas o sin presupuestos devuelve `[]`.
+- **Superficies.** Panel: sección «Presupuestos mensuales» en el informe (selector de grupo y mes,
+  barras y avisos 80/100 %, alta/edición/borrado para owner/member, solo lectura para viewer) y
+  aviso de alertas en el resultado de la importación con enlace al informe. PWA: la misma tarjeta
+  en `/app/finances/report`, progreso compacto en la tarjeta de inicio y en el resumen del grupo, y
+  el mismo aviso en el resultado de importación. Android: sección en la pestaña Informe, aviso en
+  el resultado de importación con acceso a presupuestos, y filas compactas en la tarjeta
+  `finances.summary` del inicio (`widget_summary.budgets` del mes actual). Las cadenas nuevas
+  existen en los nueve idiomas.
+- **Reset de datos importados.** `POST /accounts/{id}/reset` sigue borrando solo movimientos,
+  importaciones y decisiones; los presupuestos forman parte de la configuración y se conservan.
+
 ## 7. Motor de reglas
 
 ### 7.1 Normalización del concepto
@@ -1725,7 +1792,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada; acción **Acción en lote** visible para owner/member (oculta a viewer) con diálogo de dos pasos: cambios parciales (dejar sin cambios), vista previa con recuento y muestra, casilla de actualizar la regla solo con un concepto compartido y aviso de 0 coincidencias, confirmación con aviso y recarga de la lista |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
-| **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color |
+| **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color; sección **Presupuestos mensuales** por grupo con selector de grupo/mes, barras con umbrales 80/100 %, alta/edición/borrado y aviso de alertas de presupuesto en el resultado de la importación |
 | **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 60 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
 | **Dashboard** | Widget de panel (`finances.metric`): importaciones del mes y gasto del mes |
 
@@ -1738,8 +1805,8 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
 | Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de categoría variable con su interruptor (variable / «siempre es X, recuérdalo»), aviso de checksum y Confirmar; aviso de no cerrar la app |
 | Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`); acción **Acción en lote** para owner/member con hoja de dos pasos (cambios parciales, vista previa, regla solo si el concepto es único, confirmación y recarga) |
-| Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura |
-| Widget de portada | `finances.summary`: gasto del mes e importaciones recientes |
+| Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura; sección **Presupuestos mensuales** con progreso y edición para owner/member y solo lectura para viewer; el resultado de importación muestra `budget_alerts` con acceso a presupuestos |
+| Widget de portada | `finances.summary`: gasto del mes, importaciones recientes y hasta tres presupuestos del mes actual con barra y estado (`widget_summary.budgets`) |
 
 Las etiquetas de categoría y grupo llegan **ya resueltas** del `GET /api/v1/finances/categories` en el
 idioma de la petición; la app no bundlea las 60 etiquetas ni las resuelve por su cuenta. Los
@@ -1760,7 +1827,7 @@ inglés).
 | `/app/finances` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
 | `/app/finances/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña; cuenta y cuenta bancaria explícitas en la revisión y el resultado. Sin grupos ofrece **Crear grupo** con la hoja existente del inicio (el usuario queda como `owner`) y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva. El `viewer` no ve las acciones de añadir cuenta bancaria y conserva el aviso existente |
 | `/app/finances/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`), más la hoja de reclasificación en lote de dos pasos visible para owner/member y oculta a viewer |
-| `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) |
+| `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) y tarjeta **Presupuestos mensuales** con progreso y alta/edición/borrado para owner/member (solo lectura para viewer); el resultado de importación muestra `budget_alerts` con enlace a presupuestos y `/app/finances` resume el progreso del grupo |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Las categorías se leen de
 `GET /api/v1/finances/categories` con las etiquetas ya en el idioma de la petición y los iconos y
@@ -1806,6 +1873,8 @@ paginación por cursor donde hay listas.
 | GET | `/rules` | `finances:read` | Reglas de la cuenta |
 | POST | `/rules` | `finances:read_write` | Alta manual |
 | PATCH/DELETE | `/rules/{id}` | `finances:read_write` | Edición y borrado (solo manuales) |
+| GET | `/budgets` | `finances:read` | `?account_id&month?` (`YYYY-MM`; por defecto el mes actual en el huso de la instancia): presupuestos del grupo con `spent_minor`, `remaining_minor`, `percent` y `status` (`ok`/`warning` ≥80 %/`exceeded` ≥100 %); cualquier miembro activo incluido `viewer` |
+| PUT/DELETE | `/budgets/{groupKey}` | `finances:read_write` | `?account_id`; `PUT { amount_minor }` (>0) hace upsert del presupuesto del grupo personal y devuelve `{ budget }`; `DELETE` lo quita (204, idempotente); `viewer` → `forbidden`, no personal/desconocido → `validation_failed`/`invalid_group` |
 | GET | `/report` | `finances:read` | `?from&to&group_by=envelope\|category\|beneficiary` y filtros comunes (varias categorías, atributos cerrados y sobre); excluye `internal.*`, `trabajo.*` y `banca.*` del total de consumo y devuelve los bloques de trabajo y banca (banca junto a trabajo, por encima de `internal`) |
 | GET | `/envelopes` | `finances:read` | Sobres de la cuenta |
 | POST/PATCH | `/envelopes` | `finances:read_write` | Alta y edición de sobres |
@@ -1824,6 +1893,10 @@ paginación por cursor donde hay listas.
   máximo 4, por defecto 4 MB). El cuerpo de petición de Vercel Functions es de 4,5 MB por defecto y
   por encima responde 413 antes del handler; el cliente valida antes de subir con el mensaje «El
   fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.».
+- **Presupuestos y alertas.** `GET/PUT/DELETE /budgets` documentados arriba; `POST /imports`
+  añade de forma aditiva `budget_alerts` cuando la importación empeora el estado de un presupuesto
+  del mes tocado. El gasto usado coincide con el gasto personal del informe y los umbrales se
+  comparan en enteros exactos (80 % aviso, 100 % superado).
 - **Confirmar** es un solo lote: si una fila no tiene categoría o es inválida, la llamada se rechaza
   con `conflict`/`validation_failed` y los `row_id`, y no se escribe nada (todo o nada). Los
   duplicados no son error: se omiten y se devuelven.
@@ -2068,7 +2141,8 @@ la tarea de cierre si el módulo entra en la demo.
 | Lote idéntico | La revisión marca `identical_in_batch` y el cliente avisa «Dos movimientos idénticos en este extracto, ¿son correctos?»; quitar una antes de confirmar deja un solo movimiento |
 | Filtros y Movimientos | Toda lista y el informe aplican rango de fechas, varias categorías, atributos cerrados y sobre con botón «Filtros» y chips quitables; la pantalla Movimientos y la corrección `PATCH /movements/{id}` funcionan en panel, app y PWA donde la API lo permite; el límite de 4 MB se valida antes de subir con el aviso exacto |
 | E2E | Extraer → revisar en cliente → confirmar → informe; recargar la revisión la pierde y volver a extraer funciona |
-| Migraciones | `up` y `down`, instalación/desinstalación y digests; Core 0051, 0052 (check de proveedor) y 0053 (separación conector/modelo y `ai_usage.model`) y módulo 1.0.0–1.8.0 (1.7.0 añade icono/color del catálogo y 1.8.0 la paleta de 14 colores únicos por grupo, con up/down) |
+| Migraciones | `up` y `down`, instalación/desinstalación y digests; Core 0051, 0052 (check de proveedor) y 0053 (separación conector/modelo y `ai_usage.model`) y módulo 1.0.0–1.9.0 (1.7.0 añade icono/color del catálogo, 1.8.0 la paleta de 14 colores únicos por grupo y 1.9.0 los presupuestos mensuales por grupo y `widget_summary.budgets`, con up/down) |
+| Presupuestos | Tabla y RLS por membresía; `GET/PUT/DELETE /budgets` (permisos, validación `invalid_group`/`invalid_amount`, upsert concurrente, borrado idempotente); mes por defecto en el huso de la instancia; gasto con el neteo del informe; umbrales exactos 80/100 %; `budget_alerts` al cruzar umbral y silencio si ya estaba por encima, con devolución o sin presupuesto; reset conserva los presupuestos; pruebas de componente panel/PWA y Compose/DTO/ViewModel Android |
 
 ### 14.2 Criterios de aceptación del sprint
 
@@ -2126,6 +2200,14 @@ la tarea de cierre si el módulo entra en la demo.
     seleccionar todo, atributos cerrados y sobre mediante un botón «Filtros» con modal u hoja
     inferior y chips quitables; existe la pantalla Movimientos en panel (`/panel/finances/movements`),
     app y PWA con detalle y corrección donde la API lo permite.
+18. Los presupuestos mensuales por grupo personal (migración 1.9.0) funcionan en panel, PWA y
+    Android: `GET/PUT/DELETE /budgets` con permisos y validación (`invalid_group` para `banca`,
+    `internal`, `income`, `trabajo`), progreso con el mismo neteo que el informe, aviso exacto al
+    80 % y superado al 100 %, alta/edición/borrado para owner/member y solo lectura para viewer;
+    confirmar una importación que cruza un umbral devuelve `budget_alerts` (y ninguna si el grupo ya
+    estaba por encima o no hay presupuesto); la tarjeta de inicio muestra el progreso compacto; el
+    reset de datos importados conserva los presupuestos; cadenas en los nueve idiomas y tests de
+    dominio, rutas, panel/PWA y Android en verde.
 
 ## 15. Desglose de tareas
 

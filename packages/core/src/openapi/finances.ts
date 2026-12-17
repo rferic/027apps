@@ -224,6 +224,95 @@ export const financeConfirmImportSchema = component(
     .strict(),
 );
 
+export const financeBudgetGroupKeySchema = z.enum([
+  "home",
+  "utilities",
+  "food",
+  "vehicle",
+  "health",
+  "family",
+  "leisure",
+  "shopping",
+  "finance",
+  "otros",
+]);
+
+export const financeBudgetProgressSchema = component(
+  "FinanceBudgetProgress",
+  z
+    .object({
+      group_key: financeBudgetGroupKeySchema,
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+      amount_minor: z.number().int(),
+      spent_minor: z.number().int(),
+      remaining_minor: z.number().int(),
+      percent: z.number().int(),
+      status: z.enum(["ok", "warning", "exceeded"]),
+    })
+    .strict(),
+);
+
+export const financeBudgetsResponseSchema = component(
+  "FinanceBudgetsResponse",
+  z
+    .object({
+      account_id: uuid,
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+      budgets: z.array(financeBudgetProgressSchema),
+    })
+    .strict(),
+);
+
+export const financeBudgetsQuerySchema = component(
+  "FinanceBudgetsQuery",
+  z
+    .object({
+      account_id: uuid,
+      month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+    })
+    .strict(),
+);
+
+export const financeBudgetViewSchema = component(
+  "FinanceBudgetView",
+  z
+    .object({
+      account_id: uuid,
+      group_key: financeBudgetGroupKeySchema,
+      amount_minor: z.number().int().positive(),
+      created_by: uuid.nullable(),
+      updated_by: uuid.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeBudgetResponseSchema = component(
+  "FinanceBudgetResponse",
+  z.object({ budget: financeBudgetViewSchema }).strict(),
+);
+
+export const financeBudgetUpsertSchema = component(
+  "FinanceBudgetUpsert",
+  z.object({ amount_minor: z.number().int().positive() }).strict(),
+);
+
+export const financeBudgetAlertSchema = component(
+  "FinanceBudgetAlert",
+  z
+    .object({
+      group_key: financeBudgetGroupKeySchema,
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+      amount_minor: z.number().int(),
+      spent_minor: z.number().int(),
+      percent: z.number().int(),
+      status: z.enum(["warning", "exceeded"]),
+    })
+    .strict(),
+);
+
 export const financeConfirmImportResponseSchema = component(
   "FinanceConfirmImportResponse",
   z
@@ -238,6 +327,7 @@ export const financeConfirmImportResponseSchema = component(
           })
           .strict(),
       ),
+      budget_alerts: z.array(financeBudgetAlertSchema),
     })
     .strict(),
 );
@@ -1053,7 +1143,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "post",
     path: "/finances/imports",
     summary:
-      "Confirm the reviewed rows and review token in one transaction; requires Idempotency-Key.",
+      "Confirm the reviewed rows and review token in one transaction; requires Idempotency-Key. Returns any monthly budgets the import pushed past 80 % or 100 % in budget_alerts.",
     scopes: ["finances:read_write"],
     request: financeConfirmImportSchema,
     response: financeConfirmImportResponseSchema,
@@ -1130,6 +1220,35 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["finances:read"],
     response: financeCatalogueSchema,
     auth: "session",
+  },
+  {
+    method: "get",
+    path: "/finances/budgets",
+    summary:
+      "Monthly budgets by personal-spending category group for a shared account, with the month's spending, remaining amount, percent and status (ok, warning at 80 %, exceeded at 100 %). Any active member may read.",
+    scopes: ["finances:read"],
+    query: financeBudgetsQuerySchema,
+    response: financeBudgetsResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "put",
+    path: "/finances/budgets/{groupKey}",
+    summary:
+      "Create or replace the monthly budget of a personal-spending category group in the account base currency (owner or member; amount_minor > 0).",
+    scopes: ["finances:read_write"],
+    request: financeBudgetUpsertSchema,
+    response: financeBudgetResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/finances/budgets/{groupKey}",
+    summary:
+      "Remove the monthly budget of a category group (owner or member); idempotent.",
+    scopes: ["finances:read_write"],
+    auth: "session",
+    status: 204,
   },
   {
     method: "get",

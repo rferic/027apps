@@ -25,6 +25,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { FinancesBudgetsSection } from "@/components/finances/budgets-section";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
@@ -449,6 +450,10 @@ export function FinancesReportScreen({
   defaultCurrency,
   messages,
   locale,
+  budgetAccounts = [],
+  budgetAccountId = null,
+  budgetMonth = "",
+  budgets = null,
 }: FinancesReportScreenInjection) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const filtersRef = useRef<HTMLDialogElement>(null);
@@ -731,6 +736,18 @@ export function FinancesReportScreen({
           amount={money(report.internal.total_minor)}
         />
       </div>
+
+      {budgetAccounts.length > 0 && budgetMonth ? (
+        <FinancesBudgetsSection
+          initial={budgets}
+          accounts={budgetAccounts}
+          initialAccountId={budgetAccountId ?? budgetAccounts[0]?.id ?? null}
+          initialMonth={budgetMonth}
+          catalogue={catalogue}
+          locale={locale}
+          messages={messages}
+        />
+      ) : null}
 
       <MonthlyTrendSection
         report={report}

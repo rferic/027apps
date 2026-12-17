@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.20",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: monthly budgets by category group — set a monthly amount, follow spent and remaining progress with warnings at 80 % and exceeded at 100 % on the report and home card, and see budget alerts when confirming an import pushes spending over a limit."),
+                "es" to listOf("Finanzas: presupuestos mensuales por grupo de categorías: define un importe mensual, sigue el gasto y lo que queda con avisos al 80 % y superado al 100 % en el informe y la tarjeta de inicio, y consulta los avisos de presupuesto cuando al confirmar una importación el gasto supera un límite."),
+                "ca" to listOf("Finances: pressupostos mensuals per grup de categories: defineix un import mensual, segueix la despesa i el que queda amb avisos al 80 % i superat al 100 % a l'informe i la targeta d'inici, i consulta els avisos de pressupost quan en confirmar una importació la despesa supera un límit."),
+                "gl" to listOf("Finanzas: orzamentos mensuais por grupo de categorías: define un importe mensual, segue o gasto e o que queda con avisos ao 80 % e superado ao 100 % no informe e na tarxeta de inicio, e consulta os avisos de orzamento cando ao confirmar unha importación o gasto supera un límite."),
+                "eu" to listOf("Finantzak: hileko aurrekontuak kategoria-taldeka: ezarri hileko zenbatekoa, jarraitu gastua eta geratzen dena ehuneko 80an abisuekin eta 100ean gaindituta txosteneko eta hasierako txartelean, eta ikusi aurrekontu-abisuak inportazio bat berrestean gastuak muga gainditzen duenean."),
+                "pt" to listOf("Finanças: orçamentos mensais por grupo de categorias — defina um montante mensal, acompanhe o gasto e o restante com avisos aos 80 % e excedido aos 100 % no relatório e no cartão de início, e veja avisos de orçamento ao confirmar uma importação que leva o gasto acima de um limite."),
+                "fr" to listOf("Finances : budgets mensuels par groupe de catégories — définissez un montant mensuel, suivez les dépenses et le restant avec des alertes à 80 % et dépassé à 100 % dans le rapport et la carte d'accueil, et consultez les alertes de budget lorsque la confirmation d'une importation dépasse une limite."),
+                "it" to listOf("Finanze: budget mensili per gruppo di categorie — imposta un importo mensile, segui spese e rimanente con avvisi all'80 % e superato al 100 % nel report e nella scheda iniziale, e consulta gli avvisi di budget quando confermando un'importazione la spesa supera un limite."),
+                "de" to listOf("Finanzen: Monatsbudgets pro Kategoriegruppe — lege einen Monatsbetrag fest, verfolge Ausgaben und Restbetrag mit Warnungen bei 80 % und Überschreitung bei 100 % im Bericht und auf der Startkarte, und sieh dir Budget-Warnungen an, wenn ein bestätigter Import eine Grenze überschreitet."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.19",
             date = "2026-12-17",
             notes = mapOf(

@@ -283,8 +283,8 @@ are discarded with the request.
   exactly after trimming (a mismatch is `validation_failed` with
   `details.reason = "confirmation_mismatch"`). The group itself, members,
   bank accounts (including their import profile), envelopes, rules,
-  concept patterns, settings and Core `ai_usage` are kept; other groups are
-  untouched. `rules.learned_from` is jsonb traceability without an FK, so
+  concept patterns, monthly budgets (`category_budgets`), settings and Core
+  `ai_usage` are kept; other groups are untouched. `rules.learned_from` is jsonb traceability without an FK, so
   rules stay intact. Repeating it on an empty group deletes 0 rows.
 - `POST /accounts/{id}/owner` (`finances:read_write`, `Idempotency-Key`
   required, `super_admin` only): assigns an owner to an orphaned account by
@@ -311,6 +311,55 @@ are discarded with the request.
   learned rules (subject to variable concepts), and these routes edit, silence
   or delete them. Manual rules are seeded/administrative fixtures and can be
   edited or deleted here.
+
+## Monthly budgets
+
+- `GET /budgets` (`finances:read`): monthly budgets of one shared account with
+  their progress for a calendar month. Query: `account_id` (required UUID) and
+  `month` (optional `YYYY-MM`; omitted means the current month in the instance
+  time zone, UTC fallback). Any active member, including a `viewer`, may read.
+  Response `{ account_id, currency, month, budgets: [{ group_key, month,
+  amount_minor, spent_minor, remaining_minor, percent, status }] }`, ordered by
+  catalogue group order. Only configured budgets are returned (an empty array is
+  valid). `spent_minor` uses the same personal-spending netting as the report:
+  outflows add, a positive movement with `nature = "refund"` subtracts, and
+  non-personal categories (`trabajo.*`, `banca.*`, `income.*`, `internal.*`)
+  never count. `remaining_minor = amount_minor - spent_minor` (negative when
+  over), `percent = round(spent_minor * 100 / amount_minor)` and `status` is
+  `warning` when `spent_minor * 5 >= amount_minor * 4` (exactly 80 % or more),
+  `exceeded` when `spent_minor >= amount_minor` (exactly 100 % or more), else
+  `ok`. Amounts are in the account base currency minor units.
+- `PUT /budgets/{groupKey}?account_id=<uuid>` (`finances:read_write`): creates
+  or replaces the monthly budget of one **personal-spending** category group
+  with `{ "amount_minor": <integer > 0> }` (upsert on
+  `(account_id, group_key)`, safe under concurrency) and returns `{ budget }`
+  with `account_id`, `group_key`, `amount_minor`, `created_by`, `updated_by`,
+  `created_at` and `updated_at`. Allowed groups are `home`, `utilities`, `food`,
+  `vehicle`, `health`, `family`, `leisure`, `shopping`, `finance` and `otros`;
+  `banca`, `internal`, `income`, `trabajo`, unknown keys and malformed keys fail
+  with `validation_failed` and `details.reason = "invalid_group"`. A zero,
+  negative, decimal, string or missing amount fails with
+  `details.reason = "invalid_amount"`. `viewer` is `forbidden`; a non-member is
+  `not_found`; an archived group is `conflict` with `reason = "account_archived"`.
+  No `Idempotency-Key` is required because the upsert is naturally idempotent.
+- `DELETE /budgets/{groupKey}?account_id=<uuid>` (`finances:read_write`):
+  removes the budget and answers `204`; deleting a missing budget is also `204`
+  (idempotent). Same permissions and group validation as `PUT`.
+- **Import confirmation alerts:** `POST /imports` evaluates the account's
+  budgets inside the confirmation transaction for the calendar months touched
+  by the newly created movements. For each budgeted group and touched month it
+  computes the month's spend before (after minus the new rows' contribution) and
+  after the import, and emits an alert only when the status strictly worsens
+  (`ok` → `warning`/`exceeded` or `warning` → `exceeded`); a group already at or
+  above the threshold before the import never alerts, and a refund that lowers
+  the status never alerts. The response adds
+  `budget_alerts: [{ group_key, month, amount_minor, spent_minor, percent,
+  status: "warning"|"exceeded" }]` (always present, empty when none). A failed
+  or rolled-back confirmation writes nothing and returns no alerts. The import
+  does not create any extra rows beyond movements, imports and decisions.
+- Budget warnings are in-app only (panel, PWA and Android); there are no push
+  notifications for budgets. `POST /accounts/{id}/reset` keeps budgets because
+  they are configuration, not imported data.
 
 ## Report and CSV export
 

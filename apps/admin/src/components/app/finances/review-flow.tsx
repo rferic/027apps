@@ -10,6 +10,9 @@ import type {
   StatementReview,
 } from "@027apps/finances/extraction/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import type { BudgetAlert } from "@/lib/finances-client";
+import { budgetGroupLabel } from "@/lib/app/budgets";
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { financesCategoryLookup } from "@/lib/finances-category";
 import type { EnvelopeOption, ImportOptions } from "@027apps/finances/movements.js";
@@ -1116,6 +1119,56 @@ function ReviewBlockersStep({
   );
 }
 
+function BudgetAlerts({
+  alerts,
+  accountId,
+  labels,
+  locale,
+}: {
+  alerts: readonly BudgetAlert[];
+  accountId: string;
+  labels: FinancesImportLabels;
+  locale: Locale;
+}) {
+  if (alerts.length === 0) return null;
+  const catalogue = localizedCatalogue(locale);
+  const month = alerts[0]?.month ?? "";
+  const statusLabel = (status: BudgetAlert["status"]) =>
+    status === "exceeded" ? labels.budgetExceeded : labels.budgetWarning;
+  return (
+    <div
+      role="alert"
+      className="app-fin-alert app-fin-alert--budget"
+      data-testid="finances-pwa-budget-alerts"
+    >
+      <span className="app-fin-alert-title">{labels.budgetAlerts}</span>
+      <span className="app-fin-note">{labels.budgetAlertsNote}</span>
+      <ul role="list" className="app-fin-budget-alert-list">
+        {alerts.map((alert) => (
+          <li
+            key={`${alert.month}-${alert.group_key}`}
+            data-testid={`finances-pwa-budget-alert-${alert.group_key}`}
+            className={`app-fin-budget-alert-item app-fin-budget-alert-item--${alert.status}`}
+          >
+            {t(labels.budgetAlertLine, undefined, {
+              group: budgetGroupLabel(alert.group_key, catalogue),
+              percent: alert.percent,
+              status: statusLabel(alert.status),
+            })}
+          </li>
+        ))}
+      </ul>
+      <Link
+        className="app-btn app-btn--ghost"
+        href={`/app/finances/report?account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
+        data-testid="finances-pwa-budget-alerts-link"
+      >
+        {labels.viewMonthlyBudgets}
+      </Link>
+    </div>
+  );
+}
+
 export function ResultStep({
   result,
   accountId,
@@ -1170,6 +1223,12 @@ export function ResultStep({
           ))}
         </ul>
       )}
+      <BudgetAlerts
+        alerts={result.budget_alerts ?? []}
+        accountId={accountId}
+        labels={labels}
+        locale={locale}
+      />
       <div className="app-fin-actions">
         <Link
           className="app-btn app-btn--primary"
@@ -1413,6 +1472,7 @@ export function FinancesImportFlow({
     const result = await requestConfirmImport(payload, freshIdempotencyKey());
     if (result.ok) {
       dispatch({ type: "submitSucceeded", result: result.value });
+      router.refresh();
     } else {
       dispatch({ type: "submitFailed", failure: result.failure });
     }

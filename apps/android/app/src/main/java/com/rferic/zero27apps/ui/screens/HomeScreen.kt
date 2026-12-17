@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -529,6 +530,7 @@ private fun FinancesHomeCard(
         ?.mapNotNull { it as? JsonObject }
         ?.take(2)
         .orEmpty()
+    val budgets = financesHomeBudgets(data)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -602,6 +604,66 @@ private fun FinancesHomeCard(
                             fontSize = 11.sp,
                             color = palette.mutedForeground,
                         )
+                    }
+                }
+            }
+        }
+        if (budgets.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("finances-home-budgets"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    strings.financesBudgetsTitle.uppercase(),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                for (budget in budgets) {
+                    val tone = when (budget.status) {
+                        "exceeded" -> palette.destructive
+                        "warning" -> palette.warning
+                        else -> palette.success
+                    }
+                    val label = financesBudgetGroupKeyLabel(budget.groupKey, strings)
+                    val spent = moneyText(budget.spentMinor, currency, locale, privacyMasked)
+                    val amount = moneyText(budget.amountMinor, currency, locale, privacyMasked)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("finances-home-budget-${budget.groupKey}"),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                label,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                            )
+                            Text(
+                                "${budget.percent}% · $spent / $amount",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tone,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .background(palette.muted, RoundedCornerShape(999.dp)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(financesBudgetBarFraction(budget.percent))
+                                    .height(6.dp)
+                                    .background(tone, RoundedCornerShape(999.dp)),
+                            )
+                        }
                     }
                 }
             }

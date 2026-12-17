@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.8.0",
+  "version": "1.9.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -72,6 +72,13 @@
       "down": "./sql/009-category-palette.down.sql",
       "digest": "sha256:b414d047acc41f892ba3f8939dac5dc966f81cfc122e0812f5128cca75ff015c",
       "down_digest": "sha256:0ea5ad2e83204fda2333d47caeb3dbec84928608c84e0a347d8b093d044a6496"
+    },
+    {
+      "version": "1.9.0",
+      "up": "./sql/010-budgets.sql",
+      "down": "./sql/010-budgets.down.sql",
+      "digest": "sha256:b0d63f0886bbfc3af721001609357db80d18942e5ffc70d87261b83d6d7ace1c",
+      "down_digest": "sha256:d83518d60c27a0793ec5298f0a0419e86eba3884ab4c0b39a95bea2b9dc34f60"
     }
   ],
   "settings": [
@@ -130,7 +137,7 @@
           "type": "json",
           "default": null,
           "label": "AI connector and model",
-          "help": "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings → AI.",
+          "help": "Connector and model used for scanned statements, with ordered fallbacks. Choose them here; create connectors in Settings \u2192 AI.",
           "is_public": false,
           "is_secret": false,
           "mcp_access": "none",

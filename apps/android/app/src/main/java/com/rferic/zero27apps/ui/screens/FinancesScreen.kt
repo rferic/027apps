@@ -282,6 +282,7 @@ fun FinancesScreen(
                         strings = strings,
                         locale = locale,
                         onViewMovements = { tabKey = FinancesTab.MOVEMENTS.key },
+                        onViewBudgets = { tabKey = FinancesTab.REPORT.key },
                     )
                     FinancesTab.MOVEMENTS -> FinancesMovementsContent(
                         api = api,

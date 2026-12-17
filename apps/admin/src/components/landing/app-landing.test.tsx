@@ -96,6 +96,7 @@ describe("landing platform entry", () => {
     expect(html).toContain("In-memory review, checksum acknowledgement and explicit confirmation");
     expect(html).toContain("Learned rules, variable concepts, envelopes and filtered movements");
     expect(html).toContain("Yearly cost per envelope, category drill-down and CSV export");
+    expect(html).toContain("Monthly budgets per category group with 80 % and 100 % warnings");
     expect(html).toContain("Panel, Android app, PWA and read-only MCP tools");
     expect(html).toContain("var(--module-graphite)");
     expect(html).not.toMatch(/bank sync|direct bank/i);

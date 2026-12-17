@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadFinancesImportOptions: vi.fn(),
   loadFinancesReport: vi.fn(),
+  loadFinancesBudgets: vi.fn(),
   loadAppModules: vi.fn(),
   loadModuleIcon: vi.fn(),
 }));
@@ -16,6 +17,7 @@ vi.mock("@/lib/app/icons", () => ({ loadModuleIcon: mocks.loadModuleIcon }));
 vi.mock("@/lib/app/finances", () => ({
   loadFinancesImportOptions: mocks.loadFinancesImportOptions,
   loadFinancesReport: mocks.loadFinancesReport,
+  loadFinancesBudgets: mocks.loadFinancesBudgets,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -104,6 +106,22 @@ beforeEach(() => {
   mocks.loadModuleIcon.mockResolvedValue({ color: "graphite", svg: "<svg/>" });
   mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
   mocks.loadFinancesReport.mockResolvedValue(REPORT);
+  mocks.loadFinancesBudgets.mockResolvedValue({
+    account_id: ACCOUNT,
+    currency: "EUR",
+    month: "2026-12",
+    budgets: [
+      {
+        group_key: "food",
+        month: "2026-12",
+        amount_minor: 50000,
+        spent_minor: 42500,
+        remaining_minor: 7500,
+        percent: 85,
+        status: "warning",
+      },
+    ],
+  });
 });
 
 describe("/app/finances/report", () => {
@@ -134,7 +152,7 @@ describe("/app/finances/report", () => {
     expect(html).toContain("Reimbursable advance");
     expect(html).toContain("Refunds received");
     expect(html).toContain("Filters");
-    expect(html).not.toContain("Edit");
+    expect(html).not.toContain("Correct movement");
   });
 
   it("defaults the report to the current calendar year", async () => {
@@ -262,5 +280,13 @@ describe("/app/finances/report", () => {
     expect(mocks.loadFinancesReport.mock.calls.at(-1)?.[1].categories).toBeUndefined();
     expect(html).not.toContain('data-testid="finances-report-category-detail"');
     expect(html).toContain('data-testid="finances-report-category-vehicle"');
+  });
+
+  it("loads the selected group's budgets for the report's budget card and requested month", async () => {
+    const html = await render({ from: "2026-01-01", to: "2026-12-31", budget_month: "2026-12" });
+    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, "2026-12");
+    expect(html).toContain('data-testid="finances-pwa-budgets"');
+    expect(html).toContain('data-testid="finances-pwa-budget-row-food"');
+    expect(html).toContain("Monthly budgets");
   });
 });

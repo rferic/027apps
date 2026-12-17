@@ -3,6 +3,12 @@ import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import { localizedCatalogue, type LocalizedCatalogue } from "../../src/catalogue";
+import {
+  currentMonthInTimeZone,
+  listBudgets,
+  parseMonth,
+  type BudgetsView,
+} from "../../src/budgets";
 import { listImportOptions, type EnvelopeOption } from "../../src/movements";
 import {
   buildFinancesReport,
@@ -35,6 +41,11 @@ export interface FinancesReportScreenInjection {
   defaultCurrency: string;
   messages: TranslationMap;
   locale: Locale;
+  /** Accounts whose monthly budgets the report's budget section can show. */
+  budgetAccounts?: { id: string; name: string; base_currency: string; role: string | null }[];
+  budgetAccountId?: string | null;
+  budgetMonth?: string;
+  budgets?: BudgetsView | null;
 }
 
 export interface FinancesReportPageProps {
@@ -46,6 +57,18 @@ function settingText(value: unknown): string | null {
   if (typeof value === "string") {
     const trimmed = value.trim();
     return trimmed === "" ? null : trimmed;
+  }
+  return null;
+}
+
+function searchParam(
+  searchParams: Record<string, string | string[] | undefined>,
+  key: string,
+): string | null {
+  const value = searchParams[key];
+  if (typeof value === "string" && value.trim() !== "") return value.trim();
+  if (Array.isArray(value) && typeof value[0] === "string" && value[0].trim() !== "") {
+    return value[0].trim();
   }
   return null;
 }
@@ -127,6 +150,33 @@ export default async function FinancesReportPage({
   );
   const exportHref = reportExportQueryString(filters, { from, to, year, detail });
 
+  const budgetAccounts = options.accounts.map((account) => ({
+    id: account.id,
+    name: account.name,
+    base_currency: account.base_currency,
+    role: account.role ?? null,
+  }));
+  const requestedBudgetAccount = searchParam(context.searchParams, "budget_account");
+  const budgetAccount =
+    budgetAccounts.find((account) => account.id === requestedBudgetAccount) ??
+    budgetAccounts[0] ??
+    null;
+  const requestedBudgetMonth = searchParam(context.searchParams, "budget_month");
+  let budgetMonth = currentMonthInTimeZone(timeZone);
+  try {
+    if (requestedBudgetMonth) budgetMonth = parseMonth(requestedBudgetMonth).month;
+  } catch {
+    // An invalid month in the URL falls back to the current month.
+  }
+  let budgets: BudgetsView | null = null;
+  if (budgetAccount) {
+    budgets = await listBudgets({ db: context.db }, context.caller.userId, {
+      accountId: budgetAccount.id,
+      month: budgetMonth,
+      timeZone,
+    });
+  }
+
   if (!Screen) {
     return (
       <section className="flex flex-col gap-2">
@@ -151,6 +201,10 @@ export default async function FinancesReportPage({
       defaultCurrency={defaultCurrency}
       messages={messages}
       locale={locale}
+      budgetAccounts={budgetAccounts}
+      budgetAccountId={budgetAccount?.id ?? null}
+      budgetMonth={budgetMonth}
+      budgets={budgets}
     />
   );
 }

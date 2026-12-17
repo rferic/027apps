@@ -16,6 +16,7 @@ interface State {
   banks: Array<{ id: string; account_id: string; import_profile: unknown }>;
   members: Array<{ id: string; account_id: string; role: string }>;
   coreAiUsage: Array<{ id: string }>;
+  budgets: Array<{ id: string; account_id: string; group_key: string; amount_minor: number }>;
 }
 
 function seed(): State {
@@ -45,6 +46,7 @@ function seed(): State {
       { id: "mb2", account_id: OTHER_ACCOUNT, role: "owner" },
     ],
     coreAiUsage: [{ id: "ai1" }],
+    budgets: [{ id: "b1", account_id: ACCOUNT, group_key: "food", amount_minor: 50000 }],
   };
 }
 
@@ -229,5 +231,15 @@ describe("resetAccountData", () => {
     const second = await resetAccountData(deps, USER, ACCOUNT, { confirmName: "Familia" });
     expect(second).toEqual({ account_id: ACCOUNT, deleted: { movements: 0, imports: 0 } });
     expect(state.movements.map((row) => row.id)).toEqual(["m3"]);
+  });
+
+  it("keeps the group's monthly budgets when clearing imported data", async () => {
+    const state = seed();
+    const { client } = fakeDb(state, { name: "Familia" });
+    await resetAccountData({ db: client }, USER, ACCOUNT, { confirmName: "Familia" });
+    expect(state.movements.filter((m) => m.account_id === ACCOUNT)).toHaveLength(0);
+    expect(state.budgets).toEqual([
+      { id: "b1", account_id: ACCOUNT, group_key: "food", amount_minor: 50000 },
+    ]);
   });
 });

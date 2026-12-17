@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -135,6 +136,7 @@ internal fun FinancesImportContent(
     strings: Strings,
     locale: String,
     onViewMovements: () -> Unit,
+    onViewBudgets: () -> Unit = {},
 ) {
     val review = vm.review
     when {
@@ -142,6 +144,7 @@ internal fun FinancesImportContent(
             vm = vm,
             strings = strings,
             onViewMovements = onViewMovements,
+            onViewBudgets = onViewBudgets,
         )
         review != null -> FinancesReviewContent(
             api = api,
@@ -1222,6 +1225,7 @@ private fun FinancesImportResult(
     vm: FinancesViewModel,
     strings: Strings,
     onViewMovements: () -> Unit,
+    onViewBudgets: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val state = vm.review ?: return
@@ -1259,6 +1263,30 @@ private fun FinancesImportResult(
                 )
             }
         }
+        if (result.budgetAlerts.isNotEmpty()) {
+            FinancesCard(Modifier.testTag("finances-budget-alerts")) {
+                Text(
+                    strings.financesBudgetsAlertsTitle,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    strings.financesBudgetsAlertsNote,
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+                for (alert in result.budgetAlerts) {
+                    val tone = if (alert.status == "exceeded") palette.destructive else palette.warning
+                    Text(
+                        financesBudgetAlertText(alert, vm.catalogue, strings),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tone,
+                        modifier = Modifier.testTag("finances-budget-alert-${alert.groupKey}"),
+                    )
+                }
+            }
+        }
         Button(
             onClick = {
                 vm.clearReview()
@@ -1266,6 +1294,15 @@ private fun FinancesImportResult(
             },
             modifier = Modifier.fillMaxWidth().height(46.dp),
         ) { Text(strings.financesViewMovements) }
+        if (result.budgetAlerts.isNotEmpty()) {
+            OutlinedButton(
+                onClick = {
+                    vm.clearReview()
+                    onViewBudgets()
+                },
+                modifier = Modifier.fillMaxWidth().height(46.dp).testTag("finances-budget-alerts-view"),
+            ) { Text(strings.financesBudgetsView) }
+        }
         OutlinedButton(
             onClick = { vm.clearReview() },
             modifier = Modifier.fillMaxWidth().height(46.dp),

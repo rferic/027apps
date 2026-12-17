@@ -126,6 +126,7 @@ describe("finances package", () => {
         "accounts",
         "bank_accounts",
         "categories",
+        "category_budgets",
         "category_groups",
         "concept_patterns",
         "envelopes",
@@ -147,7 +148,7 @@ describe("finances package", () => {
           where t.table_schema = 'module_finances' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(12);
+      expect(rls).toHaveLength(13);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -215,7 +216,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.8.0");
+      expect(registry[0]!.version).toBe("1.9.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -232,6 +233,7 @@ describe("finances package", () => {
         "1.6.0",
         "1.7.0",
         "1.8.0",
+        "1.9.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -378,6 +380,82 @@ describe("finances package", () => {
       await expect(
         c.query(
           "insert into module_finances.envelopes (account_id, name) values ($1, 'Coche')",
+          [accountId],
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
+  it("stores monthly budgets with RLS by membership and personal-group constraints", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const outsider = await session(c, "user", "budget-outsider");
+      await query(
+        c,
+        `insert into module_finances.category_budgets
+           (account_id, group_key, amount_minor, created_by, updated_by)
+         values ($1, 'food', 50000, $2, $2)`,
+        [accountId, owner.userId],
+      );
+      const upsert = await query(
+        c,
+        `insert into module_finances.category_budgets (account_id, group_key, amount_minor)
+         values ($1, 'food', 60000)
+         on conflict (account_id, group_key) do update set amount_minor = excluded.amount_minor
+         returning amount_minor`,
+        [accountId],
+      );
+      expect(Number(upsert.rows[0]!.amount_minor)).toBe(60000);
+
+      for (const groupKey of ["banca", "trabajo", "income", "internal"]) {
+        await c.query("savepoint budget_group");
+        await expect(
+          query(
+            c,
+            `insert into module_finances.category_budgets (account_id, group_key, amount_minor)
+             values ($1, $2, 1000)`,
+            [accountId, groupKey],
+          ),
+        ).rejects.toThrow();
+        await c.query("rollback to savepoint budget_group");
+      }
+      await c.query("savepoint budget_zero");
+      await expect(
+        query(
+          c,
+          `insert into module_finances.category_budgets (account_id, group_key, amount_minor)
+           values ($1, 'home', 0)`,
+          [accountId],
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint budget_zero");
+
+      await impersonate(c, owner.userId);
+      const mine = await query(
+        c,
+        "select group_key, amount_minor from module_finances.category_budgets",
+      );
+      expect(
+        mine.rows.map((row) => ({
+          group_key: row.group_key,
+          amount_minor: Number(row.amount_minor),
+        })),
+      ).toEqual([{ group_key: "food", amount_minor: 60000 }]);
+      const updated = await c.query(
+        "update module_finances.category_budgets set amount_minor = 1 where account_id = $1",
+        [accountId],
+      );
+      expect(updated.rowCount).toBe(0);
+
+      await c.query("reset role");
+      await impersonate(c, outsider.userId);
+      expect(
+        (await query(c, "select id from module_finances.category_budgets")).rows,
+      ).toHaveLength(0);
+      await expect(
+        c.query(
+          `insert into module_finances.category_budgets (account_id, group_key, amount_minor)
+           values ($1, 'home', 1000)`,
           [accountId],
         ),
       ).rejects.toThrow();
@@ -918,7 +996,7 @@ describe("finances package", () => {
       await c.query("rollback to savepoint palette_before_upgrade");
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe("1.9.0");
 
       const { rows: groups } = await query(
         c,

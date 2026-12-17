@@ -24,6 +24,9 @@ import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesMemberDto
 import com.rferic.zero27apps.data.FinancesMovementBulkResultDto
+import com.rferic.zero27apps.data.FinancesBudgetAlertDto
+import com.rferic.zero27apps.data.FinancesBudgetProgressDto
+import com.rferic.zero27apps.data.FinancesBudgetsResponse
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
@@ -35,6 +38,11 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 
 /** One row of the in-memory review; owned by the ViewModel, never persisted. */
 data class FinancesReviewRow(
@@ -389,6 +397,11 @@ class FinancesViewModel(
     var error by mutableStateOf<String?>(null)
     var notice by mutableStateOf<String?>(null)
 
+    /** Latest monthly budgets read for the report tab; null before the first load. */
+    var budgets by mutableStateOf<FinancesBudgetsResponse?>(null)
+    /** Bumped after a confirmed import so the report's budget section reloads. */
+    var budgetRefreshTick by mutableStateOf(0)
+
     /** The statement review lives only in this ViewModel, never on disk. */
     var review by mutableStateOf<FinancesReviewState?>(null)
         private set
@@ -541,6 +554,7 @@ class FinancesViewModel(
     fun reviewConfirmed(result: FinancesConfirmResponse) {
         val current = review ?: return
         review = current.copy(submitting = false, result = result)
+        budgetRefreshTick += 1
     }
 
     fun clearReview() {
@@ -1093,4 +1107,132 @@ internal fun financesErrorText(error: Throwable, strings: Strings): String {
         "insufficient_scope" -> strings.financesErrorForbidden
         else -> strings.financesErrorGeneric
     }
+}
+
+/** Category groups that can carry a monthly budget (personal spending only). */
+internal val FINANCES_BUDGET_GROUP_KEYS: List<String> = listOf(
+    "home", "utilities", "food", "vehicle", "health",
+    "family", "leisure", "shopping", "finance", "otros",
+)
+
+internal fun financesBudgetGroupAllowed(key: String): Boolean =
+    key in FINANCES_BUDGET_GROUP_KEYS
+
+/** Localized label of a budget-eligible group without needing the catalogue. */
+internal fun financesBudgetGroupKeyLabel(groupKey: String, strings: Strings): String = when (groupKey) {
+    "home" -> strings.financesBudgetGroupHome
+    "utilities" -> strings.financesBudgetGroupUtilities
+    "food" -> strings.financesBudgetGroupFood
+    "vehicle" -> strings.financesBudgetGroupVehicle
+    "health" -> strings.financesBudgetGroupHealth
+    "family" -> strings.financesBudgetGroupFamily
+    "leisure" -> strings.financesBudgetGroupLeisure
+    "shopping" -> strings.financesBudgetGroupShopping
+    "finance" -> strings.financesBudgetGroupFinance
+    "otros" -> strings.financesBudgetGroupOther
+    else -> groupKey
+}
+
+internal fun financesBudgetGroupLabel(
+    groupKey: String,
+    catalogue: FinancesCatalogueDto,
+    strings: Strings,
+): String = catalogue.groups.firstOrNull { it.key == groupKey }?.label
+    ?: financesBudgetGroupKeyLabel(groupKey, strings)
+
+/** Personal groups that do not have a budget yet, in catalogue order. */
+internal fun financesBudgetGroupChoices(
+    catalogue: FinancesCatalogueDto,
+    budgets: List<FinancesBudgetProgressDto>,
+): List<FinancesCatalogueGroupDto> {
+    val used = budgets.map { it.groupKey }.toSet()
+    return catalogue.groups.filter { financesBudgetGroupAllowed(it.key) && it.key !in used }
+}
+
+internal fun financesBudgetStatusLabel(status: String, strings: Strings): String = when (status) {
+    "exceeded" -> strings.financesBudgetsExceeded
+    "warning" -> strings.financesBudgetsWarning
+    else -> strings.financesBudgetsOnTrack
+}
+
+/** Fill fraction clamped to 0..1 for the budget progress bar. */
+internal fun financesBudgetBarFraction(percent: Int): Float =
+    percent.coerceIn(0, 100) / 100f
+
+internal fun financesBudgetSpentText(
+    budget: FinancesBudgetProgressDto,
+    currency: String,
+    locale: String,
+    strings: Strings,
+): String = strings.financesBudgetsSpent
+    .replace("{spent}", formatMinor(budget.spentMinor, currency, locale))
+    .replace("{amount}", formatMinor(budget.amountMinor, currency, locale))
+
+internal fun financesBudgetRemainingText(
+    budget: FinancesBudgetProgressDto,
+    currency: String,
+    locale: String,
+    strings: Strings,
+): String = if (budget.remainingMinor >= 0) {
+    strings.financesBudgetsRemaining.replace(
+        "{amount}",
+        formatMinor(budget.remainingMinor, currency, locale),
+    )
+} else {
+    strings.financesBudgetsOver.replace(
+        "{amount}",
+        formatMinor(-budget.remainingMinor, currency, locale),
+    )
+}
+
+internal fun financesBudgetAlertText(
+    alert: FinancesBudgetAlertDto,
+    catalogue: FinancesCatalogueDto,
+    strings: Strings,
+): String = strings.financesBudgetsAlertLine
+    .replace("{group}", financesBudgetGroupLabel(alert.groupKey, catalogue, strings))
+    .replace("{percent}", alert.percent.toString())
+    .replace("{status}", financesBudgetStatusLabel(alert.status, strings))
+
+/** "12,34" / "12.34" / "12" into positive minor units; null otherwise. */
+internal fun financesParseBudgetAmount(raw: String): Long? {
+    val normalized = raw.trim().replace(" ", "").replace(',', '.')
+    if (!Regex("^\\d+(\\.\\d{1,2})?$").matches(normalized)) return null
+    val value = Math.round(normalized.toDouble() * 100)
+    return if (value > 0) value else null
+}
+
+/** Existing budget amount as the form's starting text, e.g. `125,00` or `125.00`. */
+internal fun financesBudgetAmountInput(amountMinor: Long, locale: String): String {
+    val formatted = String.format(Locale.US, "%.2f", kotlin.math.abs(amountMinor) / 100.0)
+    val separator = runCatching {
+        java.text.DecimalFormatSymbols.getInstance(Locale.forLanguageTag(locale)).decimalSeparator
+    }.getOrDefault('.')
+    return formatted.replace('.', separator)
+}
+
+/** One compact budget row of the Finances home card (`widget_summary.budgets`). */
+data class FinancesHomeBudget(
+    val groupKey: String,
+    val amountMinor: Long,
+    val spentMinor: Long,
+    val percent: Int,
+    val status: String,
+)
+
+/** Parses the home widget's `budgets` array defensively; unknown rows are skipped. */
+internal fun financesHomeBudgets(data: JsonObject?): List<FinancesHomeBudget> {
+    val array = data?.get("budgets") as? JsonArray ?: return emptyList()
+    return array.mapNotNull { entry ->
+        val obj = entry as? JsonObject ?: return@mapNotNull null
+        val groupKey = (obj["group_key"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+        if (!financesBudgetGroupAllowed(groupKey)) return@mapNotNull null
+        FinancesHomeBudget(
+            groupKey = groupKey,
+            amountMinor = (obj["amount_minor"] as? JsonPrimitive)?.longOrNull ?: 0L,
+            spentMinor = (obj["spent_minor"] as? JsonPrimitive)?.longOrNull ?: 0L,
+            percent = (obj["percent"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
+            status = (obj["status"] as? JsonPrimitive)?.contentOrNull ?: "ok",
+        )
+    }.take(3)
 }

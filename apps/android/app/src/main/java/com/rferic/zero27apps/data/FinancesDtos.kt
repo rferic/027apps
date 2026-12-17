@@ -295,6 +295,55 @@ data class FinancesConfirmResponse(
     @SerialName("import_id") val importId: String = "",
     val created: Int = 0,
     val skipped: List<FinancesSkippedRowDto> = emptyList(),
+    @SerialName("budget_alerts") val budgetAlerts: List<FinancesBudgetAlertDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesBudgetAlertDto(
+    @SerialName("group_key") val groupKey: String = "",
+    val month: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("spent_minor") val spentMinor: Long = 0,
+    val percent: Int = 0,
+    val status: String = "warning",
+)
+
+@Serializable
+data class FinancesBudgetProgressDto(
+    @SerialName("group_key") val groupKey: String = "",
+    val month: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("spent_minor") val spentMinor: Long = 0,
+    @SerialName("remaining_minor") val remainingMinor: Long = 0,
+    val percent: Int = 0,
+    val status: String = "ok",
+)
+
+@Serializable
+data class FinancesBudgetsResponse(
+    @SerialName("account_id") val accountId: String = "",
+    val currency: String = "EUR",
+    val month: String = "",
+    val budgets: List<FinancesBudgetProgressDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesBudgetDto(
+    @SerialName("account_id") val accountId: String = "",
+    @SerialName("group_key") val groupKey: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    @SerialName("created_by") val createdBy: String? = null,
+    @SerialName("updated_by") val updatedBy: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
+)
+
+@Serializable
+data class FinancesBudgetResponse(val budget: FinancesBudgetDto)
+
+@Serializable
+data class FinancesBudgetUpsertBody(
+    @SerialName("amount_minor") val amountMinor: Long,
 )
 
 @Serializable

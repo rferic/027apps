@@ -8,6 +8,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { AccountView, BankAccountView } from "@027apps/finances/accounts.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import { budgetAlertLine } from "@/lib/app/budgets";
 import type { ConfidenceLevel } from "@027apps/finances/extraction/types.js";
 import type {
   EnvelopeOption,
@@ -1362,6 +1364,58 @@ function SkippedList({
   );
 }
 
+function BudgetAlerts({
+  result,
+  accountId,
+  messages,
+  locale,
+}: {
+  result: ConfirmResultView;
+  accountId: string;
+  messages: TranslationMap;
+  locale: Locale;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const alerts = result.budget_alerts ?? [];
+  if (alerts.length === 0) return null;
+  const catalogue = localizedCatalogue(locale);
+  const month = alerts[0]?.month ?? "";
+  return (
+    <div
+      role="alert"
+      data-testid="finances-budget-alerts"
+      className="flex flex-col gap-2 rounded-control border border-warning bg-warning/10 p-3 text-xs"
+    >
+      <h3 className="font-semibold">{tr("Budget alerts")}</h3>
+      <p className="text-muted-foreground">
+        {tr("The import pushed these budgets to a warning or over their limit.")}
+      </p>
+      <ul role="list" className="flex flex-col gap-1">
+        {alerts.map((alert) => (
+          <li
+            key={`${alert.month}-${alert.group_key}`}
+            data-testid={`finances-budget-alert-${alert.group_key}`}
+            className={
+              alert.status === "exceeded"
+                ? "font-semibold text-destructive"
+                : "font-semibold text-warning"
+            }
+          >
+            {budgetAlertLine(alert, catalogue, tr)}
+          </li>
+        ))}
+      </ul>
+      <a
+        href={`/panel/finances/report?budget_account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
+        data-testid="finances-budget-alerts-link"
+        className="inline-flex min-h-9 items-center font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {tr("View monthly budgets")}
+      </a>
+    </div>
+  );
+}
+
 export interface ImportResultStepProps {
   result: ConfirmResultView;
   accountId: string;
@@ -1408,6 +1462,12 @@ export function ImportResultStep({
         <h3 className="text-xs font-semibold">{tr("Skipped rows")}</h3>
         <SkippedList result={result} messages={messages} locale={locale} />
       </div>
+      <BudgetAlerts
+        result={result}
+        accountId={accountId}
+        messages={messages}
+        locale={locale}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <a
           href={href}
@@ -1602,6 +1662,7 @@ export function FinancesImportReview({
     const result = await requestConfirmImport(payload, freshIdempotencyKey());
     if (result.ok) {
       dispatch({ type: "submitSucceeded", result: result.value });
+      router.refresh();
     } else {
       dispatch({ type: "submitFailed", failure: result.failure });
     }

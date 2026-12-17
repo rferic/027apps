@@ -70,6 +70,9 @@ function fakeDb(rows: Record<string, unknown>[] = [movementRow()]) {
           rows: [{ id: ENVELOPE, account_id: ACCOUNT, name: "Coche", color_slot: "teal" }],
         };
       }
+      if (sql.includes("from module_finances.category_budgets")) {
+        return { rows: [] };
+      }
       if (sql.includes("from public.settings")) {
         return {
           rows: [
@@ -242,5 +245,31 @@ describe("Finances report page", () => {
     expect(captured!.exportHref).toContain(
       `from=${expectedYear}-01-01&to=${expectedYear}-12-31`,
     );
+  });
+
+  it("loads the requested group's budgets for the month and passes them to the screen", async () => {
+    const { db } = fakeDb([]);
+    let captured: FinancesReportScreenInjection | null = null;
+    renderToStaticMarkup(
+      await FinancesReportPage({
+        context: context(db, {
+          budget_account: ACCOUNT,
+          budget_month: "2026-03",
+        }),
+        Screen: (props) => {
+          captured = props;
+          return <p>{props.budgetMonth ?? ""}</p>;
+        },
+      }),
+    );
+    expect(captured!.budgetAccountId).toBe(ACCOUNT);
+    expect(captured!.budgetMonth).toBe("2026-03");
+    expect(captured!.budgetAccounts?.map((account) => account.id)).toEqual([ACCOUNT]);
+    expect(captured!.budgets).toMatchObject({
+      account_id: ACCOUNT,
+      currency: "EUR",
+      month: "2026-03",
+      budgets: [],
+    });
   });
 });
