@@ -6544,6 +6544,264 @@
         ],
         "type": "object"
       },
+      "FinanceMovementBulkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "changes": {
+            "additionalProperties": false,
+            "properties": {
+              "beneficiary": {
+                "enum": [
+                  "me",
+                  "partner",
+                  "children",
+                  "household",
+                  "others"
+                ],
+                "type": "string"
+              },
+              "category_key": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              "cost_type": {
+                "enum": [
+                  "fixed",
+                  "variable"
+                ],
+                "type": "string"
+              },
+              "envelope_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nature": {
+                "enum": [
+                  "one_off",
+                  "subscription",
+                  "refund",
+                  "fee",
+                  "transfer"
+                ],
+                "type": "string"
+              },
+              "recurring": {
+                "enum": [
+                  "yes",
+                  "no"
+                ],
+                "type": "string"
+              },
+              "reimbursable": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "pending"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "filters": {
+            "additionalProperties": false,
+            "properties": {
+              "beneficiary": {
+                "enum": [
+                  "me",
+                  "partner",
+                  "children",
+                  "household",
+                  "others"
+                ],
+                "type": "string"
+              },
+              "categories": {
+                "items": {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 60,
+                "type": "array"
+              },
+              "cost_type": {
+                "enum": [
+                  "fixed",
+                  "variable"
+                ],
+                "type": "string"
+              },
+              "envelope_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "from": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              "nature": {
+                "enum": [
+                  "one_off",
+                  "subscription",
+                  "refund",
+                  "fee",
+                  "transfer"
+                ],
+                "type": "string"
+              },
+              "no_envelope": {
+                "type": "boolean"
+              },
+              "recurring": {
+                "enum": [
+                  "yes",
+                  "no"
+                ],
+                "type": "string"
+              },
+              "reimbursable": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "pending"
+                ],
+                "type": "string"
+              },
+              "to": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "learn_rule": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account_id",
+          "filters",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "FinanceMovementBulkResult": {
+        "additionalProperties": false,
+        "properties": {
+          "distinct_concepts": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "learn_rule_possible": {
+            "type": "boolean"
+          },
+          "matched_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rule_updated": {
+            "type": "boolean"
+          },
+          "sample": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "category_key": {
+                  "type": "string"
+                },
+                "concept": {
+                  "type": "string"
+                },
+                "currency": {
+                  "pattern": "^[A-Z]{3}$",
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "normalized_concept": {
+                  "type": "string"
+                },
+                "occurred_on": {
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "occurred_on",
+                "concept",
+                "amount_minor",
+                "currency",
+                "category_key",
+                "normalized_concept"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "updated_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dry_run",
+          "matched_count",
+          "updated_count",
+          "rule_updated",
+          "distinct_concepts",
+          "learn_rule_possible",
+          "truncated",
+          "sample"
+        ],
+        "type": "object"
+      },
       "FinanceMovementCorrection": {
         "additionalProperties": false,
         "minProperties": 1,
@@ -25299,6 +25557,54 @@
           }
         ],
         "summary": "Correct the classification of a confirmed movement (category, attributes and envelope only); records an audited override decision.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      }
+    },
+    "/finances/movements/bulk": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceMovementBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceMovementBulkResult"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Preview (dry_run) or apply one classification update to every movement of a group matching the movements-list filters, recording an audited override decision per changed movement and optionally updating the exact account-scope rule when all affected movements share one concept.",
         "x-027-scopes": [
           "finances:read_write"
         ]

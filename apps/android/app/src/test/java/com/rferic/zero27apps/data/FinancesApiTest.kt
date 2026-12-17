@@ -379,6 +379,60 @@ class FinancesApiTest {
     }
 
     @Test
+    fun `bulk reclassification posts filters, partial changes and dry-run flag`() = runTest {
+        var sort: String? = null
+        val engine = MockEngine { request ->
+            val body = Json.parseToJsonElement(
+                (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+            ).jsonObject
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/api/v1/finances/movements/bulk", request.url.encodedPath)
+            assertEquals(account, body["account_id"]?.jsonPrimitive?.content)
+            val filters = body["filters"]!!.jsonObject
+            assertEquals("2026-11-01", filters["from"]?.jsonPrimitive?.content)
+            assertEquals("food.groceries", filters["categories"]!!.jsonArray.single().jsonPrimitive.content)
+            assertEquals("one_off", filters["nature"]?.jsonPrimitive?.content)
+            assertEquals(envelope, filters["envelope_id"]?.jsonPrimitive?.content)
+            val changes = body["changes"]!!.jsonObject
+            assertEquals("home.goods", changes["category_key"]?.jsonPrimitive?.content)
+            assertEquals("household", changes["beneficiary"]?.jsonPrimitive?.content)
+            assertEquals("null", changes["envelope_id"].toString())
+            sort = body["dry_run"]?.jsonPrimitive?.content
+            respond(
+                content =
+                    """
+                    {"dry_run":true,"matched_count":2,"updated_count":0,"rule_updated":false,
+                     "distinct_concepts":1,"learn_rule_possible":true,"truncated":false,
+                     "sample":[{"id":"44444444-4444-4444-8444-444444444444","occurred_on":"2026-11-03",
+                       "concept":"COMPRA MERCADONA","amount_minor":-4250,"currency":"EUR",
+                       "category_key":"food.groceries","normalized_concept":"mercadona"}]}
+                    """,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val result = client(engine).financesBulkMovements(
+            accountId = account,
+            from = "2026-11-01",
+            to = "2026-11-30",
+            categories = listOf("food.groceries"),
+            nature = "one_off",
+            envelopeId = envelope,
+            changes = FinancesBulkChanges(
+                categoryKey = "home.goods",
+                beneficiary = "household",
+                clearEnvelope = true,
+            ),
+            dryRun = true,
+        )
+        assertEquals(2, result.matchedCount)
+        assertEquals(1, result.distinctConcepts)
+        assertEquals(true, result.learnRulePossible)
+        assertEquals(-4250L, result.sample.single().amountMinor)
+        assertEquals("true", sort)
+    }
+
+    @Test
     fun `creates a shared account and adds a bank account with Idempotency-Key`() = runTest {
         val createEngine = MockEngine { request ->
             val body = Json.parseToJsonElement(

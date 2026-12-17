@@ -104,7 +104,7 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   `movements_created`, `movements_skipped` and `movements_count`; an unknown or
   hidden id is `not_found`.
 
-## Movement correction
+## Movement correction and bulk reclassification
 
 - `PATCH /movements/{id}` (`finances:read_write`): corrects the classification
   of an already confirmed movement. The body accepts only `category_key`,
@@ -117,6 +117,56 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   (`action = "override"`, `before`/`after` classification, `overrode_rule_id`
   when a rule matched) in one transaction; it never rewrites a rule or an
   earlier movement, and it does not reopen the import or the accepted checksum.
+- `POST /movements/bulk` (`finances:read_write`): previews or applies one
+  partial classification update to every movement of one group that matches the
+  movements-list filters. The body is strict:
+  `{ account_id, filters: { from?, to?, categories?, nature?, recurring?,
+  cost_type?, beneficiary?, reimbursable?, envelope_id?, no_envelope? },
+  changes: { category_key?, nature?, recurring?, cost_type?, beneficiary?,
+  reimbursable?, envelope_id? }, learn_rule?, dry_run? }`. `filters` uses the
+  exact predicates and validation of `GET /movements` (dates, multiple
+  categories, the five closed attributes and envelope or no envelope) and is
+  always scoped to `account_id`; nothing in `filters` can reach another group.
+  `changes` follows the same catalogue/cross-field/envelope validation as
+  `PATCH /movements/{id}` (at least one field; unknown values are
+  `validation_failed` with details). The caller must be an active `owner` or
+  `member` (`member` is the editor role); a `viewer` receives `forbidden` and a
+  non-member `not_found`.
+  - `dry_run: true` computes the preview and writes nothing (no movement, audit
+    or rule change): `{ dry_run: true, matched_count, updated_count: 0,
+    rule_updated: false, distinct_concepts, learn_rule_possible, truncated,
+    sample }`, where `sample` is the newest up to 20 matched movements
+    (`id`, `occurred_on`, `concept`, `amount_minor`, `currency`,
+    `category_key`, `normalized_concept`).
+  - The real call (`dry_run` omitted or false) validates every merged row
+    first, then in one transaction updates only the rows whose classification
+    actually changes and inserts one `movement_decisions` `override` audit row
+    per changed movement (actor, timestamp, `before`/`after`,
+    `overrode_rule_id`). Unchanged rows write nothing, so reapplying the same
+    changes is idempotent-ish: it still reports the matched/updated count and
+    inserts no duplicate decision. Returns
+    `{ dry_run: false, matched_count, updated_count, rule_updated,
+    distinct_concepts, learn_rule_possible, truncated, sample }`.
+  - `learn_rule: true` requires all affected movements to share one
+    `normalized_concept`; more than one distinct concept returns
+    `validation_failed` with `details.reason = "multiple_concepts"` and
+    `details.count` (the distinct count), and nothing is written. With zero
+    matches no rule is created (`updated_count: 0`, `rule_updated: false`,
+    HTTP 200). With one shared concept the active exact account-scope rule
+    (`account_id`, `bank_account_id = null`, `pattern = normalized_concept`,
+    `match = "exact"`, `amount_minor = null`) is upserted with the new merged
+    classification using the confirmation rule schema: new rules get
+    `origin = "confirmation"`, `created_by` the actor, `hits = 0`,
+    `last_hit_at = null` and `learned_from` pointing at the first affected
+    movement; an existing rule of that signature is updated with the new
+    target, `active = true`, `hits + 1`, `last_hit_at` and `updated_at` now.
+    Bank-account-scoped or amount-anchored rules are never created here.
+  - One bulk call is capped at 5000 affected movements; above the cap the
+    endpoint returns `validation_failed` with
+    `details.reason = "too_many_movements"`, `details.count` and
+    `details.max` (also for the dry-run preview). The route rate limit is 30
+    writes per minute per identity and does not require an `Idempotency-Key`:
+    unchanged rows are no-ops and write no second audit decision.
 
 The import confirmation use case (`@027apps/finances/confirm.js`,
 `confirmImport`) validates the rows with zod, verifies the token (signature,
@@ -322,4 +372,5 @@ are discarded with the request.
   `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH
   /movements/{id}`, `PATCH /rules/{id}` and `DELETE /rules/{id}` require
   `Idempotency-Key`; the same key and payload replays the stored answer without
-  writing twice.
+  writing twice. `POST /movements/bulk` is naturally idempotent-ish (unchanged
+  classifications write nothing) and does not require the header.

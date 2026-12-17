@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /**
  * The Core API client. It carries the Supabase access token, retries exactly
@@ -767,6 +768,66 @@ class ApiClient(
                 headers = mapOf("Idempotency-Key" to idempotencyKey),
             ),
         ).movement
+    }
+
+    /** POST /movements/bulk: preview (dry_run) or apply a filtered reclassification. */
+    suspend fun financesBulkMovements(
+        accountId: String,
+        from: String? = null,
+        to: String? = null,
+        categories: List<String> = emptyList(),
+        nature: String? = null,
+        recurring: String? = null,
+        costType: String? = null,
+        beneficiary: String? = null,
+        reimbursable: String? = null,
+        envelopeId: String? = null,
+        noEnvelope: Boolean = false,
+        changes: FinancesBulkChanges,
+        learnRule: Boolean = false,
+        dryRun: Boolean = false,
+    ): FinancesMovementBulkResultDto {
+        val filters = buildJsonObject {
+            if (!from.isNullOrBlank()) put("from", from)
+            if (!to.isNullOrBlank()) put("to", to)
+            if (categories.isNotEmpty()) {
+                putJsonArray("categories") { categories.forEach { add(JsonPrimitive(it)) } }
+            }
+            if (!nature.isNullOrBlank()) put("nature", nature)
+            if (!recurring.isNullOrBlank()) put("recurring", recurring)
+            if (!costType.isNullOrBlank()) put("cost_type", costType)
+            if (!beneficiary.isNullOrBlank()) put("beneficiary", beneficiary)
+            if (!reimbursable.isNullOrBlank()) put("reimbursable", reimbursable)
+            if (noEnvelope) put("no_envelope", true)
+            else if (!envelopeId.isNullOrBlank()) put("envelope_id", envelopeId)
+        }
+        val changesJson = buildJsonObject {
+            if (!changes.categoryKey.isNullOrBlank()) put("category_key", changes.categoryKey)
+            if (!changes.nature.isNullOrBlank()) put("nature", changes.nature)
+            if (!changes.recurring.isNullOrBlank()) put("recurring", changes.recurring)
+            if (!changes.costType.isNullOrBlank()) put("cost_type", changes.costType)
+            if (!changes.beneficiary.isNullOrBlank()) put("beneficiary", changes.beneficiary)
+            if (!changes.reimbursable.isNullOrBlank()) put("reimbursable", changes.reimbursable)
+            if (changes.clearEnvelope) {
+                put("envelope_id", JsonNull)
+            } else if (!changes.envelopeId.isNullOrBlank()) {
+                put("envelope_id", changes.envelopeId)
+            }
+        }
+        val body = buildJsonObject {
+            put("account_id", accountId)
+            put("filters", filters)
+            put("changes", changesJson)
+            if (learnRule) put("learn_rule", true)
+            if (dryRun) put("dry_run", true)
+        }
+        return read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/movements/bulk",
+                json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), body),
+            ),
+        )
     }
 
     suspend fun financesReport(

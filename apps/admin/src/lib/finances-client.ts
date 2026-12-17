@@ -66,6 +66,48 @@ export interface MovementCorrectionPayload {
   envelope_id?: string | null;
 }
 
+export interface MovementBulkFilterPayload {
+  from?: string;
+  to?: string;
+  categories?: string[];
+  nature?: string;
+  recurring?: string;
+  cost_type?: string;
+  beneficiary?: string;
+  reimbursable?: string;
+  envelope_id?: string | null;
+  no_envelope?: boolean;
+}
+
+export interface MovementBulkPayload {
+  account_id: string;
+  filters: MovementBulkFilterPayload;
+  changes: MovementCorrectionPayload;
+  learn_rule?: boolean;
+  dry_run?: boolean;
+}
+
+export interface MovementBulkSample {
+  id: string;
+  occurred_on: string;
+  concept: string;
+  amount_minor: number;
+  currency: string;
+  category_key: string;
+  normalized_concept: string;
+}
+
+export interface MovementBulkResult {
+  dry_run: boolean;
+  matched_count: number;
+  updated_count: number;
+  rule_updated: boolean;
+  distinct_concepts: number;
+  learn_rule_possible: boolean;
+  truncated: boolean;
+  sample: MovementBulkSample[];
+}
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -406,6 +448,18 @@ export async function requestSetConceptVariable(
     },
   );
   return result.ok ? { ok: true, value: result.value.concept } : result;
+}
+
+/** POST /api/v1/finances/movements/bulk — preview or apply a filtered reclassification. */
+export function requestMovementBulk(
+  payload: MovementBulkPayload,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<MovementBulkResult>> {
+  return requestJson<MovementBulkResult>(fetchImpl, "/api/v1/finances/movements/bulk", {
+    method: "POST",
+    headers: writeHeaders(),
+    body: JSON.stringify(payload),
+  });
 }
 
 /** A fresh Idempotency-Key for one write attempt. */

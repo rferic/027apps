@@ -71,7 +71,10 @@ confirmación.**
 - Escritura por MCP: un movimiento nace de una importación, no de un asistente (§11.2).
 - Presupuestos y alertas de gasto; multi-divisa real (una moneda por cuenta) y conversión.
 - Facturas o recibos: solo extractos.
-- Edición masiva del pasado por cambio de regla (v2 si se pide).
+- Edición masiva implícita del pasado por cambio de regla: cambiar una regla
+  sigue sin reescribir movimientos. La **reclasificación en lote explícita** de
+  movimientos filtrados (con vista previa y confirmación) se incorpora por
+  decisión del propietario del 2026-12-17 (§7.5, §11.1).
 - Traducción automática de conceptos; el concepto se normaliza, no se traduce.
 - Envío de extractos a proveedores de retención desconocida.
 
@@ -1319,8 +1322,22 @@ dos reglas idénticas.
   el movimiento; si el usuario marca «aplicar a los siguientes», ofrece crear la excepción durable.
   La edición no reabre la importación ni cambia el checksum ya aceptado.
 - **Reclasificar un rango entero** (por ejemplo, cambiar 300 movimientos de `food.groceries` a
-  `home.goods`) no está en v1: sería una operación de datos con su propia confirmación y su propio
-  informe de impacto (backlog).
+  `home.goods`) se incorpora como **reclasificación en lote explícita** (decisión del propietario,
+  2026-12-17): `POST /movements/bulk` recibe `account_id`, los mismos filtros que la lista de
+  Movimientos (`from`/`to`, `categories[]`, atributos cerrados y sobre/no sobre) y un cambio parcial
+  de clasificación con la misma validación que la corrección individual. `dry_run` devuelve el
+  recuento afectado, una muestra acotada (20) y si la regla es posible sin escribir nada; la
+  confirmación aplica en una sola transacción, actualiza solo lo que cambia, inserta una decisión
+  `override` auditada por movimiento cambiado y es idempotente en cuanto a que reaplicar lo mismo
+  no crea decisiones nuevas aunque siga informando del recuento. Tope de 5000 movimientos por
+  llamada (`too_many_movements`). Si se pide `learn_rule`, todos los movimientos afectados deben
+  compartir un único `normalized_concept` (si hay varios: `multiple_concepts` con su recuento y
+  sin cambios) y se hace upsert de la regla exacta de cuenta activa con los nuevos valores y la
+  convención de la confirmación; con 0 afectados no se crea regla. El panel, la PWA y Android
+  ofrecen la acción en la cabecera/área de filtros de Movimientos solo a owner/member, con flujo de
+  dos pasos (cambios → vista previa/confirmación) y la casilla de actualizar la regla habilitada
+  solo cuando el concepto es único. Un cambio de regla sigue sin reescribir el pasado de forma
+  implícita.
 - **Reabrir un movimiento descartado**: ya no existe. Una fila se descarta **antes** de confirmar, en
   la revisión del cliente; una vez creada, solo se corrige con decisión.
 
@@ -1706,7 +1723,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar; el modal de Nueva cuenta pide «Propietario (email)» opcional a `admin`/`super_admin` (vacío = el propio admin; otro email = cuenta a nombre de esa persona) y muestra el aviso de que quien llama será propietario al resto |
 | **Importaciones** (`/panel/finances/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
 | **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
-| **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada |
+| **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada; acción **Acción en lote** visible para owner/member (oculta a viewer) con diálogo de dos pasos: cambios parciales (dejar sin cambios), vista previa con recuento y muestra, casilla de actualizar la regla solo con un concepto compartido y aviso de 0 coincidencias, confirmación con aviso y recarga de la lista |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
 | **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color |
 | **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 60 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
@@ -1720,7 +1737,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
 | Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
 | Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de categoría variable con su interruptor (variable / «siempre es X, recuérdalo»), aviso de checksum y Confirmar; aviso de no cerrar la app |
-| Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`) |
+| Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`); acción **Acción en lote** para owner/member con hoja de dos pasos (cambios parciales, vista previa, regla solo si el concepto es único, confirmación y recarga) |
 | Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura |
 | Widget de portada | `finances.summary`: gasto del mes e importaciones recientes |
 
@@ -1742,7 +1759,7 @@ inglés).
 |---|---|
 | `/app/finances` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
 | `/app/finances/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña; cuenta y cuenta bancaria explícitas en la revisión y el resultado. Sin grupos ofrece **Crear grupo** con la hoja existente del inicio (el usuario queda como `owner`) y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva. El `viewer` no ve las acciones de añadir cuenta bancaria y conserva el aviso existente |
-| `/app/finances/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`) |
+| `/app/finances/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`), más la hoja de reclasificación en lote de dos pasos visible para owner/member y oculta a viewer |
 | `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) |
 
 Sin widgets ni FCM (limitación de la PWA, sprint 22). Las categorías se leen de
@@ -1782,6 +1799,7 @@ paginación por cursor donde hay listas.
 | GET | `/imports/{id}` | `finances:read` | Un registro y su recuento; sin fichero ni detalle de extracción |
 | GET | `/imports/{id}/movements` | `finances:read` | Movimientos creados por esa importación |
 | PATCH | `/movements/{id}` | `finances:read_write` | Corrección con decisión auditada |
+| POST | `/movements/bulk` | `finances:read_write` | Vista previa (`dry_run`) o aplicación en lote sobre los movimientos filtrados del grupo: cambio parcial validado, una decisión `override` por movimiento cambiado, tope 5000 y upsert opcional de la regla exacta de cuenta si todos comparten un concepto |
 | GET | `/categories` | `finances:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición, `group.color_slot`, `group.icon` y `leaf.icon` |
 | GET | `/concepts` | `finances:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
 | PATCH | `/concepts/{id}` | `finances:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
@@ -1813,6 +1831,13 @@ paginación por cursor donde hay listas.
   revisión; `PATCH /concepts/{id}` quita o pone la marca con `category_variable` y `reason`, y
   registra `updated_by` (llamante) y `updated_at`. El confirm también puede cambiar la marca por
   fila (§6.2, §7.6); la siguiente extracción y confirmación leen la fila actualizada.
+- **Reclasificación en lote.** `POST /movements/bulk` exige `account_id` y miembros activos
+  `owner`/`member` (`viewer` → `forbidden`, no miembro → `not_found`). Los filtros son los mismos de
+  `GET /movements` y el WHERE se comparte en `movements.ts` para que lista y lote no diverjan; el
+  filtro siempre queda encapsulado en la cuenta. `dry_run` no escribe ni audita; la aplicación
+  valida todas las filas fusionadas y escribe movimientos, decisiones y regla opcional en una
+  transacción. Reaplicar los mismos cambios no inserta decisiones nuevas. `multiple_concepts` y
+  `too_many_movements` devuelven `validation_failed` con detalles y dejan todo intacto.
 - `pnpm check:openapi` es la puerta: toda ruta publicada en `docs/api/openapi.json` y en el DTO de
   la app.
 

@@ -284,14 +284,32 @@ first so demo data does not block the uninstall.
   changing a category updates the rule for future imports without rewriting
   earlier movements. Per-row `category_variable` marks or unmarks the concept
   in `concept_patterns`.
-- **Movement correction** (`@027apps/finances/movements.js`,
-  `correctMovement`): patches only the classification of a confirmed movement
-  (category, the five closed attributes and envelope), checks active
-  membership and rejects a `viewer`, validates the catalogue and cross-field
-  invariants, records an audited `override` decision with before/after
-  classification and replays a repeated `Idempotency-Key` without writing a
-  second decision. `listMovements` and `listImportOptions` feed the panel's
-  movements list and import selectors through active membership.
+- **Movement correction and bulk reclassification**
+  (`@027apps/finances/movements.js`, `correctMovement` / `bulkUpdateMovements`):
+  single correction patches only the classification of a confirmed movement
+  (category, the five closed attributes and envelope), checks active membership
+  and rejects a `viewer`, validates the catalogue and cross-field invariants,
+  records an audited `override` decision with before/after classification and
+  replays a repeated `Idempotency-Key` without writing a second decision.
+  `POST /api/v1/finances/movements/bulk` previews (`dry_run`) or applies one
+  partial classification to the movements of one group matching the exact list
+  filters (shared `movementFilterConditions` builder so list and bulk cannot
+  drift): `dry_run` returns the matched count, a bounded 20-row sample and
+  `distinct_concepts`/`learn_rule_possible` without writing; the real call
+  validates every merged row, updates only changed rows and inserts one audited
+  `override` decision per changed row in one transaction (reapplying the same
+  changes is a counted no-op with no duplicate decision), caps at 5000 rows
+  (`too_many_movements`) and, when `learn_rule` is true with every affected
+  movement sharing one `normalized_concept`, upserts the active exact
+  account-scope confirmation rule (`confirmation`, `created_by` actor, hits
+  behavior of confirmation rules); several concepts fail with
+  `multiple_concepts` and no writes. Viewers are `forbidden`, non-members
+  `not_found`. Panel, PWA and Android expose the action as a two-step dialog
+  or sheet: choose partial changes (leave fields unchanged), preview the
+  affected movements, confirm, see the updated count and optionally update the
+  merchant rule only when the preview reports one shared concept.
+  `listMovements` and `listImportOptions` feed the panel's movements list and
+  import selectors through active membership.
 - **Android app:** the Finances screen lists accounts, bank accounts, recent
   imports and members; owners manage members; import extracts a PDF/CSV/XLSX
   and keeps the review in memory with the same two-step flow (step 1 shows only
@@ -300,7 +318,9 @@ first so demo data does not block the uninstall.
   state); import shows a notice for omitted already-imported movements and, when
   the whole statement already existed, keeps the upload screen with a clear
   notice and no review; Movimientos supports filters, detail and
-  classification correction; the report supports filters, category drill-down
+  classification correction plus the bulk reclassification sheet (choose
+  partial changes, preview, confirm, optional rule update for one shared
+  concept) hidden for a viewer; the report supports filters, category drill-down
   and yearly cost; category pickers, filter sheet, movements and report show
   each category's icon and group colour (palette mirrored in
   `FinancesIcons.kt`); the app home widget `finances.summary` shows month
@@ -316,7 +336,10 @@ first so demo data does not block the uninstall.
   variable-category toggle (`category_variable` variable / "always this
   category, remember it") and checksum acknowledgement controls as the panel,
   with the same two-step review (only blocking rows first, confirmation summary
-  with the remaining rows and confirm second, Back preserving edits); category
+  with the remaining rows and confirm second, Back preserving edits); the
+  movements list includes the same two-step bulk reclassification sheet
+  (preview count/sample, rule checkbox only for one shared concept, refresh
+  after apply) and hides it for a viewer; category
   and group labels come
   localized from the request locale. Movimientos
   lists confirmed movements with date-range, multi-category, attribute and

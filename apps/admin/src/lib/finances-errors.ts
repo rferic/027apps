@@ -34,6 +34,12 @@ const REASON_LABELS: Record<string, string> = {
   not_orphaned: "The group already has an owner.",
   owner_not_found: "No user with that email. Invite them from Invitations first.",
   confirmation_mismatch: "The group name does not match.",
+  multiple_concepts: "The filtered movements have several concepts. Narrow the filter to one merchant.",
+  too_many_movements: "Too many movements match this filter. Narrow the dates or filters.",
+  invalid_category: "The category is not in the closed catalogue.",
+  invalid_nature_for_category: "An internal transfer must have the transfer nature.",
+  reimbursable_requires_work_category: "Reimbursable only applies to work categories.",
+  invalid_envelope: "The envelope does not belong to this group.",
 };
 
 const CODE_LABELS: Record<string, string> = {

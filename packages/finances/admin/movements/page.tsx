@@ -10,6 +10,7 @@ import {
   type MovementQuery,
   type MovementView,
 } from "../../src/movements";
+import type { MemberRole } from "../../src/members";
 
 const PAGE_SIZE = 25;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,6 +41,7 @@ export interface FinancesMovementsScreenInjection {
   bankAccounts: Record<string, { name: string; account: string }>;
   messages: TranslationMap;
   locale: Locale;
+  accounts: { id: string; name: string; role: MemberRole }[];
 }
 
 export interface FinancesMovementsPageProps {
@@ -167,6 +169,11 @@ export default async function FinancesMovementsPage({
       bankAccounts={bankAccounts}
       messages={messages}
       locale={locale}
+      accounts={options.accounts.map((account) => ({
+        id: account.id,
+        name: account.name,
+        role: account.role,
+      }))}
     />
   );
 }
