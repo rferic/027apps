@@ -519,5 +519,7 @@
   "All bank accounts": "Banku-kontu guztiak",
   "Select a group to see its report, movements and budgets.": "Aukeratu talde bat haren txostena, mugimenduak eta aurrekontuak ikusteko.",
   "Spent this month": "Hilabeteko gastua",
-  "{count} imports this month": "{count} inportazio hilabete honetan"
+  "{count} imports this month": "{count} inportazio hilabete honetan",
+  "Budgets": "Aurrekontuak",
+  "View budgets": "Ikusi aurrekontuak"
 }

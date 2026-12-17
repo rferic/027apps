@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/app/format";
 import { financesImportLabels } from "@/lib/app/finances-labels";
 import { WidgetCards } from "@/components/app/home/widget-cards";
 import { FinancesPwaBudgetsCard } from "./budgets-card";
+import { FinancesPwaBudgetsSummary } from "./budgets-summary";
 import { ResultStep } from "./review-flow";
 type ResultStepProps = React.ComponentProps<typeof ResultStep>;
 
@@ -111,6 +112,55 @@ describe("FinancesPwaBudgetsCard", () => {
   });
 });
 
+describe("FinancesPwaBudgetsSummary (PWA report)", () => {
+  it("renders read-only progress with a link to the Presupuestos tab and no editing controls", () => {
+    const html = renderToStaticMarkup(
+      <FinancesPwaBudgetsSummary
+        budgets={budgets}
+        accountId={ACCOUNT}
+        bankAccountId={BANK}
+        month="2026-12"
+        catalogue={catalogue}
+        locale="es"
+        messages={messages}
+      />,
+    );
+    expect(html).toContain('data-testid="finances-pwa-budgets-summary"');
+    expect(html).toContain("Presupuestos mensuales");
+    expect(html).toContain('data-testid="finances-pwa-budget-summary-row-food"');
+    expect(html).toContain('data-testid="finances-pwa-budget-summary-row-leisure"');
+    expect(html).toContain('data-status="warning"');
+    expect(html).toContain('data-status="exceeded"');
+    expect(html).toContain('aria-valuenow="85"');
+    expect(html).toContain("Aviso");
+    expect(html).toContain("Superado");
+    expect(html).toContain(
+      `href="/app/finances/budgets?account=${ACCOUNT}&amp;bank_account=${BANK}&amp;budget_month=2026-12"`,
+    );
+    expect(html).toContain("Ver presupuestos");
+    expect(html).not.toContain('data-testid="finances-pwa-budget-add"');
+    expect(html).not.toContain('data-testid="finances-pwa-budget-edit-food"');
+    expect(html).not.toContain('data-testid="finances-pwa-budget-remove-leisure"');
+    expect(html).not.toContain('data-testid="finances-pwa-budget-form"');
+  });
+
+  it("shows a compact empty hint and the link when no budgets exist", () => {
+    const html = renderToStaticMarkup(
+      <FinancesPwaBudgetsSummary
+        budgets={{ ...budgets, budgets: [] }}
+        accountId={ACCOUNT}
+        catalogue={catalogue}
+        locale="es"
+        messages={messages}
+      />,
+    );
+    expect(html).toContain('data-testid="finances-pwa-budgets-summary-empty"');
+    expect(html).toContain("Aún no hay presupuestos.");
+    expect(html).toContain('data-testid="finances-pwa-budgets-summary-link"');
+    expect(html).toContain("Ver presupuestos");
+  });
+});
+
 describe("PWA import result budget alerts", () => {
   const options = {
     accounts: [
@@ -173,7 +223,7 @@ describe("PWA import result budget alerts", () => {
     expect(html).toContain("Alimentación: 85 % (Aviso)");
     expect(html).toContain("Ocio: 110 % (Superado)");
     expect(html).toContain(
-      `/app/finances/report?account=${ACCOUNT}&amp;budget_month=2026-12`,
+      `/app/finances/budgets?account=${ACCOUNT}&amp;budget_month=2026-12`,
     );
     expect(html).toContain("Ver presupuestos mensuales");
   });

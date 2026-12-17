@@ -4,7 +4,13 @@ import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/m
 import type { FinancesTabLabels } from "@/lib/app/finances-labels";
 
 /** The sections inside the Finances module, as top pills under the header. */
-export type FinancesTab = "overview" | "import" | "movements" | "recurring" | "report";
+export type FinancesTab =
+  | "overview"
+  | "import"
+  | "movements"
+  | "recurring"
+  | "budgets"
+  | "report";
 
 export type { FinancesTabLabels };
 
@@ -71,7 +77,9 @@ function tabHref(
           ? "/app/finances/movements"
           : tab === "recurring"
             ? "/app/finances/recurring"
-            : "/app/finances/report";
+            : tab === "budgets"
+              ? "/app/finances/budgets"
+              : "/app/finances/report";
   const params = new URLSearchParams();
   if (accountId) params.set("account", accountId);
   if (bankAccountId) params.set("bank_account", bankAccountId);
@@ -99,6 +107,7 @@ export function FinancesTabs({
     { key: "import", label: labels.import },
     { key: "movements", label: labels.movements },
     { key: "recurring", label: labels.recurring },
+    { key: "budgets", label: labels.budgets },
     { key: "report", label: labels.report },
   ];
   return (

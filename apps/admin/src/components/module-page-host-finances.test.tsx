@@ -57,6 +57,7 @@ vi.mock("@/lib/module-pages", () => ({
     "finances/members": () => <p>page:members</p>,
     "finances/movements": () => <p>page:movements</p>,
     "finances/recurring": () => <p>page:recurring</p>,
+    "finances/budgets": () => <p>page:budgets</p>,
   },
 }));
 
@@ -74,6 +75,7 @@ const manifest = {
     { route: "report", label: "Report", icon: "chart", group: "module", role: "admin" },
     { route: "movements", label: "Movements", icon: "box", group: "module", role: "admin" },
     { route: "recurring", label: "Recurring expenses", icon: "repeat", group: "module", role: "admin" },
+    { route: "budgets", label: "Budgets", icon: "wallet", group: "module", role: "admin" },
   ],
 };
 
@@ -165,6 +167,49 @@ describe("Finances group-first module host", () => {
     expect(html).toContain("All bank accounts");
     expect(html).toContain("Ahorro");
     expect(html).toContain("Cuenta nómina");
+  });
+
+  it("renders the budgets tab inside the group workspace with tabs and the shared bank filter", async () => {
+    const html = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "budgets",
+        searchParams: { account: ACCOUNT, bank_account: BANK_B },
+      }),
+    );
+    expect(html).toContain("page:budgets");
+    expect(html).toContain('data-testid="finances-group-bar"');
+    expect(html).toContain('data-testid="finances-bank-account-filter"');
+    expect(html).toContain(
+      `href="/panel/finances/budgets?account=${ACCOUNT}&amp;bank_account=${BANK_B}"`,
+    );
+    expect(html).toContain(
+      `href="/panel/finances/report?account=${ACCOUNT}&amp;bank_account=${BANK_B}"`,
+    );
+
+    listAccountsForPanelMock.mockResolvedValue(panelAccounts(1));
+    const oneBank = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "budgets",
+        searchParams: { account: ACCOUNT },
+      }),
+    );
+    expect(oneBank).toContain("page:budgets");
+    expect(oneBank).not.toContain('data-testid="finances-bank-account-filter"');
+  });
+
+  it("keeps panel admin routes closed for non-member admins on budgets", async () => {
+    listAccountsForPanelMock.mockResolvedValue(
+      panelAccounts(2, { role: null, is_member: false }),
+    );
+    await expect(
+      ModulePageHost({
+        moduleKey: "finances",
+        route: "budgets",
+        searchParams: { account: ACCOUNT },
+      }),
+    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances?account=${ACCOUNT}`);
   });
 
   it("hides the bank filter with one bank account and on non-data routes", async () => {

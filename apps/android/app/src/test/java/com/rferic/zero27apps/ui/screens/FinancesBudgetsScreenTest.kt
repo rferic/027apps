@@ -66,7 +66,10 @@ class FinancesBudgetsScreenTest {
         ]}
     """.trimIndent()
 
-    private fun api(requests: MutableList<Pair<HttpMethod, String>>): ApiClient {
+    private fun api(
+        requests: MutableList<Pair<HttpMethod, String>>,
+        emptyBudgets: Boolean = false,
+    ): ApiClient {
         val engine = MockEngine { request ->
             requests.add(request.method to request.url.encodedPath)
             val month = request.url.parameters["month"] ?: "2026-12"
@@ -75,7 +78,11 @@ class FinancesBudgetsScreenTest {
             val status: HttpStatusCode
             when {
                 request.method == HttpMethod.Get && path == "/api/v1/finances/budgets" -> {
-                    body = budgetsJson(month)
+                    body = if (emptyBudgets) {
+                        """{"account_id":"a1","currency":"EUR","month":"$month","budgets":[]}"""
+                    } else {
+                        budgetsJson(month)
+                    }
                     status = HttpStatusCode.OK
                 }
                 request.method == HttpMethod.Put && path.startsWith("/api/v1/finances/budgets/") -> {
@@ -140,6 +147,83 @@ class FinancesBudgetsScreenTest {
         compose.onNodeWithTag("finances-budget-add").assertExists()
         compose.onNodeWithTag("finances-budget-edit-food").assertExists()
         compose.onNodeWithTag("finances-budget-remove-food").assertExists()
+    }
+
+    @Test
+    fun tabShowsEmptyStateAndOpensTheAddForm() {
+        val requests = Collections.synchronizedList(mutableListOf<Pair<HttpMethod, String>>())
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        val account = FinancesAccountDto(id = "a1", name = "Familia", role = "owner")
+        setContent {
+            FinancesBudgetsContent(account, api(requests, emptyBudgets = true), vm, strings, "es")
+        }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("finances-budgets-empty").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-budgets-empty").assertExists()
+        compose.onNodeWithTag("finances-budget-add").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-budget-form").assertExists()
+        compose.onNodeWithTag("finances-budget-cancel").performClick()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithTag("finances-budget-form").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun reportSummaryIsReadOnlyAndLinksToTheBudgetsTab() {
+        val requests = Collections.synchronizedList(mutableListOf<Pair<HttpMethod, String>>())
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        val account = FinancesAccountDto(id = "a1", name = "Familia", role = "owner")
+        var opened = false
+        setContent {
+            FinancesBudgetsSummary(
+                account = account,
+                api = api(requests),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                onViewBudgets = { opened = true },
+            )
+        }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("finances-budget-summary-row-food").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-budget-summary-row-food").assertExists()
+        compose.onNodeWithTag("finances-budget-summary-row-leisure").assertExists()
+        compose.onNodeWithText("85% · Aviso").assertExists()
+        compose.onNodeWithText("110% · Superado").assertExists()
+        assertTrue(compose.onAllNodesWithTag("finances-budget-add").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("finances-budget-edit-food").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("finances-budget-remove-food").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("finances-budgets-summary-link").performClick()
+        compose.waitForIdle()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun reportSummaryShowsAnEmptyHintAndLinkWhenThereAreNoBudgets() {
+        val requests = Collections.synchronizedList(mutableListOf<Pair<HttpMethod, String>>())
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        val account = FinancesAccountDto(id = "a1", name = "Familia", role = "owner")
+        setContent {
+            FinancesBudgetsSummary(
+                account = account,
+                api = api(requests, emptyBudgets = true),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                onViewBudgets = {},
+            )
+        }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("finances-budgets-summary-empty").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-budgets-summary-empty").assertExists()
+        compose.onNodeWithTag("finances-budgets-summary-link").assertExists()
+        compose.onNodeWithText("Aún no hay presupuestos.").assertExists()
     }
 
     @Test

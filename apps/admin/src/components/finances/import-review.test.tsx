@@ -631,7 +631,7 @@ describe("Finances import review", () => {
       />,
     );
     expect(html).toContain(
-      `href="/panel/finances/report?account=${ACCOUNT}&amp;budget_month=2026-11"`,
+      `href="/panel/finances/budgets?account=${ACCOUNT}&amp;budget_month=2026-11"`,
     );
     expect(html).not.toContain("budget_account");
   });

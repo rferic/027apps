@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.25",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: monthly budgets now live in their own Presupuestos tab with add, edit and remove; Informe keeps a read-only summary with a shortcut to manage them, and the home card and import alerts open the new tab. The group tabs now wrap onto several rows so every section, including Presupuestos, is visible at any screen width."),
+                "es" to listOf("Finanzas: los presupuestos mensuales ahora tienen su propia pestaña Presupuestos con alta, edición y borrado; Informe mantiene un resumen de solo lectura con un acceso para gestionarlos, y la tarjeta de inicio y los avisos de importación abren la nueva pestaña. Las pestañas del grupo ahora se reparten en varias filas para que todas las secciones, incluida Presupuestos, sean visibles en cualquier ancho de pantalla."),
+                "ca" to listOf("Finances: els pressupostos mensuals ara tenen la seva pròpia pestanya Pressupostos amb alta, edició i esborrat; Informe manté un resum de només lectura amb un accés per gestionar-los, i la targeta d'inici i els avisos d'importació obren la nova pestanya. Les pestanyes del grup ara es reparteixen en diverses files perquè totes les seccions, inclosa Pressupostos, siguin visibles a qualsevol amplada de pantalla."),
+                "gl" to listOf("Finanzas: os orzamentos mensuais agora teñen a súa propia lapela Orzamentos con alta, edición e borrado; Informe mantén un resumo de só lectura cun acceso para xestionalos, e a tarxeta de inicio e os avisos de importación abren a nova lapela. As lapelas do grupo agora repártense en varias filas para que todas as seccións, incluída Orzamentos, sexan visibles en calquera ancho de pantalla."),
+                "eu" to listOf("Finantzak: hileko aurrekontuek orain beren Aurrekontuak fitxa dute, alta, edizioa eta ezabatzea barne; Txostenak irakurtzeko soilik den laburpena mantentzen du kudeatzeko lasterbide batekin, eta hasierako txartelak eta inportazio-abisuek fitxa berria irekitzen dute. Talde-fitxak hainbat errenkadatan banatzen dira orain, atal guztiak, Aurrekontuak barne, edozein pantaila-zabaleratan ikusgai egon daitezen."),
+                "pt" to listOf("Finanças: os orçamentos mensais passaram a ter o seu próprio separador Orçamentos com criar, editar e remover; o Relatório mantém um resumo só de leitura com um atalho para os gerir, e o cartão de início e os avisos de importação abrem o novo separador. Os separadores do grupo passam a distribuir-se em várias linhas para que todas as secções, incluindo Orçamentos, fiquem visíveis em qualquer largura de ecrã."),
+                "fr" to listOf("Finances : les budgets mensuels disposent désormais de leur propre onglet Budgets avec ajout, modification et suppression ; le Rapport conserve un résumé en lecture seule avec un raccourci pour les gérer, et la carte d'accueil et les alertes d'importation ouvrent le nouvel onglet. Les onglets du groupe se répartissent désormais sur plusieurs lignes afin que toutes les sections, y compris Budgets, restent visibles quelle que soit la largeur de l'écran."),
+                "it" to listOf("Finanze: i budget mensili ora hanno la loro scheda Budget con aggiunta, modifica e rimozione; il Report mantiene un riepilogo di sola lettura con una scorciatoia per gestirli, e la scheda iniziale e gli avvisi di importazione aprono la nuova scheda. Le schede del gruppo ora si distribuiscono su più righe così che tutte le sezioni, inclusa Budget, siano visibili a qualsiasi larghezza dello schermo."),
+                "de" to listOf("Finanzen: Monatsbudgets haben jetzt einen eigenen Tab Budgets mit Hinzufügen, Bearbeiten und Entfernen; der Bericht behält eine schreibgeschützte Übersicht mit einem Schnellzugriff zur Verwaltung, und die Startkarte sowie Importwarnungen öffnen den neuen Tab. Die Gruppen-Tabs verteilen sich jetzt auf mehrere Zeilen, damit alle Bereiche, einschließlich Budgets, in jeder Bildschirmbreite sichtbar bleiben."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.24",
             date = "2026-12-17",
             notes = mapOf(

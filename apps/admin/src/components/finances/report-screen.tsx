@@ -25,7 +25,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
-import { FinancesBudgetsSection, budgetsScopeKey } from "@/components/finances/budgets-section";
+import { FinancesBudgetsSummary } from "@/components/finances/budgets-summary";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
@@ -664,6 +664,14 @@ export function FinancesReportScreen({
     report.income.by_category.find((entry) => entry.category_key === "income.refund")?.amount_minor ??
     0;
   const domains = catalogue.attribute_domains;
+  const summaryAccountId = budgetAccountId ?? accountId ?? budgetAccounts[0]?.id ?? null;
+  const budgetLinkParams = new URLSearchParams();
+  if (summaryAccountId) budgetLinkParams.set("account", summaryAccountId);
+  if (bankAccountId) budgetLinkParams.set("bank_account", bankAccountId);
+  if (budgetMonth) budgetLinkParams.set("budget_month", budgetMonth);
+  const budgetsHref = `/panel/finances/budgets${
+    budgetLinkParams.size > 0 ? `?${budgetLinkParams.toString()}` : ""
+  }`;
   const returnLinkClass =
     "inline-flex min-h-9 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -749,20 +757,12 @@ export function FinancesReportScreen({
       </div>
 
       {budgetAccounts.length > 0 && budgetMonth ? (
-        <FinancesBudgetsSection
-          key={budgetsScopeKey(
-            budgetAccountId ?? budgetAccounts[0]?.id ?? null,
-            bankAccountId,
-            budgetMonth,
-          )}
-          initial={budgets}
-          accounts={budgetAccounts}
-          initialAccountId={budgetAccountId ?? budgetAccounts[0]?.id ?? null}
-          initialMonth={budgetMonth}
-          bankAccountId={bankAccountId}
+        <FinancesBudgetsSummary
+          budgets={budgets}
           catalogue={catalogue}
           locale={locale}
           messages={messages}
+          href={budgetsHref}
         />
       ) : null}
 

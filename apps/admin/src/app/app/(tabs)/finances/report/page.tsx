@@ -4,7 +4,7 @@ import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app
 import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesFilters } from "@/components/app/finances/filters";
 import { FinancesReportView } from "@/components/app/finances/report-view";
-import { FinancesPwaBudgetsCard } from "@/components/app/finances/budgets-card";
+import { FinancesPwaBudgetsSummary } from "@/components/app/finances/budgets-summary";
 import { localizedCatalogue, type LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ImportOptions } from "@027apps/finances/movements.js";
 import type { AccountReport } from "@027apps/finances/report.js";
@@ -122,7 +122,6 @@ async function loadReportData(input: {
   };
 }
 
-// eslint-disable-next-line complexity
 function ReportBody({
   selected,
   report,
@@ -135,7 +134,6 @@ function ReportBody({
   groupKey,
   detailLeaves,
   budgets,
-  budgetAccounts,
   budgetMonth,
   bankAccountId = null,
 }: {
@@ -150,7 +148,6 @@ function ReportBody({
   groupKey: string | null;
   detailLeaves: string[] | null;
   budgets: BudgetsResult | null;
-  budgetAccounts: { id: string; name: string; base_currency: string; role: string | null }[];
   budgetMonth: string;
   bankAccountId?: string | null;
 }) {
@@ -181,13 +178,11 @@ function ReportBody({
         locale={locale}
         extraParams={extra}
       />
-      <FinancesPwaBudgetsCard
-        key={`${selected.id}:${bankAccountId ?? "all"}`}
-        initial={budgets}
-        accounts={budgetAccounts}
-        initialAccountId={selected.id}
+      <FinancesPwaBudgetsSummary
+        budgets={budgets}
+        accountId={selected.id}
         bankAccountId={bankAccountId}
-        initialMonth={budgetMonth}
+        month={budgetMonth}
         catalogue={catalogue}
         locale={locale}
         messages={messages}
@@ -264,16 +259,6 @@ export default async function FinancesReportPage({
     }
   }
   const budgetMonth = budgets?.month ?? validBudgetMonth ?? "";
-  const budgetAccounts = data.selected
-    ? [
-        {
-          id: data.selected.id,
-          name: data.selected.name,
-          base_currency: data.selected.base_currency,
-          role: data.selected.role ?? null,
-        },
-      ]
-    : [];
   const messages = getDictionary(locale);
   return (
     <div className="app-page app-fin">
@@ -315,7 +300,6 @@ export default async function FinancesReportPage({
         groupKey={groupKey}
         detailLeaves={data.detailLeaves}
         budgets={budgets}
-        budgetAccounts={budgetAccounts}
         budgetMonth={budgetMonth}
         bankAccountId={selectedBankId}
       />

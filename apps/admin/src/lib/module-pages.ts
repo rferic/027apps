@@ -7,6 +7,7 @@ import FinancesImportPage from "@/components/finances/import-page";
 import FinancesMembersPage from "@/components/finances/members-page";
 import FinancesMovementsPage from "@/components/finances/movements-page";
 import FinancesOverviewPage from "@/components/finances/overview-page";
+import FinancesBudgetsPage from "@/components/finances/budgets-page";
 import FinancesRecurringPage from "@/components/finances/recurring-page";
 import FinancesReportPage from "@/components/finances/report-page";
 import FinancesRulesPage from "@/components/finances/rules-page";
@@ -31,6 +32,7 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "finances/import": FinancesImportPage,
   "finances/movements": FinancesMovementsPage,
   "finances/recurring": FinancesRecurringPage,
+  "finances/budgets": FinancesBudgetsPage,
   "finances/rules": FinancesRulesPage,
   "finances/report": FinancesReportPage,
   "finances/categories": FinancesCategoriesPage,

@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -42,10 +45,184 @@ import java.time.YearMonth
 import kotlinx.coroutines.launch
 
 /**
- * "Presupuestos mensuales" on the Android report tab: monthly amount per
- * personal-spending category group with spent/remaining progress. Owners and
- * editors add, edit or remove budgets; viewers read the progress only.
+ * "Presupuestos mensuales" tab: monthly amount per personal-spending category
+ * group with spent/remaining progress. Owners and editors add, edit or remove
+ * budgets; viewers read the progress only.
  */
+@Composable
+internal fun FinancesBudgetsContent(
+    account: FinancesAccountDto,
+    api: ApiClient,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FinancesBudgetsSection(account, api, vm, strings, locale)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/**
+ * Compact read-only monthly budgets summary shown on the Android report tab:
+ * progress rows with thresholds and no editing controls, plus a link to the
+ * Presupuestos tab where budgets are managed.
+ */
+@Composable
+internal fun FinancesBudgetsSummary(
+    account: FinancesAccountDto,
+    api: ApiClient,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    onViewBudgets: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val bankAccountId = vm.selectedBankAccount?.id
+    val month = remember(account.id, bankAccountId) { YearMonth.now().toString() }
+    var loading by remember(account.id, bankAccountId) { mutableStateOf(false) }
+    var error by remember(account.id, bankAccountId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(account.id, bankAccountId, month, vm.budgetRefreshTick) {
+        loading = true
+        error = null
+        runCatching { api.financesBudgets(account.id, month, bankAccountId) }
+            .onSuccess {
+                vm.budgets = it
+                vm.budgetsBankAccountId = bankAccountId
+                error = null
+            }
+            .onFailure { error = strings.financesBudgetsLoadError }
+        loading = false
+    }
+
+    val response = vm.budgets?.takeIf {
+        it.accountId == account.id && it.month == month && vm.budgetsBankAccountId == bankAccountId
+    }
+    val budgets = response?.budgets ?: emptyList()
+    val currency = response?.currency ?: account.baseCurrency
+
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("finances-budgets-summary"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                strings.financesBudgetsTitle,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = onViewBudgets,
+                modifier = Modifier.testTag("finances-budgets-summary-link"),
+            ) { Text(strings.financesBudgetsOpen, fontSize = 12.sp) }
+        }
+        error?.let { FinancesErrorBanner(it, Modifier.testTag("finances-budgets-summary-error")) }
+        if (loading && response == null) {
+            Text(
+                "…",
+                fontSize = 12.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier.testTag("finances-budgets-summary-loading"),
+            )
+        } else if (response != null) {
+            if (budgets.isEmpty()) {
+                Text(
+                    strings.financesBudgetsEmpty,
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                    modifier = Modifier.testTag("finances-budgets-summary-empty"),
+                )
+            } else {
+                for (budget in budgets) {
+                    FinancesBudgetSummaryRow(
+                        budget = budget,
+                        vm = vm,
+                        currency = currency,
+                        locale = locale,
+                        strings = strings,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinancesBudgetSummaryRow(
+    budget: FinancesBudgetProgressDto,
+    vm: FinancesViewModel,
+    currency: String,
+    locale: String,
+    strings: Strings,
+) {
+    val palette = LocalPalette.current
+    val group = vm.catalogue.groups.firstOrNull { it.key == budget.groupKey }
+    val label = financesBudgetGroupLabel(budget.groupKey, vm.catalogue, strings)
+    val status = financesBudgetStatusLabel(budget.status, strings)
+    val tone = when (budget.status) {
+        "exceeded" -> palette.destructive
+        "warning" -> palette.warning
+        else -> palette.success
+    }
+    FinancesCard(Modifier.testTag("finances-budget-summary-row-${budget.groupKey}")) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (group != null) {
+                FinancesCategoryIcon(
+                    icon = group.icon,
+                    slot = group.colorSlot,
+                    size = 24.dp,
+                    iconSize = 14.dp,
+                )
+            }
+            Text(
+                label,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            FinancesPill(
+                "${budget.percent}% · $status",
+                tone.copy(alpha = 0.14f),
+                tone,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .background(palette.muted, RoundedCornerShape(999.dp))
+                .testTag("finances-budget-summary-bar-${budget.groupKey}"),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(financesBudgetBarFraction(budget.percent))
+                    .height(8.dp)
+                    .background(tone, RoundedCornerShape(999.dp))
+                    .testTag("finances-budget-summary-fill-${budget.groupKey}"),
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                financesBudgetSpentText(budget, currency, locale, strings),
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                financesBudgetRemainingText(budget, currency, locale, strings),
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier.testTag("finances-budget-summary-remaining-${budget.groupKey}"),
+            )
+        }
+    }
+}
+
 @Composable
 internal fun FinancesBudgetsSection(
     account: FinancesAccountDto,

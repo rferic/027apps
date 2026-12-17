@@ -225,6 +225,9 @@ describe("/app/finances", () => {
       null,
       SECOND_BANK,
     );
+    expect(html).toContain(
+      `href="/app/finances/budgets?account=${ACCOUNT}&amp;bank_account=${SECOND_BANK}"`,
+    );
     mocks.loadFinancesHome.mockResolvedValue(home());
     const oneBank = await render({ account: ACCOUNT });
     expect(oneBank).not.toContain('data-testid="finances-bank-filter"');
@@ -277,12 +280,13 @@ describe("/app/finances", () => {
     expect(html).not.toContain("Add member");
   });
 
-  it("shows the selected group's monthly budget progress with a link to the report", async () => {
+  it("shows the selected group's monthly budget progress with a link to the Presupuestos tab", async () => {
     const html = await render();
     expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, null, null);
     expect(html).toContain('data-testid="finances-overview-budgets"');
     expect(html).toContain('data-testid="finances-overview-budget-food"');
     expect(html).toContain("Monthly budgets");
     expect(html).toContain("View monthly budgets");
+    expect(html).toContain(`href="/app/finances/budgets?account=${ACCOUNT}"`);
   });
 });

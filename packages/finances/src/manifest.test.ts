@@ -181,6 +181,7 @@ describe("finances manifest", () => {
       "import",
       "movements",
       "recurring",
+      "budgets",
       "rules",
       "report",
       "categories",

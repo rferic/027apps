@@ -3702,17 +3702,11 @@ button.app-action-row {
 .app-fin-tabs,
 .app-fin-accounts {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
   padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.app-fin-tabs::-webkit-scrollbar,
-.app-fin-accounts::-webkit-scrollbar {
-  display: none;
 }
 
 .app-fin-tab,

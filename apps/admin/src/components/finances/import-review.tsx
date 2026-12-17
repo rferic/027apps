@@ -1406,7 +1406,7 @@ function BudgetAlerts({
         ))}
       </ul>
       <a
-        href={`/panel/finances/report?account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
+        href={`/panel/finances/budgets?account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
         data-testid="finances-budget-alerts-link"
         className="inline-flex min-h-9 items-center font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >

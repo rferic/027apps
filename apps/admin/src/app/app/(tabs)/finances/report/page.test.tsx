@@ -333,7 +333,7 @@ describe("/app/finances/report", () => {
     expect(html).toContain('data-testid="finances-report-category-vehicle"');
   });
 
-  it("loads the selected group's budgets for the report's budget card and requested month", async () => {
+  it("loads the selected group's budgets as a read-only summary linking to the Presupuestos tab", async () => {
     const html = await render({
       account: ACCOUNT,
       from: "2026-01-01",
@@ -341,8 +341,43 @@ describe("/app/finances/report", () => {
       budget_month: "2026-12",
     });
     expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, "2026-12", null);
-    expect(html).toContain('data-testid="finances-pwa-budgets"');
-    expect(html).toContain('data-testid="finances-pwa-budget-row-food"');
+    expect(html).toContain('data-testid="finances-pwa-budgets-summary"');
+    expect(html).toContain('data-testid="finances-pwa-budget-summary-row-food"');
     expect(html).toContain("Monthly budgets");
+    expect(html).toContain("View budgets");
+    expect(html).toContain(
+      `href="/app/finances/budgets?account=${ACCOUNT}&amp;budget_month=2026-12"`,
+    );
+    expect(html).not.toContain('data-testid="finances-pwa-budget-add"');
+    expect(html).not.toContain('data-testid="finances-pwa-budget-edit-food"');
+    expect(html).not.toContain('data-testid="finances-pwa-budget-remove-food"');
+  });
+
+  it("keeps the selected bank account in the report's budgets link", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      ...OPTIONS,
+      accounts: [
+        {
+          ...OPTIONS.accounts[0]!,
+          bank_accounts: [
+            ...OPTIONS.accounts[0]!.bank_accounts,
+            {
+              id: SECOND_BANK,
+              name: "Ahorro",
+              institution: "Banco",
+              kind: "savings",
+              currency: "EUR",
+              iban_last4: null,
+            },
+          ],
+        },
+      ],
+    });
+    const html = await render({ account: ACCOUNT, bank_account: SECOND_BANK });
+    expect(html).toContain(
+      `href="/app/finances/budgets?account=${ACCOUNT}&amp;bank_account=${SECOND_BANK}`,
+    );
+    expect(html).not.toContain('data-testid="finances-pwa-budget-add"');
   });
 });
