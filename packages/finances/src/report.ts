@@ -874,7 +874,7 @@ export function categoryKind(categoryKey: string): CategoryKind {
 }
 
 /** Positive money spent in a block; a refund reduces it, other income ignores it. */
-function personalSpendContribution(amountMinor: number, nature: string): number {
+export function personalSpendContribution(amountMinor: number, nature: string): number {
   if (amountMinor < 0) return -amountMinor;
   if (amountMinor > 0 && nature === "refund") return -amountMinor;
   return 0;

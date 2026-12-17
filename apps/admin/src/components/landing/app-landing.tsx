@@ -247,6 +247,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("In-memory review, checksum acknowledgement and explicit confirmation")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Learned rules, variable concepts, envelopes and filtered movements")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Yearly cost per envelope, category drill-down and CSV export")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Monthly budgets per category group with 80 % and 100 % warnings")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Panel, Android app, PWA and read-only MCP tools")}</li>
                 </ul>
               </div>

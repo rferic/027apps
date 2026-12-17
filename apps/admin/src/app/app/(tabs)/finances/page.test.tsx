@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadFinancesHome: vi.fn(),
+  loadFinancesBudgets: vi.fn(),
   loadAppModules: vi.fn(),
   loadModuleIcon: vi.fn(),
   createAccountAction: vi.fn(),
@@ -19,7 +20,10 @@ vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/modules", () => ({ loadAppModules: mocks.loadAppModules }));
 vi.mock("@/lib/app/icons", () => ({ loadModuleIcon: mocks.loadModuleIcon }));
-vi.mock("@/lib/app/finances", () => ({ loadFinancesHome: mocks.loadFinancesHome }));
+vi.mock("@/lib/app/finances", () => ({
+  loadFinancesHome: mocks.loadFinancesHome,
+  loadFinancesBudgets: mocks.loadFinancesBudgets,
+}));
 vi.mock("@/app/app/finances/actions", () => ({
   createAccountAction: mocks.createAccountAction,
   createBankAccountAction: mocks.createBankAccountAction,
@@ -128,6 +132,22 @@ beforeEach(() => {
   mocks.loadAppModules.mockResolvedValue([]);
   mocks.loadModuleIcon.mockResolvedValue({ color: "graphite", svg: "<svg/>" });
   mocks.loadFinancesHome.mockResolvedValue(home());
+  mocks.loadFinancesBudgets.mockResolvedValue({
+    account_id: ACCOUNT,
+    currency: "EUR",
+    month: "2026-12",
+    budgets: [
+      {
+        group_key: "food",
+        month: "2026-12",
+        amount_minor: 50000,
+        spent_minor: 42500,
+        remaining_minor: 7500,
+        percent: 85,
+        status: "warning",
+      },
+    ],
+  });
 });
 
 describe("/app/finances", () => {
@@ -196,5 +216,14 @@ describe("/app/finances", () => {
     expect(html).toContain("This group has no active owner.");
     expect(html).not.toContain("Add bank account");
     expect(html).not.toContain("Add member");
+  });
+
+  it("shows the selected group's monthly budget progress with a link to the report", async () => {
+    const html = await render();
+    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT);
+    expect(html).toContain('data-testid="finances-overview-budgets"');
+    expect(html).toContain('data-testid="finances-overview-budget-food"');
+    expect(html).toContain("Monthly budgets");
+    expect(html).toContain("View monthly budgets");
   });
 });

@@ -27,6 +27,7 @@
     "./report.js": "./src/report.ts",
     "./report-csv.js": "./src/report-csv.ts",
     "./report-query.js": "./src/report-query.ts",
+    "./budgets.js": "./src/budgets.ts",
     "./extraction.js": "./src/extraction/service.ts",
     "./extraction/*.js": "./src/extraction/*.ts",
     "./catalogue.js": "./src/catalogue.ts",

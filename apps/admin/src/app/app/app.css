@@ -4900,3 +4900,159 @@ button.app-action-row {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Monthly budgets: report card, home widget rows and import alerts. */
+.app-fin-bar-fill--warning {
+  background: var(--warning);
+}
+
+.app-fin-bar-fill--exceeded {
+  background: var(--destructive);
+}
+
+.app-fin-budget-row {
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.app-fin-budget-status {
+  flex: none;
+  max-width: 55%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.app-fin-budget-status--ok {
+  color: var(--success);
+}
+
+.app-fin-budget-status--warning {
+  color: var(--warning);
+}
+
+.app-fin-budget-status--exceeded {
+  color: var(--destructive);
+}
+
+.app-fin-budget-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.app-fin-budget-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.app-fin-budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-fin-budget-actions .app-btn,
+.app-fin-card-head .app-btn {
+  min-height: 44px;
+}
+
+.app-fin-alert--budget {
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--border));
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  color: var(--foreground);
+}
+
+.app-fin-alert--budget .app-fin-alert-title {
+  color: var(--foreground);
+}
+
+.app-fin-budget-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-fin-budget-alert-item {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.app-fin-budget-alert-item--exceeded {
+  color: var(--destructive);
+}
+
+.app-fin-budget-alert-item--warning {
+  color: var(--warning);
+}
+
+.app-fin-home-budgets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.app-widget-fin-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-widget-fin-budget-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+}
+
+.app-widget-fin-budget-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-widget-fin-budget-value {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.app-widget-fin-budget-value--ok {
+  color: var(--success);
+}
+
+.app-widget-fin-budget-value--warning {
+  color: var(--warning);
+}
+
+.app-widget-fin-budget-value--exceeded {
+  color: var(--destructive);
+}

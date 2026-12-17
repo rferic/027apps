@@ -4,6 +4,9 @@ import {
   failureOf,
   requestConfirmImport,
   requestAddBankAccount,
+  requestDeleteBudget,
+  requestListBudgets,
+  requestUpsertBudget,
   requestCreateAccount,
   requestExtractStatement,
   requestMovementCorrection,
@@ -202,5 +205,56 @@ describe("Finances browser client", () => {
     });
     expect(failureOf(404, undefined)).toMatchObject({ code: "not_found", reason: null });
     expect(failureOf(500, {})).toMatchObject({ code: "internal" });
+  });
+
+  it("lists, upserts and deletes monthly budgets through the API", async () => {
+    const listFetch = vi.fn(async (url: string) => {
+      expect(url).toBe("/api/v1/finances/budgets?account_id=a1&month=2026-12");
+      return jsonResponse(200, {
+        account_id: "a1",
+        currency: "EUR",
+        month: "2026-12",
+        budgets: [
+          {
+            group_key: "food",
+            month: "2026-12",
+            amount_minor: 50000,
+            spent_minor: 42500,
+            remaining_minor: 7500,
+            percent: 85,
+            status: "warning",
+          },
+        ],
+      });
+    });
+    const listed = await requestListBudgets("a1", "2026-12", listFetch);
+    expect(listed.ok && listed.value.budgets[0]?.status).toBe("warning");
+
+    const upsertFetch = vi.fn(async () =>
+      jsonResponse(200, {
+        budget: {
+          account_id: "a1",
+          group_key: "food",
+          amount_minor: 50000,
+          created_by: "u1",
+          updated_by: "u1",
+          created_at: "2026-12-01T10:00:00.000Z",
+          updated_at: "2026-12-01T10:00:00.000Z",
+        },
+      }),
+    );
+    const saved = await requestUpsertBudget("a1", "food", 50000, upsertFetch);
+    expect(saved.ok && saved.value.group_key).toBe("food");
+    const [upsertUrl, upsertInit] = upsertFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(upsertUrl).toBe("/api/v1/finances/budgets/food?account_id=a1");
+    expect(upsertInit.method).toBe("PUT");
+    expect(JSON.parse(String(upsertInit.body))).toEqual({ amount_minor: 50000 });
+
+    const deleteFetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const removed = await requestDeleteBudget("a1", "food", deleteFetch);
+    expect(removed).toEqual({ ok: true, value: undefined });
+    const [deleteUrl, deleteInit] = deleteFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(deleteUrl).toBe("/api/v1/finances/budgets/food?account_id=a1");
+    expect(deleteInit.method).toBe("DELETE");
   });
 });

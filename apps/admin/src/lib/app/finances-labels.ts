@@ -137,6 +137,13 @@ export interface FinancesImportLabels {
   alreadyImported: string;
   viewMovements: string;
   importAnother: string;
+  budgetAlerts: string;
+  budgetAlertsNote: string;
+  viewMonthlyBudgets: string;
+  budgetAlertLine: string;
+  budgetOnTrack: string;
+  budgetWarning: string;
+  budgetExceeded: string;
   classification: FinancesClassificationLabels;
   filters: FinancesFilterLabels;
 }
@@ -493,6 +500,13 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     alreadyImported: tr("Already imported"),
     viewMovements: tr("View movements"),
     importAnother: tr("Import another statement"),
+    budgetAlerts: tr("Budget alerts"),
+    budgetAlertsNote: tr("The import pushed these budgets to a warning or over their limit."),
+    viewMonthlyBudgets: tr("View monthly budgets"),
+    budgetAlertLine: tr("{group}: {percent}% ({status})"),
+    budgetOnTrack: tr("On track"),
+    budgetWarning: tr("Warning"),
+    budgetExceeded: tr("Exceeded"),
     classification: financesClassificationLabels(tr),
     filters: financesFilterLabels(tr),
   };

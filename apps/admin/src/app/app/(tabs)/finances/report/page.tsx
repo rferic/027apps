@@ -2,10 +2,11 @@ import { EmptyState } from "@/components/app/states";
 import { FinancesAccountPicker, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesFilters } from "@/components/app/finances/filters";
 import { FinancesReportView } from "@/components/app/finances/report-view";
+import { FinancesPwaBudgetsCard } from "@/components/app/finances/budgets-card";
 import { localizedCatalogue, type LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ImportOptions } from "@027apps/finances/movements.js";
 import type { AccountReport } from "@027apps/finances/report.js";
-import { loadFinancesImportOptions, loadFinancesReport } from "@/lib/app/finances";
+import { loadFinancesBudgets, loadFinancesImportOptions, loadFinancesReport } from "@/lib/app/finances";
 import { financesFilterParams, financesYear, financesYearRange, parseFinancesFilters, toModuleFilter, type FinancesFilterValues } from "@/lib/app/finances-filters";
 import {
   financesActiveGroupLeaves,
@@ -23,7 +24,9 @@ import { loadAppModules } from "@/lib/app/modules";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
+import { getDictionary } from "@027apps/i18n/dictionary.js";
 import type { Locale } from "@027apps/i18n/types.js";
+import type { BudgetsResult } from "@/lib/finances-client";
 import type { Translator } from "@/lib/app/types";
 
 /** Reads the session, the locale and the report per request. */
@@ -117,8 +120,12 @@ function ReportBody({
   catalogue,
   locale,
   tr,
+  messages,
   groupKey,
   detailLeaves,
+  budgets,
+  budgetAccounts,
+  budgetMonth,
 }: {
   selected: ImportOptions["accounts"][number] | null;
   report: AccountReport | null;
@@ -127,8 +134,12 @@ function ReportBody({
   catalogue: LocalizedCatalogue;
   locale: Locale;
   tr: Translator;
+  messages: ReturnType<typeof getDictionary>;
   groupKey: string | null;
   detailLeaves: string[] | null;
+  budgets: BudgetsResult | null;
+  budgetAccounts: { id: string; name: string; base_currency: string; role: string | null }[];
+  budgetMonth: string;
 }) {
   if (!selected || !report) {
     return (
@@ -152,6 +163,15 @@ function ReportBody({
         labels={financesFilterLabels(tr)}
         locale={locale}
         extraParams={detail ? { category: detail.key } : undefined}
+      />
+      <FinancesPwaBudgetsCard
+        initial={budgets}
+        accounts={budgetAccounts}
+        initialAccountId={selected.id}
+        initialMonth={budgetMonth}
+        catalogue={catalogue}
+        locale={locale}
+        messages={messages}
       />
       <FinancesReportView
         report={report}
@@ -193,6 +213,7 @@ function ReportHead({
 }
 
 /** `/app/finances/report`: read-only spending report by envelope, category, person, year and work. */
+// eslint-disable-next-line complexity
 export default async function FinancesReportPage({
   searchParams,
 }: {
@@ -223,6 +244,30 @@ export default async function FinancesReportPage({
     name: account.name,
     href: reportHref(filters, account.id, groupKey),
   }));
+  const requestedBudgetMonth = firstValue(query.budget_month)?.trim() ?? "";
+  const validBudgetMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedBudgetMonth)
+    ? requestedBudgetMonth
+    : null;
+  let budgets: BudgetsResult | null = null;
+  if (data.selected) {
+    try {
+      budgets = await loadFinancesBudgets(
+        user.id,
+        data.selected.id,
+        validBudgetMonth,
+      );
+    } catch {
+      budgets = null;
+    }
+  }
+  const budgetMonth = budgets?.month ?? validBudgetMonth ?? "";
+  const budgetAccounts = options.accounts.map((account) => ({
+    id: account.id,
+    name: account.name,
+    base_currency: account.base_currency,
+    role: account.role ?? null,
+  }));
+  const messages = getDictionary(locale);
   return (
     <div className="app-page app-fin">
       <ReportHead
@@ -241,8 +286,12 @@ export default async function FinancesReportPage({
         catalogue={catalogue}
         locale={locale}
         tr={tr}
+        messages={messages}
         groupKey={groupKey}
         detailLeaves={data.detailLeaves}
+        budgets={budgets}
+        budgetAccounts={budgetAccounts}
+        budgetMonth={budgetMonth}
       />
     </div>
   );

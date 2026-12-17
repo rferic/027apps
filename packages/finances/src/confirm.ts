@@ -9,6 +9,7 @@ import {
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { dedupeConcept, dedupeKey } from "./dedupe";
+import { budgetAlertsForImport, type BudgetAlert } from "./budgets";
 import { conceptPatternFromRow, upsertConceptPatternFlag } from "./concepts";
 import { deriveReviewKey, verifyReviewToken } from "./extraction/token";
 import { ruleFromRow } from "./rule-row";
@@ -94,6 +95,8 @@ export interface ConfirmImportResult {
   import_id: string;
   created: number;
   skipped: ConfirmImportSkippedRow[];
+  /** Monthly budgets this import pushed past 80 % or 100 %; empty when none. */
+  budget_alerts: BudgetAlert[];
 }
 
 export interface ConfirmImportDeps {
@@ -666,7 +669,18 @@ async function confirmInTransaction(
       await persistRuleLearnings(db, learned.results, accountId);
     }
 
-    return { import_id: importId, created: pending.length, skipped };
+    const budgetAlerts = await budgetAlertsForImport(
+      db,
+      accountId,
+      confirmed.map((movement) => ({
+        occurred_on: movement.occurred_on,
+        amount_minor: movement.amount_minor,
+        nature: movement.nature,
+        category_key: movement.category_key,
+      })),
+    );
+
+    return { import_id: importId, created: pending.length, skipped, budget_alerts: budgetAlerts };
   });
 }
 

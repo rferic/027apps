@@ -50,10 +50,47 @@ export interface ConfirmImportPayload {
   reason?: "mismatch" | "unverifiable" | null;
 }
 
+export interface BudgetAlert {
+  group_key: string;
+  month: string;
+  amount_minor: number;
+  spent_minor: number;
+  percent: number;
+  status: "warning" | "exceeded";
+}
+
 export interface ConfirmImportResult {
   import_id: string;
   created: number;
   skipped: Array<{ row_id: string; reason: "already_imported" }>;
+  budget_alerts: BudgetAlert[];
+}
+
+export interface BudgetProgress {
+  group_key: string;
+  month: string;
+  amount_minor: number;
+  spent_minor: number;
+  remaining_minor: number;
+  percent: number;
+  status: "ok" | "warning" | "exceeded";
+}
+
+export interface BudgetsResult {
+  account_id: string;
+  currency: string;
+  month: string;
+  budgets: BudgetProgress[];
+}
+
+export interface BudgetView {
+  account_id: string;
+  group_key: string;
+  amount_minor: number;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface MovementCorrectionPayload {
@@ -448,6 +485,55 @@ export async function requestSetConceptVariable(
     },
   );
   return result.ok ? { ok: true, value: result.value.concept } : result;
+}
+
+/** GET /api/v1/finances/budgets — monthly budgets with progress. */
+export function requestListBudgets(
+  accountId: string,
+  month: string | null = null,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<BudgetsResult>> {
+  const params = new URLSearchParams({ account_id: accountId });
+  if (month && month.length > 0) params.set("month", month);
+  return requestJson<BudgetsResult>(
+    fetchImpl,
+    `/api/v1/finances/budgets?${params.toString()}`,
+    { method: "GET" },
+  );
+}
+
+/** PUT /api/v1/finances/budgets/{groupKey} — create or replace a monthly budget. */
+export async function requestUpsertBudget(
+  accountId: string,
+  groupKey: string,
+  amountMinor: number,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<BudgetView>> {
+  const params = new URLSearchParams({ account_id: accountId });
+  const result = await requestJson<{ budget: BudgetView }>(
+    fetchImpl,
+    `/api/v1/finances/budgets/${encodeURIComponent(groupKey)}?${params.toString()}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ amount_minor: amountMinor }),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.budget } : result;
+}
+
+/** DELETE /api/v1/finances/budgets/{groupKey} — remove a monthly budget. */
+export function requestDeleteBudget(
+  accountId: string,
+  groupKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<void>> {
+  const params = new URLSearchParams({ account_id: accountId });
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/budgets/${encodeURIComponent(groupKey)}?${params.toString()}`,
+    { method: "DELETE" },
+  );
 }
 
 /** POST /api/v1/finances/movements/bulk — preview or apply a filtered reclassification. */

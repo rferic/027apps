@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   listImportOptions: vi.fn(),
   listMovements: vi.fn(),
   getReport: vi.fn(),
+  listBudgets: vi.fn(),
 }));
 
 const DB = { query: vi.fn() };
@@ -43,12 +44,15 @@ vi.mock("@027apps/finances/movements.js", () => ({
   listMovements: mocks.listMovements,
 }));
 vi.mock("@027apps/finances/report.js", () => ({ getReport: mocks.getReport }));
+vi.mock("@027apps/finances/budgets.js", () => ({ listBudgets: mocks.listBudgets }));
 
 import {
   changeFinancesMemberRole,
   createFinancesAccount,
   inviteFinancesMember,
+  loadFinancesBudgets,
   loadFinancesHome,
+  loadFinancesHomeBudgets,
   loadFinancesMovements,
   loadFinancesReport,
 } from "./finances";
@@ -137,5 +141,37 @@ describe("Finances PWA data loaders", () => {
       from: "2026-01-01",
       to: "2026-12-31",
     });
+  });
+
+  it("forwards monthly budget reads and picks the first active group for the home card", async () => {
+    const budgetView = {
+      account_id: ACCOUNT,
+      currency: "EUR",
+      month: "2026-12",
+      budgets: [],
+    };
+    mocks.listBudgets.mockResolvedValue(budgetView);
+    await loadFinancesBudgets(USER, ACCOUNT, "2026-12");
+    expect(mocks.listBudgets).toHaveBeenCalledWith(DEPS, USER, {
+      accountId: ACCOUNT,
+      month: "2026-12",
+      timeZone: null,
+    });
+
+    mocks.listImportOptions.mockResolvedValue({
+      accounts: [{ id: OTHER, name: "Casa", base_currency: "EUR", role: "owner", bank_accounts: [] }],
+      envelopes: [],
+    });
+    DB.query.mockResolvedValue({ rows: [{ value: "Europe/Madrid" }] });
+    await loadFinancesHomeBudgets(USER);
+    expect(mocks.listBudgets).toHaveBeenLastCalledWith(DEPS, USER, {
+      accountId: OTHER,
+      timeZone: "Europe/Madrid",
+    });
+
+    mocks.listBudgets.mockRejectedValue(new Error("down"));
+    await expect(loadFinancesHomeBudgets(USER)).resolves.toBeNull();
+    mocks.listImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
+    await expect(loadFinancesHomeBudgets(USER)).resolves.toBeNull();
   });
 });

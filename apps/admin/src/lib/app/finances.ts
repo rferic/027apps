@@ -33,6 +33,10 @@ import {
   type AccountReport,
   type AccountReportQuery,
 } from "@027apps/finances/report.js";
+import {
+  listBudgets,
+  type BudgetsView,
+} from "@027apps/finances/budgets.js";
 
 /**
  * Server-side data for the app's Finances screens. It calls the module's use
@@ -117,6 +121,55 @@ export async function loadFinancesReport(
   query: AccountReportQuery,
 ): Promise<AccountReport> {
   return getReport(await financesAppDeps(), userId, query);
+}
+
+async function readAppTimeZone(): Promise<string | null> {
+  try {
+    const deps = await financesAppDeps();
+    const { rows } = await deps.db.query(
+      "select value from public.settings where key = 'localization.timezone'",
+    );
+    const value = rows[0]?.value;
+    return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Monthly budgets with progress for one group; callers catch not_found. */
+export async function loadFinancesBudgets(
+  userId: string,
+  accountId: string,
+  month?: string | null,
+): Promise<BudgetsView> {
+  const timeZone = month ? null : await readAppTimeZone();
+  return listBudgets(await financesAppDeps(), userId, {
+    accountId,
+    ...(month ? { month } : {}),
+    timeZone,
+  });
+}
+
+export async function loadFinancesTimeZone(): Promise<string | null> {
+  return readAppTimeZone();
+}
+
+/**
+ * Compact budget summary for the PWA home card: the first active group of the
+ * caller and the current month. Any failure hides the widget's budget block
+ * instead of breaking the home.
+ */
+export async function loadFinancesHomeBudgets(userId: string): Promise<BudgetsView | null> {
+  try {
+    const deps = await financesAppDeps();
+    const options = await listImportOptions(deps, userId);
+    const account = options.accounts[0];
+    if (!account) return null;
+    const timeZone = await readAppTimeZone();
+    return await listBudgets(deps, userId, { accountId: account.id, timeZone });
+  } catch {
+    return null;
+  }
 }
 
 /** Writes exposed to the PWA's server actions; each filters by membership again. */

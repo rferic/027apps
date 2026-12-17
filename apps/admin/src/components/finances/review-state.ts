@@ -4,6 +4,7 @@ import type {
   StatementReview,
 } from "@027apps/finances/extraction/types.js";
 import type {
+  BudgetAlert,
   ConfirmImportPayload,
   FinancesFailure,
 } from "@/lib/finances-client";
@@ -40,6 +41,8 @@ export interface ConfirmResultView {
   created: number;
   currency: string;
   skipped: SkippedRowView[];
+  /** Monthly budgets the import pushed past 80 % or 100 %. */
+  budget_alerts?: BudgetAlert[];
 }
 
 export type ReviewStatus = "review" | "submitting" | "confirmed" | "error";
@@ -88,7 +91,7 @@ export type ReviewAction =
   | { type: "setStep"; step: ReviewStepNumber }
   | { type: "startSubmit" }
   | { type: "submitFailed"; failure: FinancesFailure }
-  | { type: "submitSucceeded"; result: { import_id: string; created: number; skipped: Array<{ row_id: string; reason: "already_imported" }> } };
+  | { type: "submitSucceeded"; result: { import_id: string; created: number; skipped: Array<{ row_id: string; reason: "already_imported" }>; budget_alerts?: BudgetAlert[] } };
 
 export interface ConfirmBlockers {
   ackRequired: boolean;
@@ -484,6 +487,7 @@ function reduceResult(
           import_id: action.result.import_id,
           created: action.result.created,
           currency: state.source.currency,
+          budget_alerts: action.result.budget_alerts ?? [],
           skipped: action.result.skipped.map((entry) => ({
             ...entry,
             row: byId.get(entry.row_id) ?? null,

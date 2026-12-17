@@ -4,6 +4,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import type { AiSelection } from "@027apps/core/ai/gateway.js";
 import type { Caller, JsonValue } from "@027apps/core/api/types.js";
 import type { FinancesDeps } from "@027apps/finances/service.js";
+import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { parseFinancesAiSetting, toAiSelection } from "@/lib/finances-ai";
 
 /** Finances speaks through the door with its own module scopes, never Core roles. */
@@ -29,6 +30,19 @@ export async function financesDeps(): Promise<{
       throw new DomainError("insufficient_scope");
     },
   };
+}
+
+export async function readInstanceTimeZone(db: QueryClient): Promise<string | null> {
+  try {
+    const { rows } = await db.query(
+      "select value from public.settings where key = 'localization.timezone'",
+    );
+    const value = rows[0]?.value;
+    if (typeof value === "string" && value.trim() !== "") return value.trim();
+  } catch {
+    // A missing or unreadable setting falls back to UTC in the use case.
+  }
+  return null;
 }
 
 export interface FinancesSettings {
