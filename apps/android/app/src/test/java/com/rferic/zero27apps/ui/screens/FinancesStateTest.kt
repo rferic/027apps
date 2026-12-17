@@ -753,6 +753,31 @@ class FinancesStateTest {
     }
 
     @Test
+    fun `bulk preview helpers gate the rule checkbox and build the success notice`() {
+        val single = com.rferic.zero27apps.data.FinancesMovementBulkResultDto(
+            matchedCount = 3,
+            distinctConcepts = 1,
+            learnRulePossible = true,
+        )
+        assertTrue(financesBulkCanLearnRule(single))
+        assertEquals(
+            "3 movimientos actualizados. La regla se ha actualizado.",
+            financesBulkSuccessText(single.copy(updatedCount = 3, ruleUpdated = true), strings),
+        )
+        val multiple = single.copy(distinctConcepts = 2, learnRulePossible = false)
+        assertFalse(financesBulkCanLearnRule(multiple))
+        val zero = single.copy(matchedCount = 0, distinctConcepts = 0, learnRulePossible = false)
+        assertFalse(financesBulkCanLearnRule(zero))
+        assertEquals(
+            "Ningún movimiento coincide con estos filtros.",
+            financesBulkSuccessText(zero, strings),
+        )
+        assertTrue(com.rferic.zero27apps.data.FinancesBulkChanges().isEmpty)
+        assertFalse(com.rferic.zero27apps.data.FinancesBulkChanges(categoryKey = "home.goods").isEmpty)
+        assertFalse(com.rferic.zero27apps.data.FinancesBulkChanges(clearEnvelope = true).isEmpty)
+    }
+
+    @Test
     fun `refreshAccounts reloads accounts and envelopes and preselects the requested account`() = runTest {
         val engine = MockEngine { request ->
             val body = when (request.url.encodedPath) {

@@ -23,6 +23,7 @@ import com.rferic.zero27apps.data.FinancesConfirmRowBody
 import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesMemberDto
+import com.rferic.zero27apps.data.FinancesMovementBulkResultDto
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
@@ -780,6 +781,20 @@ internal fun financesResetConfirmationMatches(groupName: String, typed: String):
     return expected.isNotEmpty() && typed.trim() == expected
 }
 
+/** The single-concept rule checkbox is offered only when all matched rows share one concept. */
+internal fun financesBulkCanLearnRule(result: FinancesMovementBulkResultDto): Boolean =
+    result.matchedCount > 0 && result.distinctConcepts == 1 && result.learnRulePossible
+
+/** Success notice with the updated movement count and optional rule note. */
+internal fun financesBulkSuccessText(
+    result: FinancesMovementBulkResultDto,
+    strings: Strings,
+): String {
+    if (result.matchedCount == 0) return strings.financesBulkNoMatches
+    val base = strings.financesBulkUpdatedCount.replace("{count}", result.updatedCount.toString())
+    return if (result.ruleUpdated) "$base ${strings.financesBulkRuleUpdated}" else base
+}
+
 /** Success notice with the deleted movement and import counts. */
 internal fun financesResetSuccessText(
     result: FinancesResetAccountResponse,
@@ -1069,6 +1084,8 @@ internal fun financesErrorText(error: Throwable, strings: Strings): String {
         "invalid_nature_for_category" -> strings.financesErrorInvalidNature
         "reimbursable_requires_work_category" -> strings.financesErrorReimbursableWork
         "invalid_envelope" -> strings.financesErrorInvalidEnvelope
+        "multiple_concepts" -> strings.financesErrorMultipleConcepts
+        "too_many_movements" -> strings.financesErrorTooManyMovements
         "rate_limited" -> strings.financesErrorRateLimited
         "not_found" -> strings.financesErrorNotFound
         "validation_failed" -> strings.financesCheckValues

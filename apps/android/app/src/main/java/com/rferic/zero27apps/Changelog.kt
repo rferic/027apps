@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.19",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: bulk reclassification from the filtered movements list — preview the affected movements, choose a partial classification update, confirm with an audited decision per movement and optionally update the merchant's rule when all affected movements share one concept."),
+                "es" to listOf("Finanzas: reclasificación en lote desde la lista filtrada de movimientos: previsualiza los movimientos afectados, elige un cambio parcial de clasificación, confirma con una decisión auditada por movimiento y actualiza opcionalmente la regla del comercio cuando todos los movimientos afectados comparten un concepto."),
+                "ca" to listOf("Finances: reclassificació en lot des de la llista filtrada de moviments: previsualitza els moviments afectats, tria un canvi parcial de classificació, confirma amb una decisió auditada per moviment i actualitza opcionalment la regla del comerç quan tots els moviments afectats comparteixen un concepte."),
+                "gl" to listOf("Finanzas: reclasificación en lote desde a lista filtrada de movementos: previsualiza os movementos afectados, escolle un cambio parcial de clasificación, confirma cunha decisión auditada por movemento e actualiza opcionalmente a regra do comercio cando todos os movementos afectados comparten un concepto."),
+                "eu" to listOf("Finantzak: lote-birklasifikazioa iragazitako mugimendu-zerrendatik: aurrebista ikusi mugimendu kaltetuetaz, aukeratu klasifikazio-aldaketa partziala, berretsi mugimendu bakoitzeko auditatutako erabaki batekin eta aukeran eguneratu merkataritzaren araua mugimendu kaltetuek kontzeptu bera dutenean."),
+                "pt" to listOf("Finanças: reclassificação em lote a partir da lista filtrada de movimentos — pré-visualize os movimentos afetados, escolha uma alteração parcial de classificação, confirme com uma decisão auditada por movimento e atualize opcionalmente a regra do comerciante quando todos os movimentos afetados partilharem um conceito."),
+                "fr" to listOf("Finances : reclassification groupée depuis la liste filtrée des mouvements — prévisualisez les mouvements concernés, choisissez une modification partielle de classification, confirmez avec une décision auditée par mouvement et mettez éventuellement à jour la règle du commerçant lorsque tous les mouvements concernés partagent un concept."),
+                "it" to listOf("Finanze: riclassificazione in blocco dalla lista filtrata dei movimenti — visualizza in anteprima i movimenti interessati, scegli una modifica parziale della classificazione, conferma con una decisione auditata per movimento e aggiorna facoltativamente la regola dell'esercente quando tutti i movimenti interessati condividono un concetto."),
+                "de" to listOf("Finanzen: Sammel-Umklassifizierung aus der gefilterten Buchungsliste — betroffene Buchungen in der Vorschau prüfen, eine teilweise Klassifizierungsänderung wählen, mit einer geprüften Entscheidung pro Buchung bestätigen und optional die Händlerregel aktualisieren, wenn alle betroffenen Buchungen ein gemeinsames Konzept haben."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.18",
             date = "2026-12-17",
             notes = mapOf(

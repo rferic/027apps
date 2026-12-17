@@ -153,6 +153,9 @@ internal fun FinancesMovementsContent(
     val account = vm.selectedAccount
     var filters by remember { mutableStateOf(FinancesMovementFilters()) }
     var showFilters by remember { mutableStateOf(false) }
+    var showBulk by remember { mutableStateOf(false) }
+    var refreshToken by remember { mutableStateOf(0) }
+    var notice by remember { mutableStateOf<String?>(null) }
     var items by remember(account?.id) { mutableStateOf<List<FinancesMovementDto>>(emptyList()) }
     var total by remember(account?.id) { mutableStateOf(0) }
     var loading by remember(account?.id) { mutableStateOf(false) }
@@ -163,9 +166,10 @@ internal fun FinancesMovementsContent(
 
     LaunchedEffect(account?.id) {
         filters = FinancesMovementFilters()
+        notice = null
     }
 
-    LaunchedEffect(account?.id, filters) {
+    LaunchedEffect(account?.id, filters, refreshToken) {
         val accountId = account?.id ?: return@LaunchedEffect
         if (!financesFiltersValid(filters)) return@LaunchedEffect
         loading = true
@@ -204,18 +208,28 @@ internal fun FinancesMovementsContent(
             }
             return@Column
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 strings.financesMovementsCount.replace("{count}", total.toString()),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
+            if (account.effectiveRole != "viewer") {
+                OutlinedButton(
+                    onClick = {
+                        notice = null
+                        showBulk = true
+                    },
+                    modifier = Modifier.testTag("finances-bulk-action"),
+                ) { Text(strings.financesBulkAction, fontSize = 12.sp) }
+            }
             FinancesFiltersButton(filters, strings) { showFilters = true }
         }
         FinancesFilterChipsRow(
             filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
         )
+        notice?.let { FinancesNoticeBanner(it) }
         error?.let { FinancesErrorBanner(it) }
         if (loading && items.isEmpty()) {
             Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
@@ -291,6 +305,23 @@ internal fun FinancesMovementsContent(
                 detail = updated
             },
             onDismiss = { detail = null },
+        )
+    }
+
+    if (showBulk && account != null) {
+        FinancesBulkSheet(
+            api = api,
+            accountId = account.id,
+            filters = filters,
+            vm = vm,
+            strings = strings,
+            locale = locale,
+            onApplied = { result ->
+                showBulk = false
+                notice = financesBulkSuccessText(result, strings)
+                refreshToken += 1
+            },
+            onDismiss = { showBulk = false },
         )
     }
 }

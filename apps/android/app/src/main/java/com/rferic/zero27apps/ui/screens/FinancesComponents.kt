@@ -284,9 +284,30 @@ internal fun FinancesCategorySheet(
     strings: Strings,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    unchangedLabel: String? = null,
 ) {
     val palette = LocalPalette.current
     AppSheet(onDismissRequest = onDismiss, title = strings.financesCategory) {
+        if (unchangedLabel != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect("") }
+                    .padding(vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    unchangedLabel,
+                    fontSize = 14.sp,
+                    fontWeight = if (selectedKey.isNullOrBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selectedKey.isNullOrBlank()) palette.accent else palette.foreground,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selectedKey.isNullOrBlank()) {
+                    Text("✓", color = palette.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
         val leaves = catalogue.allLeaves
         for (group in catalogue.groups) {
             val groupLeaves = leaves.filter { it.groupKey == group.key }

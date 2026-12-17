@@ -353,6 +353,47 @@ data class FinancesMovementsResponse(
 @Serializable
 data class FinancesMovementResponse(val movement: FinancesMovementDto)
 
+/** Partial classification patch for bulk reclassification; null fields stay unchanged. */
+data class FinancesBulkChanges(
+    val categoryKey: String? = null,
+    val nature: String? = null,
+    val recurring: String? = null,
+    val costType: String? = null,
+    val beneficiary: String? = null,
+    val reimbursable: String? = null,
+    /** Set to null the envelope when [clearEnvelope] is true. */
+    val envelopeId: String? = null,
+    val clearEnvelope: Boolean = false,
+) {
+    val isEmpty: Boolean
+        get() = categoryKey.isNullOrBlank() && nature.isNullOrBlank() && recurring.isNullOrBlank() &&
+            costType.isNullOrBlank() && beneficiary.isNullOrBlank() && reimbursable.isNullOrBlank() &&
+            !clearEnvelope && envelopeId.isNullOrBlank()
+}
+
+@Serializable
+data class FinancesMovementBulkSampleDto(
+    val id: String,
+    @SerialName("occurred_on") val occurredOn: String = "",
+    val concept: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    val currency: String = "EUR",
+    @SerialName("category_key") val categoryKey: String = "",
+    @SerialName("normalized_concept") val normalizedConcept: String = "",
+)
+
+@Serializable
+data class FinancesMovementBulkResultDto(
+    @SerialName("dry_run") val dryRun: Boolean = false,
+    @SerialName("matched_count") val matchedCount: Int = 0,
+    @SerialName("updated_count") val updatedCount: Int = 0,
+    @SerialName("rule_updated") val ruleUpdated: Boolean = false,
+    @SerialName("distinct_concepts") val distinctConcepts: Int = 0,
+    @SerialName("learn_rule_possible") val learnRulePossible: Boolean = false,
+    val truncated: Boolean = false,
+    val sample: List<FinancesMovementBulkSampleDto> = emptyList(),
+)
+
 @Serializable
 data class FinancesReportGroupDto(
     val key: String? = null,
