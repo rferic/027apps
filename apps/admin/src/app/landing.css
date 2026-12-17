@@ -595,8 +595,8 @@
     gap: 16px;
     margin-top: 22px;
   }
-  /* On a phone the strip wraps instead of scrolling sideways: showing three
-     tabs per row keeps all six visible without a hidden horizontal scroll. */
+  /* On a phone the strip wraps instead of scrolling sideways: every tab stays
+     visible without a hidden horizontal scroll. */
   .lp .hero-tablist {
     width: 100%;
     border-radius: 14px;
@@ -612,17 +612,31 @@
   }
 }
 @media (max-width: 560px) {
-  /* Three fixed columns, so the six tabs land as two even rows of three.
-     A long label (French "Vue d'ensemble") wraps inside its cell instead of
-     spilling over the neighbour. */
+  /* Four columns on a narrow phone: the first row holds Overview, OweNo,
+     NotNow and Finances; the second row spreads Categories, Members and
+     Modules evenly. A long label (French "Vue d'ensemble") wraps inside its
+     cell instead of spilling over the neighbour. */
   .lp .hero-tab {
-    flex: 1 1 calc((100% - 4px) / 3);
+    flex: 1 1 calc((100% - 6px) / 4);
     justify-content: center;
     min-width: 0;
     padding: 8px 6px;
     white-space: normal;
     text-align: center;
     line-height: 1.25;
+  }
+}
+@media (max-width: 340px) {
+  /* At 320 px four columns are tight: shrink the logo and type a touch so the
+     module labels never overflow their tab. */
+  .lp .hero-tab {
+    gap: 3px;
+    padding: 8px 3px;
+    font-size: 10px;
+  }
+  .lp .hero-tab-logo svg {
+    width: 11px;
+    height: 11px;
   }
 }
 

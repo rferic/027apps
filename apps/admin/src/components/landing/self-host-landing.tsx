@@ -113,7 +113,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
                 <ModuleLogo moduleKey="finances" size={20} />
               </div>
               <h3>{t("Finances")}</h3>
-              <p>{t("Shared groups, rules and yearly cost per envelope.")}</p>
+              <p>{t("Shared groups, AI-read statements, rules, reports and monthly budgets.")}</p>
             </article>
             <article className="module">
               <div className="ico">

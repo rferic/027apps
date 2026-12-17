@@ -110,6 +110,14 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 alt: `NotNow · ${t("The list, with everything happening")}`,
               },
               {
+                id: "finances",
+                label: t("Finances"),
+                logo: moduleLogoMarkup("finances") ?? undefined,
+                light: "/showcase/finances-overview-light.png",
+                dark: "/showcase/finances-overview-dark.png",
+                alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
+              },
+              {
                 id: "categories",
                 label: t("Categories"),
                 light: "/showcase/admin-categories-light.png",
@@ -241,26 +249,44 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                   <strong>03</strong>{" / "}{t("Finances").toUpperCase()}
                 </p>
                 <h3>{t("Know where the money goes.")}</h3>
-                <p>{t("Shared groups and bank accounts, statements in CSV, XLSX or PDF, and a review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
+                <p>{t("Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
                 <ul className="check-list">
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("CSV and XLSX parsed locally; PDF with text layer or AI vision fallback")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("In-memory review, checksum acknowledgement and explicit confirmation")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Learned rules, variable concepts, envelopes and filtered movements")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Yearly cost per envelope, category drill-down and CSV export")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Monthly budgets per category group with 80 % and 100 % warnings")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Panel, Android app, PWA and read-only MCP tools")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Automatic categories and attributes with confidence, learned rules and variable concepts")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools")}</li>
                 </ul>
               </div>
               <div className="visual">
-                <div
-                  style={s(
-                    "display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 340px; padding: 30px 24px; border: 1px solid var(--border); border-radius: 28px; background: var(--surface); box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65); text-align: center",
-                  )}
-                >
-                  <ModuleLogo moduleKey="finances" size={72} />
-                  <strong style={s("font-size: 14px; letter-spacing: -0.01em")}>{t("Finances")}</strong>
-                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Shared groups, rules and yearly cost per envelope.")}</span>
-                </div>
+                <ModuleShowcase
+                  hero={{
+                    light: "/showcase/finances-overview-light.png",
+                    dark: "/showcase/finances-overview-dark.png",
+                    alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
+                    caption: t("Groups, bank accounts and budgets"),
+                  }}
+                  shots={[
+                    {
+                      light: "/showcase/finances-report-light.png",
+                      dark: "/showcase/finances-report-dark.png",
+                      alt: `${t("Finances")} · ${t("Report")}`,
+                      label: t("Report"),
+                    },
+                    {
+                      light: "/showcase/finances-movements-light.png",
+                      dark: "/showcase/finances-movements-dark.png",
+                      alt: `${t("Finances")} · ${t("Movements")}`,
+                      label: t("Movements"),
+                    },
+                    {
+                      light: "/showcase/finances-review-light.png",
+                      dark: "/showcase/finances-review-dark.png",
+                      alt: `${t("Finances")} · ${t("Import review")}`,
+                      label: t("Import review"),
+                    },
+                  ]}
+                />
               </div>
             </article>
 

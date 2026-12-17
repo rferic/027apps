@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Este grupo non pode ter orzamento.",
   "View monthly budgets": "Ver orzamentos mensuais",
   "Warning": "Aviso",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Orzamentos mensuais por grupo de categorías con avisos ao 80 % e ao 100 %"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Orzamentos mensuais por grupo de categorías con avisos ao 80 % e ao 100 %",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "A IA interpreta extractos CSV, XLSX e PDF, cun analizador determinista de respaldo",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Categorías e atributos automáticos con confianza, regras aprendidas e conceptos variables",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Reclasificación en lote, borrado dos datos dun grupo, panel, app Android, PWA e ferramentas MCP de só lectura",
+  "Groups, bank accounts and budgets": "Grupos, contas bancarias e orzamentos",
+  "Import review": "Revisión da importación",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Informes con porcentaxe por categoría, evolución a 12 meses, sobres, exportación CSV e orzamentos mensuais con avisos ao 80 % e ao 100 %",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Grupos compartidos e contas bancarias, extractos CSV, XLSX e PDF lidos por IA e unha revisión en dous pasos que vive en memoria ata que confirmas. Nada do extracto se garda.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Grupos compartidos, extractos lidos por IA, regras, informes e orzamentos mensuais.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Revisión en memoria en dous pasos con comprobación do checksum, ocultación de duplicados e confirmación explícita"
 }

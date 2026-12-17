@@ -58,12 +58,12 @@ test.describe("public landing on a phone", () => {
     });
   }
 
-  test("the six hero tabs fit, select and move with the keyboard", async ({ page }) => {
+  test("the seven hero tabs fit, select and move with the keyboard", async ({ page }) => {
     await openLanding(page, "/", 390);
 
     const tabs = page.locator('[role="tab"]');
-    await expect(tabs).toHaveCount(6);
-    const labels = ["Overview", "OweNo", "NotNow", "Categories", "Members", "Modules"];
+    await expect(tabs).toHaveCount(7);
+    const labels = ["Overview", "OweNo", "NotNow", "Finances", "Categories", "Members", "Modules"];
     await expect(tabs).toHaveText(labels.map((label) => new RegExp(label)));
 
     // The strip itself is not a horizontal scroller, and every tab is inside it.
@@ -97,7 +97,7 @@ test.describe("public landing on a phone", () => {
     await expect(tabs.first()).toBeFocused();
 
     // The module tabs keep their package logo.
-    await expect(page.locator(".hero-tab-logo svg")).toHaveCount(2);
+    await expect(page.locator(".hero-tab-logo svg")).toHaveCount(3);
   });
 });
 

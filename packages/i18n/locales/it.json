@@ -2206,5 +2206,14 @@
   "This group cannot have a budget.": "Questo gruppo non può avere un budget.",
   "View monthly budgets": "Vedi budget mensili",
   "Warning": "Avviso",
-  "Monthly budgets per category group with 80 % and 100 % warnings": "Budget mensili per gruppo di categorie con avvisi all'80 % e al 100 %"
+  "Monthly budgets per category group with 80 % and 100 % warnings": "Budget mensili per gruppo di categorie con avvisi all'80 % e al 100 %",
+  "AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback": "L'IA interpreta estratti CSV, XLSX e PDF, con un parser deterministico di riserva",
+  "Automatic categories and attributes with confidence, learned rules and variable concepts": "Categorie e attributi automatici con affidabilità, regole apprese e concetti variabili",
+  "Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools": "Riclassificazione in blocco, cancellazione dei dati di un gruppo, pannello, app Android, PWA e strumenti MCP in sola lettura",
+  "Groups, bank accounts and budgets": "Gruppi, conti bancari e budget",
+  "Import review": "Revisione dell'importazione",
+  "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings": "Rapporti con quota per categoria, evoluzione a 12 mesi, buste, esportazione CSV e budget mensili con avvisi all'80 % e al 100 %",
+  "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.": "Gruppi condivisi e conti bancari, estratti CSV, XLSX e PDF letti dall'IA e una revisione in due passaggi tenuta in memoria fino alla conferma. Nulla dell'estratto viene memorizzato.",
+  "Shared groups, AI-read statements, rules, reports and monthly budgets.": "Gruppi condivisi, estratti letti dall'IA, regole, rapporti e budget mensili.",
+  "Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation": "Revisione in memoria in due passaggi con controllo del checksum, occultamento dei duplicati e conferma esplicita"
 }
