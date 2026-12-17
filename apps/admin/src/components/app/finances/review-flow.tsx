@@ -1160,7 +1160,7 @@ function BudgetAlerts({
       </ul>
       <Link
         className="app-btn app-btn--ghost"
-        href={`/app/finances/report?account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
+        href={`/app/finances/budgets?account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
         data-testid="finances-pwa-budget-alerts-link"
       >
         {labels.viewMonthlyBudgets}

@@ -519,5 +519,7 @@
   "All bank accounts": "Tutti i conti bancari",
   "Select a group to see its report, movements and budgets.": "Scegli un gruppo per vedere il suo report, i movimenti e i budget.",
   "Spent this month": "Spesa del mese",
-  "{count} imports this month": "{count} importazioni questo mese"
+  "{count} imports this month": "{count} importazioni questo mese",
+  "Budgets": "Budget",
+  "View budgets": "Vedi budget"
 }

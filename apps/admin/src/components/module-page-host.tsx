@@ -183,7 +183,10 @@ async function resolveFinanceWorkspace(input: {
     chooserRoot: false,
     dataRoute:
       group.isMember &&
-      (input.route === "report" || input.route === "movements" || input.route === "recurring"),
+      (input.route === "report" ||
+        input.route === "movements" ||
+        input.route === "recurring" ||
+        input.route === "budgets"),
   };
 }
 

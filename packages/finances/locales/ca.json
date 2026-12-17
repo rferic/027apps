@@ -519,5 +519,7 @@
   "All bank accounts": "Tots els comptes bancaris",
   "Select a group to see its report, movements and budgets.": "Tria un grup per veure'n l'informe, els moviments i els pressupostos.",
   "Spent this month": "Despesa del mes",
-  "{count} imports this month": "{count} importacions aquest mes"
+  "{count} imports this month": "{count} importacions aquest mes",
+  "Budgets": "Pressupostos",
+  "View budgets": "Veure pressupostos"
 }

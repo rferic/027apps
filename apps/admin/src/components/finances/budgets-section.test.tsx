@@ -12,7 +12,8 @@ import {
   budgetRemainingText,
   budgetSpentText,
 } from "@/lib/app/budgets";
-import { FinancesBudgetsSection, budgetsScopeKey } from "./budgets-section";
+import { budgetsScopeKey } from "@027apps/finances/admin/budgets/page";
+import { FinancesBudgetsSection } from "./budgets-section";
 import { ImportResultStep } from "./import-review";
 import type { ConfirmResultView } from "./review-state";
 
@@ -297,7 +298,7 @@ describe("panel import result budget alerts", () => {
     expect(html).toContain("Avisos de presupuesto");
     expect(html).toContain("Alimentación: 85 % (Aviso)");
     expect(html).toContain("Ocio: 110 % (Superado)");
-    expect(html).toContain(`/panel/finances/report?account=${ACCOUNT}&amp;budget_month=2026-12`);
+    expect(html).toContain(`/panel/finances/budgets?account=${ACCOUNT}&amp;budget_month=2026-12`);
     expect(html).toContain("Ver presupuestos mensuales");
     expect(html).toContain("Importación completada");
   });

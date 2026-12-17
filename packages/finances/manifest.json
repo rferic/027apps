@@ -305,6 +305,13 @@
       "role": "admin"
     },
     {
+      "route": "budgets",
+      "label": "Budgets",
+      "icon": "wallet",
+      "group": "module",
+      "role": "admin"
+    },
+    {
       "route": "rules",
       "label": "Rules",
       "icon": "tag",

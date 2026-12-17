@@ -67,6 +67,7 @@ internal enum class FinancesTab(val key: String, val label: (Strings) -> String)
     REPORT("report", { it.financesTabReport }),
     MEMBERS("members", { it.financesTabMembers }),
     RECURRING("recurring", { it.financesTabRecurring }),
+    BUDGETS("budgets", { it.financesTabBudgets }),
 }
 
 @Composable
@@ -289,7 +290,8 @@ fun FinancesScreen(
             val bankFilterTab =
                 currentTab == FinancesTab.REPORT ||
                     currentTab == FinancesTab.MOVEMENTS ||
-                    currentTab == FinancesTab.RECURRING
+                    currentTab == FinancesTab.RECURRING ||
+                    currentTab == FinancesTab.BUDGETS
             if (bankFilterTab && selected.bankAccounts.size > 1) {
                 FinancesSelectField(
                     label = strings.financesBankAccount,
@@ -336,6 +338,7 @@ fun FinancesScreen(
                         onImport = { tabKey = FinancesTab.IMPORT.key },
                         onMovements = { tabKey = FinancesTab.MOVEMENTS.key },
                         onRecurring = { tabKey = FinancesTab.RECURRING.key },
+                        onBudgets = { tabKey = FinancesTab.BUDGETS.key },
                     )
                     FinancesTab.MEMBERS -> FinancesMembersContent(
                         api = api,
@@ -350,7 +353,7 @@ fun FinancesScreen(
                         strings = strings,
                         locale = locale,
                         onViewMovements = { tabKey = FinancesTab.MOVEMENTS.key },
-                        onViewBudgets = { tabKey = FinancesTab.REPORT.key },
+                        onViewBudgets = { tabKey = FinancesTab.BUDGETS.key },
                     )
                     FinancesTab.MOVEMENTS -> FinancesMovementsContent(
                         api = api,
@@ -365,6 +368,14 @@ fun FinancesScreen(
                         locale = locale,
                     )
                     FinancesTab.REPORT -> FinancesReportContent(
+                        api = api,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                        onViewBudgets = { tabKey = FinancesTab.BUDGETS.key },
+                    )
+                    FinancesTab.BUDGETS -> FinancesBudgetsContent(
+                        account = selected,
                         api = api,
                         vm = vm,
                         strings = strings,
@@ -530,6 +541,7 @@ private fun FinancesOverviewContent(
     onImport: () -> Unit,
     onMovements: () -> Unit,
     onRecurring: () -> Unit,
+    onBudgets: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val selected = vm.selectedAccount
@@ -632,11 +644,19 @@ private fun FinancesOverviewContent(
             TextButton(onClick = onMovements, modifier = Modifier.weight(1f)) {
                 Text(strings.financesTabMovements, fontSize = 13.sp)
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             TextButton(
                 onClick = onRecurring,
                 modifier = Modifier.weight(1f).testTag("finances-open-recurring"),
             ) {
                 Text(strings.financesTabRecurring, fontSize = 13.sp)
+            }
+            TextButton(
+                onClick = onBudgets,
+                modifier = Modifier.weight(1f).testTag("finances-open-budgets"),
+            ) {
+                Text(strings.financesTabBudgets, fontSize = 13.sp)
             }
         }
 

@@ -646,6 +646,7 @@ internal fun FinancesReportContent(
     vm: FinancesViewModel,
     strings: Strings,
     locale: String,
+    onViewBudgets: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val account = vm.selectedAccount
@@ -804,12 +805,13 @@ internal fun FinancesReportContent(
                 filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
             )
             error?.let { FinancesErrorBanner(it) }
-            FinancesBudgetsSection(
+            FinancesBudgetsSummary(
                 account = account,
                 api = api,
                 vm = vm,
                 strings = strings,
                 locale = locale,
+                onViewBudgets = onViewBudgets,
             )
             val current = report
             if (loading && current == null) {

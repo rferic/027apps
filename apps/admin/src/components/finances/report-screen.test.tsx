@@ -8,6 +8,7 @@ import {
   emptyReportFilters,
   type FinancesReportFilters,
 } from "@027apps/finances/report-query.js";
+import type { BudgetsResult } from "@/lib/finances-client";
 import { FinancesReportScreen } from "./report-screen";
 
 const ENVELOPE = "77777777-7777-4777-8777-777777777777";
@@ -150,6 +151,7 @@ const report: FinancesReport = {
   currencies: ["EUR"],
 };
 
+// eslint-disable-next-line complexity
 function screen(
   overrides: {
     filters?: Partial<FinancesReportFilters>;
@@ -158,6 +160,7 @@ function screen(
     report?: FinancesReport;
     accountId?: string | null;
     bankAccountId?: string | null;
+    budgets?: BudgetsResult | null;
   } = {},
 ) {
   return (
@@ -178,9 +181,43 @@ function screen(
       defaultCurrency="EUR"
       messages={messages}
       locale="es"
+      budgetAccounts={
+        overrides.budgets
+          ? [{ id: "acc-1", name: "Familia", base_currency: "EUR", role: "owner" }]
+          : []
+      }
+      budgetAccountId={overrides.budgets ? "acc-1" : null}
+      budgetMonth={overrides.budgets ? "2026-12" : ""}
+      budgets={overrides.budgets ?? null}
     />
   );
 }
+
+const budgetsFixture: BudgetsResult = {
+  account_id: "acc-1",
+  currency: "EUR",
+  month: "2026-12",
+  budgets: [
+    {
+      group_key: "food",
+      month: "2026-12",
+      amount_minor: 50000,
+      spent_minor: 42500,
+      remaining_minor: 7500,
+      percent: 85,
+      status: "warning",
+    },
+    {
+      group_key: "leisure",
+      month: "2026-12",
+      amount_minor: 20000,
+      spent_minor: 22000,
+      remaining_minor: -2000,
+      percent: 110,
+      status: "exceeded",
+    },
+  ],
+};
 
 describe("Finances report screen", () => {
   it("renders every section with transparent blocks and the CSV export link", () => {
@@ -218,6 +255,45 @@ describe("Finances report screen", () => {
     expect(html).toContain("Devoluciones y reembolsos");
     expect(html).toContain("/panel/finances/report?categories=food&amp;year=2026&amp;detail=food");
     expect(html).toContain("/panel/finances/report?categories=family&amp;year=2026&amp;detail=family");
+  });
+
+  it("shows the budgets summary read-only with a link to the Presupuestos tab", () => {
+    const html = renderToStaticMarkup(
+      screen({
+        accountId: "acc-1",
+        bankAccountId: "bank-2",
+        budgets: budgetsFixture,
+      }),
+    );
+    expect(html).toContain('data-testid="finances-budgets-summary"');
+    expect(html).toContain("Presupuestos mensuales");
+    expect(html).toContain('data-testid="finances-budget-summary-row-food"');
+    expect(html).toContain('data-testid="finances-budget-summary-row-leisure"');
+    expect(html).toContain('data-status="warning"');
+    expect(html).toContain('data-status="exceeded"');
+    expect(html).toContain('aria-valuenow="85"');
+    expect(html).toContain('aria-valuenow="100"');
+    expect(html).toContain("Aviso");
+    expect(html).toContain("Superado");
+    expect(html).toContain(
+      'href="/panel/finances/budgets?account=acc-1&amp;bank_account=bank-2&amp;budget_month=2026-12"',
+    );
+    expect(html).toContain("Ver presupuestos");
+    // The report only summarises budgets: no management controls live here.
+    expect(html).not.toContain('data-testid="finances-budget-add"');
+    expect(html).not.toContain('data-testid="finances-budget-edit-food"');
+    expect(html).not.toContain('data-testid="finances-budget-remove-food"');
+    expect(html).not.toContain('data-testid="finances-budget-form"');
+  });
+
+  it("shows an empty budgets hint with the link in the report summary", () => {
+    const html = renderToStaticMarkup(
+      screen({ budgets: { ...budgetsFixture, budgets: [] } }),
+    );
+    expect(html).toContain('data-testid="finances-budgets-summary-empty"');
+    expect(html).toContain("Aún no hay presupuestos.");
+    expect(html).toContain('data-testid="finances-budgets-summary-link"');
+    expect(html).toContain("Ver presupuestos");
   });
 
   it("keeps the selected group and bank account in detail and back links", () => {

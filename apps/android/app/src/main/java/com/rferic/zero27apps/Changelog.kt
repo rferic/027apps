@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.25",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: monthly budgets now live in their own Presupuestos tab with add, edit and remove; Informe keeps a read-only summary with a shortcut to manage them, and the home card and import alerts open the new tab."),
+                "es" to listOf("Finanzas: los presupuestos mensuales ahora tienen su propia pestaña Presupuestos con alta, edición y borrado; Informe mantiene un resumen de solo lectura con un acceso para gestionarlos, y la tarjeta de inicio y los avisos de importación abren la nueva pestaña."),
+                "ca" to listOf("Finances: els pressupostos mensuals ara tenen la seva pròpia pestanya Pressupostos amb alta, edició i esborrat; Informe manté un resum de només lectura amb un accés per gestionar-los, i la targeta d'inici i els avisos d'importació obren la nova pestanya."),
+                "gl" to listOf("Finanzas: os orzamentos mensuais agora teñen a súa propia lapela Orzamentos con alta, edición e borrado; Informe mantén un resumo de só lectura cun acceso para xestionalos, e a tarxeta de inicio e os avisos de importación abren a nova lapela."),
+                "eu" to listOf("Finantzak: hileko aurrekontuek orain beren Aurrekontuak fitxa dute, alta, edizioa eta ezabatzea barne; Txostenak irakurtzeko soilik den laburpena mantentzen du kudeatzeko lasterbide batekin, eta hasierako txartelak eta inportazio-abisuek fitxa berria irekitzen dute."),
+                "pt" to listOf("Finanças: os orçamentos mensais passaram a ter o seu próprio separador Orçamentos com criar, editar e remover; o Relatório mantém um resumo só de leitura com um atalho para os gerir, e o cartão de início e os avisos de importação abrem o novo separador."),
+                "fr" to listOf("Finances : les budgets mensuels disposent désormais de leur propre onglet Budgets avec ajout, modification et suppression ; le Rapport conserve un résumé en lecture seule avec un raccourci pour les gérer, et la carte d'accueil et les alertes d'importation ouvrent le nouvel onglet."),
+                "it" to listOf("Finanze: i budget mensili ora hanno la loro scheda Budget con aggiunta, modifica e rimozione; il Report mantiene un riepilogo di sola lettura con una scorciatoia per gestirli, e la scheda iniziale e gli avvisi di importazione aprono la nuova scheda."),
+                "de" to listOf("Finanzen: Monatsbudgets haben jetzt einen eigenen Tab Budgets mit Hinzufügen, Bearbeiten und Entfernen; der Bericht behält eine schreibgeschützte Übersicht mit einem Schnellzugriff zur Verwaltung, und die Startkarte sowie Importwarnungen öffnen den neuen Tab."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.24",
             date = "2026-12-17",
             notes = mapOf(

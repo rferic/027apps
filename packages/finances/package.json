@@ -15,6 +15,7 @@
     "./admin/import/page": "./admin/import/page.tsx",
     "./admin/rules/page": "./admin/rules/page.tsx",
     "./admin/report/page": "./admin/report/page.tsx",
+    "./admin/budgets/page": "./admin/budgets/page.tsx",
     "./admin/categories/page": "./admin/categories/page.tsx",
     "./service.js": "./src/members.ts",
     "./members.js": "./src/members.ts",

@@ -250,7 +250,7 @@ export default async function FinancesOverviewPage({
   }
 
   const bankQuery = selectedBankId ? `&bank_account=${encodeURIComponent(selectedBankId)}` : "";
-  const reportHref = `/app/finances/report?account=${encodeURIComponent(selected.id)}${bankQuery}`;
+  const budgetsHref = `/app/finances/budgets?account=${encodeURIComponent(selected.id)}${bankQuery}`;
 
   return (
     <div className="app-page app-fin">
@@ -305,7 +305,7 @@ export default async function FinancesOverviewPage({
         <section className="app-fin-card" data-testid="finances-overview-budgets">
           <div className="app-fin-card-head">
             <h2 className="app-fin-card-title">{tr("Monthly budgets")}</h2>
-            <Link className="app-fin-link-button" href={reportHref}>
+            <Link className="app-fin-link-button" href={budgetsHref}>
               {tr("View monthly budgets")}
             </Link>
           </div>
