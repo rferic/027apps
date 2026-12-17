@@ -5056,3 +5056,93 @@ button.app-action-row {
 .app-widget-fin-budget-value--exceeded {
   color: var(--destructive);
 }
+
+/* Recurring expenses: PWA list rows and summary. */
+.app-fin-recurring-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-fin-recurring-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.app-fin-recurring-notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--success);
+  overflow-wrap: anywhere;
+}
+
+.app-fin-recurring-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+
+.app-fin-recurring-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-fin-recurring-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.app-fin-recurring-total-value {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.app-fin-recurring-row {
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.app-fin-recurring-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 55%;
+}
+
+.app-fin-recurring-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-fin-recurring-mute {
+  color: var(--destructive);
+}
+
+.app-fin-recurring-empty-title {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+}

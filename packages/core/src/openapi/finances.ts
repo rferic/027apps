@@ -313,6 +313,81 @@ export const financeBudgetAlertSchema = component(
     .strict(),
 );
 
+export const financeRecurringSeriesSchema = component(
+  "FinanceRecurringSeries",
+  z
+    .object({
+      series_key: z.string().min(1).max(160),
+      label: z.string(),
+      category_key: z.string(),
+      group_key: z.string(),
+      source: z.enum(["detected", "marked"]),
+      status: z.enum(["detected", "confirmed", "muted"]),
+      confirmed: z.boolean(),
+      muted: z.boolean(),
+      frequency: z.enum(["weekly", "biweekly", "monthly", "quarterly", "annual"]),
+      typical_interval_days: z.number().int().positive(),
+      occurrence_count: z.number().int().positive(),
+      first_seen_on: isoDate,
+      last_seen_on: isoDate,
+      next_estimated_on: isoDate,
+      last_amount_minor: z.number().int().positive(),
+      average_amount_minor: z.number().int().positive(),
+      monthly_cost_minor: z.number().int().positive(),
+      annual_cost_minor: z.number().int().positive(),
+      price_changed: z.boolean(),
+      price_trend: z.enum(["stable", "increase", "decrease"]),
+    })
+    .strict(),
+);
+
+export const financeRecurringResponseSchema = component(
+  "FinanceRecurringResponse",
+  z
+    .object({
+      account_id: uuid,
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      monthly_total_minor: z.number().int().nonnegative(),
+      annual_total_minor: z.number().int().nonnegative(),
+      series: z.array(financeRecurringSeriesSchema),
+    })
+    .strict(),
+);
+
+export const financeRecurringQuerySchema = component(
+  "FinanceRecurringQuery",
+  z
+    .object({
+      account_id: uuid,
+      include_muted: z.enum(["true", "false", "1", "0"]).optional(),
+    })
+    .strict(),
+);
+
+export const financeRecurringOverrideSchema = component(
+  "FinanceRecurringOverride",
+  z
+    .object({
+      account_id: uuid,
+      series_key: z.string().min(1).max(160),
+      status: z.enum(["confirmed", "muted"]),
+      updated_by: uuid.nullable(),
+      created_at: isoStamp,
+      updated_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeRecurringOverrideResponseSchema = component(
+  "FinanceRecurringOverrideResponse",
+  z.object({ override: financeRecurringOverrideSchema }).strict(),
+);
+
+export const financeRecurringStatusSchema = component(
+  "FinanceRecurringStatus",
+  z.object({ status: z.enum(["confirmed", "muted"]) }).strict(),
+);
+
 export const financeConfirmImportResponseSchema = component(
   "FinanceConfirmImportResponse",
   z
@@ -1246,6 +1321,34 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     path: "/finances/budgets/{groupKey}",
     summary:
       "Remove the monthly budget of a category group (owner or member); idempotent.",
+    scopes: ["finances:read_write"],
+    auth: "session",
+    status: 204,
+  },
+  {
+    method: "get",
+    path: "/finances/recurring",
+    summary:
+      "Recurring expenses and upcoming charges detected deterministically from confirmed personal-spending movements (or marked recurring): label, category, source (detected/marked), status (detected/confirmed/muted), frequency and typical interval, occurrences, last/average amount, monthly and annual cost, estimated next date, price-change trend. Any active member may read; muted series are hidden unless include_muted=true and totals always exclude them.",
+    scopes: ["finances:read"],
+    query: financeRecurringQuerySchema,
+    response: financeRecurringResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "put",
+    path: "/finances/recurring/{seriesKey}",
+    summary:
+      "Confirm or mute a recurring series (owner or member); idempotent upsert of the manual status keyed by account and stable series key.",
+    scopes: ["finances:read_write"],
+    request: financeRecurringStatusSchema,
+    response: financeRecurringOverrideResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/finances/recurring/{seriesKey}",
+    summary: "Restore a recurring series to detected by removing its override (owner or member); idempotent.",
     scopes: ["finances:read_write"],
     auth: "session",
     status: 204,

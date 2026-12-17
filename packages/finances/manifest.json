@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.9.0",
+  "version": "1.10.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -79,6 +79,13 @@
       "down": "./sql/010-budgets.down.sql",
       "digest": "sha256:b0d63f0886bbfc3af721001609357db80d18942e5ffc70d87261b83d6d7ace1c",
       "down_digest": "sha256:d83518d60c27a0793ec5298f0a0419e86eba3884ab4c0b39a95bea2b9dc34f60"
+    },
+    {
+      "version": "1.10.0",
+      "up": "./sql/011-recurring.sql",
+      "down": "./sql/011-recurring.down.sql",
+      "digest": "sha256:dd3245082689881927e232aa94ca03d7794933f09efbc7437b821f6a7c061893",
+      "down_digest": "sha256:9251a6a81c185b409edb1d11f30b6b4f2e560eb2ad8e07ecd5f06fb5d417bd6c"
     }
   ],
   "settings": [
@@ -249,6 +256,13 @@
       "route": "movements",
       "label": "Movements",
       "icon": "box",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "recurring",
+      "label": "Recurring expenses",
+      "icon": "repeat",
       "group": "module",
       "role": "admin"
     },

@@ -37,6 +37,10 @@ import {
   listBudgets,
   type BudgetsView,
 } from "@027apps/finances/budgets.js";
+import {
+  listRecurring,
+  type RecurringView,
+} from "@027apps/finances/recurring.js";
 
 /**
  * Server-side data for the app's Finances screens. It calls the module's use
@@ -152,6 +156,15 @@ export async function loadFinancesBudgets(
 
 export async function loadFinancesTimeZone(): Promise<string | null> {
   return readAppTimeZone();
+}
+
+/** Recurring expenses of one group; callers catch not_found. */
+export async function loadFinancesRecurring(
+  userId: string,
+  accountId: string,
+  includeMuted = false,
+): Promise<RecurringView> {
+  return listRecurring(await financesAppDeps(), userId, { accountId, includeMuted });
 }
 
 /**

@@ -112,6 +112,12 @@ export default async function FinancesOverviewPage({
           >
             {tr("Movements")}
           </Link>
+          <Link
+            href="/panel/finances/recurring"
+            className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {tr("Recurring expenses")}
+          </Link>
         </div>
       </header>
 

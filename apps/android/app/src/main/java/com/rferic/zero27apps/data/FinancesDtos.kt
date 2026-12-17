@@ -347,6 +347,57 @@ data class FinancesBudgetUpsertBody(
 )
 
 @Serializable
+data class FinancesRecurringSeriesDto(
+    @SerialName("series_key") val seriesKey: String = "",
+    val label: String = "",
+    @SerialName("category_key") val categoryKey: String = "",
+    @SerialName("group_key") val groupKey: String = "",
+    val source: String = "detected",
+    val status: String = "detected",
+    val confirmed: Boolean = false,
+    val muted: Boolean = false,
+    val frequency: String = "monthly",
+    @SerialName("typical_interval_days") val typicalIntervalDays: Int = 30,
+    @SerialName("occurrence_count") val occurrenceCount: Int = 0,
+    @SerialName("first_seen_on") val firstSeenOn: String = "",
+    @SerialName("last_seen_on") val lastSeenOn: String = "",
+    @SerialName("next_estimated_on") val nextEstimatedOn: String = "",
+    @SerialName("last_amount_minor") val lastAmountMinor: Long = 0,
+    @SerialName("average_amount_minor") val averageAmountMinor: Long = 0,
+    @SerialName("monthly_cost_minor") val monthlyCostMinor: Long = 0,
+    @SerialName("annual_cost_minor") val annualCostMinor: Long = 0,
+    @SerialName("price_changed") val priceChanged: Boolean = false,
+    @SerialName("price_trend") val priceTrend: String = "stable",
+)
+
+@Serializable
+data class FinancesRecurringResponse(
+    @SerialName("account_id") val accountId: String = "",
+    val currency: String = "EUR",
+    @SerialName("monthly_total_minor") val monthlyTotalMinor: Long = 0,
+    @SerialName("annual_total_minor") val annualTotalMinor: Long = 0,
+    val series: List<FinancesRecurringSeriesDto> = emptyList(),
+)
+
+@Serializable
+data class FinancesRecurringOverrideDto(
+    @SerialName("account_id") val accountId: String = "",
+    @SerialName("series_key") val seriesKey: String = "",
+    val status: String = "confirmed",
+    @SerialName("updated_by") val updatedBy: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
+)
+
+@Serializable
+data class FinancesRecurringOverrideResponse(
+    @SerialName("override") val overrideData: FinancesRecurringOverrideDto,
+)
+
+@Serializable
+data class FinancesRecurringStatusBody(val status: String)
+
+@Serializable
 data class FinancesImportDto(
     val id: String,
     @SerialName("account_id") val accountId: String = "",

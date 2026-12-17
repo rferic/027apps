@@ -17,6 +17,7 @@ interface State {
   members: Array<{ id: string; account_id: string; role: string }>;
   coreAiUsage: Array<{ id: string }>;
   budgets: Array<{ id: string; account_id: string; group_key: string; amount_minor: number }>;
+  recurringOverrides: Array<{ account_id: string; series_key: string; status: string }>;
 }
 
 function seed(): State {
@@ -47,6 +48,10 @@ function seed(): State {
     ],
     coreAiUsage: [{ id: "ai1" }],
     budgets: [{ id: "b1", account_id: ACCOUNT, group_key: "food", amount_minor: 50000 }],
+    recurringOverrides: [
+      { account_id: ACCOUNT, series_key: "netflix", status: "confirmed" },
+      { account_id: OTHER_ACCOUNT, series_key: "agua", status: "muted" },
+    ],
   };
 }
 
@@ -92,6 +97,14 @@ function fakeDb(state: State, options: { role?: string | null; name?: string; ar
         const removed = state.imports.filter((i) => i.account_id === accountId);
         state.imports = state.imports.filter((i) => i.account_id !== accountId);
         return { rows: removed.map((i) => ({ id: i.id })) };
+      }
+      if (sql.includes("delete from module_finances.recurring_series_overrides where account_id = $1")) {
+        const accountId = String(params[0]);
+        const removed = state.recurringOverrides.filter((o) => o.account_id === accountId);
+        state.recurringOverrides = state.recurringOverrides.filter(
+          (o) => o.account_id !== accountId,
+        );
+        return { rows: removed.map((o) => ({ series_key: o.series_key })) };
       }
       throw new Error(`unexpected query: ${sql}`);
     },
@@ -177,14 +190,16 @@ describe("resetAccountData", () => {
     expect(transactions).toBe(1);
     expect(result).toEqual({
       account_id: ACCOUNT,
-      deleted: { movements: 2, imports: 1 },
+      deleted: { movements: 2, imports: 1, recurring_overrides: 1 },
     });
     // Only this group's imported data was deleted, in dependency order.
     expect(state.movements.map((row) => row.id)).toEqual(["m3"]);
     expect(state.imports.map((row) => row.id)).toEqual(["i2"]);
     expect(state.decisions.map((row) => row.id)).toEqual(["d3"]);
+    expect(state.recurringOverrides.map((row) => row.series_key)).toEqual(["agua"]);
     const deletes = statements.filter((entry) => entry.sql.includes("delete from"));
     expect(deletes.map((entry) => entry.params)).toEqual([
+      [ACCOUNT],
       [ACCOUNT],
       [ACCOUNT],
       [ACCOUNT],
@@ -192,6 +207,7 @@ describe("resetAccountData", () => {
     expect(deletes[0]!.sql).toContain("movement_decisions");
     expect(deletes[1]!.sql).toContain("module_finances.movements");
     expect(deletes[2]!.sql).toContain("module_finances.imports");
+    expect(deletes[3]!.sql).toContain("recurring_series_overrides");
     expect(statements.some((entry) => entry.sql.includes("for update of a"))).toBe(true);
     // Group, members, bank accounts (with import profile), envelopes, rules,
     // concept settings and Core audit rows stay untouched.
@@ -227,9 +243,12 @@ describe("resetAccountData", () => {
     const { client } = fakeDb(state, { name: "Familia" });
     const deps = { db: client };
     const first = await resetAccountData(deps, USER, ACCOUNT, { confirmName: "Familia" });
-    expect(first.deleted).toEqual({ movements: 2, imports: 1 });
+    expect(first.deleted).toEqual({ movements: 2, imports: 1, recurring_overrides: 1 });
     const second = await resetAccountData(deps, USER, ACCOUNT, { confirmName: "Familia" });
-    expect(second).toEqual({ account_id: ACCOUNT, deleted: { movements: 0, imports: 0 } });
+    expect(second).toEqual({
+      account_id: ACCOUNT,
+      deleted: { movements: 0, imports: 0, recurring_overrides: 0 },
+    });
     expect(state.movements.map((row) => row.id)).toEqual(["m3"]);
   });
 
