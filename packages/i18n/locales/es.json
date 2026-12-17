@@ -2250,5 +2250,9 @@
   "Statement reminders": "Recordatorios de extractos",
   "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Envía al propietario del grupo una notificación push cuando una cuenta bancaria no tenga ninguna importación que cubra el mes anterior. También se puede desactivar en cada cuenta bancaria.",
   "Days after month end to remind": "Días tras el fin de mes para recordar",
-  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Espera estos días después del final del mes anterior antes de enviar el recordatorio de extracto pendiente (1 a 31, por defecto 14)."
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Espera estos días después del final del mes anterior antes de enviar el recordatorio de extracto pendiente (1 a 31, por defecto 14).",
+  "Enter group": "Entrar al grupo",
+  "Change group": "Cambiar de grupo",
+  "All bank accounts": "Todas las cuentas bancarias",
+  "Select a group to see its report, movements and budgets.": "Elige un grupo para ver su informe, movimientos y presupuestos."
 }

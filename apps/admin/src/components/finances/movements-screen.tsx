@@ -62,6 +62,10 @@ export interface FinancesMovementsScreenProps {
   locale: Locale;
   /** Groups the caller belongs to, with their role; bulk stays hidden for a viewer. */
   accounts?: readonly { id: string; name: string; role: "owner" | "member" | "viewer" }[];
+  /** Selected group; query links keep it as `account`. */
+  accountId?: string | null;
+  /** Selected bank account; query links keep it as `bank_account`. */
+  bankAccountId?: string | null;
 }
 
 const BASE_HREF = "/panel/finances/movements";
@@ -85,9 +89,12 @@ function cleanFilters(filters: FinancesMovementFiltersState): FinancesMovementFi
 export function movementsQueryString(
   filters: FinancesMovementFiltersState,
   page: number,
+  options: { accountId?: string | null; bankAccountId?: string | null } = {},
 ): string {
   const cleaned = cleanFilters(filters);
   const params = new URLSearchParams();
+  if (options.accountId) params.set("account", options.accountId);
+  if (options.bankAccountId) params.set("bank_account", options.bankAccountId);
   if (cleaned.from) params.set("from", cleaned.from);
   if (cleaned.to) params.set("to", cleaned.to);
   if (cleaned.categories.length > 0) params.set("categories", cleaned.categories.join(","));
@@ -360,6 +367,8 @@ export function FinancesMovementsScreen({
   messages,
   locale,
   accounts,
+  accountId = null,
+  bankAccountId = null,
 }: FinancesMovementsScreenProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const router = useRouter();
@@ -396,7 +405,9 @@ export function FinancesMovementsScreen({
 
   function navigate(next: FinancesMovementFiltersState, nextPage: number) {
     if (typeof window === "undefined") return;
-    window.location.assign(movementsQueryString(next, nextPage));
+    window.location.assign(
+      movementsQueryString(next, nextPage, { accountId, bankAccountId }),
+    );
   }
 
   function openFilters() {
@@ -708,7 +719,7 @@ export function FinancesMovementsScreen({
         >
           {page > 1 ? (
             <a
-              href={movementsQueryString(filters, page - 1)}
+              href={movementsQueryString(filters, page - 1, { accountId, bankAccountId })}
               rel="prev"
               className="font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
@@ -722,7 +733,7 @@ export function FinancesMovementsScreen({
           </span>
           {page < pages ? (
             <a
-              href={movementsQueryString(filters, page + 1)}
+              href={movementsQueryString(filters, page + 1, { accountId, bankAccountId })}
               rel="next"
               className="font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
@@ -972,7 +983,7 @@ export function FinancesMovementsScreen({
               writableAccounts[0]?.id ??
               ""
             }
-            filters={filters}
+            filters={{ ...filters, bankAccountId }}
             catalogue={catalogue}
             envelopes={envelopes}
             messages={messages}

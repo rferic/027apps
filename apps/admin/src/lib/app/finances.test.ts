@@ -84,9 +84,11 @@ describe("Finances PWA data loaders", () => {
     expect(mocks.listMembers).toHaveBeenCalledWith(DEPS, USER, OTHER);
   });
 
-  it("falls back to the first account and skips imports/members without any account", async () => {
-    await loadFinancesHome(USER, "unknown");
-    expect(mocks.listImports).toHaveBeenCalledWith(DEPS, USER, { accountId: ACCOUNT });
+  it("stays on the group chooser without selecting a group and skips imports/members", async () => {
+    const unknown = await loadFinancesHome(USER, "unknown");
+    expect(unknown.selectedAccountId).toBeNull();
+    expect(mocks.listImports).not.toHaveBeenCalled();
+    expect(mocks.listMembers).not.toHaveBeenCalled();
 
     mocks.listAccountsDetailed.mockResolvedValue([]);
     mocks.listImports.mockClear();

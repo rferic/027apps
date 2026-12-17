@@ -400,6 +400,8 @@ class FinancesViewModel(
 
     /** Latest monthly budgets read for the report tab; null before the first load. */
     var budgets by mutableStateOf<FinancesBudgetsResponse?>(null)
+    /** Bank-account scope the cached budgets were loaded for; null means all. */
+    var budgetsBankAccountId by mutableStateOf<String?>(null)
     /** Bumped after a confirmed import so the report's budget section reloads. */
     var budgetRefreshTick by mutableStateOf(0)
 
@@ -568,7 +570,28 @@ class FinancesViewModel(
     }
 
     fun selectAccount(accountId: String) {
+        if (selectedAccountId != accountId) selectedBankAccountId = null
         selectedAccountId = accountId
+    }
+
+    /** Leaves the group workspace back to the module root group list. */
+    fun leaveGroup() {
+        selectedAccountId = null
+        selectedBankAccountId = null
+        imports = emptyList()
+        members = emptyList()
+    }
+
+    /** Selects a bank-account filter inside the current group, or null for all. */
+    fun selectBankAccount(bankAccountId: String?) {
+        val account = selectedAccount ?: return
+        if (account.bankAccounts.size <= 1) {
+            selectedBankAccountId = null
+            return
+        }
+        selectedBankAccountId = account.bankAccounts
+            .firstOrNull { it.id == bankAccountId }
+            ?.id
     }
 
     /** Adds or replaces an account right after creating it and selects it. */
@@ -576,6 +599,7 @@ class FinancesViewModel(
         val owned = if (account.role == null) account.copy(role = "owner") else account
         accounts = mergeFinancesAccount(accounts, owned)
         selectedAccountId = owned.id
+        selectedBankAccountId = null
     }
 
     /** Adds or replaces a bank account in the cached account list. */
@@ -602,7 +626,15 @@ class FinancesViewModel(
         selectedAccountId = when {
             selectAccountId != null && accounts.any { it.id == selectAccountId } -> selectAccountId
             current != null && accounts.any { it.id == current } -> current
-            else -> accounts.firstOrNull()?.id
+            else -> null
+        }
+        val active = selectedAccount
+        if (
+            active == null ||
+            active.bankAccounts.size <= 1 ||
+            active.bankAccounts.none { it.id == selectedBankAccountId }
+        ) {
+            selectedBankAccountId = null
         }
     }
 
@@ -615,9 +647,19 @@ class FinancesViewModel(
     }
 
     var selectedAccountId by mutableStateOf<String?>(null)
+    /** Selected bank-account filter of the entered group; null means all banks. */
+    var selectedBankAccountId by mutableStateOf<String?>(null)
 
     val selectedAccount: FinancesAccountDto?
-        get() = accounts.firstOrNull { it.id == selectedAccountId } ?: accounts.firstOrNull()
+        get() = accounts.firstOrNull { it.id == selectedAccountId }
+
+    /** Selected bank account only while the current group has more than one bank. */
+    val selectedBankAccount: FinancesBankAccountDto?
+        get() {
+            val account = selectedAccount ?: return null
+            if (account.bankAccounts.size <= 1) return null
+            return account.bankAccounts.firstOrNull { it.id == selectedBankAccountId }
+        }
 
     fun accountEnvelopes(accountId: String): List<FinancesEnvelopeDto> =
         envelopes.filter { it.accountId == accountId }
@@ -637,6 +679,9 @@ class FinancesViewModel(
         imports = emptyList()
         members = emptyList()
         selectedAccountId = null
+        selectedBankAccountId = null
+        budgets = null
+        budgetsBankAccountId = null
         review = null
         error = null
         notice = null

@@ -38,7 +38,20 @@ function movementRow(overrides: Record<string, unknown> = {}): Record<string, un
   };
 }
 
-function fakeDb(rows: Record<string, unknown>[] = [movementRow()]) {
+function fakeDb(
+  rows: Record<string, unknown>[] = [movementRow()],
+  banks: Record<string, unknown>[] = [
+    {
+      id: BANK,
+      account_id: ACCOUNT,
+      name: "Cuenta nómina",
+      institution: "Banco",
+      kind: "checking",
+      currency: "EUR",
+      iban_last4: "1234",
+    },
+  ],
+) {
   const statements: { sql: string; params: unknown[] }[] = [];
   const db = {
     async query(sql: string, params: unknown[] = []) {
@@ -51,19 +64,8 @@ function fakeDb(rows: Record<string, unknown>[] = [movementRow()]) {
         };
       }
       if (sql.includes("from module_finances.bank_accounts")) {
-        return {
-          rows: [
-            {
-              id: BANK,
-              account_id: ACCOUNT,
-              name: "Cuenta nómina",
-              institution: "Banco",
-              kind: "checking",
-              currency: "EUR",
-              iban_last4: "1234",
-            },
-          ],
-        };
+        if (Array.isArray(params[0])) return { rows: banks };
+        return { rows: banks.filter((bank) => bank.id === params[0]) };
       }
       if (sql.includes("from module_finances.envelopes")) {
         return {
@@ -136,6 +138,7 @@ describe("Finances report page", () => {
     const html = renderToStaticMarkup(
       await FinancesReportPage({
         context: context(db, {
+          account: ACCOUNT,
           from: "2026-03-01",
           to: "2026-03-31",
           categories: "food,vehicle",
@@ -181,7 +184,7 @@ describe("Finances report page", () => {
     let captured: FinancesReportScreenInjection | null = null;
     renderToStaticMarkup(
       await FinancesReportPage({
-        context: context(db, { from: "2026-03-01", to: "2026-03-31", year: "2026", detail: "food" }),
+        context: context(db, { account: ACCOUNT, from: "2026-03-01", to: "2026-03-31", year: "2026", detail: "food" }),
         Screen: (props) => {
           captured = props;
           return <p>{props.detail}</p>;
@@ -204,7 +207,7 @@ describe("Finances report page", () => {
         (entry) =>
           entry.sql.includes("mv.category_key = any") &&
           entry.params.includes(undefined) === false &&
-          (entry.params[3] as string[] | undefined)?.includes("food.groceries") === true,
+          entry.params.some((param) => Array.isArray(param) && param.includes("food.groceries")),
       ),
     ).toBe(true);
   });
@@ -212,14 +215,14 @@ describe("Finances report page", () => {
   it("defaults to the natural year in the instance time zone and falls back without a screen", async () => {
     const { db } = fakeDb([]);
     const expectedYear = currentYearInTimeZone("Europe/Madrid");
-    const html = renderToStaticMarkup(await FinancesReportPage({ context: context(db) }));
+    const html = renderToStaticMarkup(await FinancesReportPage({ context: context(db, { account: ACCOUNT }) }));
     expect(html).toContain("Informe");
     expect(html).toContain(`${expectedYear}-01-01 → ${expectedYear}-12-31`);
 
     let captured: FinancesReportScreenInjection | null = null;
     renderToStaticMarkup(
       await FinancesReportPage({
-        context: context(db),
+        context: context(db, { account: ACCOUNT }),
         Screen: (props) => {
           captured = props;
           return <p>{props.year}</p>;
@@ -247,13 +250,62 @@ describe("Finances report page", () => {
     );
   });
 
+  it("scopes report and export to the selected group and bank account", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    const { db, statements } = fakeDb([movementRow()], [
+      {
+        id: BANK,
+        account_id: ACCOUNT,
+        name: "Cuenta nómina",
+        institution: "Banco",
+        kind: "checking",
+        currency: "EUR",
+        iban_last4: "1234",
+      },
+      {
+        id: SECOND_BANK,
+        account_id: ACCOUNT,
+        name: "Ahorro",
+        institution: "Banco",
+        kind: "savings",
+        currency: "EUR",
+        iban_last4: null,
+      },
+    ]);
+    let captured: FinancesReportScreenInjection | null = null;
+    renderToStaticMarkup(
+      await FinancesReportPage({
+        context: context(db, {
+          account: ACCOUNT,
+          bank_account: SECOND_BANK,
+          from: "2026-03-01",
+          to: "2026-03-31",
+          year: "2026",
+        }),
+        Screen: (props) => {
+          captured = props;
+          return <p>{props.bankAccountId}</p>;
+        },
+      }),
+    );
+    expect(captured!.accountId).toBe(ACCOUNT);
+    expect(captured!.bankAccountId).toBe(SECOND_BANK);
+    const periodQuery = statements.find((entry) => entry.params[1] === "2026-03-01")!;
+    expect(periodQuery.sql).toContain("mv.account_id = $4::uuid");
+    expect(periodQuery.sql).toContain("mv.bank_account_id = $5::uuid");
+    expect(periodQuery.params.slice(3, 5)).toEqual([ACCOUNT, SECOND_BANK]);
+    const exportUrl = new URL(captured!.exportHref, "http://localhost");
+    expect(exportUrl.searchParams.get("account_id")).toBe(ACCOUNT);
+    expect(exportUrl.searchParams.get("bank_account_id")).toBe(SECOND_BANK);
+  });
+
   it("loads the requested group's budgets for the month and passes them to the screen", async () => {
     const { db } = fakeDb([]);
     let captured: FinancesReportScreenInjection | null = null;
     renderToStaticMarkup(
       await FinancesReportPage({
         context: context(db, {
-          budget_account: ACCOUNT,
+          account: ACCOUNT,
           budget_month: "2026-03",
         }),
         Screen: (props) => {

@@ -190,6 +190,47 @@ describe("/app/finances/report", () => {
     );
   });
 
+  it("shows the bank filter only with more than one bank and scopes report plus budgets", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    const withTwoBanks = {
+      ...OPTIONS,
+      accounts: [
+        {
+          ...OPTIONS.accounts[0]!,
+          bank_accounts: [
+            ...OPTIONS.accounts[0]!.bank_accounts,
+            {
+              id: SECOND_BANK,
+              name: "Ahorro",
+              institution: "Banco",
+              kind: "savings",
+              currency: "EUR",
+              iban_last4: null,
+            },
+          ],
+        },
+      ],
+    };
+    mocks.loadFinancesImportOptions.mockResolvedValue(withTwoBanks);
+    const html = await render({ account: ACCOUNT, bank_account: SECOND_BANK });
+    expect(html).toContain('data-testid="finances-bank-filter"');
+    expect(html).toContain("All bank accounts");
+    expect(html).toContain("Ahorro");
+    expect(html).toContain("Change group");
+    expect(html).toContain('href="/app/finances"');
+    expect(mocks.loadFinancesReport).toHaveBeenCalledWith(
+      USER.id,
+      expect.objectContaining({ accountId: ACCOUNT, bankAccountId: SECOND_BANK }),
+    );
+    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, null, SECOND_BANK);
+
+    mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+    mocks.loadFinancesReport.mockClear();
+    const oneBank = await render({ account: ACCOUNT });
+    expect(oneBank).not.toContain('data-testid="finances-bank-filter"');
+    expect(mocks.loadFinancesReport.mock.calls.at(-1)?.[1].bankAccountId).toBeUndefined();
+  });
+
   it("shows the empty state when there is no account", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
     const html = await render();
@@ -284,7 +325,7 @@ describe("/app/finances/report", () => {
 
   it("loads the selected group's budgets for the report's budget card and requested month", async () => {
     const html = await render({ from: "2026-01-01", to: "2026-12-31", budget_month: "2026-12" });
-    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, "2026-12");
+    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, "2026-12", null);
     expect(html).toContain('data-testid="finances-pwa-budgets"');
     expect(html).toContain('data-testid="finances-pwa-budget-row-food"');
     expect(html).toContain("Monthly budgets");

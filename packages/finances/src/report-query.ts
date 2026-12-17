@@ -183,6 +183,10 @@ export interface ReportLinkOptions {
   year?: number | null;
   detail?: string | null;
   baseHref?: string;
+  /** Selected group; kept in the panel URL as `account`. */
+  accountId?: string | null;
+  /** Selected bank account; kept in the panel URL as `bank_account`. */
+  bankAccountId?: string | null;
 }
 
 /**
@@ -195,6 +199,8 @@ export function reportQueryString(
   options: ReportLinkOptions = {},
 ): string {
   const params = new URLSearchParams();
+  if (options.accountId) params.set("account", options.accountId);
+  if (options.bankAccountId) params.set("bank_account", options.bankAccountId);
   appendFilters(params, filters);
   if (options.year != null) params.set("year", String(options.year));
   if (options.detail) params.set("detail", options.detail);
@@ -206,9 +212,18 @@ export function reportQueryString(
 /** The CSV export URL with the effective period and every active filter. */
 export function reportExportQueryString(
   filters: FinancesReportFilters,
-  options: { from: string; to: string; year: number; detail?: string | null },
+  options: {
+    from: string;
+    to: string;
+    year: number;
+    detail?: string | null;
+    accountId?: string | null;
+    bankAccountId?: string | null;
+  },
 ): string {
   const params = new URLSearchParams();
+  if (options.accountId) params.set("account_id", options.accountId);
+  if (options.bankAccountId) params.set("bank_account_id", options.bankAccountId);
   const effective = { ...filters, from: options.from, to: options.to };
   appendFilters(params, effective);
   params.set("group_by", "category");

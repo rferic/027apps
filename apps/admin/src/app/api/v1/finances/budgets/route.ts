@@ -8,6 +8,7 @@ const querySchema = z
   .object({
     account_id: z.uuid(),
     month: z.string().optional(),
+    bank_account_id: z.uuid().optional(),
   })
   .strict();
 
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
       const budgets = await listBudgets(finances, callerId(ctx.caller), {
         accountId: parsed.data.account_id,
         ...(parsed.data.month ? { month: parsed.data.month } : {}),
+        ...(parsed.data.bank_account_id ? { bankAccountId: parsed.data.bank_account_id } : {}),
         timeZone,
       });
       return noStoreJson(budgets);

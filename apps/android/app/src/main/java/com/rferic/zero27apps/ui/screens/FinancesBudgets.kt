@@ -56,24 +56,26 @@ internal fun FinancesBudgetsSection(
 ) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
-    var month by remember(account.id) { mutableStateOf(YearMonth.now().toString()) }
-    var loading by remember(account.id) { mutableStateOf(false) }
-    var error by remember(account.id) { mutableStateOf<String?>(null) }
-    var notice by remember(account.id) { mutableStateOf<String?>(null) }
-    var busy by remember(account.id) { mutableStateOf(false) }
-    var showForm by remember(account.id) { mutableStateOf(false) }
-    var editingGroup by remember(account.id) { mutableStateOf<String?>(null) }
-    var formGroup by remember(account.id) { mutableStateOf("") }
-    var formAmount by remember(account.id) { mutableStateOf("") }
-    var formError by remember(account.id) { mutableStateOf<String?>(null) }
-    var groupPicker by remember(account.id) { mutableStateOf(false) }
+    val bankAccountId = vm.selectedBankAccount?.id
+    var month by remember(account.id, bankAccountId) { mutableStateOf(YearMonth.now().toString()) }
+    var loading by remember(account.id, bankAccountId) { mutableStateOf(false) }
+    var error by remember(account.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var notice by remember(account.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var busy by remember(account.id, bankAccountId) { mutableStateOf(false) }
+    var showForm by remember(account.id, bankAccountId) { mutableStateOf(false) }
+    var editingGroup by remember(account.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var formGroup by remember(account.id, bankAccountId) { mutableStateOf("") }
+    var formAmount by remember(account.id, bankAccountId) { mutableStateOf("") }
+    var formError by remember(account.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var groupPicker by remember(account.id, bankAccountId) { mutableStateOf(false) }
 
-    LaunchedEffect(account.id, month, vm.budgetRefreshTick) {
+    LaunchedEffect(account.id, bankAccountId, month, vm.budgetRefreshTick) {
         loading = true
         error = null
-        runCatching { api.financesBudgets(account.id, month) }
+        runCatching { api.financesBudgets(account.id, month, bankAccountId) }
             .onSuccess {
                 vm.budgets = it
+                vm.budgetsBankAccountId = bankAccountId
                 error = null
             }
             .onFailure { error = strings.financesBudgetsLoadError }
@@ -81,7 +83,9 @@ internal fun FinancesBudgetsSection(
     }
 
     val canEdit = account.effectiveRole != "viewer"
-    val response = vm.budgets?.takeIf { it.accountId == account.id && it.month == month }
+    val response = vm.budgets?.takeIf {
+        it.accountId == account.id && it.month == month && vm.budgetsBankAccountId == bankAccountId
+    }
     val budgets = response?.budgets ?: emptyList()
     val currency = response?.currency ?: account.baseCurrency
     val addable = financesBudgetGroupChoices(vm.catalogue, budgets)

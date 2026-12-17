@@ -5,7 +5,7 @@ import OverviewPage from "@027apps/finances/admin/overview/page";
 import MembersPage from "@027apps/finances/admin/members/page";
 import ImportsPage from "@027apps/finances/admin/imports/page";
 import RulesPage from "@027apps/finances/admin/rules/page";
-import MovementsPage from "@027apps/finances/admin/movements/page";
+import MovementsPage, { type FinancesMovementsScreenInjection } from "@027apps/finances/admin/movements/page";
 import CategoriesPage from "@027apps/finances/admin/categories/page";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
@@ -223,36 +223,53 @@ function context(
 }
 
 describe("Finances panel pages", () => {
-  it("renders the overview with accounts, recent imports and injection", async () => {
+  it("renders the group chooser at the module root without any group data", async () => {
     const { db, statements } = fakeDb();
     const html = renderToStaticMarkup(
       await OverviewPage({
         context: context(db),
-        AccountsPanel: ({ accounts, defaultCurrency, callerRole }) => (
+        AccountsPanel: ({ accounts, defaultCurrency, callerRole, variant }) => (
           <p>
-            accounts:{accounts.length}:{defaultCurrency}:{callerRole}
+            chooser:{variant}:{accounts.length}:{defaultCurrency}:{callerRole}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Elige un grupo");
+    expect(html).toContain("chooser:chooser:1:EUR:admin");
+    expect(html).not.toContain("Importaciones recientes");
+    expect(statements.some((entry) => entry.sql.includes("from module_finances.imports"))).toBe(false);
+  });
+
+  it("renders the selected group's hub with scoped imports and injection", async () => {
+    const { db, statements } = fakeDb();
+    const html = renderToStaticMarkup(
+      await OverviewPage({
+        context: context(db, { account: ACCOUNT }),
+        AccountsPanel: ({ accounts, defaultCurrency, callerRole, variant }) => (
+          <p>
+            accounts:{accounts.length}:{defaultCurrency}:{callerRole}:{variant}
           </p>
         ),
       }),
     );
     expect(html).toContain("Resumen de Finanzas");
-    expect(html).toContain("accounts:1:EUR:admin");
+    expect(html).toContain("accounts:1:EUR:admin:manage");
     expect(statements.some((entry) => entry.sql.includes("left join module_finances.members"))).toBe(true);
     expect(html).toContain("Importaciones recientes");
     expect(html).toContain("Familia");
     expect(html).toContain("Correcto");
-    expect(html).toContain('href="/panel/finances/import"');
+    expect(html).toContain(`href="/panel/finances/import?account=${ACCOUNT}"`);
   });
 
-  it("renders the overview fallback without injection", async () => {
+  it("renders the chooser fallback without injection", async () => {
     const { db } = fakeDb({ accounts: [], imports: [] });
     const html = renderToStaticMarkup(await OverviewPage({ context: context(db) }));
     expect(html).toContain("Grupos");
     expect(html).toContain("Aún no hay grupos. Crea antes un grupo y una cuenta bancaria.");
-    expect(html).toContain("Aún no hay importaciones confirmadas.");
   });
 
-  it("renders members for the selected account and lists account selectors", async () => {
+  it("renders members for the selected account without cross-group selectors", async () => {
     const { db } = fakeDb();
     const html = renderToStaticMarkup(
       await MembersPage({
@@ -265,8 +282,8 @@ describe("Finances panel pages", () => {
       }),
     );
     expect(html).toContain("Miembros");
-    expect(html).toContain(`/panel/finances/members?account=${ACCOUNT}`);
     expect(html).toContain("manager:Familia:1");
+    expect(html).not.toContain("/panel/finances/members?account=");
   });
 
   it("renders confirmed imports without file or extraction detail", async () => {
@@ -293,7 +310,7 @@ describe("Finances panel pages", () => {
         },
       ],
     });
-    const html = renderToStaticMarkup(await ImportsPage({ context: context(db) }));
+    const html = renderToStaticMarkup(await ImportsPage({ context: context(db, { account: ACCOUNT }) }));
     expect(html).toContain("Importaciones");
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
@@ -335,7 +352,7 @@ describe("Finances panel pages", () => {
     });
     const html = renderToStaticMarkup(
       await RulesPage({
-        context: context(db),
+        context: context(db, { account: ACCOUNT }),
         Manager: ({ rules, concepts, conceptAuthors }) => (
           <p>
             manager:{rules.length}:{concepts.length}:{conceptAuthors[USER]}
@@ -353,6 +370,7 @@ describe("Finances panel pages", () => {
     const html = renderToStaticMarkup(
       await MovementsPage({
         context: context(db, {
+          account: ACCOUNT,
           from: "2026-11-01",
           to: "2026-11-30",
           categories: "food.groceries,food.cafes",
@@ -382,6 +400,32 @@ describe("Finances panel pages", () => {
     expect(movementQuery?.params).toContain("2026-11-30");
     expect(movementQuery?.params).toContainEqual(["food.groceries", "food.cafes"]);
     expect(movementQuery?.sql).toContain("mv.envelope_id is null");
+  });
+
+  it("scopes movements to the selected group and passes the bank filter to the use case", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    const { db, statements } = fakeDb({
+      bankAccounts: [bankRow(), bankRow({ id: SECOND_BANK, name: "Ahorro", kind: "savings" })],
+    });
+    let captured: FinancesMovementsScreenInjection | null = null;
+    renderToStaticMarkup(
+      await MovementsPage({
+        context: context(db, { account: ACCOUNT, bank_account: SECOND_BANK }),
+        Screen: (props) => {
+          captured = props;
+          return <p>{props.bankAccountId}</p>;
+        },
+      }),
+    );
+    expect(captured!.accountId).toBe(ACCOUNT);
+    expect(captured!.bankAccountId).toBe(SECOND_BANK);
+    const movementQuery = statements.find((entry) =>
+      entry.sql.includes("from module_finances.movements"),
+    )!;
+    expect(movementQuery.sql).toContain("mv.account_id = $2::uuid");
+    expect(movementQuery.sql).toContain("mv.bank_account_id = $3::uuid");
+    expect(movementQuery.params.slice(1, 3)).toEqual([ACCOUNT, SECOND_BANK]);
+    expect(captured!.accounts.map((account) => account.id)).toEqual([ACCOUNT]);
   });
 
   it("renders the categories catalogue page with localized labels and the injected screen", async () => {

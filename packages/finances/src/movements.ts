@@ -11,6 +11,7 @@ import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import type { FinancesDeps, MemberRole } from "./members.js";
 import { persistRuleLearnings } from "./confirm";
 import { ruleFromRow } from "./rule-row";
+import { resolveBankAccountFilter } from "./bank-filter";
 import {
   learnRuleFromConfirmation,
   type Beneficiary,
@@ -545,6 +546,14 @@ export async function listMovements(
   const normalizedUser = requireId(userId, "user id");
   const limit = boundedLimit(query.limit);
   const offset = boundedOffset(query.offset);
+  if (query.bankAccountId) {
+    await resolveBankAccountFilter(
+      deps.db,
+      normalizedUser,
+      query.bankAccountId,
+      query.accountId ?? null,
+    );
+  }
   const built = movementFilterConditions(query, 2);
   const params: unknown[] = [normalizedUser, ...built.params];
   const where = built.conditions.length > 0 ? `where ${built.conditions.join(" and ")}` : "";
@@ -598,6 +607,7 @@ const bulkFilterSchema = z
   .object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+    bank_account_id: z.uuid().optional(),
     categories: z.array(z.string().min(1).max(64)).max(60).optional(),
     nature: natureSchema.optional(),
     recurring: recurringSchema.optional(),
@@ -682,6 +692,7 @@ function bulkFilterQuery(
       : filter.envelope_id;
   return {
     accountId,
+    bankAccountId: filter.bank_account_id ?? null,
     from: filter.from ?? null,
     to: filter.to ?? null,
     categories: filter.categories ?? null,
@@ -797,6 +808,9 @@ export async function bulkUpdateMovements(
     );
     if (!memberRows[0]) throw new DomainError("not_found");
     if (String(memberRows[0].role) === "viewer") throw new DomainError("forbidden");
+    if (query.bankAccountId) {
+      await resolveBankAccountFilter(db, normalizedUser, query.bankAccountId, accountId);
+    }
 
     const built = movementFilterConditions(query, 1);
     const where = built.conditions.length > 0 ? `where ${built.conditions.join(" and ")}` : "";

@@ -20,6 +20,7 @@ const OTHER_ACCOUNT = "11111111-1111-4111-8111-222222222222";
 
 interface MovementRow {
   account_id: string;
+  bank_account_id?: string;
   occurred_on: string;
   amount_minor: number;
   nature: string;
@@ -63,12 +64,21 @@ function seed(): State {
 
 function fakeDb(
   state: State,
-  options: { role?: string | null; archived?: boolean; currency?: string } = {},
+  options: {
+    role?: string | null;
+    archived?: boolean;
+    currency?: string;
+    banks?: { id: string; account_id: string }[];
+  } = {},
 ) {
   const statements: Array<{ sql: string; params: unknown[] }> = [];
   const client: QueryClient = {
     async query(sql: string, params: unknown[] = []) {
       statements.push({ sql, params });
+      if (sql.includes("from module_finances.bank_accounts")) {
+        const id = String(params[0]);
+        return { rows: (options.banks ?? []).filter((bank) => bank.id === id) };
+      }
       if (sql.includes("from module_finances.accounts a")) {
         const role = options.role === undefined ? "owner" : options.role;
         return {
@@ -86,9 +96,12 @@ function fakeDb(
       }
       if (sql.includes("from module_finances.movements")) {
         const accountId = String(params[0]);
+        const bankAccountId = params[1] ? String(params[1]) : null;
         return {
           rows: state.movements.filter(
-            (row) => row.account_id === accountId,
+            (row) =>
+              row.account_id === accountId &&
+              (bankAccountId === null || row.bank_account_id === bankAccountId),
           ) as unknown as Record<string, unknown>[],
         };
       }
@@ -501,6 +514,45 @@ describe("recurring use cases", () => {
       listRecurring(depsOf(client), USER, { accountId: "nope" }),
     );
     expect(badAccount.code).toBe("validation_failed");
+  });
+
+  it("filters recurring series by bank account and rejects foreign or malformed banks", async () => {
+    const BANK_A = "22222222-2222-4222-8222-222222222222";
+    const BANK_B = "22222222-2222-4222-8222-333333333333";
+    const state = seed();
+    state.movements = [
+      mv({ occurred_on: "2026-09-15", normalized_concept: "netflix", concept: "NETFLIX.COM", bank_account_id: BANK_A }),
+      mv({ occurred_on: "2026-10-15", normalized_concept: "netflix", concept: "NETFLIX.COM", bank_account_id: BANK_A }),
+      mv({ occurred_on: "2026-09-20", normalized_concept: "agua", concept: "AGUA", category_key: "utilities.water", bank_account_id: BANK_B }),
+      mv({ occurred_on: "2026-10-20", normalized_concept: "agua", concept: "AGUA", category_key: "utilities.water", bank_account_id: BANK_B }),
+    ];
+    const { client } = fakeDb(state, {
+      role: "member",
+      banks: [
+        { id: BANK_A, account_id: ACCOUNT },
+        { id: BANK_B, account_id: OTHER_ACCOUNT },
+      ],
+    });
+    const view = await listRecurring(depsOf(client), USER, {
+      accountId: ACCOUNT,
+      bankAccountId: BANK_A,
+    });
+    expect(view.series.map((entry) => entry.series_key)).toEqual(["netflix"]);
+
+    const foreign = await domainError(() =>
+      listRecurring(depsOf(client), USER, {
+        accountId: ACCOUNT,
+        bankAccountId: BANK_B,
+      }),
+    );
+    expect(foreign.code).toBe("not_found");
+    const malformed = await domainError(() =>
+      listRecurring(depsOf(client), USER, {
+        accountId: ACCOUNT,
+        bankAccountId: "not-a-uuid",
+      }),
+    );
+    expect(malformed.code).toBe("validation_failed");
   });
 
   it("upserts confirm and mute idempotently and restores by deleting the override", async () => {

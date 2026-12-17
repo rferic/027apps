@@ -111,6 +111,7 @@ export interface MovementCorrectionPayload {
 export interface MovementBulkFilterPayload {
   from?: string;
   to?: string;
+  bank_account_id?: string;
   categories?: string[];
   nature?: string;
   recurring?: string;
@@ -516,9 +517,11 @@ export function requestListBudgets(
   accountId: string,
   month: string | null = null,
   fetchImpl: FetchLike = fetch,
+  bankAccountId: string | null = null,
 ): Promise<FinancesResult<BudgetsResult>> {
   const params = new URLSearchParams({ account_id: accountId });
   if (month && month.length > 0) params.set("month", month);
+  if (bankAccountId) params.set("bank_account_id", bankAccountId);
   return requestJson<BudgetsResult>(
     fetchImpl,
     `/api/v1/finances/budgets?${params.toString()}`,
@@ -565,9 +568,11 @@ export function requestListRecurring(
   accountId: string,
   includeMuted = false,
   fetchImpl: FetchLike = fetch,
+  bankAccountId: string | null = null,
 ): Promise<FinancesResult<RecurringView>> {
   const params = new URLSearchParams({ account_id: accountId });
   if (includeMuted) params.set("include_muted", "true");
+  if (bankAccountId) params.set("bank_account_id", bankAccountId);
   return requestJson<RecurringView>(
     fetchImpl,
     `/api/v1/finances/recurring?${params.toString()}`,

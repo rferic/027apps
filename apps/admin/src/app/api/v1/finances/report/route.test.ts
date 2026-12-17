@@ -9,6 +9,8 @@ import type { Caller } from "@027apps/core/api/types.js";
 
 const USER = "33333333-3333-4333-8333-333333333333";
 const ENVELOPE = "77777777-7777-4777-8777-777777777777";
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const BANK = "22222222-2222-4222-8222-222222222222";
 
 const session: Caller = { kind: "session", userId: USER, role: "user" };
 
@@ -33,6 +35,11 @@ vi.mock("@/lib/api/door", () => ({
         async query(sql: string, params: unknown[] = []) {
           infra.statements.push({ sql, params });
           if (sql.includes("from public.settings")) return { rows: infra.settings };
+          if (sql.includes("from module_finances.bank_accounts")) {
+            return {
+              rows: params[0] === BANK ? [{ id: BANK, account_id: ACCOUNT }] : [],
+            };
+          }
           if (sql.includes("from module_finances.movements")) {
             const from = String(params[1]);
             const to = String(params[2]);
@@ -177,6 +184,29 @@ describe("GET /finances/report", () => {
       (await reportRoute(request("/report?from=2026-12-31&to=2026-01-01"))).status,
     ).toBe(400);
     expect(infra.statements).toHaveLength(0);
+  });
+
+  it("forwards account_id and bank_account_id and validates a foreign bank", async () => {
+    const response = await reportRoute(
+      request(`/report?from=2026-03-01&to=2026-03-31&account_id=${ACCOUNT}&bank_account_id=${BANK}`),
+    );
+    expect(response.status).toBe(200);
+    const movementStatement = infra.statements.find((entry) =>
+      entry.sql.includes("from module_finances.movements"),
+    )!;
+    expect(movementStatement.sql).toContain("mv.account_id = $4::uuid");
+    expect(movementStatement.sql).toContain("mv.bank_account_id = $5::uuid");
+    expect(movementStatement.params.slice(3)).toEqual([ACCOUNT, BANK]);
+
+    infra.statements = [];
+    const foreign = await reportRoute(
+      request(
+        `/report?from=2026-03-01&to=2026-03-31&account_id=${ACCOUNT}&bank_account_id=22222222-2222-4222-8222-333333333333`,
+      ),
+    );
+    expect(foreign.status).toBe(404);
+    const malformed = await reportRoute(request("/report?from=2026-03-01&to=2026-03-31&bank_account_id=nope"));
+    expect(malformed.status).toBe(400);
   });
 
   it("returns localized totals and deep breakdowns, excluding internal, work, banca and income", async () => {

@@ -2250,5 +2250,9 @@
   "Statement reminders": "Rappels de relevés",
   "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Envoie au propriétaire du groupe une notification push lorsqu'un compte bancaire n'a aucune importation couvrant le mois précédent. Elle peut aussi être désactivée pour chaque compte bancaire.",
   "Days after month end to remind": "Jours après la fin du mois pour le rappel",
-  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Attend ce nombre de jours après la fin du mois précédent avant d'envoyer le rappel de relevé manquant (de 1 à 31, par défaut 14)."
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Attend ce nombre de jours après la fin du mois précédent avant d'envoyer le rappel de relevé manquant (de 1 à 31, par défaut 14).",
+  "Enter group": "Ouvrir le groupe",
+  "Change group": "Changer de groupe",
+  "All bank accounts": "Tous les comptes bancaires",
+  "Select a group to see its report, movements and budgets.": "Choisissez un groupe pour voir son rapport, ses mouvements et ses budgets."
 }

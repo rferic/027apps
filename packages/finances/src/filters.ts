@@ -19,6 +19,8 @@ import type {
 export interface MovementFilter {
   from?: string | null;
   to?: string | null;
+  /** Optional bank-account scope inside the group (`bank_account_id` in the API). */
+  bankAccountId?: string | null;
   categories?: readonly string[];
   nature?: Nature | null;
   recurring?: Recurring | null;
@@ -95,6 +97,14 @@ export function movementFilterSql(
   }
   if (filter.to) {
     add("mv.occurred_on <= ?::date", isoDate(filter.to, "to"));
+  }
+  if (filter.bankAccountId) {
+    if (!UUID.test(filter.bankAccountId)) {
+      throw new DomainError("validation_failed", "invalid bank account id", {
+        reason: "invalid_bank_account_id",
+      });
+    }
+    add("mv.bank_account_id = ?::uuid", filter.bankAccountId);
   }
   const categories = categoryList(filter.categories);
   if (categories.length > 0) {

@@ -49,19 +49,20 @@ internal fun FinancesRecurringContent(
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     val account = vm.selectedAccount
-    var includeMuted by remember(account?.id) { mutableStateOf(false) }
+    val bankAccountId = vm.selectedBankAccount?.id
+    var includeMuted by remember(account?.id, bankAccountId) { mutableStateOf(false) }
     var refreshToken by remember(account?.id) { mutableStateOf(0) }
-    var data by remember(account?.id) { mutableStateOf<FinancesRecurringResponse?>(null) }
-    var loading by remember(account?.id) { mutableStateOf(false) }
-    var error by remember(account?.id) { mutableStateOf<String?>(null) }
-    var notice by remember(account?.id) { mutableStateOf<String?>(null) }
-    var busy by remember(account?.id) { mutableStateOf(false) }
+    var data by remember(account?.id, bankAccountId) { mutableStateOf<FinancesRecurringResponse?>(null) }
+    var loading by remember(account?.id, bankAccountId) { mutableStateOf(false) }
+    var error by remember(account?.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var notice by remember(account?.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var busy by remember(account?.id, bankAccountId) { mutableStateOf(false) }
 
-    LaunchedEffect(account?.id, includeMuted, refreshToken) {
+    LaunchedEffect(account?.id, bankAccountId, includeMuted, refreshToken) {
         val accountId = account?.id ?: return@LaunchedEffect
         loading = true
         error = null
-        runCatching { api.financesRecurring(accountId, includeMuted) }
+        runCatching { api.financesRecurring(accountId, includeMuted, bankAccountId) }
             .onSuccess {
                 data = it
                 error = null

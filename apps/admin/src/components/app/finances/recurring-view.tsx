@@ -36,6 +36,8 @@ export interface FinancesPwaRecurringViewProps {
   initial: RecurringView | null;
   accounts: readonly PwaRecurringAccount[];
   initialAccountId: string;
+  /** Optional bank-account scope; reloads keep it. */
+  bankAccountId?: string | null;
   catalogue: LocalizedCatalogue;
   locale: Locale;
   messages: TranslationMap;
@@ -57,6 +59,7 @@ export function FinancesPwaRecurringView({
   initial,
   accounts,
   initialAccountId,
+  bankAccountId = null,
   catalogue,
   locale,
   messages,
@@ -80,7 +83,12 @@ export function FinancesPwaRecurringView({
     if (!nextAccountId) return;
     setLoading(true);
     setError(null);
-    const result = await requestListRecurring(nextAccountId, nextIncludeMuted);
+    const result = await requestListRecurring(
+      nextAccountId,
+      nextIncludeMuted,
+      undefined,
+      bankAccountId,
+    );
     setLoading(false);
     if (result.ok) {
       setData(result.value);

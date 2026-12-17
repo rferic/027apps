@@ -35,6 +35,8 @@ export interface FinancesPwaBudgetsCardProps {
   initial: BudgetsResult | null;
   accounts: readonly PwaBudgetAccount[];
   initialAccountId: string;
+  /** Optional bank-account scope; reloads keep it. */
+  bankAccountId?: string | null;
   initialMonth: string;
   catalogue: LocalizedCatalogue;
   locale: Locale;
@@ -64,6 +66,7 @@ export function FinancesPwaBudgetsCard({
   initial,
   accounts,
   initialAccountId,
+  bankAccountId = null,
   initialMonth,
   catalogue,
   locale,
@@ -95,7 +98,12 @@ export function FinancesPwaBudgetsCard({
     if (!nextAccountId || !nextMonth) return;
     setLoading(true);
     setError(null);
-    const result = await requestListBudgets(nextAccountId, nextMonth);
+    const result = await requestListBudgets(
+      nextAccountId,
+      nextMonth,
+      undefined,
+      bankAccountId,
+    );
     setLoading(false);
     if (result.ok) {
       setData(result.value);

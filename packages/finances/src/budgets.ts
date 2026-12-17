@@ -8,6 +8,7 @@ import {
   personalSpendContribution,
 } from "./report";
 import type { FinancesDeps } from "./members.js";
+import { resolveBankAccountFilter } from "./bank-filter";
 
 /**
  * Monthly budgets by category group (migration 1.9.0). A budget belongs to a
@@ -111,6 +112,8 @@ export interface BudgetsQuery {
   month?: string;
   /** IANA time zone used only when `month` is omitted (fallback UTC). */
   timeZone?: string | null;
+  /** Optional bank-account scope for the progress; must belong to `accountId`. */
+  bankAccountId?: string | null;
 }
 
 export interface ImportedBudgetMovement {
@@ -253,14 +256,16 @@ async function monthSpendByGroup(
   accountId: string,
   from: string,
   to: string,
+  bankAccountId?: string | null,
 ): Promise<Map<string, number>> {
   const { rows } = await db.query(
     `select mv.amount_minor, mv.nature, mv.category_key
        from module_finances.movements mv
       where mv.account_id = $1
         and mv.occurred_on >= $2::date
-        and mv.occurred_on <= $3::date`,
-    [accountId, from, to],
+        and mv.occurred_on <= $3::date
+        and ($4::uuid is null or mv.bank_account_id = $4::uuid)`,
+    [accountId, from, to, bankAccountId ?? null],
   );
   const spent = new Map<string, number>();
   for (const row of rows) {
@@ -304,6 +309,16 @@ export async function listBudgets(
       : currentMonthInTimeZone(query.timeZone, nowOf(deps)),
   );
   const access = await assertAccountAccess(deps.db, normalizedUser, accountId);
+  let bankAccountId: string | null = null;
+  if (query.bankAccountId) {
+    const bank = await resolveBankAccountFilter(
+      deps.db,
+      normalizedUser,
+      query.bankAccountId,
+      accountId,
+    );
+    bankAccountId = bank.id;
+  }
   const { rows: budgetRows } = await deps.db.query(
     `select account_id, group_key, amount_minor, created_by, updated_by, created_at, updated_at
        from module_finances.category_budgets
@@ -318,7 +333,13 @@ export async function listBudgets(
       const rightIndex = order.get(right.group_key) ?? Number.MAX_SAFE_INTEGER;
       return leftIndex - rightIndex || left.group_key.localeCompare(right.group_key);
     });
-  const spent = await monthSpendByGroup(deps.db, accountId, month.from, month.to);
+  const spent = await monthSpendByGroup(
+    deps.db,
+    accountId,
+    month.from,
+    month.to,
+    bankAccountId,
+  );
   return {
     account_id: access.account_id,
     currency: access.currency,

@@ -25,6 +25,9 @@ vi.mock("@/lib/app/finances", () => ({
   loadFinancesHome: mocks.loadFinancesHome,
   loadFinancesBudgets: mocks.loadFinancesBudgets,
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
 vi.mock("@/app/app/finances/actions", () => ({
   createAccountAction: mocks.createAccountAction,
   createBankAccountAction: mocks.createBankAccountAction,
@@ -175,6 +178,58 @@ describe("/app/finances", () => {
     expect(card).toContain("Bank account");
   });
 
+  it("shows the group chooser at the module root without a group selected", async () => {
+    const OTHER = "11111111-1111-4111-8111-222222222222";
+    mocks.loadFinancesHome.mockResolvedValue(
+      home({
+        selectedAccountId: null,
+        accounts: [
+          account({ bank_accounts: [] }),
+          account({ id: OTHER, name: "Casa", role: "viewer", bank_accounts: [] }),
+        ],
+        imports: [],
+        members: [],
+      }),
+    );
+    const html = await render();
+    expect(html).toContain('data-testid="finances-groups-chooser"');
+    expect(html).toContain(`href="/app/finances?account=${ACCOUNT}"`);
+    expect(html).toContain(`href="/app/finances?account=${OTHER}"`);
+    expect(html).toContain("Familia");
+    expect(html).toContain("Casa");
+    expect(html).toContain("Enter group");
+    expect(html).toContain("New group");
+    expect(html).not.toContain("app-fin-tabs");
+    expect(html).not.toContain("Recent imports");
+  });
+
+  it("shows the bank filter on the overview only with more than one bank and filters budgets", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    const twoBanks = account({
+      bank_accounts: [
+        ...account().bank_accounts,
+        {
+          ...account().bank_accounts[0],
+          id: SECOND_BANK,
+          name: "Ahorro",
+        },
+      ],
+    });
+    mocks.loadFinancesHome.mockResolvedValue(home({ accounts: [twoBanks] }));
+    const html = await render({ account: ACCOUNT, bank_account: SECOND_BANK });
+    expect(html).toContain('data-testid="finances-bank-filter"');
+    expect(html).toContain("Ahorro");
+    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(
+      USER.id,
+      ACCOUNT,
+      null,
+      SECOND_BANK,
+    );
+    mocks.loadFinancesHome.mockResolvedValue(home());
+    const oneBank = await render({ account: ACCOUNT });
+    expect(oneBank).not.toContain('data-testid="finances-bank-filter"');
+  });
+
   it("shows the owner's member management with email invite and role controls", async () => {
     const html = await render();
     expect(html).toContain("Members");
@@ -224,7 +279,7 @@ describe("/app/finances", () => {
 
   it("shows the selected group's monthly budget progress with a link to the report", async () => {
     const html = await render();
-    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT);
+    expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, null, null);
     expect(html).toContain('data-testid="finances-overview-budgets"');
     expect(html).toContain('data-testid="finances-overview-budget-food"');
     expect(html).toContain("Monthly budgets");

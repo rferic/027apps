@@ -140,6 +140,25 @@ describe("Finances budget routes", () => {
     });
   });
 
+  it("forwards bank_account_id and rejects a malformed bank id", async () => {
+    const BANK = "22222222-2222-4222-8222-222222222222";
+    const response = await listBudgetsRoute(
+      request(`/budgets?account_id=${ACCOUNT}&month=2026-12&bank_account_id=${BANK}`),
+    );
+    expect(response.status).toBe(200);
+    expect(budgets.listBudgets).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER,
+      expect.objectContaining({ accountId: ACCOUNT, bankAccountId: BANK }),
+    );
+    budgets.listBudgets.mockClear();
+    const bad = await listBudgetsRoute(
+      request(`/budgets?account_id=${ACCOUNT}&bank_account_id=not-a-uuid`),
+    );
+    expect(bad.status).toBe(400);
+    expect(budgets.listBudgets).not.toHaveBeenCalled();
+  });
+
   it("validates the account_id query and leaves month bounds to the use case", async () => {
     const missing = await listBudgetsRoute(request("/budgets"));
     expect(missing.status).toBe(400);

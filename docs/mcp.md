@@ -54,7 +54,8 @@ Finances exposes three read-only tools, all requiring `finances:read`:
 `finances_list_accounts` (the caller's shared groups and bank accounts),
 `finances_list_movements` (confirmed movements filtered by date range, account, category, closed
 attributes and envelope, paginated by cursor) and `finances_report` (totals by category, envelope
-or beneficiary for a period; personal spending excludes `internal.*`, `trabajo.*`, `banca.*` and
+or beneficiary for a period, optionally scoped by `account_id`/`bank_account_id`; personal
+spending excludes `internal.*`, `trabajo.*`, `banca.*` and
 `income.*`, with work, banking, income and internal blocks reported separately). There is no
 Finances write tool. The package's [`packages/finances/docs/mcp.md`](../packages/finances/docs/mcp.md)
 documents every argument and answer.

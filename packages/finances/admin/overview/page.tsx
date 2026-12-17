@@ -12,6 +12,7 @@ export interface FinancesAccountsPanelInjection {
   callerRole: "user" | "admin" | "super_admin";
   messages: TranslationMap;
   locale: Locale;
+  variant?: "manage" | "chooser";
 }
 
 export interface FinancesOverviewPageProps {
@@ -62,16 +63,26 @@ export default async function FinancesOverviewPage({
   const Link = context.linkComponent ?? "a";
   const isPanelAdmin =
     context.caller.role === "admin" || context.caller.role === "super_admin";
-  const [accounts, allImports, currencyResult, settingResult] = await Promise.all([
+  const rawAccount = context.searchParams.account;
+  const requestedAccountId =
+    typeof rawAccount === "string" ? rawAccount.trim() : "";
+  const [accounts, currencyResult, settingResult] = await Promise.all([
     listAccountsForPanel({ db: context.db }, context.caller.userId, {
       includeAll: isPanelAdmin,
     }),
-    listImports({ db: context.db }, context.caller.userId),
     context.db.query(
       "select code from public.currencies where enabled = true order by code asc",
     ),
     context.db.query("select value from public.settings where key = 'finances.default_currency'"),
   ]);
+  const selected =
+    accounts.find((account) => account.id === requestedAccountId && account.is_member) ?? null;
+  const allImports =
+    selected !== null
+      ? await listImports({ db: context.db }, context.caller.userId, {
+          accountId: selected.id,
+        })
+      : [];
   const recentImports = allImports.slice(0, 5);
   const currencies = currencyResult.rows
     .map((row) => String(row.code ?? "").trim())
@@ -83,6 +94,63 @@ export default async function FinancesOverviewPage({
       : currencies[0] ?? "EUR";
   if (currencies.length === 0) currencies.push(defaultCurrency);
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
+  const accountHref = (route: string) =>
+    selected
+      ? `/panel/finances/${route}?account=${encodeURIComponent(selected.id)}`
+      : `/panel/finances/${route}`;
+
+  if (selected === null) {
+    return (
+      <section aria-labelledby="finances-overview-title" className="flex flex-col gap-5">
+        <header className="flex flex-col gap-2">
+          <h1 id="finances-overview-title" className="text-base font-bold">
+            {tr("Choose a group")}
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            {tr("Select a group to see its report, movements and budgets.")}
+          </p>
+        </header>
+        {AccountsPanel ? (
+          <AccountsPanel
+            accounts={accounts.filter((account) => account.is_member)}
+            currencies={currencies}
+            defaultCurrency={defaultCurrency}
+            callerRole={context.caller.role}
+            messages={messages}
+            locale={locale}
+            variant="chooser"
+          />
+        ) : (
+          <section aria-labelledby="finances-accounts-fallback" className="flex flex-col gap-2">
+            <h2 id="finances-accounts-fallback" className="text-sm font-bold">
+              {tr("Groups")}
+            </h2>
+            {accounts.filter((account) => account.is_member).length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {tr("There are no groups yet. Create a group and a bank account first.")}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2 text-xs">
+                {accounts
+                  .filter((account) => account.is_member)
+                  .map((account) => (
+                    <li key={account.id} className="rounded-card border border-border bg-surface p-3">
+                      <a
+                        href={`/panel/finances?account=${encodeURIComponent(account.id)}`}
+                        className="font-semibold text-accent hover:underline"
+                      >
+                        {account.name}
+                      </a>{" "}
+                      · {account.base_currency}
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="finances-overview-title" className="flex flex-col gap-5">
@@ -95,25 +163,31 @@ export default async function FinancesOverviewPage({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/panel/finances/import"
+            href={accountHref("import")}
             className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {tr("Import a statement")}
           </Link>
           <Link
-            href="/panel/finances/imports"
+            href={accountHref("imports")}
             className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {tr("View imports")}
           </Link>
           <Link
-            href="/panel/finances/movements"
+            href={accountHref("report")}
+            className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {tr("Report")}
+          </Link>
+          <Link
+            href={accountHref("movements")}
             className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {tr("Movements")}
           </Link>
           <Link
-            href="/panel/finances/recurring"
+            href={accountHref("recurring")}
             className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {tr("Recurring expenses")}
@@ -123,31 +197,24 @@ export default async function FinancesOverviewPage({
 
       {AccountsPanel ? (
         <AccountsPanel
-          accounts={accounts}
+          accounts={[selected]}
           currencies={currencies}
           defaultCurrency={defaultCurrency}
           callerRole={context.caller.role}
           messages={messages}
           locale={locale}
+          variant="manage"
         />
       ) : (
         <section aria-labelledby="finances-accounts-fallback" className="flex flex-col gap-2">
           <h2 id="finances-accounts-fallback" className="text-sm font-bold">
             {tr("Groups")}
           </h2>
-          {accounts.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {tr("There are no groups yet. Create a group and a bank account first.")}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2 text-xs">
-              {accounts.map((account) => (
-                <li key={account.id} className="rounded-card border border-border bg-surface p-3">
-                  <span className="font-semibold">{account.name}</span> · {account.base_currency}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="flex flex-col gap-2 text-xs">
+            <li className="rounded-card border border-border bg-surface p-3">
+              <span className="font-semibold">{selected.name}</span> · {selected.base_currency}
+            </li>
+          </ul>
         </section>
       )}
 

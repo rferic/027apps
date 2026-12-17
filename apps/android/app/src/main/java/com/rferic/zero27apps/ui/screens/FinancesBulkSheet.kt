@@ -165,6 +165,7 @@ internal fun FinancesBulkSheet(
     api: ApiClient,
     accountId: String,
     filters: FinancesMovementFilters,
+    bankAccountId: String? = null,
     vm: FinancesViewModel,
     strings: Strings,
     locale: String,
@@ -353,6 +354,7 @@ internal fun FinancesBulkSheet(
                             runCatching {
                                 api.financesBulkMovements(
                                     accountId = accountId,
+                                    bankAccountId = bankAccountId,
                                     from = filters.from.ifBlank { null },
                                     to = filters.to.ifBlank { null },
                                     categories = filters.categories.sorted(),
@@ -398,6 +400,7 @@ internal fun FinancesBulkSheet(
                             runCatching {
                                 api.financesBulkMovements(
                                     accountId = accountId,
+                                    bankAccountId = bankAccountId,
                                     from = filters.from.ifBlank { null },
                                     to = filters.to.ifBlank { null },
                                     categories = filters.categories.sorted(),

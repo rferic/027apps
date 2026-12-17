@@ -150,6 +150,25 @@ describe("Finances recurring routes", () => {
     });
   });
 
+  it("forwards bank_account_id and rejects a malformed bank id", async () => {
+    const BANK = "22222222-2222-4222-8222-222222222222";
+    const response = await listRecurringRoute(
+      request(`/recurring?account_id=${ACCOUNT}&bank_account_id=${BANK}`),
+    );
+    expect(response.status).toBe(200);
+    expect(recurring.listRecurring).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER,
+      expect.objectContaining({ accountId: ACCOUNT, bankAccountId: BANK }),
+    );
+    recurring.listRecurring.mockClear();
+    const bad = await listRecurringRoute(
+      request(`/recurring?account_id=${ACCOUNT}&bank_account_id=not-a-uuid`),
+    );
+    expect(bad.status).toBe(400);
+    expect(recurring.listRecurring).not.toHaveBeenCalled();
+  });
+
   it("validates account_id and include_muted before calling the use case", async () => {
     const missing = await listRecurringRoute(request("/recurring"));
     expect(missing.status).toBe(400);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/app/states";
-import { FinancesAccountPicker, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import {
   FinancesMembersManager,
   FinancesBankReminderToggle,
@@ -9,6 +10,11 @@ import {
 } from "@/components/app/finances/home-forms";
 import { formatCalendarDate } from "@/lib/app/format";
 import { loadFinancesBudgets, loadFinancesHome } from "@/lib/app/finances";
+import {
+  financesBankChoices,
+  firstParamRecord,
+  resolveFinancesBankFilter,
+} from "@/lib/app/finances-bank";
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import {
@@ -170,7 +176,7 @@ function AccountBanks({
 export default async function FinancesOverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ account?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireAppSession();
   const [query, locale, icon, modules] = await Promise.all([
@@ -186,34 +192,51 @@ export default async function FinancesOverviewPage({
   const tabs = financesTabLabels(tr);
   const selected =
     home.accounts.find((account) => account.id === home.selectedAccountId) ?? null;
+  const banks = financesBankChoices(selected);
+  const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   let budgets: BudgetsResult | null = null;
   if (selected) {
     try {
-      budgets = await loadFinancesBudgets(user.id, selected.id);
+      budgets = await loadFinancesBudgets(user.id, selected.id, null, selectedBankId);
     } catch {
       budgets = null;
     }
   }
   const catalogue = localizedCatalogue(locale);
-  const accountLinks = home.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    href: `/app/finances?account=${encodeURIComponent(account.id)}`,
-  }));
 
-  return (
-    <div className="app-page app-fin">
-      <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
-      <FinancesTabs current="overview" accountId={home.selectedAccountId} labels={tabs} />
-      <FinancesAccountPicker
-        label={tr("Groups")}
-        accounts={accountLinks}
-        selectedId={home.selectedAccountId}
-      />
-
-      {selected === null ? (
-        <section className="app-fin-card">
-          <EmptyState title={labels.noAccounts} message={labels.noAccountsHint} />
+  if (selected === null) {
+    return (
+      <div className="app-page app-fin">
+        <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
+        <section className="app-fin-card" data-testid="finances-groups-chooser">
+          <div className="app-fin-card-head">
+            <h2 className="app-fin-card-title">{tr("Groups")}</h2>
+          </div>
+          <p className="app-fin-note">
+            {tr("Select a group to see its report, movements and budgets.")}
+          </p>
+          {home.accounts.length === 0 ? (
+            <EmptyState title={labels.noAccounts} message={labels.noAccountsHint} />
+          ) : (
+            <ul role="list" className="app-fin-group-list">
+              {home.accounts.map((account) => (
+                <li key={account.id}>
+                  <Link
+                    className="app-fin-group-card"
+                    href={`/app/finances?account=${encodeURIComponent(account.id)}`}
+                    data-testid={`finances-group-${account.id}`}
+                  >
+                    <span className="app-fin-group-card-name">{account.name}</span>
+                    <span className="app-fin-note">
+                      {account.base_currency} · {roleLabel(account.role, labels)} ·{" "}
+                      {labels.bankAccounts}: {account.bank_accounts.length}
+                    </span>
+                    <span className="app-fin-link-button">{tr("Enter group")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="app-fin-actions">
             <NewAccountSheet
               action={createAccountAction}
@@ -222,47 +245,70 @@ export default async function FinancesOverviewPage({
             />
           </div>
         </section>
-      ) : (
-        <>
-          <section className="app-fin-card">
-            <div className="app-fin-card-head">
-              <h2 className="app-fin-card-title">{selected.name}</h2>
-              <span className="app-fin-role-badge">{roleLabel(selected.role, labels)}</span>
-            </div>
-            <p className="app-fin-note">
-              {labels.account} · {selected.base_currency}
-            </p>
-            {selected.orphaned ? <p className="app-fin-note">{labels.orphanedNotice}</p> : null}
-            <h3 className="app-field-label">{labels.bankAccounts}</h3>
-            <AccountBanks
-              account={selected}
-              canEdit={selected.role !== "viewer" && !selected.orphaned}
+      </div>
+    );
+  }
+
+  const bankQuery = selectedBankId ? `&bank_account=${encodeURIComponent(selectedBankId)}` : "";
+  const reportHref = `/app/finances/report?account=${encodeURIComponent(selected.id)}${bankQuery}`;
+
+  return (
+    <div className="app-page app-fin">
+      <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
+      <FinancesTabs
+        current="overview"
+        accountId={selected.id}
+        bankAccountId={selectedBankId}
+        labels={tabs}
+      />
+      <FinancesGroupBar groupName={selected.name} changeLabel={tr("Change group")}>
+        {banks.length > 1 ? (
+          <FinancesBankAccountFilter
+            label={tr("Bank account")}
+            allLabel={tr("All bank accounts")}
+            banks={banks}
+            selectedId={selectedBankId}
+            basePath="/app/finances"
+            query={firstParamRecord(query)}
+          />
+        ) : null}
+      </FinancesGroupBar>
+      <section className="app-fin-card">
+        <div className="app-fin-card-head">
+          <h2 className="app-fin-card-title">{selected.name}</h2>
+          <span className="app-fin-role-badge">{roleLabel(selected.role, labels)}</span>
+        </div>
+        <p className="app-fin-note">
+          {labels.account} · {selected.base_currency}
+        </p>
+        {selected.orphaned ? <p className="app-fin-note">{labels.orphanedNotice}</p> : null}
+        <h3 className="app-field-label">{labels.bankAccounts}</h3>
+        <AccountBanks
+          account={selected}
+          canEdit={selected.role !== "viewer" && !selected.orphaned}
+          labels={labels}
+        />
+        {selected.role !== "viewer" && !selected.orphaned ? (
+          <div className="app-fin-actions">
+            <NewBankAccountSheet
+              key={selected.id}
+              accountId={selected.id}
+              baseCurrency={selected.base_currency}
+              action={createBankAccountAction}
               labels={labels}
             />
-            {selected.role !== "viewer" && !selected.orphaned ? (
-              <div className="app-fin-actions">
-                <NewBankAccountSheet
-                  key={selected.id}
-                  accountId={selected.id}
-                  baseCurrency={selected.base_currency}
-                  action={createBankAccountAction}
-                  labels={labels}
-                />
-              </div>
-            ) : null}
-          </section>
+          </div>
+        ) : null}
+      </section>
 
-          {budgets && budgets.budgets.length > 0 ? (
-            <section className="app-fin-card" data-testid="finances-overview-budgets">
-              <div className="app-fin-card-head">
-                <h2 className="app-fin-card-title">{tr("Monthly budgets")}</h2>
-                <Link
-                  className="app-fin-link-button"
-                  href={`/app/finances/report?account=${encodeURIComponent(selected.id)}`}
-                >
-                  {tr("View monthly budgets")}
-                </Link>
-              </div>
+      {budgets && budgets.budgets.length > 0 ? (
+        <section className="app-fin-card" data-testid="finances-overview-budgets">
+          <div className="app-fin-card-head">
+            <h2 className="app-fin-card-title">{tr("Monthly budgets")}</h2>
+            <Link className="app-fin-link-button" href={reportHref}>
+              {tr("View monthly budgets")}
+            </Link>
+          </div>
               <ul role="list" className="app-fin-report-list">
                 {budgets.budgets.map((budget) => {
                   const group = catalogue.groups.find(
@@ -378,16 +424,6 @@ export default async function FinancesOverviewPage({
             }}
             labels={labels}
           />
-
-          <div className="app-fin-actions">
-            <NewAccountSheet
-              action={createAccountAction}
-              currencies={home.currencies.enabled}
-              labels={labels}
-            />
-          </div>
-        </>
-      )}
     </div>
   );
 }

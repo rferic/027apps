@@ -25,15 +25,35 @@ export default async function FinancesImportsPage({ context }: { context: Module
   const tr = (text: string, params?: Record<string, string | number>) =>
     t(text, messages, params);
   const Link = context.linkComponent ?? "a";
-  const [imports, accounts] = await Promise.all([
-    listImports({ db: context.db }, context.caller.userId),
-    listAccountsForPanel({ db: context.db }, context.caller.userId),
-  ]);
-  const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
+  const rawAccount = context.searchParams.account;
+  const requestedAccount =
+    typeof rawAccount === "string" ? rawAccount.trim() : "";
+  const accounts = await listAccountsForPanel({ db: context.db }, context.caller.userId);
+  const selected =
+    accounts.find((account) => account.id === requestedAccount && account.is_member) ?? null;
+  if (!selected) {
+    return (
+      <section aria-labelledby="finances-imports-title" className="flex flex-col gap-2">
+        <h1 id="finances-imports-title" className="text-base font-bold">
+          {tr("Imports")}
+        </h1>
+        <p role="status" className="text-xs text-muted-foreground">
+          {tr("Choose a group")}
+        </p>
+      </section>
+    );
+  }
+  const imports = await listImports({ db: context.db }, context.caller.userId, {
+    accountId: selected.id,
+  });
+  const scopedAccounts = [selected];
+  const accountNames = new Map(scopedAccounts.map((account) => [account.id, account.name]));
   const bankNames = new Map<string, string>();
-  for (const account of accounts) {
+  for (const account of scopedAccounts) {
     for (const bank of account.bank_accounts) bankNames.set(bank.id, bank.name);
   }
+  const accountHref = (route: string) =>
+    `/panel/finances/${route}?account=${encodeURIComponent(selected.id)}`;
   const connectorIds = [
     ...new Set(
       imports
@@ -70,7 +90,7 @@ export default async function FinancesImportsPage({ context }: { context: Module
           </p>
         </div>
         <Link
-          href="/panel/finances/import"
+          href={accountHref("import")}
           className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {tr("Import a statement")}

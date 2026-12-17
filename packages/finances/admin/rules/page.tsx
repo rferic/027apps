@@ -37,11 +37,29 @@ export default async function FinancesRulesPage({
   const tr = (text: string, params?: Record<string, string | number>) =>
     t(text, messages, params);
   const catalogue = localizedCatalogue(locale);
-  const [rules, accounts, concepts] = await Promise.all([
-    listRules({ db: context.db }, context.caller.userId),
+  const rawAccount = context.searchParams.account;
+  const requestedAccount =
+    typeof rawAccount === "string" ? rawAccount.trim() : "";
+  const [accounts, concepts] = await Promise.all([
     listAccountsForPanel({ db: context.db }, context.caller.userId),
     listConceptPatterns({ db: context.db }),
   ]);
+  const selected = accounts.find((account) => account.id === requestedAccount) ?? null;
+  if (!selected) {
+    return (
+      <section aria-labelledby="finances-rules-page-title" className="flex flex-col gap-2">
+        <h1 id="finances-rules-page-title" className="text-base font-bold">
+          {tr("Rules")}
+        </h1>
+        <p role="status" className="text-xs text-muted-foreground">
+          {tr("Choose a group")}
+        </p>
+      </section>
+    );
+  }
+  const rules = await listRules({ db: context.db }, context.caller.userId, {
+    accountId: selected.id,
+  });
   const authorIds = [
     ...new Set(
       concepts
@@ -60,7 +78,7 @@ export default async function FinancesRulesPage({
       if (name !== "") conceptAuthors[String(row.id)] = name;
     }
   }
-  const accountOptions = accounts.map((account) => ({ id: account.id, name: account.name }));
+  const accountOptions = [{ id: selected.id, name: selected.name }];
 
   return (
     <section aria-labelledby="finances-rules-page-title" className="flex flex-col gap-4">

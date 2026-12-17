@@ -3,6 +3,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { categoryGroupKey, categoryKind } from "./report";
 import type { FinancesDeps } from "./members";
+import { resolveBankAccountFilter } from "./bank-filter";
 
 /**
  * Recurring expenses and upcoming charges (migration 1.10.0). The series are
@@ -185,6 +186,8 @@ export interface RecurringQuery {
   accountId: string;
   /** When true, muted series are included in `series` (totals still exclude them). */
   includeMuted?: boolean;
+  /** Optional bank-account scope; must belong to `accountId`. */
+  bankAccountId?: string | null;
 }
 
 export interface RecurringOverrideView {
@@ -586,13 +589,24 @@ export async function listRecurring(
   const normalizedUser = requireId(userId, "user id");
   const accountId = requireId(query?.accountId, "account id");
   const access = await assertAccountAccess(deps.db, normalizedUser, accountId);
+  let bankAccountId: string | null = null;
+  if (query.bankAccountId) {
+    const bank = await resolveBankAccountFilter(
+      deps.db,
+      normalizedUser,
+      query.bankAccountId,
+      accountId,
+    );
+    bankAccountId = bank.id;
+  }
   const [{ rows: movementRows }, { rows: overrideRows }] = await Promise.all([
     deps.db.query(
       `select occurred_on, amount_minor, nature, category_key,
               normalized_concept, concept, recurring
          from module_finances.movements
-        where account_id = $1`,
-      [accountId],
+        where account_id = $1
+          and ($2::uuid is null or bank_account_id = $2::uuid)`,
+      [accountId, bankAccountId],
     ),
     deps.db.query(
       `select account_id, series_key, status, updated_by, created_at, updated_at

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import type { FinancesTabLabels } from "@/lib/app/finances-labels";
 
@@ -56,7 +57,11 @@ export function FinancesHeader({
   );
 }
 
-function tabHref(tab: FinancesTab, accountId: string | null): string {
+function tabHref(
+  tab: FinancesTab,
+  accountId: string | null,
+  bankAccountId: string | null,
+): string {
   const base =
     tab === "overview"
       ? "/app/finances"
@@ -67,8 +72,11 @@ function tabHref(tab: FinancesTab, accountId: string | null): string {
           : tab === "recurring"
             ? "/app/finances/recurring"
             : "/app/finances/report";
-  if (!accountId) return base;
-  return `${base}?account=${encodeURIComponent(accountId)}`;
+  const params = new URLSearchParams();
+  if (accountId) params.set("account", accountId);
+  if (bankAccountId) params.set("bank_account", bankAccountId);
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
 }
 
 /**
@@ -78,10 +86,12 @@ function tabHref(tab: FinancesTab, accountId: string | null): string {
 export function FinancesTabs({
   current,
   accountId,
+  bankAccountId = null,
   labels,
 }: {
   current: FinancesTab;
   accountId: string | null;
+  bankAccountId?: string | null;
   labels: FinancesTabLabels;
 }) {
   const tabs: Array<{ key: FinancesTab; label: string }> = [
@@ -97,13 +107,39 @@ export function FinancesTabs({
         <Link
           key={tab.key}
           className="app-fin-tab"
-          href={tabHref(tab.key, accountId)}
+          href={tabHref(tab.key, accountId, bankAccountId)}
           aria-current={current === tab.key ? "page" : undefined}
         >
           {tab.label}
         </Link>
       ))}
     </nav>
+  );
+}
+
+/**
+ * Group workspace bar: goes back to the group list (module root), names the
+ * entered group and hosts the shared bank-account filter when it applies.
+ */
+export function FinancesGroupBar({
+  groupName,
+  changeLabel,
+  children,
+}: {
+  groupName: string;
+  changeLabel: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="app-fin-groupbar" aria-label={groupName}>
+      <div className="app-fin-groupbar-head">
+        <Link className="app-fin-link-button" href="/app/finances">
+          ← {changeLabel}
+        </Link>
+        <span className="app-fin-groupbar-name">{groupName}</span>
+      </div>
+      {children}
+    </section>
   );
 }
 

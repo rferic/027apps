@@ -8,6 +8,7 @@ const querySchema = z
   .object({
     account_id: z.uuid(),
     include_muted: z.enum(["true", "false", "1", "0"]).optional(),
+    bank_account_id: z.uuid().optional(),
   })
   .strict();
 
@@ -40,6 +41,7 @@ export async function GET(req: Request) {
       const recurring = await listRecurring(finances, callerId(ctx.caller), {
         accountId: parsed.data.account_id,
         includeMuted,
+        ...(parsed.data.bank_account_id ? { bankAccountId: parsed.data.bank_account_id } : {}),
       });
       return noStoreJson(recurring);
     },

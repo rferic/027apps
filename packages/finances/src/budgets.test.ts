@@ -30,6 +30,7 @@ interface BudgetRow {
 
 interface MovementRow {
   account_id: string;
+  bank_account_id?: string;
   occurred_on: string;
   amount_minor: number;
   nature: string;
@@ -103,12 +104,21 @@ function seed(): State {
 
 function fakeDb(
   state: State,
-  options: { role?: string | null; archived?: boolean; currency?: string } = {},
+  options: {
+    role?: string | null;
+    archived?: boolean;
+    currency?: string;
+    banks?: { id: string; account_id: string }[];
+  } = {},
 ) {
   const statements: Array<{ sql: string; params: unknown[] }> = [];
   const client: QueryClient = {
     async query(sql: string, params: unknown[] = []) {
       statements.push({ sql, params });
+      if (sql.includes("from module_finances.bank_accounts")) {
+        const id = String(params[0]);
+        return { rows: (options.banks ?? []).filter((bank) => bank.id === id) };
+      }
       if (sql.includes("from module_finances.accounts a")) {
         const role = options.role === undefined ? "member" : options.role;
         return {
@@ -136,12 +146,14 @@ function fakeDb(
         const accountId = String(params[0]);
         const from = String(params[1]);
         const to = String(params[2]);
+        const bankAccountId = params[3] ? String(params[3]) : null;
         return {
           rows: state.movements.filter(
             (row) =>
               row.account_id === accountId &&
               row.occurred_on >= from &&
-              row.occurred_on <= to,
+              row.occurred_on <= to &&
+              (bankAccountId === null || row.bank_account_id === bankAccountId),
           ) as unknown as Record<string, unknown>[],
         };
       }
@@ -298,7 +310,7 @@ describe("listBudgets", () => {
       ],
     });
     const movementQuery = statements.find((entry) => entry.sql.includes("from module_finances.movements mv"));
-    expect(movementQuery?.params).toEqual([ACCOUNT, "2026-12-01", "2026-12-31"]);
+    expect(movementQuery?.params).toEqual([ACCOUNT, "2026-12-01", "2026-12-31", null]);
   });
 
   it("returns an empty list when the account has no budgets and defaults the month in its time zone", async () => {
@@ -352,6 +364,54 @@ describe("listBudgets", () => {
       percent: 125,
       status: "exceeded",
     });
+  });
+
+  it("recomputes budget progress for one bank account and rejects foreign or malformed banks", async () => {
+    const BANK_A = "22222222-2222-4222-8222-222222222222";
+    const BANK_B = "22222222-2222-4222-8222-333333333333";
+    const state = seed();
+    state.movements = [
+      movement({ amount_minor: -30000, bank_account_id: BANK_A }),
+      movement({ amount_minor: -55000, bank_account_id: BANK_B }),
+    ];
+    const { client, statements } = fakeDb(state, {
+      banks: [
+        { id: BANK_A, account_id: ACCOUNT },
+        { id: BANK_B, account_id: ACCOUNT },
+      ],
+    });
+    const scoped = await listBudgets({ db: client }, USER, {
+      accountId: ACCOUNT,
+      month: "2026-12",
+      bankAccountId: BANK_A,
+    });
+    expect(scoped.budgets.find((budget) => budget.group_key === "food")).toMatchObject({
+      spent_minor: 30000,
+      percent: 30,
+      status: "ok",
+    });
+    const movementQuery = statements.find((entry) =>
+      entry.sql.includes("from module_finances.movements mv"),
+    );
+    expect(movementQuery?.sql).toContain("mv.bank_account_id = $4::uuid");
+    expect(movementQuery?.params).toEqual([ACCOUNT, "2026-12-01", "2026-12-31", BANK_A]);
+
+    const foreign = await domainError(() =>
+      listBudgets({ db: client }, USER, {
+        accountId: ACCOUNT,
+        month: "2026-12",
+        bankAccountId: "22222222-2222-4222-8222-444444444444",
+      }),
+    );
+    expect(foreign.code).toBe("not_found");
+    const malformed = await domainError(() =>
+      listBudgets({ db: client }, USER, {
+        accountId: ACCOUNT,
+        month: "2026-12",
+        bankAccountId: "nope",
+      }),
+    );
+    expect(malformed.code).toBe("validation_failed");
   });
 });
 

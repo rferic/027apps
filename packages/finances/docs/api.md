@@ -15,6 +15,38 @@ only reads. Errors use the Core ADR 0007 envelope and never echo statement
 content or personal data; malformed ids are `validation_failed` (or `not_found`
 on a single-resource read) and hidden resources answer `not_found`.
 
+## Navigation and scopes
+
+The clients are group-first. Entering Finances opens the list of the caller's
+accessible groups (membership and role rules unchanged) instead of one mixed
+screen; only after choosing a group does the workspace open with its Informe,
+Movimientos, Presupuestos, Recurrentes, Importar and group settings/reset
+views. Every read and write stays scoped to that selected group.
+
+- **Panel:** `/panel/finances` is the group chooser; the workspace pages are
+  `/panel/finances/<page>?account=<groupId>` (for example
+  `/panel/finances/report?account=…`, `/panel/finances/movements?account=…`)
+  with `?bank_account=<bankId>` carrying the bank-account filter on data views.
+  Navigating tabs keeps the selected group, and "Groups" returns to the list.
+- **PWA:** `/app/finances` without `account` is the group chooser; the
+  workspace pages are `/app/finances`, `/app/finances/report`,
+  `/app/finances/movements`, `/app/finances/recurring` and
+  `/app/finances/import` with `?account=<groupId>` (and `?bank_account=<bankId>`
+  for the filter). Deep links and push notifications that carry a group open
+  that group directly.
+- **Android:** the module root lists the groups; choosing one enters its
+  workspace tabs, the header offers "Change group" back to the list, deep links
+  and push taps with a group id open that group's workspace, and the bank
+  filter lives in the ViewModel so it persists while moving between the
+  group's data tabs and resets when the group changes.
+
+When the entered group has **more than one active bank account**, panel, PWA
+and Android show a shared "Bank account" filter (default all bank accounts plus
+each bank account) on Informe/Report, Movimientos, Presupuestos and Recurrentes;
+changing it recalculates totals, charts, progress and lists server-side through
+`bank_account_id`. With exactly one or zero bank accounts the filter is not
+rendered.
+
 ## Scopes
 
 - `finances:read`: read accounts, members, bank accounts, categories, concepts,
@@ -31,14 +63,22 @@ on a single-resource read) and hidden resources answer `not_found`.
   `import_profile` and `opening_balance_minor` are never part of this response.
 - `GET /movements` (`finances:read`): confirmed movements visible to the caller,
   newest first, paginated with `limit`/`offset` (limit clamped 1..100, default
-  25). Optional filters: `account_id`, `from`, `to`, `category`
-  (comma-separated leaf keys), `nature`, `recurring`, `cost_type`,
+  25). Optional filters: `account_id`, `bank_account_id`, `from`, `to`,
+  `category` (comma-separated leaf keys), `nature`, `recurring`, `cost_type`,
   `beneficiary`, `reimbursable`, `envelope_id` and `no_envelope` (`true`/`1`).
-  Returns `{ movements, total, totals }` where `totals` sums `amount_minor` per
+  A supplied `bank_account_id` is validated before any movement read: a
+  malformed id is `validation_failed`, and a bank account the caller cannot see
+  or one belonging to another group than `account_id` is `not_found`. Returns
+  `{ movements, total, totals }` where `totals` sums `amount_minor` per
   currency over the filtered set.
 - `GET /report` is the report use case below; its `categories` filter accepts a
   category group key (for example `food`) or leaf keys, which powers the app's
-  category drill-down while keeping the same date range and filters.
+  category drill-down while keeping the same date range and filters. Optional
+  `account_id` scopes the report to one shared group and optional
+  `bank_account_id` scopes it to one bank account of that group (both validated
+  against active membership; a foreign or unknown bank account is `not_found`,
+  a malformed id `validation_failed`). `GET /report/export` accepts the same
+  query and preserves both scopes in the CSV.
 - `widget_summary(uid)` is not an HTTP route: migration `1.5.0` installs the
   module's SQL resolver for the `finances.summary` app home widget (month
   spending and recent imports). `widget_imports(uid)` (migration `1.4.0`) feeds
@@ -120,13 +160,15 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
 - `POST /movements/bulk` (`finances:read_write`): previews or applies one
   partial classification update to every movement of one group that matches the
   movements-list filters. The body is strict:
-  `{ account_id, filters: { from?, to?, categories?, nature?, recurring?,
-  cost_type?, beneficiary?, reimbursable?, envelope_id?, no_envelope? },
-  changes: { category_key?, nature?, recurring?, cost_type?, beneficiary?,
-  reimbursable?, envelope_id? }, learn_rule?, dry_run? }`. `filters` uses the
-  exact predicates and validation of `GET /movements` (dates, multiple
-  categories, the five closed attributes and envelope or no envelope) and is
-  always scoped to `account_id`; nothing in `filters` can reach another group.
+  `{ account_id, filters: { from?, to?, bank_account_id?, categories?,
+  nature?, recurring?, cost_type?, beneficiary?, reimbursable?, envelope_id?,
+  no_envelope? }, changes: { category_key?, nature?, recurring?, cost_type?,
+  beneficiary?, reimbursable?, envelope_id? }, learn_rule?, dry_run? }`.
+  `filters` uses the exact predicates and validation of `GET /movements`
+  (dates, multiple categories, the five closed attributes, envelope or no
+  envelope and optional `bank_account_id`) and is always scoped to
+  `account_id`; nothing in `filters` can reach another group, and a foreign or
+  unknown `bank_account_id` is `not_found`.
   `changes` follows the same catalogue/cross-field/envelope validation as
   `PATCH /movements/{id}` (at least one field; unknown values are
   `validation_failed` with details). The caller must be an active `owner` or
@@ -347,16 +389,18 @@ imports. See `docs/settings.md` for the full rules.
 ## Monthly budgets
 
 - `GET /budgets` (`finances:read`): monthly budgets of one shared account with
-  their progress for a calendar month. Query: `account_id` (required UUID) and
+  their progress for a calendar month. Query: `account_id` (required UUID),
   `month` (optional `YYYY-MM`; omitted means the current month in the instance
-  time zone, UTC fallback). Any active member, including a `viewer`, may read.
-  Response `{ account_id, currency, month, budgets: [{ group_key, month,
-  amount_minor, spent_minor, remaining_minor, percent, status }] }`, ordered by
-  catalogue group order. Only configured budgets are returned (an empty array is
-  valid). `spent_minor` uses the same personal-spending netting as the report:
-  outflows add, a positive movement with `nature = "refund"` subtracts, and
-  non-personal categories (`trabajo.*`, `banca.*`, `income.*`, `internal.*`)
-  never count. `remaining_minor = amount_minor - spent_minor` (negative when
+  time zone, UTC fallback) and optional `bank_account_id` (must belong to that
+  group; foreign or unknown is `not_found`, malformed is `validation_failed`).
+  Any active member, including a `viewer`, may read. Response `{ account_id,
+  currency, month, budgets: [{ group_key, month, amount_minor, spent_minor,
+  remaining_minor, percent, status }] }`, ordered by catalogue group order. Only
+  configured budgets are returned (an empty array is valid). `spent_minor` uses
+  the same personal-spending netting as the report and is narrowed to the
+  selected bank account when `bank_account_id` is given: outflows add, a
+  positive movement with `nature = "refund"` subtracts, and non-personal
+  categories (`trabajo.*`, `banca.*`, `income.*`, `internal.*`) never count. `remaining_minor = amount_minor - spent_minor` (negative when
   over), `percent = round(spent_minor * 100 / amount_minor)` and `status` is
   `warning` when `spent_minor * 5 >= amount_minor * 4` (exactly 80 % or more),
   `exceeded` when `spent_minor >= amount_minor` (exactly 100 % or more), else
@@ -423,7 +467,7 @@ last amount differs from the average by strictly more than 10 %
 month(s) for monthly/quarterly/annual, 7/14 days for weekly/biweekly) and does
 not depend on the wall clock.
 
-- `GET /recurring?account_id=<uuid>&include_muted=true|false|1|0`
+- `GET /recurring?account_id=<uuid>&include_muted=true|false|1|0&bank_account_id=<uuid>`
   (`finances:read`): `{ account_id, currency, monthly_total_minor,
   annual_total_minor, series: [{ series_key, label, category_key, group_key,
   source: "detected"|"marked", status: "detected"|"confirmed"|"muted",

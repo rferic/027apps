@@ -879,4 +879,79 @@ describe("buildFinancesReport monthly category evolution", () => {
     expect(months[1]?.total_minor).toBe(0);
     expect(months[1]?.by_group).toEqual([]);
   });
+
+  it("scopes the report to a group and a bank account and rejects a foreign bank", async () => {
+    const BANK = "22222222-2222-4222-8222-222222222222";
+    const OTHER_BANK = "22222222-2222-4222-8222-333333333333";
+    const rows = [
+      {
+        ...row({ category_key: "food.groceries", amount_minor: -1000 }),
+        occurred_on: "2026-01-15",
+        bank_account_id: BANK,
+      },
+      {
+        ...row({ category_key: "vehicle.fuel", amount_minor: -8000 }),
+        occurred_on: "2026-01-15",
+        bank_account_id: OTHER_BANK,
+      },
+    ];
+    const statements: { sql: string; params: unknown[] }[] = [];
+    const db: QueryClient = {
+      async query(sql, params = []) {
+        statements.push({ sql, params });
+        if (sql.includes("from module_finances.bank_accounts")) {
+          return params[0] === BANK
+            ? { rows: [{ id: BANK, account_id: ACCOUNT }] }
+            : { rows: [] };
+        }
+        if (!sql.includes("from module_finances.movements")) {
+          throw new Error(`unexpected query: ${sql}`);
+        }
+        const paramOf = (pattern: RegExp): unknown => {
+          const match = pattern.exec(sql);
+          return match ? params[Number(match[1]) - 1] : null;
+        };
+        const from = String(params[1]);
+        const to = String(params[2]);
+        const account = paramOf(/mv\.account_id = \$(\d+)::uuid/) as string | null;
+        const bank = paramOf(/mv\.bank_account_id = \$(\d+)::uuid/) as string | null;
+        return {
+          rows: rows.filter(
+            (entry) =>
+              String(entry.occurred_on) >= from &&
+              String(entry.occurred_on) <= to &&
+              (account === null || entry.account_id === account) &&
+              (bank === null || entry.bank_account_id === bank),
+          ),
+        };
+      },
+    };
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+      account_id: ACCOUNT,
+      bank_account_id: BANK,
+    });
+    expect(report.personal_total_minor).toBe(1000);
+    expect(report.groups).toEqual([
+      { key: "food.groceries", label: "food.groceries", amount_minor: 1000, movement_count: 1 },
+    ]);
+    const movementStatement = statements.find((entry) =>
+      entry.sql.includes("from module_finances.movements"),
+    )!;
+    expect(movementStatement.sql).toContain("mv.account_id = $4::uuid");
+    expect(movementStatement.sql).toContain("mv.bank_account_id = $5::uuid");
+    expect(movementStatement.params.slice(3)).toEqual([ACCOUNT, BANK]);
+
+    await expect(
+      buildFinancesReport({ db }, USER, {
+        from: "2026-01-01",
+        to: "2026-12-31",
+        group_by: "category",
+        account_id: ACCOUNT,
+        bank_account_id: OTHER_BANK,
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
 });

@@ -91,6 +91,7 @@ describe("GET /finances/movements", () => {
     expect(response.headers.get("pragma")).toBe("no-cache");
     expect(movements.listMovements).toHaveBeenCalledWith(expect.anything(), session.userId, {
       accountId: ACCOUNT,
+      bankAccountId: null,
       from: "2026-11-01",
       to: "2026-11-30",
       categories: ["food.groceries", "vehicle.fuel", "food.cafes"],
@@ -104,6 +105,23 @@ describe("GET /finances/movements", () => {
       limit: 50,
       offset: 100,
     });
+  });
+
+  it("forwards bank_account_id and rejects a malformed one", async () => {
+    const BANK = "22222222-2222-4222-8222-222222222222";
+    const response = await listMovementsRoute(
+      request(`/movements?account_id=${ACCOUNT}&bank_account_id=${BANK}`),
+    );
+    expect(response.status).toBe(200);
+    expect(movements.listMovements).toHaveBeenLastCalledWith(
+      expect.anything(),
+      session.userId,
+      expect.objectContaining({ accountId: ACCOUNT, bankAccountId: BANK }),
+    );
+    movements.listMovements.mockClear();
+    const bad = await listMovementsRoute(request(`/movements?bank_account_id=not-a-uuid`));
+    expect(bad.status).toBe(400);
+    expect(movements.listMovements).not.toHaveBeenCalled();
   });
 
   it("supports the no-envelope filter", async () => {

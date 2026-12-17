@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import { localizedCatalogue, type LocalizedCatalogue } from "../../src/catalogue";
@@ -42,6 +43,10 @@ export interface FinancesMovementsScreenInjection {
   messages: TranslationMap;
   locale: Locale;
   accounts: { id: string; name: string; role: MemberRole }[];
+  /** Selected group; the movements links keep it as `account`. */
+  accountId?: string | null;
+  /** Selected bank account; the movements links keep it as `bank_account`. */
+  bankAccountId?: string | null;
 }
 
 export interface FinancesMovementsPageProps {
@@ -136,16 +141,43 @@ export default async function FinancesMovementsPage({
   if (filters.envelope === "none") query.noEnvelope = true;
   else if (filters.envelope) query.envelopeId = filters.envelope;
 
-  const [options, result] = await Promise.all([
-    listImportOptions({ db: context.db }, context.caller.userId),
-    listMovements({ db: context.db }, context.caller.userId, query),
-  ]);
+  const rawAccount = context.searchParams.account;
+  const requestedAccount =
+    typeof rawAccount === "string" ? rawAccount.trim() : "";
+  const options = await listImportOptions({ db: context.db }, context.caller.userId);
+  const selected = options.accounts.find((account) => account.id === requestedAccount) ?? null;
+  if (!selected) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h1 className="text-base font-bold">{t("Movements", messages)}</h1>
+        <p role="status" className="text-xs text-muted-foreground">
+          {t("Choose a group", messages)}
+        </p>
+      </section>
+    );
+  }
+  const rawBank = searchValue(context.searchParams, "bank_account");
+  const bankAccountId =
+    selected.bank_accounts.length > 1 &&
+    selected.bank_accounts.some((bank) => bank.id === rawBank)
+      ? rawBank
+      : null;
+  query.accountId = selected.id;
+  if (bankAccountId) query.bankAccountId = bankAccountId;
+  const result = await listMovements(
+    { db: context.db },
+    context.caller.userId,
+    query,
+  );
   const bankAccounts: Record<string, { name: string; account: string }> = {};
   for (const account of options.accounts) {
     for (const bank of account.bank_accounts) {
       bankAccounts[bank.id] = { name: bank.name, account: account.name };
     }
   }
+  const selectedEnvelopes = options.envelopes.filter(
+    (envelope) => envelope.account_id === selected.id,
+  );
   const pages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
 
   if (!Screen) {
@@ -165,15 +197,19 @@ export default async function FinancesMovementsPage({
       pages={pages}
       filters={filters}
       catalogue={catalogue}
-      envelopes={options.envelopes}
+      envelopes={selectedEnvelopes}
       bankAccounts={bankAccounts}
       messages={messages}
       locale={locale}
-      accounts={options.accounts.map((account) => ({
-        id: account.id,
-        name: account.name,
-        role: account.role,
-      }))}
+      accounts={[
+        {
+          id: selected.id,
+          name: selected.name,
+          role: selected.role,
+        },
+      ]}
+      accountId={selected.id}
+      bankAccountId={bankAccountId}
     />
   );
 }
