@@ -34,10 +34,12 @@ class PushMessagingService : FirebaseMessagingService() {
         val isInvitation = data["key"] == "push.invitation_requested" ||
             data["key"] == "push.invitation_request_resolved"
         val isTodo = data["key"]?.startsWith(TODO_PREFIX) == true
+        val isFinances = data["key"]?.startsWith(FINANCES_PREFIX) == true
         val open = Intent(this, MainActivity::class.java)
             .putExtra("start", when {
                 isInvitation -> "invite"
                 isTodo -> "todo_group"
+                isFinances -> "finances_group"
                 else -> "owe_group"
             })
         data["target"]?.let { open.putExtra("group", it) }
@@ -71,5 +73,7 @@ class PushMessagingService : FirebaseMessagingService() {
         /** Every NotNow event starts here; the app localizes by its full key. */
         const val TODO_PREFIX = "push.todo_"
         const val TODO_REQUEST = "push.todo_request_created"
+        /** Every Finances event starts here; a tap opens the named group. */
+        const val FINANCES_PREFIX = "push.finances_"
     }
 }

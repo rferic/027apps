@@ -63,13 +63,14 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.10.0 after the owner-approved recurring expenses feature). An environment
-> that installed the old key (for example staging) must uninstall `finanzas`
-> with the previous build and then install and activate `finances`; there is no
-> in-place upgrade path from the old key. An already-installed `finances` at
-> 1.7.0/1.8.0/1.9.0 needs the module updated/reinstalled to apply the 1.8.0
-> palette, 1.9.0 monthly budgets and 1.10.0 recurring overrides migrations;
-> never edit the staging database by hand.
+> 1.11.0 after the owner-approved recurring expenses and missing-statement
+> reminder features). An environment that installed the old key (for example
+> staging) must uninstall `finanzas` with the previous build and then install
+> and activate `finances`; there is no in-place upgrade path from the old key.
+> An already-installed `finances` needs the module updated/reinstalled to apply
+> the 1.8.0 palette, 1.9.0 monthly budgets, 1.10.0 recurring overrides and
+> 1.11.0 statement reminder migrations; never edit the staging database by
+> hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
@@ -101,14 +102,23 @@ runs, in order:
   `(account_id, series_key)` with `status` `confirmed`/`muted`, `updated_by`
   and timestamps, RLS read policy by membership and a `down` that drops only
   that table and policy. No movement or budget table changes.
+- `1.11.0` (`sql/012-statement-reminders.sql`): adds
+  `bank_accounts.statement_reminder_enabled` (default `true`),
+  `statement_reminder_log` (one row per bank account and previous month,
+  `(bank_account_id, month)` primary key, RLS read policy by membership), the
+  `statement_reminders_at(now, days, timezone)` core used by tests and the
+  dispatcher entry point `job_statement_reminders()`. The `down` drops the two
+  functions, the log table and policy and the added column only.
 
-Then it seeds its five settings, including `finances.ai`; activation makes the
+Then it seeds its seven settings (`default_currency`, `ocr_enabled`,
+`max_file_mb`, `max_pages`, `ai`, `statement_reminder_enabled` and
+`statement_reminder_days`); activation makes the
 module visible to the users it is granted to. Because `finances.ai` was added
 without changing the module version (1.6.0 at the time), a staging environment
 with an already-installed Finances must reinstall the module to seed that
-setting; the 1.7.0 icon/colour and 1.8.0 palette migrations are applied by
-updating/reinstalling the module in staging (never by editing the staging
-database by hand).
+setting; the 1.7.0 icon/colour, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring
+and 1.11.0 reminder migrations are applied by updating/reinstalling the module
+in staging (never by editing the staging database by hand).
 Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
 first so demo data does not block the uninstall.
 
@@ -151,15 +161,39 @@ first so demo data does not block the uninstall.
   icons/colours in pickers, movements and reports (the full category list
   screen lives in the panel; PWA/Android show them in pickers and report).
 - **Settings:** `finances.default_currency`, `finances.ocr_enabled`,
-  `finances.max_file_mb` (1..4, default 4), `finances.max_pages` (default 60)
-  and `finances.ai` (connector + model + prices + token limits, with ordered
+  `finances.max_file_mb` (1..4, default 4), `finances.max_pages` (default 60),
+  `finances.ai` (connector + model + prices + token limits, with ordered
   fallbacks, edited on the standard module settings page with a connector →
   model control loaded from the provider through the connector and a link to
-  Settings → AI to create connectors). Connectors (provider account and
-  credential) come from the Core's Administración → IA (`ai_connectors`); the
-  module never stores a key. There is **no** `finances.ai_connectors` setting
-  and no separate settings page. There is no storage setting: statements are
-  never persisted.
+  Settings → AI to create connectors), `finances.statement_reminder_enabled`
+  (global missing-statement reminder switch, default true) and
+  `finances.statement_reminder_days` (1..31, default 14). Connectors (provider
+  account and credential) come from the Core's Administración → IA
+  (`ai_connectors`); the module never stores a key. There is **no**
+  `finances.ai_connectors` setting and no separate settings page. There is no
+  storage setting: statements are never persisted.
+- **Missing statement reminder (1.11.0):** the scheduled job
+  `statement_reminders` (`*/30 * * * *`, timeout 30 s) checks each active bank
+  account of each active group. When the previous calendar month (instance
+  timezone, `localization.timezone`, UTC fallback) is not covered by a
+  confirmed import (`period_start <= month start` and `period_end >= month end`)
+  and the local date is at least `finances.statement_reminder_days` (default
+  14) days after that month's last day, every active owner of the group gets a
+  push notice `finances.statement_missing` (target `user`, resource naming the
+  bank account, group and `YYYY-MM` month). No reminder is sent without import
+  history, for archived bank accounts or groups, for ownerless groups, or when
+  the global switch or the bank account's `statement_reminder_enabled` switch
+  is off; `statement_reminder_log` guarantees at most one notice per bank
+  account and previous month across runs and restarts. The per-bank switch is
+  exposed in the bank-account management UI of panel, PWA and Android (owner or
+  member can change it, a viewer reads it disabled) through
+  `PATCH /api/v1/finances/accounts/{id}/bank-accounts/{bankId}` and the new
+  Android 0.26.22 notification category. Reset group data (#460) keeps both the
+  per-bank switch and the dedupe log. The job reads its settings and the
+  instance timezone from the Core dispatcher's `app.module_settings` and
+  `app.instance_timezone` session values; the job schedule is frequent so the
+  sparse external ticker still finds a due slot and the pass itself verifies
+  the calendar. Docs: `docs/settings.md` and `docs/api.md`.
 - **MCP tools (read-only):** `finances_list_accounts`,
   `finances_list_movements` and `finances_report`, all requiring
   `finances:read`, served at `/mcp/finances` from
@@ -203,7 +237,9 @@ first so demo data does not block the uninstall.
   (`/panel/finances/recurring`), PWA (`/app/finances/recurring`, Recurring tab)
   and Android (Recurring tab) show summary totals, rows ordered by next
   estimated date, badges (estimated/price change/status), confirm, silence,
-  restore and a show-silenced toggle; viewers read only. No push notifications.
+  restore and a show-silenced toggle; viewers read only. The missing-statement
+  reminder switch lives on each bank-account row (editable for owner/member,
+  disabled for viewers).
 - **Dashboard widgets:** `finances.summary` (app; migrations 1.5.0 and 1.9.0,
   month spending, recent imports and the current month's top budgets by
   warning/exceeded state) and `finances.metric` (panel; migration 1.4.0,
@@ -379,7 +415,10 @@ first so demo data does not block the uninstall.
   and up to three budget bars of the current month; the Recurring tab shows
   recurring expenses with estimated monthly/annual totals, average and last
   amount, next estimated date, price-change/estimated/status pills and
-  confirm/silence/restore (read-only for viewers, with a show-silenced toggle).
+  confirm/silence/restore (read-only for viewers, with a show-silenced toggle);
+  each bank account row carries the missing-statement reminder switch (owner or
+  member can toggle it; a viewer sees it disabled), and tapping the
+  `finances.statement_missing` push opens Finanzas on the affected group.
 - **PWA** (`/app/finances`, `/app/finances/import`, `/app/finances/movements`,
   `/app/finances/report`): the app's Finances screen lists the caller's shared
   accounts with their bank accounts, recent imports and members; an owner adds
@@ -416,6 +455,8 @@ first so demo data does not block the uninstall.
   recurring tab (`/app/finances/recurring`) shows recurring expenses and
   upcoming charges with estimated monthly/annual totals, next estimated date,
   badges and confirm/silence/restore (viewers read-only, show-silenced toggle).
+  Each bank account row on the overview exposes the missing-statement reminder
+  switch through a server action (owner/member editable, viewer read-only).
   No widgets, FCM, connector configuration or rules editing appear in the PWA.
 - **Account, bank-account, filter and report use cases**
   (`@027apps/finances/accounts.js`, `@027apps/finances/filters.js` and

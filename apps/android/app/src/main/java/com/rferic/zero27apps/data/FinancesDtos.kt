@@ -13,6 +13,7 @@ data class FinancesBankAccountDto(
     val kind: String = "checking",
     val currency: String = "EUR",
     @SerialName("iban_last4") val ibanLast4: String? = null,
+    @SerialName("statement_reminder_enabled") val statementReminderEnabled: Boolean = true,
 )
 
 @Serializable
@@ -64,6 +65,13 @@ data class FinancesAddBankAccountBody(
     val kind: String,
     val currency: String? = null,
     @SerialName("iban_last4") val ibanLast4: String? = null,
+)
+
+/** Body of `PATCH /api/v1/finances/accounts/{id}/bank-accounts/{bankId}`. */
+@Serializable
+data class FinancesBankReminderBody(
+    /** No default: `encodeDefaults = false` must still send `false`. */
+    @SerialName("statement_reminder_enabled") val statementReminderEnabled: Boolean,
 )
 
 @Serializable

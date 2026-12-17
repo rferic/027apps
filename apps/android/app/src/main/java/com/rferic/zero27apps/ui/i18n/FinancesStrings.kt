@@ -5,6 +5,8 @@ package com.rferic.zero27apps.ui.i18n
  * locale's [Strings] map; a test checks every locale carries every English key.
  */
 internal val financesEnglish: Map<String, String> = mapOf(
+    "financesStatementReminder" to "Missing statement reminder",
+    "notificationFinancesStatementMissing" to "Missing statement reminder",
     "financesTitle" to "Finances",
     "financesTabHome" to "Home",
     "financesTabMovements" to "Movements",
@@ -357,6 +359,8 @@ internal val financesEnglish: Map<String, String> = mapOf(
 
 internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     "es" to mapOf(
+        "financesStatementReminder" to "Recordatorio de extracto pendiente",
+        "notificationFinancesStatementMissing" to "Recordatorio de extracto pendiente",
         "financesTitle" to "Finanzas",
         "financesTabHome" to "Inicio",
         "financesTabMovements" to "Movimientos",
@@ -707,6 +711,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "ca" to mapOf(
+        "financesStatementReminder" to "Recordatori d'extracte pendent",
+        "notificationFinancesStatementMissing" to "Recordatori d'extracte pendent",
         "financesTitle" to "Finances",
         "financesTabHome" to "Inici",
         "financesTabMovements" to "Moviments",
@@ -1057,6 +1063,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "gl" to mapOf(
+        "financesStatementReminder" to "Recordatorio de extracto pendente",
+        "notificationFinancesStatementMissing" to "Recordatorio de extracto pendente",
         "financesTitle" to "Finanzas",
         "financesTabHome" to "Inicio",
         "financesTabMovements" to "Movementos",
@@ -1407,6 +1415,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "pt" to mapOf(
+        "financesStatementReminder" to "Lembrete de extrato em falta",
+        "notificationFinancesStatementMissing" to "Lembrete de extrato em falta",
         "financesTitle" to "Finanças",
         "financesTabHome" to "Início",
         "financesTabMovements" to "Movimentos",
@@ -1757,6 +1767,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "it" to mapOf(
+        "financesStatementReminder" to "Promemoria estratto mancante",
+        "notificationFinancesStatementMissing" to "Promemoria estratto mancante",
         "financesTitle" to "Finanze",
         "financesTabHome" to "Home",
         "financesTabMovements" to "Movimenti",
@@ -2107,6 +2119,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "fr" to mapOf(
+        "financesStatementReminder" to "Rappel de relevé manquant",
+        "notificationFinancesStatementMissing" to "Rappel de relevé manquant",
         "financesTitle" to "Finances",
         "financesTabHome" to "Accueil",
         "financesTabMovements" to "Mouvements",
@@ -2457,6 +2471,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "de" to mapOf(
+        "financesStatementReminder" to "Erinnerung an fehlenden Kontoauszug",
+        "notificationFinancesStatementMissing" to "Erinnerung an fehlenden Kontoauszug",
         "financesTitle" to "Finanzen",
         "financesTabHome" to "Start",
         "financesTabMovements" to "Buchungen",
@@ -2807,6 +2823,8 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
     ),
 
     "eu" to mapOf(
+        "financesStatementReminder" to "Falta den estraktuaren abisua",
+        "notificationFinancesStatementMissing" to "Falta den estraktuaren abisua",
         "financesTitle" to "Finantzak",
         "financesTabHome" to "Hasiera",
         "financesTabMovements" to "Mugimenduak",

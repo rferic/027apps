@@ -587,6 +587,82 @@ describe("ModuleSettingsPage", () => {
     expect(html).toContain("OpenCode Console");
   });
 
+  it("shows the Finanzas statement reminder settings and scheduled job on the standard settings page", async () => {
+    const finances = { ...MODULE, key: "finances", name: "Finances" };
+    loadModuleDetailMock.mockResolvedValue({ ok: true, module: finances });
+    loadModuleSettingsMock.mockResolvedValue({
+      ok: true,
+      settings: [
+        {
+          ...SETTING,
+          key: "finances.statement_reminder_enabled",
+          label: "Statement reminders",
+          help: "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.",
+          value: true,
+        },
+        {
+          ...SETTING,
+          key: "finances.statement_reminder_days",
+          label: "Days after month end to remind",
+          help: "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).",
+          value: 14,
+        },
+      ],
+    });
+    const reminderSettings = [
+      {
+        key: "statement_reminder_enabled",
+        type: "bool",
+        default: true,
+        label: "Statement reminders",
+        help: "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.",
+        is_public: false,
+        is_secret: false,
+        mcp_access: "none",
+        sort_order: 80,
+      },
+      {
+        key: "statement_reminder_days",
+        type: "int",
+        min: 1,
+        max: 31,
+        default: 14,
+        label: "Days after month end to remind",
+        help: "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).",
+        is_public: false,
+        is_secret: false,
+        mcp_access: "none",
+        sort_order: 90,
+      },
+    ];
+    loadModuleManifestMock.mockResolvedValue({
+      key: "finances",
+      version: "1.11.0",
+      branding: { description: "Finances", icon: "assets/icon.svg", color: "graphite" },
+      settings: [{ category: "finances", label: "Finances", sort_order: 100, settings: reminderSettings }],
+      jobs: [
+        {
+          key: "statement_reminders",
+          schedule: "*/30 * * * *",
+          fn: "job_statement_reminders",
+          timeout_seconds: 30,
+        },
+      ],
+      admin_pages: [],
+    });
+
+    const html = renderToStaticMarkup(await render("finances"));
+
+    expect(html).toContain("Statement reminders");
+    expect(html).toContain("Days after month end to remind");
+    expect(html).toContain("finances.statement_reminder_enabled");
+    expect(html).toContain("finances.statement_reminder_days");
+    expect(html).toContain('type="number" min="1" max="31"');
+    expect(html).toContain('name="value" value="14"');
+    expect(html).toContain("statement_reminders");
+    expect(html).toContain("*/30 * * * *");
+  });
+
   it("explains an empty settings list", async () => {
     loadModuleSettingsMock.mockResolvedValue({ ok: true, settings: [] });
 

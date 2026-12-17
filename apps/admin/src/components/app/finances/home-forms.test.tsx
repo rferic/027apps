@@ -2,7 +2,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { financesHomeLabels } from "@/lib/app/finances-labels";
 import { pwaTranslator } from "@/lib/pwa/i18n";
-import { FinancesMembersManager, NewAccountSheet, NewBankAccountSheet } from "./home-forms";
+import {
+  FinancesMembersManager,
+  FinancesBankReminderToggle,
+  NewAccountSheet,
+  NewBankAccountSheet,
+} from "./home-forms";
 
 const labels = financesHomeLabels(pwaTranslator("en"));
 const noop = vi.fn(async () => ({ status: "idle" as const }));
@@ -106,6 +111,35 @@ describe("Finances home forms", () => {
     expect(orphaned).not.toContain("Add member");
     expect(orphaned).not.toContain("Leave group");
     expect(orphaned).not.toContain("Clear imported data");
+  });
+
+  it("renders the per-bank reminder switch enabled for writers and disabled for viewers", () => {
+    const editable = renderToStaticMarkup(
+      <FinancesBankReminderToggle
+        accountId="11111111-1111-4111-8111-111111111111"
+        bankAccountId="22222222-2222-4222-8222-222222222222"
+        bankName="Cuenta nómina"
+        enabled={false}
+        action={noop}
+        labels={labels}
+      />,
+    );
+    expect(editable).toContain("Missing statement reminder");
+    expect(editable).toContain('aria-label="Missing statement reminder · Cuenta nómina"');
+    expect(editable).not.toMatch(/type="checkbox"[^>]*disabled/);
+
+    const readOnly = renderToStaticMarkup(
+      <FinancesBankReminderToggle
+        accountId="11111111-1111-4111-8111-111111111111"
+        bankAccountId="22222222-2222-4222-8222-222222222222"
+        bankName="Cuenta nómina"
+        enabled
+        disabled
+        action={noop}
+        labels={labels}
+      />,
+    );
+    expect(readOnly).toMatch(/type="checkbox"[^>]*disabled/);
   });
 
   it("renders the new-account and new-bank-account triggers", () => {

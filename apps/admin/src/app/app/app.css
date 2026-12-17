@@ -4425,6 +4425,27 @@ button.app-action-row {
   border-top: 1px solid var(--border);
 }
 
+.app-fin-bank-row--reminder {
+  flex-wrap: wrap;
+}
+
+.app-fin-reminder-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
+.app-fin-checkbox {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
 .app-fin-bank-main {
   display: flex;
   flex-direction: column;

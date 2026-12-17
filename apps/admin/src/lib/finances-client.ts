@@ -334,6 +334,25 @@ export async function requestAddBankAccount(
   return result.ok ? { ok: true, value: result.value.bank_account } : result;
 }
 
+/** PATCH /api/v1/finances/accounts/{id}/bank-accounts/{bankId} — switch a bank account's reminder. */
+export async function requestSetBankAccountReminder(
+  accountId: string,
+  bankAccountId: string,
+  enabled: boolean,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<BankAccountView>> {
+  const result = await requestJson<{ bank_account: BankAccountView }>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/bank-accounts/${encodeURIComponent(bankAccountId)}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ statement_reminder_enabled: enabled }),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.bank_account } : result;
+}
+
 /** POST /api/v1/finances/accounts/{id}/archive — owner archives an account. */
 export async function requestArchiveAccount(
   accountId: string,

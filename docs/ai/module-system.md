@@ -245,6 +245,14 @@ Ejemplo completo:
   `statement_timeout` y `search_path` del esquema del módulo (las tablas se resuelven sin
   cualificar, igual que en las migraciones), y reclama la fila de `module_job_runs` antes de
   ejecutar: dos llamadas en el mismo minuto no duplican. Un fallo se registra y no aborta el lote.
+  **Ajustes y zona horaria en el trabajo**: como el SQL del módulo no puede leer `public`, antes de
+  llamar a `fn` el despachador publica en variables de sesión locales
+  `app.module_settings` (jsonb con las claves completas y valores de los ajustes de la categoría
+  del módulo, por ejemplo `{"finances.statement_reminder_days":14}`) y
+  `app.instance_timezone` (la zona IANA de `localization.timezone`, `UTC` si falta). La función
+  las lee con `current_setting('app.module_settings', true)` y
+  `current_setting('app.instance_timezone', true)`; al terminar se restauran. Un valor ausente o
+  mal formado es responsabilidad del módulo (conviene caer al valor por defecto).
   **Avisos desde un trabajo**: el SQL de un módulo no puede escribir el outbox del Core (el
   instalador prohíbe cualquier referencia a `public`). Un trabajo que debe avisar sin que nadie
   abra la app devuelve `{ "notices": [{ type, target, subject_id?, resource, payload?, notify? }] }`

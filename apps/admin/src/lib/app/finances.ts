@@ -13,6 +13,7 @@ import {
   listAccountsDetailed,
   listCurrencyOptions,
   resetAccountData,
+  setBankAccountReminder,
   type AccountView,
   type CreateAccountInput,
   type CreateBankAccountInput,
@@ -199,6 +200,32 @@ export async function createFinancesBankAccount(
   input: CreateBankAccountInput,
 ): Promise<FinancesBankAccountView> {
   return createBankAccount(await financesAppDeps(), userId, accountId, input);
+}
+
+export async function setFinancesBankAccountReminder(
+  userId: string,
+  accountId: string,
+  bankAccountId: string,
+  enabled: boolean,
+): Promise<FinancesBankAccountView> {
+  const bank = await setBankAccountReminder(
+    await financesAppDeps(),
+    userId,
+    accountId,
+    bankAccountId,
+    enabled,
+  );
+  return {
+    id: bank.id,
+    account_id: bank.account_id,
+    name: bank.name,
+    institution: bank.institution,
+    kind: bank.kind,
+    currency: bank.currency,
+    iban_last4: bank.iban_last4,
+    opening_balance_minor: null,
+    statement_reminder_enabled: bank.statement_reminder_enabled,
+  };
 }
 
 export async function inviteFinancesMember(

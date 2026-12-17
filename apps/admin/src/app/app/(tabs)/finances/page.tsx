@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/app/states";
 import { FinancesAccountPicker, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import {
   FinancesMembersManager,
+  FinancesBankReminderToggle,
   NewAccountSheet,
   NewBankAccountSheet,
 } from "@/components/app/finances/home-forms";
@@ -38,6 +39,7 @@ import {
   leaveAccountAction,
   removeMemberAction,
   resetAccountDataAction,
+  setBankAccountReminderAction,
 } from "@/app/app/finances/actions";
 
 /** Reads the session, the locale and the module's accounts per request. */
@@ -118,9 +120,11 @@ function ImportsList({
 
 function AccountBanks({
   account,
+  canEdit,
   labels,
 }: {
   account: FinancesAccountView;
+  canEdit: boolean;
   labels: ReturnType<typeof financesHomeLabels>;
 }) {
   if (account.bank_accounts.length === 0) {
@@ -129,7 +133,7 @@ function AccountBanks({
   return (
     <ul role="list" className="app-fin-bank-list">
       {account.bank_accounts.map((bank) => (
-        <li key={bank.id} className="app-fin-bank-row">
+        <li key={bank.id} className="app-fin-bank-row app-fin-bank-row--reminder">
           <span className="app-fin-bank-main">
             <span className="app-member-name">{bank.name}</span>
             <span className="app-member-sub">
@@ -141,6 +145,16 @@ function AccountBanks({
           {bank.iban_last4 ? (
             <span className="app-fin-role-badge">····{bank.iban_last4}</span>
           ) : null}
+          <FinancesBankReminderToggle
+            key={`${bank.id}-${bank.statement_reminder_enabled}`}
+            accountId={account.id}
+            bankAccountId={bank.id}
+            bankName={bank.name}
+            enabled={bank.statement_reminder_enabled}
+            disabled={!canEdit}
+            action={setBankAccountReminderAction}
+            labels={labels}
+          />
         </li>
       ))}
     </ul>
@@ -220,7 +234,11 @@ export default async function FinancesOverviewPage({
             </p>
             {selected.orphaned ? <p className="app-fin-note">{labels.orphanedNotice}</p> : null}
             <h3 className="app-field-label">{labels.bankAccounts}</h3>
-            <AccountBanks account={selected} labels={labels} />
+            <AccountBanks
+              account={selected}
+              canEdit={selected.role !== "viewer" && !selected.orphaned}
+              labels={labels}
+            />
             {selected.role !== "viewer" && !selected.orphaned ? (
               <div className="app-fin-actions">
                 <NewBankAccountSheet

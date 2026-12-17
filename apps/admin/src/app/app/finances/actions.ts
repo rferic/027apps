@@ -12,6 +12,7 @@ import {
   loadFinancesAccounts,
   removeFinancesMember,
   resetFinancesAccountData,
+  setFinancesBankAccountReminder,
 } from "@/lib/app/finances";
 import { requireAppSession } from "@/lib/app/session";
 import { appWriteBlock } from "@/lib/app/write-guard";
@@ -100,6 +101,12 @@ const resetSchema = z.object({
 const memberIdSchema = z.object({
   account: z.uuid(),
   member: z.uuid().optional(),
+});
+
+const reminderSchema = z.object({
+  account: z.uuid(),
+  bank: z.uuid(),
+  enabled: z.enum(["true", "false"]),
 });
 
 function text(formData: FormData, name: string): string | undefined {
@@ -202,6 +209,34 @@ export async function createBankAccountAction(
         iban_last4: bankAccount.iban_last4,
       },
     };
+  } catch (error) {
+    return { status: "error", failure: failureOf(error) };
+  }
+}
+
+/** Turns one bank account's missing-statement reminder on or off (owner/member). */
+export async function setBankAccountReminderAction(
+  _previous: FinancesFormState,
+  formData: FormData,
+): Promise<FinancesFormState> {
+  const user = await requireAppSession();
+  const parsed = reminderSchema.safeParse({
+    account: text(formData, "account"),
+    bank: text(formData, "bank"),
+    enabled: text(formData, "enabled"),
+  });
+  if (!parsed.success) return { status: "error", failure: "failed" };
+  const blocked = await blockedOrOrphaned(user.id, parsed.data.account);
+  if (blocked) return { status: "error", failure: blocked };
+  try {
+    await setFinancesBankAccountReminder(
+      user.id,
+      parsed.data.account,
+      parsed.data.bank,
+      parsed.data.enabled === "true",
+    );
+    refresh();
+    return { status: "success" };
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }

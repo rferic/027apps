@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   removeMemberAction: vi.fn(),
   leaveAccountAction: vi.fn(),
   resetAccountDataAction: vi.fn(),
+  setBankAccountReminderAction: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -32,6 +33,7 @@ vi.mock("@/app/app/finances/actions", () => ({
   removeMemberAction: mocks.removeMemberAction,
   leaveAccountAction: mocks.leaveAccountAction,
   resetAccountDataAction: mocks.resetAccountDataAction,
+  setBankAccountReminderAction: mocks.setBankAccountReminderAction,
 }));
 
 import FinancesOverviewPage from "./page";
@@ -57,6 +59,7 @@ function account(overrides: Record<string, unknown> = {}) {
         currency: "EUR",
         iban_last4: "4821",
         opening_balance_minor: 0,
+        statement_reminder_enabled: true,
       },
     ],
     ...overrides,
@@ -160,6 +163,7 @@ describe("/app/finances", () => {
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("····4821");
     expect(html).toContain("Add bank account");
+    expect(html).toContain("Missing statement reminder");
     expect(html).toContain("Recent imports");
     expect(html).toContain("Checksum OK");
     expect(html).toContain("38");

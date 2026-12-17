@@ -9,6 +9,7 @@ import {
   requestUpsertBudget,
   requestCreateAccount,
   requestExtractStatement,
+  requestSetBankAccountReminder,
   requestMovementCorrection,
   requestResetAccountData,
   requestClearRecurringStatus,
@@ -133,6 +134,30 @@ describe("Finances browser client", () => {
       requestUpdateRule("r1", { active: false }, "idem-r", ruleFetch),
     ).resolves.toEqual({ ok: true, value: rule });
     expect((ruleFetch.mock.calls[0] as unknown as [string])[0]).toBe("/api/v1/finances/rules/r1");
+  });
+
+  it("toggles a bank account's reminder with a PATCH and its boolean body", async () => {
+    const bank = {
+      id: "b1",
+      account_id: "a1",
+      name: "Nómina",
+      institution: null,
+      kind: "checking",
+      currency: "EUR",
+      iban_last4: null,
+      statement_reminder_enabled: false,
+      archived_at: null,
+      created_at: "2026-12-01T10:00:00.000Z",
+      updated_at: "2026-12-01T10:00:00.000Z",
+    };
+    const fetchMock = vi.fn(async () => jsonResponse(200, { bank_account: bank }));
+    await expect(
+      requestSetBankAccountReminder("a1", "b1", false, fetchMock),
+    ).resolves.toEqual({ ok: true, value: bank });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/v1/finances/accounts/a1/bank-accounts/b1");
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).toEqual({ statement_reminder_enabled: false });
   });
 
   it("toggles a concept through the concepts endpoint", async () => {

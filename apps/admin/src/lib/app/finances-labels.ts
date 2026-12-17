@@ -288,6 +288,7 @@ export interface FinancesHomeLabels {
   clearImportedDataSuccess: string;
   clearing: string;
   confirmationMismatch: string;
+  statementReminder: string;
 }
 
 export function financesClassificationLabels(tr: Translator): FinancesClassificationLabels {
@@ -665,6 +666,7 @@ export function financesHomeLabels(tr: Translator): FinancesHomeLabels {
     ),
     clearing: tr("Clearing…"),
     confirmationMismatch: tr("The group name does not match."),
+    statementReminder: tr("Missing statement reminder"),
   };
 }
 

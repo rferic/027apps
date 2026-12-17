@@ -45,6 +45,7 @@ function bank(id = BANK, accountId = ACCOUNT) {
     kind: "checking" as const,
     currency: "EUR",
     iban_last4: "1234",
+    statement_reminder_enabled: true,
     archived_at: null,
     created_at: "2026-12-01T10:00:00.000Z",
     updated_at: "2026-12-01T10:00:00.000Z",
@@ -182,6 +183,32 @@ describe("Finances accounts panel", () => {
     expect(html).toContain("Grupos archivados");
     expect(html).toContain("Antigua");
     expect(html).toContain("Nuevo grupo");
+    // Each active bank account exposes its reminder switch to writers.
+    expect(html).toContain('data-testid="finances-bank-reminder-' + BANK + '"');
+    expect(html).toContain("Recordatorio de extracto pendiente");
+    expect(html).not.toMatch(
+      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
+    );
+  });
+
+  it("shows the reminder switch read-only to a viewer", () => {
+    const viewer = {
+      ...accounts[0]!,
+      role: "viewer" as const,
+    };
+    const html = renderToStaticMarkup(
+      <FinancesAccountsPanel
+        accounts={[viewer]}
+        currencies={["EUR"]}
+        defaultCurrency="EUR"
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toMatch(
+      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
+    );
   });
 
   it("shows the owner email field only to panel admins", () => {

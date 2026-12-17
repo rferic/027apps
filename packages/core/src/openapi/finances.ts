@@ -671,6 +671,7 @@ export const financeBankAccountSchema = component(
       kind: z.enum(["checking", "savings", "card", "cash"]),
       currency: z.string().regex(/^[A-Z]{3}$/),
       iban_last4: z.string().nullable(),
+      statement_reminder_enabled: z.boolean(),
       archived_at: isoStamp.nullable(),
       created_at: isoStamp,
       updated_at: isoStamp,
@@ -744,6 +745,11 @@ export const financeBankAccountListSchema = component(
 export const financeBankAccountResponseSchema = component(
   "FinanceBankAccountResponse",
   z.object({ bank_account: financeBankAccountSchema }).strict(),
+);
+
+export const financeBankAccountReminderSchema = component(
+  "FinanceBankAccountReminder",
+  z.object({ statement_reminder_enabled: z.boolean() }).strict(),
 );
 
 export const financeResetAccountSchema = component(
@@ -1137,6 +1143,16 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     response: financeBankAccountResponseSchema,
     auth: "session",
     status: 201,
+  },
+  {
+    method: "patch",
+    path: "/finances/accounts/{id}/bank-accounts/{bankId}",
+    summary:
+      "Turn the missing-statement reminder of one bank account on or off (owner or member).",
+    scopes: ["finances:read_write"],
+    request: financeBankAccountReminderSchema,
+    response: financeBankAccountResponseSchema,
+    auth: "session",
   },
   {
     method: "get",

@@ -72,6 +72,10 @@ class NotificationToggleTest {
         assertEquals("Tarea vencida", notificationTypeLabel("todo.overdue", es))
         assertEquals("Solicitud de tarea", notificationTypeLabel("todo.request", es))
         assertEquals("Temporada cerrada", notificationTypeLabel("todo.season", es))
+        assertEquals(
+            "Recordatorio de extracto pendiente",
+            notificationTypeLabel("finances.statement_missing", es),
+        )
         assertEquals("fixture.created", notificationTypeLabel("fixture.created", es))
     }
 }

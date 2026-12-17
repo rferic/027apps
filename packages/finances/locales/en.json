@@ -508,5 +508,10 @@
   "Restore": "Restore",
   "Weekly": "Weekly",
   "Yearly": "Yearly",
-  "Monthly": "Monthly"
+  "Monthly": "Monthly",
+  "Statement reminders": "Statement reminders",
+  "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.",
+  "Days after month end to remind": "Days after month end to remind",
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).",
+  "Missing statement reminder": "Missing statement reminder"
 }

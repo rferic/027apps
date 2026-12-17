@@ -94,6 +94,23 @@ class FinancesStateTest {
     )
 
     @Test
+    fun `merging a bank account keeps its reminder switch and a viewer cannot edit the flag`() {
+        val account = FinancesAccountDto(
+            id = "a1",
+            name = "Familia",
+            bankAccounts = listOf(FinancesBankAccountDto(id = "b1", name = "Nómina")),
+        )
+        assertTrue(financesCanEditBankAccounts(account))
+        assertFalse(financesCanEditBankAccounts(account.copy(role = "viewer")))
+        val merged = mergeFinancesBankAccount(
+            listOf(account),
+            "a1",
+            FinancesBankAccountDto(id = "b1", name = "Nómina", statementReminderEnabled = false),
+        )
+        assertFalse(merged.single().bankAccounts.single().statementReminderEnabled)
+    }
+
+    @Test
     fun `review rows default learn_rule and variables do not learn`() {
         val state = createReviewState(
             review(

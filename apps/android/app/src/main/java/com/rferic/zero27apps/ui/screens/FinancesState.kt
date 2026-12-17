@@ -774,9 +774,12 @@ internal fun financesBankKindLabel(value: String, strings: Strings): String = wh
     else -> strings.financesBankKindChecking
 }
 
-/** Owners and members add bank accounts; viewers only read. */
-internal fun financesCanAddBankAccount(account: FinancesAccountDto?): Boolean =
+/** Owners and members manage bank accounts and their reminder; viewers only read. */
+internal fun financesCanEditBankAccounts(account: FinancesAccountDto?): Boolean =
     account != null && account.effectiveRole != "viewer"
+
+internal fun financesCanAddBankAccount(account: FinancesAccountDto?): Boolean =
+    financesCanEditBankAccounts(account)
 
 internal fun financesValidCurrency(value: String): Boolean =
     Regex("^[A-Za-z]{3}$").matches(value.trim())

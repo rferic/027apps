@@ -19,6 +19,7 @@ import {
   requestArchiveAccount,
   requestCreateAccount,
   requestResetAccountData,
+  requestSetBankAccountReminder,
   type FinancesFailure,
 } from "@/lib/finances-client";
 
@@ -83,15 +84,19 @@ function sortAccounts(accounts: AccountView[]): AccountView[] {
 function AccountCard({
   account,
   messages,
+  busy,
   onAddBank,
   onArchive,
   onReset,
+  onToggleReminder,
 }: {
   account: AccountView;
   messages: TranslationMap;
+  busy: boolean;
   onAddBank: (account: AccountView) => void;
   onArchive: (account: AccountView) => void;
   onReset: (account: AccountView) => void;
+  onToggleReminder: (account: AccountView, bank: AccountView["bank_accounts"][number], enabled: boolean) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const canWrite = account.is_member && account.role !== "viewer";
@@ -122,15 +127,31 @@ function AccountCard({
             <li
               key={bank.id}
               data-testid={`finances-bank-${bank.id}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-background px-3 py-2 text-xs"
+              className="flex flex-col gap-2 rounded-control border border-border bg-background px-3 py-2 text-xs"
             >
-              <span className="font-semibold">{bank.name}</span>
-              <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
-                {bank.institution ? <span>{bank.institution}</span> : null}
-                <span>{kindLabel(bank.kind, tr)}</span>
-                <span>{bank.currency}</span>
-                {bank.iban_last4 ? <span>···{bank.iban_last4}</span> : null}
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">{bank.name}</span>
+                <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                  {bank.institution ? <span>{bank.institution}</span> : null}
+                  <span>{kindLabel(bank.kind, tr)}</span>
+                  <span>{bank.currency}</span>
+                  {bank.iban_last4 ? <span>···{bank.iban_last4}</span> : null}
+                </span>
               </span>
+              <label className="flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  data-testid={`finances-bank-reminder-${bank.id}`}
+                  className="h-4 w-4 accent-accent"
+                  checked={bank.statement_reminder_enabled}
+                  disabled={!canWrite || account.archived_at !== null || busy}
+                  aria-label={`${tr("Missing statement reminder")} · ${bank.name}`}
+                  onChange={(event) =>
+                    onToggleReminder(account, bank, event.target.checked)
+                  }
+                />
+                <span>{tr("Missing statement reminder")}</span>
+              </label>
             </li>
           ))}
         </ul>
@@ -312,6 +333,35 @@ export function FinancesAccountsPanel({
     bankRef.current?.close();
   }
 
+  async function toggleReminder(
+    account: AccountView,
+    bank: AccountView["bank_accounts"][number],
+    enabled: boolean,
+  ): Promise<void> {
+    setBusy(true);
+    setFailure(null);
+    const result = await requestSetBankAccountReminder(account.id, bank.id, enabled);
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    setAccounts((current) =>
+      sortAccounts(
+        current.map((entry) =>
+          entry.id === account.id
+            ? {
+                ...entry,
+                bank_accounts: entry.bank_accounts.map((candidate) =>
+                  candidate.id === bank.id ? result.value : candidate,
+                ),
+              }
+            : entry,
+        ),
+      ),
+    );
+  }
+
   async function confirmArchive() {
     if (!archiveTarget) return;
     setBusy(true);
@@ -387,9 +437,11 @@ export function FinancesAccountsPanel({
               key={account.id}
               account={account}
               messages={messages}
+              busy={busy}
               onAddBank={openBank}
               onArchive={openArchive}
               onReset={openReset}
+              onToggleReminder={(target, bank, enabled) => void toggleReminder(target, bank, enabled)}
             />
           ))}
         </ul>

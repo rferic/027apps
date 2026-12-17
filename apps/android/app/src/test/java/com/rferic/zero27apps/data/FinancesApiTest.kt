@@ -538,6 +538,36 @@ class FinancesApiTest {
     }
 
     @Test
+    fun `turns one bank account's missing-statement reminder off with a PATCH`() = runTest {
+        val engine = MockEngine { request ->
+            val body = Json.parseToJsonElement(
+                (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+            ).jsonObject
+            assertEquals("false", body["statement_reminder_enabled"]?.jsonPrimitive?.content)
+            assertEquals(HttpMethod.Patch, request.method)
+            assertEquals(
+                "/api/v1/finances/accounts/$account/bank-accounts/$bank",
+                request.url.encodedPath,
+            )
+            respond(
+                content =
+                    """
+                    {"bank_account":{"id":"$bank","account_id":"$account","name":"Nómina","kind":"checking",
+                     "currency":"EUR","statement_reminder_enabled":false,
+                     "created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z"}}
+                    """,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val updated = client(engine).financesSetBankAccountReminder(account, bank, false)
+        assertEquals(false, updated.statementReminderEnabled)
+        val req = engine.requestHistory.single()
+        assertEquals(HttpMethod.Patch, req.method)
+        assertEquals("/api/v1/finances/accounts/$account/bank-accounts/$bank", req.url.encodedPath)
+    }
+
+    @Test
     fun `loads the enabled currencies and default for the account form`() = runTest {
         val engine = jsonOk(
             """

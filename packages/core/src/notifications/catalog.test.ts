@@ -8,6 +8,14 @@ describe("notification catalog", () => {
     expect(notificationKind("owe_no.movement_created")).toBe("owe_no.movement_created");
   });
 
+  it("gives the Finances missing-statement reminder its own switch", () => {
+    expect(notificationKind("finances.statement_missing")).toBe("finances.statement_missing");
+    expect(isNotificationKind("finances.statement_missing")).toBe(true);
+    expect(
+      NOTIFICATION_TYPES.filter((type) => type.module === "finances").map((type) => type.key),
+    ).toEqual(["finances.statement_missing"]);
+  });
+
   it("groups the NotNow events into four switches", () => {
     expect(notificationKind("todo.task_created_assigned")).toBe("todo.task");
     expect(notificationKind("todo.task_completed")).toBe("todo.task");

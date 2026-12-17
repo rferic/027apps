@@ -508,5 +508,10 @@
   "Restore": "Ripristina",
   "Weekly": "Settimanale",
   "Yearly": "Annuale",
-  "Monthly": "Mensile"
+  "Monthly": "Mensile",
+  "Statement reminders": "Promemoria estratti",
+  "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Invia al proprietario del gruppo una notifica push quando un conto bancario non ha importazioni che coprono il mese precedente. Può anche essere disattivato per ogni conto bancario.",
+  "Days after month end to remind": "Giorni dopo la fine del mese per il promemoria",
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Attendi questi giorni dopo la fine del mese precedente prima di inviare il promemoria dell'estratto mancante (da 1 a 31, predefinito 14).",
+  "Missing statement reminder": "Promemoria estratto mancante"
 }

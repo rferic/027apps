@@ -60,7 +60,7 @@ describe("finances manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("finances");
     expect(parsed.name).toBe("Finances");
-    expect(parsed.version).toBe("1.10.0");
+    expect(parsed.version).toBe("1.11.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("graphite");
@@ -79,7 +79,7 @@ describe("finances manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets and 1.10.0 recurring overrides with matching digests", () => {
+  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring overrides and 1.11.0 statement reminders with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -92,6 +92,7 @@ describe("finances manifest", () => {
       "1.8.0",
       "1.9.0",
       "1.10.0",
+      "1.11.0",
     ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
@@ -134,6 +135,10 @@ describe("finances manifest", () => {
     expect(recurring).toBeDefined();
     expect(recurring?.up).toBe("./sql/011-recurring.sql");
     expect(recurring?.down).toBe("./sql/011-recurring.down.sql");
+    const reminders = manifest.migrations.find((migration) => migration.version === "1.11.0");
+    expect(reminders).toBeDefined();
+    expect(reminders?.up).toBe("./sql/012-statement-reminders.sql");
+    expect(reminders?.down).toBe("./sql/012-statement-reminders.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -161,6 +166,8 @@ describe("finances manifest", () => {
       "max_file_mb",
       "max_pages",
       "ai",
+      "statement_reminder_enabled",
+      "statement_reminder_days",
     ]);
     expect(manifest.admin_pages.map((page) => page.route)).toEqual([
       "overview",
@@ -178,6 +185,44 @@ describe("finances manifest", () => {
       expect(existsSync(file), file).toBe(true);
       expect(statSync(file).size).toBeGreaterThan(0);
     }
+  });
+
+  it("declares the statement reminder settings and job with a bounded day", () => {
+    const parsed = validateManifest(JSON.parse(raw));
+    const byKey = new Map(
+      parsed.settings[0]!.settings.map((setting) => [setting.key, setting]),
+    );
+    expect(byKey.get("statement_reminder_enabled")).toMatchObject({
+      type: "bool",
+      default: true,
+    });
+    expect(byKey.get("statement_reminder_days")).toMatchObject({
+      type: "int",
+      min: 1,
+      max: 31,
+      default: 14,
+    });
+    expect(parsed.jobs).toEqual([
+      {
+        key: "statement_reminders",
+        schedule: "*/30 * * * *",
+        fn: "job_statement_reminders",
+        timeout_seconds: 30,
+      },
+    ]);
+    const base = JSON.parse(raw) as Record<string, unknown>;
+    const withDays = (overrides: Record<string, unknown>) => {
+      const copy = structuredClone(base);
+      const group = (copy.settings as { settings: Record<string, unknown>[] }[])[0]!;
+      group.settings = group.settings.map((setting) =>
+        setting.key === "statement_reminder_days" ? { ...setting, ...overrides } : setting,
+      );
+      return validateManifest(copy);
+    };
+    expect(() => withDays({ default: 0 })).toThrow();
+    expect(() => withDays({ default: 32 })).toThrow();
+    expect(() => withDays({ min: 20 })).toThrow();
+    expect(() => withDays({ max: 10 })).toThrow();
   });
 
   it("offers no app action from the global + button", () => {

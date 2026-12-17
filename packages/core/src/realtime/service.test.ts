@@ -142,6 +142,36 @@ describe("push data map", () => {
     });
   });
 
+  it("carries the month and group target for a Finances missing-statement reminder", async () => {
+    const { data } = await pushDataFor(
+      claimedEvent({
+        type: "finances.statement_missing",
+        module_key: "finances",
+        target: "user",
+        subject_id: "u-owner",
+        resource: {
+          bank_account_id: "b-1",
+          bank_account_name: "Nómina",
+          description: "Nómina",
+          group_id: "g-1",
+          group_name: "Familia",
+          month: "2026-11",
+          actor_id: null,
+          actor_name: "",
+        },
+      }),
+    );
+
+    expect(data).toEqual({
+      key: "push.finances_statement_missing",
+      module: "finances",
+      description: "Nómina",
+      group: "Familia",
+      target: "g-1",
+      month: "2026-11",
+    });
+  });
+
   it("carries the request id an actionable notification answers against", async () => {
     const { data } = await pushDataFor(
       claimedEvent({

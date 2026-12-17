@@ -508,5 +508,10 @@
   "Restore": "Leheneratu",
   "Weekly": "Astero",
   "Yearly": "Urtero",
-  "Monthly": "Hilero"
+  "Monthly": "Hilero",
+  "Statement reminders": "Estraktu-oharrak",
+  "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Bidali taldearen jabeari push jakinarazpena banku-kontu batek aurreko hilabetea estaltzen duen inportaziorik ez duenean. Banku-kontu bakoitzean ere desaktibatu daiteke.",
+  "Days after month end to remind": "Hilabete amaieratik gogorarazteko egunak",
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Itxaron egun hauek aurreko hilabetearen amaieratik falta den estraktuaren abisua bidali aurretik (1etik 31ra, lehenespenez 14).",
+  "Missing statement reminder": "Falta den estraktuaren abisua"
 }

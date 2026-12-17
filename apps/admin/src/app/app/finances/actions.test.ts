@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   removeFinancesMember: vi.fn(),
   leaveFinancesAccount: vi.fn(),
   resetFinancesAccountData: vi.fn(),
+  setFinancesBankAccountReminder: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -27,6 +28,7 @@ vi.mock("@/lib/app/finances", () => ({
   removeFinancesMember: mocks.removeFinancesMember,
   leaveFinancesAccount: mocks.leaveFinancesAccount,
   resetFinancesAccountData: mocks.resetFinancesAccountData,
+  setFinancesBankAccountReminder: mocks.setFinancesBankAccountReminder,
 }));
 
 import {
@@ -37,6 +39,7 @@ import {
   leaveAccountAction,
   removeMemberAction,
   resetAccountDataAction,
+  setBankAccountReminderAction,
 } from "./actions";
 
 const USER = { id: "33333333-3333-4333-8333-333333333333" };
@@ -250,6 +253,52 @@ describe("Finances PWA server actions", () => {
         form({ account: ACCOUNT, member: MEMBER, role: "viewer" }),
       ),
     ).toEqual({ status: "error", failure: "last_owner" });
+  });
+
+  it("toggles a bank account's reminder with validated ids and the server guard", async () => {
+    mocks.setFinancesBankAccountReminder.mockResolvedValue({
+      id: BANK,
+      statement_reminder_enabled: false,
+    });
+    expect(
+      await setBankAccountReminderAction(
+        INITIAL,
+        form({ account: ACCOUNT, bank: BANK, enabled: "false" }),
+      ),
+    ).toEqual({ status: "success" });
+    expect(mocks.setFinancesBankAccountReminder).toHaveBeenCalledWith(USER.id, ACCOUNT, BANK, false);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+
+    expect(
+      await setBankAccountReminderAction(
+        INITIAL,
+        form({ account: ACCOUNT, bank: BANK, enabled: "maybe" }),
+      ),
+    ).toEqual({ status: "error", failure: "failed" });
+    expect(
+      await setBankAccountReminderAction(
+        INITIAL,
+        form({ account: "nope", bank: BANK, enabled: "true" }),
+      ),
+    ).toEqual({ status: "error", failure: "failed" });
+    expect(mocks.setFinancesBankAccountReminder).toHaveBeenCalledTimes(1);
+
+    mocks.appWriteBlock.mockResolvedValue("maintenance");
+    expect(
+      await setBankAccountReminderAction(
+        INITIAL,
+        form({ account: ACCOUNT, bank: BANK, enabled: "true" }),
+      ),
+    ).toEqual({ status: "error", failure: "maintenance" });
+    mocks.appWriteBlock.mockResolvedValue(null);
+
+    mocks.setFinancesBankAccountReminder.mockRejectedValueOnce(new DomainError("forbidden"));
+    expect(
+      await setBankAccountReminderAction(
+        INITIAL,
+        form({ account: ACCOUNT, bank: BANK, enabled: "true" }),
+      ),
+    ).toEqual({ status: "error", failure: "forbidden" });
   });
 
   it("resets a group only with a valid account, confirmation and membership", async () => {
