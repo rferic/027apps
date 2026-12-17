@@ -401,5 +401,10 @@
   "Checksum OK": "Checksum correcte",
   "Blocking rows": "Files blocants",
   "Rows to confirm": "Files a confirmar",
-  "No rows to confirm.": "No hi ha files per confirmar."
+  "No rows to confirm.": "No hi ha files per confirmar.",
+  "Spending by cost type": "Despesa per tipus de cost",
+  "Spending by nature": "Despesa per naturalesa",
+  "Spending by recurrence": "Despesa per recurrència",
+  "Spending by reimbursable": "Despesa per reemborsable",
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Els sobres són guardioles opcionals per a un objectiu (vacances, Nadal). Assigna un moviment a un durant la revisió o amb una regla; l'informe agrupa la despesa i el cost anual per sobre."
 }

@@ -57,6 +57,19 @@ const report: FinancesReport = {
     { key: "household", label: "household", amount_minor: 6000, movement_count: 1 },
     { key: "others", label: "others", amount_minor: 0, movement_count: 0 },
   ],
+  by_cost_type: [
+    { key: "fixed", amount_minor: 7000, count: 1 },
+    { key: "none", amount_minor: 3000, count: 1 },
+  ],
+  by_nature: [
+    { key: "subscription", amount_minor: 7000, count: 1 },
+    { key: "one_off", amount_minor: 3000, count: 1 },
+  ],
+  by_recurring: [
+    { key: "yes", amount_minor: 7000, count: 1 },
+    { key: "no", amount_minor: 3000, count: 1 },
+  ],
+  by_reimbursable: [{ key: "no", amount_minor: 10000, count: 2 }],
   yearly: {
     year: 2026,
     from: "2026-01-01",
@@ -282,5 +295,50 @@ describe("Finances report screen", () => {
     expect(detail).toContain('data-testid="finances-report-detail-icon-food"');
     expect(detail).toContain('data-testid="finances-report-leaf-icon-food.groceries"');
     expect(detail).toContain('data-icon="shopping-cart"');
+  });
+
+  it("orders category rows and leaves by magnitude and draws their share bars", () => {
+    const html = renderToStaticMarkup(screen());
+    expect(html.indexOf('data-testid="finances-report-category-row-food"')).toBeLessThan(
+      html.indexOf('data-testid="finances-report-category-row-family"'),
+    );
+    // food 6000 of 10000 (60%), family 4000 (40%).
+    expect(html).toMatch(
+      /data-testid="finances-report-category-bar-food"[^>]*><span[^>]*style="width:60%"/,
+    );
+    expect(html).toMatch(
+      /data-testid="finances-report-category-bar-family"[^>]*><span[^>]*style="width:40%"/,
+    );
+
+    const detail = renderToStaticMarkup(
+      screen({ filters: { categories: ["food"] }, detail: "food" }),
+    );
+    expect(detail.indexOf('data-testid="finances-report-leaf-food.groceries"')).toBeLessThan(
+      detail.indexOf('data-testid="finances-report-leaf-food.restaurants"'),
+    );
+    // groceries 5000 of 6000 (83%), restaurants 1000 (17%).
+    expect(detail).toMatch(
+      /data-testid="finances-report-leaf-bar-food.groceries"[^>]*><span[^>]*style="width:83%"/,
+    );
+    expect(detail).toMatch(
+      /data-testid="finances-report-leaf-bar-food.restaurants"[^>]*><span[^>]*style="width:17%"/,
+    );
+  });
+
+  it("shows the attribute breakdowns with localized labels and shares plus the envelope hint", () => {
+    const html = renderToStaticMarkup(screen());
+    expect(html).toContain("Gasto por tipo de coste");
+    expect(html).toContain("Gasto por naturaleza");
+    expect(html).toContain("Gasto por recurrencia");
+    expect(html).toContain("Gasto por reembolsable");
+    expect(html).toContain('data-testid="finances-report-attribute-cost-type-fixed"');
+    expect(html).toContain("Fijo");
+    expect(html).toContain("Sin definir");
+    expect(html).toContain("70%");
+    expect(html).toMatch(
+      /data-testid="finances-report-attribute-bar-cost-type-fixed"[^>]*><span[^>]*style="width:70%"/,
+    );
+    expect(html).toContain('data-testid="finances-report-envelope-hint"');
+    expect(html).toContain("huchas opcionales");
   });
 });

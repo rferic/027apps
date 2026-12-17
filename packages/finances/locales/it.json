@@ -401,5 +401,10 @@
   "Checksum OK": "Checksum corretto",
   "Blocking rows": "Righe bloccanti",
   "Rows to confirm": "Righe da confermare",
-  "No rows to confirm.": "Nessuna riga da confermare."
+  "No rows to confirm.": "Nessuna riga da confermare.",
+  "Spending by cost type": "Spesa per tipo di costo",
+  "Spending by nature": "Spesa per natura",
+  "Spending by recurrence": "Spesa per ricorrenza",
+  "Spending by reimbursable": "Spesa per rimborsabile",
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Le buste sono salvadanai facoltativi per un obiettivo (vacanze, Natale). Assegna un movimento a una busta durante la revisione o con una regola; il report raggruppa spesa e costo annuale per busta."
 }

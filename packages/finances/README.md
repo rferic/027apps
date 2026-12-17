@@ -334,6 +334,20 @@ first so demo data does not block the uninstall.
   to the clients and import review; creating or editing envelopes is not
   exposed through the API in this sprint. The schema, RLS, seed/demo data and
   report filters support them.
+- **What is an envelope («sobre»)?** Envelopes are optional budget pots for a
+  goal such as holidays or Christmas. A movement is assigned to one during
+  review or with a rule; the report groups spending and the yearly cost by
+  envelope and keeps movements without one under «No envelope» so totals add
+  up. The report, its empty states and the envelope pickers on Android, PWA
+  and the panel explain this with the localized hint so the concept is not
+  assumed. The report now orders categories and leaf subcategories by absolute
+  share descending and draws a share progress bar on each category row on all
+  three clients; it also adds `by_cost_type`, `by_nature`, `by_recurring` and
+  `by_reimbursable` breakdowns (rows `{ key, amount_minor, count }`, ordered by
+  absolute amount descending, keys localized client-side, `none` = «Not set»)
+  rendered in Android, PWA and the panel with label, amount, share and bar.
+  The existing attribute filters apply to those breakdowns like the rest of
+  the report.
 
 ## Demo data
 

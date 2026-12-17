@@ -17,6 +17,8 @@ interface Row {
   category_key: string;
   category_label?: string | null;
   nature: string;
+  recurring?: string;
+  cost_type?: string;
   beneficiary: string;
   reimbursable: string;
   envelope_id: string | null;
@@ -257,6 +259,10 @@ describe("buildFinancesReport", () => {
     expect(report).toMatchObject({
       personal_total_minor: 0,
       groups: [],
+      by_cost_type: [],
+      by_nature: [],
+      by_recurring: [],
+      by_reimbursable: [],
       work: {
         total_minor: 0,
         by_category: [],
@@ -566,5 +572,161 @@ describe("buildFinancesReport breakdowns and filters", () => {
     expect(spanish.work.by_category.find((entry) => entry.category_key === "trabajo.travel")?.label).toBe(
       "Desplazamientos"
     );
+  });
+
+  it("orders category groups and leaves by absolute share, so refunds do not invert the order", async () => {
+    const rows: Row[] = [
+      row({ category_key: "food.groceries", category_label: "Groceries", amount_minor: -1000 }),
+      row({
+        category_key: "food.groceries",
+        category_label: "Groceries",
+        amount_minor: 3000,
+        nature: "refund",
+      }),
+      row({ category_key: "vehicle.fuel", category_label: "Fuel", amount_minor: -1500 }),
+      row({ category_key: "family.education", category_label: "Education", amount_minor: -900 }),
+    ];
+    const { db } = reportDb(new Map([[USER, rows]]));
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+    });
+
+    // food is -2000 (magnitude 2000), so it leads the positive 1500 groups;
+    // signed ordering would have pushed it last.
+    expect(report.category_groups.map((group) => [group.key, group.amount_minor])).toEqual([
+      ["food", -2000],
+      ["vehicle", 1500],
+      ["family", 900],
+    ]);
+
+    const leafRows: Row[] = [
+      row({ category_key: "vehicle.fuel", category_label: "Fuel", amount_minor: -1000 }),
+      row({
+        category_key: "vehicle.fuel",
+        category_label: "Fuel",
+        amount_minor: 3000,
+        nature: "refund",
+      }),
+      row({
+        category_key: "vehicle.insurance",
+        category_label: "Insurance",
+        amount_minor: -1500,
+      }),
+    ];
+    const leafReport = await buildFinancesReport({ db: reportDb(new Map([[USER, leafRows]])).db }, USER, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+    });
+    expect(
+      leafReport.category_groups
+        .find((group) => group.key === "vehicle")
+        ?.leaves.map((leaf) => [leaf.category_key, leaf.amount_minor]),
+    ).toEqual([
+      ["vehicle.fuel", -2000],
+      ["vehicle.insurance", 1500],
+    ]);
+  });
+
+  it("breaks magnitude ties by label and key", async () => {
+    const rows: Row[] = [
+      row({ category_key: "food.groceries", category_label: "Groceries", amount_minor: -1000 }),
+      row({ category_key: "food.restaurants", category_label: "Restaurants", amount_minor: -1000 }),
+      row({ category_key: "vehicle.fuel", category_label: "Fuel", amount_minor: -1000 }),
+    ];
+    const { db } = reportDb(new Map([[USER, rows]]));
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+    });
+    expect(report.category_groups.map((group) => group.key)).toEqual(["food", "vehicle"]);
+    expect(report.category_groups[0]?.leaves.map((leaf) => leaf.category_key)).toEqual([
+      "food.groceries",
+      "food.restaurants",
+    ]);
+  });
+
+  it("aggregates personal spending by cost type, nature, recurrence and reimbursable with netting", async () => {
+    const rows: Row[] = [
+      row({
+        category_key: "food.groceries",
+        amount_minor: -10000,
+        cost_type: "fixed",
+        nature: "subscription",
+        recurring: "yes",
+        reimbursable: "no",
+      }),
+      row({
+        category_key: "food.groceries",
+        amount_minor: 2000,
+        cost_type: "fixed",
+        nature: "refund",
+        recurring: "yes",
+        reimbursable: "no",
+      }),
+      row({
+        category_key: "vehicle.fuel",
+        amount_minor: -3000,
+        cost_type: "variable",
+        nature: "one_off",
+        recurring: "no",
+        reimbursable: "no",
+      }),
+      row({
+        category_key: "otros.varios",
+        amount_minor: -4000,
+        cost_type: "variable",
+        nature: "fee",
+        recurring: "no",
+        reimbursable: undefined,
+      }),
+      // A positive movement that is not a refund is not spending and never
+      // lands in an attribute breakdown.
+      row({
+        category_key: "otros.varios",
+        amount_minor: 500,
+        cost_type: "variable",
+        nature: "one_off",
+        recurring: "no",
+        reimbursable: "no",
+      }),
+      row({
+        category_key: "trabajo.travel",
+        amount_minor: -7000,
+        cost_type: "fixed",
+        nature: "one_off",
+        recurring: "no",
+        reimbursable: "yes",
+      }),
+    ];
+    const { db } = reportDb(new Map([[USER, rows]]));
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+    });
+
+    expect(report.personal_total_minor).toBe(8000 + 3000 + 4000);
+    expect(report.by_cost_type).toEqual([
+      { key: "fixed", amount_minor: 8000, count: 2 },
+      { key: "variable", amount_minor: 7000, count: 2 },
+    ]);
+    expect(report.by_nature).toEqual([
+      { key: "subscription", amount_minor: 10000, count: 1 },
+      { key: "fee", amount_minor: 4000, count: 1 },
+      { key: "one_off", amount_minor: 3000, count: 1 },
+      { key: "refund", amount_minor: -2000, count: 1 },
+    ]);
+    expect(report.by_recurring).toEqual([
+      { key: "yes", amount_minor: 8000, count: 2 },
+      { key: "no", amount_minor: 7000, count: 2 },
+    ]);
+    expect(report.by_reimbursable).toEqual([
+      { key: "no", amount_minor: 11000, count: 3 },
+      { key: "none", amount_minor: 4000, count: 1 },
+    ]);
   });
 });

@@ -70,6 +70,41 @@ describe("Finances PWA category grouping", () => {
     expect(groups[0]).toMatchObject({ key: "unknown", label: "unknown", amount_minor: 1000 });
   });
 
+  it("orders groups and leaves by absolute share and breaks ties by label", () => {
+    const groups = financesCategoryGroups(
+      catalogue,
+      report([
+        { key: "vehicle.fuel", amount_minor: 1000, count: 1 },
+        { key: "vehicle.maintenance", amount_minor: 3000, count: 1 },
+        { key: "food.groceries", amount_minor: -2500, count: 2 },
+        { key: "food.cafes", amount_minor: 500, count: 1 },
+      ]),
+    );
+    // vehicle 4000 leads; food nets -2000 (magnitude 2000) stays second.
+    expect(groups.map((group) => group.key)).toEqual(["vehicle", "food"]);
+    expect(groups[0]!.leaves.map((leaf) => leaf.key)).toEqual([
+      "vehicle.maintenance",
+      "vehicle.fuel",
+    ]);
+    expect(groups[1]!.leaves.map((leaf) => leaf.key)).toEqual([
+      "food.groceries",
+      "food.cafes",
+    ]);
+    // A net refund keeps its negative amount and magnitude ordering.
+    const refundGroups = financesCategoryGroups(
+      localizedCatalogue("en"),
+      report([
+        { key: "food.groceries", amount_minor: -3000, count: 2 },
+        { key: "vehicle.fuel", amount_minor: 2000, count: 1 },
+        { key: "food.cafes", amount_minor: 1000, count: 1 },
+      ]),
+    );
+    const food = refundGroups.find((group) => group.key === "food")!;
+    expect(food.amount_minor).toBe(-2000);
+    expect(food.leaves.map((leaf) => leaf.key)).toEqual(["food.groceries", "food.cafes"]);
+    expect(refundGroups.map((group) => group.key)).toEqual(["food", "vehicle"]);
+  });
+
   it("builds a group detail with every leaf amount and share within the category", () => {
     const detail = financesCategoryDetail(
       localizedCatalogue("en"),

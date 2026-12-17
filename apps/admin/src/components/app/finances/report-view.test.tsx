@@ -135,6 +135,87 @@ describe("FinancesReportView", () => {
     expect(html).toContain("€15.00");
   });
 
+  it("draws each category and leaf bar at its real share, not relative to the top row", () => {
+    const html = render({
+      report: {
+        ...REPORT,
+        personal_total_minor: 10000,
+        by_category: [
+          { key: "vehicle.fuel", amount_minor: 6000, count: 1 },
+          { key: "vehicle.maintenance", amount_minor: 2000, count: 1 },
+          { key: "food.groceries", amount_minor: 2000, count: 1 },
+        ],
+      },
+    });
+    // Vehicle is 8000 of 10000 (80%), food 2000 of 10000 (20%).
+    expect(html).toMatch(
+      /data-testid="finances-report-category-bar-vehicle"[^>]*><span[^>]*style="width:80%"/,
+    );
+    expect(html).toMatch(
+      /data-testid="finances-report-category-bar-food"[^>]*><span[^>]*style="width:20%"/,
+    );
+
+    const catalogue = localizedCatalogue("en");
+    const groups = financesCategoryGroups(catalogue, {
+      ...REPORT,
+      personal_total_minor: 10000,
+      by_category: [
+        { key: "vehicle.fuel", amount_minor: 6000, count: 1 },
+        { key: "vehicle.maintenance", amount_minor: 2000, count: 1 },
+        { key: "food.groceries", amount_minor: 2000, count: 1 },
+      ],
+    });
+    const detail = render({
+      detail: {
+        group: groups[0]!,
+        backHref: "/app/finances/report",
+      },
+    });
+    // Fuel is 6000 of vehicle's 8000 (75%), maintenance 25%.
+    expect(detail).toMatch(
+      /data-testid="finances-report-leaf-bar-vehicle.fuel"[^>]*><span[^>]*style="width:75%"/,
+    );
+    expect(detail).toMatch(
+      /data-testid="finances-report-leaf-bar-vehicle.maintenance"[^>]*><span[^>]*style="width:25%"/,
+    );
+  });
+
+  it("renders the attribute breakdowns with localized labels, shares and bars, plus the envelope hint", () => {
+    const html = render({
+      report: {
+        ...REPORT,
+        personal_total_minor: 10000,
+        by_cost_type: [
+          { key: "fixed", amount_minor: 8000, count: 2 },
+          { key: "none", amount_minor: 2000, count: 1 },
+        ],
+        by_nature: [
+          { key: "subscription", amount_minor: 10000, count: 1 },
+          { key: "refund", amount_minor: -1000, count: 1 },
+        ],
+        by_recurring: [{ key: "yes", amount_minor: 10000, count: 1 }],
+        by_reimbursable: [{ key: "no", amount_minor: 10000, count: 1 }],
+      },
+    });
+    expect(html).toContain("Spending by cost type");
+    expect(html).toContain("Spending by nature");
+    expect(html).toContain("Spending by recurrence");
+    expect(html).toContain("Spending by reimbursable");
+    expect(html).toContain('data-testid="finances-report-attribute-cost-type-fixed"');
+    expect(html).toContain("Fixed");
+    expect(html).toContain("Not set");
+    expect(html).toContain("80%");
+    expect(html).toMatch(
+      /data-testid="finances-report-attribute-bar-cost-type-fixed"[^>]*><span[^>]*style="width:80%"/,
+    );
+    // A net refund row keeps its displayed share and fills by magnitude with
+    // the negative style.
+    expect(html).toContain('data-testid="finances-report-attribute-nature-refund"');
+    expect(html).toContain("app-fin-bar-fill-negative");
+    expect(html).toContain('data-testid="finances-report-envelope-hint"');
+    expect(html).toContain("optional budget pots");
+  });
+
   it("shows the empty state for an empty period", () => {
     const html = renderToStaticMarkup(
       <FinancesReportView

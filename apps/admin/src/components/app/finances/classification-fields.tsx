@@ -173,6 +173,12 @@ export function FinancesClassificationFields({
               </option>
             ))}
           </select>
+          <span
+            className="app-fin-note"
+            data-testid={`${idPrefix}-envelope-hint`}
+          >
+            {labels.envelopeHint}
+          </span>
         </Field>
         <Field id={`${idPrefix}-beneficiary`} label={labels.beneficiary}>
           <OptionSelect

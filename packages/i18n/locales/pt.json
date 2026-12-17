@@ -2135,5 +2135,10 @@
   "The AI returned {count} rows that could not be used and were dropped.": "A IA devolveu {count} linhas que não puderam ser usadas e foram omitidas.",
   "Blocking rows": "Linhas bloqueantes",
   "Rows to confirm": "Linhas a confirmar",
-  "No rows to confirm.": "Não há linhas para confirmar."
+  "No rows to confirm.": "Não há linhas para confirmar.",
+  "Spending by cost type": "Despesa por tipo de custo",
+  "Spending by nature": "Despesa por natureza",
+  "Spending by recurrence": "Despesa por recorrência",
+  "Spending by reimbursable": "Despesa por reembolsável",
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Os envelopes são mealheiros opcionais para um objetivo (férias, Natal). Atribui um movimento a um durante a revisão ou com uma regra; o relatório agrupa a despesa e o custo anual por envelope."
 }

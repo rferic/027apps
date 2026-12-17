@@ -3,7 +3,11 @@ import type { Locale } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
-import type { AccountReport, ReportTotalRow } from "@027apps/finances/report.js";
+import type {
+  AccountReport,
+  ReportAttributeTotal,
+  ReportTotalRow,
+} from "@027apps/finances/report.js";
 import { formatMoney } from "@/lib/app/format";
 import { financesCategoryLabel } from "@/lib/app/finances-format";
 import type { FinancesReportLabels } from "@/lib/app/finances-labels";
@@ -39,11 +43,15 @@ function monthLongLabels(year: number, locale: Locale): string[] {
   );
 }
 
-function Bar({ fraction }: { fraction: number }) {
-  const percent = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+function Bar({ fraction, testId }: { fraction: number; testId?: string }) {
+  const negative = fraction < 0;
+  const percent = Math.round(Math.max(0, Math.min(1, Math.abs(fraction))) * 100);
   return (
-    <span className="app-fin-bar" aria-hidden="true">
-      <span className="app-fin-bar-fill" style={{ width: `${percent}%` }} />
+    <span className="app-fin-bar" aria-hidden="true" data-testid={testId}>
+      <span
+        className={negative ? "app-fin-bar-fill app-fin-bar-fill-negative" : "app-fin-bar-fill"}
+        style={{ width: `${percent}%` }}
+      />
     </span>
   );
 }
@@ -51,24 +59,29 @@ function Bar({ fraction }: { fraction: number }) {
 function BucketList({
   rows,
   labelOf,
+  total,
   currency,
   locale,
   emptyLabel,
   iconFor,
+  barTestId,
 }: {
   rows: readonly ReportTotalRow[];
   labelOf: (key: string) => string;
+  /** Total the bars represent the share of; zero draws empty bars. */
+  total: number;
   currency: string;
   locale: Locale;
   emptyLabel: string;
   iconFor?: (key: string) => { icon: string; colorSlot: string } | null;
+  barTestId?: string;
 }) {
   if (rows.length === 0) return <p className="app-fin-note">{emptyLabel}</p>;
-  const max = Math.max(1, ...rows.map((row) => Math.abs(row.amount_minor)));
   return (
     <ul role="list" className="app-fin-report-list">
       {rows.map((row) => {
         const icon = iconFor?.(row.key) ?? null;
+        const share = total === 0 ? 0 : row.amount_minor / total;
         return (
           <li key={row.key} className="app-fin-report-row">
             <span className="app-fin-report-row-head">
@@ -87,7 +100,10 @@ function BucketList({
                 {formatMoney(row.amount_minor, currency, locale)}
               </span>
             </span>
-            <Bar fraction={Math.abs(row.amount_minor) / max} />
+            <Bar
+              fraction={share}
+              testId={barTestId ? `${barTestId}-${row.key}` : undefined}
+            />
           </li>
         );
       })}
@@ -170,7 +186,6 @@ function CategoryGroups({
   emptyLabel: string;
 }) {
   if (groups.length === 0) return <p className="app-fin-note">{emptyLabel}</p>;
-  const max = Math.max(1, ...groups.map((group) => Math.abs(group.amount_minor)));
   return (
     <ul role="list" className="app-fin-report-list">
       {groups.map((group) => {
@@ -204,12 +219,18 @@ function CategoryGroups({
                 href={categoryHref(group.key)}
               >
                 {head}
-                <Bar fraction={Math.abs(group.amount_minor) / max} />
+                <Bar
+                  fraction={group.share}
+                  testId={`finances-report-category-bar-${group.key}`}
+                />
               </Link>
             ) : (
               <>
                 {head}
-                <Bar fraction={Math.abs(group.amount_minor) / max} />
+                <Bar
+                  fraction={group.share}
+                  testId={`finances-report-category-bar-${group.key}`}
+                />
               </>
             )}
           </li>
@@ -232,7 +253,6 @@ function CategoryDetail({
   locale: Locale;
   labels: FinancesReportLabels;
 }) {
-  const max = Math.max(1, ...group.leaves.map((leaf) => Math.abs(leaf.amount_minor)));
   const entry = financesGroupLookup(group.key, catalogue);
   return (
     <section className="app-fin-card" data-testid="finances-report-category-detail">
@@ -284,12 +304,134 @@ function CategoryDetail({
                 <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
               </span>
             </span>
-            <Bar fraction={Math.abs(leaf.amount_minor) / max} />
+            <Bar
+              fraction={leaf.share}
+              testId={`finances-report-leaf-bar-${leaf.key}`}
+            />
           </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+function AttributeBreakdown({
+  kind,
+  title,
+  rows,
+  total,
+  options,
+  notSet,
+  currency,
+  locale,
+  emptyLabel,
+}: {
+  kind: "cost-type" | "nature" | "recurring" | "reimbursable";
+  title: string;
+  rows: readonly ReportAttributeTotal[];
+  total: number;
+  options: Record<string, string>;
+  notSet: string;
+  currency: string;
+  locale: Locale;
+  emptyLabel: string;
+}) {
+  return (
+    <section className="app-fin-card" data-testid={`finances-report-attributes-${kind}`}>
+      <h2 className="app-fin-card-title">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="app-fin-note">{emptyLabel}</p>
+      ) : (
+        <ul role="list" className="app-fin-report-list">
+          {rows.map((row) => {
+            const share = total === 0 ? 0 : row.amount_minor / total;
+            const label = row.key === "none" ? notSet : (options[row.key] ?? row.key);
+            return (
+              <li
+                key={row.key}
+                className="app-fin-report-row"
+                data-testid={`finances-report-attribute-${kind}-${row.key}`}
+              >
+                <span className="app-fin-report-row-head">
+                  <span className="app-fin-report-name">{label}</span>
+                  <span className="app-fin-report-value">
+                    {formatMoney(row.amount_minor, currency, locale)}
+                    <span className="app-fin-report-share">{formatShare(share, locale)}</span>
+                  </span>
+                </span>
+                <Bar
+                  fraction={share}
+                  testId={`finances-report-attribute-bar-${kind}-${row.key}`}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** The four personal-spending attribute breakdowns, sharing one layout. */
+function AttributeSections({
+  report,
+  labels,
+  currency,
+  locale,
+}: {
+  report: AccountReport;
+  labels: FinancesReportLabels;
+  currency: string;
+  locale: Locale;
+}) {
+  return (
+    <>
+      <AttributeBreakdown
+        kind="cost-type"
+        title={labels.byCostType}
+        rows={report.by_cost_type ?? []}
+        total={report.personal_total_minor}
+        options={labels.costTypeOption}
+        notSet={labels.notSet}
+        currency={currency}
+        locale={locale}
+        emptyLabel={labels.noMovements}
+      />
+      <AttributeBreakdown
+        kind="nature"
+        title={labels.byNature}
+        rows={report.by_nature ?? []}
+        total={report.personal_total_minor}
+        options={labels.natureOption}
+        notSet={labels.notSet}
+        currency={currency}
+        locale={locale}
+        emptyLabel={labels.noMovements}
+      />
+      <AttributeBreakdown
+        kind="recurring"
+        title={labels.byRecurring}
+        rows={report.by_recurring ?? []}
+        total={report.personal_total_minor}
+        options={labels.recurringOption}
+        notSet={labels.notSet}
+        currency={currency}
+        locale={locale}
+        emptyLabel={labels.noMovements}
+      />
+      <AttributeBreakdown
+        kind="reimbursable"
+        title={labels.byReimbursable}
+        rows={report.by_reimbursable ?? []}
+        total={report.personal_total_minor}
+        options={labels.reimbursableOption}
+        notSet={labels.notSet}
+        currency={currency}
+        locale={locale}
+        emptyLabel={labels.noMovements}
+      />
+    </>
   );
 }
 
@@ -375,9 +517,14 @@ export function FinancesReportView({
 
       <section className="app-fin-card">
         <h2 className="app-fin-card-title">{labels.byEnvelope}</h2>
+        <p className="app-fin-note" data-testid="finances-report-envelope-hint">
+          {labels.envelopeHint}
+        </p>
         <BucketList
           rows={report.by_envelope}
           labelOf={envelopeName}
+          total={report.personal_total_minor}
+          barTestId="finances-report-envelope-bar"
           currency={report.currency}
           locale={locale}
           emptyLabel={labels.noMovements}
@@ -403,11 +550,20 @@ export function FinancesReportView({
         <BucketList
           rows={report.by_beneficiary}
           labelOf={beneficiaryName}
+          total={report.personal_total_minor}
+          barTestId="finances-report-beneficiary-bar"
           currency={report.currency}
           locale={locale}
           emptyLabel={labels.noMovements}
         />
       </section>
+
+      <AttributeSections
+        report={report}
+        labels={labels}
+        currency={report.currency}
+        locale={locale}
+      />
 
       <section className="app-fin-card">
         <h2 className="app-fin-card-title">
@@ -429,6 +585,8 @@ export function FinancesReportView({
             rows={report.savings.by_category}
             labelOf={categoryName}
             iconFor={categoryIcon}
+            total={report.savings.total_minor}
+            barTestId="finances-report-savings-bar"
             currency={report.currency}
             locale={locale}
             emptyLabel={labels.noMovements}
@@ -448,6 +606,8 @@ export function FinancesReportView({
           rows={report.work.by_category}
           labelOf={categoryName}
           iconFor={categoryIcon}
+          total={report.work.total_minor}
+          barTestId="finances-report-work-bar"
           currency={report.currency}
           locale={locale}
           emptyLabel={labels.noMovements}

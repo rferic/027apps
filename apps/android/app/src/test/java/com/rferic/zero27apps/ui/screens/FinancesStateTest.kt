@@ -440,6 +440,51 @@ class FinancesStateTest {
     }
 
     @Test
+    fun `category groups and leaves sort by absolute amount so refunds do not invert the order`() {
+        val catalogue = FinancesCatalogueDto(
+            groups = listOf(
+                FinancesCatalogueGroupDto("food", "Alimentación", 1),
+                FinancesCatalogueGroupDto("vehicle", "Vehículo", 2),
+            ),
+            leaves = listOf(
+                FinancesCatalogueLeafDto("food.groceries", "food", "expense", "Supermercado", 1),
+                FinancesCatalogueLeafDto("vehicle.fuel", "vehicle", "expense", "Combustible", 2),
+                FinancesCatalogueLeafDto("vehicle.insurance", "vehicle", "expense", "Seguro", 3),
+            ),
+        )
+        val report = FinancesReportDto(
+            personalTotalMinor = 5000,
+            categoryGroups = listOf(
+                // Signed order would put the positive food group first; the
+                // refund-heavy vehicle group is larger in magnitude.
+                FinancesReportCategoryGroupDto(
+                    key = "food",
+                    label = "Alimentación",
+                    amountMinor = 2000,
+                    leaves = listOf(FinancesReportCategoryTotalDto("food.groceries", "Supermercado", 2000, 1)),
+                ),
+                FinancesReportCategoryGroupDto(
+                    key = "vehicle",
+                    label = "Vehículo",
+                    amountMinor = -2500,
+                    leaves = listOf(
+                        FinancesReportCategoryTotalDto("vehicle.insurance", "Seguro", 500, 1),
+                        FinancesReportCategoryTotalDto("vehicle.fuel", "Combustible", -3000, 1),
+                    ),
+                ),
+            ),
+        )
+
+        val groups = financesCategoryGroups(catalogue, report)
+        assertEquals(listOf("vehicle", "food"), groups.map { it.key })
+        val vehicle = groups.first()
+        assertEquals(-2500L, vehicle.totalMinor)
+        assertEquals(-0.5, vehicle.share, 0.0001)
+        assertEquals(listOf("vehicle.fuel", "vehicle.insurance"), vehicle.leaves.map { it.key })
+        assertEquals(listOf(-3000L, 500L), vehicle.leaves.map { it.amountMinor })
+    }
+
+    @Test
     fun `category detail keeps all catalogue leaves with zero when a leaf has no movements`() {
         val catalogue = FinancesCatalogueDto(
             groups = listOf(FinancesCatalogueGroupDto("food", "Alimentación", 1)),

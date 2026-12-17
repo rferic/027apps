@@ -401,5 +401,10 @@
   "Checksum OK": "Checksum OK",
   "Blocking rows": "Blocking rows",
   "Rows to confirm": "Rows to confirm",
-  "No rows to confirm.": "No rows to confirm."
+  "No rows to confirm.": "No rows to confirm.",
+  "Spending by cost type": "Spending by cost type",
+  "Spending by nature": "Spending by nature",
+  "Spending by recurrence": "Spending by recurrence",
+  "Spending by reimbursable": "Spending by reimbursable",
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope."
 }

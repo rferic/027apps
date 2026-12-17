@@ -20,6 +20,7 @@ export interface FinancesClassificationLabels {
   costType: string;
   uncategorised: string;
   noEnvelope: string;
+  envelopeHint: string;
   notSet: string;
   natureOption: Record<string, string>;
   recurringOption: Record<string, string>;

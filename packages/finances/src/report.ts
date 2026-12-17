@@ -98,6 +98,13 @@ export interface ReportReimbursableTotal {
   movement_count: number;
 }
 
+/** One row of a personal-spending attribute breakdown, ordered by magnitude. */
+export interface ReportAttributeTotal {
+  key: string;
+  amount_minor: number;
+  count: number;
+}
+
 export interface ReportSpendingBlock {
   total_minor: number;
   by_category: ReportCategoryTotal[];
@@ -141,6 +148,15 @@ export interface FinancesReport {
   envelopes: ReportGroup[];
   /** Consumption by beneficiary, all five closed domains in domain order. */
   beneficiaries: ReportGroup[];
+  /**
+   * Personal spending by the five closed attribute domains, ordered by
+   * absolute amount descending. Keys are the closed domain values plus `none`
+   * when a movement carries no value; labels are localized client-side.
+   */
+  by_cost_type?: ReportAttributeTotal[];
+  by_nature?: ReportAttributeTotal[];
+  by_recurring?: ReportAttributeTotal[];
+  by_reimbursable?: ReportAttributeTotal[];
   /** Twelve monthly buckets of the natural year and their total per envelope. */
   yearly: ReportYearlyCost;
   work: ReportWorkBlock;
@@ -173,11 +189,19 @@ interface ReportRow {
   group_key: string | null;
   group_label: string | null;
   nature: string;
+  recurring: string;
+  cost_type: string;
   beneficiary: Beneficiary;
-  reimbursable: Reimbursable;
+  reimbursable: string;
   envelope_id: string | null;
   envelope_name: string | null;
   occurred_on: string;
+}
+
+/** A closed-domain attribute value, or `none` when the row carries no value. */
+function attributeKey(value: unknown, allowed: readonly string[]): string {
+  const text = value === null || value === undefined ? "" : String(value).trim();
+  return allowed.includes(text) ? text : "none";
 }
 
 function toRow(row: Record<string, unknown>): ReportRow {
@@ -188,9 +212,11 @@ function toRow(row: Record<string, unknown>): ReportRow {
     category_label: nullableString(row.category_label),
     group_key: nullableString(row.group_key),
     group_label: nullableString(row.group_label),
-    nature: String(row.nature),
+    nature: attributeKey(row.nature, NATURE),
+    recurring: attributeKey(row.recurring, RECURRING),
+    cost_type: attributeKey(row.cost_type, COST_TYPE),
     beneficiary: String(row.beneficiary) as Beneficiary,
-    reimbursable: String(row.reimbursable) as Reimbursable,
+    reimbursable: attributeKey(row.reimbursable, REIMBURSABLE),
     envelope_id: nullableString(row.envelope_id),
     envelope_name: nullableString(row.envelope_name),
     occurred_on: toDateOnly(row.occurred_on),
@@ -216,6 +242,14 @@ function add(map: Map<string, Bucket>, key: string, amount: number, count = 1): 
   map.set(key, current);
 }
 
+/** Biggest totals first by magnitude; ties broken by localized label, then key. */
+function compareMagnitude(
+  leftAmount: number,
+  rightAmount: number,
+): number {
+  return Math.abs(rightAmount) - Math.abs(leftAmount);
+}
+
 function categoryTotals(
   buckets: Map<string, Bucket>,
   labels: Map<string, string | null>,
@@ -227,11 +261,27 @@ function categoryTotals(
       amount_minor: bucket.amount,
       movement_count: bucket.count,
     }))
-    .sort(
-      (left, right) =>
-        right.amount_minor - left.amount_minor ||
-        left.category_key.localeCompare(right.category_key),
-    );
+    .sort((left, right) => {
+      const byAmount = compareMagnitude(left.amount_minor, right.amount_minor);
+      if (byAmount !== 0) return byAmount;
+      const byLabel = (left.label ?? left.category_key).localeCompare(
+        right.label ?? right.category_key,
+      );
+      return byLabel !== 0 ? byLabel : left.category_key.localeCompare(right.category_key);
+    });
+}
+
+function attributeTotals(buckets: Map<string, Bucket>): ReportAttributeTotal[] {
+  return [...buckets]
+    .map(([key, bucket]) => ({
+      key,
+      amount_minor: bucket.amount,
+      count: bucket.count,
+    }))
+    .sort((left, right) => {
+      const byAmount = compareMagnitude(left.amount_minor, right.amount_minor);
+      return byAmount !== 0 ? byAmount : left.key.localeCompare(right.key);
+    });
 }
 
 function groupOf(row: ReportRow, groupBy: ReportGroupBy): { key: string | null; label: string | null } {
@@ -251,13 +301,13 @@ function groupKey(key: string | null): string {
   return key ?? "\u0000none";
 }
 
-/** Envelope/beneficiary ordering shared by the dedicated breakdowns. */
+/** Envelope/beneficiary ordering shared by the dedicated breakdowns (magnitude first). */
 function compareGroups<T extends { key: string | null }>(
   left: T,
   right: T,
   amountOf: (entry: T) => number,
 ): number {
-  const byAmount = amountOf(right) - amountOf(left);
+  const byAmount = compareMagnitude(amountOf(left), amountOf(right));
   if (byAmount !== 0) return byAmount;
   if (left.key === null && right.key !== null) return 1;
   if (right.key === null && left.key !== null) return -1;
@@ -335,8 +385,8 @@ async function fetchReportRows(deps: FinancesDeps, query: PeriodQuery): Promise<
   const { rows: rawRows } = await deps.db.query(
     `select mv.amount_minor, mv.currency, mv.category_key, c.label as category_label,
             c.group_key as group_key, cg.label as group_label,
-            mv.nature, mv.beneficiary, mv.reimbursable, mv.envelope_id,
-            e.name as envelope_name, mv.occurred_on
+            mv.nature, mv.recurring, mv.cost_type, mv.beneficiary, mv.reimbursable,
+            mv.envelope_id, e.name as envelope_name, mv.occurred_on
        from module_finances.movements mv
        join module_finances.members m
          on m.account_id = mv.account_id
@@ -372,10 +422,12 @@ function buildCategoryGroups(
       movement_count: bucket.count,
       leaves: categoryTotals(bucket.leaves, leafLabels),
     }))
-    .sort(
-      (left, right) =>
-        right.amount_minor - left.amount_minor || left.key.localeCompare(right.key),
-    );
+    .sort((left, right) => {
+      const byAmount = compareMagnitude(left.amount_minor, right.amount_minor);
+      if (byAmount !== 0) return byAmount;
+      const byLabel = left.label.localeCompare(right.label);
+      return byLabel !== 0 ? byLabel : left.key.localeCompare(right.key);
+    });
 }
 
 interface YearlyBucket {
@@ -526,6 +578,10 @@ export async function buildFinancesReport(
   const beneficiaryBuckets = new Map<string, Bucket>(
     BENEFICIARY_ORDER.map((value) => [value, { amount: 0, count: 0 }]),
   );
+  const personalByCostType = new Map<string, Bucket>();
+  const personalByNature = new Map<string, Bucket>();
+  const personalByRecurring = new Map<string, Bucket>();
+  const personalByReimbursable = new Map<string, Bucket>();
   let personalTotal = 0;
   let workTotal = 0;
   let bancaTotal = 0;
@@ -559,6 +615,12 @@ export async function buildFinancesReport(
     }
     const spent = spendingOf(row);
     personalTotal += spent;
+    if (row.amount_minor < 0 || (row.amount_minor > 0 && row.nature === "refund")) {
+      add(personalByCostType, row.cost_type, spent);
+      add(personalByNature, row.nature, spent);
+      add(personalByRecurring, row.recurring, spent);
+      add(personalByReimbursable, row.reimbursable, spent);
+    }
     const grouped = groupOf(row, groupBy);
     const id = groupKey(grouped.key);
     const bucket = groups.get(id) ?? {
@@ -632,6 +694,10 @@ export async function buildFinancesReport(
     category_groups: buildCategoryGroups(categoryGroups, leafLabels),
     envelopes,
     beneficiaries,
+    by_cost_type: attributeTotals(personalByCostType),
+    by_nature: attributeTotals(personalByNature),
+    by_recurring: attributeTotals(personalByRecurring),
+    by_reimbursable: attributeTotals(personalByReimbursable),
     yearly: buildYearlyCost(year, yearlyRows),
     work: {
       total_minor: workTotal,
@@ -751,6 +817,11 @@ export interface AccountReport {
   by_envelope: ReportTotalRow[];
   by_category: ReportTotalRow[];
   by_beneficiary: ReportTotalRow[];
+  /** Personal spending by closed attribute domain, ordered by magnitude. */
+  by_cost_type?: ReportTotalRow[];
+  by_nature?: ReportTotalRow[];
+  by_recurring?: ReportTotalRow[];
+  by_reimbursable?: ReportTotalRow[];
   yearly_envelopes: EnvelopeYearRow[];
   work: WorkReport;
   savings: SavingsReport;
@@ -802,12 +873,12 @@ class TotalAccumulator {
     return this.rows.get(key)?.amount_minor ?? 0;
   }
 
-  /** Biggest totals first; a tie keeps a stable alphabetical key. */
+  /** Biggest totals first by magnitude; a tie keeps a stable alphabetical key. */
   sorted(): ReportTotalRow[] {
-    return [...this.rows.values()].sort(
-      (left, right) =>
-        right.amount_minor - left.amount_minor || left.key.localeCompare(right.key),
-    );
+    return [...this.rows.values()].sort((left, right) => {
+      const byAmount = compareMagnitude(left.amount_minor, right.amount_minor);
+      return byAmount !== 0 ? byAmount : left.key.localeCompare(right.key);
+    });
   }
 }
 
@@ -822,6 +893,10 @@ interface Aggregation {
   envelopes: TotalAccumulator;
   categories: TotalAccumulator;
   beneficiaries: TotalAccumulator;
+  costTypes: TotalAccumulator;
+  natures: TotalAccumulator;
+  recurrings: TotalAccumulator;
+  reimbursables: TotalAccumulator;
   workTotal: number;
   workCategories: TotalAccumulator;
   workReimbursable: Record<Reimbursable, number>;
@@ -838,6 +913,10 @@ function accumulateRange(movements: readonly ReportMovement[]): Aggregation {
     envelopes: new TotalAccumulator(),
     categories: new TotalAccumulator(),
     beneficiaries: new TotalAccumulator(),
+    costTypes: new TotalAccumulator(),
+    natures: new TotalAccumulator(),
+    recurrings: new TotalAccumulator(),
+    reimbursables: new TotalAccumulator(),
     workTotal: 0,
     workCategories: new TotalAccumulator(),
     workReimbursable: emptyReimbursable(),
@@ -854,6 +933,10 @@ function accumulateRange(movements: readonly ReportMovement[]): Aggregation {
       aggregation.envelopes.add(movement.envelope_id ?? "none", amount);
       aggregation.categories.add(movement.category_key, amount);
       aggregation.beneficiaries.add(movement.beneficiary, amount);
+      aggregation.costTypes.add(attributeKey(movement.cost_type, COST_TYPE), amount);
+      aggregation.natures.add(attributeKey(movement.nature, NATURE), amount);
+      aggregation.recurrings.add(attributeKey(movement.recurring, RECURRING), amount);
+      aggregation.reimbursables.add(attributeKey(movement.reimbursable, REIMBURSABLE), amount);
     } else if (kind === "work") {
       if (isSpendMovement(movement)) {
         const amount = spendContribution(movement);
@@ -898,7 +981,7 @@ function yearlyEnvelopes(movements: readonly ReportMovement[]): EnvelopeYearRow[
   }
   return [...rows.values()].sort(
     (left, right) =>
-      right.total_minor - left.total_minor ||
+      compareMagnitude(left.total_minor, right.total_minor) ||
       (left.envelope_id ?? "none").localeCompare(right.envelope_id ?? "none"),
   );
 }
@@ -926,6 +1009,10 @@ export function buildReportFromMovements(input: {
     by_envelope: range.envelopes.sorted(),
     by_category: range.categories.sorted(),
     by_beneficiary: range.beneficiaries.sorted(),
+    by_cost_type: range.costTypes.sorted(),
+    by_nature: range.natures.sorted(),
+    by_recurring: range.recurrings.sorted(),
+    by_reimbursable: range.reimbursables.sorted(),
     yearly_envelopes: yearlyEnvelopes(input.yearMovements),
     work: {
       total_minor: range.workTotal,
@@ -980,6 +1067,7 @@ const MOVEMENT_COLUMNS = `
   mv.occurred_on, mv.amount_minor, mv.category_key, mv.nature, mv.recurring,
   mv.cost_type, mv.beneficiary, mv.reimbursable, mv.envelope_id
 `;
+
 
 async function queryMovements(
   db: QueryClient,

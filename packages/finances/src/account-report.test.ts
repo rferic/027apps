@@ -170,6 +170,126 @@ describe("buildReportFromMovements", () => {
     expect(report.income_minor).toBe(249500);
   });
 
+  it("aggregates personal spending by cost type, nature, recurrence and reimbursable", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-01-01",
+      to: "2026-12-31",
+      year: 2026,
+      movements: [
+        movement({
+          amount_minor: -10000,
+          cost_type: "fixed",
+          nature: "subscription",
+          recurring: "yes",
+          reimbursable: "no",
+        }),
+        movement({
+          occurred_on: "2026-11-05",
+          amount_minor: 2000,
+          cost_type: "fixed",
+          nature: "refund",
+          recurring: "yes",
+          reimbursable: "no",
+        }),
+        movement({
+          occurred_on: "2026-11-06",
+          amount_minor: -3000,
+          category_key: "vehicle.fuel",
+          cost_type: "variable",
+          nature: "one_off",
+          recurring: "no",
+          reimbursable: "no",
+        }),
+        movement({
+          occurred_on: "2026-11-07",
+          amount_minor: -4000,
+          category_key: "otros.varios",
+          cost_type: "variable",
+          nature: "fee",
+          recurring: "no",
+          reimbursable: null as never,
+        }),
+        // A positive movement that is not a refund never counts as spending.
+        movement({
+          occurred_on: "2026-11-08",
+          amount_minor: 500,
+          category_key: "otros.varios",
+          cost_type: "variable",
+          nature: "one_off",
+          recurring: "no",
+        }),
+      ],
+      yearMovements: [],
+    });
+
+    expect(report.personal_total_minor).toBe(8000 + 3000 + 4000);
+    expect(report.by_cost_type).toEqual([
+      { key: "fixed", amount_minor: 8000, count: 2 },
+      { key: "variable", amount_minor: 7000, count: 2 },
+    ]);
+    expect(report.by_nature).toEqual([
+      { key: "subscription", amount_minor: 10000, count: 1 },
+      { key: "fee", amount_minor: 4000, count: 1 },
+      { key: "one_off", amount_minor: 3000, count: 1 },
+      { key: "refund", amount_minor: -2000, count: 1 },
+    ]);
+    expect(report.by_recurring).toEqual([
+      { key: "yes", amount_minor: 8000, count: 2 },
+      { key: "no", amount_minor: 7000, count: 2 },
+    ]);
+    expect(report.by_reimbursable).toEqual([
+      { key: "no", amount_minor: 11000, count: 3 },
+      { key: "none", amount_minor: 4000, count: 1 },
+    ]);
+  });
+
+  it("orders breakdowns by absolute magnitude so a net refund does not sink last", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-01-01",
+      to: "2026-12-31",
+      year: 2026,
+      movements: [
+        movement({ amount_minor: -1000, category_key: "food.groceries" }),
+        movement({
+          occurred_on: "2026-11-05",
+          amount_minor: 3000,
+          nature: "refund",
+          category_key: "food.groceries",
+        }),
+        movement({
+          occurred_on: "2026-11-06",
+          amount_minor: -1500,
+          category_key: "vehicle.fuel",
+        }),
+      ],
+      yearMovements: [],
+    });
+    expect(report.by_category).toEqual([
+      { key: "food.groceries", amount_minor: -2000, count: 2 },
+      { key: "vehicle.fuel", amount_minor: 1500, count: 1 },
+    ]);
+  });
+
+  it("returns empty attribute breakdowns for an empty range", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-01-01",
+      to: "2026-01-31",
+      year: 2026,
+      movements: [],
+      yearMovements: [],
+    });
+    expect(report.by_cost_type).toEqual([]);
+    expect(report.by_nature).toEqual([]);
+    expect(report.by_recurring).toEqual([]);
+    expect(report.by_reimbursable).toEqual([]);
+  });
+
   it("keeps the no-envelope bucket and builds twelve monthly buckets per envelope", () => {
     const yearMovements = [
       movement({ occurred_on: "2026-01-15", amount_minor: -1000, envelope_id: ENVELOPE }),

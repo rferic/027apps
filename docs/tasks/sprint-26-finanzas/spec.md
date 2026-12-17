@@ -1192,6 +1192,23 @@ se informa.
   No hay movimientos sin categoría: la revisión no deja confirmar una fila sin ella.
 - Los importes son enteros de céntimos; el porcentaje por sobre es una vista, no se guarda. La
   exportación CSV lleva las mismas columnas y las mismas cifras que la pantalla.
+- **Orden y barras (revisión del propietario, 2026-12-17):** las categorías y sus hojas se
+  ordenan de mayor a menor porcentaje mostrado usando la magnitud absoluta (un reembolso que
+  deja un importe neto negativo no invierte el orden; empate por etiqueta y después por clave).
+  Cada fila de categoría y subcategoría muestra una barra de progreso con su porcentaje real
+  (cuota del total personal en el grupo; cuota del grupo en el detalle), acotada a 0–100 % y
+  con el texto del porcentaje existente como alternativa accesible. El panel usa tablas y
+  muestra la misma barra bajo el porcentaje.
+- **Estadísticas de los atributos restantes:** el informe añade desgloses del gasto personal
+  por `cost_type`, `nature`, `recurring` y `reimbursable` con la misma semántica de gasto y
+  neteo que el gasto personal y los mismos filtros activos. Cada desglose son filas
+  `{ key, amount_minor, count }` ordenadas por importe absoluto descendente; `key` es el valor
+  cerrado o `none` cuando no hay valor (etiqueta «Sin definir»), y las etiquetas se localizan
+  en el cliente con los textos de dominio existentes. La API lo añade de forma aditiva
+  (`by_cost_type`, `by_nature`, `by_recurring`, `by_reimbursable`) sin romper campos previos.
+- **Sobres explicados:** el informe y las interfaces de asignación de sobre muestran una pista
+  breve localizada que explica qué es un sobre (hucha opcional para un objetivo, asignado en
+  revisión o por regla) sin renombrar el concepto ni añadir creación de sobres.
 
 ## 7. Motor de reglas
 

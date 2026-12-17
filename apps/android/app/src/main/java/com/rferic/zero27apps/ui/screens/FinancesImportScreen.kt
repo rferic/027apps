@@ -669,6 +669,7 @@ private fun FinancesReviewContent(
                 )
                 "envelope" -> FinancesPickerSheet(
                     title = strings.financesEnvelope,
+                    subtitle = strings.financesEnvelopeHint,
                     options = listOf("" to strings.financesNoEnvelope) + envelopes.map { it.id to it.name },
                     selectedKey = row.envelopeId ?: "",
                     onSelect = { value ->

@@ -43,6 +43,7 @@ const FILTER_VALUE_KEYS: Readonly<Record<string, string>> = {
   household: "Household",
   others: "Others",
   pending: "Pending",
+  none: "Not set",
 };
 
 function filterValueLabel(value: string, tr: Translate): string {
@@ -80,6 +81,48 @@ function expandCategories(categories: readonly string[], catalogue: LocalizedCat
     for (const leafKey of expanded) leaves.add(leafKey);
   }
   return [...leaves];
+}
+
+/** Percentage of `amount` over `total` as a clamped 0-100 fill width. */
+function sharePercent(amount: number, total: number): number {
+  if (total === 0) return 0;
+  const fraction = Math.max(0, Math.min(1, Math.abs(amount / total)));
+  return Math.round(fraction * 100);
+}
+
+function ShareBar({
+  amount,
+  total,
+  testId,
+}: {
+  amount: number;
+  total: number;
+  testId: string;
+}) {
+  const negative = total !== 0 && amount / total < 0;
+  return (
+    <span
+      aria-hidden="true"
+      className="block h-1.5 w-12 overflow-hidden rounded-full bg-muted"
+      data-testid={testId}
+    >
+      <span
+        className={`block h-full rounded-full ${negative ? "bg-destructive" : "bg-accent"}`}
+        style={{ width: `${sharePercent(amount, total)}%` }}
+      />
+    </span>
+  );
+}
+
+function byMagnitude<T extends { amount_minor: number }>(
+  rows: readonly T[],
+  labelOf: (row: T) => string,
+): T[] {
+  return [...rows].sort(
+    (left, right) =>
+      Math.abs(right.amount_minor) - Math.abs(left.amount_minor) ||
+      labelOf(left).localeCompare(labelOf(right)),
+  );
 }
 
 function monthShortLabel(locale: Locale, index: number): string {
@@ -333,18 +376,51 @@ export function FinancesReportScreen({
     ? report.category_groups.find((group) => group.key === detail)
     : undefined;
   const detailLeaves = detailGroup
-    ? catalogue.leaves
-        .filter((leaf) => leaf.group_key === detailGroup.key)
-        .map((leaf) => {
-          const total = detailReport?.leaves.find((entry) => entry.category_key === leaf.key);
-          return {
-            key: leaf.key,
-            label: leaf.label,
-            amount_minor: total?.amount_minor ?? 0,
-          };
-        })
+    ? byMagnitude(
+        catalogue.leaves
+          .filter((leaf) => leaf.group_key === detailGroup.key)
+          .map((leaf) => {
+            const total = detailReport?.leaves.find((entry) => entry.category_key === leaf.key);
+            return {
+              key: leaf.key,
+              label: leaf.label,
+              amount_minor: total?.amount_minor ?? 0,
+            };
+          }),
+        (leaf) => leaf.label,
+      )
     : [];
   const detailTotal = detailReport?.amount_minor ?? report.personal_total_minor;
+  const sortedCategoryGroups = byMagnitude(
+    report.category_groups,
+    (group) => group.label ?? group.key,
+  );
+  const attributeSections = [
+    {
+      kind: "cost-type",
+      label: tr("Cost type"),
+      title: tr("Spending by cost type"),
+      rows: byMagnitude(report.by_cost_type ?? [], (row) => filterValueLabel(row.key, tr)),
+    },
+    {
+      kind: "nature",
+      label: tr("Nature"),
+      title: tr("Spending by nature"),
+      rows: byMagnitude(report.by_nature ?? [], (row) => filterValueLabel(row.key, tr)),
+    },
+    {
+      kind: "recurring",
+      label: tr("Recurring"),
+      title: tr("Spending by recurrence"),
+      rows: byMagnitude(report.by_recurring ?? [], (row) => filterValueLabel(row.key, tr)),
+    },
+    {
+      kind: "reimbursable",
+      label: tr("Reimbursable"),
+      title: tr("Spending by reimbursable"),
+      rows: byMagnitude(report.by_reimbursable ?? [], (row) => filterValueLabel(row.key, tr)),
+    },
+  ];
 
   const detailHref = (group: ReportCategoryGroup) =>
     reportQueryString(cleanReportFilters({ ...filters, categories: [group.key] }), {
@@ -503,7 +579,14 @@ export function FinancesReportScreen({
                       {money(leaf.amount_minor)}
                     </td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
-                      {share(leaf.amount_minor, detailTotal)}
+                      <span className="inline-flex flex-col items-end gap-1">
+                        <span>{share(leaf.amount_minor, detailTotal)}</span>
+                        <ShareBar
+                          amount={leaf.amount_minor}
+                          total={detailTotal}
+                          testId={`finances-report-leaf-bar-${leaf.key}`}
+                        />
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -532,7 +615,7 @@ export function FinancesReportScreen({
                   </tr>
                 </thead>
                 <tbody>
-                  {report.category_groups.map((group) => (
+                  {sortedCategoryGroups.map((group) => (
                     <tr
                       key={group.key}
                       data-testid={`finances-report-category-row-${group.key}`}
@@ -563,7 +646,14 @@ export function FinancesReportScreen({
                         {money(group.amount_minor)}
                       </td>
                       <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
-                        {share(group.amount_minor, report.personal_total_minor)}
+                        <span className="inline-flex flex-col items-end gap-1">
+                          <span>{share(group.amount_minor, report.personal_total_minor)}</span>
+                          <ShareBar
+                            amount={group.amount_minor}
+                            total={report.personal_total_minor}
+                            testId={`finances-report-category-bar-${group.key}`}
+                          />
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -578,6 +668,9 @@ export function FinancesReportScreen({
         <h2 id="finances-report-envelopes-title" className="text-sm font-bold">
           {tr("Spending by envelope")}
         </h2>
+        <p className="text-xs text-muted-foreground" data-testid="finances-report-envelope-hint">
+          {tr("Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.")}
+        </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[22rem] text-left text-xs">
             <caption className="sr-only">{tr("Spending by envelope")}</caption>
@@ -702,6 +795,63 @@ export function FinancesReportScreen({
           </table>
         </div>
       </section>
+
+      {attributeSections.map((section) => (
+        <section
+          key={section.kind}
+          aria-labelledby={`finances-report-${section.kind}-title`}
+          className={cardClass}
+          data-testid={`finances-report-attributes-${section.kind}`}
+        >
+          <h2 id={`finances-report-${section.kind}-title`} className="text-sm font-bold">
+            {section.title}
+          </h2>
+          {section.rows.length === 0 ? (
+            <p role="status" className="text-xs text-muted-foreground">
+              {tr("No spending in this period.")}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[22rem] text-left text-xs">
+                <caption className="sr-only">{section.title}</caption>
+                <thead className="text-[11px] uppercase text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-2 py-2">{section.label}</th>
+                    <th scope="col" className="px-2 py-2 text-right">{tr("Amount")}</th>
+                    <th scope="col" className="px-2 py-2 text-right">{tr("Share")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {section.rows.map((entry) => (
+                    <tr
+                      key={entry.key}
+                      data-testid={`finances-report-attribute-${section.kind}-${entry.key}`}
+                      className="border-t border-border"
+                    >
+                      <td className="px-2 py-2 font-semibold">
+                        {filterValueLabel(entry.key, tr)}
+                      </td>
+                      <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                        {money(entry.amount_minor)}
+                      </td>
+                      <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                        <span className="inline-flex flex-col items-end gap-1">
+                          <span>{share(entry.amount_minor, report.personal_total_minor)}</span>
+                          <ShareBar
+                            amount={entry.amount_minor}
+                            total={report.personal_total_minor}
+                            testId={`finances-report-attribute-bar-${section.kind}-${entry.key}`}
+                          />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ))}
 
       <section aria-labelledby="finances-report-work-title" className={cardClass} data-testid="finances-report-work">
         <header className="flex flex-wrap items-baseline justify-between gap-2">

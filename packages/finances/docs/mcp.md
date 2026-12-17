@@ -69,17 +69,23 @@ which are reported in their own blocks.
 - Returns: `{ from, to, group_by, personal_total_minor,
   groups: [{ key, label, amount_minor, movement_count }], category_groups: [{
   key, label, amount_minor, movement_count, leaves }], envelopes, beneficiaries,
-  yearly: { year, from, to, envelopes: [{ key, label, months, total_minor }] },
+  by_cost_type, by_nature, by_recurring, by_reimbursable: [{ key, amount_minor,
+  count }], yearly: { year, from, to, envelopes: [{ key, label, months,
+  total_minor }] },
   work: { total_minor, by_category, by_reimbursable }, banca: { total_minor,
   by_category }, income: { total_minor, by_category }, internal: { total_minor,
   by_category }, currencies }`. `personal_total_minor` and `groups` are the
   consumption total and grouped spending (positive céntimos; a positive
   movement with `nature = "refund"` reduces its group) over the caller's
   visible accounts and exclude `internal.*`, `trabajo.*`, `banca.*` and
-  `income.*`. `category_groups` carries the group/leaf breakdown, `envelopes`
-  always includes `No envelope`, `beneficiaries` lists the five closed domains,
-  and `yearly` holds the twelve monthly buckets of the natural year per
-  envelope. Work spending is broken down by `trabajo.*` category and by
+  `income.*`. `category_groups` carries the group/leaf breakdown ordered by
+  absolute amount descending, the four `by_*` breakdowns group personal
+  spending by the closed cost type, nature, recurring and reimbursable domains
+  (ordered by absolute amount descending; `key = "none"` when a movement has no
+  value, with labels localized client-side) and reflect the same active
+  filters, `envelopes` always includes `No envelope`, `beneficiaries` lists the
+  five closed domains, and `yearly` holds the twelve monthly buckets of the
+  natural year per envelope. Work spending is broken down by `trabajo.*` category and by
   `reimbursable` (`yes` advance, `pending` receivable, `no` real work cost);
   `banca.*` savings/investment, `income.*` and `internal.*` each have their own
   block (banking reported above internal).
