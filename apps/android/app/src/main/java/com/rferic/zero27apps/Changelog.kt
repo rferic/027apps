@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.16",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: the report now includes a monthly evolution chart of personal spending stacked by category for the selected range (with a Last 12 months quick filter), honoring every filter, with a category legend and an accessible monthly breakdown."),
+                "es" to listOf("Finanzas: el informe incluye ahora una gráfica de evolución mensual del gasto personal apilada por categoría para el rango seleccionado (con un atajo Últimos 12 meses), respeta todos los filtros, con leyenda de categorías y un desglose mensual accesible."),
+                "ca" to listOf("Finances: l'informe inclou ara una gràfica d'evolució mensual de la despesa personal apilada per categoria per al rang seleccionat (amb un accés ràpid Últims 12 mesos), respecta tots els filtres, amb llegenda de categories i un desglossament mensual accessible."),
+                "gl" to listOf("Finanzas: o informe inclúe agora unha gráfica de evolución mensual do gasto persoal apilada por categoría para o rango seleccionado (cun atallo Últimos 12 meses), respecta todos os filtros, con lenda de categorías e un desglose mensual accesible."),
+                "eu" to listOf("Finantzak: txostenak orain gastu pertsonalaren hileko bilakaeraren grafikoa gehitzen du, kategoriaz pilatuta, hautatutako tarteari dagokiona (Azken 12 hilabeteak lasterbidearekin), iragazki guztiak errespetatzen ditu, kategoria-legenda eta hileko banaketa eskuragarriarekin."),
+                "pt" to listOf("Finanças: o relatório inclui agora um gráfico de evolução mensal do gasto pessoal empilhado por categoria para o intervalo selecionado (com um atalho Últimos 12 meses), respeita todos os filtros, com legenda de categorias e uma desagregação mensal acessível."),
+                "fr" to listOf("Finances : le rapport inclut désormais un graphique d'évolution mensuelle des dépenses personnelles empilées par catégorie pour la période sélectionnée (avec un raccourci 12 derniers mois), respecte tous les filtres, avec une légende de catégories et un détail mensuel accessible."),
+                "it" to listOf("Finanze: il report include ora un grafico di evoluzione mensile della spesa personale impilata per categoria per l'intervallo selezionato (con una scorciatoia Ultimi 12 mesi), rispetta tutti i filtri, con legenda delle categorie e un dettaglio mensile accessibile."),
+                "de" to listOf("Finanzen: Der Bericht enthält jetzt ein monatliches Verlaufsdiagramm der persönlichen Ausgaben, nach Kategorien gestapelt, für den gewählten Zeitraum (mit der Schnellauswahl Letzte 12 Monate); es berücksichtigt alle Filter, mit Kategorie-Legende und barrierefreier Monatsaufschlüsselung."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.15",
             date = "2026-12-17",
             notes = mapOf(

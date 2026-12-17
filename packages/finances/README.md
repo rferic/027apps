@@ -347,7 +347,15 @@ first so demo data does not block the uninstall.
   absolute amount descending, keys localized client-side, `none` = «Not set»)
   rendered in Android, PWA and the panel with label, amount, share and bar.
   The existing attribute filters apply to those breakdowns like the rest of
-  the report.
+  the report. The report also exposes `monthly_categories` (`{ month,
+  total_minor, by_group: [{ key, amount_minor, count }] }`): personal spending
+  per month stacked by catalogue category group over the report range,
+  zero-filled and capped to the last 24 months, respecting every active filter
+  (so filtering `nature=subscription` over the last year shows each month's
+  subscription evolution). Android, PWA and the panel draw it as a stacked
+  monthly bar chart with the catalogue group colours, a wrapped legend,
+  accessible per-month labels and a collapsible monthly data table; an empty or
+  all-zero range shows the existing empty state.
 
 ## Demo data
 

@@ -2140,5 +2140,10 @@
   "Spending by nature": "Gasto por naturaleza",
   "Spending by recurrence": "Gasto por recurrencia",
   "Spending by reimbursable": "Gasto por reembolsable",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Los sobres son huchas opcionales para un objetivo (vacaciones, Navidad). Asigna un movimiento a uno durante la revisión o con una regla; el informe agrupa el gasto y el coste anual por sobre."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Los sobres son huchas opcionales para un objetivo (vacaciones, Navidad). Asigna un movimiento a uno durante la revisión o con una regla; el informe agrupa el gasto y el coste anual por sobre.",
+  "Monthly trend": "Evolución mensual",
+  "Personal spending per month, stacked by category group.": "Gasto personal por mes, apilado por grupo de categoría.",
+  "Month": "Mes",
+  "View monthly data": "Ver datos mensuales",
+  "Last 12 months": "Últimos 12 meses"
 }

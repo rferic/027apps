@@ -253,8 +253,14 @@ are discarded with the request.
   `by_nature`, `by_recurring` and `by_reimbursable` (`{ key, amount_minor, count }`
   rows for personal spending, ordered by absolute amount descending; the key is
   the closed domain value or `none` when a movement has no value, so clients
-  localize labels), `yearly` (the twelve monthly buckets of the natural year and
-  each envelope's total), and the separate `work` (by category and
+  localize labels), `monthly_categories` (`{ month: "YYYY-MM", total_minor,
+  by_group: [{ key, amount_minor, count }] }` rows: personal spending per
+  month stacked by catalogue category group, ascending and zero-filled from
+  `from` to `to`, capped to the last 24 months ending at `to`, with groups
+  ordered by absolute amount descending and net-zero groups omitted; refunds
+  net against the month and every active filter applies), `yearly` (the twelve
+  monthly buckets of the natural year and each envelope's total), and the
+  separate `work` (by category and
   `reimbursable`), `banca`, `income` and `internal` blocks. Category groups and
   their leaves are ordered by absolute amount descending (ties by label, then
   key), so a refund that makes a net amount negative does not invert the order;

@@ -114,12 +114,14 @@ function context(
   };
 }
 
+// eslint-disable-next-line complexity
 function Capture({ props }: { props: FinancesReportScreenInjection }) {
   return (
     <p>
       {`capture:${props.period.from}/${props.period.to}:${props.year}:${props.detail ?? "none"}:` +
         `${props.filters.categories.join("+")}:${props.report.personal_total_minor}:` +
         `${props.report.category_groups[0]?.label ?? "-"}:${props.envelopes[0]?.name ?? "-"}:` +
+        `${props.report.monthly_categories?.length ?? 0}:${props.report.monthly_categories?.[0]?.total_minor ?? 0}:` +
         `${props.defaultCurrency}`}
     </p>
   );
@@ -140,7 +142,7 @@ describe("Finances report page", () => {
         Screen: (props) => <Capture props={props} />,
       }),
     );
-    expect(html).toContain("capture:2026-03-01/2026-03-31:2026:none:food+vehicle:1000:Alimentación:Coche:EUR");
+    expect(html).toContain("capture:2026-03-01/2026-03-31:2026:none:food+vehicle:1000:Alimentación:Coche:1:1000:EUR");
     const periodQuery = statements.find((entry) => entry.params[1] === "2026-03-01")!;
     expect(periodQuery.params).toContainEqual([
       "food.groceries",

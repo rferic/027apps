@@ -31,6 +31,7 @@ export interface FinancesFilterLabels {
   envelope: string;
   noEnvelope: string;
   any: string;
+  last12Months: string;
   fields: Record<FinanzaAttributeFilterField, string>;
   options: Record<FinanzaAttributeFilterField, FinancesFilterOption[]>;
 }
@@ -167,6 +168,10 @@ export interface FinancesReportLabels {
   byRecurring: string;
   byReimbursable: string;
   yearlyByEnvelope: string;
+  monthlyTrend: string;
+  monthlyTrendNote: string;
+  month: string;
+  viewMonthlyData: string;
   workBlock: string;
   reimbursableYes: string;
   reimbursablePending: string;
@@ -333,6 +338,7 @@ export function financesFilterLabels(tr: Translator): FinancesFilterLabels {
     envelope: tr("Envelope"),
     noEnvelope: tr("No envelope"),
     any: tr("Any"),
+    last12Months: tr("Last 12 months"),
     fields: {
       nature: tr("Nature"),
       recurring: tr("Recurring"),
@@ -488,6 +494,10 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     byRecurring: tr("Spending by recurrence"),
     byReimbursable: tr("Spending by reimbursable"),
     yearlyByEnvelope: tr("Yearly cost per envelope"),
+    monthlyTrend: tr("Monthly trend"),
+    monthlyTrendNote: tr("Personal spending per month, stacked by category group."),
+    month: tr("Month"),
+    viewMonthlyData: tr("View monthly data"),
     workBlock: tr("Work block"),
     reimbursableYes: tr("Reimbursable advance"),
     reimbursablePending: tr("Pending reimbursement"),

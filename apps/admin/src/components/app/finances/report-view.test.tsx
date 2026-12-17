@@ -33,6 +33,17 @@ const REPORT: AccountReport = {
       months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18270, 0],
     },
   ],
+  monthly_categories: [
+    {
+      month: "2026-01",
+      total_minor: 18270,
+      by_group: [
+        { key: "vehicle", amount_minor: 12000, count: 1 },
+        { key: "home", amount_minor: 6270, count: 2 },
+      ],
+    },
+    { month: "2026-02", total_minor: 0, by_group: [] },
+  ],
   work: {
     total_minor: 1500,
     by_category: [{ key: "trabajo.meals", amount_minor: 1500, count: 1 }],
@@ -214,6 +225,34 @@ describe("FinancesReportView", () => {
     expect(html).toContain("app-fin-bar-fill-negative");
     expect(html).toContain('data-testid="finances-report-envelope-hint"');
     expect(html).toContain("optional budget pots");
+  });
+
+  it("renders the monthly category evolution with stacked bars, legend and accessible data", () => {
+    const html = render();
+    expect(html).toContain('data-testid="finances-report-monthly"');
+    expect(html).toContain("Monthly trend");
+    expect(html).toContain("Personal spending per month, stacked by category group.");
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
+    expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-vehicle"');
+    expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-home"');
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-02"');
+    expect(html).toContain('aria-label="January 2026: €182.70');
+    expect(html).toContain('data-testid="finances-report-monthly-legend"');
+    expect(html).toContain("Vehicle");
+    expect(html).toContain("Home");
+    expect(html).toContain("View monthly data");
+    expect(html).toContain('data-testid="finances-report-monthly-row-2026-01"');
+    // The segments use the catalogue group colour slots.
+    expect(html).toMatch(/fin-slot-orange[^>]*data-testid="finances-report-monthly-segment-2026-01-vehicle"|data-testid="finances-report-monthly-segment-2026-01-vehicle"[^>]*fin-slot-orange/);
+  });
+
+  it("shows the monthly empty state when the report has no months", () => {
+    const html = render({
+      report: { ...REPORT, monthly_categories: [] },
+    });
+    expect(html).toContain('data-testid="finances-report-monthly-empty"');
+    expect(html).toContain("No movements in this period.");
+    expect(html).not.toContain('data-testid="finances-report-monthly-month-');
   });
 
   it("shows the empty state for an empty period", () => {

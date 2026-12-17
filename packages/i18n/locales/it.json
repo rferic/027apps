@@ -2140,5 +2140,10 @@
   "Spending by nature": "Spesa per natura",
   "Spending by recurrence": "Spesa per ricorrenza",
   "Spending by reimbursable": "Spesa per rimborsabile",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Le buste sono salvadanai facoltativi per un obiettivo (vacanze, Natale). Assegna un movimento a una busta durante la revisione o con una regola; il report raggruppa spesa e costo annuale per busta."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Le buste sono salvadanai facoltativi per un obiettivo (vacanze, Natale). Assegna un movimento a una busta durante la revisione o con una regola; il report raggruppa spesa e costo annuale per busta.",
+  "Monthly trend": "Evoluzione mensile",
+  "Personal spending per month, stacked by category group.": "Spesa personale per mese, impilata per gruppo di categoria.",
+  "Month": "Mese",
+  "View monthly data": "Vedi dati mensili",
+  "Last 12 months": "Ultimi 12 mesi"
 }

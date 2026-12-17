@@ -6,6 +6,7 @@ import {
   financesCategoryDetail,
   financesCategoryGroups,
   financesGroupLeaves,
+  financesMonthlyTrendSeries,
 } from "./finances-report";
 
 function report(
@@ -70,7 +71,48 @@ describe("Finances PWA category grouping", () => {
     expect(groups[0]).toMatchObject({ key: "unknown", label: "unknown", amount_minor: 1000 });
   });
 
-  it("orders groups and leaves by absolute share and breaks ties by label", () => {
+  it("builds monthly trend series with one group order, positive stacking and an empty flag", () => {
+    const series = financesMonthlyTrendSeries([
+      {
+        month: "2026-01",
+        total_minor: 5000,
+        by_group: [
+          { key: "food", amount_minor: 3000, count: 1 },
+          { key: "vehicle", amount_minor: 2000, count: 1 },
+        ],
+      },
+      {
+        month: "2026-02",
+        total_minor: -500,
+        by_group: [
+          { key: "food", amount_minor: 4000, count: 1 },
+          { key: "vehicle", amount_minor: -4500, count: 1 },
+        ],
+      },
+      { month: "2026-03", total_minor: 0, by_group: [] },
+    ]);
+    expect(series.empty).toBe(false);
+    expect(series.groups).toEqual([
+      { key: "food", total_minor: 7000 },
+      { key: "vehicle", total_minor: 2000 },
+    ]);
+    expect(series.max_stack_minor).toBe(5000);
+    expect(series.months.map((month) => month.month)).toEqual([
+      "2026-01",
+      "2026-02",
+      "2026-03",
+    ]);
+    expect(series.months[1]?.segments).toEqual([{ key: "food", amount_minor: 4000 }]);
+    expect(series.months[1]?.stack_total_minor).toBe(4000);
+    expect(financesMonthlyTrendSeries([]).empty).toBe(true);
+    expect(
+      financesMonthlyTrendSeries([
+        { month: "2026-01", total_minor: 0, by_group: [] },
+      ]).empty,
+    ).toBe(true);
+  });
+
+  it("orders groups by absolute share and breaks ties by label", () => {
     const groups = financesCategoryGroups(
       catalogue,
       report([

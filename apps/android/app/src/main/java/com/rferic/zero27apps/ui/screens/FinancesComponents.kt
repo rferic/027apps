@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -364,6 +365,16 @@ internal fun FinancesMovementFiltersSheet(
         }
         if (invalidDate) {
             Text(strings.financesInvalidDate, color = palette.destructive, fontSize = 12.sp)
+        }
+        OutlinedButton(
+            onClick = {
+                val (from, to) = financesLastTwelveMonthsRange()
+                draft = draft.copy(from = from, to = to)
+                invalidDate = false
+            },
+            modifier = Modifier.testTag("finances-filters-last-12-months"),
+        ) {
+            Text(strings.financesLast12Months, fontSize = 12.sp)
         }
 
         FinancesSectionTitle(strings.financesCategories)

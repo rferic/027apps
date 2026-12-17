@@ -290,6 +290,115 @@ describe("buildReportFromMovements", () => {
     expect(report.by_reimbursable).toEqual([]);
   });
 
+  it("zero-fills months across the range and aggregates personal spending by group with refund netting", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-10-01",
+      to: "2027-02-28",
+      year: 2026,
+      movements: [
+        movement({ occurred_on: "2026-11-04", amount_minor: -4250 }),
+        movement({ occurred_on: "2026-11-05", amount_minor: -1250, category_key: "food.cafes" }),
+        // A refund nets against its category group's month.
+        movement({ occurred_on: "2026-11-06", amount_minor: 500, nature: "refund" }),
+        movement({ occurred_on: "2026-11-07", amount_minor: -3000, category_key: "vehicle.fuel" }),
+        // Work, savings, internal and income never appear in personal evolution.
+        movement({ occurred_on: "2026-11-08", amount_minor: -700, category_key: "trabajo.meals" }),
+        movement({ occurred_on: "2026-11-09", amount_minor: -9000, category_key: "banca.savings" }),
+        movement({ occurred_on: "2026-11-10", amount_minor: -5000, category_key: "internal.transfer" }),
+        movement({ occurred_on: "2026-11-11", amount_minor: 248000, category_key: "income.salary" }),
+        // A positive movement that is not a refund is not spending.
+        movement({ occurred_on: "2026-11-12", amount_minor: 600, nature: "one_off", category_key: "otros.varios" }),
+        movement({ occurred_on: "2027-01-15", amount_minor: -2000, category_key: "home.rent" }),
+      ],
+      yearMovements: [],
+    });
+
+    expect(report.monthly_categories?.map((entry) => entry.month)).toEqual([
+      "2026-10",
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02",
+    ]);
+    expect(report.monthly_categories?.map((entry) => entry.total_minor)).toEqual([
+      0, 8000, 0, 2000, 0,
+    ]);
+    expect(report.monthly_categories?.[0]).toEqual({
+      month: "2026-10",
+      total_minor: 0,
+      by_group: [],
+    });
+    expect(report.monthly_categories?.[1]).toEqual({
+      month: "2026-11",
+      total_minor: 8000,
+      by_group: [
+        { key: "food", amount_minor: 5000, count: 3 },
+        { key: "vehicle", amount_minor: 3000, count: 1 },
+      ],
+    });
+    expect(report.monthly_categories?.[3]).toEqual({
+      month: "2027-01",
+      total_minor: 2000,
+      by_group: [{ key: "home", amount_minor: 2000, count: 1 }],
+    });
+  });
+
+  it("orders monthly groups by magnitude, omits net-zero groups and breaks ties by key", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2026-05-01",
+      to: "2026-05-31",
+      year: 2026,
+      movements: [
+        movement({ occurred_on: "2026-05-01", amount_minor: -1000 }),
+        movement({ occurred_on: "2026-05-02", amount_minor: 1000, nature: "refund" }),
+        movement({ occurred_on: "2026-05-03", amount_minor: -4000, category_key: "vehicle.fuel" }),
+        movement({ occurred_on: "2026-05-04", amount_minor: -1500, category_key: "otros.varios" }),
+        movement({ occurred_on: "2026-05-05", amount_minor: -1500, category_key: "leisure.events" }),
+      ],
+      yearMovements: [],
+    });
+
+    expect(report.monthly_categories).toEqual([
+      {
+        month: "2026-05",
+        total_minor: 7000,
+        by_group: [
+          { key: "vehicle", amount_minor: 4000, count: 1 },
+          { key: "leisure", amount_minor: 1500, count: 1 },
+          { key: "otros", amount_minor: 1500, count: 1 },
+        ],
+      },
+    ]);
+  });
+
+  it("keeps the last 24 months ending at to when the range is longer", () => {
+    const report = buildReportFromMovements({
+      accountId: ACCOUNT,
+      currency: "EUR",
+      from: "2020-01-01",
+      to: "2026-12-31",
+      year: 2026,
+      movements: [
+        movement({ occurred_on: "2024-06-10", amount_minor: -1000 }),
+        movement({ occurred_on: "2025-01-10", amount_minor: -2000 }),
+        movement({ occurred_on: "2026-12-10", amount_minor: -3000 }),
+      ],
+      yearMovements: [],
+    });
+
+    const months = report.monthly_categories ?? [];
+    expect(months).toHaveLength(24);
+    expect(months[0]?.month).toBe("2025-01");
+    expect(months.at(-1)?.month).toBe("2026-12");
+    expect(months[0]?.total_minor).toBe(2000);
+    expect(months.at(-1)?.total_minor).toBe(3000);
+    expect(months.some((entry) => entry.month === "2024-06")).toBe(false);
+  });
+
   it("keeps the no-envelope bucket and builds twelve monthly buckets per envelope", () => {
     const yearMovements = [
       movement({ occurred_on: "2026-01-15", amount_minor: -1000, envelope_id: ENVELOPE }),
@@ -344,8 +453,8 @@ describe("getReport", () => {
                 occurred_on: "2026-11-04",
                 amount_minor: "-4250",
                 category_key: "food.groceries",
-                nature: "one_off",
-                recurring: "no",
+                nature: "subscription",
+                recurring: "yes",
                 cost_type: "variable",
                 beneficiary: "household",
                 reimbursable: "no",
@@ -362,12 +471,25 @@ describe("getReport", () => {
       from: "2026-11-01",
       to: "2026-11-30",
       categories: ["food.groceries"],
+      nature: "subscription",
+      recurring: "yes",
+      costType: "variable",
       beneficiary: "household",
+      reimbursable: "no",
+      envelopeId: ENVELOPE,
     });
     expect(report.currency).toBe("EUR");
     expect(report.year).toBe(2026);
     expect(report.personal_total_minor).toBe(4250);
-    const movementQueries = statements.filter((entry) => entry.sql.includes("from module_finances.movements"));
+    expect(report.monthly_categories).toEqual([
+      {
+        month: "2026-11",
+        total_minor: 4250,
+        by_group: [{ key: "food", amount_minor: 4250, count: 1 }],
+      },
+    ]);
+    const movementQueries = statements
+      .filter((entry) => entry.sql.includes("from module_finances.movements"));
     expect(movementQueries).toHaveLength(2);
     expect(movementQueries[0]!.params).toEqual([
       USER,
@@ -375,7 +497,12 @@ describe("getReport", () => {
       "2026-11-01",
       "2026-11-30",
       ["food.groceries"],
+      "subscription",
+      "yes",
+      "variable",
       "household",
+      "no",
+      ENVELOPE,
     ]);
     expect(movementQueries[1]!.params).toEqual([
       USER,
@@ -383,7 +510,12 @@ describe("getReport", () => {
       "2026-01-01",
       "2026-12-31",
       ["food.groceries"],
+      "subscription",
+      "yes",
+      "variable",
       "household",
+      "no",
+      ENVELOPE,
     ]);
   });
 

@@ -28,5 +28,7 @@ describe("FinancesFilterSheet category picker", () => {
     expect(html).toContain('data-icon="shopping-cart"');
     expect(html).toContain('data-color-slot="amber"');
     expect(html).toContain('data-icon="utensils"');
+    expect(html).toContain('data-testid="finances-filter-last-12-months"');
+    expect(html).toContain("Last 12 months");
   });
 });

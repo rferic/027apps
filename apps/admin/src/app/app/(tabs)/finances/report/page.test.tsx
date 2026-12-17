@@ -72,6 +72,13 @@ const REPORT = {
   yearly_envelopes: [
     { envelope_id: ENVELOPE, total_minor: 18270, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18270, 0] },
   ],
+  monthly_categories: [
+    {
+      month: "2026-01",
+      total_minor: 137232,
+      by_group: [{ key: "vehicle", amount_minor: 12000, count: 1 }],
+    },
+  ],
   work: {
     total_minor: 1500,
     by_category: [{ key: "trabajo.meals", amount_minor: 1500, count: 1 }],
@@ -118,6 +125,8 @@ describe("/app/finances/report", () => {
     expect(html).toContain('data-testid="finances-report-envelope-hint"');
     expect(html).toContain("optional budget pots");
     expect(html).toContain("Yearly cost per envelope");
+    expect(html).toContain("Monthly trend");
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
     expect(html).toContain("Work block");
     expect(html).toContain("Coche");
     expect(html).toContain("Vehicle");

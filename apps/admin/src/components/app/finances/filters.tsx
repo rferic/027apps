@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
+import { lastTwelveMonthsRange } from "@027apps/finances/report-query.js";
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { formatCalendarDate } from "@/lib/app/format";
 import {
@@ -240,6 +241,16 @@ export function FinancesFilterSheet({
               />
             </label>
           </div>
+          <button
+            type="button"
+            className="app-fin-link-button app-fin-compact"
+            data-testid="finances-filter-last-12-months"
+            onClick={() =>
+              setDraft((current) => ({ ...current, ...lastTwelveMonthsRange() }))
+            }
+          >
+            {labels.last12Months}
+          </button>
 
           <CategoryChecks
             catalogue={catalogue}

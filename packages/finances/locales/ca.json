@@ -406,5 +406,10 @@
   "Spending by nature": "Despesa per naturalesa",
   "Spending by recurrence": "Despesa per recurrència",
   "Spending by reimbursable": "Despesa per reemborsable",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Els sobres són guardioles opcionals per a un objectiu (vacances, Nadal). Assigna un moviment a un durant la revisió o amb una regla; l'informe agrupa la despesa i el cost anual per sobre."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Els sobres són guardioles opcionals per a un objectiu (vacances, Nadal). Assigna un moviment a un durant la revisió o amb una regla; l'informe agrupa la despesa i el cost anual per sobre.",
+  "Monthly trend": "Evolució mensual",
+  "Personal spending per month, stacked by category group.": "Despesa personal per mes, apilada per grup de categoria.",
+  "Month": "Mes",
+  "View monthly data": "Veure dades mensuals",
+  "Last 12 months": "Últims 12 mesos"
 }
