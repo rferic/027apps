@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesMovementDto
+import com.rferic.zero27apps.data.FinancesReportAttributeTotalDto
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
@@ -367,6 +369,7 @@ private fun MovementDetailSheet(
             )
             "envelope" -> FinancesPickerSheet(
                 title = strings.financesEnvelope,
+                subtitle = strings.financesEnvelopeHint,
                 options = listOf("" to strings.financesNoEnvelope) + envelopes.map { it.id to it.name },
                 selectedKey = draft.envelopeId ?: "",
                 onSelect = { value ->
@@ -798,8 +801,42 @@ private fun formatShare(share: Double, locale: String): String = runCatching {
     format.format(share)
 }.getOrDefault("${(share * 100).toInt()}%")
 
+/**
+ * Thin horizontal bar under a report row that fills to the row's displayed
+ * share. Zero shares draw no bar; a negative (net refund) share uses the
+ * destructive colour and still fills by magnitude.
+ */
 @Composable
-private fun CategoryDetailBody(
+private fun FinancesShareBar(
+    share: Double,
+    amountMinor: Long,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    if (share == 0.0 || amountMinor == 0L) return
+    val palette = LocalPalette.current
+    val fraction = kotlin.math.abs(share).coerceIn(0.0, 1.0).toFloat()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .background(palette.muted, RoundedCornerShape(2.dp)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction)
+                .height(4.dp)
+                .background(
+                    if (amountMinor < 0L) palette.destructive else palette.accent,
+                    RoundedCornerShape(2.dp),
+                )
+                .testTag(testTag),
+        )
+    }
+}
+
+@Composable
+internal fun CategoryDetailBody(
     group: FinancesCategoryGroupSummary?,
     report: FinancesReportDto,
     vm: FinancesViewModel,
@@ -814,32 +851,43 @@ private fun CategoryDetailBody(
             Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
         } else {
             for (leaf in group.leaves) {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    val catalogueLeaf = financesCategoryLeaf(leaf.key, vm.catalogue)
-                    FinancesCategoryIcon(
-                        icon = catalogueLeaf?.icon ?: "shapes",
-                        slot = financesCategorySlot(leaf.key, vm.catalogue),
-                        size = 24.dp,
-                        iconSize = 14.dp,
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(leaf.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            formatShare(leaf.share, locale),
-                            fontSize = 11.sp,
-                            color = palette.mutedForeground,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val catalogueLeaf = financesCategoryLeaf(leaf.key, vm.catalogue)
+                        FinancesCategoryIcon(
+                            icon = catalogueLeaf?.icon ?: "shapes",
+                            slot = financesCategorySlot(leaf.key, vm.catalogue),
+                            size = 24.dp,
+                            iconSize = 14.dp,
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(leaf.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                formatShare(leaf.share, locale),
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                        FinancesAmount(
+                            amountMinor = leaf.amountMinor,
+                            currency = currency,
+                            locale = locale,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
-                    FinancesAmount(
+                    FinancesShareBar(
+                        share = leaf.share,
                         amountMinor = leaf.amountMinor,
-                        currency = currency,
-                        locale = locale,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        testTag = "finances-report-leaf-bar-${leaf.key}",
+                        modifier = Modifier.padding(start = 32.dp),
                     )
                 }
             }
@@ -858,7 +906,7 @@ private fun CategoryDetailBody(
 }
 
 @Composable
-private fun ReportBody(
+internal fun ReportBody(
     report: FinancesReportDto,
     vm: FinancesViewModel,
     strings: Strings,
@@ -894,6 +942,12 @@ private fun ReportBody(
 
     FinancesSectionTitle(strings.financesByEnvelope)
     FinancesCard {
+        Text(
+            strings.financesEnvelopeHint,
+            fontSize = 11.sp,
+            color = palette.mutedForeground,
+            modifier = Modifier.testTag("finances-report-envelope-hint"),
+        )
         if (report.envelopes.isEmpty()) {
             Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
         }
@@ -924,37 +978,48 @@ private fun ReportBody(
                             .background(palette.border),
                     )
                 }
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onCategoryClick(group.key) }
                         .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    val catalogueGroup = financesCatalogueGroupFor(group.key, vm.catalogue)
-                    FinancesCategoryIcon(
-                        icon = catalogueGroup?.icon ?: "shapes",
-                        slot = catalogueGroup?.colorSlot ?: "slate",
-                        size = 28.dp,
-                        iconSize = 16.dp,
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(group.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            formatShare(group.share, locale),
-                            fontSize = 11.sp,
-                            color = palette.mutedForeground,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val catalogueGroup = financesCatalogueGroupFor(group.key, vm.catalogue)
+                        FinancesCategoryIcon(
+                            icon = catalogueGroup?.icon ?: "shapes",
+                            slot = catalogueGroup?.colorSlot ?: "slate",
+                            size = 28.dp,
+                            iconSize = 16.dp,
                         )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(group.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                formatShare(group.share, locale),
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                        FinancesAmount(
+                            amountMinor = group.totalMinor,
+                            currency = currency,
+                            locale = locale,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text("›", fontSize = 16.sp, color = palette.mutedForeground)
                     }
-                    FinancesAmount(
+                    FinancesShareBar(
+                        share = group.share,
                         amountMinor = group.totalMinor,
-                        currency = currency,
-                        locale = locale,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        testTag = "finances-report-category-bar-${group.key}",
+                        modifier = Modifier.padding(start = 36.dp),
                     )
-                    Text("›", fontSize = 16.sp, color = palette.mutedForeground)
                 }
             }
         }
@@ -978,6 +1043,47 @@ private fun ReportBody(
             )
         }
     }
+
+    ReportAttributeSection(
+        kind = "cost-type",
+        title = strings.financesByCostType,
+        rows = report.byCostType,
+        personalTotal = report.personalTotalMinor,
+        currency = currency,
+        locale = locale,
+        strings = strings,
+        label = { financesCostTypeLabel(it, strings) },
+    )
+    ReportAttributeSection(
+        kind = "nature",
+        title = strings.financesByNature,
+        rows = report.byNature,
+        personalTotal = report.personalTotalMinor,
+        currency = currency,
+        locale = locale,
+        strings = strings,
+        label = { financesNatureLabel(it, strings) },
+    )
+    ReportAttributeSection(
+        kind = "recurring",
+        title = strings.financesByRecurring,
+        rows = report.byRecurring,
+        personalTotal = report.personalTotalMinor,
+        currency = currency,
+        locale = locale,
+        strings = strings,
+        label = { financesRecurringLabel(it, strings) },
+    )
+    ReportAttributeSection(
+        kind = "reimbursable",
+        title = strings.financesByReimbursable,
+        rows = report.byReimbursable,
+        personalTotal = report.personalTotalMinor,
+        currency = currency,
+        locale = locale,
+        strings = strings,
+        label = { financesReimbursableLabel(it, strings) },
+    )
 
     FinancesSectionTitle(strings.financesYearlyCost.replace("{year}", report.yearly.year.toString()))
     FinancesCard {
@@ -1095,6 +1201,67 @@ private fun ReportBody(
                     currency = currency,
                     locale = locale,
                     strings = strings,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportAttributeSection(
+    kind: String,
+    title: String,
+    rows: List<FinancesReportAttributeTotalDto>,
+    personalTotal: Long,
+    currency: String,
+    locale: String,
+    strings: Strings,
+    label: (String) -> String,
+) {
+    val palette = LocalPalette.current
+    val ordered = rows.sortedWith(
+        compareByDescending<FinancesReportAttributeTotalDto> { kotlin.math.abs(it.amountMinor) }
+            .thenBy { label(it.key) },
+    )
+    FinancesSectionTitle(title)
+    FinancesCard {
+        if (ordered.isEmpty()) {
+            Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+        }
+        for (entry in ordered) {
+            val share = if (personalTotal != 0L) entry.amountMinor.toDouble() / personalTotal else 0.0
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .testTag("finances-report-attribute-row-$kind-${entry.key}"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(label(entry.key), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            formatShare(share, locale),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinancesAmount(
+                        amountMinor = entry.amountMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                FinancesShareBar(
+                    share = share,
+                    amountMinor = entry.amountMinor,
+                    testTag = "finances-report-attribute-bar-$kind-${entry.key}",
                 )
             }
         }

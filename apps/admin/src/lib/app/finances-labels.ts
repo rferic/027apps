@@ -159,8 +159,13 @@ export interface FinancesReportLabels {
   savings: string;
   work: string;
   byEnvelope: string;
+  envelopeHint: string;
   byCategory: string;
   byBeneficiary: string;
+  byCostType: string;
+  byNature: string;
+  byRecurring: string;
+  byReimbursable: string;
   yearlyByEnvelope: string;
   workBlock: string;
   reimbursableYes: string;
@@ -170,9 +175,14 @@ export interface FinancesReportLabels {
   total: string;
   noMovements: string;
   noEnvelope: string;
+  notSet: string;
   backToReport: string;
   subcategories: string;
   beneficiaryOption: Record<string, string>;
+  costTypeOption: Record<string, string>;
+  natureOption: Record<string, string>;
+  recurringOption: Record<string, string>;
+  reimbursableOption: Record<string, string>;
 }
 
 export interface FinancesHomeLabels {
@@ -243,6 +253,9 @@ export function financesClassificationLabels(tr: Translator): FinancesClassifica
     costType: tr("Cost type"),
     uncategorised: tr("Uncategorised"),
     noEnvelope: tr("No envelope"),
+    envelopeHint: tr(
+      "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.",
+    ),
     notSet: tr("Not set"),
     natureOption: {
       one_off: tr("One-off"),
@@ -458,6 +471,7 @@ export function financesMovementsLabels(tr: Translator): FinancesMovementsLabels
 }
 
 export function financesReportLabels(tr: Translator): FinancesReportLabels {
+  const classification = financesClassificationLabels(tr);
   return {
     personalSpend: tr("Personal spend"),
     personalNote: tr("Excludes internal transfers, work spending and savings."),
@@ -466,8 +480,13 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     savings: tr("Savings"),
     work: tr("Work"),
     byEnvelope: tr("Spend per envelope"),
+    envelopeHint: classification.envelopeHint,
     byCategory: tr("Spend per category"),
     byBeneficiary: tr("Spend per beneficiary"),
+    byCostType: tr("Spending by cost type"),
+    byNature: tr("Spending by nature"),
+    byRecurring: tr("Spending by recurrence"),
+    byReimbursable: tr("Spending by reimbursable"),
     yearlyByEnvelope: tr("Yearly cost per envelope"),
     workBlock: tr("Work block"),
     reimbursableYes: tr("Reimbursable advance"),
@@ -477,15 +496,14 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     total: tr("Total"),
     noMovements: tr("No movements in this period."),
     noEnvelope: tr("No envelope"),
+    notSet: classification.notSet,
     backToReport: tr("Back to report"),
     subcategories: tr("Subcategories"),
-    beneficiaryOption: {
-      me: tr("Me"),
-      partner: tr("Partner"),
-      children: tr("Children"),
-      household: tr("Household"),
-      others: tr("Others"),
-    },
+    beneficiaryOption: classification.beneficiaryOption,
+    costTypeOption: classification.costTypeOption,
+    natureOption: classification.natureOption,
+    recurringOption: classification.recurringOption,
+    reimbursableOption: classification.reimbursableOption,
   };
 }
 

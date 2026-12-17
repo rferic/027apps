@@ -215,6 +215,12 @@ function EnvelopeField({
           </option>
         ))}
       </Select>
+      <p
+        className="mt-1 text-[11px] text-muted-foreground"
+        data-testid={`${id}-hint`}
+      >
+        {tr("Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.")}
+      </p>
     </Field>
   );
 }

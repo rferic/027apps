@@ -7147,6 +7147,114 @@
             },
             "type": "array"
           },
+          "by_cost_type": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "amount_minor",
+                "count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "by_nature": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "amount_minor",
+                "count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "by_recurring": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "amount_minor",
+                "count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "by_reimbursable": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "count": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "amount_minor",
+                "count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "category_groups": {
             "items": {
               "additionalProperties": false,
@@ -7607,12 +7715,40 @@
           "category_groups",
           "envelopes",
           "beneficiaries",
+          "by_cost_type",
+          "by_nature",
+          "by_recurring",
+          "by_reimbursable",
           "yearly",
           "work",
           "banca",
           "income",
           "internal",
           "currencies"
+        ],
+        "type": "object"
+      },
+      "FinanceReportAttributeTotal": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "amount_minor",
+          "count"
         ],
         "type": "object"
       },
@@ -25077,7 +25213,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves, envelopes (including No envelope), beneficiaries, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+        "summary": "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
         "x-027-scopes": [
           "finances:read"
         ]

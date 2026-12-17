@@ -237,6 +237,12 @@ internal val financesEnglish: Map<String, String> = mapOf(
     "financesReviewWarningAmbiguousDate" to "The date format was ambiguous.",
     "financesReviewWarningAmbiguousAmount" to "The amount format was ambiguous.",
     "financesReviewWarningAiRowsDropped" to "The AI returned {count} rows that could not be used and were dropped.",
+
+    "financesByCostType" to "By cost type",
+    "financesByNature" to "By nature",
+    "financesByRecurring" to "By recurrence",
+    "financesByReimbursable" to "By reimbursable",
+    "financesEnvelopeHint" to "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.",
 )
 
 internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
@@ -473,6 +479,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "El formato de fecha era ambiguo.",
         "financesReviewWarningAmbiguousAmount" to "El formato del importe era ambiguo.",
         "financesReviewWarningAiRowsDropped" to "La IA devolvió {count} filas que no se pudieron usar y se omitieron.",
+        "financesByCostType" to "Por tipo de coste",
+        "financesByNature" to "Por naturaleza",
+        "financesByRecurring" to "Por recurrencia",
+        "financesByReimbursable" to "Por reembolsable",
+        "financesEnvelopeHint" to "Los sobres son huchas opcionales para un objetivo (vacaciones, Navidad). Asigna un movimiento a uno durante la revisión o con una regla; el informe agrupa el gasto y el coste anual por sobre.",
     ),
     "ca" to mapOf(
         "financesTitle" to "Finances",
@@ -707,6 +718,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "El format de data era ambigu.",
         "financesReviewWarningAmbiguousAmount" to "El format de l'import era ambigu.",
         "financesReviewWarningAiRowsDropped" to "La IA va retornar {count} files que no s'han pogut fer servir i s'han omès.",
+        "financesByCostType" to "Per tipus de cost",
+        "financesByNature" to "Per naturalesa",
+        "financesByRecurring" to "Per recurrència",
+        "financesByReimbursable" to "Per reemborsable",
+        "financesEnvelopeHint" to "Els sobres són guardioles opcionals per a un objectiu (vacances, Nadal). Assigna un moviment a un durant la revisió o amb una regla; l'informe agrupa la despesa i el cost anual per sobre.",
     ),
     "gl" to mapOf(
         "financesTitle" to "Finanzas",
@@ -941,6 +957,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "O formato de data era ambiguo.",
         "financesReviewWarningAmbiguousAmount" to "O formato do importe era ambiguo.",
         "financesReviewWarningAiRowsDropped" to "A IA devolveu {count} filas que non se puideron usar e omitíronse.",
+        "financesByCostType" to "Por tipo de custo",
+        "financesByNature" to "Por natureza",
+        "financesByRecurring" to "Por recorrencia",
+        "financesByReimbursable" to "Por reembolsable",
+        "financesEnvelopeHint" to "Os sobres son alcancías opcionais para un obxectivo (vacacións, Nadal). Asigna un movemento a un durante a revisión ou cunha regra; o informe agrupa o gasto e o custo anual por sobre.",
     ),
     "pt" to mapOf(
         "financesTitle" to "Finanças",
@@ -1175,6 +1196,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "O formato da data era ambíguo.",
         "financesReviewWarningAmbiguousAmount" to "O formato do valor era ambíguo.",
         "financesReviewWarningAiRowsDropped" to "A IA devolveu {count} linhas que não puderam ser usadas e foram omitidas.",
+        "financesByCostType" to "Por tipo de custo",
+        "financesByNature" to "Por natureza",
+        "financesByRecurring" to "Por recorrência",
+        "financesByReimbursable" to "Por reembolsável",
+        "financesEnvelopeHint" to "Os envelopes são mealheiros opcionais para um objetivo (férias, Natal). Atribui um movimento a um durante a revisão ou com uma regra; o relatório agrupa a despesa e o custo anual por envelope.",
     ),
     "it" to mapOf(
         "financesTitle" to "Finanze",
@@ -1409,6 +1435,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "Il formato della data era ambiguo.",
         "financesReviewWarningAmbiguousAmount" to "Il formato dell'importo era ambiguo.",
         "financesReviewWarningAiRowsDropped" to "L'IA ha restituito {count} righe non utilizzabili, che sono state scartate.",
+        "financesByCostType" to "Per tipo di costo",
+        "financesByNature" to "Per natura",
+        "financesByRecurring" to "Per ricorrenza",
+        "financesByReimbursable" to "Per rimborsabile",
+        "financesEnvelopeHint" to "Le buste sono salvadanai facoltativi per un obiettivo (vacanze, Natale). Assegna un movimento a una busta durante la revisione o con una regola; il report raggruppa spesa e costo annuale per busta.",
     ),
     "fr" to mapOf(
         "financesTitle" to "Finances",
@@ -1643,6 +1674,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "Le format de date était ambigu.",
         "financesReviewWarningAmbiguousAmount" to "Le format du montant était ambigu.",
         "financesReviewWarningAiRowsDropped" to "L'IA a renvoyé {count} lignes inutilisables qui ont été écartées.",
+        "financesByCostType" to "Par type de coût",
+        "financesByNature" to "Par nature",
+        "financesByRecurring" to "Par récurrence",
+        "financesByReimbursable" to "Par remboursable",
+        "financesEnvelopeHint" to "Les enveloppes sont des pots budgétaires facultatifs pour un objectif (vacances, Noël). Associez un mouvement à une enveloppe pendant la révision ou avec une règle ; le rapport regroupe les dépenses et le coût annuel par enveloppe.",
     ),
     "de" to mapOf(
         "financesTitle" to "Finanzen",
@@ -1877,6 +1913,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "Das Datumsformat war mehrdeutig.",
         "financesReviewWarningAmbiguousAmount" to "Das Betragsformat war mehrdeutig.",
         "financesReviewWarningAiRowsDropped" to "Die KI hat {count} unbrauchbare Zeilen geliefert, die verworfen wurden.",
+        "financesByCostType" to "Nach Kostenart",
+        "financesByNature" to "Nach Art",
+        "financesByRecurring" to "Nach Wiederholung",
+        "financesByReimbursable" to "Nach Erstattungsfähigkeit",
+        "financesEnvelopeHint" to "Umschläge sind optionale Spartöpfe für ein Ziel (Urlaub, Weihnachten). Ordne eine Bewegung bei der Prüfung oder mit einer Regel einem Umschlag zu; der Bericht gruppiert Ausgaben und Jahreskosten nach Umschlag.",
     ),
     "eu" to mapOf(
         "financesTitle" to "Finantzak",
@@ -2111,6 +2152,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesReviewWarningAmbiguousDate" to "Data-formatua anbiguoa zen.",
         "financesReviewWarningAmbiguousAmount" to "Zenbatekoaren formatua anbiguoa zen.",
         "financesReviewWarningAiRowsDropped" to "IAk {count} errenkada itzuli zituen erabili ezin zirenak eta baztertu egin ziren.",
+        "financesByCostType" to "Kostu-motaren arabera",
+        "financesByNature" to "Izara arabera",
+        "financesByRecurring" to "Aldizkakotasunaren arabera",
+        "financesByReimbursable" to "Ordaindu beharrekoaren arabera",
+        "financesEnvelopeHint" to "Gutun-azalak aukerako gordailuak dira helburu baterako (oporrak, Eguberriak). Mugimendu bat gutun-azal bati esleitu berrikuspenean edo arau batekin; txostenak gastua eta urteko kostua gutun-azalaren arabera multzokatzen ditu.",
     ),
 )
 

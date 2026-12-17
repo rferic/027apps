@@ -2135,5 +2135,10 @@
   "The AI returned {count} rows that could not be used and were dropped.": "IAk {count} errenkada itzuli zituen erabili ezin zirenak eta baztertu egin ziren.",
   "Blocking rows": "Errenkada blokeatzaileak",
   "Rows to confirm": "Berresteko errenkadak",
-  "No rows to confirm.": "Ez dago berresteko errenkadarik."
+  "No rows to confirm.": "Ez dago berresteko errenkadarik.",
+  "Spending by cost type": "Gastua kostu-motaren arabera",
+  "Spending by nature": "Gastua izara arabera",
+  "Spending by recurrence": "Gastua aldizkakotasunaren arabera",
+  "Spending by reimbursable": "Gastua ordaindu beharrekoaren arabera",
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Gutun-azalak aukerako gordailuak dira helburu baterako (oporrak, Eguberriak). Mugimendu bat gutun-azal bati esleitu berrikuspenean edo arau batekin; txostenak gastua eta urteko kostua gutun-azalaren arabera multzokatzen ditu."
 }

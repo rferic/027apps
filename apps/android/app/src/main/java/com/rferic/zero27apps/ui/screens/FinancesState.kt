@@ -823,7 +823,10 @@ internal fun financesCategoryGroups(
                 share = if (personal != 0L) summary.totalMinor.toDouble() / personal else 0.0,
             )
         }
-        .sortedWith(compareByDescending<FinancesCategoryGroupSummary> { it.totalMinor }.thenBy { it.label })
+        .sortedWith(
+            compareByDescending<FinancesCategoryGroupSummary> { kotlin.math.abs(it.totalMinor) }
+                .thenBy { it.label },
+        )
 }
 
 private fun financesGroupFromReport(
@@ -863,9 +866,14 @@ private fun financesGroupFromReport(
     if (rows.isEmpty()) return null
     val total = rows.sumOf { it.amountMinor }
     val denominator = if (total != 0L) total else serverGroup.amountMinor
-    val withShares = rows.map { row ->
-        row.copy(share = if (denominator != 0L) row.amountMinor.toDouble() / denominator else 0.0)
-    }
+    val withShares = rows
+        .sortedWith(
+            compareByDescending<FinancesCategoryLeafSummary> { kotlin.math.abs(it.amountMinor) }
+                .thenBy { it.label },
+        )
+        .map { row ->
+            row.copy(share = if (denominator != 0L) row.amountMinor.toDouble() / denominator else 0.0)
+        }
     return FinancesCategoryGroupSummary(
         key = groupKey,
         label = label,

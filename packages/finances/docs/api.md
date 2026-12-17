@@ -249,11 +249,21 @@ are discarded with the request.
   `personal_total_minor` (consumption excluding `internal.*`, `trabajo.*`,
   `banca.*` and `income.*`), `groups` (per `group_by`), `category_groups` with
   every group and its leaf subcategories, `envelopes` (always including
-  `No envelope`), `beneficiaries` (the five closed domains), `yearly` (the
-  twelve monthly buckets of the natural year and each envelope's total), and the
-  separate `work` (by category and `reimbursable`), `banca`, `income` and
-  `internal` blocks. Envelope spend is outflows minus refunds of the same
-  envelope; percentages are never stored; amounts stay in integer cents.
+  `No envelope`), `beneficiaries` (the five closed domains), `by_cost_type`,
+  `by_nature`, `by_recurring` and `by_reimbursable` (`{ key, amount_minor, count }`
+  rows for personal spending, ordered by absolute amount descending; the key is
+  the closed domain value or `none` when a movement has no value, so clients
+  localize labels), `yearly` (the twelve monthly buckets of the natural year and
+  each envelope's total), and the separate `work` (by category and
+  `reimbursable`), `banca`, `income` and `internal` blocks. Category groups and
+  their leaves are ordered by absolute amount descending (ties by label, then
+  key), so a refund that makes a net amount negative does not invert the order;
+  percentages are a client view of those amounts. The attribute breakdowns use
+  the same personal spending filters and netting: a refund reduces its row and
+  other positive movements are ignored. Filters apply to every block, so the
+  breakdowns always describe the filtered movements. Envelope spend is outflows
+  minus refunds of the same envelope; percentages are never stored; amounts stay
+  in integer cents.
 - `GET /report/export` (`finances:read`): the same filters and figures as
   `GET /report`, returned as a `text/csv` attachment with stable columns
   (`section`, `period`, `year`, `month`, `group_key`, `group_label`,

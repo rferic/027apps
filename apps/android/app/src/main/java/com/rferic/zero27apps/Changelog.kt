@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.14",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: the report now orders categories by highest share, draws a progress bar for each category and subcategory, adds spending breakdowns by cost type, nature, recurrence and reimbursable, and explains what envelopes are."),
+                "es" to listOf("Finanzas: el informe ahora ordena las categorías de mayor a menor porcentaje, dibuja una barra de progreso en cada categoría y subcategoría, añade desgloses por tipo de coste, naturaleza, recurrencia y reembolsable, y explica qué son los sobres."),
+                "ca" to listOf("Finances: l'informe ara ordena les categories de més a menys percentatge, dibuixa una barra de progrés a cada categoria i subcategoria, afegeix desglossaments per tipus de cost, naturalesa, recurrència i reemborsable, i explica què són els sobres."),
+                "gl" to listOf("Finanzas: o informe agora ordena as categorías de maior a menor porcentaxe, debuxa unha barra de progreso en cada categoría e subcategoría, engade desgloses por tipo de custo, natureza, recorrencia e reembolsable, e explica que son os sobres."),
+                "eu" to listOf("Finantzak: txostenak orain kategoria ehunekorik handienetik txikenera ordenatzen ditu, kategoria eta azpikategoria bakoitzean aurrerapen-barra marrazten du, kostu-mota, izara, aldizkakotasuna eta ordaindu beharrekoaren araberako banaketak gehitzen ditu, eta gutun-azalak zer diren azaltzen du."),
+                "pt" to listOf("Finanças: o relatório agora ordena as categorias da maior para a menor percentagem, desenha uma barra de progresso em cada categoria e subcategoria, acrescenta desagregações por tipo de custo, natureza, recorrência e reembolsável, e explica o que são os envelopes."),
+                "fr" to listOf("Finances : le rapport classe désormais les catégories de la part la plus élevée à la plus faible, dessine une barre de progression pour chaque catégorie et sous-catégorie, ajoute des répartitions par type de coût, nature, récurrence et remboursable, et explique ce que sont les enveloppes."),
+                "it" to listOf("Finanze: il report ora ordina le categorie dalla quota più alta alla più bassa, disegna una barra di avanzamento per ogni categoria e sottocategoria, aggiunge ripartizioni per tipo di costo, natura, ricorrenza e rimborsabile, e spiega cosa sono le buste."),
+                "de" to listOf("Finanzen: Der Bericht ordnet Kategorien jetzt vom höchsten zum niedrigsten Anteil, zeichnet für jede Kategorie und Unterkategorie einen Fortschrittsbalken, ergänzt Ausgabenaufschlüsselungen nach Kostenart, Art, Wiederholung und Erstattungsfähigkeit und erklärt, was Umschläge sind."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.13",
             date = "2026-12-16",
             notes = mapOf(

@@ -609,6 +609,17 @@ export const financeReportCategoryGroupSchema = component(
     .strict(),
 );
 
+export const financeReportAttributeTotalSchema = component(
+  "FinanceReportAttributeTotal",
+  z
+    .object({
+      key: z.string(),
+      amount_minor: z.number().int(),
+      count: z.number().int(),
+    })
+    .strict(),
+);
+
 export const financeReportReimbursableSchema = component(
   "FinanceReportReimbursable",
   z
@@ -689,6 +700,10 @@ export const financeReportSchema = component(
       category_groups: z.array(financeReportCategoryGroupSchema),
       envelopes: z.array(financeReportGroupSchema),
       beneficiaries: z.array(financeReportGroupSchema),
+      by_cost_type: z.array(financeReportAttributeTotalSchema),
+      by_nature: z.array(financeReportAttributeTotalSchema),
+      by_recurring: z.array(financeReportAttributeTotalSchema),
+      by_reimbursable: z.array(financeReportAttributeTotalSchema),
       yearly: financeReportYearlySchema,
       work: financeReportWorkBlockSchema,
       banca: financeReportSpendingBlockSchema,
@@ -985,7 +1000,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/finances/report",
     summary:
-      "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves, envelopes (including No envelope), beneficiaries, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+      "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
     scopes: ["finances:read"],
     query: financeReportQuerySchema,
     response: financeReportSchema,

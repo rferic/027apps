@@ -38,23 +38,14 @@ function leafGroupKey(
   return leaf?.group_key ?? key.split(".")[0] ?? "otros";
 }
 
-function leafOrder(
-  catalogue: Pick<LocalizedCatalogue, "leaves">,
-): Map<string, number> {
-  return new Map(catalogue.leaves.map((leaf, index) => [leaf.key, index]));
-}
-
 function sortedLeaves(
   leaves: FinancesReportLeafSummary[],
-  catalogue: Pick<LocalizedCatalogue, "leaves">,
 ): FinancesReportLeafSummary[] {
-  const order = leafOrder(catalogue);
   return [...leaves].sort(
     (left, right) =>
       Math.abs(right.amount_minor) - Math.abs(left.amount_minor) ||
-      (order.get(left.key) ?? Number.MAX_SAFE_INTEGER) -
-        (order.get(right.key) ?? Number.MAX_SAFE_INTEGER) ||
-      left.label.localeCompare(right.label),
+      left.label.localeCompare(right.label) ||
+      left.key.localeCompare(right.key),
   );
 }
 
@@ -103,7 +94,6 @@ function toCategoryGroup(
   const total = rawLeaves.reduce((sum, leaf) => sum + leaf.amount_minor, 0);
   const leaves = sortedLeaves(
     rawLeaves.map((leaf) => ({ ...leaf, share: shareOf(leaf.amount_minor, total) })),
-    catalogue,
   );
   const label = catalogue.groups.find((group) => group.key === groupKey)?.label ?? groupKey;
   return {
@@ -176,7 +166,6 @@ export function financesCategoryDetail(
   const total = rawLeaves.reduce((sum, leaf) => sum + leaf.amount_minor, 0) || totalFromRows;
   const leaves = sortedLeaves(
     rawLeaves.map((leaf) => ({ ...leaf, share: shareOf(leaf.amount_minor, total) })),
-    catalogue,
   );
   return {
     key: group.key,

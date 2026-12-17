@@ -4601,6 +4601,10 @@ button.app-action-row {
   background: var(--accent);
 }
 
+.app-fin-bar-fill-negative {
+  background: var(--destructive);
+}
+
 .app-fin-year-card {
   display: flex;
   flex-direction: column;

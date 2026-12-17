@@ -83,6 +83,8 @@ function movement(overrides: Record<string, unknown>): Record<string, unknown> {
     group_key: "food",
     group_label: "Food",
     nature: "one_off",
+    recurring: "no",
+    cost_type: "variable",
     beneficiary: "household",
     reimbursable: "no",
     envelope_id: ENVELOPE,
@@ -112,6 +114,8 @@ beforeEach(() => {
       group_key: "family",
       group_label: "Family and education",
       amount_minor: -2000,
+      cost_type: "fixed",
+      recurring: "yes",
       beneficiary: "children",
       envelope_id: null,
       envelope_name: null,
@@ -189,6 +193,10 @@ describe("GET /finances/report", () => {
       category_groups: { key: string; label: string; leaves: { category_key: string; label: string }[] }[];
       envelopes: { key: string | null; label: string | null; amount_minor: number }[];
       beneficiaries: { key: string | null; amount_minor: number }[];
+      by_cost_type: { key: string; amount_minor: number; count: number }[];
+      by_nature: { key: string; amount_minor: number; count: number }[];
+      by_recurring: { key: string; amount_minor: number; count: number }[];
+      by_reimbursable: { key: string; amount_minor: number; count: number }[];
       yearly: { year: number; envelopes: unknown[] };
       work: { total_minor: number; by_reimbursable: { reimbursable: string; amount_minor: number }[] };
       banca: { total_minor: number };
@@ -210,6 +218,21 @@ describe("GET /finances/report", () => {
       [ENVELOPE, 500],
     ]);
     expect(body.beneficiaries.find((entry) => entry.key === "children")?.amount_minor).toBe(2000);
+    expect(body.by_cost_type).toEqual([
+      { key: "fixed", amount_minor: 2000, count: 1 },
+      { key: "variable", amount_minor: 500, count: 2 },
+    ]);
+    expect(body.by_nature).toEqual([
+      { key: "one_off", amount_minor: 3000, count: 2 },
+      { key: "refund", amount_minor: -500, count: 1 },
+    ]);
+    expect(body.by_recurring).toEqual([
+      { key: "yes", amount_minor: 2000, count: 1 },
+      { key: "no", amount_minor: 500, count: 2 },
+    ]);
+    expect(body.by_reimbursable).toEqual([
+      { key: "no", amount_minor: 2500, count: 3 },
+    ]);
     expect(body.yearly.year).toBe(2026);
     expect(body.yearly.envelopes).toHaveLength(2);
     expect(body.work.total_minor).toBe(3000);

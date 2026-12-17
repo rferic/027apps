@@ -401,5 +401,10 @@
   "Checksum OK": "Checksum correcto",
   "Blocking rows": "Filas bloqueantes",
   "Rows to confirm": "Filas a confirmar",
-  "No rows to confirm.": "Non hai filas que confirmar."
+  "No rows to confirm.": "Non hai filas que confirmar.",
+  "Spending by cost type": "Gasto por tipo de custo",
+  "Spending by nature": "Gasto por natureza",
+  "Spending by recurrence": "Gasto por recorrencia",
+  "Spending by reimbursable": "Gasto por reembolsable",
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Os sobres son alcancías opcionais para un obxectivo (vacacións, Nadal). Asigna un movemento a un durante a revisión ou cunha regra; o informe agrupa o gasto e o custo anual por sobre."
 }

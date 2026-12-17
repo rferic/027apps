@@ -267,6 +267,10 @@ class FinancesApiTest {
                "amount_minor":1234,"movement_count":1}]}],
              "envelopes":[{"key":null,"label":"No envelope","amount_minor":1234,"movement_count":1}],
              "beneficiaries":[{"key":"household","label":"household","amount_minor":1234,"movement_count":1}],
+             "by_cost_type":[{"key":"fixed","amount_minor":1000,"count":1},{"key":"none","amount_minor":234,"count":1}],
+             "by_nature":[{"key":"subscription","amount_minor":1234,"count":1}],
+             "by_recurring":[{"key":"yes","amount_minor":1234,"count":1}],
+             "by_reimbursable":[{"key":"no","amount_minor":1234,"count":1}],
              "yearly":{"year":2026,"from":"2026-01-01","to":"2026-12-31",
                "envelopes":[{"key":null,"label":"No envelope",
                  "months":[{"month":"2026-12-01","amount_minor":1234,"movement_count":1}],
@@ -290,6 +294,12 @@ class FinancesApiTest {
         assertEquals(1234L, report.personalTotalMinor)
         assertEquals("Alimentación", report.categoryGroups.single().label)
         assertEquals("food.groceries", report.categoryGroups.single().leaves.single().categoryKey)
+        assertEquals(listOf("fixed", "none"), report.byCostType.map { it.key })
+        assertEquals(1000L, report.byCostType.first().amountMinor)
+        assertEquals(1, report.byCostType.first().count)
+        assertEquals("subscription", report.byNature.single().key)
+        assertEquals("yes", report.byRecurring.single().key)
+        assertEquals("no", report.byReimbursable.single().key)
         assertEquals(1234L, report.yearly.envelopes.single().months.single().amountMinor)
         val reportReq = reportEngine.requestHistory.single()
         assertEquals("/api/v1/finances/report", reportReq.url.encodedPath)

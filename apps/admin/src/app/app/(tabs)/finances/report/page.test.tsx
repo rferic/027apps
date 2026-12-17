@@ -62,6 +62,13 @@ const REPORT = {
   by_envelope: [{ key: ENVELOPE, amount_minor: 18270, count: 2 }],
   by_category: [{ key: "vehicle.fuel", amount_minor: 12000, count: 1 }],
   by_beneficiary: [{ key: "household", amount_minor: 137232, count: 3 }],
+  by_cost_type: [
+    { key: "fixed", amount_minor: 80000, count: 2 },
+    { key: "variable", amount_minor: 57232, count: 4 },
+  ],
+  by_nature: [{ key: "subscription", amount_minor: 80000, count: 1 }],
+  by_recurring: [{ key: "yes", amount_minor: 80000, count: 1 }],
+  by_reimbursable: [{ key: "no", amount_minor: 137232, count: 6 }],
   yearly_envelopes: [
     { envelope_id: ENVELOPE, total_minor: 18270, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18270, 0] },
   ],
@@ -101,6 +108,15 @@ describe("/app/finances/report", () => {
     expect(html).toContain("Spend per envelope");
     expect(html).toContain("Spend per category");
     expect(html).toContain("Spend per beneficiary");
+    expect(html).toContain("Spending by cost type");
+    expect(html).toContain("Spending by nature");
+    expect(html).toContain("Spending by recurrence");
+    expect(html).toContain("Spending by reimbursable");
+    expect(html).toContain("Fixed");
+    expect(html).toContain("Variable");
+    expect(html).toContain('data-testid="finances-report-attribute-cost-type-fixed"');
+    expect(html).toContain('data-testid="finances-report-envelope-hint"');
+    expect(html).toContain("optional budget pots");
     expect(html).toContain("Yearly cost per envelope");
     expect(html).toContain("Work block");
     expect(html).toContain("Coche");
