@@ -325,6 +325,74 @@ export const financeMovementCorrectionSchema = component(
 );
 overrideComponent("FinanceMovementCorrection", { minProperties: 1 });
 
+export const financeMovementBulkRequestSchema = component(
+  "FinanceMovementBulkRequest",
+  z
+    .object({
+      account_id: uuid,
+      filters: z
+        .object({
+          from: isoDate.optional(),
+          to: isoDate.optional(),
+          categories: z.array(z.string().min(1).max(64)).max(60).optional(),
+          nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+          recurring: z.enum(["yes", "no"]).optional(),
+          cost_type: z.enum(["fixed", "variable"]).optional(),
+          beneficiary: z
+            .enum(["me", "partner", "children", "household", "others"])
+            .optional(),
+          reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+          envelope_id: uuid.nullable().optional(),
+          no_envelope: z.boolean().optional(),
+        })
+        .strict(),
+      changes: z
+        .object({
+          category_key: z.string().min(1).max(64).optional(),
+          nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+          recurring: z.enum(["yes", "no"]).optional(),
+          cost_type: z.enum(["fixed", "variable"]).optional(),
+          beneficiary: z
+            .enum(["me", "partner", "children", "household", "others"])
+            .optional(),
+          reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+          envelope_id: uuid.nullable().optional(),
+        })
+        .strict(),
+      learn_rule: z.boolean().optional(),
+      dry_run: z.boolean().optional(),
+    })
+    .strict(),
+);
+
+export const financeMovementBulkResultSchema = component(
+  "FinanceMovementBulkResult",
+  z
+    .object({
+      dry_run: z.boolean(),
+      matched_count: z.number().int().min(0),
+      updated_count: z.number().int().min(0),
+      rule_updated: z.boolean(),
+      distinct_concepts: z.number().int().min(0),
+      learn_rule_possible: z.boolean(),
+      truncated: z.boolean(),
+      sample: z.array(
+        z
+          .object({
+            id: uuid,
+            occurred_on: isoDate,
+            concept: z.string(),
+            amount_minor: z.number().int(),
+            currency: z.string().regex(/^[A-Z]{3}$/),
+            category_key: z.string(),
+            normalized_concept: z.string(),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+);
+
 const financeCatalogueLocale = z.enum(["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"]);
 
 export const financeCatalogueGroupSchema = component(
@@ -1016,6 +1084,16 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["finances:read_write"],
     request: financeMovementCorrectionSchema,
     response: financeMovementResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/movements/bulk",
+    summary:
+      "Preview (dry_run) or apply one classification update to every movement of a group matching the movements-list filters, recording an audited override decision per changed movement and optionally updating the exact account-scope rule when all affected movements share one concept.",
+    scopes: ["finances:read_write"],
+    request: financeMovementBulkRequestSchema,
+    response: financeMovementBulkResultSchema,
     auth: "session",
   },
   {

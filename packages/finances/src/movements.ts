@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { DomainError } from "@027apps/core/errors.js";
 import {
@@ -8,13 +9,18 @@ import {
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import type { FinancesDeps, MemberRole } from "./members.js";
-import type {
-  Beneficiary,
-  CostType,
-  Nature,
-  Recurring,
-  Reimbursable,
-} from "./rules.js";
+import { persistRuleLearnings } from "./confirm";
+import { ruleFromRow } from "./rule-row";
+import {
+  learnRuleFromConfirmation,
+  type Beneficiary,
+  type ConfirmedMovement,
+  type CostType,
+  type Nature,
+  type Recurring,
+  type Reimbursable,
+  type Rule,
+} from "./rules";
 
 /**
  * Confirmed movement reads and post-confirmation corrections (spec §7.5,
@@ -440,13 +446,35 @@ function boundedOffset(value: number | undefined): number {
   return Math.max(0, Math.floor(value));
 }
 
-/** Confirmed movements visible to the caller, newest first, paginated. */
-export async function listMovements(
-  deps: FinancesDeps,
-  userId: string,
-  query: MovementQuery = {},
-): Promise<MovementListResult> {
-  const normalizedUser = requireId(userId, "user id");
+export interface MovementFilterConditions {
+  conditions: string[];
+  params: unknown[];
+}
+
+/**
+ * Validated SQL predicates shared by the confirmed-movements list and bulk
+ * reclassification, so both select exactly the same movements for the same
+ * filters. `startIndex` is the first free `$n` placeholder.
+ */
+export function movementFilterConditions(
+  query: Pick<
+    MovementQuery,
+    | "accountId"
+    | "bankAccountId"
+    | "importId"
+    | "from"
+    | "to"
+    | "categories"
+    | "nature"
+    | "recurring"
+    | "costType"
+    | "beneficiary"
+    | "reimbursable"
+    | "envelopeId"
+    | "noEnvelope"
+  >,
+  startIndex: number,
+): MovementFilterConditions {
   const accountId = optionalId(query.accountId, "account id");
   const bankAccountId = optionalId(query.bankAccountId, "bank account id");
   const importId = optionalId(query.importId, "import id");
@@ -472,27 +500,26 @@ export async function listMovements(
   const nature = optionalEnum<Nature>(query.nature, NATURE_VALUES, "nature");
   const recurring = optionalEnum<Recurring>(query.recurring, RECURRING_VALUES, "recurring");
   const costType = optionalEnum<CostType>(query.costType, COST_TYPE_VALUES, "cost_type");
-  const beneficiary = optionalEnum<Beneficiary>(query.beneficiary, BENEFICIARY_VALUES, "beneficiary");
+  const beneficiary = optionalEnum<Beneficiary>(
+    query.beneficiary,
+    BENEFICIARY_VALUES,
+    "beneficiary",
+  );
   const reimbursable = optionalEnum<Reimbursable>(
     query.reimbursable,
     REIMBURSABLE_VALUES,
     "reimbursable",
   );
-  const limit = boundedLimit(query.limit);
-  const offset = boundedOffset(query.offset);
 
-  const filters: string[] = [
-    `join module_finances.members m
-       on m.account_id = mv.account_id
-      and m.user_id = $1
-      and m.state = 'active'`,
-  ];
-  const params: unknown[] = [normalizedUser];
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  let index = startIndex;
   const bind = (sql: string, value: unknown): string => {
     params.push(value);
-    return sql.replace("$?", `$${params.length}`);
+    const bound = sql.replace("$?", `$${index}`);
+    index += 1;
+    return bound;
   };
-  const conditions: string[] = [];
   if (accountId) conditions.push(bind("mv.account_id = $?::uuid", accountId));
   if (bankAccountId) conditions.push(bind("mv.bank_account_id = $?::uuid", bankAccountId));
   if (importId) conditions.push(bind("mv.import_id = $?::uuid", importId));
@@ -506,8 +533,26 @@ export async function listMovements(
   if (reimbursable) conditions.push(bind("mv.reimbursable = $?", reimbursable));
   if (envelopeId) conditions.push(bind("mv.envelope_id = $?::uuid", envelopeId));
   if (noEnvelope) conditions.push("mv.envelope_id is null");
-  const where = conditions.length > 0 ? `where ${conditions.join(" and ")}` : "";
-  const filterSql = filters.join("\n") + "\n" + where;
+  return { conditions, params };
+}
+
+/** Confirmed movements visible to the caller, newest first, paginated. */
+export async function listMovements(
+  deps: FinancesDeps,
+  userId: string,
+  query: MovementQuery = {},
+): Promise<MovementListResult> {
+  const normalizedUser = requireId(userId, "user id");
+  const limit = boundedLimit(query.limit);
+  const offset = boundedOffset(query.offset);
+  const built = movementFilterConditions(query, 2);
+  const params: unknown[] = [normalizedUser, ...built.params];
+  const where = built.conditions.length > 0 ? `where ${built.conditions.join(" and ")}` : "";
+  const filterSql = `join module_finances.members m
+       on m.account_id = mv.account_id
+      and m.user_id = $1
+      and m.state = 'active'
+${where}`;
 
   const { rows: countRows } = await deps.db.query(
     `select count(*)::int as total
@@ -547,6 +592,418 @@ export async function listMovements(
       amount_minor: Number(row.amount_minor ?? 0),
     })),
   };
+}
+
+const bulkFilterSchema = z
+  .object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    categories: z.array(z.string().min(1).max(64)).max(60).optional(),
+    nature: natureSchema.optional(),
+    recurring: recurringSchema.optional(),
+    cost_type: costTypeSchema.optional(),
+    beneficiary: beneficiarySchema.optional(),
+    reimbursable: reimbursableSchema.optional(),
+    envelope_id: z.uuid().nullable().optional(),
+    no_envelope: z.boolean().optional(),
+  })
+  .strict();
+
+/**
+ * POST /movements/bulk: apply one classification patch to every movement of a
+ * group that matches the same filters as the movements list. `dry_run` previews
+ * the matched count, a bounded sample and whether the single-concept rule can
+ * be updated; the real call writes everything in one transaction.
+ */
+export const movementBulkSchema = z
+  .object({
+    account_id: z.uuid(),
+    filters: bulkFilterSchema,
+    changes: movementCorrectionSchema,
+    learn_rule: z.boolean().optional(),
+    dry_run: z.boolean().optional(),
+  })
+  .strict();
+
+export type MovementBulkInput = z.input<typeof movementBulkSchema>;
+
+/** Hard cap on one bulk reclassification; above it the preview/apply fails closed. */
+export const MOVEMENT_BULK_MAX_ROWS = 5000;
+/** Maximum rows returned in the preview sample. */
+export const MOVEMENT_BULK_SAMPLE_SIZE = 20;
+
+export interface MovementBulkSample {
+  id: string;
+  occurred_on: string;
+  concept: string;
+  amount_minor: number;
+  currency: string;
+  category_key: string;
+  normalized_concept: string;
+}
+
+export interface MovementBulkResult {
+  dry_run: boolean;
+  matched_count: number;
+  updated_count: number;
+  rule_updated: boolean;
+  distinct_concepts: number;
+  learn_rule_possible: boolean;
+  truncated: boolean;
+  sample: MovementBulkSample[];
+}
+
+function toBulkSample(row: Record<string, unknown>): MovementBulkSample {
+  return {
+    id: String(row.id),
+    occurred_on: toDateOnly(row.occurred_on),
+    concept: String(row.concept),
+    amount_minor: Number(row.amount_minor),
+    currency: String(row.currency).trim(),
+    category_key: String(row.category_key),
+    normalized_concept: String(row.normalized_concept ?? ""),
+  };
+}
+
+function bulkFilterQuery(
+  accountId: string,
+  filter: z.output<typeof bulkFilterSchema>,
+): MovementQuery {
+  if (filter.envelope_id && filter.no_envelope === true) {
+    throw validationError("Choose either an envelope or no envelope", {
+      reason: "invalid_envelope",
+    });
+  }
+  const envelopeId =
+    filter.envelope_id === undefined
+      ? filter.no_envelope === true
+        ? null
+        : undefined
+      : filter.envelope_id;
+  return {
+    accountId,
+    from: filter.from ?? null,
+    to: filter.to ?? null,
+    categories: filter.categories ?? null,
+    nature: filter.nature ?? null,
+    recurring: filter.recurring ?? null,
+    costType: filter.cost_type ?? null,
+    beneficiary: filter.beneficiary ?? null,
+    reimbursable: filter.reimbursable ?? null,
+    envelopeId,
+  };
+}
+
+async function validateBulkChanges(
+  db: QueryClient,
+  accountId: string,
+  patch: CheckedCorrection,
+  merged: readonly Classification[],
+): Promise<void> {
+  if (patch.category_key !== undefined) {
+    const { rows } = await db.query(
+      "select key from module_finances.categories where key = $1 limit 1",
+      [patch.category_key],
+    );
+    if (!rows[0]) {
+      throw validationError("The category is not in the closed catalogue", {
+        reason: "invalid_category",
+        category_key: patch.category_key,
+      });
+    }
+  }
+  if (patch.envelope_id !== undefined && patch.envelope_id !== null) {
+    const { rows } = await db.query(
+      "select id from module_finances.envelopes where account_id = $1 and id = $2 limit 1",
+      [accountId, patch.envelope_id],
+    );
+    if (!rows[0]) {
+      throw validationError("The envelope does not belong to this account", {
+        reason: "invalid_envelope",
+      });
+    }
+  }
+  for (const next of merged) {
+    if (next.category_key === "internal.transfer" && next.nature !== "transfer") {
+      throw validationError("An internal transfer must have the transfer nature", {
+        reason: "invalid_nature_for_category",
+      });
+    }
+    if (
+      (next.reimbursable === "yes" || next.reimbursable === "pending") &&
+      !next.category_key.startsWith("trabajo.")
+    ) {
+      throw validationError("Reimbursable or pending only applies to work categories", {
+        reason: "reimbursable_requires_work_category",
+      });
+    }
+  }
+}
+
+async function loadExactAccountRule(
+  db: QueryClient,
+  accountId: string,
+  pattern: string,
+): Promise<Rule | null> {
+  const { rows } = await db.query(
+    `select id, account_id, bank_account_id, origin, pattern, match, amount_minor,
+            category_key, nature, recurring, cost_type, beneficiary, reimbursable,
+            envelope_id, active, precedence, normalization_version, hits, last_hit_at,
+            learned_from, created_by, created_at, updated_at
+       from module_finances.rules
+      where account_id = $1
+        and bank_account_id is null
+        and pattern = $2
+        and match = 'exact'
+        and amount_minor is null
+      limit 1`,
+    [accountId, pattern],
+  );
+  return rows[0] ? ruleFromRow(rows[0]) : null;
+}
+
+/**
+ * Bulk reclassification of confirmed movements matched by the same filters as
+ * the movements list (spec §7.5). `dry_run` computes the preview with no
+ * writes. The real call validates every merged row first, updates the matched
+ * movements and inserts one `override` decision per changed row, and optionally
+ * upserts the active exact account-scope rule for the single shared concept —
+ * all in one transaction. Reapplying the same changes updates nothing (no new
+ * decision) but still reports the matched count.
+ */
+export async function bulkUpdateMovements(
+  deps: FinancesDeps,
+  userId: string,
+  input: unknown,
+): Promise<MovementBulkResult> {
+  const normalizedUser = requireId(userId, "user id");
+  const parsed = movementBulkSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new DomainError("validation_failed", "Invalid bulk movement update", parsed.error.flatten());
+  }
+  const data = parsed.data;
+  const accountId = requireId(data.account_id, "account id");
+  const query = bulkFilterQuery(accountId, data.filters);
+  const patch = data.changes;
+  const dryRun = data.dry_run === true;
+  const wantsRule = data.learn_rule === true;
+
+  return run(deps, async (db) => {
+    const { rows: memberRows } = await db.query(
+      `select role
+         from module_finances.members
+        where account_id = $1 and user_id = $2 and state = 'active'`,
+      [accountId, normalizedUser],
+    );
+    if (!memberRows[0]) throw new DomainError("not_found");
+    if (String(memberRows[0].role) === "viewer") throw new DomainError("forbidden");
+
+    const built = movementFilterConditions(query, 1);
+    const where = built.conditions.length > 0 ? `where ${built.conditions.join(" and ")}` : "";
+    const { rows: countRows } = await db.query(
+      `select count(*)::int as total
+         from module_finances.movements mv
+         ${where}`,
+      built.params,
+    );
+    const total = Number(countRows[0]?.total ?? 0);
+    if (total > MOVEMENT_BULK_MAX_ROWS) {
+      throw validationError("Too many movements match these filters", {
+        reason: "too_many_movements",
+        count: total,
+        max: MOVEMENT_BULK_MAX_ROWS,
+      });
+    }
+
+    const { rows } = await db.query(
+      `select mv.id, mv.import_id, mv.account_id, mv.bank_account_id, mv.occurred_on,
+              mv.amount_minor, mv.currency, mv.concept, mv.normalized_concept,
+              mv.category_key, mv.nature, mv.recurring, mv.cost_type, mv.beneficiary,
+              mv.reimbursable, mv.envelope_id, mv.matched_rule_id, mv.occurrence,
+              mv.created_at, mv.updated_at
+         from module_finances.movements mv
+         ${where}
+        order by mv.occurred_on desc, mv.created_at desc, mv.id desc
+        limit $${built.params.length + 1}`,
+      [...built.params, MOVEMENT_BULK_MAX_ROWS],
+    );
+
+    const distinct = [...new Set(rows.map((row) => String(row.normalized_concept ?? "")))];
+    const merged = rows.map((row) => mergeClassification(classificationOf(row), patch));
+    const learnRulePossible = total > 0 && distinct.length === 1;
+    const sample = rows.slice(0, MOVEMENT_BULK_SAMPLE_SIZE).map(toBulkSample);
+
+    await validateBulkChanges(db, accountId, patch, merged);
+    if (wantsRule && distinct.length > 1) {
+      throw validationError("The affected movements have several concepts", {
+        reason: "multiple_concepts",
+        count: distinct.length,
+      });
+    }
+
+    if (dryRun) {
+      return {
+        dry_run: true,
+        matched_count: total,
+        updated_count: 0,
+        rule_updated: false,
+        distinct_concepts: distinct.length,
+        learn_rule_possible: learnRulePossible,
+        truncated: total > sample.length,
+        sample,
+      };
+    }
+
+    const nowIso = deps.now ? deps.now().toISOString() : new Date().toISOString();
+    const changed: Array<{
+      row: Record<string, unknown>;
+      before: Classification;
+      after: Classification;
+    }> = [];
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index]!;
+      const before = classificationOf(row);
+      const after = merged[index]!;
+      if (!sameClassification(before, after)) changed.push({ row, before, after });
+    }
+
+    if (changed.length > 1) {
+      // One batched update + one batched audit insert keep large sets fast
+      // inside the transaction (no per-row round trip).
+      await db.query(
+        `update module_finances.movements mv
+            set category_key = data.category_key,
+                nature = data.nature::module_finances.nature_domain,
+                recurring = data.recurring::module_finances.recurring_domain,
+                cost_type = data.cost_type::module_finances.cost_type_domain,
+                beneficiary = data.beneficiary::module_finances.beneficiary_domain,
+                reimbursable = data.reimbursable::module_finances.reimbursable_domain,
+                envelope_id = data.envelope_id,
+                updated_at = $1
+           from unnest($2::uuid[], $3::text[], $4::text[], $5::text[], $6::text[],
+                       $7::text[], $8::text[], $9::uuid[])
+                as data(id, category_key, nature, recurring, cost_type, beneficiary,
+                        reimbursable, envelope_id)
+          where mv.id = data.id and mv.account_id = $10`,
+        [
+          nowIso,
+          changed.map((entry) => String(entry.row.id)),
+          changed.map((entry) => entry.after.category_key),
+          changed.map((entry) => entry.after.nature),
+          changed.map((entry) => entry.after.recurring),
+          changed.map((entry) => entry.after.cost_type),
+          changed.map((entry) => entry.after.beneficiary),
+          changed.map((entry) => entry.after.reimbursable),
+          changed.map((entry) => entry.after.envelope_id),
+          accountId,
+        ],
+      );
+      await db.query(
+        `insert into module_finances.movement_decisions
+           (movement_id, account_id, actor_id, action, overrode_rule_id, before, after, created_at)
+         select data.movement_id, $1::uuid, $2::uuid, 'override', data.overrode_rule_id,
+                data.before::jsonb, data.after::jsonb, $3::timestamptz
+           from unnest($4::uuid[], $5::uuid[], $6::text[], $7::text[])
+                as data(movement_id, overrode_rule_id, before, after)`,
+        [
+          accountId,
+          normalizedUser,
+          nowIso,
+          changed.map((entry) => String(entry.row.id)),
+          changed.map((entry) => nullableString(entry.row.matched_rule_id)),
+          changed.map((entry) => JSON.stringify(entry.before)),
+          changed.map((entry) => JSON.stringify(entry.after)),
+        ],
+      );
+    } else if (changed.length === 1) {
+      const entry = changed[0]!;
+      await db.query(
+        `update module_finances.movements
+            set category_key = $2, nature = $3, recurring = $4, cost_type = $5,
+                beneficiary = $6, reimbursable = $7, envelope_id = $8,
+                updated_at = $9
+          where id = $1 and account_id = $10`,
+        [
+          String(entry.row.id),
+          entry.after.category_key,
+          entry.after.nature,
+          entry.after.recurring,
+          entry.after.cost_type,
+          entry.after.beneficiary,
+          entry.after.reimbursable,
+          entry.after.envelope_id,
+          nowIso,
+          accountId,
+        ],
+      );
+      await db.query(
+        `insert into module_finances.movement_decisions
+           (movement_id, account_id, actor_id, action, overrode_rule_id, before, after, created_at)
+         values ($1, $2, $3, 'override', $4, $5::jsonb, $6::jsonb, $7)`,
+        [
+          String(entry.row.id),
+          accountId,
+          normalizedUser,
+          nullableString(entry.row.matched_rule_id),
+          JSON.stringify(entry.before),
+          JSON.stringify(entry.after),
+          nowIso,
+        ],
+      );
+    }
+
+    let ruleUpdated = false;
+    if (wantsRule && learnRulePossible) {
+      const first = rows[0]!;
+      const concept = distinct[0]!;
+      const firstAfter = merged[0]!;
+      const existing = await loadExactAccountRule(db, accountId, concept);
+      const movement: ConfirmedMovement = {
+        id: String(first.id),
+        account_id: accountId,
+        bank_account_id: String(first.bank_account_id),
+        occurred_on: toDateOnly(first.occurred_on),
+        concept: String(first.concept),
+        amount_minor: Number(first.amount_minor),
+        direction: Number(first.amount_minor) < 0 ? "debit" : "credit",
+        category_key: firstAfter.category_key,
+        nature: firstAfter.nature,
+        recurring: firstAfter.recurring,
+        cost_type: firstAfter.cost_type,
+        beneficiary: firstAfter.beneficiary,
+        reimbursable: firstAfter.reimbursable,
+        envelope_id: firstAfter.envelope_id,
+        matched_rule_id: null,
+        learn_rule: true,
+        category_variable: false,
+        created_by: normalizedUser,
+      };
+      const learned = learnRuleFromConfirmation(
+        movement,
+        existing ? [{ ...existing, active: true }] : [],
+        {
+          now: nowIso,
+          actorId: normalizedUser,
+          ruleId: randomUUID(),
+          pattern: concept,
+          categoryVariable: false,
+        },
+      );
+      await persistRuleLearnings(db, [learned], accountId, { activate: true });
+      ruleUpdated = learned.action !== "none";
+    }
+
+    return {
+      dry_run: false,
+      matched_count: total,
+      updated_count: total,
+      rule_updated: ruleUpdated,
+      distinct_concepts: distinct.length,
+      learn_rule_possible: learnRulePossible,
+      truncated: total > sample.length,
+      sample,
+    };
+  });
 }
 
 /** Fixed page size of the cursor-paginated read used by MCP and reports. */

@@ -155,6 +155,12 @@ export interface LearnOptions {
   conceptPatterns?: readonly ConceptPattern[];
   /** Explicit effective flag when a caller already resolved the dictionary. */
   categoryVariable?: boolean;
+  /**
+   * Explicit rule pattern. Bulk reclassification already knows the stored
+   * `normalized_concept` of every affected movement, so it passes it here
+   * instead of re-normalising one sample concept.
+   */
+  pattern?: string;
 }
 
 export interface LearnBatchOptions {
@@ -727,7 +733,7 @@ export function learnRuleFromConfirmation(
   options: LearnOptions = {},
 ): RuleLearningResult {
   const now = options.now ?? new Date().toISOString();
-  const pattern = normalizeConcept(movement.concept);
+  const pattern = options.pattern ?? normalizeConcept(movement.concept);
   const matched =
     movement.matched_rule_id === undefined || movement.matched_rule_id === null
       ? null

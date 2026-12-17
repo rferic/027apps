@@ -235,10 +235,17 @@ async function loadConceptPatterns(db: QueryClient): Promise<ConceptPattern[]> {
   return rows.map(conceptPatternFromRow);
 }
 
-async function insertRules(
+/**
+ * Persists the rule decisions of confirmation or bulk reclassification with the
+ * exact `module_finances.rules` shape. Bulk reclassification passes
+ * `activate: true` so the updated exact account-scope rule keeps classifying
+ * future imports even if it had been silenced before.
+ */
+export async function persistRuleLearnings(
   db: QueryClient,
   results: ReturnType<typeof learnRulesFromConfirmations>["results"],
   accountId: string,
+  options: { activate?: boolean } = {},
 ): Promise<void> {
   for (const result of results) {
     const rule = result.rule;
@@ -279,11 +286,13 @@ async function insertRules(
         ],
       );
     } else if (result.action === "updated") {
+      const active = options.activate === true ? true : rule.active;
       await db.query(
         `update module_finances.rules
             set category_key = $2, nature = $3, recurring = $4, cost_type = $5,
                 beneficiary = $6, reimbursable = $7, envelope_id = $8,
-                learned_from = $9::jsonb, hits = $10, last_hit_at = $11, updated_at = $12
+                learned_from = $9::jsonb, hits = $10, last_hit_at = $11, updated_at = $12,
+                active = $14
           where id = $1 and account_id = $13`,
         [
           rule.id,
@@ -299,6 +308,7 @@ async function insertRules(
           rule.last_hit_at,
           rule.updated_at,
           accountId,
+          active,
         ],
       );
     }
@@ -653,7 +663,7 @@ async function confirmInTransaction(
         actorId: userId,
         conceptPatterns,
       });
-      await insertRules(db, learned.results, accountId);
+      await persistRuleLearnings(db, learned.results, accountId);
     }
 
     return { import_id: importId, created: pending.length, skipped };
