@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import { CategoryIcon } from "@/components/finances/category-icon";
@@ -24,11 +26,13 @@ import {
   type FinancesFailure,
   type MovementCorrectionPayload,
 } from "@/lib/finances-client";
+import { emptyFinancesFilters, type FinancesFilterValues } from "@/lib/app/finances-filters";
 import {
   FinancesClassificationFields,
   applyFinancesClassificationPatch,
   type FinancesClassificationPatch,
 } from "./classification-fields";
+import { FinancesBulkSheet } from "./bulk-sheet";
 
 function correctionPayload(movement: MovementView): MovementCorrectionPayload {
   return {
@@ -197,6 +201,42 @@ function CorrectionSheet({
   );
 }
 
+function FinancesBulkBar({
+  writable,
+  labels,
+  notice,
+  onOpen,
+}: {
+  writable: boolean;
+  labels: FinancesMovementsLabels;
+  notice: string | null;
+  onOpen: () => void;
+}) {
+  if (!writable && !notice) return null;
+  return (
+    <>
+      {writable ? (
+        <div className="app-fin-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            data-testid="finances-pwa-open-bulk"
+            aria-label={labels.bulk.actionAria}
+            onClick={onOpen}
+          >
+            {labels.bulk.action}
+          </button>
+        </div>
+      ) : null}
+      {notice ? (
+        <p role="status" className="app-fin-note" data-testid="finances-pwa-bulk-notice">
+          {notice}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Confirmed movements of one account, with the audited correction sheet. */
 export function FinancesMovementsView({
   initialMovements,
@@ -206,6 +246,8 @@ export function FinancesMovementsView({
   failureMessages,
   locale,
   writable,
+  filters = emptyFinancesFilters(),
+  accountId = initialMovements[0]?.account_id ?? "",
 }: {
   initialMovements: readonly MovementView[];
   catalogue: LocalizedCatalogue;
@@ -214,11 +256,27 @@ export function FinancesMovementsView({
   failureMessages: TranslationMap;
   locale: Locale;
   writable: boolean;
+  filters?: FinancesFilterValues;
+  accountId?: string;
 }) {
-  const [rows, setRows] = useState<MovementView[]>(() => [...initialMovements]);
+  const router = useRouter();
+  const [overrides, setOverrides] = useState<Record<string, MovementView>>({});
+  const rows = initialMovements.map((row) => overrides[row.id] ?? row);
   const [editing, setEditing] = useState<MovementView | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function bulkAppliedNotice(result: {
+    matched_count: number;
+    updated_count: number;
+    rule_updated: boolean;
+  }): string {
+    if (result.matched_count === 0) return labels.bulk.noMatches;
+    const base = t(labels.bulk.updatedCount, null, { count: result.updated_count });
+    return result.rule_updated ? `${base} ${labels.bulk.ruleUpdated}` : base;
+  }
 
   function openEdit(movement: MovementView): void {
     setFailure(null);
@@ -252,12 +310,21 @@ export function FinancesMovementsView({
       return;
     }
     const updated = result.value;
-    setRows((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+    setOverrides((current) => ({ ...current, [updated.id]: updated }));
     setEditing(null);
   }
 
   return (
     <section className="app-fin-card app-fin-movements">
+      <FinancesBulkBar
+        writable={writable}
+        labels={labels}
+        notice={notice}
+        onOpen={() => {
+          setNotice(null);
+          setBulkOpen(true);
+        }}
+      />
       {rows.length === 0 ? (
         <p className="app-fin-empty">{labels.noMovements}</p>
       ) : (
@@ -290,6 +357,24 @@ export function FinancesMovementsView({
           onChange={changeField}
           onCancel={closeEdit}
           onSave={() => void save()}
+        />
+      ) : null}
+      {bulkOpen ? (
+        <FinancesBulkSheet
+          accountId={accountId}
+          filters={filters}
+          catalogue={catalogue}
+          envelopes={envelopes}
+          labels={labels}
+          failureMessages={failureMessages}
+          locale={locale}
+          onCancel={() => setBulkOpen(false)}
+          onApplied={(result) => {
+            setBulkOpen(false);
+            setOverrides({});
+            setNotice(bulkAppliedNotice(result));
+            router.refresh();
+          }}
         />
       ) : null}
     </section>

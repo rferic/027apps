@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
@@ -17,6 +18,8 @@ import {
 } from "@/lib/finances-client";
 import { FailureAlert } from "@/components/finances/import-review";
 import { movementPatch } from "@/components/finances/movements-list";
+import { BulkReclassifyPanel } from "@/components/finances/bulk-reclassify-dialog";
+import { bulkSuccessNotice } from "@/lib/finances-bulk";
 import {
   ClassificationFields,
   attributeSummary,
@@ -57,6 +60,8 @@ export interface FinancesMovementsScreenProps {
   bankAccounts: Record<string, { name: string; account: string }>;
   messages: TranslationMap;
   locale: Locale;
+  /** Groups the caller belongs to, with their role; bulk stays hidden for a viewer. */
+  accounts?: readonly { id: string; name: string; role: "owner" | "member" | "viewer" }[];
 }
 
 const BASE_HREF = "/panel/finances/movements";
@@ -354,15 +359,20 @@ export function FinancesMovementsScreen({
   bankAccounts,
   messages,
   locale,
+  accounts,
 }: FinancesMovementsScreenProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const [movements, setMovements] = useState<MovementView[]>(initialMovements);
+  const router = useRouter();
+  const [overrides, setOverrides] = useState<Record<string, MovementView>>({});
+  const movements = initialMovements.map((row) => overrides[row.id] ?? row);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<MovementView | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const filtersRef = useRef<HTMLDialogElement>(null);
+  const bulkDialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<FinancesMovementFiltersState>(() => ({
     ...filters,
     categories: [...filters.categories],
@@ -374,6 +384,15 @@ export function FinancesMovementsScreen({
     if (editing && !element.open) element.showModal();
     if (!editing && element.open) element.close();
   }, [editing]);
+
+  useEffect(() => {
+    const element = bulkDialogRef.current;
+    if (!element) return;
+    if (bulkOpen && !element.open) element.showModal();
+    if (!bulkOpen && element.open) element.close();
+  }, [bulkOpen]);
+
+  const writableAccounts = (accounts ?? []).filter((account) => account.role !== "viewer");
 
   function navigate(next: FinancesMovementFiltersState, nextPage: number) {
     if (typeof window === "undefined") return;
@@ -460,7 +479,7 @@ export function FinancesMovementsScreen({
       return;
     }
     const updated = result.value;
-    setMovements((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+    setOverrides((current) => ({ ...current, [updated.id]: updated }));
     setEditing(null);
     setNotice(tr("Movement updated."));
   }
@@ -535,15 +554,32 @@ export function FinancesMovementsScreen({
             {tr("Confirmed movements with their classification, envelope and bank account.")}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          className="min-h-11"
-          data-testid="finances-open-filters"
-          onClick={openFilters}
-        >
-          {tr("Filters")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {writableAccounts.length > 0 ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              data-testid="finances-open-bulk"
+              aria-label={tr("Apply changes to filtered movements")}
+              onClick={() => {
+                setNotice(null);
+                setBulkOpen(true);
+              }}
+            >
+              {tr("Bulk action")}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            data-testid="finances-open-filters"
+            onClick={openFilters}
+          >
+            {tr("Filters")}
+          </Button>
+        </div>
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -912,6 +948,42 @@ export function FinancesMovementsScreen({
             onChange={changeMovement}
             onClose={closeDetail}
             onSave={() => void saveCorrection()}
+          />
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        ref={bulkDialogRef}
+        labelledBy="finances-bulk-title"
+        className="max-w-2xl"
+        onCancel={(event) => {
+          event.preventDefault();
+          setBulkOpen(false);
+        }}
+        onBackdropClick={() => setBulkOpen(false)}
+      >
+        {bulkOpen ? (
+          <BulkReclassifyPanel
+            accounts={writableAccounts}
+            initialAccountId={
+              movements.find((row) =>
+                writableAccounts.some((account) => account.id === row.account_id),
+              )?.account_id ??
+              writableAccounts[0]?.id ??
+              ""
+            }
+            filters={filters}
+            catalogue={catalogue}
+            envelopes={envelopes}
+            messages={messages}
+            locale={locale}
+            onCancel={() => setBulkOpen(false)}
+            onApplied={(result) => {
+              setBulkOpen(false);
+              setOverrides({});
+              setNotice(bulkSuccessNotice(result, tr));
+              router.refresh();
+            }}
           />
         ) : null}
       </Dialog>

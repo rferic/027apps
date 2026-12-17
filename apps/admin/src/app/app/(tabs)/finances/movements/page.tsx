@@ -178,6 +178,8 @@ function MovementsBody({
         failureMessages={financesFailureMessages(tr)}
         locale={locale}
         writable={selected.role !== "viewer"}
+        filters={filters}
+        accountId={selected.id}
       />
       <MovementPager
         page={page}

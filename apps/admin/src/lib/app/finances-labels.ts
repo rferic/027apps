@@ -141,6 +141,32 @@ export interface FinancesImportLabels {
   filters: FinancesFilterLabels;
 }
 
+export interface FinancesBulkLabels {
+  action: string;
+  actionAria: string;
+  title: string;
+  stepChanges: string;
+  stepPreview: string;
+  intro: string;
+  leaveUnchanged: string;
+  chooseAtLeastOne: string;
+  chooseGroup: string;
+  preview: string;
+  previewing: string;
+  back: string;
+  cancel: string;
+  apply: string;
+  applying: string;
+  willUpdate: string;
+  noMatches: string;
+  showing: string;
+  learnRule: string;
+  learnRuleHint: string;
+  learnRuleMultiple: string;
+  updatedCount: string;
+  ruleUpdated: string;
+}
+
 export interface FinancesMovementsLabels {
   edit: string;
   close: string;
@@ -152,6 +178,7 @@ export interface FinancesMovementsLabels {
   noMovements: string;
   viewerReadOnly: string;
   classification: FinancesClassificationLabels;
+  bulk: FinancesBulkLabels;
 }
 
 export interface FinancesReportLabels {
@@ -471,6 +498,34 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
   };
 }
 
+export function financesBulkLabels(tr: Translator): FinancesBulkLabels {
+  return {
+    action: tr("Bulk action"),
+    actionAria: tr("Apply changes to filtered movements"),
+    title: tr("Bulk reclassification"),
+    stepChanges: tr("Step 1 of 2 · Choose changes"),
+    stepPreview: tr("Step 2 of 2 · Preview"),
+    intro: tr("Apply this classification only to the movements matching the current filters. Fields you leave unchanged keep their value."),
+    leaveUnchanged: tr("Leave unchanged"),
+    chooseAtLeastOne: tr("Choose at least one field to change."),
+    chooseGroup: tr("Choose a group to update."),
+    preview: tr("Preview changes"),
+    previewing: tr("Loading preview…"),
+    back: tr("Back"),
+    cancel: tr("Cancel"),
+    apply: tr("Apply to {count} movements"),
+    applying: tr("Applying…"),
+    willUpdate: tr("{count} movements will be updated"),
+    noMatches: tr("No movements match these filters."),
+    showing: tr("Showing {shown} of {total}"),
+    learnRule: tr("Also update this merchant's rule"),
+    learnRuleHint: tr("The rule will apply to all movements with this concept and future imports."),
+    learnRuleMultiple: tr("The filtered movements have several concepts; narrow the filter to one merchant to update its rule"),
+    updatedCount: tr("{count} movements updated."),
+    ruleUpdated: tr("The rule was updated."),
+  };
+}
+
 export function financesMovementsLabels(tr: Translator): FinancesMovementsLabels {
   return {
     edit: tr("Edit"),
@@ -483,6 +538,7 @@ export function financesMovementsLabels(tr: Translator): FinancesMovementsLabels
     noMovements: tr("No confirmed movements yet."),
     viewerReadOnly: tr("A viewer can read this group but cannot correct movements."),
     classification: financesClassificationLabels(tr),
+    bulk: financesBulkLabels(tr),
   };
 }
 
