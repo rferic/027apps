@@ -264,6 +264,42 @@ describe("loadAppHome", () => {
     expect(home.widgets[0]?.data).toEqual({ value: "6", label: null, detail: null });
   });
 
+  it("keeps the finance resolver's minor-unit amount, currency and count", async () => {
+    modulesHandlerMock.mockResolvedValue(json({ modules: [moduleRow()], total: 1 }));
+    dashboardHandlerMock.mockResolvedValue(
+      json({
+        widgets: [
+          {
+            key: "finances.summary",
+            type: "summary",
+            title: "Spending",
+            icon: "wallet",
+            module_key: "finances",
+            data: {
+              value: 123450,
+              label: "EUR",
+              detail: 3,
+              currency: "EUR",
+              month_total_minor: 123450,
+              imports_this_month: 3,
+            },
+          },
+        ],
+      }),
+    );
+
+    const home = await loadAppHome();
+
+    expect(home.widgets[0]?.data).toEqual({
+      value: "123450",
+      label: "EUR",
+      detail: "3",
+      currency: "EUR",
+      amountMinor: 123450,
+      count: 3,
+    });
+  });
+
   it("fails when the dashboard body is not a widget envelope", async () => {
     modulesHandlerMock.mockResolvedValue(json({ modules: [moduleRow()], total: 1 }));
     dashboardHandlerMock.mockResolvedValue(json({ widgets: "nope" }));

@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.11.0",
+  "version": "1.12.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -93,6 +93,13 @@
       "down": "./sql/012-statement-reminders.down.sql",
       "digest": "sha256:719d455cb6cb399abb7a1337672c68cb6d971a19165c0739b0d5f4ccde1faab8",
       "down_digest": "sha256:1ddd14bfe4106a00babe2da8b25cb3e492e995cac7a9d8d2bd568547d7c678e5"
+    },
+    {
+      "version": "1.12.0",
+      "up": "./sql/013-widget-summary-group.sql",
+      "down": "./sql/013-widget-summary-group.down.sql",
+      "digest": "sha256:42e3be32cc690f73f3ca18442738f2ab645bedd99d980215fd0c220de200351e",
+      "down_digest": "sha256:dd21a7936a0a003d0b3bd4dafe51deeadfd6f9c7825d7dd99206ea795973daa0"
     }
   ],
   "settings": [

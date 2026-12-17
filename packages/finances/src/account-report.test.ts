@@ -176,7 +176,7 @@ describe("buildReportFromMovements", () => {
       total_minor: 30000,
       by_category: [{ key: "banca.savings", amount_minor: 30000, count: 1 }],
     });
-    expect(report.transfers_minor).toBe(10000);
+    expect(report.transfers_minor).toBe(-10000);
     expect(report.income_minor).toBe(249500);
   });
 

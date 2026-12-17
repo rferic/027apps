@@ -104,6 +104,8 @@ fun FinancesScreen(
     var showCreateAccount by remember { mutableStateOf(false) }
     var addBankFor by remember { mutableStateOf<FinancesAccountDto?>(null) }
     var showBankPicker by remember { mutableStateOf(false) }
+    var loadAttempt by remember { mutableStateOf(0) }
+    var loadFailed by remember { mutableStateOf(false) }
 
     LaunchedEffect(startAction) {
         if (startAction == "finances_import" || startAction == "import") {
@@ -112,9 +114,10 @@ fun FinancesScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(loadAttempt) {
         vm.loading = true
         vm.error = null
+        loadFailed = false
         try {
             val response = api.financesAccounts()
             vm.accounts = response.accounts
@@ -136,6 +139,7 @@ fun FinancesScreen(
             }
         } catch (cause: Throwable) {
             vm.error = financesErrorText(cause, strings)
+            loadFailed = true
         } finally {
             vm.loading = false
         }
@@ -302,6 +306,17 @@ fun FinancesScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     LoadingIndicator()
                 }
+            } else if (loadFailed && vm.accounts.isEmpty()) {
+                FinancesLoadErrorContent(
+                    message = vm.error ?: strings.financesErrorGeneric,
+                    strings = strings,
+                    onRetry = {
+                        vm.error = null
+                        vm.loading = true
+                        loadFailed = false
+                        loadAttempt += 1
+                    },
+                )
             } else if (selected == null) {
                 FinancesGroupsContent(
                     vm = vm,
@@ -392,6 +407,27 @@ fun FinancesScreen(
             onCreated = { bank -> onBankAccountCreated(target.id, bank) },
             onDismiss = { addBankFor = null },
         )
+    }
+}
+
+@Composable
+private fun FinancesLoadErrorContent(
+    message: String,
+    strings: Strings,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        FinancesErrorBanner(message, Modifier.testTag("finances-load-error"))
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.testTag("finances-load-retry"),
+        ) {
+            Text(strings.tryAgain, fontSize = 13.sp)
+        }
     }
 }
 

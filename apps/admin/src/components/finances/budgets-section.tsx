@@ -34,6 +34,15 @@ export interface BudgetAccountOption {
   role: string | null;
 }
 
+/** Remount key for the budgets section when its group, bank scope or month changes. */
+export function budgetsScopeKey(
+  accountId: string | null | undefined,
+  bankAccountId: string | null | undefined,
+  month: string,
+): string {
+  return `${accountId ?? ""}:${bankAccountId ?? "all"}:${month}`;
+}
+
 export interface FinancesBudgetsSectionProps {
   /** Server-loaded budgets for the initial account and month; null shows an error state. */
   initial: BudgetsResult | null;

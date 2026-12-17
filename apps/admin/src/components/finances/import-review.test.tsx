@@ -603,6 +603,39 @@ describe("Finances import review", () => {
     expect(html).toContain("#movements");
   });
 
+  it("links import budget alerts to the group report with the alerted month", () => {
+    const html = renderToStaticMarkup(
+      <ImportResultStep
+        result={{
+          import_id: "44444444-4444-4444-8444-444444444444",
+          created: 1,
+          currency: "EUR",
+          skipped: [],
+          budget_alerts: [
+            {
+              group_key: "food",
+              month: "2026-11",
+              amount_minor: 50000,
+              spent_minor: 42500,
+              percent: 85,
+              status: "warning",
+            },
+          ],
+        }}
+        accountId={ACCOUNT}
+        bankAccountId={BANK}
+        options={options}
+        messages={messages}
+        locale="es"
+        onReset={() => {}}
+      />,
+    );
+    expect(html).toContain(
+      `href="/panel/finances/report?account=${ACCOUNT}&amp;budget_month=2026-11"`,
+    );
+    expect(html).not.toContain("budget_account");
+  });
+
   it("keeps the review and its edits intact when confirmation fails", () => {
     let state = createReviewState(review());
     state = reviewReducer(state, {

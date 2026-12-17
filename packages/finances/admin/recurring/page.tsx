@@ -23,6 +23,11 @@ export interface FinancesRecurringScreenInjection {
   locale: Locale;
 }
 
+/** Remount key for the recurring screen when its group or bank scope changes. */
+export function recurringScopeKey(accountId: string, bankAccountId: string | null): string {
+  return `${accountId}:${bankAccountId ?? "all"}`;
+}
+
 export interface FinancesRecurringPageProps {
   context: ModulePageContext;
   Screen?: ComponentType<FinancesRecurringScreenInjection>;
@@ -104,6 +109,7 @@ export default async function FinancesRecurringPage({
 
   return (
     <Screen
+      key={recurringScopeKey(account.id, bankAccountId)}
       initial={recurring}
       accounts={accounts}
       initialAccountId={account.id}

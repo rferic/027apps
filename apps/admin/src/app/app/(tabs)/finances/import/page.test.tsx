@@ -24,7 +24,10 @@ vi.mock("@/app/app/finances/actions", () => ({
   createBankAccountAction: mocks.createBankAccountAction,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  redirect: (href: string) => {
+    throw new Error(`NEXT_REDIRECT:${href}`);
+  },
 }));
 
 import FinancesImportPage from "./page";
@@ -86,13 +89,14 @@ describe("/app/finances/import", () => {
     expect(html).toContain("Analyze statement");
   });
 
-  it("offers creating an account inline and keeps the link to accounts when the caller has none", async () => {
+  it("redirects to the group chooser when there is no group or no valid account", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [], envelopes: [] });
-    const html = await render();
-    expect(html).toContain("There are no groups yet.");
-    expect(html).toContain('data-testid="finances-import-no-accounts"');
-    expect(html).toContain("Create group");
-    expect(html).toContain('href="/app/finances"');
+    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app/finances");
+    mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+    await expect(render()).rejects.toThrow("NEXT_REDIRECT:/app/finances");
+    await expect(render({ account: "not-an-account" })).rejects.toThrow(
+      "NEXT_REDIRECT:/app/finances",
+    );
   });
 
   it("offers adding a bank account inline when the selected shared account has none", async () => {
@@ -136,14 +140,12 @@ describe("/app/finances/import", () => {
     expect(html).toContain('data-testid="finances-import-add-bank"');
   });
 
-  it("resolves the same writable account for the tabs and the form when ?account= is missing or unknown", async () => {
+  it("keeps an explicit viewer account and requires an explicit account in the query", async () => {
     const VIEWER = "33333333-3333-4333-8333-333333333333";
     const viewer = { ...OPTIONS.accounts[0], id: VIEWER, name: "Solo lectura", role: "viewer" };
     const owner = { ...OPTIONS.accounts[0], id: ACCOUNT, name: "Familia", role: "owner" };
     mocks.loadFinancesImportOptions.mockResolvedValue({ accounts: [viewer, owner], envelopes: [] });
-    const html = await render({});
-    expect(html).toContain(`/app/finances/movements?account=${ACCOUNT}`);
-    expect(html).not.toContain(`/app/finances/movements?account=${VIEWER}`);
+    await expect(render({})).rejects.toThrow("NEXT_REDIRECT:/app/finances");
     const requested = await render({ account: VIEWER });
     expect(requested).toContain(`/app/finances/movements?account=${VIEWER}`);
     expect(requested).toContain("A viewer can read this group but cannot import statements.");
@@ -154,7 +156,7 @@ describe("/app/finances/import", () => {
       accounts: [{ ...OPTIONS.accounts[0], role: "viewer" }],
       envelopes: [],
     });
-    const html = await render();
+    const html = await render({ account: ACCOUNT });
     expect(html).toContain("A viewer can read this group but cannot import statements.");
   });
 });

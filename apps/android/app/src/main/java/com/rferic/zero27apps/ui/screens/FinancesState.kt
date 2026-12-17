@@ -699,12 +699,13 @@ data class FinancesMovementFilters(
     val beneficiary: String? = null,
     val reimbursable: String? = null,
     val envelopeId: String? = null,
+    val noEnvelope: Boolean = false,
 ) {
     val activeCount: Int
         get() = (if (from.isNotBlank() || to.isNotBlank()) 1 else 0) +
             (if (categories.isNotEmpty()) 1 else 0) +
             listOf(nature, recurring, costType, beneficiary, reimbursable).count { it != null } +
-            (if (envelopeId != null) 1 else 0)
+            (if (envelopeId != null || noEnvelope) 1 else 0)
 
     fun isEmpty(): Boolean = activeCount == 0
 

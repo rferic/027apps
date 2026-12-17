@@ -33,16 +33,22 @@ export default async function FinancesMembersPage({
   const messages = context.messages as TranslationMap;
   const tr = (text: string, params?: Record<string, string | number>) =>
     t(text, messages, params);
+  const isPanelAdmin =
+    context.caller.role === "admin" || context.caller.role === "super_admin";
   const isSuperAdmin = context.caller.role === "super_admin";
-  const accounts = await listAccountsForPanel({ db: context.db }, context.caller.userId);
+  const accounts = await listAccountsForPanel({ db: context.db }, context.caller.userId, {
+    includeAll: isPanelAdmin,
+  });
   const rawAccount = context.searchParams.account;
   const requested = typeof rawAccount === "string" && UUID.test(rawAccount) ? rawAccount : null;
   const selected = requested
-    ? accounts.find((account) => account.id === requested) ?? null
+    ? accounts.find(
+        (account) => account.id === requested && (account.is_member || isPanelAdmin),
+      ) ?? null
     : null;
   const members = selected
     ? await listMembers({ db: context.db }, context.caller.userId, selected.id, {
-        allowNonMember: false,
+        allowNonMember: isPanelAdmin,
       })
     : [];
 

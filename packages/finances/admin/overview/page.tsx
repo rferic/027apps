@@ -75,10 +75,16 @@ export default async function FinancesOverviewPage({
     ),
     context.db.query("select value from public.settings where key = 'finances.default_currency'"),
   ]);
+  const visibleAccounts = isPanelAdmin
+    ? accounts
+    : accounts.filter((account) => account.is_member);
   const selected =
-    accounts.find((account) => account.id === requestedAccountId && account.is_member) ?? null;
+    accounts.find(
+      (account) => account.id === requestedAccountId && (account.is_member || isPanelAdmin),
+    ) ?? null;
+  const canReadGroupData = selected !== null && selected.is_member;
   const allImports =
-    selected !== null
+    selected !== null && selected.is_member
       ? await listImports({ db: context.db }, context.caller.userId, {
           accountId: selected.id,
         })
@@ -112,7 +118,7 @@ export default async function FinancesOverviewPage({
         </header>
         {AccountsPanel ? (
           <AccountsPanel
-            accounts={accounts.filter((account) => account.is_member)}
+            accounts={visibleAccounts}
             currencies={currencies}
             defaultCurrency={defaultCurrency}
             callerRole={context.caller.role}
@@ -125,14 +131,13 @@ export default async function FinancesOverviewPage({
             <h2 id="finances-accounts-fallback" className="text-sm font-bold">
               {tr("Groups")}
             </h2>
-            {accounts.filter((account) => account.is_member).length === 0 ? (
+            {visibleAccounts.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 {tr("There are no groups yet. Create a group and a bank account first.")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2 text-xs">
-                {accounts
-                  .filter((account) => account.is_member)
+                {visibleAccounts
                   .map((account) => (
                     <li key={account.id} className="rounded-card border border-border bg-surface p-3">
                       <a
@@ -161,6 +166,7 @@ export default async function FinancesOverviewPage({
         <p className="text-xs text-muted-foreground">
           {tr("Shared groups, bank accounts and recent confirmed imports.")}
         </p>
+        {canReadGroupData ? (
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={accountHref("import")}
@@ -193,6 +199,7 @@ export default async function FinancesOverviewPage({
             {tr("Recurring expenses")}
           </Link>
         </div>
+        ) : null}
       </header>
 
       {AccountsPanel ? (
@@ -218,12 +225,13 @@ export default async function FinancesOverviewPage({
         </section>
       )}
 
+      {canReadGroupData ? (
       <section aria-labelledby="finances-recent-imports-title" className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="finances-recent-imports-title" className="text-sm font-bold">
             {tr("Recent imports")}
           </h2>
-          <Link href="/panel/finances/imports" className="text-xs font-semibold text-accent hover:underline">
+          <Link href={accountHref("imports")} className="text-xs font-semibold text-accent hover:underline">
             {tr("View imports")}
           </Link>
         </div>
@@ -265,6 +273,7 @@ export default async function FinancesOverviewPage({
           </div>
         )}
       </section>
+      ) : null}
     </section>
   );
 }

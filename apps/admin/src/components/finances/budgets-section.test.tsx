@@ -12,7 +12,7 @@ import {
   budgetRemainingText,
   budgetSpentText,
 } from "@/lib/app/budgets";
-import { FinancesBudgetsSection } from "./budgets-section";
+import { FinancesBudgetsSection, budgetsScopeKey } from "./budgets-section";
 import { ImportResultStep } from "./import-review";
 import type { ConfirmResultView } from "./review-state";
 
@@ -73,6 +73,16 @@ const accounts = [
 ];
 
 describe("budget UI helpers", () => {
+  it("builds a distinct remount key for each group, bank scope and month", () => {
+    expect(budgetsScopeKey("a1", "b1", "2026-12")).toBe("a1:b1:2026-12");
+    expect(budgetsScopeKey("a1", null, "2026-12")).toBe("a1:all:2026-12");
+    expect(budgetsScopeKey("a1", "b2", "2026-12")).not.toBe(
+      budgetsScopeKey("a1", "b1", "2026-12"),
+    );
+    expect(budgetsScopeKey("a1", "b1", "2026-11")).not.toBe(
+      budgetsScopeKey("a1", "b1", "2026-12"),
+    );
+  });
   it("clamps progress widths and formats remaining and spent text", () => {
     expect(budgetBarWidth(85)).toBe(85);
     expect(budgetBarWidth(140)).toBe(100);
@@ -287,7 +297,7 @@ describe("panel import result budget alerts", () => {
     expect(html).toContain("Avisos de presupuesto");
     expect(html).toContain("Alimentación: 85 % (Aviso)");
     expect(html).toContain("Ocio: 110 % (Superado)");
-    expect(html).toContain(`/panel/finances/report?budget_account=${ACCOUNT}&amp;budget_month=2026-12`);
+    expect(html).toContain(`/panel/finances/report?account=${ACCOUNT}&amp;budget_month=2026-12`);
     expect(html).toContain("Ver presupuestos mensuales");
     expect(html).toContain("Importación completada");
   });

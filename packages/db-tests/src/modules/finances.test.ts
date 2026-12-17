@@ -218,7 +218,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.11.0");
+      expect(registry[0]!.version).toBe("1.12.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -240,6 +240,7 @@ describe("finances package", () => {
         "1.9.0",
         "1.10.0",
         "1.11.0",
+        "1.12.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -465,6 +466,93 @@ describe("finances package", () => {
           [accountId],
         ),
       ).rejects.toThrow();
+    });
+  });
+
+  it("scopes the home widget summary to the first active group by name", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const { rows: alfaRows } = await query(
+        c,
+        `insert into module_finances.accounts (name, base_currency, created_by)
+         values ('Alfa', 'EUR', $1) returning id`,
+        [owner.userId],
+      );
+      const alfaId = String(alfaRows[0]!.id);
+      await query(
+        c,
+        `insert into module_finances.members (account_id, user_id, role, state, joined_at)
+         values ($1, $2, 'owner', 'active', now())`,
+        [alfaId, owner.userId],
+      );
+      const bankFor = async (name: string, account: string) => {
+        const { rows } = await query(
+          c,
+          `insert into module_finances.bank_accounts (account_id, name, kind, currency)
+           values ($1, $2, 'checking', 'EUR') returning id`,
+          [account, name],
+        );
+        return String(rows[0]!.id);
+      };
+      const bankFamilia = await bankFor("Familia bank", accountId);
+      const bankAlfa = await bankFor("Alfa bank", alfaId);
+      const importFor = async (account: string, bank: string) => {
+        const { rows } = await query(
+          c,
+          `insert into module_finances.imports
+             (account_id, bank_account_id, period_start, period_end, currency,
+              movements_created, movements_skipped, checksum_ok, created_by)
+           values ($1, $2, '2026-12-01', '2026-12-31', 'EUR', 1, 0, true, $3)
+           returning id`,
+          [account, bank, owner.userId],
+        );
+        return String(rows[0]!.id);
+      };
+      const importFamilia = await importFor(accountId, bankFamilia);
+      const importAlfa = await importFor(alfaId, bankAlfa);
+      const movement = async (
+        label: string,
+        importId: string,
+        account: string,
+        bank: string,
+        amount: number,
+        category: string,
+      ) =>
+        query(
+          c,
+          `insert into module_finances.movements
+             (import_id, account_id, bank_account_id, occurred_on, amount_minor, currency,
+              concept, normalized_concept, dedupe_concept, normalization_version,
+              category_key, nature, recurring, cost_type, beneficiary, reimbursable,
+              dedupe_key, occurrence, created_by)
+           values ($1, $2, $3, current_date, $4, 'EUR', $5, $5, $5, 1,
+                   $6, 'one_off', 'no', 'variable', 'household', 'no',
+                   repeat(md5($5), 2), 1, $7)`,
+          [importId, account, bank, amount, label, category, owner.userId],
+        );
+      await movement("ALFA", importAlfa, alfaId, bankAlfa, -10000, "food.groceries");
+      await movement("FAMILIA", importFamilia, accountId, bankFamilia, -20000, "home.goods");
+      await query(
+        c,
+        `insert into module_finances.category_budgets (account_id, group_key, amount_minor)
+         values ($1, 'food', 50000), ($2, 'home', 50000)`,
+        [alfaId, accountId],
+      );
+      await c.query("set local search_path = module_finances");
+      const { rows } = await query(c, "select widget_summary($1::uuid) as data", [owner.userId]);
+      const data = rows[0]!.data as {
+        value: number;
+        month_total_minor: number;
+        imports_this_month: number;
+        budgets: Array<{ group_key: string; spent_minor: number }>;
+        recent_imports: Array<{ account_id: string }>;
+      };
+      expect(Number(data.value)).toBe(10000);
+      expect(Number(data.month_total_minor)).toBe(10000);
+      expect(Number(data.imports_this_month)).toBe(1);
+      expect(data.budgets.map((budget) => budget.group_key)).toEqual(["food"]);
+      expect(Number(data.budgets[0]!.spent_minor)).toBe(10000);
+      expect(data.recent_imports.every((entry) => entry.account_id === alfaId)).toBe(true);
     });
   });
 
@@ -1075,7 +1163,7 @@ describe("finances package", () => {
       await c.query("rollback to savepoint palette_before_upgrade");
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.11.0");
+      expect(upgraded.version).toBe("1.12.0");
 
       const { rows: groups } = await query(
         c,

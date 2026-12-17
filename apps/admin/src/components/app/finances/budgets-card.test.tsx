@@ -6,6 +6,7 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { BudgetsResult } from "@/lib/finances-client";
+import { formatMoney } from "@/lib/app/format";
 import { financesImportLabels } from "@/lib/app/finances-labels";
 import { WidgetCards } from "@/components/app/home/widget-cards";
 import { FinancesPwaBudgetsCard } from "./budgets-card";
@@ -218,7 +219,7 @@ describe("PWA home Finances widget budgets", () => {
     expect(html).toContain('data-testid="finances-home-budget-food"');
     expect(html).toContain("app-widget-fin-budget-value--exceeded");
     expect(html).toContain("app-widget-fin-budget-value--warning");
-    expect(html).toContain("137232");
+    expect(html).toContain(formatMoney(137232, "EUR", "es"));
   });
 
   it("hides the budget block when there are no budgets configured", () => {
@@ -244,6 +245,6 @@ describe("PWA home Finances widget budgets", () => {
       />,
     );
     expect(html).not.toContain('data-testid="finances-home-budgets"');
-    expect(html).toContain("137232");
+    expect(html).toContain(formatMoney(137232, "EUR", "es"));
   });
 });

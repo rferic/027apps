@@ -94,6 +94,8 @@ function oweNoName(appModule: AppModule | undefined): string {
   return appModule?.name ?? "OweNo";
 }
 
+// The card combines the resolver's money/count fields with the budget summary.
+// eslint-disable-next-line complexity
 function FinancesWidgetCard({
   widget,
   appModule,
@@ -111,6 +113,19 @@ function FinancesWidgetCard({
 }) {
   const copy = widgetCopy(widget, appModule, tr);
   const rows = budgetHomeRows(budgets, 3);
+  const currency = widget.data?.currency ?? widget.data?.label ?? "EUR";
+  const rawAmount = widget.data?.amountMinor ?? Number(widget.data?.value);
+  const valueText =
+    widget.data && Number.isFinite(rawAmount)
+      ? formatMoney(rawAmount, currency, locale)
+      : widget.data?.value ?? "";
+  const importCount =
+    widget.data?.count ??
+    (widget.data?.detail && Number.isFinite(Number(widget.data.detail))
+      ? Number(widget.data.detail)
+      : null);
+  const detailText =
+    importCount !== null ? tr("{count} imports this month", { count: importCount }) : null;
   return (
     <Link href="/app/finances" className="app-widget">
       <span className="app-widget-head">
@@ -131,13 +146,13 @@ function FinancesWidgetCard({
       </span>
       {widget.data ? (
         <span className="app-widget-values">
-          <span className="app-widget-value">{widget.data.value}</span>
-          {copy.label ? <span className="app-widget-label">{copy.label}</span> : null}
+          <span className="app-widget-value">{valueText}</span>
+          <span className="app-widget-label">{tr("Spent this month")}</span>
         </span>
       ) : (
         <span className="app-widget-value app-widget-value--missing">—</span>
       )}
-      {copy.detail ? <span className="app-widget-detail">{copy.detail}</span> : null}
+      {detailText ? <span className="app-widget-detail">{detailText}</span> : null}
       {rows.length > 0 && budgets ? (
         <span className="app-fin-home-budgets" data-testid="finances-home-budgets">
           <span className="app-label">{tr("Monthly budgets")}</span>

@@ -517,5 +517,7 @@
   "Enter group": "Enter group",
   "Change group": "Change group",
   "All bank accounts": "All bank accounts",
-  "Select a group to see its report, movements and budgets.": "Select a group to see its report, movements and budgets."
+  "Select a group to see its report, movements and budgets.": "Select a group to see its report, movements and budgets.",
+  "Spent this month": "Spent this month",
+  "{count} imports this month": "{count} imports this month"
 }

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/app/states";
 import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
@@ -49,7 +50,10 @@ export default async function FinancesRecurringPage({
   const catalogue = localizedCatalogue(locale);
   const options = await loadFinancesImportOptions(user.id);
   const requested = firstValue(query.account) ?? null;
-  const selected = options.accounts.find((account) => account.id === requested) ?? options.accounts[0] ?? null;
+  const selected = requested
+    ? options.accounts.find((account) => account.id === requested) ?? null
+    : null;
+  if (!selected) redirect("/app/finances");
   const banks = financesBankChoices(selected);
   const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   let recurring: RecurringView | null = null;

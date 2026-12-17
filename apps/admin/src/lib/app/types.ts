@@ -38,6 +38,12 @@ export interface AppWidgetValue {
   value: string;
   label: string | null;
   detail: string | null;
+  /** Currency code of a money widget, when the resolver reports it. */
+  currency?: string | null;
+  /** Money amount in minor units, when the resolver reports it. */
+  amountMinor?: number | null;
+  /** Count paired with a widget detail, when the resolver reports it. */
+  count?: number | null;
 }
 
 /** One `GET /api/v1/me/dashboard?surface=app` widget. */
