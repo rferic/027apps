@@ -10,6 +10,8 @@ import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesReportCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesReportCategoryTotalDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesChecksumCalculatedDto
 import com.rferic.zero27apps.data.FinancesChecksumDeclaredDto
 import com.rferic.zero27apps.data.FinancesChecksumDto
@@ -605,6 +607,60 @@ class FinancesStateTest {
             financesErrorText(ApiException("validation_failed", 400, reason = "currency_not_enabled"), strings)
                 .contains("moneda"),
         )
+    }
+
+    @Test
+    fun `last twelve months range covers twelve calendar months ending in the current month`() {
+        assertEquals(
+            "2026-01-01" to "2026-12-31",
+            financesLastTwelveMonthsRange(java.time.LocalDate.of(2026, 12, 17)),
+        )
+        assertEquals(
+            "2026-03-01" to "2027-02-28",
+            financesLastTwelveMonthsRange(java.time.LocalDate.of(2027, 2, 10)),
+        )
+        assertEquals(
+            "2027-03-01" to "2028-02-29",
+            financesLastTwelveMonthsRange(java.time.LocalDate.of(2028, 2, 10)),
+        )
+    }
+
+    @Test
+    fun `monthly trend orders groups consistently and keeps positive segments for stacking`() {
+        val trend = financesMonthlyTrend(
+            listOf(
+                FinancesReportMonthlyCategoryDto(
+                    month = "2026-01",
+                    totalMinor = 5000,
+                    byGroup = listOf(
+                        FinancesReportMonthlyCategoryGroupDto("food", 3000, 1),
+                        FinancesReportMonthlyCategoryGroupDto("vehicle", 2000, 1),
+                    ),
+                ),
+                FinancesReportMonthlyCategoryDto(
+                    month = "2026-02",
+                    totalMinor = -500,
+                    byGroup = listOf(
+                        FinancesReportMonthlyCategoryGroupDto("food", 4000, 1),
+                        FinancesReportMonthlyCategoryGroupDto("vehicle", -4500, 1),
+                    ),
+                ),
+                FinancesReportMonthlyCategoryDto(month = "2026-03", totalMinor = 0),
+            ),
+        )
+        assertFalse(trend.empty)
+        assertEquals(listOf("food", "vehicle"), trend.groupOrder)
+        assertEquals(5000L, trend.maxStackMinor)
+        assertEquals(listOf("2026-01", "2026-02", "2026-03"), trend.months.map { it.month })
+        assertEquals(listOf("food"), trend.months[1].segments.map { it.key })
+        assertEquals(4000L, trend.months[1].segments.single().amountMinor)
+        assertEquals(4000L, trend.months[1].stackTotalMinor)
+
+        val empty = financesMonthlyTrend(
+            listOf(FinancesReportMonthlyCategoryDto(month = "2026-01", totalMinor = 0)),
+        )
+        assertTrue(empty.empty)
+        assertTrue(financesMonthlyTrend(emptyList()).empty)
     }
 
     @Test

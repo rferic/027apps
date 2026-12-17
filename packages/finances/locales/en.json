@@ -406,5 +406,10 @@
   "Spending by nature": "Spending by nature",
   "Spending by recurrence": "Spending by recurrence",
   "Spending by reimbursable": "Spending by reimbursable",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.",
+  "Monthly trend": "Monthly trend",
+  "Personal spending per month, stacked by category group.": "Personal spending per month, stacked by category group.",
+  "Month": "Month",
+  "View monthly data": "View monthly data",
+  "Last 12 months": "Last 12 months"
 }

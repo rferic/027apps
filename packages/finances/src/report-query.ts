@@ -216,3 +216,19 @@ export function reportExportQueryString(
   if (options.detail) params.set("detail", options.detail);
   return `${REPORT_EXPORT_BASE_HREF}?${params.toString()}`;
 }
+
+/**
+ * The twelve calendar months ending with the month of `now`: the first day of
+ * the month eleven months back through the last day of `now`'s month. The
+ * report's monthly evolution then charts twelve complete monthly buckets.
+ */
+export function lastTwelveMonthsRange(now: Date = new Date()): { from: string; to: string } {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const start = new Date(Date.UTC(year, month - 11, 1));
+  const end = new Date(Date.UTC(year, month + 1, 0));
+  return {
+    from: start.toISOString().slice(0, 10),
+    to: end.toISOString().slice(0, 10),
+  };
+}

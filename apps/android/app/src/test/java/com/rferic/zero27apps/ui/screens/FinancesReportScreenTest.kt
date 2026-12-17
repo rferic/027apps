@@ -6,9 +6,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
 import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
@@ -16,6 +18,8 @@ import com.rferic.zero27apps.data.FinancesReportAttributeTotalDto
 import com.rferic.zero27apps.data.FinancesReportCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesReportCategoryTotalDto
 import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesExtractionRunner
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -83,6 +87,22 @@ class FinancesReportScreenTest {
         byNature = listOf(FinancesReportAttributeTotalDto("subscription", 10000, 1)),
         byRecurring = listOf(FinancesReportAttributeTotalDto("yes", 8000, 1)),
         byReimbursable = listOf(FinancesReportAttributeTotalDto("no", 10000, 1)),
+        monthlyCategories = listOf(
+            FinancesReportMonthlyCategoryDto(
+                month = "2026-01",
+                totalMinor = 8000,
+                byGroup = listOf(
+                    FinancesReportMonthlyCategoryGroupDto("vehicle", 6000, 1),
+                    FinancesReportMonthlyCategoryGroupDto("food", 2000, 1),
+                ),
+            ),
+            FinancesReportMonthlyCategoryDto(month = "2026-02", totalMinor = 0, byGroup = emptyList()),
+            FinancesReportMonthlyCategoryDto(
+                month = "2026-03",
+                totalMinor = 5000,
+                byGroup = listOf(FinancesReportMonthlyCategoryGroupDto("vehicle", 5000, 1)),
+            ),
+        ),
     )
 
     private fun setContent(content: @androidx.compose.runtime.Composable () -> Unit) {
@@ -179,6 +199,134 @@ class FinancesReportScreenTest {
             .width
         assertTrue("fuel bar ($fuel) should be about 3x maintenance ($maintenance)", fuel > maintenance * 2.5f)
         assertTrue("fuel bar ($fuel) should be about 3x maintenance ($maintenance)", fuel < maintenance * 3.5f)
+    }
+
+    @Test
+    fun monthlyTrendRendersStackedBarsLegendAccessibleLabelsAndData() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent {
+            ReportBody(
+                report = report(),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+
+        compose.onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-month-2026-02", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-month-2026-03", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-legend", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithText("Evolución mensual", ignoreCase = true).assertExists()
+
+        val monthNode = compose
+            .onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .assertExists()
+            .fetchSemanticsNode()
+        val description = monthNode.config[SemanticsProperties.ContentDescription].joinToString(" ")
+        assertTrue("description mentions month: $description", description.contains("enero"))
+        assertTrue("description mentions total: $description", description.contains("80,00"))
+        assertTrue("description mentions vehicle segment: $description", description.contains("Vehículo"))
+        assertTrue("description mentions food segment: $description", description.contains("Alimentación"))
+
+        val vehicle = compose
+            .onNodeWithTag("finances-report-monthly-segment-2026-01-vehicle", useUnmergedTree = true)
+            .assertExists()
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .height
+        val food = compose
+            .onNodeWithTag("finances-report-monthly-segment-2026-01-food", useUnmergedTree = true)
+            .assertExists()
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .height
+        // 6000 vs 2000 of the same month: the vehicle segment is three times taller.
+        assertTrue("vehicle ($vehicle) should be about 3x food ($food)", vehicle > food * 2.5f)
+        assertTrue("vehicle ($vehicle) should be about 3x food ($food)", vehicle < food * 3.5f)
+
+        compose.onNodeWithTag("finances-report-monthly-toggle", useUnmergedTree = true)
+            .performClick()
+        compose.onNodeWithTag("finances-report-monthly-row-2026-01", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-row-2026-02", useUnmergedTree = true)
+            .assertExists()
+    }
+
+    @Test
+    fun monthlyTrendShowsEmptyStateWithoutSpendingAndRendersASingleMonth() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent {
+            ReportBody(
+                report = report().copy(monthlyCategories = emptyList()),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        compose.onNodeWithTag("finances-report-monthly-empty", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun monthlyTrendTreatsAllZeroMonthsAsEmptyAndRendersOneMonthFixture() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent {
+            ReportBody(
+                report = report().copy(
+                    monthlyCategories = listOf(
+                        FinancesReportMonthlyCategoryDto(
+                            month = "2026-01",
+                            totalMinor = 3000,
+                            byGroup = listOf(
+                                FinancesReportMonthlyCategoryGroupDto("vehicle", 3000, 1),
+                            ),
+                        ),
+                    ),
+                ),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        compose.onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-month-2026-02", useUnmergedTree = true)
+            .assertDoesNotExist()
+        compose.onNodeWithTag("finances-report-monthly-segment-2026-01-vehicle", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-monthly-legend", useUnmergedTree = true)
+            .assertExists()
+    }
+
+    @Test
+    fun reportFilterSheetOffersLastTwelveMonthsPreset() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent {
+            FinancesMovementFiltersSheet(
+                initial = FinancesMovementFilters(),
+                catalogue = vm.catalogue,
+                envelopes = emptyList(),
+                strings = strings,
+                onApply = {},
+                onDismiss = {},
+            )
+        }
+        compose.onNodeWithTag("finances-filters-last-12-months", useUnmergedTree = true)
+            .assertExists()
+            .performClick()
+        val (from, to) = financesLastTwelveMonthsRange()
+        compose.onNodeWithText(from).assertExists()
+        compose.onNodeWithText(to).assertExists()
     }
 
     @Test

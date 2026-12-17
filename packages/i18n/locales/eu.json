@@ -2140,5 +2140,10 @@
   "Spending by nature": "Gastua izara arabera",
   "Spending by recurrence": "Gastua aldizkakotasunaren arabera",
   "Spending by reimbursable": "Gastua ordaindu beharrekoaren arabera",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Gutun-azalak aukerako gordailuak dira helburu baterako (oporrak, Eguberriak). Mugimendu bat gutun-azal bati esleitu berrikuspenean edo arau batekin; txostenak gastua eta urteko kostua gutun-azalaren arabera multzokatzen ditu."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Gutun-azalak aukerako gordailuak dira helburu baterako (oporrak, Eguberriak). Mugimendu bat gutun-azal bati esleitu berrikuspenean edo arau batekin; txostenak gastua eta urteko kostua gutun-azalaren arabera multzokatzen ditu.",
+  "Monthly trend": "Hileko bilakaera",
+  "Personal spending per month, stacked by category group.": "Gastu pertsonala hilez, kategoria-taldearen arabera pilatuta.",
+  "Month": "Hilabetea",
+  "View monthly data": "Ikusi hileko datuak",
+  "Last 12 months": "Azken 12 hilabeteak"
 }

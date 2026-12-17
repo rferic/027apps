@@ -5,6 +5,7 @@ import {
   currentYearInTimeZone,
   emptyReportFilters,
   hasReportFilters,
+  lastTwelveMonthsRange,
   parseReportDetail,
   parseReportFilters,
   parseReportYear,
@@ -96,6 +97,21 @@ describe("report filter URL helpers", () => {
     expect(reportQueryString(cleanReportFilters(filters))).toBe(
       "/panel/finances/report?categories=food&nature=one_off&envelope=none"
     );
+  });
+
+  it("computes the twelve calendar months ending in the selected month", () => {
+    expect(lastTwelveMonthsRange(new Date(2026, 11, 17))).toEqual({
+      from: "2026-01-01",
+      to: "2026-12-31",
+    });
+    expect(lastTwelveMonthsRange(new Date(2027, 1, 10))).toEqual({
+      from: "2026-03-01",
+      to: "2027-02-28",
+    });
+    expect(lastTwelveMonthsRange(new Date(2028, 1, 10))).toEqual({
+      from: "2027-03-01",
+      to: "2028-02-29",
+    });
   });
 
   it("computes the calendar year in the instance time zone, falling back to UTC", () => {

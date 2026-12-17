@@ -41,6 +41,17 @@ const BENEFICIARY = ["me", "partner", "children", "household", "others"] as cons
 const REIMBURSABLE = ["yes", "pending", "no"] as const;
 const BENEFICIARY_ORDER: readonly Beneficiary[] = BENEFICIARY;
 const REIMBURSABLE_ORDER: readonly Reimbursable[] = ["yes", "pending", "no"];
+/** `monthly_categories` keeps at most the last 24 months ending at `to`. */
+export const REPORT_MONTHLY_CATEGORIES_MONTHS = 24;
+
+const CATEGORY_GROUP_BY_LEAF = new Map(
+  FINANCES_CATEGORIES.map((category) => [category.key, category.group_key]),
+);
+
+/** Catalogue group key of a leaf category, with its prefix as a safe fallback. */
+export function categoryGroupKey(categoryKey: string): string {
+  return CATEGORY_GROUP_BY_LEAF.get(categoryKey) ?? categoryKey.split(".")[0] ?? "otros";
+}
 
 export const REPORT_GROUP_BY = ["category", "envelope", "beneficiary"] as const;
 export type ReportGroupBy = (typeof REPORT_GROUP_BY)[number];
@@ -135,6 +146,18 @@ export interface ReportYearlyCost {
   envelopes: ReportEnvelopeYearly[];
 }
 
+/**
+ * One month of the personal-spending evolution by category group. `month` is
+ * `YYYY-MM`; months are ascending and zero-filled across the report range
+ * (capped to the last 24 months up to `to`). `by_group` uses catalogue group
+ * keys ordered by absolute amount descending, omitting groups whose net is 0.
+ */
+export interface ReportMonthlyCategoryRow {
+  month: string;
+  total_minor: number;
+  by_group: ReportTotalRow[];
+}
+
 export interface FinancesReport {
   from: string;
   to: string;
@@ -159,6 +182,11 @@ export interface FinancesReport {
   by_reimbursable?: ReportAttributeTotal[];
   /** Twelve monthly buckets of the natural year and their total per envelope. */
   yearly: ReportYearlyCost;
+  /**
+   * Personal spending per month stacked by category group over `from`..`to`,
+   * zero-filled and capped to the last 24 months; it follows every active filter.
+   */
+  monthly_categories?: ReportMonthlyCategoryRow[];
   work: ReportWorkBlock;
   banca: ReportSpendingBlock;
   income: ReportSpendingBlock;
@@ -225,9 +253,7 @@ function toRow(row: Record<string, unknown>): ReportRow {
 
 /** Outflow cost minus refunds, as the report formula in spec §6.7 states. */
 function spendingOf(row: ReportRow): number {
-  if (row.amount_minor < 0) return -row.amount_minor;
-  if (row.amount_minor > 0 && row.nature === "refund") return -row.amount_minor;
-  return 0;
+  return personalSpendContribution(row.amount_minor, row.nature);
 }
 
 interface Bucket {
@@ -699,6 +725,7 @@ export async function buildFinancesReport(
     by_recurring: attributeTotals(personalByRecurring),
     by_reimbursable: attributeTotals(personalByReimbursable),
     yearly: buildYearlyCost(year, yearlyRows),
+    monthly_categories: buildMonthlyCategories(rows, from, to),
     work: {
       total_minor: workTotal,
       by_category: categoryTotals(workByCategory, labels),
@@ -823,6 +850,7 @@ export interface AccountReport {
   by_recurring?: ReportTotalRow[];
   by_reimbursable?: ReportTotalRow[];
   yearly_envelopes: EnvelopeYearRow[];
+  monthly_categories?: ReportMonthlyCategoryRow[];
   work: WorkReport;
   savings: SavingsReport;
 }
@@ -846,14 +874,87 @@ export function categoryKind(categoryKey: string): CategoryKind {
 }
 
 /** Positive money spent in a block; a refund reduces it, other income ignores it. */
-function spendContribution(movement: ReportMovement): number {
-  if (movement.amount_minor < 0) return -movement.amount_minor;
-  if (movement.amount_minor > 0 && movement.nature === "refund") return -movement.amount_minor;
+function personalSpendContribution(amountMinor: number, nature: string): number {
+  if (amountMinor < 0) return -amountMinor;
+  if (amountMinor > 0 && nature === "refund") return -amountMinor;
   return 0;
 }
 
+function isSpendContribution(amountMinor: number, nature: string): boolean {
+  return amountMinor < 0 || (amountMinor > 0 && nature === "refund");
+}
+
+/** Positive money spent in a block; a refund reduces it, other income ignores it. */
+function spendContribution(movement: ReportMovement): number {
+  return personalSpendContribution(movement.amount_minor, movement.nature);
+}
+
 function isSpendMovement(movement: ReportMovement): boolean {
-  return movement.amount_minor < 0 || (movement.amount_minor > 0 && movement.nature === "refund");
+  return isSpendContribution(movement.amount_minor, movement.nature);
+}
+
+interface MonthlyCategorySource {
+  occurred_on: string;
+  category_key: string;
+  amount_minor: number;
+  nature: string;
+  group_key?: string | null;
+}
+
+/** Every `YYYY-MM` from `from` to `to`, capped to the last 24 months up to `to`. */
+function monthlyCategoryMonths(from: string, to: string): string[] {
+  const start = /^(\d{4})-(\d{2})/.exec(from);
+  const end = /^(\d{4})-(\d{2})/.exec(to);
+  if (!start || !end) return [];
+  const startIndex = Number(start[1]) * 12 + (Number(start[2]) - 1);
+  const endIndex = Number(end[1]) * 12 + (Number(end[2]) - 1);
+  if (!Number.isFinite(startIndex) || !Number.isFinite(endIndex) || startIndex > endIndex) {
+    return [];
+  }
+  const first = Math.max(startIndex, endIndex - (REPORT_MONTHLY_CATEGORIES_MONTHS - 1));
+  const months: string[] = [];
+  for (let index = first; index <= endIndex; index += 1) {
+    const year = Math.floor(index / 12);
+    const month = (index % 12) + 1;
+    months.push(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`);
+  }
+  return months;
+}
+
+function buildMonthlyCategories(
+  rows: readonly MonthlyCategorySource[],
+  from: string,
+  to: string,
+): ReportMonthlyCategoryRow[] {
+  const months = monthlyCategoryMonths(from, to);
+  if (months.length === 0) return [];
+  const buckets = new Map<string, { total: number; groups: Map<string, Bucket> }>();
+  for (const month of months) buckets.set(month, { total: 0, groups: new Map() });
+  for (const row of rows) {
+    if (categoryKind(row.category_key) !== "personal") continue;
+    if (!isSpendContribution(row.amount_minor, row.nature)) continue;
+    const month = row.occurred_on.slice(0, 7);
+    const bucket = buckets.get(month);
+    if (!bucket) continue;
+    const amount = personalSpendContribution(row.amount_minor, row.nature);
+    bucket.total += amount;
+    const groupKey = row.group_key ?? categoryGroupKey(row.category_key);
+    const group = bucket.groups.get(groupKey) ?? { amount: 0, count: 0 };
+    group.amount += amount;
+    group.count += 1;
+    bucket.groups.set(groupKey, group);
+  }
+  return months.map((month) => {
+    const bucket = buckets.get(month)!;
+    const by_group: ReportTotalRow[] = [...bucket.groups]
+      .filter(([, entry]) => entry.amount !== 0)
+      .map(([key, entry]) => ({ key, amount_minor: entry.amount, count: entry.count }))
+      .sort((left, right) => {
+        const byAmount = compareMagnitude(left.amount_minor, right.amount_minor);
+        return byAmount !== 0 ? byAmount : left.key.localeCompare(right.key);
+      });
+    return { month, total_minor: bucket.total, by_group };
+  });
 }
 
 class TotalAccumulator {
@@ -1014,6 +1115,7 @@ export function buildReportFromMovements(input: {
     by_recurring: range.recurrings.sorted(),
     by_reimbursable: range.reimbursables.sorted(),
     yearly_envelopes: yearlyEnvelopes(input.yearMovements),
+    monthly_categories: buildMonthlyCategories(input.movements, input.from, input.to),
     work: {
       total_minor: range.workTotal,
       by_category: range.workCategories.sorted(),

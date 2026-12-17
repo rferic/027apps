@@ -24,6 +24,7 @@ import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesMemberDto
 import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -631,6 +632,15 @@ internal fun financesFiltersValid(filters: FinancesMovementFilters): Boolean =
         isValidIsoDate(filters.to) &&
         (filters.from.isBlank() || filters.to.isBlank() || filters.to >= filters.from)
 
+/** The twelve calendar months ending in `today`'s month, as ISO dates. */
+internal fun financesLastTwelveMonthsRange(
+    today: LocalDate = LocalDate.now(),
+): Pair<String, String> {
+    val start = today.withDayOfMonth(1).minusMonths(11)
+    val end = today.withDayOfMonth(1).plusMonths(1).minusDays(1)
+    return start.toString() to end.toString()
+}
+
 internal fun financesCategoryLabel(key: String?, catalogue: FinancesCatalogueDto, strings: Strings): String =
     when {
         key == null -> strings.financesUncategorised
@@ -880,6 +890,68 @@ private fun financesGroupFromReport(
         totalMinor = if (total != 0L) total else serverGroup.amountMinor,
         share = 0.0,
         leaves = withShares,
+    )
+}
+
+/** One positive category-group segment of a stacked monthly trend bar. */
+data class FinancesMonthlyTrendSegment(
+    val key: String,
+    val amountMinor: Long,
+)
+
+data class FinancesMonthlyTrendMonth(
+    val month: String,
+    val totalMinor: Long,
+    val stackTotalMinor: Long,
+    val segments: List<FinancesMonthlyTrendSegment>,
+)
+
+data class FinancesMonthlyTrend(
+    val months: List<FinancesMonthlyTrendMonth>,
+    val groupOrder: List<String>,
+    val maxStackMinor: Long,
+    val empty: Boolean,
+)
+
+/**
+ * Chart model for the report's `monthly_categories`: the API supplies the
+ * ascending zero-filled months and the netting; the view stacks positive
+ * category-group segments with one consistent group order across every month.
+ */
+internal fun financesMonthlyTrend(
+    rows: List<FinancesReportMonthlyCategoryDto>,
+): FinancesMonthlyTrend {
+    val groupTotals = LinkedHashMap<String, Long>()
+    val rawMonths = rows.map { row ->
+        val segments = row.byGroup
+            .filter { it.amountMinor > 0L }
+            .map { FinancesMonthlyTrendSegment(it.key, it.amountMinor) }
+        val stackTotal = segments.sumOf { it.amountMinor }
+        for (segment in segments) {
+            groupTotals[segment.key] = (groupTotals[segment.key] ?: 0L) + segment.amountMinor
+        }
+        FinancesMonthlyTrendMonth(
+            month = row.month,
+            totalMinor = row.totalMinor,
+            stackTotalMinor = stackTotal,
+            segments = segments,
+        )
+    }
+    val order = groupTotals.entries
+        .filter { it.value != 0L }
+        .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+        .map { it.key }
+    val months = rawMonths.map { month ->
+        month.copy(
+            segments = order.mapNotNull { key -> month.segments.firstOrNull { it.key == key } },
+        )
+    }
+    val maxStack = months.maxOfOrNull { it.stackTotalMinor } ?: 0L
+    return FinancesMonthlyTrend(
+        months = months,
+        groupOrder = order,
+        maxStackMinor = maxOf(1L, maxStack),
+        empty = months.isEmpty() || months.all { it.totalMinor == 0L && it.stackTotalMinor == 0L },
     )
 }
 

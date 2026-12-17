@@ -1,5 +1,5 @@
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
-import type { AccountReport } from "@027apps/finances/report.js";
+import type { AccountReport, ReportMonthlyCategoryRow } from "@027apps/finances/report.js";
 
 /**
  * Two-level category breakdown for the PWA report (owner decision,
@@ -184,6 +184,81 @@ export function financesGroupLeaves(
   return catalogue.leaves
     .filter((leaf) => leaf.group_key === groupKey)
     .map((leaf) => leaf.key);
+}
+
+/** One positive category-group segment of a monthly bar, bottom-up by group order. */
+export interface FinancesMonthlyTrendSegment {
+  key: string;
+  amount_minor: number;
+}
+
+export interface FinancesMonthlyTrendMonth {
+  month: string;
+  total_minor: number;
+  /** Sum of positive group segments that make up the stacked bar. */
+  stack_total_minor: number;
+  segments: FinancesMonthlyTrendSegment[];
+}
+
+export interface FinancesMonthlyTrendSeries {
+  months: FinancesMonthlyTrendMonth[];
+  /** Category groups with positive spend, biggest across the range first. */
+  groups: { key: string; total_minor: number }[];
+  /** Largest stacked month; never zero so bars can divide by it. */
+  max_stack_minor: number;
+  empty: boolean;
+}
+
+/**
+ * Chart model for the report's `monthly_categories`: the API supplies the
+ * ascending zero-filled months and the netting; the view stacks positive
+ * category-group segments with one consistent group order across every month.
+ */
+export function financesMonthlyTrendSeries(
+  rows: readonly ReportMonthlyCategoryRow[] | null | undefined,
+): FinancesMonthlyTrendSeries {
+  const groupTotals = new Map<string, number>();
+  const rawMonths = (rows ?? []).map((row) => {
+    const segments = row.by_group
+      .filter((entry) => entry.amount_minor > 0)
+      .map((entry) => ({ key: entry.key, amount_minor: entry.amount_minor }));
+    const stackTotal = segments.reduce((sum, entry) => sum + entry.amount_minor, 0);
+    for (const segment of segments) {
+      groupTotals.set(segment.key, (groupTotals.get(segment.key) ?? 0) + segment.amount_minor);
+    }
+    return {
+      month: row.month,
+      total_minor: row.total_minor,
+      stack_total_minor: stackTotal,
+      segments,
+    };
+  });
+  const groups = [...groupTotals]
+    .filter(([, total]) => total !== 0)
+    .map(([key, total_minor]) => ({ key, total_minor }))
+    .sort(
+      (left, right) =>
+        right.total_minor - left.total_minor || left.key.localeCompare(right.key),
+    );
+  const maxStack = rawMonths.reduce(
+    (max, month) => Math.max(max, month.stack_total_minor),
+    0,
+  );
+  const months = rawMonths.map((month) => ({
+    ...month,
+    segments: groups
+      .map((group) => month.segments.find((segment) => segment.key === group.key))
+      .filter((segment): segment is FinancesMonthlyTrendSegment => segment !== undefined),
+  }));
+  const empty =
+    months.length === 0 ||
+    months.every((month) => month.total_minor === 0 && month.stack_total_minor === 0);
+  return {
+    months,
+    groups,
+    max_stack_minor: Math.max(1, maxStack),
+    empty,
+  };
 }
 
 /** The group keys selected by the active category filter, if any. */

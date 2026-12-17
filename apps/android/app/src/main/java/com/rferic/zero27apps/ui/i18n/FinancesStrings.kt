@@ -243,6 +243,11 @@ internal val financesEnglish: Map<String, String> = mapOf(
     "financesByRecurring" to "By recurrence",
     "financesByReimbursable" to "By reimbursable",
     "financesEnvelopeHint" to "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.",
+    "financesMonthlyTrend" to "Monthly trend",
+    "financesMonthlyTrendNote" to "Personal spending per month, stacked by category group.",
+    "financesMonth" to "Month",
+    "financesViewMonthlyData" to "View monthly data",
+    "financesLast12Months" to "Last 12 months",
 )
 
 internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
@@ -484,6 +489,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Por recurrencia",
         "financesByReimbursable" to "Por reembolsable",
         "financesEnvelopeHint" to "Los sobres son huchas opcionales para un objetivo (vacaciones, Navidad). Asigna un movimiento a uno durante la revisión o con una regla; el informe agrupa el gasto y el coste anual por sobre.",
+        "financesMonthlyTrend" to "Evolución mensual",
+        "financesMonthlyTrendNote" to "Gasto personal por mes, apilado por grupo de categoría.",
+        "financesMonth" to "Mes",
+        "financesViewMonthlyData" to "Ver datos mensuales",
+        "financesLast12Months" to "Últimos 12 meses",
     ),
     "ca" to mapOf(
         "financesTitle" to "Finances",
@@ -723,6 +733,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Per recurrència",
         "financesByReimbursable" to "Per reemborsable",
         "financesEnvelopeHint" to "Els sobres són guardioles opcionals per a un objectiu (vacances, Nadal). Assigna un moviment a un durant la revisió o amb una regla; l'informe agrupa la despesa i el cost anual per sobre.",
+        "financesMonthlyTrend" to "Evolució mensual",
+        "financesMonthlyTrendNote" to "Despesa personal per mes, apilada per grup de categoria.",
+        "financesMonth" to "Mes",
+        "financesViewMonthlyData" to "Veure dades mensuals",
+        "financesLast12Months" to "Últims 12 mesos",
     ),
     "gl" to mapOf(
         "financesTitle" to "Finanzas",
@@ -962,6 +977,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Por recorrencia",
         "financesByReimbursable" to "Por reembolsable",
         "financesEnvelopeHint" to "Os sobres son alcancías opcionais para un obxectivo (vacacións, Nadal). Asigna un movemento a un durante a revisión ou cunha regra; o informe agrupa o gasto e o custo anual por sobre.",
+        "financesMonthlyTrend" to "Evolución mensual",
+        "financesMonthlyTrendNote" to "Gasto persoal por mes, apilado por grupo de categoría.",
+        "financesMonth" to "Mes",
+        "financesViewMonthlyData" to "Ver datos mensuais",
+        "financesLast12Months" to "Últimos 12 meses",
     ),
     "pt" to mapOf(
         "financesTitle" to "Finanças",
@@ -1201,6 +1221,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Por recorrência",
         "financesByReimbursable" to "Por reembolsável",
         "financesEnvelopeHint" to "Os envelopes são mealheiros opcionais para um objetivo (férias, Natal). Atribui um movimento a um durante a revisão ou com uma regra; o relatório agrupa a despesa e o custo anual por envelope.",
+        "financesMonthlyTrend" to "Evolução mensal",
+        "financesMonthlyTrendNote" to "Gasto pessoal por mês, empilhado por grupo de categoria.",
+        "financesMonth" to "Mês",
+        "financesViewMonthlyData" to "Ver dados mensais",
+        "financesLast12Months" to "Últimos 12 meses",
     ),
     "it" to mapOf(
         "financesTitle" to "Finanze",
@@ -1440,6 +1465,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Per ricorrenza",
         "financesByReimbursable" to "Per rimborsabile",
         "financesEnvelopeHint" to "Le buste sono salvadanai facoltativi per un obiettivo (vacanze, Natale). Assegna un movimento a una busta durante la revisione o con una regola; il report raggruppa spesa e costo annuale per busta.",
+        "financesMonthlyTrend" to "Evoluzione mensile",
+        "financesMonthlyTrendNote" to "Spesa personale per mese, impilata per gruppo di categoria.",
+        "financesMonth" to "Mese",
+        "financesViewMonthlyData" to "Vedi dati mensili",
+        "financesLast12Months" to "Ultimi 12 mesi",
     ),
     "fr" to mapOf(
         "financesTitle" to "Finances",
@@ -1679,6 +1709,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Par récurrence",
         "financesByReimbursable" to "Par remboursable",
         "financesEnvelopeHint" to "Les enveloppes sont des pots budgétaires facultatifs pour un objectif (vacances, Noël). Associez un mouvement à une enveloppe pendant la révision ou avec une règle ; le rapport regroupe les dépenses et le coût annuel par enveloppe.",
+        "financesMonthlyTrend" to "Évolution mensuelle",
+        "financesMonthlyTrendNote" to "Dépenses personnelles par mois, empilées par groupe de catégorie.",
+        "financesMonth" to "Mois",
+        "financesViewMonthlyData" to "Voir les données mensuelles",
+        "financesLast12Months" to "12 derniers mois",
     ),
     "de" to mapOf(
         "financesTitle" to "Finanzen",
@@ -1918,6 +1953,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Nach Wiederholung",
         "financesByReimbursable" to "Nach Erstattungsfähigkeit",
         "financesEnvelopeHint" to "Umschläge sind optionale Spartöpfe für ein Ziel (Urlaub, Weihnachten). Ordne eine Bewegung bei der Prüfung oder mit einer Regel einem Umschlag zu; der Bericht gruppiert Ausgaben und Jahreskosten nach Umschlag.",
+        "financesMonthlyTrend" to "Monatliche Entwicklung",
+        "financesMonthlyTrendNote" to "Persönliche Ausgaben pro Monat, nach Kategoriegruppe gestapelt.",
+        "financesMonth" to "Monat",
+        "financesViewMonthlyData" to "Monatsdaten anzeigen",
+        "financesLast12Months" to "Letzte 12 Monate",
     ),
     "eu" to mapOf(
         "financesTitle" to "Finantzak",
@@ -2157,6 +2197,11 @@ internal val financesLocaleOverrides: Map<String, Map<String, String>> = mapOf(
         "financesByRecurring" to "Aldizkakotasunaren arabera",
         "financesByReimbursable" to "Ordaindu beharrekoaren arabera",
         "financesEnvelopeHint" to "Gutun-azalak aukerako gordailuak dira helburu baterako (oporrak, Eguberriak). Mugimendu bat gutun-azal bati esleitu berrikuspenean edo arau batekin; txostenak gastua eta urteko kostua gutun-azalaren arabera multzokatzen ditu.",
+        "financesMonthlyTrend" to "Hileko bilakaera",
+        "financesMonthlyTrendNote" to "Gastu pertsonala hilez, kategoria-taldearen arabera pilatuta.",
+        "financesMonth" to "Hilabetea",
+        "financesViewMonthlyData" to "Ikusi hileko datuak",
+        "financesLast12Months" to "Azken 12 hilabeteak",
     ),
 )
 

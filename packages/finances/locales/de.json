@@ -406,5 +406,10 @@
   "Spending by nature": "Ausgaben nach Art",
   "Spending by recurrence": "Ausgaben nach Wiederholung",
   "Spending by reimbursable": "Ausgaben nach Erstattungsfähigkeit",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Umschläge sind optionale Spartöpfe für ein Ziel (Urlaub, Weihnachten). Ordne eine Bewegung bei der Prüfung oder mit einer Regel einem Umschlag zu; der Bericht gruppiert Ausgaben und Jahreskosten nach Umschlag."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Umschläge sind optionale Spartöpfe für ein Ziel (Urlaub, Weihnachten). Ordne eine Bewegung bei der Prüfung oder mit einer Regel einem Umschlag zu; der Bericht gruppiert Ausgaben und Jahreskosten nach Umschlag.",
+  "Monthly trend": "Monatliche Entwicklung",
+  "Personal spending per month, stacked by category group.": "Persönliche Ausgaben pro Monat, nach Kategoriegruppe gestapelt.",
+  "Month": "Monat",
+  "View monthly data": "Monatsdaten anzeigen",
+  "Last 12 months": "Letzte 12 Monate"
 }

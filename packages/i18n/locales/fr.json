@@ -2140,5 +2140,10 @@
   "Spending by nature": "Dépenses par nature",
   "Spending by recurrence": "Dépenses par récurrence",
   "Spending by reimbursable": "Dépenses par remboursable",
-  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Les enveloppes sont des pots budgétaires facultatifs pour un objectif (vacances, Noël). Associez un mouvement à une enveloppe pendant la révision ou avec une règle ; le rapport regroupe les dépenses et le coût annuel par enveloppe."
+  "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.": "Les enveloppes sont des pots budgétaires facultatifs pour un objectif (vacances, Noël). Associez un mouvement à une enveloppe pendant la révision ou avec une règle ; le rapport regroupe les dépenses et le coût annuel par enveloppe.",
+  "Monthly trend": "Évolution mensuelle",
+  "Personal spending per month, stacked by category group.": "Dépenses personnelles par mois, empilées par groupe de catégorie.",
+  "Month": "Mois",
+  "View monthly data": "Voir les données mensuelles",
+  "Last 12 months": "12 derniers mois"
 }

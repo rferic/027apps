@@ -7,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +36,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -905,6 +911,231 @@ internal fun CategoryDetailBody(
     )
 }
 
+private fun trendMonthLabel(month: String, locale: String, long: Boolean): String {
+    val parsed = runCatching { java.time.YearMonth.parse(month) }.getOrNull() ?: return month
+    return runCatching {
+        val pattern = if (long) "MMMM yyyy" else "MMM"
+        parsed.format(
+            java.time.format.DateTimeFormatter.ofPattern(
+                pattern,
+                java.util.Locale.forLanguageTag(locale),
+            ),
+        )
+    }.getOrDefault(month)
+}
+
+/**
+ * Monthly evolution of personal spending stacked by catalogue category group.
+ * Every month column carries a readable description (month, total and
+ * segments) for accessibility, the legend wraps without scrolling and the
+ * collapsible list exposes the same figures as text.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MonthlyTrendSection(
+    report: FinancesReportDto,
+    catalogue: FinancesCatalogueDto,
+    strings: Strings,
+    locale: String,
+    currency: String,
+) {
+    val palette = LocalPalette.current
+    val masked = LocalPrivacyMasked.current
+    val trend = remember(report.monthlyCategories) {
+        financesMonthlyTrend(report.monthlyCategories)
+    }
+    var showData by remember(report.monthlyCategories) { mutableStateOf(false) }
+    fun groupLabel(key: String): String =
+        catalogue.groups.firstOrNull { it.key == key }?.label ?: key
+    FinancesSectionTitle(strings.financesMonthlyTrend)
+    FinancesCard {
+        Text(
+            strings.financesMonthlyTrendNote,
+            fontSize = 11.sp,
+            color = palette.mutedForeground,
+        )
+        if (trend.empty) {
+            Text(
+                strings.financesNoData,
+                fontSize = 12.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier.testTag("finances-report-monthly-empty"),
+            )
+            return@FinancesCard
+        }
+        val chartHeight = 88.dp
+        val labelStep = if (trend.months.size > 12) {
+            kotlin.math.ceil(trend.months.size / 12.0).toInt()
+        } else {
+            1
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            for ((index, month) in trend.months.withIndex()) {
+                val longMonth = trendMonthLabel(month.month, locale, true)
+                val segmentsText = month.segments.joinToString(", ") { segment ->
+                    "${groupLabel(segment.key)} ${maskedMoney(masked, segment.amountMinor, currency, locale)}"
+                }
+                val description = buildString {
+                    append(longMonth)
+                    append(": ")
+                    append(maskedMoney(masked, month.totalMinor, currency, locale))
+                    if (segmentsText.isNotEmpty()) {
+                        append(" — ")
+                        append(segmentsText)
+                    }
+                }
+                val stackHeight = if (month.stackTotalMinor <= 0L) {
+                    0.dp
+                } else {
+                    (chartHeight * (month.stackTotalMinor.toFloat() / trend.maxStackMinor.toFloat()))
+                        .coerceAtLeast(2.dp)
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = description }
+                        .testTag("finances-report-monthly-month-${month.month}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(chartHeight),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        if (stackHeight > 0.dp) {
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(max = if (trend.months.size <= 3) 26.dp else 18.dp)
+                                    .fillMaxWidth()
+                                    .height(stackHeight)
+                                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+                                verticalArrangement = Arrangement.Bottom,
+                            ) {
+                                // Bottom-to-top stack: reversed global order puts the biggest at the base.
+                                for (groupKey in trend.groupOrder.asReversed()) {
+                                    val segment = month.segments.firstOrNull { it.key == groupKey }
+                                        ?: continue
+                                    val segmentHeight = (
+                                        stackHeight *
+                                            (segment.amountMinor.toFloat() / month.stackTotalMinor.toFloat())
+                                        ).coerceAtLeast(1.dp)
+                                    val slot = catalogue.groups
+                                        .firstOrNull { it.key == groupKey }
+                                        ?.colorSlot
+                                        ?: "slate"
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(segmentHeight)
+                                            .background(financesSlotColor(slot))
+                                            .testTag(
+                                                "finances-report-monthly-segment-${month.month}-$groupKey",
+                                            ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        if (index % labelStep == 0) {
+                            trendMonthLabel(month.month, locale, false)
+                        } else {
+                            ""
+                        },
+                        fontSize = 8.sp,
+                        maxLines = 1,
+                        color = palette.mutedForeground,
+                    )
+                }
+            }
+        }
+        FlowRow(
+            modifier = Modifier.testTag("finances-report-monthly-legend"),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            for (key in trend.groupOrder) {
+                val group = catalogue.groups.firstOrNull { it.key == key }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    FinancesCategoryIcon(
+                        icon = group?.icon ?: "shapes",
+                        slot = group?.colorSlot ?: "slate",
+                        size = 18.dp,
+                        iconSize = 10.dp,
+                    )
+                    Text(groupLabel(key), fontSize = 10.sp)
+                }
+            }
+        }
+        Text(
+            strings.financesViewMonthlyData,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.accent,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showData = !showData }
+                .padding(vertical = 8.dp)
+                .testTag("finances-report-monthly-toggle"),
+        )
+        if (showData) {
+            for (month in trend.months) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("finances-report-monthly-row-${month.month}"),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            trendMonthLabel(month.month, locale, true),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FinancesAmount(
+                            amountMinor = month.totalMinor,
+                            currency = currency,
+                            locale = locale,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    for (segment in month.segments) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                groupLabel(segment.key),
+                                fontSize = 10.sp,
+                                color = palette.mutedForeground,
+                                modifier = Modifier.weight(1f),
+                            )
+                            FinancesAmount(
+                                amountMinor = segment.amountMinor,
+                                currency = currency,
+                                locale = locale,
+                                fontSize = 10.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun ReportBody(
     report: FinancesReportDto,
@@ -939,6 +1170,14 @@ internal fun ReportBody(
             ReportAmountLine(strings.financesWork, report.work.totalMinor, currency, locale, strings)
         }
     }
+
+    MonthlyTrendSection(
+        report = report,
+        catalogue = vm.catalogue,
+        strings = strings,
+        locale = locale,
+        currency = currency,
+    )
 
     FinancesSectionTitle(strings.financesByEnvelope)
     FinancesCard {

@@ -271,6 +271,8 @@ class FinancesApiTest {
              "by_nature":[{"key":"subscription","amount_minor":1234,"count":1}],
              "by_recurring":[{"key":"yes","amount_minor":1234,"count":1}],
              "by_reimbursable":[{"key":"no","amount_minor":1234,"count":1}],
+             "monthly_categories":[{"month":"2026-11","total_minor":1234,
+               "by_group":[{"key":"food","amount_minor":1234,"count":1}]}],
              "yearly":{"year":2026,"from":"2026-01-01","to":"2026-12-31",
                "envelopes":[{"key":null,"label":"No envelope",
                  "months":[{"month":"2026-12-01","amount_minor":1234,"movement_count":1}],
@@ -286,6 +288,11 @@ class FinancesApiTest {
             from = "2026-01-01",
             to = "2026-12-31",
             categories = listOf("food", "vehicle.fuel"),
+            nature = "subscription",
+            recurring = "yes",
+            costType = "fixed",
+            beneficiary = "household",
+            reimbursable = "no",
             envelopeId = envelope,
             year = 2026,
             groupBy = "category",
@@ -300,10 +307,20 @@ class FinancesApiTest {
         assertEquals("subscription", report.byNature.single().key)
         assertEquals("yes", report.byRecurring.single().key)
         assertEquals("no", report.byReimbursable.single().key)
+        assertEquals("2026-11", report.monthlyCategories.single().month)
+        assertEquals(1234L, report.monthlyCategories.single().totalMinor)
+        assertEquals("food", report.monthlyCategories.single().byGroup.single().key)
+        assertEquals(1234L, report.monthlyCategories.single().byGroup.single().amountMinor)
+        assertEquals(1, report.monthlyCategories.single().byGroup.single().count)
         assertEquals(1234L, report.yearly.envelopes.single().months.single().amountMinor)
         val reportReq = reportEngine.requestHistory.single()
         assertEquals("/api/v1/finances/report", reportReq.url.encodedPath)
         assertEquals("food,vehicle.fuel", reportReq.url.parameters["categories"])
+        assertEquals("subscription", reportReq.url.parameters["nature"])
+        assertEquals("yes", reportReq.url.parameters["recurring"])
+        assertEquals("fixed", reportReq.url.parameters["cost_type"])
+        assertEquals("household", reportReq.url.parameters["beneficiary"])
+        assertEquals("no", reportReq.url.parameters["reimbursable"])
         assertEquals(envelope, reportReq.url.parameters["envelope"])
         assertEquals("category", reportReq.url.parameters["group_by"])
         assertEquals("es", reportReq.url.parameters["locale"])

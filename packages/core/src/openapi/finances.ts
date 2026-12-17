@@ -676,6 +676,28 @@ export const financeReportEnvelopeYearlySchema = component(
     .strict(),
 );
 
+export const financeReportMonthlyCategoryGroupSchema = component(
+  "FinanceReportMonthlyCategoryGroup",
+  z
+    .object({
+      key: z.string(),
+      amount_minor: z.number().int(),
+      count: z.number().int(),
+    })
+    .strict(),
+);
+
+export const financeReportMonthlyCategorySchema = component(
+  "FinanceReportMonthlyCategory",
+  z
+    .object({
+      month: z.string(),
+      total_minor: z.number().int(),
+      by_group: z.array(financeReportMonthlyCategoryGroupSchema),
+    })
+    .strict(),
+);
+
 export const financeReportYearlySchema = component(
   "FinanceReportYearly",
   z
@@ -704,6 +726,7 @@ export const financeReportSchema = component(
       by_nature: z.array(financeReportAttributeTotalSchema),
       by_recurring: z.array(financeReportAttributeTotalSchema),
       by_reimbursable: z.array(financeReportAttributeTotalSchema),
+      monthly_categories: z.array(financeReportMonthlyCategorySchema),
       yearly: financeReportYearlySchema,
       work: financeReportWorkBlockSchema,
       banca: financeReportSpendingBlockSchema,
@@ -1000,7 +1023,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/finances/report",
     summary:
-      "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+      "Spending report for a period (common filters: multiple categories, closed attributes, envelope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, monthly personal spending by category group (zero-filled and capped to the last 24 months), twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
     scopes: ["finances:read"],
     query: financeReportQuerySchema,
     response: financeReportSchema,

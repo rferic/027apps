@@ -70,8 +70,9 @@ which are reported in their own blocks.
   groups: [{ key, label, amount_minor, movement_count }], category_groups: [{
   key, label, amount_minor, movement_count, leaves }], envelopes, beneficiaries,
   by_cost_type, by_nature, by_recurring, by_reimbursable: [{ key, amount_minor,
-  count }], yearly: { year, from, to, envelopes: [{ key, label, months,
-  total_minor }] },
+  count }], monthly_categories: [{ month, total_minor, by_group: [{ key,
+  amount_minor, count }] }], yearly: { year, from, to, envelopes: [{ key,
+  label, months, total_minor }] },
   work: { total_minor, by_category, by_reimbursable }, banca: { total_minor,
   by_category }, income: { total_minor, by_category }, internal: { total_minor,
   by_category }, currencies }`. `personal_total_minor` and `groups` are the
@@ -83,7 +84,11 @@ which are reported in their own blocks.
   spending by the closed cost type, nature, recurring and reimbursable domains
   (ordered by absolute amount descending; `key = "none"` when a movement has no
   value, with labels localized client-side) and reflect the same active
-  filters, `envelopes` always includes `No envelope`, `beneficiaries` lists the
+  filters, `monthly_categories` is the ascending zero-filled monthly evolution
+  of personal spending by catalogue category group over `from`..`to` (capped
+  to the last 24 months ending at `to`; refunds net against their month, groups
+  are ordered by absolute amount descending with net-zero groups omitted, and
+  every active filter applies), `envelopes` always includes `No envelope`, `beneficiaries` lists the
   five closed domains, and `yearly` holds the twelve monthly buckets of the
   natural year per envelope. Work spending is broken down by `trabajo.*` category and by
   `reimbursable` (`yes` advance, `pending` receivable, `no` real work cost);

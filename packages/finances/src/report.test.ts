@@ -730,3 +730,153 @@ describe("buildFinancesReport breakdowns and filters", () => {
     ]);
   });
 });
+
+describe("buildFinancesReport monthly category evolution", () => {
+  it("zero-fills the report range and aggregates personal spending by category group with refunds", async () => {
+    const { db } = reportDb(userRows);
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+    });
+
+    const months = report.monthly_categories ?? [];
+    expect(months.map((entry) => entry.month)).toEqual([
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12",
+    ]);
+    expect(months[0]).toEqual({
+      month: "2026-01",
+      total_minor: 37000,
+      by_group: [
+        { key: "vehicle", amount_minor: 20000, count: 2 },
+        { key: "food", amount_minor: 8000, count: 2 },
+        { key: "family", amount_minor: 5000, count: 1 },
+        { key: "otros", amount_minor: 4000, count: 1 },
+      ],
+    });
+    expect(months.slice(1).every((entry) => entry.total_minor === 0 && entry.by_group.length === 0)).toBe(
+      true,
+    );
+  });
+
+  it("uses the filtered range rows, not the calendar year, and leaves the yearly block intact", async () => {
+    const rows: Row[] = [
+      row({
+        category_key: "food.groceries",
+        amount_minor: -1000,
+        occurred_on: "2026-03-10",
+        envelope_id: ENVELOPE_HOME,
+        envelope_name: "Casa",
+      }),
+      row({
+        category_key: "vehicle.fuel",
+        amount_minor: -2000,
+        occurred_on: "2026-11-10",
+        envelope_id: ENVELOPE_CAR,
+        envelope_name: "Coche",
+      }),
+    ];
+    const { db } = reportDb(new Map([[USER, rows]]));
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2026-11-01",
+      to: "2026-11-30",
+      group_by: "category",
+      year: 2026,
+    });
+
+    expect(report.monthly_categories).toEqual([
+      {
+        month: "2026-11",
+        total_minor: 2000,
+        by_group: [{ key: "vehicle", amount_minor: 2000, count: 1 }],
+      },
+    ]);
+    expect(report.yearly.envelopes.reduce((sum, entry) => sum + entry.total_minor, 0)).toBe(3000);
+  });
+
+  it("applies the active filters to the monthly evolution and caps it at 24 months", async () => {
+    const rows: Row[] = [
+      row({
+        category_key: "leisure.subscriptions",
+        amount_minor: -1000,
+        nature: "subscription",
+        recurring: "yes",
+        occurred_on: "2024-01-15",
+      }),
+      row({
+        category_key: "leisure.subscriptions",
+        amount_minor: -1500,
+        nature: "subscription",
+        recurring: "yes",
+        occurred_on: "2025-01-15",
+      }),
+      row({
+        category_key: "leisure.subscriptions",
+        amount_minor: -2500,
+        nature: "subscription",
+        recurring: "yes",
+        occurred_on: "2026-12-15",
+      }),
+      row({
+        category_key: "food.groceries",
+        amount_minor: -9000,
+        nature: "one_off",
+        recurring: "no",
+        occurred_on: "2026-12-16",
+      }),
+    ];
+    const statements: { sql: string; params: unknown[] }[] = [];
+    const db: QueryClient = {
+      async query(sql, params = []) {
+        statements.push({ sql, params });
+        if (!sql.includes("from module_finances.movements")) {
+          throw new Error(`unexpected query: ${sql}`);
+        }
+        const from = String(params[1]);
+        const to = String(params[2]);
+        const natureMatch = /mv\.nature = \$(\d+)/.exec(sql);
+        const wantedNature = natureMatch ? params[Number(natureMatch[1]) - 1] : null;
+        return {
+          rows: rows.filter(
+            (entry) =>
+              String(entry.occurred_on) >= from &&
+              String(entry.occurred_on) <= to &&
+              (wantedNature === null || entry.nature === wantedNature),
+          ),
+        };
+      },
+    };
+    const report = await buildFinancesReport({ db }, USER, {
+      from: "2020-01-01",
+      to: "2026-12-31",
+      group_by: "category",
+      nature: "subscription",
+    });
+
+    expect(statements[0]!.params).toEqual([USER, "2020-01-01", "2026-12-31", "subscription"]);
+    const months = report.monthly_categories ?? [];
+    expect(months).toHaveLength(24);
+    expect(months[0]?.month).toBe("2025-01");
+    expect(months[0]?.total_minor).toBe(1500);
+    expect(months.at(-1)?.month).toBe("2026-12");
+    expect(months.at(-1)).toEqual({
+      month: "2026-12",
+      total_minor: 2500,
+      by_group: [{ key: "leisure", amount_minor: 2500, count: 1 }],
+    });
+    expect(months.some((entry) => entry.month === "2024-01")).toBe(false);
+    expect(months[1]?.total_minor).toBe(0);
+    expect(months[1]?.by_group).toEqual([]);
+  });
+});

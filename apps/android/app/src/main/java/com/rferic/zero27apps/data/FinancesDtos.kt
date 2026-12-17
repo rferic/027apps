@@ -387,6 +387,20 @@ data class FinancesReportEnvelopeYearlyDto(
 )
 
 @Serializable
+data class FinancesReportMonthlyCategoryGroupDto(
+    val key: String = "",
+    @SerialName("amount_minor") val amountMinor: Long = 0,
+    val count: Int = 0,
+)
+
+@Serializable
+data class FinancesReportMonthlyCategoryDto(
+    val month: String = "",
+    @SerialName("total_minor") val totalMinor: Long = 0,
+    @SerialName("by_group") val byGroup: List<FinancesReportMonthlyCategoryGroupDto> = emptyList(),
+)
+
+@Serializable
 data class FinancesReportYearlyDto(
     val year: Int = 0,
     val from: String = "",
@@ -421,6 +435,7 @@ data class FinancesReportDto(
     @SerialName("by_nature") val byNature: List<FinancesReportAttributeTotalDto> = emptyList(),
     @SerialName("by_recurring") val byRecurring: List<FinancesReportAttributeTotalDto> = emptyList(),
     @SerialName("by_reimbursable") val byReimbursable: List<FinancesReportAttributeTotalDto> = emptyList(),
+    @SerialName("monthly_categories") val monthlyCategories: List<FinancesReportMonthlyCategoryDto> = emptyList(),
     val yearly: FinancesReportYearlyDto = FinancesReportYearlyDto(),
     val work: FinancesReportWorkBlockDto = FinancesReportWorkBlockDto(),
     val banca: FinancesReportSpendingBlockDto = FinancesReportSpendingBlockDto(),

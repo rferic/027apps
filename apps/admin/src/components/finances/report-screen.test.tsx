@@ -134,6 +134,19 @@ const report: FinancesReport = {
       },
     ],
   },
+  monthly_categories: [
+    {
+      month: "2026-01",
+      total_minor: 6000,
+      by_group: [{ key: "food", amount_minor: 6000, count: 2 }],
+    },
+    {
+      month: "2026-02",
+      total_minor: 4000,
+      by_group: [{ key: "family", amount_minor: 4000, count: 1 }],
+    },
+    { month: "2026-03", total_minor: 0, by_group: [] },
+  ],
   currencies: ["EUR"],
 };
 
@@ -142,11 +155,12 @@ function screen(
     filters?: Partial<FinancesReportFilters>;
     detail?: string | null;
     exportHref?: string;
+    report?: FinancesReport;
   } = {},
 ) {
   return (
     <FinancesReportScreen
-      report={report}
+      report={overrides.report ?? report}
       filters={{ ...emptyReportFilters(), ...overrides.filters }}
       period={{ from: "2026-01-01", to: "2026-12-31" }}
       year={2026}
@@ -170,6 +184,8 @@ describe("Finances report screen", () => {
     expect(html).toContain("Informe");
     expect(html).toContain("Periodo");
     expect(html).toContain('data-testid="finances-report-period"');
+    expect(html).toContain('data-testid="finances-report-last-12-months"');
+    expect(html).toContain("Últimos 12 meses");
     expect(html).toContain('data-testid="finances-report-export"');
     expect(html).toContain("/api/v1/finances/report/export?from=2026-01-01&amp;to=2026-12-31");
     expect(html).toContain('data-testid="finances-report-open-filters"');
@@ -340,5 +356,46 @@ describe("Finances report screen", () => {
     );
     expect(html).toContain('data-testid="finances-report-envelope-hint"');
     expect(html).toContain("huchas opcionales");
+  });
+
+  it("renders the monthly category evolution with stacked bars, legend, accessible labels and data table", () => {
+    const html = renderToStaticMarkup(screen());
+    expect(html).toContain('data-testid="finances-report-monthly"');
+    expect(html).toContain("Evolución mensual");
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
+    expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-food"');
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-02"');
+    expect(html).toContain('data-testid="finances-report-monthly-segment-2026-02-family"');
+    // Zero-total months keep their column and label.
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-03"');
+    // The month bar is described for screen readers with month, total and segments.
+    expect(html).toContain('aria-label="enero de 2026: 60,00');
+    expect(html).toContain("Alimentación 60,00");
+    expect(html).toContain('data-testid="finances-report-monthly-legend"');
+    expect(html).toContain("Alimentación");
+    expect(html).toContain("Familia y educación");
+    expect(html).toContain("Ver datos mensuales");
+    expect(html).toContain('data-testid="finances-report-monthly-row-2026-01"');
+    // Segment colours come from the catalogue group palette.
+    expect(html).toMatch(/fin-slot-amber[^>]*data-testid="finances-report-monthly-segment-2026-01-food"|data-testid="finances-report-monthly-segment-2026-01-food"[^>]*fin-slot-amber/);
+  });
+
+  it("shows the monthly empty state when there are no months or only zero totals", () => {
+    const empty = renderToStaticMarkup(
+      screen({ report: { ...report, monthly_categories: [] } }),
+    );
+    expect(empty).toContain('data-testid="finances-report-monthly-empty"');
+    expect(empty).toContain("No hay gasto en este periodo.");
+    expect(empty).not.toContain('data-testid="finances-report-monthly-month-');
+
+    const zeros = renderToStaticMarkup(
+      screen({
+        report: {
+          ...report,
+          monthly_categories: [{ month: "2026-01", total_minor: 0, by_group: [] }],
+        },
+      }),
+    );
+    expect(zeros).toContain('data-testid="finances-report-monthly-empty"');
   });
 });

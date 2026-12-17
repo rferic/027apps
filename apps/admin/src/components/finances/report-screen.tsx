@@ -14,10 +14,12 @@ import {
   cleanReportFilters,
   emptyReportFilters,
   hasReportFilters,
+  lastTwelveMonthsRange,
   reportQueryString,
   type FinancesReportFilters,
 } from "@027apps/finances/report-query.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
+import { financesMonthlyTrendSeries } from "@/lib/app/finances-report";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
@@ -133,6 +135,212 @@ function monthShortLabel(locale: Locale, index: number): string {
   } catch {
     return String(index + 1);
   }
+}
+
+function trendMonthLabel(month: string, locale: Locale, style: "short" | "long"): string {
+  const match = /^(\d{4})-(\d{2})/.exec(month);
+  if (!match) return month;
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      month: style === "long" ? "long" : "short",
+      ...(style === "long" ? { year: "numeric" as const } : {}),
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
+  } catch {
+    return month;
+  }
+}
+
+function MonthlyTrendSection({
+  report,
+  catalogue,
+  tr,
+  locale,
+  money,
+}: {
+  report: FinancesReportScreenInjection["report"];
+  catalogue: LocalizedCatalogue;
+  tr: Translate;
+  locale: Locale;
+  money: (amountMinor: number) => string;
+}) {
+  const series = financesMonthlyTrendSeries(report.monthly_categories);
+  const groupName = (key: string) =>
+    financesGroupLookup(key, catalogue)?.label ?? key;
+  const labelStep =
+    series.months.length > 12 ? Math.ceil(series.months.length / 12) : 1;
+  return (
+    <section
+      aria-labelledby="finances-report-monthly-title"
+      className={cardClass}
+      data-testid="finances-report-monthly"
+    >
+      <h2 id="finances-report-monthly-title" className="text-sm font-bold">
+        {tr("Monthly trend")}
+      </h2>
+      <p className="text-xs text-muted-foreground">
+        {tr("Personal spending per month, stacked by category group.")}
+      </p>
+      {series.empty ? (
+        <p
+          role="status"
+          className="text-xs text-muted-foreground"
+          data-testid="finances-report-monthly-empty"
+        >
+          {tr("No spending in this period.")}
+        </p>
+      ) : (
+        <>
+          <div
+            className="flex items-end gap-1"
+            role="group"
+            aria-label={tr("Monthly trend")}
+          >
+            {series.months.map((month, index) => {
+              const longMonth = trendMonthLabel(month.month, locale, "long");
+              const segmentsText = month.segments
+                .map(
+                  (segment) =>
+                    `${groupName(segment.key)} ${money(segment.amount_minor)}`,
+                )
+                .join(", ");
+              const monthAria = `${longMonth}: ${money(month.total_minor)}${segmentsText ? ` — ${segmentsText}` : ""}`;
+              const height = Math.round(
+                (month.stack_total_minor / series.max_stack_minor) * 100,
+              );
+              return (
+                <div
+                  key={month.month}
+                  role="img"
+                  aria-label={monthAria}
+                  title={monthAria}
+                  data-testid={`finances-report-monthly-month-${month.month}`}
+                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                >
+                  <div
+                    className="flex h-24 w-full items-end justify-center"
+                    aria-hidden="true"
+                  >
+                    {month.stack_total_minor > 0 ? (
+                      <span
+                        className="flex w-full max-w-[22px] min-w-0 flex-col-reverse overflow-hidden rounded-t-[3px]"
+                        style={{ height: `${height}%` }}
+                      >
+                        {month.segments.map((segment) => {
+                          const entry = financesGroupLookup(segment.key, catalogue);
+                          const slot = entry?.color_slot ?? "slate";
+                          const segmentHeight = Math.round(
+                            (segment.amount_minor / month.stack_total_minor) * 100,
+                          );
+                          return (
+                            <span
+                              key={segment.key}
+                              data-testid={`finances-report-monthly-segment-${month.month}-${segment.key}`}
+                              className={`fin-slot fin-slot-${slot} block w-full`}
+                              style={{
+                                height: `${segmentHeight}%`,
+                                minHeight: 1,
+                                background: "var(--fin-slot)",
+                              }}
+                            />
+                          );
+                        })}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span
+                    className="whitespace-nowrap text-[9px] leading-3 text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    {index % labelStep === 0
+                      ? trendMonthLabel(month.month, locale, "short")
+                      : "\u00a0"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <ul
+            role="list"
+            className="flex flex-wrap gap-x-3 gap-y-1.5 border-t border-border pt-2"
+            data-testid="finances-report-monthly-legend"
+          >
+            {series.groups.map((group) => {
+              const entry = financesGroupLookup(group.key, catalogue);
+              return (
+                <li
+                  key={group.key}
+                  className="inline-flex min-w-0 items-center gap-1.5 text-[11px]"
+                >
+                  <CategoryIcon
+                    icon={entry?.icon ?? "shapes"}
+                    colorSlot={entry?.color_slot ?? "slate"}
+                    size={18}
+                    iconSize={10}
+                  />
+                  <span className="break-words">{groupName(group.key)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <details className="text-xs">
+            <summary className="flex min-h-8 cursor-pointer items-center font-semibold text-accent">
+              {tr("View monthly data")}
+            </summary>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <caption className="sr-only">{tr("Monthly trend")}</caption>
+                <thead className="text-[10px] uppercase text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-2 py-1.5">
+                      {tr("Month")}
+                    </th>
+                    <th scope="col" className="px-2 py-1.5 text-right">
+                      {tr("Total")}
+                    </th>
+                    {series.groups.map((group) => (
+                      <th key={group.key} scope="col" className="px-2 py-1.5 text-right">
+                        {groupName(group.key)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {series.months.map((month) => (
+                    <tr
+                      key={month.month}
+                      className="border-t border-border"
+                      data-testid={`finances-report-monthly-row-${month.month}`}
+                    >
+                      <th scope="row" className="px-2 py-1.5 font-semibold whitespace-nowrap">
+                        {trendMonthLabel(month.month, locale, "long")}
+                      </th>
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">
+                        {money(month.total_minor)}
+                      </td>
+                      {series.groups.map((group) => {
+                        const segment = month.segments.find(
+                          (entry) => entry.key === group.key,
+                        );
+                        return (
+                          <td
+                            key={group.key}
+                            className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap"
+                          >
+                            {segment ? money(segment.amount_minor) : "—"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+    </section>
+  );
 }
 
 function FilterChip({
@@ -523,6 +731,14 @@ export function FinancesReportScreen({
           amount={money(report.internal.total_minor)}
         />
       </div>
+
+      <MonthlyTrendSection
+        report={report}
+        catalogue={catalogue}
+        tr={tr}
+        locale={locale}
+        money={money}
+      />
 
       {detailGroup ? (
         <section aria-labelledby="finances-report-detail-title" className={cardClass}>
@@ -1147,6 +1363,17 @@ export function FinancesReportScreen({
               />
             </FormField>
           </div>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-9 self-start"
+            data-testid="finances-report-last-12-months"
+            onClick={() =>
+              setDraft((current) => ({ ...current, ...lastTwelveMonthsRange() }))
+            }
+          >
+            {tr("Last 12 months")}
+          </Button>
           <fieldset className="flex flex-col gap-2 rounded-control border border-border p-3">
             <legend className="px-1 text-xs font-semibold">{tr("Categories")}</legend>
             <div className="flex items-center justify-between gap-2">
