@@ -71,12 +71,27 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   case, returns the review rows, checksum, confidence and the signed two-hour
   `review_token`, and writes nothing to the module tables (only the Core
   `ai_usage` row when a statement is interpreted by AI). The extraction bucket
-  is limited to 10 requests per hour per user.
+  is limited to 10 requests per hour per user. Before the review, extraction
+  compares the parsed movements with the bank account's stored movements using
+  the same dedupe key and occurrence ordinal as confirmation: rows that already
+  exist are excluded from `rows`, `row_count` is the number of new rows,
+  `already_imported_count` counts the skipped rows and `already_imported_all` is
+  true when every parsed movement already existed. In that all-existing case
+  the answer is still HTTP 200 with `rows: []`, `row_count: 0` and a signed
+  token whose `row_count` is 0, so it cannot confirm anything. Each review row
+  carries `occurrence` (its ordinal among rows with the same dedupe key in the
+  full statement, already-imported rows included) and batch-only fields such as
+  `identical_in_batch` are recalculated over the remaining new rows. Checksum,
+  rules, confidence and AI metadata still describe the full parsed statement.
 - `POST /imports` (`finances:read_write`): confirms the reviewed rows and review
   token in one transaction. The `Idempotency-Key` header is **mandatory**; the
   same key and payload replay the stored `{ import_id, created, skipped }`
   result, where `skipped` lists `{ row_id, reason: "already_imported" }` for
-  rows already stored. It uses the Core `withIdempotency` contract over
+  rows already stored (a race inserted between extraction and confirmation is
+  still skipped; review rows carry their `occurrence` ordinal so identical rows
+  keep their position). Confirmation rejects empty rows and more rows than the
+  token's `row_count`, so an all-already-imported token cannot create anything.
+  It uses the Core `withIdempotency` contract over
   `public.api_idempotency` with endpoint `finances/imports`. The panel, PWA
   and Android present the in-memory review in two client-side steps: step 1
   shows and resolves only the blocking rows (uncategorised rows, missing

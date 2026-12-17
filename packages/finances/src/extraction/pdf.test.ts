@@ -100,6 +100,9 @@ function fakeDb(options: {
       if (sql.includes("from module_finances.concept_patterns")) {
         return { rows: options.conceptPatterns ?? [] };
       }
+      if (sql.includes("from module_finances.movements")) {
+        return { rows: [] };
+      }
       throw new Error(`unexpected query: ${sql}`);
     },
   };

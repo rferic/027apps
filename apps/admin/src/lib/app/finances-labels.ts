@@ -99,6 +99,8 @@ export interface FinancesImportLabels {
   blockingRows: string;
   rowsToConfirm: string;
   noRowsToConfirm: string;
+  alreadyImportedSkipped: string;
+  alreadyImportedAll: string;
   continueToConfirmation: string;
   blockedNotice: string;
   noBlockers: string;
@@ -426,6 +428,8 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     blockingRows: tr("Blocking rows"),
     rowsToConfirm: tr("Rows to confirm"),
     noRowsToConfirm: tr("No rows to confirm."),
+    alreadyImportedSkipped: tr("Skipped {count} movements that were already imported."),
+    alreadyImportedAll: tr("This statement was already imported: its {count} movements already exist."),
     continueToConfirmation: tr("Continue to confirmation"),
     blockedNotice: tr("Resolve the blocking issues before confirming."),
     noBlockers: tr("No blocking issues remain."),

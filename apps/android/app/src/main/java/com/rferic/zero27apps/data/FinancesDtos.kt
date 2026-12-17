@@ -230,6 +230,7 @@ data class FinancesReviewRowDto(
     val confidence: String = "medium",
     @SerialName("confidence_reasons") val confidenceReasons: List<String> = emptyList(),
     @SerialName("identical_in_batch") val identicalInBatch: Boolean = false,
+    val occurrence: Int = 1,
     @SerialName("category_variable") val categoryVariable: Boolean = false,
     @SerialName("model_estimate") val modelEstimate: Double? = null,
     @SerialName("balance_after_minor") val balanceAfterMinor: Long? = null,
@@ -251,6 +252,8 @@ data class FinancesReviewDto(
     @SerialName("profile_detected") val profileDetected: Boolean = false,
     val warnings: List<String> = emptyList(),
     @SerialName("dropped_rows") val droppedRows: Int = 0,
+    @SerialName("already_imported_count") val alreadyImportedCount: Int = 0,
+    @SerialName("already_imported_all") val alreadyImportedAll: Boolean = false,
     @SerialName("review_token") val reviewToken: String = "",
     @SerialName("token_expires_at") val tokenExpiresAt: String = "",
 )
@@ -268,6 +271,7 @@ data class FinancesConfirmRowBody(
     val beneficiary: String? = null,
     val reimbursable: String? = null,
     @SerialName("envelope_id") val envelopeId: String? = null,
+    val occurrence: Int? = null,
     @SerialName("learn_rule") val learnRule: Boolean? = null,
     @SerialName("category_variable") val categoryVariable: Boolean? = null,
 )

@@ -30,6 +30,7 @@ import {
   canConfirm,
   canContinue,
   createReviewState,
+  extractionOutcome,
   hasReviewBlockers,
   nonBlockingRows,
   reviewBlockers,
@@ -119,6 +120,7 @@ function row(overrides: Partial<ReviewRow> = {}): ReviewRow {
     confidence: "high",
     confidence_reasons: ["rule_matched", "checksum_ok"],
     identical_in_batch: false,
+    occurrence: 1,
     category_variable: false,
     model_estimate: null,
     balance_after_minor: null,
@@ -144,6 +146,8 @@ function review(overrides: Partial<StatementReview> = {}, rows: ReviewRow[] = [r
     profile_detected: true,
     warnings: [],
     dropped_rows: 0,
+    already_imported_count: 0,
+    already_imported_all: false,
     review_token: "v1.payload.signature",
     token_expires_at: "2026-11-08T12:00:00.000Z",
     ...overrides,
@@ -915,6 +919,62 @@ describe("Finances import review", () => {
     expect(state.rows.map((entry) => entry.learn_rule)).toEqual([false, true]);
     state = reviewReducer(state, { type: "toggleLearnRule", rowId: newRow.row_id });
     expect(buildConfirmPayload(state).rows.map((entry) => entry.learn_rule)).toEqual([false, false]);
+  });
+
+  it("shows the already-imported notice and keeps only new rows and their occurrence in the payload", () => {
+    const newRow = row({ row_id: "55555555-5555-4555-8555-555555555551", occurrence: 2 });
+    const state = createReviewState(
+      review(
+        { already_imported_count: 2, already_imported_all: false },
+        [newRow],
+      ),
+    );
+    expect(reviewSummary(state).alreadyImportedCount).toBe(2);
+    expect(extractionOutcome(state.source)).toMatchObject({ kind: "review" });
+
+    const step1 = renderReview(state);
+    expect(step1).toContain('data-testid="finances-already-imported-skipped"');
+    expect(step1).toContain("Se omitieron 2 movimientos que ya estaban importados.");
+
+    const step2 = renderReview(reviewReducer(state, { type: "setStep", step: 2 }));
+    expect(step2).toContain("Se omitieron 2 movimientos que ya estaban importados.");
+    expect(step2).toContain(`data-testid="review-row-${newRow.row_id}"`);
+    expect(buildConfirmPayload(state).rows[0]).toMatchObject({ occurrence: 2 });
+  });
+
+  it("shows the all-already-imported notice on upload and never opens a review", () => {
+    const already = review({
+      rows: [],
+      row_count: 0,
+      already_imported_count: 4,
+      already_imported_all: true,
+    });
+    expect(extractionOutcome(already)).toEqual({
+      kind: "already_imported_all",
+      count: 4,
+    });
+    const empty = review({ rows: [], row_count: 0, already_imported_count: 0 });
+    expect(extractionOutcome(empty)).toEqual({ kind: "empty" });
+
+    const html = renderToStaticMarkup(
+      <UploadStep
+        options={options}
+        messages={messages}
+        accountId={ACCOUNT}
+        bankAccountId={BANK}
+        file={null}
+        busy={false}
+        failure={null}
+        alreadyImportedAllCount={4}
+        onAccountChange={() => {}}
+        onBankChange={() => {}}
+        onFileChange={() => {}}
+        onExtract={() => {}}
+      />,
+    );
+    expect(html).toContain('data-testid="finances-already-imported-all"');
+    expect(html).toContain("Este extracto ya fue importado: sus 4 movimientos ya existen.");
+    expect(html).not.toContain('data-testid="review-row-');
   });
 
   it("never touches localStorage, sessionStorage or cookies", () => {

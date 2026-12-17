@@ -417,5 +417,7 @@
   "Type {name} to confirm": "Escribe {name} para confirmar",
   "Imported data cleared: {movements} movements and {imports} imports deleted.": "Datos importados eliminados: {movements} movimientos y {imports} importaciones borrados.",
   "Clearing…": "Limpiando…",
-  "The group name does not match.": "El nombre del grupo no coincide."
+  "The group name does not match.": "El nombre del grupo no coincide.",
+  "Skipped {count} movements that were already imported.": "Se omitieron {count} movimientos que ya estaban importados.",
+  "This statement was already imported: its {count} movements already exist.": "Este extracto ya fue importado: sus {count} movimientos ya existen."
 }

@@ -108,6 +108,7 @@ export interface ReviewSummary {
   selectedCount: number;
   totalCount: number;
   omittedCount: number;
+  alreadyImportedCount: number;
   learnRuleCount: number;
   newRowCount: number;
   matchedRuleCount: number;
@@ -209,6 +210,24 @@ export function createReviewState(review: StatementReview): ReviewState {
   };
 }
 
+export type StatementExtractionOutcome =
+  | { kind: "review"; state: ReviewState }
+  | { kind: "already_imported_all"; count: number }
+  | { kind: "empty" };
+
+/**
+ * Decides what the import screen shows after extraction: the review with its
+ * new rows, the all-already-imported notice (no review/confirm), or an empty
+ * answer that must not open a confirmable review.
+ */
+export function extractionOutcome(review: StatementReview): StatementExtractionOutcome {
+  if (review.already_imported_all) {
+    return { kind: "already_imported_all", count: review.already_imported_count };
+  }
+  if (review.rows.length === 0) return { kind: "empty" };
+  return { kind: "review", state: createReviewState(review) };
+}
+
 function matchesFilters(row: ReviewRowDraft, filters: ReviewFilters): boolean {
   if (filters.confidence !== "all" && row.confidence !== filters.confidence) return false;
   if (filters.identicalOnly && !row.identical_in_batch) return false;
@@ -290,6 +309,7 @@ export function reviewSummary(state: ReviewState): ReviewSummary {
     selectedCount: selected.length,
     totalCount,
     omittedCount: excluded + Math.max(0, state.source.dropped_rows),
+    alreadyImportedCount: state.source.already_imported_count,
     learnRuleCount: selected.filter((row) => row.learn_rule).length,
     newRowCount: selected.filter((row) => row.matched_rule_id === null).length,
     matchedRuleCount: selected.filter((row) => row.matched_rule_id !== null).length,
@@ -329,6 +349,7 @@ export function buildConfirmPayload(state: ReviewState): ConfirmImportPayload {
     beneficiary: row.beneficiary,
     reimbursable: row.reimbursable,
     envelope_id: row.envelope_id,
+    occurrence: row.occurrence,
     learn_rule: row.learn_rule,
     ...(row.category_variable_edited ? { category_variable: row.category_variable } : {}),
   }));

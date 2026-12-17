@@ -58,6 +58,7 @@ vi.mock("@/lib/api/door", () => ({
           }
           if (sql.includes("from module_finances.rules")) return { rows: [] };
           if (sql.includes("from module_finances.concept_patterns")) return { rows: [] };
+          if (sql.includes("from module_finances.movements")) return { rows: [] };
           throw new Error(`unexpected query: ${sql}`);
         },
       },

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import { dedupeKey } from "../dedupe";
 import { extractStatement, type ExtractionDeps } from "./service";
 import { deriveReviewKey, verifyReviewToken } from "./token";
 
@@ -52,6 +53,8 @@ function fakeDb(options: {
   rules?: Record<string, unknown>[];
   conceptPatterns?: Record<string, unknown>[];
   profile?: unknown;
+  /** Existing stored movement counts keyed by dedupe key (sha256). */
+  movements?: Record<string, number>;
 } = {}): { db: QueryClient; statements: Statement[] } {
   const role = options.role === undefined ? "owner" : options.role;
   const statements: Statement[] = [];
@@ -75,10 +78,37 @@ function fakeDb(options: {
       if (sql.includes("from module_finances.concept_patterns")) {
         return { rows: options.conceptPatterns ?? [] };
       }
+      if (sql.includes("from module_finances.movements")) {
+        const counts = options.movements ?? {};
+        const wanted = Array.isArray(params[1])
+          ? (params[1] as string[]).map((key) => key.trim())
+          : [];
+        return {
+          rows: wanted
+            .filter((key) => (counts[key] ?? 0) > 0)
+            .map((key) => ({ dedupe_key: key, total: counts[key] })),
+        };
+      }
       throw new Error(`unexpected query: ${sql}`);
     },
   };
   return { db, statements };
+}
+
+function statementKey(input: {
+  occurredOn: string;
+  amountMinor: number;
+  concept: string;
+  bankAccountId?: string;
+  accountId?: string;
+}): string {
+  return dedupeKey({
+    account_id: input.accountId ?? ACCOUNT,
+    bank_account_id: input.bankAccountId ?? BANK,
+    occurred_on: input.occurredOn,
+    amount_minor: input.amountMinor,
+    concept: input.concept,
+  });
 }
 
 function deps(db: QueryClient, overrides: Partial<ExtractionDeps> = {}): ExtractionDeps {
@@ -206,10 +236,125 @@ describe("statement extraction use case", () => {
 
     expect(review.rows).toHaveLength(2);
     expect(review.rows.every((row) => row.identical_in_batch)).toBe(true);
+    expect(review.rows.map((row) => row.occurrence)).toEqual([1, 2]);
     expect(review.rows.every((row) => row.category_variable === false)).toBe(true);
     expect(review.rows[0]!.row_id).not.toBe(review.rows[1]!.row_id);
     expect(review.checksum.status).toBe("unverifiable");
     expect(review.checksum_ack_required).toBe(true);
+    expect(review.already_imported_count).toBe(0);
+    expect(review.already_imported_all).toBe(false);
+  });
+
+  it("excludes movements that already exist and counts them", async () => {
+    const mercadoKey = statementKey({
+      occurredOn: "2026-11-03",
+      amountMinor: -4250,
+      concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+    });
+    const { db, statements } = fakeDb({ movements: { [mercadoKey]: 1 } });
+    const review = await extractStatement(deps(db), baseInput);
+
+    expect(review.rows.map((row) => row.concept)).toEqual([
+      "NÓMINA NOVIEMBRE",
+      "ADEUDO SEGURO MAPFRE POLIZA 88213",
+    ]);
+    expect(review.rows.map((row) => row.occurrence)).toEqual([1, 1]);
+    expect(review.row_count).toBe(2);
+    expect(review.already_imported_count).toBe(1);
+    expect(review.already_imported_all).toBe(false);
+    // Checksum still describes the full parsed statement.
+    expect(review.checksum.status).toBe("ok");
+    expect(review.checksum_ok).toBe(true);
+    const movementQuery = statements.find((statement) =>
+      statement.sql.includes("from module_finances.movements"),
+    );
+    expect(movementQuery?.params[0]).toBe(BANK);
+    expect(movementQuery?.params[1]).toContain(mercadoKey);
+
+    const token = verifyReviewToken(review.review_token, deriveReviewKey(MASTER_KEY)!, {
+      now: NOW,
+    });
+    expect(token.row_count).toBe(2);
+  });
+
+  it("keeps the new identical row when the database already has one of the pair", async () => {
+    const cafeKey = statementKey({
+      occurredOn: "2026-11-03",
+      amountMinor: -350,
+      concept: "CAFE CENTRAL",
+    });
+    const { db } = fakeDb({ movements: { [cafeKey]: 1 } });
+    const review = await extractStatement(deps(db), {
+      ...baseInput,
+      file: { bytes: fixture("duplicate-rows.csv"), name: "duplicados.csv", mime: "text/csv" },
+    });
+
+    expect(review.rows).toHaveLength(1);
+    expect(review.rows[0]).toMatchObject({
+      concept: "CAFE CENTRAL",
+      occurrence: 2,
+      identical_in_batch: false,
+    });
+    expect(review.already_imported_count).toBe(1);
+    expect(review.already_imported_all).toBe(false);
+    expect(review.row_count).toBe(1);
+  });
+
+  it("returns an all-already-imported review with no rows and a zero-row token", async () => {
+    const { db, statements } = fakeDb({
+      movements: {
+        [statementKey({
+          occurredOn: "2026-11-03",
+          amountMinor: -4250,
+          concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+        })]: 1,
+        [statementKey({
+          occurredOn: "2026-11-05",
+          amountMinor: 150000,
+          concept: "NÓMINA NOVIEMBRE",
+        })]: 1,
+        [statementKey({
+          occurredOn: "2026-11-17",
+          amountMinor: -12000,
+          concept: "ADEUDO SEGURO MAPFRE POLIZA 88213",
+        })]: 1,
+      },
+    });
+    const review = await extractStatement(deps(db), baseInput);
+
+    expect(review.rows).toEqual([]);
+    expect(review.row_count).toBe(0);
+    expect(review.already_imported_count).toBe(3);
+    expect(review.already_imported_all).toBe(true);
+    expect(review.checksum.status).toBe("ok");
+    const token = verifyReviewToken(review.review_token, deriveReviewKey(MASTER_KEY)!, {
+      now: NOW,
+    });
+    expect(token.row_count).toBe(0);
+    expect(statements.every((statement) => /^\s*select\b/i.test(statement.sql))).toBe(true);
+  });
+
+  it("does not treat another bank account or group as the same movement", async () => {
+    const otherBankKey = statementKey({
+      occurredOn: "2026-11-03",
+      amountMinor: -4250,
+      concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+      bankAccountId: "33333333-3333-4333-8333-222222222222",
+    });
+    const otherAccountKey = statementKey({
+      occurredOn: "2026-11-03",
+      amountMinor: -4250,
+      concept: "COMPRA TARJETA MERCADONA 03/11/2026",
+      accountId: "11111111-1111-4111-8111-222222222222",
+    });
+    const { db } = fakeDb({
+      movements: { [otherBankKey]: 1, [otherAccountKey]: 1 },
+    });
+    const review = await extractStatement(deps(db), baseInput);
+
+    expect(review.rows).toHaveLength(3);
+    expect(review.already_imported_count).toBe(0);
+    expect(review.already_imported_all).toBe(false);
   });
 
   it("flags a variable-category concept and never proposes high, even with an amount-anchored rule", async () => {

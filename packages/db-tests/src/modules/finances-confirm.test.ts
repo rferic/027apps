@@ -160,6 +160,7 @@ function confirmRows(
     beneficiary: row.beneficiary ?? "household",
     reimbursable: row.reimbursable ?? "no",
     envelope_id: row.envelope_id ?? null,
+    occurrence: row.occurrence,
     ...overrides(row, index),
   }));
 }
@@ -329,7 +330,7 @@ describe("finances import confirmation", () => {
     });
   });
 
-  it("re-importing the same file creates zero and lists the skipped row ids", async () => {
+  it("re-importing the same file returns no review rows and cannot be confirmed again", async () => {
     await inRollback(async (c) => {
       const { accountId, bankAccountId, owner } = await setup(c);
       const ids = { accountId, bankAccountId, userId: owner.userId };
@@ -345,31 +346,183 @@ describe("finances import confirmation", () => {
       expect(first.created).toBe(2);
 
       const secondReview = await extract(c, ids, DUPLICATE_CSV);
-      expect(secondReview.rows.map((row) => row.row_id)).not.toEqual(
-        firstReview.rows.map((row) => row.row_id),
+      expect(secondReview.rows).toEqual([]);
+      expect(secondReview.row_count).toBe(0);
+      expect(secondReview.already_imported_count).toBe(2);
+      expect(secondReview.already_imported_all).toBe(true);
+
+      await expect(
+        confirmImport(deps, owner.userId, {
+          review_token: secondReview.review_token,
+          rows: [],
+          acknowledge_checksum: true,
+          reason: "unverifiable",
+        }),
+      ).rejects.toMatchObject({
+        code: "validation_failed",
+        details: { reason: "invalid_rows" },
+      });
+
+      // A zero-row token cannot confirm a row crafted by the client either.
+      await expect(
+        confirmImport(deps, owner.userId, {
+          review_token: secondReview.review_token,
+          rows: rows.slice(0, 1),
+          acknowledge_checksum: true,
+          reason: "unverifiable",
+        }),
+      ).rejects.toMatchObject({
+        code: "validation_failed",
+        details: { reason: "invalid_rows" },
+      });
+
+      expect(await counts(c, accountId)).toEqual({ imports: 1, movements: 2, rules: 1 });
+      const { rows: movements } = await query(
+        c,
+        "select occurrence from module_finances.movements where account_id = $1 order by occurrence",
+        [accountId],
       );
-      const secondRows = confirmRows(secondReview.rows, () => ({ category_key: "food.cafes" }));
-      const second = await confirmImport(deps, owner.userId, {
-        review_token: secondReview.review_token,
-        rows: secondRows,
+      expect(movements.map((row) => Number(row.occurrence))).toEqual([1, 2]);
+    });
+  });
+
+  it("keeps the new identical row when the database already has one of the pair", async () => {
+    await inRollback(async (c) => {
+      const { accountId, bankAccountId, owner } = await setup(c);
+      const ids = { accountId, bankAccountId, userId: owner.userId };
+      const deps = useCaseDeps(c);
+      const singleCafeCsv = [
+        "Fecha;Concepto;Importe",
+        "03/11/2026;CAFE CENTRAL;-3,50",
+        "",
+      ].join("\n");
+      const firstReview = await extract(c, ids, singleCafeCsv);
+      expect(firstReview.rows).toHaveLength(1);
+      const first = await confirmImport(deps, owner.userId, {
+        review_token: firstReview.review_token,
+        rows: confirmRows(firstReview.rows, () => ({ category_key: "food.cafes" })),
         acknowledge_checksum: true,
         reason: "unverifiable",
       });
+      expect(first.created).toBe(1);
 
-      expect(second.created).toBe(0);
-      expect(second.import_id).not.toBe(first.import_id);
-      expect(second.skipped).toEqual(
-        secondRows.map((row) => ({ row_id: row.row_id, reason: "already_imported" })),
-      );
+      const secondReview = await extract(c, ids, DUPLICATE_CSV);
+      expect(secondReview.rows).toHaveLength(1);
+      expect(secondReview.rows[0]).toMatchObject({
+        concept: "CAFE CENTRAL",
+        occurrence: 2,
+        identical_in_batch: false,
+      });
+      expect(secondReview.already_imported_count).toBe(1);
+      expect(secondReview.already_imported_all).toBe(false);
+
+      const second = await confirmImport(deps, owner.userId, {
+        review_token: secondReview.review_token,
+        rows: confirmRows(secondReview.rows, () => ({ category_key: "food.cafes" })),
+        acknowledge_checksum: true,
+        reason: "unverifiable",
+      });
+      expect(second.created).toBe(1);
+      expect(second.skipped).toEqual([]);
 
       expect(await counts(c, accountId)).toEqual({ imports: 2, movements: 2, rules: 1 });
-      const { rows: imports } = await query(
+      const { rows: movements } = await query(
         c,
-        `select movements_created, movements_skipped
-           from module_finances.imports where id = $1`,
-        [second.import_id],
+        "select occurrence from module_finances.movements where account_id = $1 order by occurrence",
+        [accountId],
       );
-      expect(imports[0]).toMatchObject({ movements_created: 0, movements_skipped: 2 });
+      expect(movements.map((row) => Number(row.occurrence))).toEqual([1, 2]);
+    });
+  });
+
+  it("omits at confirm a movement imported between extraction and confirmation", async () => {
+    await inRollback(async (c) => {
+      const { accountId, bankAccountId, owner } = await setup(c);
+      const ids = { accountId, bankAccountId, userId: owner.userId };
+      const deps = useCaseDeps(c);
+      const review = await extract(c, ids, BALANCED_CAFE_CSV);
+      expect(review.rows).toHaveLength(2);
+      expect(review.rows.map((row) => row.occurrence)).toEqual([1, 1]);
+
+      const racedKey = testDedupeKey({
+        accountId,
+        bankAccountId,
+        occurredOn: "2026-11-03",
+        amountMinor: -350,
+        concept: "CAFE CENTRAL",
+      });
+      await query(
+        c,
+        `insert into module_finances.movements
+           (account_id, bank_account_id, occurred_on, amount_minor, currency, concept,
+            normalized_concept, dedupe_concept, normalization_version, category_key,
+            nature, recurring, cost_type, beneficiary, reimbursable, dedupe_key,
+            occurrence, created_by)
+         values ($1, $2, '2026-11-03', -350, 'EUR', 'CAFE CENTRAL', 'cafe central',
+                 'cafe central', 1, 'food.cafes', 'one_off', 'no', 'variable',
+                 'household', 'no', $3, 1, $4)`,
+        [accountId, bankAccountId, racedKey, owner.userId],
+      );
+
+      const result = await confirmImport(deps, owner.userId, {
+        review_token: review.review_token,
+        rows: confirmRows(review.rows, () => ({ category_key: "food.cafes" })),
+      });
+      expect(result.created).toBe(1);
+      expect(result.skipped).toEqual([
+        { row_id: review.rows[0]!.row_id, reason: "already_imported" },
+      ]);
+      const { rows: movements } = await query(
+        c,
+        `select concept, occurred_on::text as occurred_on, amount_minor, occurrence
+           from module_finances.movements where account_id = $1 order by occurred_on`,
+        [accountId],
+      );
+      expect(movements.map((row) => [row.concept, row.occurred_on, Number(row.amount_minor), Number(row.occurrence)])).toEqual([
+        ["CAFE CENTRAL", "2026-11-03", -350, 1],
+        ["CAFE CENTRAL", "2026-11-04", -400, 1],
+      ]);
+    });
+  });
+
+  it("keeps identical rows distinct when a race inserted the first occurrence", async () => {
+    await inRollback(async (c) => {
+      const { accountId, bankAccountId, owner } = await setup(c);
+      const ids = { accountId, bankAccountId, userId: owner.userId };
+      const deps = useCaseDeps(c);
+      const review = await extract(c, ids, DUPLICATE_CSV);
+      expect(review.rows.map((row) => row.occurrence)).toEqual([1, 2]);
+
+      const racedKey = testDedupeKey({
+        accountId,
+        bankAccountId,
+        occurredOn: "2026-11-03",
+        amountMinor: -350,
+        concept: "CAFE CENTRAL",
+      });
+      await query(
+        c,
+        `insert into module_finances.movements
+           (account_id, bank_account_id, occurred_on, amount_minor, currency, concept,
+            normalized_concept, dedupe_concept, normalization_version, category_key,
+            nature, recurring, cost_type, beneficiary, reimbursable, dedupe_key,
+            occurrence, created_by)
+         values ($1, $2, '2026-11-03', -350, 'EUR', 'CAFE CENTRAL', 'cafe central',
+                 'cafe central', 1, 'food.cafes', 'one_off', 'no', 'variable',
+                 'household', 'no', $3, 1, $4)`,
+        [accountId, bankAccountId, racedKey, owner.userId],
+      );
+
+      const result = await confirmImport(deps, owner.userId, {
+        review_token: review.review_token,
+        rows: confirmRows(review.rows, () => ({ category_key: "food.cafes" })),
+        acknowledge_checksum: true,
+        reason: "unverifiable",
+      });
+      expect(result.created).toBe(1);
+      expect(result.skipped).toEqual([
+        { row_id: review.rows[0]!.row_id, reason: "already_imported" },
+      ]);
       const { rows: movements } = await query(
         c,
         "select occurrence from module_finances.movements where account_id = $1 order by occurrence",
@@ -644,12 +797,15 @@ describe("finances import confirmation", () => {
       expect(ruleRows[0]).toMatchObject({ category_key: "food.cafes", hits: 0 });
 
       const secondReview = await extract(c, ids, BALANCED_CAFE_CSV);
-      // The learned rule proposes food.cafes; the user changes the second
+      // The first movement already exists; only the new row reaches the review.
+      expect(secondReview.rows).toHaveLength(1);
+      expect(secondReview.already_imported_count).toBe(1);
+      // The learned rule proposes food.cafes; the user changes the remaining
       // movement's category, which must update the rule for the future.
-      expect(secondReview.rows[1]!.category_key).toBe("food.cafes");
+      expect(secondReview.rows[0]!.category_key).toBe("food.cafes");
       const secondResult = await confirmImport(deps, owner.userId, {
         review_token: secondReview.review_token,
-        rows: confirmRows([secondReview.rows[1]!], () => ({
+        rows: confirmRows([secondReview.rows[0]!], () => ({
           category_key: "food.restaurants",
           nature: "one_off",
           recurring: "no",

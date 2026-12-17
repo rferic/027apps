@@ -4,7 +4,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { isVariableConcept, resolveMovement } from "../rules";
 import { conceptPatternFromRow } from "../concepts";
-import { dedupeMaterial } from "../dedupe";
+import { dedupeKey } from "../dedupe";
 import { ruleFromRow } from "../rule-row";
 import { computeChecksum } from "./checksum";
 import { computeConfidence } from "./confidence";
@@ -115,13 +115,38 @@ function reviewKey(input: {
   amount_minor: number;
   concept: string;
 }): string {
-  return dedupeMaterial({
+  return dedupeKey({
     account_id: input.accountId,
     bank_account_id: input.bankAccountId,
     occurred_on: input.occurred_on,
     amount_minor: input.amount_minor,
     concept: input.concept,
   });
+}
+
+/**
+ * Counts stored movements per dedupe key for one bank account. It mirrors the
+ * confirmation query exactly: the same scope (bank account + dedupe key) and
+ * occurrence counting decide whether a parsed row was already imported.
+ */
+async function existingMovementCounts(
+  db: QueryClient,
+  bankAccountId: string,
+  keys: string[],
+): Promise<Map<string, number>> {
+  if (keys.length === 0) return new Map();
+  const { rows } = await db.query(
+    `select dedupe_key, count(*)::int as total
+       from module_finances.movements
+      where bank_account_id = $1 and dedupe_key = any($2::char(64)[])
+      group by dedupe_key`,
+    [bankAccountId, keys],
+  );
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    counts.set(String(row.dedupe_key).trim(), Number(row.total));
+  }
+  return counts;
 }
 
 function period(
@@ -320,20 +345,48 @@ export async function extractStatement(
   );
   const checksum = computeChecksum(parsed.rows, parsed.metadata);
 
-  const counts = new Map<string, number>();
-  for (const row of parsed.rows) {
-    const key = reviewKey({
+  const rowKeys = parsed.rows.map((row) =>
+    reviewKey({
       accountId,
       bankAccountId,
       occurred_on: row.occurred_on,
       amount_minor: row.amount_minor,
       concept: row.concept,
-    });
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    }),
+  );
+  const existing = await existingMovementCounts(
+    deps.db,
+    bankAccountId,
+    [...new Set(rowKeys)],
+  );
+
+  // Same occurrence logic as confirmation: greedy per-key ordinal over the full
+  // parsed statement; rows whose ordinal is already stored are excluded before
+  // the review. Identical rows within the statement stay distinct.
+  const perKeySeen = new Map<string, number>();
+  const candidates: Array<{ row: ParsedStatement["rows"][number]; key: string; occurrence: number }> = [];
+  let alreadyImportedCount = 0;
+  for (const [index, row] of parsed.rows.entries()) {
+    const key = rowKeys[index]!;
+    const occurrence = (perKeySeen.get(key) ?? 0) + 1;
+    perKeySeen.set(key, occurrence);
+    if (occurrence <= (existing.get(key) ?? 0)) {
+      alreadyImportedCount += 1;
+      continue;
+    }
+    candidates.push({ row, key, occurrence });
+  }
+  const alreadyImportedAll =
+    parsed.rows.length > 0 && alreadyImportedCount === parsed.rows.length;
+
+  // Batch-only fields describe the rows that will actually be reviewed.
+  const counts = new Map<string, number>();
+  for (const candidate of candidates) {
+    counts.set(candidate.key, (counts.get(candidate.key) ?? 0) + 1);
   }
 
   const createRowId = deps.createRowId ?? randomUUID;
-  const rows: ReviewRow[] = parsed.rows.map((row) => {
+  const rows: ReviewRow[] = candidates.map(({ row, key, occurrence }) => {
     const direction = row.amount_minor < 0 ? "debit" : "credit";
     const resolution = resolveMovement(
       {
@@ -387,13 +440,6 @@ export async function extractStatement(
       ai_proposal: aiProposal,
       model_estimate: row.model_estimate ?? null,
     });
-    const key = reviewKey({
-      accountId,
-      bankAccountId,
-      occurred_on: row.occurred_on,
-      amount_minor: row.amount_minor,
-      concept: row.concept,
-    });
     return {
       row_id: createRowId(),
       occurred_on: row.occurred_on,
@@ -414,6 +460,7 @@ export async function extractStatement(
       confidence: confidence.level,
       confidence_reasons: confidence.reasons,
       identical_in_batch: (counts.get(key) ?? 0) > 1,
+      occurrence,
       category_variable: categoryVariable,
       model_estimate: row.model_estimate ?? null,
       balance_after_minor: row.balance_after_minor,
@@ -456,6 +503,8 @@ export async function extractStatement(
     profile_detected: parsed.profile_detected,
     warnings: parsed.warnings,
     dropped_rows: parsed.dropped_rows,
+    already_imported_count: alreadyImportedCount,
+    already_imported_all: alreadyImportedAll,
     review_token: signed.token,
     token_expires_at: signed.expires_at,
   };

@@ -44,7 +44,7 @@ import {
   buildConfirmPayload,
   canConfirm,
   canContinue,
-  createReviewState,
+  extractionOutcome,
   hasReviewBlockers,
   nonBlockingRows,
   reviewBlockers,
@@ -239,6 +239,7 @@ function UploadNotices({
   oversize,
   busy,
   failure,
+  alreadyImportedAllCount = null,
   labels,
   failureMessages,
 }: {
@@ -247,6 +248,7 @@ function UploadNotices({
   oversize: boolean;
   busy: boolean;
   failure: FinancesFailure | null;
+  alreadyImportedAllCount?: number | null;
   labels: FinancesImportLabels;
   failureMessages: TranslationMap;
 }) {
@@ -255,6 +257,15 @@ function UploadNotices({
       {viewer ? (
         <p role="status" className="app-fin-note">
           {labels.viewerCannotImport}
+        </p>
+      ) : null}
+      {alreadyImportedAllCount !== null ? (
+        <p
+          role="status"
+          data-testid="finances-already-imported-all"
+          className="app-fin-warning"
+        >
+          {t(labels.alreadyImportedAll, undefined, { count: alreadyImportedAllCount })}
         </p>
       ) : null}
       {file ? (
@@ -279,6 +290,7 @@ export function UploadStep({
   oversize,
   busy,
   failure,
+  alreadyImportedAllCount,
   labels,
   homeLabels,
   currencies,
@@ -298,6 +310,7 @@ export function UploadStep({
   oversize: boolean;
   busy: boolean;
   failure: FinancesFailure | null;
+  alreadyImportedAllCount?: number | null;
   labels: FinancesImportLabels;
   homeLabels: FinancesHomeLabels;
   currencies: readonly string[];
@@ -381,6 +394,7 @@ export function UploadStep({
         oversize={oversize}
         busy={busy}
         failure={failure}
+        alreadyImportedAllCount={alreadyImportedAllCount}
         labels={labels}
         failureMessages={failureMessages}
       />
@@ -796,6 +810,17 @@ function ReviewConfirmSummary({
       className="app-fin-card"
     >
       <h3 className="app-fin-card-title">{labels.confirmationSummary}</h3>
+      {state.source.already_imported_count > 0 ? (
+        <p
+          role="status"
+          data-testid="finances-already-imported-skipped"
+          className="app-fin-warning"
+        >
+          {t(labels.alreadyImportedSkipped, undefined, {
+            count: state.source.already_imported_count,
+          })}
+        </p>
+      ) : null}
       <dl className="app-fin-checksum-grid">
         <SummaryItem
           label={labels.period}
@@ -1015,6 +1040,17 @@ function ReviewBlockersStep({
       <p role="status" className="app-fin-memory-warning">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </p>
+      {state.source.already_imported_count > 0 ? (
+        <p
+          role="status"
+          data-testid="finances-already-imported-skipped"
+          className="app-fin-warning"
+        >
+          {t(labels.alreadyImportedSkipped, undefined, {
+            count: state.source.already_imported_count,
+          })}
+        </p>
+      ) : null}
       <BlockersList state={state} labels={labels} />
       <ChecksumPanel
         state={state}
@@ -1270,6 +1306,7 @@ export function FinancesImportFlow({
   const [oversize, setOversize] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
+  const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [inputVersion, setInputVersion] = useState(0);
 
@@ -1288,6 +1325,7 @@ export function FinancesImportFlow({
     setBankAccountId(firstBankOf(source, nextAccountId));
     setBankSheetOpen(false);
     setFailure(null);
+    setAlreadyImportedAllCount(null);
     const query = new URLSearchParams(window.location.search);
     query.set("account", nextAccountId);
     router.replace(`${window.location.pathname}?${query.toString()}${window.location.hash}`, {
@@ -1315,6 +1353,7 @@ export function FinancesImportFlow({
   }
 
   function chooseFile(next: File | null): void {
+    setAlreadyImportedAllCount(null);
     setFile(next);
     setOversize(next !== null && next.size > MAX_STATEMENT_BYTES);
     setFailure(null);
@@ -1324,14 +1363,29 @@ export function FinancesImportFlow({
     if (!file || busy || oversize || accountId === "" || bankAccountId === "") return;
     setBusy(true);
     setFailure(null);
+    setAlreadyImportedAllCount(null);
     const result = await requestExtractStatement({ accountId, bankAccountId, file });
     setBusy(false);
     if (!result.ok) {
       setFailure(result.failure);
       return;
     }
-    const reviewValue: StatementReview = result.value;
-    setReview(createReviewState(reviewValue));
+    const outcome = extractionOutcome(result.value as StatementReview);
+    if (outcome.kind === "already_imported_all") {
+      setAlreadyImportedAllCount(outcome.count);
+      setFile(null);
+      setOversize(false);
+      setInputVersion((value) => value + 1);
+      return;
+    }
+    if (outcome.kind === "empty") {
+      setFailure({ code: "validation_failed", reason: "no_movements", requestId: null });
+      setFile(null);
+      setOversize(false);
+      setInputVersion((value) => value + 1);
+      return;
+    }
+    setReview(outcome.state);
   }
 
   function dispatch(action: ReviewAction): void {
@@ -1341,6 +1395,7 @@ export function FinancesImportFlow({
   function reset(): void {
     setReview(null);
     setFailure(null);
+    setAlreadyImportedAllCount(null);
     setFile(null);
     setOversize(false);
     setInputVersion((value) => value + 1);
@@ -1407,6 +1462,7 @@ export function FinancesImportFlow({
         oversize={oversize}
         busy={busy}
         failure={failure}
+        alreadyImportedAllCount={alreadyImportedAllCount}
         labels={labels}
         homeLabels={homeLabels}
         currencies={currencies}

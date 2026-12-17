@@ -738,6 +738,8 @@ class Strings(private val values: Map<String, String>) {
     val financesReviewBlockingRows: String get() = values.getValue("financesReviewBlockingRows")
     val financesReviewRowsToConfirm: String get() = values.getValue("financesReviewRowsToConfirm")
     val financesReviewNoRowsToConfirm: String get() = values.getValue("financesReviewNoRowsToConfirm")
+    val financesAlreadyImportedSkipped: String get() = values.getValue("financesAlreadyImportedSkipped")
+    val financesAlreadyImportedAll: String get() = values.getValue("financesAlreadyImportedAll")
     val financesReviewContinue: String get() = values.getValue("financesReviewContinue")
     val financesReviewBlockedNotice: String get() = values.getValue("financesReviewBlockedNotice")
     val financesReviewNoBlockers: String get() = values.getValue("financesReviewNoBlockers")

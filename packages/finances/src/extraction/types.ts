@@ -175,6 +175,12 @@ export interface ReviewRow {
   confidence: ConfidenceLevel;
   confidence_reasons: ConfidenceReason[];
   identical_in_batch: boolean;
+  /**
+   * Ordinal of this row among the movements with the same dedupe key in the
+   * full parsed statement (already-imported rows included). Confirmation uses
+   * it to keep identical rows distinct and to deduplicate races safely.
+   */
+  occurrence: number;
   /** Variable category concept: the category will not be remembered as a concept rule (§7.6). */
   category_variable: boolean;
   model_estimate: number | null;
@@ -198,6 +204,10 @@ export interface StatementReview {
   warnings: string[];
   /** Honest count of rows dropped by the path (unreadable or invalid model rows). */
   dropped_rows: number;
+  /** Parsed rows skipped because the same movement already existed (bank account + dedupe key). */
+  already_imported_count: number;
+  /** True when every parsed movement already existed; the review is not confirmable. */
+  already_imported_all: boolean;
   review_token: string;
   token_expires_at: string;
 }

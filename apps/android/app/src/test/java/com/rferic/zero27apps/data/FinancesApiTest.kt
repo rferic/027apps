@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -137,8 +138,10 @@ class FinancesApiTest {
                "nature":"one_off","recurring":"no","cost_type":"variable","beneficiary":"household",
                "reimbursable":"no","envelope_id":null,"matched_rule_id":null,"rule_source":"none",
                "confidence":"high","confidence_reasons":["rule_matched"],"identical_in_batch":false,
+               "occurrence":2,
                "category_variable":false,"model_estimate":null,"balance_after_minor":null}],
-             "row_count":1,"checksum":{"status":"ok","ok":true,"ack_required":false,
+             "row_count":1,"already_imported_count":1,"already_imported_all":false,
+             "checksum":{"status":"ok","ok":true,"ack_required":false,
                "opening_balance_minor":1000,"closing_balance_minor":2000,
                "declared":{"opening_balance_minor":1000,"closing_balance_minor":2000,
                  "total_in_minor":null,"total_out_minor":null,"period_start":null,"period_end":null},
@@ -152,6 +155,9 @@ class FinancesApiTest {
         val review = api.financesExtract(account, bank, "extracto.pdf", "application/pdf", byteArrayOf(1, 2, 3))
         assertEquals("token", review.reviewToken)
         assertEquals(-4250L, review.rows.single().amountMinor)
+        assertEquals(2, review.rows.single().occurrence)
+        assertEquals(1, review.alreadyImportedCount)
+        assertEquals(false, review.alreadyImportedAll)
         val request = extractEngine.requestHistory.single()
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("/api/v1/finances/extract", request.url.encodedPath)
@@ -164,6 +170,8 @@ class FinancesApiTest {
             assertEquals("token", json["review_token"]?.jsonPrimitive?.content)
             assertEquals("mismatch", json["reason"]?.jsonPrimitive?.content)
             assertEquals("true", json["acknowledge_checksum"]?.jsonPrimitive?.content)
+            val row = json["rows"]!!.jsonArray.single().jsonObject
+            assertEquals("2", row["occurrence"]?.jsonPrimitive?.content)
             assertEquals("key-123", request.headers["Idempotency-Key"])
             respond(
                 content = """{"import_id":"44444444-4444-4444-8444-444444444444","created":1,"skipped":[]}""",
@@ -187,6 +195,7 @@ class FinancesApiTest {
                         costType = "variable",
                         beneficiary = "household",
                         reimbursable = "no",
+                        occurrence = 2,
                         learnRule = true,
                     ),
                 ),

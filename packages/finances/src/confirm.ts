@@ -63,6 +63,8 @@ const confirmRowSchema = z
     beneficiary: beneficiarySchema.nullable().optional(),
     reimbursable: reimbursableSchema.nullable().optional(),
     envelope_id: z.uuid().nullable().optional(),
+    /** Batch ordinal computed by extraction; absent rows fall back to batch order. */
+    occurrence: z.number().int().min(1).optional(),
     learn_rule: z.boolean().optional(),
     /** true marks this concept variable; false remembers it and creates the rule. */
     category_variable: z.boolean().optional(),
@@ -444,8 +446,9 @@ function planMovements(
       amount_minor: row.amount_minor,
       concept: row.concept,
     });
-    const position = (perKeySeen.get(key) ?? 0) + 1;
-    perKeySeen.set(key, position);
+    const seen = perKeySeen.get(key) ?? 0;
+    const position = row.occurrence ?? seen + 1;
+    perKeySeen.set(key, Math.max(seen, position));
     const alreadyStored = existing.get(key) ?? 0;
     if (position <= alreadyStored) {
       skipped.push({ row_id: row.row_id, reason: "already_imported" });
@@ -696,6 +699,12 @@ export async function confirmImport(
       throw validationError("A row id is repeated in the batch", [row.row_id]);
     }
     selectedIds.add(row.row_id);
+  }
+  if (checked.rows.length > payload.row_count) {
+    throw validationError(
+      "The import confirmation has more rows than the review",
+      checked.rows.map((row) => row.row_id),
+    );
   }
 
   const idempotencyKey = parseIdempotencyKey(checked.idempotency_key);

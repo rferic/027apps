@@ -41,6 +41,7 @@ export interface ConfirmImportPayload {
     beneficiary: string | null;
     reimbursable: string | null;
     envelope_id: string | null;
+    occurrence: number;
     learn_rule: boolean;
     /** Sent only when the reviewer explicitly marks or unmarks the concept variable. */
     category_variable?: boolean;
