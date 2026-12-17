@@ -10,6 +10,7 @@ export interface FinancesTabLabels {
   import: string;
   movements: string;
   report: string;
+  recurring: string;
 }
 
 export interface FinancesFilterOption {
@@ -335,6 +336,7 @@ export function financesTabLabels(tr: Translator): FinancesTabLabels {
     import: tr("Import"),
     movements: tr("Movements"),
     report: tr("Report"),
+    recurring: tr("Recurring"),
   };
 }
 

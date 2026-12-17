@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.21",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: recurring expenses and upcoming charges — confirm or silence the expenses detected from your confirmed movements (or marked recurring), with estimated monthly and annual cost, average and last amount, estimated next charge and a price-change notice; silenced expenses can be listed and restored."),
+                "es" to listOf("Finanzas: gastos recurrentes y próximos cargos: confirma o silencia los gastos detectados a partir de tus movimientos confirmados (o marcados como recurrentes), con coste mensual y anual estimado, importe medio y último cargo, próxima fecha estimada y aviso de cambio de precio; los silenciados se pueden mostrar y restaurar."),
+                "ca" to listOf("Finances: despeses recurrents i pròxims càrrecs: confirma o silencia les despeses detectades a partir dels teus moviments confirmats (o marcats com a recurrents), amb cost mensual i anual estimat, import mitjà i últim càrrec, pròxima data estimada i avís de canvi de preu; els silenciats es poden mostrar i restaurar."),
+                "gl" to listOf("Finanzas: gastos recorrentes e próximos cargos: confirma ou silencia os gastos detectados a partir dos teus movementos confirmados (ou marcados como recorrentes), con custo mensual e anual estimado, importe medio e último cargo, próxima data estimada e aviso de cambio de prezo; os silenciados pódense mostrar e restaurar."),
+                "eu" to listOf("Finantzak: gastu errepikatuak eta hurrengo karguak: berretsi edo isilarazi zure mugimendu berretsietatik (edo errepikakor gisa markatutakoetatik) detektatutako gastuak, hileko eta urteko kostu estimatuarekin, batez bestekoarekin, azken karguarekin, hurrengo data estimatuarekin eta prezio-aldaketaren oharrarekin; isilaraziak erakutsi eta leheneratu daitezke."),
+                "pt" to listOf("Finanças: despesas recorrentes e próximos débitos — confirme ou silencie as despesas detetadas a partir dos seus movimentos confirmados (ou marcados como recorrentes), com custo mensal e anual estimado, montante médio e último débito, próxima data estimada e aviso de alteração de preço; os silenciados podem ser mostrados e restaurados."),
+                "fr" to listOf("Finances : dépenses récurrentes et prochains prélèvements — confirmez ou masquez les dépenses détectées à partir de vos mouvements confirmés (ou marqués comme récurrents), avec coût mensuel et annuel estimé, montant moyen et dernier prélèvement, prochaine date estimée et alerte de changement de prix ; les dépenses masquées peuvent être affichées et restaurées."),
+                "it" to listOf("Finanze: spese ricorrenti e prossimi addebiti — conferma o silenzia le spese rilevate dai tuoi movimenti confermati (o contrassegnati come ricorrenti), con costo mensile e annuale stimato, importo medio e ultimo addebito, prossima data stimata e avviso di variazione di prezzo; i silenziati si possono mostrare e ripristinare."),
+                "de" to listOf("Finanzen: wiederkehrende Ausgaben und kommende Abbuchungen — bestätige oder schalte die aus deinen bestätigten Buchungen (oder als wiederkehrend markierten Buchungen) erkannten Ausgaben stumm, mit geschätzten Monats- und Jahreskosten, Durchschnitts- und letztem Betrag, geschätzter nächster Abbuchung und Preisänderungshinweis; stummgeschaltete Ausgaben lassen sich anzeigen und wiederherstellen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.20",
             date = "2026-12-17",
             notes = mapOf(

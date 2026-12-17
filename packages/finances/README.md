@@ -63,12 +63,13 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.9.0 after the owner-approved monthly budgets feature). An environment that
-> installed the old key (for example staging) must uninstall `finanzas` with the
-> previous build and then install and activate `finances`; there is no in-place
-> upgrade path from the old key. An already-installed `finances` at 1.7.0/1.8.0
-> needs the module updated/reinstalled to apply the 1.8.0 palette and 1.9.0
-> monthly budgets migrations; never edit the staging database by hand.
+> 1.10.0 after the owner-approved recurring expenses feature). An environment
+> that installed the old key (for example staging) must uninstall `finanzas`
+> with the previous build and then install and activate `finances`; there is no
+> in-place upgrade path from the old key. An already-installed `finances` at
+> 1.7.0/1.8.0/1.9.0 needs the module updated/reinstalled to apply the 1.8.0
+> palette, 1.9.0 monthly budgets and 1.10.0 recurring overrides migrations;
+> never edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
@@ -96,6 +97,10 @@ runs, in order:
   assigns one distinct colour to each of the 14 groups; the `down` restores the
   eight-token check and the 1.7.0 mapping. `envelopes.color_slot` keeps its own
   eight-token check and is untouched.
+- `1.10.0` (`sql/011-recurring.sql`): `recurring_series_overrides` keyed by
+  `(account_id, series_key)` with `status` `confirmed`/`muted`, `updated_by`
+  and timestamps, RLS read policy by membership and a `down` that drops only
+  that table and policy. No movement or budget table changes.
 
 Then it seeds its five settings, including `finances.ai`; activation makes the
 module visible to the users it is granted to. Because `finances.ai` was added
@@ -115,8 +120,11 @@ first so demo data does not block the uninstall.
   period, account, created/skipped, connector/model, checksum),
   `import` (upload + in-memory review + movements list and correction),
   `movements` (`/panel/finances/movements`: filters, detail, classification
-  correction), `rules` (edit/silence/delete manual rules, plus the variable
-  concepts section backed by `concept_patterns`), `report` (filters,
+  correction), `recurring` (`/panel/finances/recurring`: recurring expenses and
+  upcoming charges with estimated monthly/annual cost, confirm/silence/restore;
+  also linked from the overview shortcuts), `rules` (edit/silence/delete manual
+  rules, plus the variable concepts section backed by `concept_patterns`),
+  `report` (filters,
   spending by envelope/category/beneficiary, category drill-down, yearly cost
   per envelope, work/banca/income/internal blocks and CSV export) and
   `categories` (`/panel/finances/categories`: read-only, searchable list of the
@@ -175,6 +183,27 @@ first so demo data does not block the uninstall.
   Android report/home show progress bars with 80/100 % warnings, add/edit/remove
   controls for editors and read-only progress for viewers, plus import alerts.
   Budget warnings are in-app only (no push notifications).
+- **Recurring expenses and upcoming charges (1.10.0):** deterministic
+  detection from confirmed personal-spending movements (no AI), grouped by
+  normalized concept, with `source` `detected`/`marked` and `status`
+  `detected`/`confirmed`/`muted`. Marked series (`recurring = 'yes'`, nature
+  `subscription` or category `leisure.subscriptions`) always surface even with
+  one occurrence; auto-detected series need at least 2 occurrences with a
+  monthly (or weekly/biweekly/quarterly/annual) cadence and jitter tolerance,
+  exclude generic bank keys and irregular categories (`shopping`,
+  `food.groceries`, `food.restaurants`, `food.cafes`). Each series carries
+  label, category/group keys, average and last amount, occurrence count,
+  first/last seen dates, frequency and nominal interval, estimated next date,
+  monthly/annual cost, and a >10 % price-change signal. `GET /recurring`
+  returns totals excluding muted series; `PUT /recurring/{seriesKey}` stores a
+  confirmed/muted override idempotently in `recurring_series_overrides` (owner
+  or member; viewer forbidden; non-member not found; archived conflict);
+  `DELETE /recurring/{seriesKey}` restores to detected. Reset clears
+  overrides because they were derived from the wiped movements. Panel
+  (`/panel/finances/recurring`), PWA (`/app/finances/recurring`, Recurring tab)
+  and Android (Recurring tab) show summary totals, rows ordered by next
+  estimated date, badges (estimated/price change/status), confirm, silence,
+  restore and a show-silenced toggle; viewers read only. No push notifications.
 - **Dashboard widgets:** `finances.summary` (app; migrations 1.5.0 and 1.9.0,
   month spending, recent imports and the current month's top budgets by
   warning/exceeded state) and `finances.metric` (panel; migration 1.4.0,
@@ -182,7 +211,8 @@ first so demo data does not block the uninstall.
 - **REST API:** accounts and bank accounts, members and roles, statement
   extraction, import confirmation (with additive `budget_alerts`) and history,
   movement listing and correction, catalogue/categories, concept dictionary,
-  rules, monthly budgets, report and CSV export, and read-only envelopes. See
+  rules, monthly budgets, recurring expenses (list and status overrides),
+  report and CSV export, and read-only envelopes. See
   `docs/api.md` for every route, scope, idempotency requirement and error
   reason.
 - **Privacy — the statement never persists:** files, copies and raw model
@@ -346,7 +376,10 @@ first so demo data does not block the uninstall.
   budgets; category pickers, filter sheet, movements and report show each
   category's icon and group colour (palette mirrored in `FinancesIcons.kt`);
   the app home widget `finances.summary` shows month spending, recent imports
-  and up to three budget bars of the current month.
+  and up to three budget bars of the current month; the Recurring tab shows
+  recurring expenses with estimated monthly/annual totals, average and last
+  amount, next estimated date, price-change/estimated/status pills and
+  confirm/silence/restore (read-only for viewers, with a show-silenced toggle).
 - **PWA** (`/app/finances`, `/app/finances/import`, `/app/finances/movements`,
   `/app/finances/report`): the app's Finances screen lists the caller's shared
   accounts with their bank accounts, recent imports and members; an owner adds
@@ -379,8 +412,11 @@ first so demo data does not block the uninstall.
   The report also carries the monthly budgets card (progress, thresholds,
   add/edit/remove for owners/editors, read-only for viewers), the home card and
   group overview show compact budget progress for the current month, and the
-  import result lists budget alerts with a link to monthly budgets. No widgets,
-  FCM, connector configuration or rules editing appear in the PWA.
+  import result lists budget alerts with a link to monthly budgets. The
+  recurring tab (`/app/finances/recurring`) shows recurring expenses and
+  upcoming charges with estimated monthly/annual totals, next estimated date,
+  badges and confirm/silence/restore (viewers read-only, show-silenced toggle).
+  No widgets, FCM, connector configuration or rules editing appear in the PWA.
 - **Account, bank-account, filter and report use cases**
   (`@027apps/finances/accounts.js`, `@027apps/finances/filters.js` and
   `@027apps/finances/report.js`): active-membership account reads with the

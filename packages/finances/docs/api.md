@@ -277,14 +277,17 @@ are discarded with the request.
   required, owner only): archives an account (never deletes data).
 - `POST /accounts/{id}/reset` (`finances:read_write`, `Idempotency-Key`
   required, owner only): clears everything imported into one group by
-  deleting its `movements`, `imports` and `movement_decisions` in one
-  transaction and returning `{ account_id, deleted: { movements, imports } }`.
+  deleting its `movements`, `imports`, `movement_decisions` and
+  `recurring_series_overrides` (recurring decisions are derived from the wiped
+  movements and are not kept) in one transaction and returning
+  `{ account_id, deleted: { movements, imports, recurring_overrides } }`.
   The body requires `{ confirm_name }` matching the group's current `name`
   exactly after trimming (a mismatch is `validation_failed` with
   `details.reason = "confirmation_mismatch"`). The group itself, members,
   bank accounts (including their import profile), envelopes, rules,
   concept patterns, monthly budgets (`category_budgets`), settings and Core
-  `ai_usage` are kept; other groups are untouched. `rules.learned_from` is jsonb traceability without an FK, so
+  `ai_usage` are kept; recurring overrides are deleted with the movements
+  (derived decisions do not survive a reset); other groups are untouched. `rules.learned_from` is jsonb traceability without an FK, so
   rules stay intact. Repeating it on an empty group deletes 0 rows.
 - `POST /accounts/{id}/owner` (`finances:read_write`, `Idempotency-Key`
   required, `super_admin` only): assigns an owner to an orphaned account by
@@ -360,6 +363,69 @@ are discarded with the request.
 - Budget warnings are in-app only (panel, PWA and Android); there are no push
   notifications for budgets. `POST /accounts/{id}/reset` keeps budgets because
   they are configuration, not imported data.
+
+## Recurring expenses and upcoming charges
+
+`@027apps/finances/recurring.js` derives recurring series deterministically
+from confirmed movements of one shared account (migration 1.10.0); no AI is
+involved. Only personal-spending outflows take part, using the report
+classification: `internal.*`, `trabajo.*`, `banca.*` and `income.*` are
+ignored and refunds/income never create or extend a series. Series group by
+`normalized_concept` (sanitized fallback from the raw concept), which is stable
+across reimports and category corrections so manual overrides survive both.
+Generic bank keys (`bizum`, `transferencia`, `compra`, `recibo`, `adeudo`,
+`domiciliacion`, `cargo`, `liquidacion` and plurals) are never auto-detected.
+Auto-detection needs at least 2 confirmed occurrences with a plausible interval
+and amounts within a 2× max/min ratio; irregular categories (the `shopping`
+group plus `food.groceries`, `food.restaurants`, `food.cafes`) are only
+surfaced when marked. Movements with `recurring = 'yes'`, `nature =
+'subscription'` or category `leisure.subscriptions` mark the series
+(`source: "marked"`) and always surface, even with one occurrence (frequency
+defaults to monthly when spacing is unknown). Frequencies and jitter windows:
+weekly 7 ± 2 days, biweekly 14 ± 3, monthly 30 ± 7 (calendar months fit),
+quarterly 91 ± 14 and annual 365 ± 35. `typical_interval_days` is the nominal
+interval (7/14/30/91/365). All history is read (no lookback cap).
+`average_amount_minor` is the rounded mean of occurrences, `last_amount_minor`
+the latest one, `annual_cost_minor = round(avg × periodsPerYear)` (52/26/12/4/1)
+and `monthly_cost_minor = round(annual / 12)`. `price_changed` is true when the
+last amount differs from the average by strictly more than 10 %
+(`|last - avg| × 100 > avg × 10`) with `price_trend` `increase`/`decrease`/
+`stable`. `next_estimated_on` adds one interval to `last_seen_on` (calendar
+month(s) for monthly/quarterly/annual, 7/14 days for weekly/biweekly) and does
+not depend on the wall clock.
+
+- `GET /recurring?account_id=<uuid>&include_muted=true|false|1|0`
+  (`finances:read`): `{ account_id, currency, monthly_total_minor,
+  annual_total_minor, series: [{ series_key, label, category_key, group_key,
+  source: "detected"|"marked", status: "detected"|"confirmed"|"muted",
+  confirmed, muted, frequency, typical_interval_days, occurrence_count,
+  first_seen_on, last_seen_on, next_estimated_on, last_amount_minor,
+  average_amount_minor, monthly_cost_minor, annual_cost_minor, price_changed,
+  price_trend }] }`. Any active member (viewer included) reads; a non-member is
+  `not_found`. Series are ordered by `next_estimated_on` ascending, then
+  monthly cost descending, then `series_key`. Muted series are hidden unless
+  `include_muted=true`; totals always count non-muted series only. Amounts are
+  account base currency minor units (the module stores confirmed movements
+  without FX conversion, consistent with report and budgets).
+- `PUT /recurring/{seriesKey}?account_id=<uuid>` (`finances:read_write`): body
+  `{ "status": "confirmed" | "muted" }` (strict). Owner or member confirms or
+  silences a series; it upserts `recurring_series_overrides` keyed by
+  `(account_id, series_key)` (idempotent, survives reloads and devices) and
+  returns `{ override: { account_id, series_key, status, updated_by,
+  created_at, updated_at } }`. `series_key` must match
+  `^[a-z0-9]+(?: [a-z0-9]+)*$` and be at most 160 chars (else
+  `validation_failed`, `details.reason = "invalid_series_key"`); an unknown
+  status fails with `reason = "invalid_status"`. `viewer` is `forbidden`, a
+  non-member `not_found`, an archived group `conflict`
+  (`reason = "account_archived"`). No `Idempotency-Key` is required (the upsert
+  is idempotent).
+- `DELETE /recurring/{seriesKey}?account_id=<uuid>` (`finances:read_write`):
+  restores a series to `detected` by deleting its override and answers `204`
+  (also `204` when no override existed). Same permissions and key validation.
+- Overrides are derived decisions over confirmed movements: `POST
+  /accounts/{id}/reset` deletes them together with the movements (and counts
+  them in `deleted.recurring_overrides`) so they cannot leak into future
+  history. Recurring expenses are in-app only; there are no push notifications.
 
 ## Report and CSV export
 

@@ -60,7 +60,7 @@ describe("finances manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("finances");
     expect(parsed.name).toBe("Finances");
-    expect(parsed.version).toBe("1.9.0");
+    expect(parsed.version).toBe("1.10.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("graphite");
@@ -79,7 +79,7 @@ describe("finances manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette and 1.9.0 budgets with matching digests", () => {
+  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets and 1.10.0 recurring overrides with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -91,6 +91,7 @@ describe("finances manifest", () => {
       "1.7.0",
       "1.8.0",
       "1.9.0",
+      "1.10.0",
     ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
@@ -129,6 +130,10 @@ describe("finances manifest", () => {
     expect(budgets).toBeDefined();
     expect(budgets?.up).toBe("./sql/010-budgets.sql");
     expect(budgets?.down).toBe("./sql/010-budgets.down.sql");
+    const recurring = manifest.migrations.find((migration) => migration.version === "1.10.0");
+    expect(recurring).toBeDefined();
+    expect(recurring?.up).toBe("./sql/011-recurring.sql");
+    expect(recurring?.down).toBe("./sql/011-recurring.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -163,6 +168,7 @@ describe("finances manifest", () => {
       "imports",
       "import",
       "movements",
+      "recurring",
       "rules",
       "report",
       "categories",

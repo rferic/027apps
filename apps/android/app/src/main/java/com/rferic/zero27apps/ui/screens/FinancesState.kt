@@ -27,6 +27,7 @@ import com.rferic.zero27apps.data.FinancesMovementBulkResultDto
 import com.rferic.zero27apps.data.FinancesBudgetAlertDto
 import com.rferic.zero27apps.data.FinancesBudgetProgressDto
 import com.rferic.zero27apps.data.FinancesBudgetsResponse
+import com.rferic.zero27apps.data.FinancesRecurringSeriesDto
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
@@ -1219,6 +1220,58 @@ data class FinancesHomeBudget(
     val percent: Int,
     val status: String,
 )
+
+internal fun financesRecurringFrequencyLabel(frequency: String, strings: Strings): String = when (frequency) {
+    "weekly" -> strings.financesRecurringFreqWeekly
+    "biweekly" -> strings.financesRecurringFreqBiweekly
+    "quarterly" -> strings.financesRecurringFreqQuarterly
+    "annual" -> strings.financesRecurringFreqAnnual
+    else -> strings.financesRecurringFreqMonthly
+}
+
+internal fun financesRecurringStatusLabel(status: String, strings: Strings): String = when (status) {
+    "confirmed" -> strings.financesRecurringConfirmed
+    "muted" -> strings.financesRecurringSilenced
+    else -> strings.financesRecurringDetected
+}
+
+internal fun financesRecurringSourceLabel(source: String, strings: Strings): String =
+    if (source == "marked") strings.financesRecurringMarked else strings.financesRecurringDetected
+
+internal fun financesRecurringPriceTrendLabel(
+    series: FinancesRecurringSeriesDto,
+    strings: Strings,
+): String? = when {
+    !series.priceChanged -> null
+    series.priceTrend == "decrease" -> strings.financesRecurringPriceDown
+    else -> strings.financesRecurringPriceUp
+}
+
+/** A marked series with a single occurrence relies on an estimate, not a pattern. */
+internal fun financesRecurringIsEstimated(series: FinancesRecurringSeriesDto): Boolean =
+    series.source == "marked" && series.occurrenceCount < 2
+
+internal fun financesRecurringOccurrencesText(count: Int, strings: Strings): String =
+    strings.financesRecurringOccurrences.replace("{count}", count.toString())
+
+internal fun financesRecurringCategoryLabel(
+    series: FinancesRecurringSeriesDto,
+    catalogue: FinancesCatalogueDto,
+    strings: Strings,
+): String {
+    val leaf = catalogue.allLeaves.firstOrNull { it.key == series.categoryKey }?.label
+    if (leaf != null) return leaf
+    val group = catalogue.groups.firstOrNull { it.key == series.groupKey }?.label
+    return group ?: series.categoryKey
+}
+
+/** Formats a `YYYY-MM-DD` calendar date in the profile locale; raw text on failure. */
+internal fun financesRecurringDateText(value: String, locale: String): String = runCatching {
+    LocalDate.parse(value).format(
+        java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+            .withLocale(Locale.forLanguageTag(locale)),
+    )
+}.getOrDefault(value)
 
 /** Parses the home widget's `budgets` array defensively; unknown rows are skipped. */
 internal fun financesHomeBudgets(data: JsonObject?): List<FinancesHomeBudget> {

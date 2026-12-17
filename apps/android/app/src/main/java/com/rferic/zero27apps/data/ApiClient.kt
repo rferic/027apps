@@ -860,6 +860,39 @@ class ApiClient(
         )
     }
 
+    suspend fun financesRecurring(
+        accountId: String,
+        includeMuted: Boolean = false,
+    ): FinancesRecurringResponse {
+        val query = buildString {
+            append("?account_id=").append(accountId.encodeURLParameter())
+            if (includeMuted) append("&include_muted=true")
+        }
+        return read(request(HttpMethod.Get, "/api/v1/finances/recurring$query"))
+    }
+
+    suspend fun financesSetRecurringStatus(
+        accountId: String,
+        seriesKey: String,
+        status: String,
+    ): FinancesRecurringOverrideDto =
+        read<FinancesRecurringOverrideResponse>(
+            request(
+                HttpMethod.Put,
+                "/api/v1/finances/recurring/${seriesKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+                FinancesRecurringStatusBody(status = status),
+            ),
+        ).overrideData
+
+    suspend fun financesClearRecurringStatus(accountId: String, seriesKey: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/finances/recurring/${seriesKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+            ),
+        )
+    }
+
     suspend fun financesReport(
         from: String,
         to: String,

@@ -11,7 +11,10 @@ import {
   requestExtractStatement,
   requestMovementCorrection,
   requestResetAccountData,
+  requestClearRecurringStatus,
+  requestListRecurring,
   requestSetConceptVariable,
+  requestSetRecurringStatus,
   requestUpdateRule,
 } from "./finances-client";
 
@@ -256,5 +259,90 @@ describe("Finances browser client", () => {
     const [deleteUrl, deleteInit] = deleteFetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(deleteUrl).toBe("/api/v1/finances/budgets/food?account_id=a1");
     expect(deleteInit.method).toBe("DELETE");
+  });
+});
+
+describe("Finances recurring client", () => {
+  it("lists recurring series, optionally including muted ones", async () => {
+    const view = {
+      account_id: "a1",
+      currency: "EUR",
+      monthly_total_minor: 1299,
+      annual_total_minor: 15588,
+      series: [
+        {
+          series_key: "netflix",
+          label: "NETFLIX.COM",
+          category_key: "leisure.subscriptions",
+          group_key: "leisure",
+          source: "detected",
+          status: "detected",
+          confirmed: false,
+          muted: false,
+          frequency: "monthly",
+          typical_interval_days: 30,
+          occurrence_count: 3,
+          first_seen_on: "2026-09-15",
+          last_seen_on: "2026-11-15",
+          next_estimated_on: "2026-12-15",
+          last_amount_minor: 1299,
+          average_amount_minor: 1299,
+          monthly_cost_minor: 1299,
+          annual_cost_minor: 15588,
+          price_changed: false,
+          price_trend: "stable",
+        },
+      ],
+    };
+    const fetchMock = vi.fn(async () => jsonResponse(200, view));
+    const result = await requestListRecurring("a1", false, fetchMock);
+    expect(result).toEqual({ ok: true, value: view });
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(
+      "/api/v1/finances/recurring?account_id=a1",
+    );
+
+    const mutedFetch = vi.fn(async () => jsonResponse(200, view));
+    await requestListRecurring("a1", true, mutedFetch);
+    expect((mutedFetch.mock.calls[0] as unknown as [string])[0]).toBe(
+      "/api/v1/finances/recurring?account_id=a1&include_muted=true",
+    );
+  });
+
+  it("confirms or mutes a series with an encoded path key and restores with DELETE", async () => {
+    const override = {
+      account_id: "a1",
+      series_key: "seguro coche",
+      status: "confirmed",
+      updated_by: "u1",
+      created_at: "2026-12-17T10:00:00.000Z",
+      updated_at: "2026-12-17T10:00:00.000Z",
+    };
+    const putFetch = vi.fn(async () => jsonResponse(200, { override }));
+    const saved = await requestSetRecurringStatus("a1", "seguro coche", "confirmed", putFetch);
+    expect(saved).toEqual({ ok: true, value: override });
+    const [putUrl, putInit] = putFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(putUrl).toBe("/api/v1/finances/recurring/seguro%20coche?account_id=a1");
+    expect(putInit.method).toBe("PUT");
+    expect(JSON.parse(String(putInit.body))).toEqual({ status: "confirmed" });
+
+    const deleteFetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const restored = await requestClearRecurringStatus("a1", "seguro coche", deleteFetch);
+    expect(restored).toEqual({ ok: true, value: undefined });
+    const [deleteUrl, deleteInit] = deleteFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(deleteUrl).toBe("/api/v1/finances/recurring/seguro%20coche?account_id=a1");
+    expect(deleteInit.method).toBe("DELETE");
+  });
+
+  it("maps forbidden and invalid series failures", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(403, {
+        error: { code: "forbidden", message: "Forbidden", request_id: "req-1" },
+      }),
+    );
+    const result = await requestSetRecurringStatus("a1", "netflix", "muted", fetchMock);
+    expect(result).toEqual({
+      ok: false,
+      failure: { code: "forbidden", reason: null, requestId: "req-1" },
+    });
   });
 });

@@ -135,6 +135,7 @@ describe("finances package", () => {
         "members",
         "movement_decisions",
         "movements",
+        "recurring_series_overrides",
         "rules",
       ]);
 
@@ -148,7 +149,7 @@ describe("finances package", () => {
           where t.table_schema = 'module_finances' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(13);
+      expect(rls).toHaveLength(14);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -216,14 +217,16 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.9.0");
+      expect(registry[0]!.version).toBe("1.10.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
           where module_key = 'finances' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual([
+      expect(
+        appliedMigrations.map((row) => String(row.version)).sort(compareVersions),
+      ).toEqual([
         "1.0.0",
         "1.1.0",
         "1.2.0",
@@ -234,6 +237,7 @@ describe("finances package", () => {
         "1.7.0",
         "1.8.0",
         "1.9.0",
+        "1.10.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -456,6 +460,78 @@ describe("finances package", () => {
         c.query(
           `insert into module_finances.category_budgets (account_id, group_key, amount_minor)
            values ($1, 'home', 1000)`,
+          [accountId],
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
+  it("stores recurring series overrides with RLS by membership and status/key constraints", async () => {
+    await inRollback(async (c) => {
+      const { accountId, owner } = await setup(c);
+      const outsider = await session(c, "user", "recurring-outsider");
+      await query(
+        c,
+        `insert into module_finances.recurring_series_overrides
+           (account_id, series_key, status, updated_by)
+         values ($1, 'netflix', 'confirmed', $2)`,
+        [accountId, owner.userId],
+      );
+      const upsert = await query(
+        c,
+        `insert into module_finances.recurring_series_overrides (account_id, series_key, status)
+         values ($1, 'netflix', 'muted')
+         on conflict (account_id, series_key) do update set status = excluded.status
+         returning status`,
+        [accountId],
+      );
+      expect(upsert.rows[0]!.status).toBe("muted");
+
+      await c.query("savepoint recurring_bad_status");
+      await expect(
+        query(
+          c,
+          `insert into module_finances.recurring_series_overrides (account_id, series_key, status)
+           values ($1, 'agua', 'hidden')`,
+          [accountId],
+        ),
+      ).rejects.toThrow();
+      await c.query("rollback to savepoint recurring_bad_status");
+
+      for (const key of ["", "Netflix", "netflix!"]) {
+        await c.query("savepoint recurring_bad_key");
+        await expect(
+          query(
+            c,
+            `insert into module_finances.recurring_series_overrides (account_id, series_key, status)
+             values ($1, $2, 'muted')`,
+            [accountId, key],
+          ),
+        ).rejects.toThrow();
+        await c.query("rollback to savepoint recurring_bad_key");
+      }
+
+      await impersonate(c, owner.userId);
+      const mine = await query(
+        c,
+        "select series_key, status from module_finances.recurring_series_overrides",
+      );
+      expect(mine.rows).toEqual([{ series_key: "netflix", status: "muted" }]);
+      const updated = await c.query(
+        "update module_finances.recurring_series_overrides set status = 'confirmed' where account_id = $1",
+        [accountId],
+      );
+      expect(updated.rowCount).toBe(0);
+
+      await c.query("reset role");
+      await impersonate(c, outsider.userId);
+      expect(
+        (await query(c, "select series_key from module_finances.recurring_series_overrides")).rows,
+      ).toHaveLength(0);
+      await expect(
+        c.query(
+          `insert into module_finances.recurring_series_overrides (account_id, series_key, status)
+           values ($1, 'agua', 'muted')`,
           [accountId],
         ),
       ).rejects.toThrow();
@@ -952,12 +1028,13 @@ describe("finances package", () => {
         [key: string]: unknown;
       };
       const admin = await session(c, "admin", "palette-admin");
+      const superAdmin = await session(c, "super_admin", "palette-super");
       const { rows: installed } = await query(
         c,
         "select 1 from public.module_registry where key = 'finances'",
       );
       if (installed[0]) {
-        await uninstallModule(moduleDeps(c), admin, "finances", manifest, true);
+        await uninstallModule(moduleDeps(c), superAdmin, "finances", manifest, true);
       }
       const previous = {
         ...manifest,
@@ -996,7 +1073,7 @@ describe("finances package", () => {
       await c.query("rollback to savepoint palette_before_upgrade");
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.9.0");
+      expect(upgraded.version).toBe("1.10.0");
 
       const { rows: groups } = await query(
         c,

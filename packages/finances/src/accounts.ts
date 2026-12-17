@@ -73,14 +73,21 @@ export interface ResetAccountDataResult {
   deleted: {
     movements: number;
     imports: number;
+    /**
+     * Recurring series overrides deleted with the movements they were derived
+     * from (1.10.0). They are not kept across a reset.
+     */
+    recurring_overrides: number;
   };
 }
 
 /**
  * Clears everything imported into a shared account (owner only): movements,
- * import history and movement decisions go in one transaction. The group,
- * its members, bank accounts (including their import profile), envelopes,
- * rules, learned concepts, settings and Core audit rows stay untouched.
+ * import history, movement decisions and recurring series overrides go in one
+ * transaction. The group, its members, bank accounts (including their import
+ * profile), envelopes, rules, learned concepts, settings and Core audit rows
+ * stay untouched. Recurring overrides are derived decisions on movements that
+ * are wiped, so they are cleared too instead of leaking into future history.
  * The caller must type the exact current group name; a mismatch fails with
  * `validation_failed` and `details.reason = "confirmation_mismatch"`.
  */
@@ -143,6 +150,10 @@ export async function resetAccountData(
           "delete from module_finances.imports where account_id = $1 returning id",
           [accountId],
         );
+        const recurringOverrides = await db.query(
+          "delete from module_finances.recurring_series_overrides where account_id = $1 returning series_key",
+          [accountId],
+        );
         // rules.learned_from is jsonb traceability without an FK: rules stay
         // untouched, while rules.hits/last_hit_at remain as historical counters.
         return {
@@ -150,6 +161,7 @@ export async function resetAccountData(
           deleted: {
             movements: movements.rows.length,
             imports: imports.rows.length,
+            recurring_overrides: recurringOverrides.rows.length,
           },
         };
       }),

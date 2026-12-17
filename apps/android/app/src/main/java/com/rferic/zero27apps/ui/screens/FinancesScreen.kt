@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +65,7 @@ internal enum class FinancesTab(val key: String, val label: (Strings) -> String)
     IMPORT("import", { it.financesTabImport }),
     REPORT("report", { it.financesTabReport }),
     MEMBERS("members", { it.financesTabMembers }),
+    RECURRING("recurring", { it.financesTabRecurring }),
 }
 
 @Composable
@@ -268,6 +270,7 @@ fun FinancesScreen(
                         onAddBankAccount = { addBankFor = it },
                         onImport = { tabKey = FinancesTab.IMPORT.key },
                         onMovements = { tabKey = FinancesTab.MOVEMENTS.key },
+                        onRecurring = { tabKey = FinancesTab.RECURRING.key },
                     )
                     FinancesTab.MEMBERS -> FinancesMembersContent(
                         api = api,
@@ -285,6 +288,12 @@ fun FinancesScreen(
                         onViewBudgets = { tabKey = FinancesTab.REPORT.key },
                     )
                     FinancesTab.MOVEMENTS -> FinancesMovementsContent(
+                        api = api,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                    )
+                    FinancesTab.RECURRING -> FinancesRecurringContent(
                         api = api,
                         vm = vm,
                         strings = strings,
@@ -348,6 +357,7 @@ private fun FinancesOverviewContent(
     onAddBankAccount: (FinancesAccountDto) -> Unit,
     onImport: () -> Unit,
     onMovements: () -> Unit,
+    onRecurring: () -> Unit,
 ) {
     val palette = LocalPalette.current
     Column(
@@ -445,6 +455,12 @@ private fun FinancesOverviewContent(
                 }
                 TextButton(onClick = onMovements, modifier = Modifier.weight(1f)) {
                     Text(strings.financesTabMovements, fontSize = 13.sp)
+                }
+                TextButton(
+                    onClick = onRecurring,
+                    modifier = Modifier.weight(1f).testTag("finances-open-recurring"),
+                ) {
+                    Text(strings.financesTabRecurring, fontSize = 13.sp)
                 }
             }
             Text(

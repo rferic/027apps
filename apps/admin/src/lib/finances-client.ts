@@ -8,6 +8,11 @@ import type {
 import type { MemberView, MemberRole } from "@027apps/finances/members.js";
 import type { Rule } from "@027apps/finances/rules.js";
 import type { ConceptPatternView } from "@027apps/finances/concepts.js";
+import type {
+  RecurringOverrideStatus,
+  RecurringOverrideView,
+  RecurringView,
+} from "@027apps/finances/recurring.js";
 
 /**
  * Browser calls to the Finances API. The review never leaves client memory:
@@ -532,6 +537,55 @@ export function requestDeleteBudget(
   return requestNoContent(
     fetchImpl,
     `/api/v1/finances/budgets/${encodeURIComponent(groupKey)}?${params.toString()}`,
+    { method: "DELETE" },
+  );
+}
+
+/** GET /api/v1/finances/recurring — recurring expenses detected from movements. */
+export function requestListRecurring(
+  accountId: string,
+  includeMuted = false,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<RecurringView>> {
+  const params = new URLSearchParams({ account_id: accountId });
+  if (includeMuted) params.set("include_muted", "true");
+  return requestJson<RecurringView>(
+    fetchImpl,
+    `/api/v1/finances/recurring?${params.toString()}`,
+    { method: "GET" },
+  );
+}
+
+/** PUT /api/v1/finances/recurring/{seriesKey} — confirm or mute a series. */
+export async function requestSetRecurringStatus(
+  accountId: string,
+  seriesKey: string,
+  status: RecurringOverrideStatus,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<RecurringOverrideView>> {
+  const params = new URLSearchParams({ account_id: accountId });
+  const result = await requestJson<{ override: RecurringOverrideView }>(
+    fetchImpl,
+    `/api/v1/finances/recurring/${encodeURIComponent(seriesKey)}?${params.toString()}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status }),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.override } : result;
+}
+
+/** DELETE /api/v1/finances/recurring/{seriesKey} — restore a series to detected. */
+export function requestClearRecurringStatus(
+  accountId: string,
+  seriesKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<void>> {
+  const params = new URLSearchParams({ account_id: accountId });
+  return requestNoContent(
+    fetchImpl,
+    `/api/v1/finances/recurring/${encodeURIComponent(seriesKey)}?${params.toString()}`,
     { method: "DELETE" },
   );
 }
