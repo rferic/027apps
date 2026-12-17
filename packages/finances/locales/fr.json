@@ -417,5 +417,7 @@
   "Type {name} to confirm": "Saisissez {name} pour confirmer",
   "Imported data cleared: {movements} movements and {imports} imports deleted.": "Données importées effacées : {movements} mouvements et {imports} importations supprimés.",
   "Clearing…": "Effacement…",
-  "The group name does not match.": "Le nom du groupe ne correspond pas."
+  "The group name does not match.": "Le nom du groupe ne correspond pas.",
+  "Skipped {count} movements that were already imported.": "{count} mouvements déjà importés ont été ignorés.",
+  "This statement was already imported: its {count} movements already exist.": "Ce relevé a déjà été importé : ses {count} mouvements existent déjà."
 }

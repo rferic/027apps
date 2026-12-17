@@ -5270,6 +5270,11 @@
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                   "type": "string"
                 },
+                "occurrence": {
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                },
                 "recurring": {
                   "anyOf": [
                     {
@@ -5458,6 +5463,11 @@
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "type": "string"
+          },
+          "occurrence": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
           },
           "recurring": {
             "anyOf": [
@@ -8549,6 +8559,11 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "type": "string"
           },
+          "occurrence": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
           "recurring": {
             "anyOf": [
               {
@@ -8612,6 +8627,7 @@
           "confidence",
           "confidence_reasons",
           "identical_in_batch",
+          "occurrence",
           "category_variable",
           "model_estimate",
           "balance_after_minor"
@@ -9297,6 +9313,14 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
           },
+          "already_imported_all": {
+            "type": "boolean"
+          },
+          "already_imported_count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
           "bank_account_id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -9827,6 +9851,11 @@
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                   "type": "string"
                 },
+                "occurrence": {
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                },
                 "recurring": {
                   "anyOf": [
                     {
@@ -9890,6 +9919,7 @@
                 "confidence",
                 "confidence_reasons",
                 "identical_in_batch",
+                "occurrence",
                 "category_variable",
                 "model_estimate",
                 "balance_after_minor"
@@ -9926,6 +9956,8 @@
           "profile_detected",
           "warnings",
           "dropped_rows",
+          "already_imported_count",
+          "already_imported_all",
           "review_token",
           "token_expires_at"
         ],
@@ -24887,7 +24919,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token; writes only ai_usage.",
+        "summary": "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token, excluding movements already imported; writes only ai_usage.",
         "x-027-scopes": [
           "finances:read_write"
         ]

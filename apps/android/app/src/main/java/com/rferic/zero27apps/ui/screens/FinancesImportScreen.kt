@@ -215,6 +215,11 @@ private fun FinancesUploadContent(
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.error = null }) { Text(strings.close) }
         }
+        vm.alreadyImportedAllCount?.let { count ->
+            FinancesNoticeBanner(
+                strings.financesAlreadyImportedAll.replace("{count}", count.toString()),
+            )
+        }
         FinancesSectionTitle(strings.financesImportTitle)
         FinancesCard {
             Text(strings.financesImportLead, fontSize = 12.sp, color = palette.mutedForeground)
@@ -513,6 +518,15 @@ private fun FinancesReviewContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                if (state.alreadyImportedCount > 0) {
+                    FinancesNoticeBanner(
+                        strings.financesAlreadyImportedSkipped.replace(
+                            "{count}",
+                            state.alreadyImportedCount.toString(),
+                        ),
+                        warning = true,
+                    )
+                }
                 ReviewBlockersCard(state, strings)
                 ChecksumCard(state, strings, locale) { checked ->
                     vm.updateReview { it.withAcknowledged(checked) }
@@ -582,6 +596,15 @@ private fun FinancesReviewContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                if (state.alreadyImportedCount > 0) {
+                    FinancesNoticeBanner(
+                        strings.financesAlreadyImportedSkipped.replace(
+                            "{count}",
+                            state.alreadyImportedCount.toString(),
+                        ),
+                        warning = true,
+                    )
+                }
                 ReviewSummaryCard(state, strings, locale)
                 val confirmRows = state.nonBlockingRows()
                 if (confirmRows.isEmpty()) {

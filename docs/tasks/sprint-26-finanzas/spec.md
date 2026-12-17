@@ -979,6 +979,21 @@ El servidor:
 6. Se descarta el fichero y la respuesta cruda. La única fila escrita es `ai_usage` (coste, sin
    contenido), necesaria para el tope (§4.8).
 
+**Movimientos ya importados antes de la revisión (mejora posterior).** Antes de devolver la
+revisión, la extracción compara las filas parseadas con los movimientos confirmados de esa cuenta
+bancaria usando la misma clave de deduplicación y el mismo ordinal de ocurrencia que la
+confirmación (§6.3.1): las filas que ya existen se excluyen de `rows` y se cuentan en
+`already_imported_count`. Si todas existían, `already_imported_all` es `true`, la respuesta sigue
+siendo HTTP 200 con `rows: []`, `row_count: 0` y un token firmado con `row_count: 0` que no puede
+confirmar nada. Cada fila incluida lleva `occurrence` (su ordinal entre las filas con la misma clave
+en el extracto completo) y los campos de lote como `identical_in_batch` se recalculan sobre las
+filas nuevas restantes; el checksum, las reglas, la confianza y los metadatos de IA siguen
+describiendo el extracto completo. El cliente muestra un aviso con las filas omitidas en la revisión
+parcial, y cuando todo el extracto ya existía no abre la revisión sino un aviso claro en la pantalla
+de importación y limpia el fichero elegido. La confirmación mantiene la deduplicación por si una fila
+se importa entre extraer y confirmar, rechaza filas vacías o más filas que el `row_count` del token y
+acepta el `occurrence` opcional de cada fila.
+
 **La revisión vive en la memoria del cliente.** El panel la guarda en estado de React, la app en su
 ViewModel y la PWA en memoria; no se manda a ningún sitio hasta confirmar y no hay copia de
 servidor. Si el usuario cierra la app, recarga la página o el navegador la descarta, la revisión se
@@ -1027,7 +1042,8 @@ revisadas (`row_id`, fecha, importe, concepto, categoría, atributos, sobre, `le
    + fecha + importe + `dedupe_concept` versionless, §6.3.1). Para cada clave, cuenta cuántos
    movimientos hay ya en la base (`existing`); las **primeras `existing` filas** del lote con esa
    clave se consideran ya importadas y se omiten (con su `row_id`); el resto son nuevas y reciben
-   `occurrence = existing + 1, existing + 2, …` en el orden del lote. **Dentro del lote, dos filas
+   `occurrence = existing + 1, existing + 2, …` en el orden del lote (o el `occurrence` explícito
+   que envía la revisión, calculado sobre el extracto completo). **Dentro del lote, dos filas
    idénticas son dos movimientos distintos**: no se descarta ninguna por parecerse a otra del mismo
    lote.
 4. En **una transacción**: inserta el registro `imports` (cuenta, banco, periodo, creados,

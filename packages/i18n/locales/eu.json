@@ -2150,5 +2150,7 @@
   "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.": "Honek {name}(e)ko mugimendu guztiak eta inportazio-historia behin betiko ezabatzen ditu, arauei lotutako mugimenduak eta haien auditoretza-erabakiak barne. Taldea, kideak, banku-kontuak, gutun-azalak, arauak eta ezarpenak gordetzen dira.",
   "Imported data cleared: {movements} movements and {imports} imports deleted.": "Inportatutako datuak garbituta: {movements} mugimendu eta {imports} inportazio ezabatu dira.",
   "Clearing…": "Garbitzen…",
-  "The group name does not match.": "Taldearen izena ez dator bat."
+  "The group name does not match.": "Taldearen izena ez dator bat.",
+  "Skipped {count} movements that were already imported.": "Dagoeneko inportatuta zeuden {count} mugimendu baztertu dira.",
+  "This statement was already imported: its {count} movements already exist.": "Estrakto hau dagoeneko inportatu da: bere {count} mugimenduak dagoeneko badaude."
 }

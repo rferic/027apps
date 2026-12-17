@@ -417,5 +417,7 @@
   "Type {name} to confirm": "Idatzi {name} baieztatzeko",
   "Imported data cleared: {movements} movements and {imports} imports deleted.": "Inportatutako datuak garbituta: {movements} mugimendu eta {imports} inportazio ezabatu dira.",
   "Clearing…": "Garbitzen…",
-  "The group name does not match.": "Taldearen izena ez dator bat."
+  "The group name does not match.": "Taldearen izena ez dator bat.",
+  "Skipped {count} movements that were already imported.": "Dagoeneko inportatuta zeuden {count} mugimendu baztertu dira.",
+  "This statement was already imported: its {count} movements already exist.": "Estrakto hau dagoeneko inportatu da: bere {count} mugimenduak dagoeneko badaude."
 }

@@ -2150,5 +2150,7 @@
   "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.": "Cela supprime définitivement tous les mouvements et l'historique d'importation de {name}, y compris les mouvements liés aux règles et leurs décisions d'audit. Le groupe, les membres, les comptes bancaires, les enveloppes, les règles et les paramètres sont conservés.",
   "Imported data cleared: {movements} movements and {imports} imports deleted.": "Données importées effacées : {movements} mouvements et {imports} importations supprimés.",
   "Clearing…": "Effacement…",
-  "The group name does not match.": "Le nom du groupe ne correspond pas."
+  "The group name does not match.": "Le nom du groupe ne correspond pas.",
+  "Skipped {count} movements that were already imported.": "{count} mouvements déjà importés ont été ignorés.",
+  "This statement was already imported: its {count} movements already exist.": "Ce relevé a déjà été importé : ses {count} mouvements existent déjà."
 }

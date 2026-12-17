@@ -417,5 +417,7 @@
   "Type {name} to confirm": "Type {name} to confirm",
   "Imported data cleared: {movements} movements and {imports} imports deleted.": "Imported data cleared: {movements} movements and {imports} imports deleted.",
   "Clearing…": "Clearing…",
-  "The group name does not match.": "The group name does not match."
+  "The group name does not match.": "The group name does not match.",
+  "Skipped {count} movements that were already imported.": "Skipped {count} movements that were already imported.",
+  "This statement was already imported: its {count} movements already exist.": "This statement was already imported: its {count} movements already exist."
 }

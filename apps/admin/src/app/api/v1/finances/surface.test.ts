@@ -113,6 +113,8 @@ const review = {
   profile_detected: true,
   warnings: [],
   dropped_rows: 0,
+  already_imported_count: 0,
+  already_imported_all: false,
   review_token: "v1.payload.signature",
   token_expires_at: "2026-11-08T12:00:00.000Z",
 };
@@ -290,6 +292,23 @@ describe("POST /finances/extract", () => {
       file: { name: "extracto.csv", mime: "text/csv" },
     });
     expect(Buffer.from(input.file.bytes).toString("utf8")).toBe("csv-bytes");
+  });
+
+  it("returns the structured all-already-imported notice with empty rows and HTTP 200", async () => {
+    const allExisting = {
+      ...review,
+      rows: [],
+      row_count: 0,
+      already_imported_count: 3,
+      already_imported_all: true,
+    };
+    extraction.extractStatement.mockResolvedValue(allExisting);
+    const file = new File(["csv-bytes"], "extracto.csv", { type: "text/csv" });
+    const response = await extractStatementRoute(
+      extractRequest({ accountId: ACCOUNT, bankAccountId: BANK, file }),
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual(allExisting);
   });
 
   it("answers a validation envelope when the file or ids are missing", async () => {

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.18",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: statement import now hides movements that were already imported before the review and warns when the whole statement was already imported."),
+                "es" to listOf("Finanzas: la importación de extractos ahora oculta los movimientos que ya estaban importados antes de la revisión y avisa cuando todo el extracto ya estaba importado."),
+                "ca" to listOf("Finances: la importació d'extractes ara amaga els moviments que ja estaven importats abans de la revisió i avisa quan tot l'extracte ja estava importat."),
+                "gl" to listOf("Finanzas: a importación de extractos agora oculta os movementos que xa estaban importados antes da revisión e avisa cando todo o extracto xa estaba importado."),
+                "eu" to listOf("Finantzak: estraktoen inportazioak orain jada inportatuta zeuden mugimenduak ezkutatzen ditu berrikuspenaren aurretik, eta estrakto osoa jada inportatuta zegoela ohartarazten du."),
+                "pt" to listOf("Finanças: a importação de extratos agora oculta os movimentos que já estavam importados antes da revisão e avisa quando todo o extrato já estava importado."),
+                "fr" to listOf("Finances : l'import de relevés masque désormais les mouvements déjà importés avant la revue et avertit lorsque tout le relevé a déjà été importé."),
+                "it" to listOf("Finanze: l'importazione degli estratti ora nasconde i movimenti già importati prima della revisione e avvisa quando l'intero estratto è già stato importato."),
+                "de" to listOf("Finanzen: Der Kontoauszug-Import blendet bereits importierte Bewegungen vor der Prüfung aus und warnt, wenn der gesamte Auszug bereits importiert wurde."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.17",
             date = "2026-12-17",
             notes = mapOf(

@@ -47,7 +47,7 @@ import {
   canConfirm,
   canContinue,
   confirmBlockers,
-  createReviewState,
+  extractionOutcome,
   hasReviewBlockers,
   nonBlockingRows,
   reviewBlockers,
@@ -135,6 +135,7 @@ export interface UploadStepProps {
   file: File | null;
   busy: boolean;
   failure: FinancesFailure | null;
+  alreadyImportedAllCount?: number | null;
   onAccountChange: (accountId: string) => void;
   onBankChange: (bankAccountId: string) => void;
   onFileChange: (file: File | null) => void;
@@ -393,6 +394,7 @@ export function UploadStep({
   file,
   busy,
   failure,
+  alreadyImportedAllCount = null,
   onCreateAccount,
   onAddBank,
   onAccountChange,
@@ -445,6 +447,17 @@ export function UploadStep({
       </Field>
       {file ? (
         <p className="text-xs text-muted-foreground">{tr("Selected file: {name}", { name: file.name })}</p>
+      ) : null}
+      {alreadyImportedAllCount !== null ? (
+        <p
+          role="status"
+          data-testid="finances-already-imported-all"
+          className="rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-semibold text-foreground"
+        >
+          {tr("This statement was already imported: its {count} movements already exist.", {
+            count: alreadyImportedAllCount,
+          })}
+        </p>
       ) : null}
       {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
       <UploadActions
@@ -929,6 +942,26 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
   );
 }
 
+function AlreadyImportedSkippedNotice({
+  count,
+  messages,
+}: {
+  count: number;
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  if (count <= 0) return null;
+  return (
+    <p
+      role="status"
+      data-testid="finances-already-imported-skipped"
+      className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs font-semibold text-foreground"
+    >
+      {tr("Skipped {count} movements that were already imported.", { count })}
+    </p>
+  );
+}
+
 function MemoryWarning({ messages }: { messages: TranslationMap }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   return (
@@ -1028,6 +1061,10 @@ function ReviewBlockersStep({
       <ReviewStepIndicator step={1} messages={messages} />
       <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
       <MemoryWarning messages={messages} />
+      <AlreadyImportedSkippedNotice
+        count={state.source.already_imported_count}
+        messages={messages}
+      />
       <BlockersList state={state} messages={messages} />
       <ChecksumPanel
         state={state}
@@ -1112,6 +1149,10 @@ function ReviewConfirmSummary({
       className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
     >
       <h3 className="text-sm font-bold">{tr("Confirmation summary")}</h3>
+      <AlreadyImportedSkippedNotice
+        count={state.source.already_imported_count}
+        messages={messages}
+      />
       <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
         <SummaryItem
           label={tr("Period")}
@@ -1447,10 +1488,12 @@ export function FinancesImportReview({
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
+  const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [inputVersion, setInputVersion] = useState(0);
 
   function chooseFile(nextFile: File | null) {
+    setAlreadyImportedAllCount(null);
     const tooLarge = statementFileFailure(nextFile);
     if (tooLarge) {
       setFile(null);
@@ -1466,6 +1509,7 @@ export function FinancesImportReview({
     setBankAccountId(firstBankOf(source, nextAccountId));
     setBankOpen(false);
     setFailure(null);
+    setAlreadyImportedAllCount(null);
   }
 
   function accountCreated(account: AccountView) {
@@ -1511,13 +1555,27 @@ export function FinancesImportReview({
     if (!canExtract({ busy, accountId, bankAccountId, file }) || !file) return;
     setBusy(true);
     setFailure(null);
+    setAlreadyImportedAllCount(null);
     const result = await requestExtractStatement({ accountId, bankAccountId, file });
     setBusy(false);
     if (!result.ok) {
       setFailure(result.failure);
       return;
     }
-    setReview(createReviewState(result.value));
+    const outcome = extractionOutcome(result.value);
+    if (outcome.kind === "already_imported_all") {
+      setAlreadyImportedAllCount(outcome.count);
+      setFile(null);
+      setInputVersion((value) => value + 1);
+      return;
+    }
+    if (outcome.kind === "empty") {
+      setFailure({ code: "validation_failed", reason: "no_movements", requestId: null });
+      setFile(null);
+      setInputVersion((value) => value + 1);
+      return;
+    }
+    setReview(outcome.state);
   }
 
   function dispatch(action: ReviewAction) {
@@ -1527,6 +1585,7 @@ export function FinancesImportReview({
   function reset() {
     setReview(null);
     setFailure(null);
+    setAlreadyImportedAllCount(null);
     setFile(null);
     setInputVersion((value) => value + 1);
   }
@@ -1587,6 +1646,7 @@ export function FinancesImportReview({
       file={file}
       busy={busy}
       failure={failure}
+      alreadyImportedAllCount={alreadyImportedAllCount}
       messages={messages}
       currencies={currencies}
       defaultCurrency={defaultCurrency}
@@ -1614,6 +1674,7 @@ interface UploadScreenProps {
   file: File | null;
   busy: boolean;
   failure: FinancesFailure | null;
+  alreadyImportedAllCount: number | null;
   messages: TranslationMap;
   currencies: string[];
   defaultCurrency: string;
@@ -1639,6 +1700,7 @@ function UploadScreen({
   file,
   busy,
   failure,
+  alreadyImportedAllCount,
   messages,
   currencies,
   defaultCurrency,
@@ -1669,6 +1731,7 @@ function UploadScreen({
         file={file}
         busy={busy}
         failure={failure}
+        alreadyImportedAllCount={alreadyImportedAllCount}
         onCreateAccount={onCreateAccount}
         onAddBank={onAddBank}
         onAccountChange={onAccountChange}

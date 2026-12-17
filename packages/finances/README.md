@@ -223,10 +223,17 @@ first so demo data does not block the uninstall.
     `ocr` reason applies only to a scanned PDF without a text layer, not to AI
     interpretation of text statements; AI-proposed categories use the model
     estimate as described above; variable-category concepts keep a `medium`
-    ceiling with `category_variable`) and marks
-    `identical_in_batch` rows without dropping them. It returns the review plus
-    an HMAC-SHA256 token (2 h) carrying metadata only. The module writes
-    nothing during extraction: only
+    ceiling with `category_variable`). Before building the review it compares
+    the parsed rows with the bank account's stored movements using the same
+    dedupe key and occurrence ordinal as confirmation: already-imported rows
+    are excluded from `rows` and counted in `already_imported_count`
+    (`already_imported_all` when none remain), each remaining row carries its
+    `occurrence` ordinal and `identical_in_batch` is recalculated over the new
+    rows only. Checksum, rules, confidence and AI metadata describe the full
+    parsed statement. It returns the review plus an HMAC-SHA256 token (2 h)
+    carrying metadata only; an all-existing statement returns HTTP 200 with
+    empty rows and a zero-row token that cannot confirm anything. The module
+    writes nothing during extraction: only
     the Core gateway records `ai_usage` on an AI path. The XLSX reader is
     built on Node's `zlib`; the PDF text-layer reader is `unpdf` 3.1.0 (MIT,
     with its bundled serverless PDF.js build under Apache-2.0 and its
@@ -242,7 +249,11 @@ first so demo data does not block the uninstall.
   and drops rows; identical rows warn with a shortcut to drop one; a
   `mismatch`/`unverifiable` checksum shows the declared versus calculated
   values and requires explicit acknowledgement before confirming. The review
-  is split in two steps: **step 1 of 2 — blocking issues** explains and lists
+  Partial already-imported statements show a notice with the skipped count and
+  only new rows in the review; a fully already-imported statement never opens
+  the review but shows a clear notice on the upload screen and clears the
+  picked file. The review is split in two steps: **step 1 of 2 — blocking
+  issues** explains and lists
   every blocker live (selected rows without a category, missing attributes,
   checksum acknowledgement) and renders only the blocking rows for editing,
   with *Continue to confirmation* disabled until every blocker is resolved;
@@ -286,7 +297,9 @@ first so demo data does not block the uninstall.
   and keeps the review in memory with the same two-step flow (step 1 shows only
   the blocking rows and checksum acknowledgement, step 2 shows the confirmation
   summary with the remaining non-blocking rows; Back preserves the ViewModel
-  state); Movimientos supports filters, detail and
+  state); import shows a notice for omitted already-imported movements and, when
+  the whole statement already existed, keeps the upload screen with a clear
+  notice and no review; Movimientos supports filters, detail and
   classification correction; the report supports filters, category drill-down
   and yearly cost; category pickers, filter sheet, movements and report show
   each category's icon and group colour (palette mirrored in
@@ -297,7 +310,8 @@ first so demo data does not block the uninstall.
   accounts with their bank accounts, recent imports and members; an owner adds
   members by email, changes roles, removes them and may leave, while the last
   owner is protected. The import screen accepts CSV, XLSX or PDF up to 4 MB
-  (60 pages) and keeps the review in memory with the same category, closed
+  (60 pages), applies the same already-imported notices and review filtering as
+  the panel, and keeps the review in memory with the same category, closed
   attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule`,
   variable-category toggle (`category_variable` variable / "always this
   category, remember it") and checksum acknowledgement controls as the panel,

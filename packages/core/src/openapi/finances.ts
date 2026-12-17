@@ -88,6 +88,7 @@ export const financeReviewRowSchema = component(
       confidence: financeConfidence,
       confidence_reasons: z.array(z.string()),
       identical_in_batch: z.boolean(),
+      occurrence: z.number().int().min(1),
       category_variable: z.boolean(),
       model_estimate: z.number().nullable(),
       balance_after_minor: z.number().int().nullable(),
@@ -181,6 +182,8 @@ export const financeStatementReviewSchema = component(
       profile_detected: z.boolean(),
       warnings: z.array(z.string()),
       dropped_rows: z.number().int(),
+      already_imported_count: z.number().int(),
+      already_imported_all: z.boolean(),
       review_token: z.string(),
       token_expires_at: isoStamp,
     })
@@ -202,6 +205,7 @@ export const financeConfirmRowSchema = component(
       beneficiary: z.enum(["me", "partner", "children", "household", "others"]).nullable().optional(),
       reimbursable: z.enum(["yes", "no", "pending"]).nullable().optional(),
       envelope_id: uuid.nullable().optional(),
+      occurrence: z.number().int().min(1).optional(),
       learn_rule: z.boolean().optional(),
     })
     .strict(),
@@ -972,7 +976,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "post",
     path: "/finances/extract",
     summary:
-      "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token; writes only ai_usage.",
+      "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token, excluding movements already imported; writes only ai_usage.",
     scopes: ["finances:read_write"],
     response: financeStatementReviewSchema,
     auth: "session",

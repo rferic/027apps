@@ -453,6 +453,38 @@ class FinancesImportScreenTest {
     }
 
     @Test
+    fun allAlreadyImportedExtractionShowsNoticeOnUploadAndNoReview() {
+        val vm = viewModel()
+        vm.openReview(
+            reviewDto().copy(alreadyImportedCount = 3, alreadyImportedAll = true),
+            "key-1",
+        )
+        setContent(vm)
+
+        assertNull(vm.review)
+        compose.onNodeWithText("Este extracto ya fue importado: sus 3 movimientos ya existen.").assertExists()
+        compose.onNodeWithText(strings.financesImportTitle.uppercase()).assertExists()
+        compose.onNodeWithText("Revisar extracto").assertDoesNotExist()
+    }
+
+    @Test
+    fun partialAlreadyImportedReviewShowsSkippedNoticeInBothSteps() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA")))
+                .copy(alreadyImportedCount = 2, alreadyImportedAll = false),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithText("Se omitieron 2 movimientos que ya estaban importados.").assertExists()
+        compose.onNodeWithText(strings.financesReviewContinue).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Se omitieron 2 movimientos que ya estaban importados.").assertExists()
+        compose.onNodeWithText(strings.financesReviewSummaryTitle).assertExists()
+    }
+
+    @Test
     fun successShowsTheChosenAccountAndBankAccount() {
         val vm = viewModel()
         vm.openReview(reviewDto(), "key-1")

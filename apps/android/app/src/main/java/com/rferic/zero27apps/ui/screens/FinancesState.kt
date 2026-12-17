@@ -52,6 +52,7 @@ data class FinancesReviewRow(
     val confidence: String,
     val confidenceReasons: List<String>,
     val identicalInBatch: Boolean,
+    val occurrence: Int = 1,
     val categoryVariable: Boolean,
     val categoryVariableEdited: Boolean = false,
     val modelEstimate: Double?,
@@ -81,6 +82,8 @@ data class FinancesReviewState(
     val warnings: List<String> = emptyList(),
     val droppedRows: Int = 0,
     val initialRowCount: Int = 0,
+    val alreadyImportedCount: Int = 0,
+    val alreadyImportedAll: Boolean = false,
     /** Review UX step: 1 = blocking issues, 2 = confirmations. */
     val step: Int = FINANCES_REVIEW_STEP_BLOCKERS,
     /** True when the review was returned to step 1 because blockers remained. */
@@ -99,6 +102,7 @@ data class FinancesReviewSummary(
     val selectedCount: Int,
     val totalCount: Int,
     val omittedCount: Int,
+    val alreadyImportedCount: Int,
     val learnRuleCount: Int,
     val newRowCount: Int,
     val matchedRuleCount: Int,
@@ -152,6 +156,7 @@ internal fun financesRowFromDto(dto: FinancesReviewRowDto): FinancesReviewRow =
         confidence = dto.confidence,
         confidenceReasons = dto.confidenceReasons,
         identicalInBatch = dto.identicalInBatch,
+        occurrence = dto.occurrence,
         categoryVariable = dto.categoryVariable,
         categoryVariableEdited = false,
         modelEstimate = dto.modelEstimate,
@@ -177,6 +182,8 @@ internal fun createReviewState(
         warnings = review.warnings,
         droppedRows = review.droppedRows,
         initialRowCount = review.rows.size,
+        alreadyImportedCount = review.alreadyImportedCount,
+        alreadyImportedAll = review.alreadyImportedAll,
         step = FINANCES_REVIEW_STEP_BLOCKERS,
         blockedNotice = false,
     )
@@ -264,6 +271,7 @@ internal fun FinancesReviewState.summary(): FinancesReviewSummary {
         selectedCount = rows.size,
         totalCount = total,
         omittedCount = maxOf(0, initialRowCount - rows.size) + maxOf(0, droppedRows),
+        alreadyImportedCount = alreadyImportedCount,
         learnRuleCount = rows.count { it.learnRule },
         newRowCount = rows.count { it.matchedRuleId == null },
         matchedRuleCount = rows.count { it.matchedRuleId != null },
@@ -348,6 +356,7 @@ internal fun buildConfirmBody(state: FinancesReviewState): FinancesConfirmBody {
                 beneficiary = row.beneficiary,
                 reimbursable = row.reimbursable,
                 envelopeId = row.envelopeId,
+                occurrence = row.occurrence,
                 learnRule = row.learnRule,
                 categoryVariable = if (row.categoryVariableEdited) row.categoryVariable else null,
             )
@@ -391,6 +400,9 @@ class FinancesViewModel(
     internal var pickedFile by mutableStateOf<FinancesPickedFile?>(null)
         private set
 
+    /** Set when extraction found every movement already imported; no review opens. */
+    var alreadyImportedAllCount by mutableStateOf<Int?>(null)
+
     init {
         // A new ViewModel/Activity picks up a run already in progress or a
         // pending terminal result/error; the result is consumed exactly once.
@@ -407,6 +419,7 @@ class FinancesViewModel(
 
     internal fun setPickedFile(file: FinancesPickedFile?) {
         pickedFile = file
+        if (file != null) alreadyImportedAllCount = null
         if (extractionState is FinancesExtractionState.Failed) {
             extractionState = FinancesExtractionState.Idle
         }
@@ -476,12 +489,21 @@ class FinancesViewModel(
         )
         if (!started) return
         error = null
+        alreadyImportedAllCount = null
         if (extractionRunner.status.value is FinancesExtractionStatus.Running) {
             extractionState = FinancesExtractionState.Extracting
         }
     }
 
     fun openReview(review: FinancesReviewDto, idempotencyKey: String) {
+        if (review.alreadyImportedAll) {
+            this.review = null
+            pickedFile = null
+            alreadyImportedAllCount = review.alreadyImportedCount
+            notice = null
+            return
+        }
+        alreadyImportedAllCount = null
         this.review = createReviewState(review, idempotencyKey)
         notice = null
     }
@@ -591,6 +613,7 @@ class FinancesViewModel(
         extractionRunner.reset()
         extractionState = FinancesExtractionState.Idle
         pickedFile = null
+        alreadyImportedAllCount = null
         accounts = emptyList()
         envelopes = emptyList()
         defaultCurrency = "EUR"

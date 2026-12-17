@@ -111,6 +111,40 @@ class FinancesStateTest {
     }
 
     @Test
+    fun `partial already-imported review keeps its count and confirms the row occurrence`() {
+        val partial = review(
+            listOf(row(id = "new").copy(occurrence = 2)),
+        ).copy(alreadyImportedCount = 2, alreadyImportedAll = false)
+        val state = createReviewState(partial, "key-1")
+        assertEquals(2, state.alreadyImportedCount)
+        assertFalse(state.alreadyImportedAll)
+        assertEquals(2, state.summary().alreadyImportedCount)
+        assertEquals(1, state.rows.size)
+        assertEquals(2, state.rows.single().occurrence)
+        val body = buildConfirmBody(state)
+        assertEquals(2, body.rows.single().occurrence)
+    }
+
+    @Test
+    fun `all-already-imported extraction opens no review and exposes the count notice`() {
+        val vm = FinancesViewModel()
+        vm.openReview(
+            review(emptyList()).copy(alreadyImportedCount = 4, alreadyImportedAll = true),
+            "key-1",
+        )
+        assertNull(vm.review)
+        assertEquals(4, vm.alreadyImportedAllCount)
+
+        vm.setPickedFile(FinancesPickedFile("otro.csv", "text/csv", byteArrayOf(1)))
+        assertNull(vm.alreadyImportedAllCount)
+
+        vm.openReview(review(listOf(row())).copy(alreadyImportedCount = 1), "key-2")
+        assertNotNull(vm.review)
+        assertEquals(1, vm.review?.alreadyImportedCount)
+        assertNull(vm.alreadyImportedAllCount)
+    }
+
+    @Test
     fun `identical rows are flagged, removing one clears the warning on its partner`() {
         val state = createReviewState(
             review(listOf(row(id = "a"), row(id = "b"), row(id = "c", concept = "OTRO"))),
