@@ -73,8 +73,9 @@ export async function loadFinancesHome(
     listAccountsDetailed(deps, userId),
     listCurrencyOptions(deps),
   ]);
-  const selected =
-    accounts.find((account) => account.id === requestedAccountId) ?? accounts[0] ?? null;
+  const selected = requestedAccountId
+    ? accounts.find((account) => account.id === requestedAccountId) ?? null
+    : null;
   if (!selected) {
     return { accounts, selectedAccountId: null, imports: [], members: [], currencies };
   }
@@ -146,11 +147,13 @@ export async function loadFinancesBudgets(
   userId: string,
   accountId: string,
   month?: string | null,
+  bankAccountId?: string | null,
 ): Promise<BudgetsView> {
   const timeZone = month ? null : await readAppTimeZone();
   return listBudgets(await financesAppDeps(), userId, {
     accountId,
     ...(month ? { month } : {}),
+    ...(bankAccountId ? { bankAccountId } : {}),
     timeZone,
   });
 }
@@ -164,8 +167,13 @@ export async function loadFinancesRecurring(
   userId: string,
   accountId: string,
   includeMuted = false,
+  bankAccountId?: string | null,
 ): Promise<RecurringView> {
-  return listRecurring(await financesAppDeps(), userId, { accountId, includeMuted });
+  return listRecurring(await financesAppDeps(), userId, {
+    accountId,
+    includeMuted,
+    ...(bankAccountId ? { bankAccountId } : {}),
+  });
 }
 
 /**

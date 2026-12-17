@@ -827,6 +827,44 @@ class FinancesStateTest {
     }
 
     @Test
+    fun `module entry stays on the group chooser and the bank filter resets per group`() {
+        val vm = FinancesViewModel()
+        val banksA = listOf(
+            FinancesBankAccountDto(id = "b1", name = "Nómina"),
+            FinancesBankAccountDto(id = "b2", name = "Ahorro"),
+        )
+        vm.accounts = listOf(
+            FinancesAccountDto(id = "a1", name = "Familia", role = "owner", bankAccounts = banksA),
+            FinancesAccountDto(
+                id = "a2",
+                name = "Personal",
+                role = "owner",
+                bankAccounts = listOf(FinancesBankAccountDto(id = "b3", name = "Cuenta única")),
+            ),
+        )
+        assertNull("the module root starts on the group chooser", vm.selectedAccount)
+        vm.selectAccount("a1")
+        assertEquals("a1", vm.selectedAccount?.id)
+        vm.selectBankAccount("b2")
+        assertEquals("b2", vm.selectedBankAccount?.id)
+        vm.selectBankAccount("unknown")
+        assertNull(vm.selectedBankAccount)
+        vm.selectBankAccount("b1")
+        assertEquals("b1", vm.selectedBankAccountId)
+
+        vm.selectAccount("a2")
+        assertNull("changing group resets the bank filter", vm.selectedBankAccountId)
+        vm.selectBankAccount("b3")
+        assertNull("a single bank account never applies a filter", vm.selectedBankAccountId)
+
+        vm.selectAccount("a1")
+        vm.selectBankAccount("b1")
+        vm.leaveGroup()
+        assertNull(vm.selectedAccountId)
+        assertNull(vm.selectedBankAccountId)
+    }
+
+    @Test
     fun `refreshDefaultCurrency reads the instance default`() = runTest {
         val engine = MockEngine {
             respond(

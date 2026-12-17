@@ -40,6 +40,8 @@ export interface FinancesBudgetsSectionProps {
   accounts: readonly BudgetAccountOption[];
   initialAccountId: string | null;
   initialMonth: string;
+  /** Optional bank-account scope for the progress; reloads keep it. */
+  bankAccountId?: string | null;
   catalogue: LocalizedCatalogue;
   locale: Locale;
   messages: TranslationMap;
@@ -180,6 +182,7 @@ export function FinancesBudgetsSection({
   accounts,
   initialAccountId,
   initialMonth,
+  bankAccountId = null,
   catalogue,
   locale,
   messages,
@@ -210,7 +213,7 @@ export function FinancesBudgetsSection({
     if (!nextAccountId || !nextMonth) return;
     setLoading(true);
     setError(null);
-    const result = await requestListBudgets(nextAccountId, nextMonth);
+    const result = await requestListBudgets(nextAccountId, nextMonth, undefined, bankAccountId);
     setLoading(false);
     if (result.ok) {
       setData(result.value);

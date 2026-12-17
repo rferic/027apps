@@ -200,6 +200,26 @@ first so demo data does not block the uninstall.
   `apps/admin/src/lib/mcp/finances.ts` and reading through
   `@027apps/finances/accounts.js`, `movements.js` and `report.js` with active
   membership filtering. There is no write tool in v1; see `docs/mcp.md`.
+- **Group-first entry and bank-account filter (panel, PWA and Android):**
+  opening Finances starts on the list of the caller's accessible groups instead
+  of a mixed workspace; choosing a group opens its private workspace (Informe/
+  Report, Movimientos, Presupuestos, Recurrentes, Importar, members and
+  group settings/reset), with a clear "Groups"/"Change group" path back and
+  deep links/push notifications that open the named group directly. Panel
+  routes use `/panel/finances` as the chooser and
+  `/panel/finances/<page>?account=<groupId>` for the workspace; PWA uses
+  `/app/finances` without `account` as the chooser and `?account=<groupId>` on
+  its workspace pages; Android starts in the chooser and enters the selected
+  group's workspace. Inside a group with more than one active bank account,
+  Informe/Report, Movimientos, Presupuestos and Recurrentes share a "Bank
+  account" filter (all bank accounts or one), persisted while moving within the
+  group and cleared when switching group; with one or zero bank accounts the
+  filter is hidden. The API scopes the same reads server-side with optional
+  `account_id` and validated `bank_account_id` query parameters on report
+  (and CSV export), movements (and bulk reclassification filters), budgets and
+  recurring; a foreign or unknown bank account answers `not_found`, a malformed
+  id `validation_failed`, without leaking another group's data. No database
+  migration or module update step is needed.
 - **Monthly budgets by category group (1.9.0):** optional per-account budget
   for a personal-spending group (`home`, `utilities`, `food`, `vehicle`,
   `health`, `family`, `leisure`, `shopping`, `finance`, `otros`) in base

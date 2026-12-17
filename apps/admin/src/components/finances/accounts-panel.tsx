@@ -32,6 +32,8 @@ export interface FinancesAccountsPanelProps {
   callerRole: "user" | "admin" | "super_admin";
   messages: TranslationMap;
   locale: Locale;
+  /** `chooser` lists the groups with an enter action; `manage` edits one group. */
+  variant?: "manage" | "chooser";
 }
 
 /** Notice after creating an account: named owner when an admin created it for someone else. */
@@ -81,10 +83,12 @@ function sortAccounts(accounts: AccountView[]): AccountView[] {
   });
 }
 
+// eslint-disable-next-line complexity
 function AccountCard({
   account,
   messages,
   busy,
+  chooser,
   onAddBank,
   onArchive,
   onReset,
@@ -93,6 +97,7 @@ function AccountCard({
   account: AccountView;
   messages: TranslationMap;
   busy: boolean;
+  chooser: boolean;
   onAddBank: (account: AccountView) => void;
   onArchive: (account: AccountView) => void;
   onReset: (account: AccountView) => void;
@@ -121,6 +126,10 @@ function AccountCard({
       </div>
       {activeBanks.length === 0 ? (
         <p className="text-xs text-muted-foreground">{tr("No bank accounts")}</p>
+      ) : chooser ? (
+        <p className="text-xs text-muted-foreground">
+          {activeBanks.map((bank) => bank.name).join(" · ")}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {activeBanks.map((bank) => (
@@ -156,7 +165,17 @@ function AccountCard({
           ))}
         </ul>
       )}
-      {canWrite && !account.archived_at ? (
+      {chooser ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/panel/finances?account=${encodeURIComponent(account.id)}`}
+            data-testid={`finances-enter-group-${account.id}`}
+            className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {tr("Enter group")}
+          </a>
+        </div>
+      ) : canWrite && !account.archived_at ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -207,6 +226,7 @@ export function FinancesAccountsPanel({
   defaultCurrency,
   callerRole,
   messages,
+  variant = "manage",
 }: FinancesAccountsPanelProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const router = useRouter();
@@ -438,6 +458,7 @@ export function FinancesAccountsPanel({
               account={account}
               messages={messages}
               busy={busy}
+              chooser={variant === "chooser"}
               onAddBank={openBank}
               onArchive={openArchive}
               onReset={openReset}

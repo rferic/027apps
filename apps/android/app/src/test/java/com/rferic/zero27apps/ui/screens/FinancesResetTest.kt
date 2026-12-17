@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -189,7 +190,12 @@ class FinancesResetTest {
                 }
             }
             compose.waitForIdle()
-            compose.onAllNodesWithText("Miembros")[0].performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Entrar al grupo").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("finances-group-$account").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("finances-tab-members").performClick()
             compose.waitForIdle()
         }
 
@@ -231,7 +237,12 @@ class FinancesResetTest {
             }
         }
         compose.waitForIdle()
-        compose.onAllNodesWithText("Miembros")[0].performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Entrar al grupo").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("finances-group-$account").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-tab-members").performClick()
         compose.waitForIdle()
         assertFalse(
             compose.onAllNodesWithText(strings.financesClearImportedData).fetchSemanticsNodes().isNotEmpty(),

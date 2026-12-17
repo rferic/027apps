@@ -4,6 +4,7 @@ import { FINANCES_CATEGORIES, FINANCES_GROUPS } from "./catalogue.generated";
 import { localizedCatalogue } from "./catalogue";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { movementFilterSql, type MovementFilter } from "./filters";
+import { resolveBankAccountFilter } from "./bank-filter";
 import type { FinancesDeps } from "./members.js";
 import type { Beneficiary, CostType, Nature, Recurring, Reimbursable } from "./rules.js";
 
@@ -71,6 +72,10 @@ export const reportQuerySchema = z
     reimbursable: z.enum(REIMBURSABLE).optional(),
     envelope: z.union([z.uuid(), z.literal("none")]).optional(),
     year: z.number().int().min(2000).max(2100).optional(),
+    /** Optional group scope; without it the report spans every visible group. */
+    account_id: z.uuid().optional(),
+    /** Optional bank-account scope inside the group (validated against membership). */
+    bank_account_id: z.uuid().optional(),
   })
   .strict()
   .refine((value) => value.from <= value.to, {
@@ -376,6 +381,8 @@ interface PeriodQuery {
   userId: string;
   from: string;
   to: string;
+  accountId?: string | null;
+  bankAccountId?: string | null;
   filters: {
     categories: string[] | null;
     nature: Nature | null;
@@ -394,6 +401,12 @@ async function fetchReportRows(deps: FinancesDeps, query: PeriodQuery): Promise<
     return sql.replace("$?", `$${params.length}`);
   };
   const conditions = ["mv.occurred_on >= $2::date", "mv.occurred_on <= $3::date"];
+  if (query.accountId) {
+    conditions.push(bind("mv.account_id = $?::uuid", query.accountId));
+  }
+  if (query.bankAccountId) {
+    conditions.push(bind("mv.bank_account_id = $?::uuid", query.bankAccountId));
+  }
   const { filters } = query;
   if (filters.categories) {
     conditions.push(bind("mv.category_key = any($?::text[])", filters.categories));
@@ -543,6 +556,11 @@ export async function buildFinancesReport(
     throw new DomainError("validation_failed", "Invalid report query", parsed.error.flatten());
   }
   const { from, to, group_by: groupBy } = parsed.data;
+  const accountId = parsed.data.account_id ?? null;
+  const bankAccountId = parsed.data.bank_account_id ?? null;
+  if (bankAccountId) {
+    await resolveBankAccountFilter(deps.db, normalizedUser, bankAccountId, accountId);
+  }
   const categories = expandCategories(parsed.data.categories);
   const filters: PeriodQuery["filters"] = {
     categories,
@@ -558,6 +576,8 @@ export async function buildFinancesReport(
     userId: normalizedUser,
     from,
     to,
+    accountId,
+    bankAccountId,
     filters,
   });
   const rows = rawRows;
@@ -572,6 +592,8 @@ export async function buildFinancesReport(
           userId: normalizedUser,
           from: yearFrom,
           to: yearTo,
+          accountId,
+          bankAccountId,
           filters,
         });
 
@@ -1227,11 +1249,21 @@ export async function getReport(
   const to = isoDate(query.to, "to");
   const year = reportYear({ ...query, from, to });
   const currency = await accountCurrency(deps.db, normalizedUser, accountId);
+  let scoped = query;
+  if (query.bankAccountId) {
+    const bank = await resolveBankAccountFilter(
+      deps.db,
+      normalizedUser,
+      query.bankAccountId,
+      accountId,
+    );
+    scoped = { ...query, bankAccountId: bank.id };
+  }
   const yearFrom = `${year}-01-01`;
   const yearTo = `${year}-12-31`;
   const [movements, yearMovements] = await Promise.all([
-    queryMovements(deps.db, normalizedUser, accountId, { ...query, from, to }),
-    queryMovements(deps.db, normalizedUser, accountId, { ...query, from: yearFrom, to: yearTo }),
+    queryMovements(deps.db, normalizedUser, accountId, { ...scoped, from, to }),
+    queryMovements(deps.db, normalizedUser, accountId, { ...scoped, from: yearFrom, to: yearTo }),
   ]);
   return buildReportFromMovements({
     accountId,

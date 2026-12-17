@@ -30,6 +30,8 @@ const OPTIONAL_FILTER_KEYS = [
   "beneficiary",
   "reimbursable",
   "envelope",
+  "account_id",
+  "bank_account_id",
 ] as const;
 
 function parseCategories(searchParams: URLSearchParams): string[] {

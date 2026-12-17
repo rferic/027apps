@@ -237,6 +237,7 @@ class FinancesImportScreenTest {
                                 startAction = startAction,
                                 onStartConsumed = {},
                                 onBack = {},
+                                initialGroupId = "a1",
                             )
                         }
                     }

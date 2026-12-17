@@ -180,9 +180,11 @@ export function FinancesBulkPreview({
 }
 
 /** Mobile sheet for bulk reclassification in the PWA, mirroring the panel flow. */
+// eslint-disable-next-line complexity
 export function FinancesBulkSheet({
   accountId,
   filters,
+  bankAccountId = null,
   catalogue,
   envelopes,
   labels,
@@ -193,6 +195,7 @@ export function FinancesBulkSheet({
 }: {
   accountId: string;
   filters: FinancesFilterValues;
+  bankAccountId?: string | null;
   catalogue: LocalizedCatalogue;
   envelopes: readonly EnvelopeOption[];
   labels: FinancesMovementsLabels;
@@ -235,7 +238,7 @@ export function FinancesBulkSheet({
     setLocalError(null);
     const result = await requestMovementBulk({
       account_id: accountId,
-      filters: movementBulkFilters(filters),
+      filters: movementBulkFilters({ ...filters, bankAccountId }),
       changes,
       dry_run: true,
     });
@@ -257,7 +260,7 @@ export function FinancesBulkSheet({
     setFailure(null);
     const result = await requestMovementBulk({
       account_id: accountId,
-      filters: movementBulkFilters(filters),
+      filters: movementBulkFilters({ ...filters, bankAccountId }),
       changes,
       learn_rule: learnRule && ruleEnabled,
     });

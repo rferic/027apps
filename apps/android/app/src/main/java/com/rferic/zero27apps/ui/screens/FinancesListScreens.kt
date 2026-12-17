@@ -151,6 +151,7 @@ internal fun FinancesMovementsContent(
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     val account = vm.selectedAccount
+    val bankAccountId = vm.selectedBankAccount?.id
     var filters by remember { mutableStateOf(FinancesMovementFilters()) }
     var showFilters by remember { mutableStateOf(false) }
     var showBulk by remember { mutableStateOf(false) }
@@ -169,7 +170,7 @@ internal fun FinancesMovementsContent(
         notice = null
     }
 
-    LaunchedEffect(account?.id, filters, refreshToken) {
+    LaunchedEffect(account?.id, bankAccountId, filters, refreshToken) {
         val accountId = account?.id ?: return@LaunchedEffect
         if (!financesFiltersValid(filters)) return@LaunchedEffect
         loading = true
@@ -177,6 +178,7 @@ internal fun FinancesMovementsContent(
         runCatching {
             api.financesMovements(
                 accountId = accountId,
+                bankAccountId = bankAccountId,
                 from = filters.from.ifBlank { null },
                 to = filters.to.ifBlank { null },
                 categories = filters.categories.sorted(),
@@ -251,6 +253,7 @@ internal fun FinancesMovementsContent(
                             runCatching {
                                 api.financesMovements(
                                     accountId = accountId,
+                                    bankAccountId = bankAccountId,
                                     from = filters.from.ifBlank { null },
                                     to = filters.to.ifBlank { null },
                                     categories = filters.categories.sorted(),
@@ -313,6 +316,7 @@ internal fun FinancesMovementsContent(
             api = api,
             accountId = account.id,
             filters = filters,
+            bankAccountId = bankAccountId,
             vm = vm,
             strings = strings,
             locale = locale,
@@ -637,6 +641,7 @@ internal fun FinancesReportContent(
 ) {
     val palette = LocalPalette.current
     val account = vm.selectedAccount
+    val bankAccountId = vm.selectedBankAccount?.id
     val accountCurrency = account?.baseCurrency ?: "EUR"
     val yearStart = remember { LocalDate.now().withDayOfYear(1).toString() }
     val today = remember { LocalDate.now().toString() }
@@ -644,13 +649,13 @@ internal fun FinancesReportContent(
         mutableStateOf(FinancesMovementFilters(from = yearStart, to = today))
     }
     var showFilters by remember { mutableStateOf(false) }
-    var report by remember(account?.id) { mutableStateOf<FinancesReportDto?>(null) }
-    var loading by remember(account?.id) { mutableStateOf(false) }
-    var error by remember(account?.id) { mutableStateOf<String?>(null) }
-    var selectedGroupKey by remember(account?.id) { mutableStateOf<String?>(null) }
-    var detailReport by remember(account?.id, selectedGroupKey) { mutableStateOf<FinancesReportDto?>(null) }
-    var detailLoading by remember(account?.id, selectedGroupKey) { mutableStateOf(false) }
-    var detailError by remember(account?.id, selectedGroupKey) { mutableStateOf<String?>(null) }
+    var report by remember(account?.id, bankAccountId) { mutableStateOf<FinancesReportDto?>(null) }
+    var loading by remember(account?.id, bankAccountId) { mutableStateOf(false) }
+    var error by remember(account?.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var selectedGroupKey by remember(account?.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var detailReport by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf<FinancesReportDto?>(null) }
+    var detailLoading by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf(false) }
+    var detailError by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf<String?>(null) }
     val envelopes = vm.envelopes.filter { it.accountId == account?.id }
     val selectedGroupLeafKeys: List<String> = vm.catalogue.allLeaves
         .filter { it.groupKey == selectedGroupKey }
@@ -666,7 +671,7 @@ internal fun FinancesReportContent(
         activeGroupLeaves?.sorted() ?: listOf(groupKey)
     }.orEmpty()
 
-    LaunchedEffect(account?.id, filters) {
+    LaunchedEffect(account?.id, bankAccountId, filters) {
         val accountId = account?.id ?: return@LaunchedEffect
         if (!financesFiltersValid(filters)) return@LaunchedEffect
         val from = filters.from.ifBlank { yearStart }
@@ -677,6 +682,8 @@ internal fun FinancesReportContent(
             api.financesReport(
                 from = from,
                 to = to,
+                accountId = accountId,
+                bankAccountId = bankAccountId,
                 categories = filters.categories.sorted(),
                 nature = filters.nature,
                 recurring = filters.recurring,
@@ -693,7 +700,7 @@ internal fun FinancesReportContent(
         loading = false
     }
 
-    LaunchedEffect(account?.id, filters, selectedGroupKey, detailCategories) {
+    LaunchedEffect(account?.id, bankAccountId, filters, selectedGroupKey, detailCategories) {
         val accountId = account?.id ?: return@LaunchedEffect
         if (selectedGroupKey == null) return@LaunchedEffect
         if (!financesFiltersValid(filters) || detailCategories.isEmpty()) return@LaunchedEffect
@@ -705,6 +712,8 @@ internal fun FinancesReportContent(
             api.financesReport(
                 from = from,
                 to = to,
+                accountId = accountId,
+                bankAccountId = bankAccountId,
                 categories = detailCategories,
                 nature = filters.nature,
                 recurring = filters.recurring,

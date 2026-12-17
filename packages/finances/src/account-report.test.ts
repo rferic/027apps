@@ -13,6 +13,8 @@ const USER = "33333333-3333-4333-8333-333333333333";
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const ENVELOPE = "77777777-7777-4777-8777-777777777777";
 const ENVELOPE_B = "77777777-7777-4777-8777-888888888888";
+const BANK = "22222222-2222-4222-8222-222222222222";
+const OTHER_BANK = "22222222-2222-4222-8222-333333333333";
 
 function movement(overrides: Partial<ReportMovement> = {}): ReportMovement {
   return {
@@ -70,6 +72,13 @@ describe("movement filter SQL", () => {
     );
   });
 
+  it("filters by bank account with a bound uuid and rejects malformed ids", () => {
+    const built = movementFilterSql({ bankAccountId: BANK }, 1);
+    expect(built.sql).toBe(" and mv.bank_account_id = $1::uuid");
+    expect(built.params).toEqual([BANK]);
+    expect(() => movementFilterSql({ bankAccountId: "not-a-uuid" }, 1)).toThrow(DomainError);
+  });
+
   it("rejects malformed dates, domains, ids and categories", () => {
     const filters: MovementFilter[] = [
       { from: "2026-13-01" },
@@ -77,6 +86,7 @@ describe("movement filter SQL", () => {
       { nature: "sometimes" as MovementFilter["nature"] },
       { beneficiary: "nobody" as MovementFilter["beneficiary"] },
       { envelopeId: "not-a-uuid" },
+      { bankAccountId: "not-a-uuid" },
       { categories: [""] },
     ];
     for (const filter of filters) {
@@ -517,6 +527,72 @@ describe("getReport", () => {
       "no",
       ENVELOPE,
     ]);
+  });
+
+  it("scopes getReport to a bank account of the group and rejects foreign or malformed banks", async () => {
+    const statements: { sql: string; params: unknown[] }[] = [];
+    const db: QueryClient = {
+      async query(sql, params = []) {
+        statements.push({ sql, params });
+        if (sql.includes("select a.base_currency")) {
+          return { rows: [{ base_currency: "EUR" }] };
+        }
+        if (sql.includes("from module_finances.bank_accounts")) {
+          return params[0] === BANK
+            ? { rows: [{ id: BANK, account_id: ACCOUNT }] }
+            : { rows: [] };
+        }
+        if (sql.includes("from module_finances.movements")) {
+          return {
+            rows: [
+              {
+                occurred_on: "2026-11-04",
+                amount_minor: "-4250",
+                category_key: "food.groceries",
+                nature: "one_off",
+                recurring: "no",
+                cost_type: "variable",
+                beneficiary: "household",
+                reimbursable: "no",
+                envelope_id: ENVELOPE,
+              },
+            ],
+          };
+        }
+        throw new Error(`unexpected query: ${sql}`);
+      },
+    };
+    const report = await getReport({ db }, USER, {
+      accountId: ACCOUNT,
+      bankAccountId: BANK,
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+    expect(report.personal_total_minor).toBe(4250);
+    const movementQueries = statements.filter((entry) =>
+      entry.sql.includes("from module_finances.movements"),
+    );
+    expect(movementQueries).toHaveLength(2);
+    expect(movementQueries[0]!.sql).toContain("mv.bank_account_id = $5::uuid");
+    expect(movementQueries[0]!.params[4]).toBe(BANK);
+    expect(movementQueries[1]!.params[4]).toBe(BANK);
+
+    await expect(
+      getReport({ db }, USER, {
+        accountId: ACCOUNT,
+        bankAccountId: OTHER_BANK,
+        from: "2026-11-01",
+        to: "2026-11-30",
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      getReport({ db }, USER, {
+        accountId: ACCOUNT,
+        bankAccountId: "not-a-uuid",
+        from: "2026-11-01",
+        to: "2026-11-30",
+      }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
   });
 
   it("rejects a malformed account or date and a hidden account", async () => {

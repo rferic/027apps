@@ -729,12 +729,14 @@ class ApiClient(
         envelopeId: String? = null,
         limit: Int = 100,
         offset: Int = 0,
+        bankAccountId: String? = null,
     ): FinancesMovementsResponse =
         read(
             request(
                 HttpMethod.Get,
                 "/api/v1/finances/movements?" + financesQuery(
                     accountId = accountId,
+                    bankAccountId = bankAccountId,
                     from = from,
                     to = to,
                     categories = categories,
@@ -800,10 +802,12 @@ class ApiClient(
         changes: FinancesBulkChanges,
         learnRule: Boolean = false,
         dryRun: Boolean = false,
+        bankAccountId: String? = null,
     ): FinancesMovementBulkResultDto {
         val filters = buildJsonObject {
             if (!from.isNullOrBlank()) put("from", from)
             if (!to.isNullOrBlank()) put("to", to)
+            if (!bankAccountId.isNullOrBlank()) put("bank_account_id", bankAccountId)
             if (categories.isNotEmpty()) {
                 putJsonArray("categories") { categories.forEach { add(JsonPrimitive(it)) } }
             }
@@ -844,10 +848,17 @@ class ApiClient(
         )
     }
 
-    suspend fun financesBudgets(accountId: String, month: String? = null): FinancesBudgetsResponse {
+    suspend fun financesBudgets(
+        accountId: String,
+        month: String? = null,
+        bankAccountId: String? = null,
+    ): FinancesBudgetsResponse {
         val query = buildString {
             append("?account_id=").append(accountId.encodeURLParameter())
             if (!month.isNullOrBlank()) append("&month=").append(month.encodeURLParameter())
+            if (!bankAccountId.isNullOrBlank()) {
+                append("&bank_account_id=").append(bankAccountId.encodeURLParameter())
+            }
         }
         return read(request(HttpMethod.Get, "/api/v1/finances/budgets$query"))
     }
@@ -877,10 +888,14 @@ class ApiClient(
     suspend fun financesRecurring(
         accountId: String,
         includeMuted: Boolean = false,
+        bankAccountId: String? = null,
     ): FinancesRecurringResponse {
         val query = buildString {
             append("?account_id=").append(accountId.encodeURLParameter())
             if (includeMuted) append("&include_muted=true")
+            if (!bankAccountId.isNullOrBlank()) {
+                append("&bank_account_id=").append(bankAccountId.encodeURLParameter())
+            }
         }
         return read(request(HttpMethod.Get, "/api/v1/finances/recurring$query"))
     }
@@ -920,6 +935,8 @@ class ApiClient(
         year: Int? = null,
         groupBy: String? = null,
         locale: String? = null,
+        accountId: String? = null,
+        bankAccountId: String? = null,
     ): FinancesReportDto =
         read(
             request(
@@ -937,6 +954,8 @@ class ApiClient(
                     year = year,
                     groupBy = groupBy,
                     locale = locale,
+                    accountId = accountId,
+                    bankAccountId = bankAccountId,
                 ),
             ),
         )
@@ -954,6 +973,8 @@ class ApiClient(
         year: Int?,
         groupBy: String?,
         locale: String?,
+        accountId: String? = null,
+        bankAccountId: String? = null,
     ): String {
         val parts = buildList {
             fun add(name: String, value: String?) {
@@ -962,6 +983,8 @@ class ApiClient(
             add("from", from)
             add("to", to)
             add("group_by", groupBy ?: "category")
+            add("account_id", accountId)
+            add("bank_account_id", bankAccountId)
             if (categories.isNotEmpty()) add("categories", categories.joinToString(","))
             add("nature", nature)
             add("recurring", recurring)
@@ -977,6 +1000,7 @@ class ApiClient(
 
     private fun financesQuery(
         accountId: String? = null,
+        bankAccountId: String? = null,
         from: String? = null,
         to: String? = null,
         categories: List<String> = emptyList(),
@@ -997,6 +1021,7 @@ class ApiClient(
                 if (!value.isNullOrEmpty()) add("$name=${value.encodeURLParameter()}")
             }
             add("account_id", accountId)
+            add("bank_account_id", bankAccountId)
             add("from", from)
             add("to", to)
             if (categories.isNotEmpty()) add("category", categories.joinToString(","))

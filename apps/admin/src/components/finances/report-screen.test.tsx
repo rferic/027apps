@@ -156,11 +156,15 @@ function screen(
     detail?: string | null;
     exportHref?: string;
     report?: FinancesReport;
+    accountId?: string | null;
+    bankAccountId?: string | null;
   } = {},
 ) {
   return (
     <FinancesReportScreen
       report={overrides.report ?? report}
+      accountId={overrides.accountId ?? null}
+      bankAccountId={overrides.bankAccountId ?? null}
       filters={{ ...emptyReportFilters(), ...overrides.filters }}
       period={{ from: "2026-01-01", to: "2026-12-31" }}
       year={2026}
@@ -214,6 +218,21 @@ describe("Finances report screen", () => {
     expect(html).toContain("Devoluciones y reembolsos");
     expect(html).toContain("/panel/finances/report?categories=food&amp;year=2026&amp;detail=food");
     expect(html).toContain("/panel/finances/report?categories=family&amp;year=2026&amp;detail=family");
+  });
+
+  it("keeps the selected group and bank account in detail and back links", () => {
+    const html = renderToStaticMarkup(
+      screen({
+        detail: "food",
+        filters: { categories: ["food"] },
+        accountId: "acc-1",
+        bankAccountId: "bank-2",
+      }),
+    );
+    expect(html).toContain(
+      'href="/panel/finances/report?account=acc-1&amp;bank_account=bank-2&amp;year=2026"',
+    );
+    expect(html).toContain('data-testid="finances-report-back"');
   });
 
   it("shows applied filters as removable chips", () => {

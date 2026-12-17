@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/app/states";
-import { FinancesAccountPicker, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesFilters } from "@/components/app/finances/filters";
 import { FinancesMovementsView } from "@/components/app/finances/movements-view";
 import { localizedCatalogue, type LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ImportOptions } from "@027apps/finances/movements.js";
 import { loadFinancesImportOptions, loadFinancesMovements } from "@/lib/app/finances";
+import {
+  financesBankChoices,
+  firstParamRecord,
+  resolveFinancesBankFilter,
+} from "@/lib/app/finances-bank";
 import {
   financesFilterParams,
   parseFinancesFilters,
@@ -17,7 +23,6 @@ import {
   financesFilterLabels,
   financesMovementsLabels,
   financesTabLabels,
-  type FinancesTabLabels,
 } from "@/lib/app/finances-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
@@ -45,10 +50,13 @@ function pageNumber(value: string | string[] | undefined): number {
 function accountHref(
   basePath: string,
   filters: FinancesFilterValues,
-  accountId: string,
-  page = 1,
+  options: { accountId: string; page?: number; bankAccountId?: string | null },
 ): string {
-  const params = financesFilterParams(filters, { account: accountId, page });
+  const params = financesFilterParams(filters, {
+    account: options.accountId,
+    page: options.page ?? 1,
+  });
+  if (options.bankAccountId) params.set("bank_account", options.bankAccountId);
   const query = params.toString();
   return query ? `${basePath}?${query}` : basePath;
 }
@@ -71,8 +79,9 @@ async function loadMovementsData(input: {
   filters: FinancesFilterValues;
   requested: string | null;
   page: number;
+  bankAccountId: string | null;
 }): Promise<MovementsData> {
-  const { userId, options, filters, requested, page } = input;
+  const { userId, options, filters, requested, page, bankAccountId } = input;
   const selected = selectedAccount(options, requested);
   if (!selected) {
     return {
@@ -86,6 +95,7 @@ async function loadMovementsData(input: {
   const movements = await loadFinancesMovements(userId, {
     ...toModuleFilter(filters),
     accountId: selected.id,
+    ...(bankAccountId ? { bankAccountId } : {}),
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
   });
@@ -93,7 +103,7 @@ async function loadMovementsData(input: {
     (envelope) => envelope.account_id === selected.id,
   );
   const totalPages = Math.max(1, Math.ceil(movements.total / PAGE_SIZE));
-  const listKey = `${selected.id}|${page}|${financesFilterParams(filters, {
+  const listKey = `${selected.id}|${bankAccountId ?? "all"}|${page}|${financesFilterParams(filters, {
     account: selected.id,
   }).toString()}`;
   return { selected, movements, selectedEnvelopes, totalPages, listKey };
@@ -141,6 +151,7 @@ function MovementsBody({
   catalogue,
   locale,
   tr,
+  bankAccountId,
 }: {
   data: MovementsData;
   filters: FinancesFilterValues;
@@ -148,6 +159,7 @@ function MovementsBody({
   catalogue: LocalizedCatalogue;
   locale: Locale;
   tr: Translator;
+  bankAccountId: string | null;
 }) {
   const selected = data.selected;
   if (!selected) {
@@ -168,6 +180,7 @@ function MovementsBody({
         envelopes={data.selectedEnvelopes}
         labels={financesFilterLabels(tr)}
         locale={locale}
+        extraParams={bankAccountId ? { bank_account: bankAccountId } : undefined}
       />
       <FinancesMovementsView
         key={data.listKey}
@@ -180,37 +193,20 @@ function MovementsBody({
         writable={selected.role !== "viewer"}
         filters={filters}
         accountId={selected.id}
+        bankAccountId={bankAccountId}
       />
       <MovementPager
         page={page}
         totalPages={data.totalPages}
-        hrefFor={(target) => accountHref("/app/finances/movements", filters, selected.id, target)}
+        hrefFor={(target) =>
+          accountHref("/app/finances/movements", filters, {
+            accountId: selected.id,
+            page: target,
+            bankAccountId,
+          })
+        }
         tr={tr}
       />
-    </>
-  );
-}
-
-function PageHead({
-  title,
-  icon,
-  tabs,
-  accounts,
-  selectedId,
-  tr,
-}: {
-  title: string;
-  icon: Awaited<ReturnType<typeof loadModuleIcon>>;
-  tabs: FinancesTabLabels;
-  accounts: readonly { id: string; name: string; href: string }[];
-  selectedId: string | null;
-  tr: Translator;
-}) {
-  return (
-    <>
-      <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
-      <FinancesTabs current="movements" accountId={selectedId} labels={tabs} />
-      <FinancesAccountPicker label={tr("Groups")} accounts={accounts} selectedId={selectedId} />
     </>
   );
 }
@@ -233,28 +229,42 @@ export default async function FinancesMovementsPage({
   const filters = parseFinancesFilters(query);
   const page = pageNumber(query.page);
   const options = await loadFinancesImportOptions(user.id);
+  const requested = firstValue(query.account) ?? null;
+  const preview = selectedAccount(options, requested);
+  const banks = financesBankChoices(preview);
+  const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   const data = await loadMovementsData({
     userId: user.id,
     options,
     filters,
-    requested: firstValue(query.account) ?? null,
+    requested,
     page,
+    bankAccountId: selectedBankId,
   });
-  const accounts = options.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    href: accountHref("/app/finances/movements", filters, account.id),
-  }));
+  const title = appModuleFor(modules, "finances")?.name ?? "Finanzas";
   return (
     <div className="app-page app-fin">
-      <PageHead
-        title={appModuleFor(modules, "finances")?.name ?? "Finanzas"}
-        icon={icon}
-        tabs={financesTabLabels(tr)}
-        accounts={accounts}
-        selectedId={data.selected?.id ?? null}
-        tr={tr}
+      <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
+      <FinancesTabs
+        current="movements"
+        accountId={data.selected?.id ?? null}
+        bankAccountId={selectedBankId}
+        labels={financesTabLabels(tr)}
       />
+      {data.selected ? (
+        <FinancesGroupBar groupName={data.selected.name} changeLabel={tr("Change group")}>
+          {banks.length > 1 ? (
+            <FinancesBankAccountFilter
+              label={tr("Bank account")}
+              allLabel={tr("All bank accounts")}
+              banks={banks}
+              selectedId={selectedBankId}
+              basePath="/app/finances/movements"
+              query={firstParamRecord(query)}
+            />
+          ) : null}
+        </FinancesGroupBar>
+      ) : null}
       <MovementsBody
         data={data}
         filters={filters}
@@ -262,6 +272,7 @@ export default async function FinancesMovementsPage({
         catalogue={catalogue}
         locale={locale}
         tr={tr}
+        bankAccountId={selectedBankId}
       />
     </div>
   );

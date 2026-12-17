@@ -8,6 +8,8 @@ import { loadModuleDetail } from "@/lib/panel-modules";
 import { loadModuleManifest } from "@/lib/module-manifests";
 import { loadModuleMessages } from "@/lib/module-messages";
 import { MODULE_PAGES } from "@/lib/module-pages";
+import { FinancesGroupBar } from "@/components/finances/group-bar";
+import { listImportOptions } from "@027apps/finances/movements.js";
 import { PanelForbidden } from "@/components/panel-forbidden";
 import {
   ModuleBreadcrumb,
@@ -72,6 +74,86 @@ function pageLabel(route: string, page: AdminPage, moduleMessages: Record<string
   return route === "overview" ? undefined : t(page.label, moduleMessages);
 }
 
+interface FinanceGroupChrome {
+  id: string;
+  name: string;
+  role: string;
+  banks: { id: string; name: string }[];
+}
+
+interface FinanceWorkspace {
+  active: boolean;
+  group: FinanceGroupChrome | null;
+  query: Record<string, string>;
+  selectedBankId: string | null;
+  chooserRoot: boolean;
+  dataRoute: boolean;
+}
+
+function firstSearchParam(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" ? value : value?.[0];
+}
+
+function stringQuery(searchParams: Record<string, string | string[] | undefined>): Record<string, string> {
+  const record: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(searchParams)) {
+    const value = firstSearchParam(raw);
+    if (value) record[key] = value;
+  }
+  return record;
+}
+
+// eslint-disable-next-line complexity
+async function resolveFinanceWorkspace(input: {
+  moduleKey: string;
+  route: string;
+  searchParams: Record<string, string | string[] | undefined>;
+  base: string;
+  db: Parameters<typeof listImportOptions>[0]["db"];
+  userId: string;
+}): Promise<FinanceWorkspace> {
+  const active = input.moduleKey === "finances";
+  const empty: FinanceWorkspace = {
+    active,
+    group: null,
+    query: {},
+    selectedBankId: null,
+    chooserRoot: active && input.route === "overview",
+    dataRoute: false,
+  };
+  if (!active) return empty;
+  const requestedAccountId = (firstSearchParam(input.searchParams.account) ?? "").trim();
+  if (requestedAccountId === "") {
+    if (input.route !== "overview") redirect(input.base);
+    return empty;
+  }
+  const options = await listImportOptions({ db: input.db }, input.userId);
+  const match = options.accounts.find((account) => account.id === requestedAccountId);
+  if (!match) redirect(input.base);
+  const group: FinanceGroupChrome = {
+    id: match.id,
+    name: match.name,
+    role: match.role,
+    banks: match.bank_accounts.map((bank) => ({ id: bank.id, name: bank.name })),
+  };
+  const query = stringQuery(input.searchParams);
+  let selectedBankId: string | null = null;
+  if (group.banks.length > 1) {
+    const rawBank = query.bank_account ?? "";
+    selectedBankId = group.banks.some((bank) => bank.id === rawBank) ? rawBank : null;
+  }
+  return {
+    active,
+    group,
+    query,
+    selectedBankId,
+    chooserRoot: false,
+    dataRoute:
+      input.route === "report" || input.route === "movements" || input.route === "recurring",
+  };
+}
+
+// eslint-disable-next-line complexity
 export async function ModulePageHost({
   moduleKey,
   route,
@@ -137,22 +219,60 @@ export async function ModulePageHost({
     searchParams,
     linkComponent: Link,
   };
+
+  // Finances is group-first: the module root without `account` is the group
+  // chooser, every other workspace page requires an accessible group and the
+  // group header carries the shared bank-account filter on data views.
+  const financeWorkspace = await resolveFinanceWorkspace({
+    moduleKey,
+    route,
+    searchParams,
+    base,
+    db: settingsDeps.db,
+    userId: gate.user.id,
+  });
+  const financeGroup = financeWorkspace.group;
+  const financeChooserRoot = financeWorkspace.chooserRoot;
+  const isFinances = financeWorkspace.active;
+
   return (
     <section className="flex flex-col gap-5">
       <ModuleBreadcrumb
         moduleKey={moduleKey}
         moduleName={detail.module.name}
-        currentLabel={pageLabel(route, page, moduleMessages)}
+        currentLabel={
+          financeChooserRoot || (isFinances && route === "overview")
+            ? undefined
+            : pageLabel(route, page, moduleMessages)
+        }
         messages={messages}
       />
-      <ModuleTabs
-        moduleKey={moduleKey}
-        route={route}
-        pages={pages}
-        role={role}
-        messages={messages}
-        moduleMessages={moduleMessages}
-      />
+      {financeGroup ? (
+        <FinancesGroupBar
+          moduleKey={moduleKey}
+          accountId={financeGroup.id}
+          groupName={financeGroup.name}
+          role={financeGroup.role}
+          banks={financeGroup.banks}
+          selectedBankId={financeWorkspace.selectedBankId}
+          basePath={`${base}/${route}`}
+          query={financeWorkspace.query}
+          messages={moduleMessages}
+          showBankFilter={financeWorkspace.dataRoute}
+        />
+      ) : null}
+      {financeChooserRoot ? null : (
+        <ModuleTabs
+          moduleKey={moduleKey}
+          route={route}
+          pages={pages}
+          role={role}
+          messages={messages}
+          moduleMessages={moduleMessages}
+          accountId={financeGroup?.id ?? null}
+          bankAccountId={financeGroup ? financeWorkspace.selectedBankId : null}
+        />
+      )}
       <Page context={context} />
     </section>
   );

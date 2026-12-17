@@ -13,6 +13,8 @@ import type {
 export interface BulkFilterSource {
   from: string | null | undefined;
   to: string | null | undefined;
+  /** Optional bank-account scope kept when bulk reclassification starts from a filtered list. */
+  bankAccountId?: string | null;
   categories: readonly string[];
   nature: string | null | undefined;
   recurring: string | null | undefined;
@@ -40,6 +42,7 @@ export function movementBulkFilters(source: BulkFilterSource): MovementBulkFilte
     if (value) filters[field] = value;
   }
   if (source.categories.length > 0) filters.categories = [...source.categories];
+  if (source.bankAccountId) filters.bank_account_id = source.bankAccountId;
   if (source.envelope === "none") filters.no_envelope = true;
   else if (source.envelope) filters.envelope_id = source.envelope;
   return filters as MovementBulkFilterPayload;

@@ -103,7 +103,7 @@ describe("/app/finances/recurring", () => {
     expect(html).toContain("€12.99");
     expect(html).toContain('data-testid="finances-pwa-recurring-row-netflix"');
     expect(html).toContain('href="/app/finances/recurring?account=' + ACCOUNT + '"');
-    expect(mocks.loadFinancesRecurring).toHaveBeenCalledWith(USER.id, ACCOUNT, false);
+    expect(mocks.loadFinancesRecurring).toHaveBeenCalledWith(USER.id, ACCOUNT, false, null);
   });
 
   it("selects the requested account from the query string", async () => {
@@ -116,7 +116,43 @@ describe("/app/finances/recurring", () => {
       ],
     });
     await render({ account: other });
-    expect(mocks.loadFinancesRecurring).toHaveBeenCalledWith(USER.id, other, false);
+    expect(mocks.loadFinancesRecurring).toHaveBeenCalledWith(USER.id, other, false, null);
+  });
+
+  it("shows the bank filter only with more than one bank and scopes recurring", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      ...OPTIONS,
+      accounts: [
+        {
+          ...OPTIONS.accounts[0],
+          bank_accounts: [
+            ...OPTIONS.accounts[0].bank_accounts,
+            {
+              id: SECOND_BANK,
+              name: "Ahorro",
+              institution: "Banco",
+              kind: "savings",
+              currency: "EUR",
+              iban_last4: null,
+            },
+          ],
+        },
+      ],
+    });
+    const html = await render({ account: ACCOUNT, bank_account: SECOND_BANK });
+    expect(html).toContain('data-testid="finances-bank-filter"');
+    expect(html).toContain("Ahorro");
+    expect(mocks.loadFinancesRecurring).toHaveBeenCalledWith(
+      USER.id,
+      ACCOUNT,
+      false,
+      SECOND_BANK,
+    );
+
+    mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+    const oneBank = await render({ account: ACCOUNT });
+    expect(oneBank).not.toContain('data-testid="finances-bank-filter"');
   });
 
   it("shows the empty state when there is no group", async () => {

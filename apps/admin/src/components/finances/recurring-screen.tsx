@@ -41,6 +41,8 @@ export interface FinancesRecurringScreenProps {
   initial: RecurringView | null;
   accounts: readonly RecurringAccountOption[];
   initialAccountId: string | null;
+  /** Optional bank-account scope; reloads keep it. */
+  bankAccountId?: string | null;
   catalogue: LocalizedCatalogue;
   messages: TranslationMap;
   locale: Locale;
@@ -236,6 +238,7 @@ export function FinancesRecurringScreen({
   initial,
   accounts,
   initialAccountId,
+  bankAccountId = null,
   catalogue,
   messages,
   locale,
@@ -259,7 +262,7 @@ export function FinancesRecurringScreen({
     if (!nextAccountId) return;
     setLoading(true);
     setError(null);
-    const result = await requestListRecurring(nextAccountId, nextIncludeMuted);
+    const result = await requestListRecurring(nextAccountId, nextIncludeMuted, undefined, bankAccountId);
     setLoading(false);
     if (result.ok) {
       setData(result.value);

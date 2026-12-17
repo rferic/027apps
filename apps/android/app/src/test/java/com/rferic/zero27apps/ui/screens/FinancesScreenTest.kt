@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -51,6 +52,19 @@ class FinancesScreenTest {
         compose.onNode(
             hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()),
         ).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun enterGroup(accountId: String = "a1") {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("finances-group-$accountId").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("finances-group-$accountId").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun backToGroups() {
+        compose.onNodeWithTag("finances-change-group").performClick()
         compose.waitForIdle()
     }
 
@@ -117,9 +131,10 @@ class FinancesScreenTest {
             }
         }
         compose.waitForIdle()
-        compose.onAllNodesWithText("Familia").fetchSemanticsNodes().let { nodes ->
-            assertTrue("account is listed and selected", nodes.isNotEmpty())
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Entrar al grupo").fetchSemanticsNodes().isNotEmpty()
         }
+        enterGroup("a1")
         compose.onNodeWithText("Sin cuentas bancarias").assertExists()
 
         compose.onNodeWithText("Añadir cuenta bancaria").performClick()
@@ -131,6 +146,7 @@ class FinancesScreenTest {
             compose.onAllNodesWithText("Nómina").fetchSemanticsNodes().isNotEmpty()
         }
 
+        backToGroups()
         compose.onNodeWithText("Nuevo grupo").performClick()
         compose.waitForIdle()
         compose.onNode(hasText("Nuevo grupo") and hasAnyAncestor(isDialog())).assertExists()
@@ -138,7 +154,7 @@ class FinancesScreenTest {
         compose.waitForIdle()
         clickDialogAction("Crear grupo")
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText("Personal").fetchSemanticsNodes().size >= 2
+            compose.onAllNodesWithText("Personal").fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(hasSecondAccount)
     }
@@ -214,6 +230,10 @@ class FinancesScreenTest {
             }
         }
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Entrar al grupo").fetchSemanticsNodes().isNotEmpty()
+        }
+        enterGroup("a1")
 
         compose.onNodeWithText("Añadir cuenta bancaria").performClick()
         compose.waitForIdle()
@@ -223,6 +243,7 @@ class FinancesScreenTest {
         clickDialogAction("Añadir cuenta bancaria")
         compose.waitUntil(timeoutMillis = 5_000) { hasBank }
 
+        backToGroups()
         compose.onNodeWithText("Nuevo grupo").performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("familia")
@@ -293,6 +314,7 @@ class FinancesScreenTest {
             }
         }
         compose.waitForIdle()
+        enterGroup("a1")
         compose.onNodeWithText("Recordatorio de extracto pendiente").assertExists()
         compose.onNodeWithTag("finances-bank-reminder-b1").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { patchBody != null }

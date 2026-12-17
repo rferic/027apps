@@ -119,6 +119,8 @@ export default async function FinancesImportPage({
 }: FinancesImportPageProps) {
   const locale = context.locale as Locale;
   const messages = context.messages as TranslationMap;
+  const tr = (text: string, params?: Record<string, string | number>) =>
+    t(text, messages, params);
   const catalogue = localizedCatalogue(locale);
   const [options, currencyOptions] = await Promise.all([
     listImportOptions({ db: context.db }, context.caller.userId),
@@ -126,8 +128,29 @@ export default async function FinancesImportPage({
   ]);
   const account = uuidParam(context.searchParams.account);
   const page = pageParam(context.searchParams.mpage);
+  const selectedAccount = account
+    ? options.accounts.find((entry) => entry.id === account) ?? null
+    : null;
+  const scopedOptions: typeof options = selectedAccount
+    ? {
+        accounts: [selectedAccount],
+        envelopes: options.envelopes.filter(
+          (envelope) => envelope.account_id === selectedAccount.id,
+        ),
+      }
+    : { accounts: [], envelopes: [] };
+  if (!selectedAccount) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h1 className="text-base font-bold">{tr("Import a statement")}</h1>
+        <p role="status" className="text-xs text-muted-foreground">
+          {tr("Choose a group")}
+        </p>
+      </section>
+    );
+  }
   const movements = await listMovements({ db: context.db }, context.caller.userId, {
-    accountId: account,
+    accountId: selectedAccount.id,
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
   });
@@ -136,7 +159,7 @@ export default async function FinancesImportPage({
     <div className="flex flex-col gap-5">
       {Review ? (
         <Review
-          options={options}
+          options={scopedOptions}
           catalogue={catalogue}
           messages={messages}
           locale={locale}
@@ -148,7 +171,7 @@ export default async function FinancesImportPage({
         <MovementsList
           initialMovements={movements.movements}
           catalogue={catalogue}
-          envelopes={options.envelopes}
+          envelopes={scopedOptions.envelopes}
           messages={messages}
           locale={locale}
         />

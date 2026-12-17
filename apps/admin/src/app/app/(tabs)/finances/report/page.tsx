@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/app/states";
-import { FinancesAccountPicker, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesFilters } from "@/components/app/finances/filters";
 import { FinancesReportView } from "@/components/app/finances/report-view";
 import { FinancesPwaBudgetsCard } from "@/components/app/finances/budgets-card";
@@ -9,6 +10,11 @@ import type { AccountReport } from "@027apps/finances/report.js";
 import { loadFinancesBudgets, loadFinancesImportOptions, loadFinancesReport } from "@/lib/app/finances";
 import { financesFilterParams, financesYear, financesYearRange, parseFinancesFilters, toModuleFilter, type FinancesFilterValues } from "@/lib/app/finances-filters";
 import {
+  financesBankChoices,
+  firstParamRecord,
+  resolveFinancesBankFilter,
+} from "@/lib/app/finances-bank";
+import {
   financesActiveGroupLeaves,
   financesCategoryDetail,
 } from "@/lib/app/finances-report";
@@ -16,7 +22,6 @@ import {
   financesFilterLabels,
   financesReportLabels,
   financesTabLabels,
-  type FinancesTabLabels,
 } from "@/lib/app/finances-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
@@ -55,8 +60,10 @@ function reportHref(
   filters: FinancesFilterValues,
   accountId: string,
   categoryKey?: string | null,
+  bankAccountId?: string | null,
 ): string {
   const params = financesFilterParams(filters, { account: accountId });
+  if (bankAccountId) params.set("bank_account", bankAccountId);
   if (categoryKey) params.set("category", categoryKey);
   return `/app/finances/report?${params.toString()}`;
 }
@@ -81,13 +88,14 @@ async function loadReportData(input: {
   requested: string | null;
   catalogue: LocalizedCatalogue;
   groupKey: string | null;
+  bankAccountId: string | null;
 }): Promise<{
   selected: ImportOptions["accounts"][number] | null;
   report: AccountReport | null;
   selectedEnvelopes: ImportOptions["envelopes"];
   detailLeaves: string[] | null;
 }> {
-  const { userId, options, filters, requested, catalogue, groupKey } = input;
+  const { userId, options, filters, requested, catalogue, groupKey, bankAccountId } = input;
   const selected = selectedAccount(options, requested);
   if (!selected) {
     return { selected: null, report: null, selectedEnvelopes: [], detailLeaves: null };
@@ -100,6 +108,7 @@ async function loadReportData(input: {
     ...moduleFilter,
     ...(detailLeaves ? { categories: detailLeaves } : {}),
     accountId: selected.id,
+    ...(bankAccountId ? { bankAccountId } : {}),
     from: filters.from,
     to: filters.to,
     year: reportYear(filters),
@@ -112,6 +121,7 @@ async function loadReportData(input: {
   };
 }
 
+// eslint-disable-next-line complexity
 function ReportBody({
   selected,
   report,
@@ -126,6 +136,7 @@ function ReportBody({
   budgets,
   budgetAccounts,
   budgetMonth,
+  bankAccountId = null,
 }: {
   selected: ImportOptions["accounts"][number] | null;
   report: AccountReport | null;
@@ -140,6 +151,7 @@ function ReportBody({
   budgets: BudgetsResult | null;
   budgetAccounts: { id: string; name: string; base_currency: string; role: string | null }[];
   budgetMonth: string;
+  bankAccountId?: string | null;
 }) {
   if (!selected || !report) {
     return (
@@ -152,6 +164,10 @@ function ReportBody({
   const detail = groupKey
     ? financesCategoryDetail(catalogue, groupKey, report, detailLeaves)
     : null;
+  const extraParams: Record<string, string> = {};
+  if (detail) extraParams.category = detail.key;
+  if (bankAccountId) extraParams.bank_account = bankAccountId;
+  const extra = Object.keys(extraParams).length > 0 ? extraParams : undefined;
   return (
     <>
       <FinancesFilters
@@ -162,12 +178,14 @@ function ReportBody({
         envelopes={selectedEnvelopes}
         labels={financesFilterLabels(tr)}
         locale={locale}
-        extraParams={detail ? { category: detail.key } : undefined}
+        extraParams={extra}
       />
       <FinancesPwaBudgetsCard
+        key={`${selected.id}:${bankAccountId ?? "all"}`}
         initial={budgets}
         accounts={budgetAccounts}
         initialAccountId={selected.id}
+        bankAccountId={bankAccountId}
         initialMonth={budgetMonth}
         catalogue={catalogue}
         locale={locale}
@@ -180,34 +198,16 @@ function ReportBody({
         labels={financesReportLabels(tr)}
         locale={locale}
         categoryHref={
-          detail ? undefined : (key) => reportHref(filters, selected.id, key)
+          detail
+            ? undefined
+            : (key) => reportHref(filters, selected.id, key, bankAccountId)
         }
-        detail={detail ? { group: detail, backHref: reportHref(filters, selected.id) } : undefined}
+        detail={
+          detail
+            ? { group: detail, backHref: reportHref(filters, selected.id, null, bankAccountId) }
+            : undefined
+        }
       />
-    </>
-  );
-}
-
-function ReportHead({
-  title,
-  icon,
-  tabs,
-  accounts,
-  selectedId,
-  tr,
-}: {
-  title: string;
-  icon: Awaited<ReturnType<typeof loadModuleIcon>>;
-  tabs: FinancesTabLabels;
-  accounts: readonly { id: string; name: string; href: string }[];
-  selectedId: string | null;
-  tr: Translator;
-}) {
-  return (
-    <>
-      <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
-      <FinancesTabs current="report" accountId={selectedId} labels={tabs} />
-      <FinancesAccountPicker label={tr("Groups")} accounts={accounts} selectedId={selectedId} />
     </>
   );
 }
@@ -231,19 +231,19 @@ export default async function FinancesReportPage({
   const filters = reportFilters(query);
   const groupKey = detailGroupKey(query, catalogue);
   const options = await loadFinancesImportOptions(user.id);
+  const requestedAccount = firstValue(query.account) ?? null;
+  const preview = selectedAccount(options, requestedAccount);
+  const banks = financesBankChoices(preview);
+  const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   const data = await loadReportData({
     userId: user.id,
     options,
     filters,
-    requested: firstValue(query.account) ?? null,
+    requested: requestedAccount,
     catalogue,
     groupKey,
+    bankAccountId: selectedBankId,
   });
-  const accounts = options.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    href: reportHref(filters, account.id, groupKey),
-  }));
   const requestedBudgetMonth = firstValue(query.budget_month)?.trim() ?? "";
   const validBudgetMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedBudgetMonth)
     ? requestedBudgetMonth
@@ -255,29 +255,52 @@ export default async function FinancesReportPage({
         user.id,
         data.selected.id,
         validBudgetMonth,
+        selectedBankId,
       );
     } catch {
       budgets = null;
     }
   }
   const budgetMonth = budgets?.month ?? validBudgetMonth ?? "";
-  const budgetAccounts = options.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    base_currency: account.base_currency,
-    role: account.role ?? null,
-  }));
+  const budgetAccounts = data.selected
+    ? [
+        {
+          id: data.selected.id,
+          name: data.selected.name,
+          base_currency: data.selected.base_currency,
+          role: data.selected.role ?? null,
+        },
+      ]
+    : [];
   const messages = getDictionary(locale);
   return (
     <div className="app-page app-fin">
-      <ReportHead
+      <FinancesHeader
         title={appModuleFor(modules, "finances")?.name ?? "Finanzas"}
         icon={icon}
-        tabs={financesTabLabels(tr)}
-        accounts={accounts}
-        selectedId={data.selected?.id ?? null}
-        tr={tr}
+        moduleName={appModuleFor(modules, "finances")?.name ?? "Finanzas"}
+        backLabel={tr("Back")}
       />
+      <FinancesTabs
+        current="report"
+        accountId={data.selected?.id ?? null}
+        bankAccountId={selectedBankId}
+        labels={financesTabLabels(tr)}
+      />
+      {data.selected ? (
+        <FinancesGroupBar groupName={data.selected.name} changeLabel={tr("Change group")}>
+          {banks.length > 1 ? (
+            <FinancesBankAccountFilter
+              label={tr("Bank account")}
+              allLabel={tr("All bank accounts")}
+              banks={banks}
+              selectedId={selectedBankId}
+              basePath="/app/finances/report"
+              query={firstParamRecord(query)}
+            />
+          ) : null}
+        </FinancesGroupBar>
+      ) : null}
       <ReportBody
         selected={data.selected}
         report={data.report}
@@ -292,6 +315,7 @@ export default async function FinancesReportPage({
         budgets={budgets}
         budgetAccounts={budgetAccounts}
         budgetMonth={budgetMonth}
+        bankAccountId={selectedBankId}
       />
     </div>
   );

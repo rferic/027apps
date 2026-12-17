@@ -63,9 +63,11 @@ which are reported in their own blocks.
 - Arguments: `from`, `to`, `group_by` (`category`|`envelope`|`beneficiary`,
   default `category`), optional `categories` (leaf keys, or a group key to
   select all its leaves), `nature`, `recurring`, `cost_type`, `beneficiary`,
-  `reimbursable`, `envelope` (UUID or `none`) and `year` (natural year of the
-  yearly block). Dates are calendar dates (`YYYY-MM-DD`) and `from <= to` is
-  validated before any query runs.
+  `reimbursable`, `envelope` (UUID or `none`), `account_id` (group scope),
+  `bank_account_id` (bank-account scope inside that group, validated against
+  active membership/ownership; foreign or unknown is `not_found`) and `year`
+  (natural year of the yearly block). Dates are calendar dates (`YYYY-MM-DD`)
+  and `from <= to` is validated before any query runs.
 - Returns: `{ from, to, group_by, personal_total_minor,
   groups: [{ key, label, amount_minor, movement_count }], category_groups: [{
   key, label, amount_minor, movement_count, leaves }], envelopes, beneficiaries,

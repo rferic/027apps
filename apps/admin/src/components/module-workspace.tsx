@@ -59,6 +59,8 @@ export function ModuleTabs({
   role,
   messages,
   moduleMessages,
+  accountId = null,
+  bankAccountId = null,
 }: {
   moduleKey: string;
   route: string;
@@ -66,15 +68,24 @@ export function ModuleTabs({
   role: ModuleWorkspaceRole;
   messages: TranslationMap;
   moduleMessages: Record<string, string>;
+  /** Selected group and bank filter, kept on the module links of a group workspace. */
+  accountId?: string | null;
+  bankAccountId?: string | null;
 }) {
   const base = `/panel/${encodeURIComponent(moduleKey)}`;
+  const withAccount = (href: string): string => {
+    if (!accountId) return href;
+    const params = new URLSearchParams({ account: accountId });
+    if (bankAccountId) params.set("bank_account", bankAccountId);
+    return `${href}?${params.toString()}`;
+  };
   const entries = pages
     .filter((page) => page.route !== "settings")
     .filter((page) => page.role !== "super_admin" || role === "super_admin")
     .map((page) => ({
       route: page.route,
       label: t(page.label, moduleMessages),
-      href: page.route === "overview" ? base : `${base}/${page.route}`,
+      href: withAccount(page.route === "overview" ? base : `${base}/${page.route}`),
     }));
   entries.push({
     route: "settings",

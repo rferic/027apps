@@ -1,9 +1,15 @@
 import { EmptyState } from "@/components/app/states";
-import { FinancesAccountPicker, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesPwaRecurringView } from "@/components/app/finances/recurring-view";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { RecurringView } from "@027apps/finances/recurring.js";
 import { loadFinancesImportOptions, loadFinancesRecurring } from "@/lib/app/finances";
+import {
+  financesBankChoices,
+  firstParamRecord,
+  resolveFinancesBankFilter,
+} from "@/lib/app/finances-bank";
 import { financesTabLabels } from "@/lib/app/finances-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
@@ -44,25 +50,26 @@ export default async function FinancesRecurringPage({
   const options = await loadFinancesImportOptions(user.id);
   const requested = firstValue(query.account) ?? null;
   const selected = options.accounts.find((account) => account.id === requested) ?? options.accounts[0] ?? null;
+  const banks = financesBankChoices(selected);
+  const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
   let recurring: RecurringView | null = null;
   if (selected) {
     try {
-      recurring = await loadFinancesRecurring(user.id, selected.id, false);
+      recurring = await loadFinancesRecurring(user.id, selected.id, false, selectedBankId);
     } catch {
       recurring = null;
     }
   }
-  const accounts = options.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    base_currency: account.base_currency,
-    role: account.role ?? null,
-  }));
-  const accountLinks = accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    href: `/app/finances/recurring?account=${encodeURIComponent(account.id)}`,
-  }));
+  const accounts = selected
+    ? [
+        {
+          id: selected.id,
+          name: selected.name,
+          base_currency: selected.base_currency,
+          role: selected.role ?? null,
+        },
+      ]
+    : [];
   const messages = getDictionary(locale);
 
   return (
@@ -73,12 +80,26 @@ export default async function FinancesRecurringPage({
         moduleName={appModuleFor(modules, "finances")?.name ?? "Finanzas"}
         backLabel={tr("Back")}
       />
-      <FinancesTabs current="recurring" accountId={selected?.id ?? null} labels={financesTabLabels(tr)} />
-      <FinancesAccountPicker
-        label={tr("Groups")}
-        accounts={accountLinks}
-        selectedId={selected?.id ?? null}
+      <FinancesTabs
+        current="recurring"
+        accountId={selected?.id ?? null}
+        bankAccountId={selectedBankId}
+        labels={financesTabLabels(tr)}
       />
+      {selected ? (
+        <FinancesGroupBar groupName={selected.name} changeLabel={tr("Change group")}>
+          {banks.length > 1 ? (
+            <FinancesBankAccountFilter
+              label={tr("Bank account")}
+              allLabel={tr("All bank accounts")}
+              banks={banks}
+              selectedId={selectedBankId}
+              basePath="/app/finances/recurring"
+              query={firstParamRecord(query)}
+            />
+          ) : null}
+        </FinancesGroupBar>
+      ) : null}
       {selected === null ? (
         <section className="app-fin-card">
           <EmptyState
@@ -88,9 +109,11 @@ export default async function FinancesRecurringPage({
         </section>
       ) : (
         <FinancesPwaRecurringView
+          key={`${selected.id}:${selectedBankId ?? "all"}`}
           initial={recurring}
           accounts={accounts}
           initialAccountId={selected.id}
+          bankAccountId={selectedBankId}
           catalogue={catalogue}
           locale={locale as Locale}
           messages={messages}

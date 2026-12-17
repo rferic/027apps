@@ -248,6 +248,7 @@ export function FinancesMovementsView({
   writable,
   filters = emptyFinancesFilters(),
   accountId = initialMovements[0]?.account_id ?? "",
+  bankAccountId = null,
 }: {
   initialMovements: readonly MovementView[];
   catalogue: LocalizedCatalogue;
@@ -258,6 +259,7 @@ export function FinancesMovementsView({
   writable: boolean;
   filters?: FinancesFilterValues;
   accountId?: string;
+  bankAccountId?: string | null;
 }) {
   const router = useRouter();
   const [overrides, setOverrides] = useState<Record<string, MovementView>>({});
@@ -363,6 +365,7 @@ export function FinancesMovementsView({
         <FinancesBulkSheet
           accountId={accountId}
           filters={filters}
+          bankAccountId={bankAccountId}
           catalogue={catalogue}
           envelopes={envelopes}
           labels={labels}

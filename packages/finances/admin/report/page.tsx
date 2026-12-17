@@ -46,6 +46,10 @@ export interface FinancesReportScreenInjection {
   budgetAccountId?: string | null;
   budgetMonth?: string;
   budgets?: BudgetsView | null;
+  /** Selected group; the report links keep it as `account`. */
+  accountId?: string | null;
+  /** Selected bank account; the report links keep it as `bank_account`. */
+  bankAccountId?: string | null;
 }
 
 export interface FinancesReportPageProps {
@@ -109,6 +113,27 @@ export default async function FinancesReportPage({
     ),
     listImportOptions({ db: context.db }, context.caller.userId),
   ]);
+  const requestedAccount = searchParam(context.searchParams, "account");
+  const selectedAccount =
+    options.accounts.find((account) => account.id === requestedAccount) ?? null;
+  if (selectedAccount === null) {
+    return (
+      <section aria-labelledby="finances-report-title" className="flex flex-col gap-2">
+        <h1 id="finances-report-title" className="text-base font-bold">
+          {tr("Report")}
+        </h1>
+        <p role="status" className="text-xs text-muted-foreground">
+          {tr("Choose a group")}
+        </p>
+      </section>
+    );
+  }
+  const requestedBank = searchParam(context.searchParams, "bank_account");
+  const selectedBankId =
+    selectedAccount.bank_accounts.length > 1 &&
+    selectedAccount.bank_accounts.some((bank) => bank.id === requestedBank)
+      ? requestedBank
+      : null;
   const defaultCurrency = settingsValue(settingRows, "finances.default_currency") ?? "EUR";
   const timeZone = settingsValue(settingRows, "localization.timezone");
   const year = parseReportYear(context.searchParams, rawFilters) ?? currentYearInTimeZone(timeZone);
@@ -127,7 +152,9 @@ export default async function FinancesReportPage({
     to,
     group_by: "category",
     year,
+    account_id: selectedAccount.id,
   };
+  if (selectedBankId) query.bank_account_id = selectedBankId;
   if (filters.categories.length > 0) query.categories = filters.categories;
   if (filters.nature) query.nature = filters.nature as NonNullable<ReportQuery["nature"]>;
   if (filters.recurring) {
@@ -148,19 +175,24 @@ export default async function FinancesReportPage({
     await buildFinancesReport({ db: context.db }, context.caller.userId, query),
     locale,
   );
-  const exportHref = reportExportQueryString(filters, { from, to, year, detail });
+  const exportHref = reportExportQueryString(filters, {
+    from,
+    to,
+    year,
+    detail,
+    accountId: selectedAccount.id,
+    bankAccountId: selectedBankId,
+  });
 
-  const budgetAccounts = options.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    base_currency: account.base_currency,
-    role: account.role ?? null,
-  }));
-  const requestedBudgetAccount = searchParam(context.searchParams, "budget_account");
-  const budgetAccount =
-    budgetAccounts.find((account) => account.id === requestedBudgetAccount) ??
-    budgetAccounts[0] ??
-    null;
+  const budgetAccounts = [
+    {
+      id: selectedAccount.id,
+      name: selectedAccount.name,
+      base_currency: selectedAccount.base_currency,
+      role: selectedAccount.role,
+    },
+  ];
+  const budgetAccount = budgetAccounts[0]!;
   const requestedBudgetMonth = searchParam(context.searchParams, "budget_month");
   let budgetMonth = currentMonthInTimeZone(timeZone);
   try {
@@ -168,14 +200,12 @@ export default async function FinancesReportPage({
   } catch {
     // An invalid month in the URL falls back to the current month.
   }
-  let budgets: BudgetsView | null = null;
-  if (budgetAccount) {
-    budgets = await listBudgets({ db: context.db }, context.caller.userId, {
-      accountId: budgetAccount.id,
-      month: budgetMonth,
-      timeZone,
-    });
-  }
+  const budgets = await listBudgets({ db: context.db }, context.caller.userId, {
+    accountId: budgetAccount.id,
+    month: budgetMonth,
+    timeZone,
+    ...(selectedBankId ? { bankAccountId: selectedBankId } : {}),
+  });
 
   if (!Screen) {
     return (
@@ -196,15 +226,19 @@ export default async function FinancesReportPage({
       year={year}
       detail={detail}
       catalogue={catalogue}
-      envelopes={options.envelopes}
+      envelopes={options.envelopes.filter(
+        (envelope) => envelope.account_id === selectedAccount.id,
+      )}
       exportHref={exportHref}
       defaultCurrency={defaultCurrency}
       messages={messages}
       locale={locale}
       budgetAccounts={budgetAccounts}
-      budgetAccountId={budgetAccount?.id ?? null}
+      budgetAccountId={budgetAccount.id}
       budgetMonth={budgetMonth}
       budgets={budgets}
+      accountId={selectedAccount.id}
+      bankAccountId={selectedBankId}
     />
   );
 }

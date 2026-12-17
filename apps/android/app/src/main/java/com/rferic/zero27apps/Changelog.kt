@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.23",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: opening the module now shows your groups first; choose a group to see its report, movements, budgets and recurring expenses, and use the bank account filter inside the group when it has more than one bank account."),
+                "es" to listOf("Finanzas: al abrir el módulo ahora ves primero tus grupos; elige un grupo para ver su informe, movimientos, presupuestos y gastos recurrentes, y usa el filtro de cuenta bancaria dentro del grupo cuando tiene más de una cuenta bancaria."),
+                "ca" to listOf("Finances: en obrir el mòdul ara veus primer els teus grups; tria un grup per veure'n l'informe, els moviments, els pressupostos i les despeses recurrents, i fes servir el filtre de compte bancari dins del grup quan té més d'un compte bancari."),
+                "gl" to listOf("Finanzas: ao abrir o módulo agora ves primeiro os teus grupos; escolle un grupo para ver o seu informe, movementos, orzamentos e gastos recorrentes, e usa o filtro de conta bancaria dentro do grupo cando ten máis dunha conta bancaria."),
+                "eu" to listOf("Finantzak: modulua irekitzean zure taldeak ikusten dituzu lehenengo; aukeratu talde bat haren txostena, mugimenduak, aurrekontuak eta gastu errepikatuak ikusteko, eta erabili banku-kontuaren iragazkia taldearen barruan banku-kontu bat baino gehiago daukanean."),
+                "pt" to listOf("Finanças: ao abrir o módulo passa a ver primeiro os seus grupos; escolha um grupo para ver o seu relatório, movimentos, orçamentos e despesas recorrentes, e use o filtro de conta bancária dentro do grupo quando tem mais de uma conta bancária."),
+                "fr" to listOf("Finances : à l'ouverture du module, vous voyez d'abord vos groupes ; choisissez un groupe pour voir son rapport, ses mouvements, ses budgets et ses dépenses récurrentes, et utilisez le filtre de compte bancaire dans le groupe lorsqu'il possède plusieurs comptes bancaires."),
+                "it" to listOf("Finanze: all'apertura del modulo ora vedi prima i tuoi gruppi; scegli un gruppo per vedere il suo report, i movimenti, i budget e le spese ricorrenti, e usa il filtro del conto bancario nel gruppo quando ha più di un conto bancario."),
+                "de" to listOf("Finanzen: Beim Öffnen des Moduls werden jetzt zuerst deine Gruppen angezeigt; wähle eine Gruppe, um ihren Bericht, ihre Bewegungen, Budgets und wiederkehrenden Ausgaben zu sehen, und nutze den Bankkontofilter innerhalb der Gruppe, wenn sie mehr als ein Bankkonto hat."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.22",
             date = "2026-12-17",
             notes = mapOf(

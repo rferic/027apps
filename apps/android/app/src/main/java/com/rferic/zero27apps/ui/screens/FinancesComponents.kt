@@ -156,6 +156,7 @@ internal fun FinancesSelectField(
     modifier: Modifier = Modifier,
     icon: String? = null,
     slot: String? = null,
+    testTag: String? = null,
 ) {
     val palette = LocalPalette.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -166,6 +167,7 @@ internal fun FinancesSelectField(
                 .background(palette.muted, RoundedCornerShape(10.dp))
                 .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 .clickable(onClick = onClick)
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -242,6 +244,7 @@ internal fun FinancesPickerSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("finances-picker-$key")
                     .clickable { onSelect(key) }
                     .padding(vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,

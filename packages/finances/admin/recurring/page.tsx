@@ -17,6 +17,7 @@ export interface FinancesRecurringScreenInjection {
   initial: RecurringView | null;
   accounts: FinancesRecurringAccountOption[];
   initialAccountId: string | null;
+  bankAccountId?: string | null;
   catalogue: LocalizedCatalogue;
   messages: TranslationMap;
   locale: Locale;
@@ -57,24 +58,40 @@ export default async function FinancesRecurringPage({
     t(text, messages, params);
   const catalogue = localizedCatalogue(locale);
   const options = await listImportOptions({ db: context.db }, context.caller.userId);
-  const accounts: FinancesRecurringAccountOption[] = options.accounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    base_currency: account.base_currency,
-    role: account.role ?? null,
-  }));
   const requested = searchParam(context.searchParams, "account");
-  const account = accounts.find((entry) => entry.id === requested) ?? accounts[0] ?? null;
+  const account = options.accounts.find((entry) => entry.id === requested) ?? null;
+  if (!account) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h1 className="text-base font-bold">{tr("Recurring expenses")}</h1>
+        <p role="status" className="text-xs text-muted-foreground">
+          {tr("Choose a group")}
+        </p>
+      </section>
+    );
+  }
+  const requestedBank = searchParam(context.searchParams, "bank_account");
+  const bankAccountId =
+    account.bank_accounts.length > 1 &&
+    account.bank_accounts.some((bank) => bank.id === requestedBank)
+      ? requestedBank
+      : null;
   const includeMuted =
     searchParam(context.searchParams, "muted") === "1" ||
     searchParam(context.searchParams, "muted") === "true";
-  let recurring: RecurringView | null = null;
-  if (account) {
-    recurring = await listRecurring({ db: context.db }, context.caller.userId, {
-      accountId: account.id,
-      includeMuted,
-    });
-  }
+  const recurring = await listRecurring({ db: context.db }, context.caller.userId, {
+    accountId: account.id,
+    includeMuted,
+    ...(bankAccountId ? { bankAccountId } : {}),
+  });
+  const accounts: FinancesRecurringAccountOption[] = options.accounts
+    .filter((entry) => entry.id === account.id)
+    .map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      base_currency: entry.base_currency,
+      role: entry.role ?? null,
+    }));
 
   if (!Screen) {
     return (
@@ -89,7 +106,8 @@ export default async function FinancesRecurringPage({
     <Screen
       initial={recurring}
       accounts={accounts}
-      initialAccountId={account?.id ?? null}
+      initialAccountId={account.id}
+      bankAccountId={bankAccountId}
       catalogue={catalogue}
       messages={messages}
       locale={locale}

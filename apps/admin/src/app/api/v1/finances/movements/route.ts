@@ -7,6 +7,7 @@ import { financesDeps, noStoreJson, routeOf } from "@/lib/finances";
 const filterSchema = z
   .object({
     account_id: z.uuid().optional(),
+    bank_account_id: z.uuid().optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
     category: z.string().optional(),
@@ -46,6 +47,7 @@ function movementQuery(searchParams: URLSearchParams): MovementQuery {
     .filter(Boolean);
   return {
     accountId: nullable(data.account_id),
+    bankAccountId: nullable(data.bank_account_id),
     from: nullable(data.from),
     to: nullable(data.to),
     categories: categoryKeys.length > 0 ? categoryKeys : null,

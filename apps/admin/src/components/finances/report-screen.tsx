@@ -454,6 +454,8 @@ export function FinancesReportScreen({
   budgetAccountId = null,
   budgetMonth = "",
   budgets = null,
+  accountId = null,
+  bankAccountId = null,
 }: FinancesReportScreenInjection) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const filtersRef = useRef<HTMLDialogElement>(null);
@@ -468,7 +470,14 @@ export function FinancesReportScreen({
 
   function navigate(nextFilters: FinancesReportFilters, nextDetail: string | null) {
     if (typeof window === "undefined") return;
-    window.location.assign(reportQueryString(nextFilters, { year, detail: nextDetail }));
+    window.location.assign(
+      reportQueryString(nextFilters, {
+        year,
+        detail: nextDetail,
+        accountId,
+        bankAccountId,
+      }),
+    );
   }
 
   function openFilters() {
@@ -639,6 +648,8 @@ export function FinancesReportScreen({
     reportQueryString(cleanReportFilters({ ...filters, categories: [group.key] }), {
       year,
       detail: group.key,
+      accountId,
+      bankAccountId,
     });
   const backHref = detail
     ? reportQueryString(
@@ -646,9 +657,9 @@ export function FinancesReportScreen({
           ...filters,
           categories: filters.categories.filter((key) => key !== detail),
         }),
-        { year, detail: null },
+        { year, detail: null, accountId, bankAccountId },
       )
-    : reportQueryString(filters, { year });
+    : reportQueryString(filters, { year, accountId, bankAccountId });
   const refundTotal =
     report.income.by_category.find((entry) => entry.category_key === "income.refund")?.amount_minor ??
     0;
@@ -743,6 +754,7 @@ export function FinancesReportScreen({
           accounts={budgetAccounts}
           initialAccountId={budgetAccountId ?? budgetAccounts[0]?.id ?? null}
           initialMonth={budgetMonth}
+          bankAccountId={bankAccountId}
           catalogue={catalogue}
           locale={locale}
           messages={messages}

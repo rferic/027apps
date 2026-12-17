@@ -323,7 +323,11 @@ describe("finances panel queries", () => {
   });
 
   it("lists movements through active membership with filters and pagination", async () => {
-    const { db, statements } = fakeDb({ movements: [movementRow()], total: 30 });
+    const { db, statements } = fakeDb({
+      movements: [movementRow()],
+      total: 30,
+      banks: [{ id: BANK, account_id: ACCOUNT }],
+    });
     const result = await listMovements(
       { db },
       USER,
@@ -332,13 +336,14 @@ describe("finances panel queries", () => {
     expect(result.total).toBe(30);
     expect(result.movements).toHaveLength(1);
     expect(result.movements[0]).toMatchObject({ id: MOVEMENT, amount_minor: -4250 });
-    expect(statements[0]!.sql).toContain("count(*)::int as total");
-    expect(statements[0]!.sql).toContain("join module_finances.members m");
-    expect(statements[0]!.sql).toContain("m.user_id = $1");
-    expect(statements[0]!.sql).toContain("m.state = 'active'");
-    expect(statements[0]!.sql).not.toMatch(/left join module_finances\.members/i);
-    expect(statements[0]!.params).toEqual([USER, ACCOUNT, BANK]);
-    expect(statements[1]!.params).toEqual([USER, ACCOUNT, BANK, 25, 25]);
+    expect(statements[0]!.sql).toContain("from module_finances.bank_accounts");
+    expect(statements[1]!.sql).toContain("count(*)::int as total");
+    expect(statements[1]!.sql).toContain("join module_finances.members m");
+    expect(statements[1]!.sql).toContain("m.user_id = $1");
+    expect(statements[1]!.sql).toContain("m.state = 'active'");
+    expect(statements[1]!.sql).not.toMatch(/left join module_finances\.members/i);
+    expect(statements[1]!.params).toEqual([USER, ACCOUNT, BANK]);
+    expect(statements[2]!.params).toEqual([USER, ACCOUNT, BANK, 25, 25]);
   });
 
 
@@ -397,6 +402,38 @@ describe("finances panel queries", () => {
       expect(error.code).toBe("validation_failed");
     }
     expect(statements).toHaveLength(0);
+  });
+
+  it("rejects malformed, foreign or cross-group bank account filters without leaking data", async () => {
+    const malformedDb = fakeDb();
+    const malformed = await domainError(() =>
+      listMovements({ db: malformedDb.db }, USER, {
+        accountId: ACCOUNT,
+        bankAccountId: "not-a-uuid",
+      }),
+    );
+    expect(malformed.code).toBe("validation_failed");
+    expect(malformedDb.statements).toHaveLength(0);
+
+    const foreignDb = fakeDb({ banks: [] });
+    const foreign = await domainError(() =>
+      listMovements({ db: foreignDb.db }, USER, {
+        accountId: ACCOUNT,
+        bankAccountId: BANK,
+      }),
+    );
+    expect(foreign.code).toBe("not_found");
+    expect(foreignDb.statements.some((entry) => entry.sql.includes("from module_finances.movements"))).toBe(false);
+
+    const otherGroupDb = fakeDb({ banks: [{ id: BANK, account_id: OTHER_ACCOUNT }] });
+    const crossGroup = await domainError(() =>
+      listMovements({ db: otherGroupDb.db }, USER, {
+        accountId: ACCOUNT,
+        bankAccountId: BANK,
+      }),
+    );
+    expect(crossGroup.code).toBe("not_found");
+    expect(otherGroupDb.statements.some((entry) => entry.sql.includes("from module_finances.movements"))).toBe(false);
   });
 
   it("rejects a malformed id before touching the database", async () => {

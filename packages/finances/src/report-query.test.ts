@@ -99,6 +99,30 @@ describe("report filter URL helpers", () => {
     );
   });
 
+  it("keeps selected group and bank account on panel and export URLs", () => {
+    const filters = { ...emptyReportFilters(), categories: ["food"] };
+    const accountId = "11111111-1111-4111-8111-111111111111";
+    const bankAccountId = "22222222-2222-4222-8222-222222222222";
+    const panel = reportQueryString(filters, {
+      year: 2026,
+      accountId,
+      bankAccountId,
+    });
+    expect(panel).toBe(
+      `/panel/finances/report?account=${accountId}&bank_account=${bankAccountId}&categories=food&year=2026`,
+    );
+    const exported = reportExportQueryString(filters, {
+      from: "2026-01-01",
+      to: "2026-12-31",
+      year: 2026,
+      accountId,
+      bankAccountId,
+    });
+    expect(exported).toContain(`account_id=${accountId}`);
+    expect(exported).toContain(`bank_account_id=${bankAccountId}`);
+    expect(exported).toContain("categories=food");
+  });
+
   it("computes the twelve calendar months ending in the selected month", () => {
     expect(lastTwelveMonthsRange(new Date(2026, 11, 17))).toEqual({
       from: "2026-01-01",

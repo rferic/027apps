@@ -1,8 +1,12 @@
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
-import { FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
 import { FinancesImportFlow } from "@/components/app/finances/review-flow";
 import { loadFinancesCurrencies, loadFinancesImportOptions } from "@/lib/app/finances";
 import { resolveImportAccount } from "@/lib/app/finances-import";
+import {
+  financesBankChoices,
+  resolveFinancesBankFilter,
+} from "@/lib/app/finances-bank";
 import {
   financesFailureMessages,
   financesHomeLabels,
@@ -31,7 +35,7 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 export default async function FinancesImportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ account?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireAppSession();
   const [query, locale, icon, modules] = await Promise.all([
@@ -48,6 +52,16 @@ export default async function FinancesImportPage({
   const title = appModuleFor(modules, "finances")?.name ?? "Finanzas";
   const requested = firstValue(query.account) ?? null;
   const selectedAccount = resolveImportAccount(options, requested);
+  const banks = financesBankChoices(selectedAccount);
+  const selectedBankId = resolveFinancesBankFilter(banks, query.bank_account);
+  const scopedOptions = selectedAccount
+    ? {
+        accounts: [selectedAccount],
+        envelopes: options.envelopes.filter(
+          (envelope) => envelope.account_id === selectedAccount.id,
+        ),
+      }
+    : { accounts: [], envelopes: [] };
 
   return (
     <div className="app-page app-fin">
@@ -55,10 +69,14 @@ export default async function FinancesImportPage({
       <FinancesTabs
         current="import"
         accountId={selectedAccount?.id ?? null}
+        bankAccountId={selectedBankId}
         labels={financesTabLabels(tr)}
       />
+      {selectedAccount ? (
+        <FinancesGroupBar groupName={selectedAccount.name} changeLabel={tr("Change group")} />
+      ) : null}
       <FinancesImportFlow
-        options={options}
+        options={scopedOptions}
         catalogue={localizedCatalogue(locale)}
         locale={locale}
         labels={financesImportLabels(tr)}

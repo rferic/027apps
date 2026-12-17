@@ -513,5 +513,9 @@
   "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Envia ao proprietário do grupo uma notificação push quando uma conta bancária não tiver nenhuma importação que cubra o mês anterior. Também pode ser desativado em cada conta bancária.",
   "Days after month end to remind": "Dias após o fim do mês para lembrar",
   "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Espera estes dias após o final do mês anterior antes de enviar o lembrete de extrato em falta (1 a 31, por omissão 14).",
-  "Missing statement reminder": "Lembrete de extrato em falta"
+  "Missing statement reminder": "Lembrete de extrato em falta",
+  "Enter group": "Abrir grupo",
+  "Change group": "Trocar de grupo",
+  "All bank accounts": "Todas as contas bancárias",
+  "Select a group to see its report, movements and budgets.": "Selecione um grupo para ver o seu relatório, movimentos e orçamentos."
 }

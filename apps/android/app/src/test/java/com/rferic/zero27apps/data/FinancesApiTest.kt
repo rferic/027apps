@@ -433,6 +433,61 @@ class FinancesApiTest {
     }
 
     @Test
+    fun `bank and group filters travel on movements, report, budgets, recurring and bulk`() = runTest {
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            val body = when (path) {
+                "/api/v1/finances/movements" -> """{"movements":[],"total":0}"""
+                "/api/v1/finances/report" -> """{"from":"2026-01-01","to":"2026-12-31","group_by":"category"}"""
+                "/api/v1/finances/budgets" ->
+                    """{"account_id":"$account","currency":"EUR","month":"2026-12","budgets":[]}"""
+                "/api/v1/finances/recurring" ->
+                    """{"account_id":"$account","currency":"EUR","monthly_total_minor":0,"annual_total_minor":0,"series":[]}"""
+                "/api/v1/finances/movements/bulk" ->
+                    """{"dry_run":true,"matched_count":0,"updated_count":0,"rule_updated":false,"distinct_concepts":0,"learn_rule_possible":false,"truncated":false,"sample":[]}"""
+                else -> "{}"
+            }
+            respond(
+                content = body,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = client(engine)
+        api.financesMovements(accountId = account, bankAccountId = bank)
+        api.financesReport(
+            from = "2026-01-01",
+            to = "2026-12-31",
+            accountId = account,
+            bankAccountId = bank,
+        )
+        api.financesBudgets(account, "2026-12", bank)
+        api.financesRecurring(account, includeMuted = false, bankAccountId = bank)
+        api.financesBulkMovements(
+            accountId = account,
+            bankAccountId = bank,
+            changes = FinancesBulkChanges(categoryKey = "home.goods"),
+            dryRun = true,
+        )
+        val history = engine.requestHistory
+        assertEquals("/api/v1/finances/movements", history[0].url.encodedPath)
+        assertEquals(bank, history[0].url.parameters["bank_account_id"])
+        assertEquals(account, history[0].url.parameters["account_id"])
+        assertEquals("/api/v1/finances/report", history[1].url.encodedPath)
+        assertEquals(account, history[1].url.parameters["account_id"])
+        assertEquals(bank, history[1].url.parameters["bank_account_id"])
+        assertEquals("/api/v1/finances/budgets", history[2].url.encodedPath)
+        assertEquals(bank, history[2].url.parameters["bank_account_id"])
+        assertEquals("/api/v1/finances/recurring", history[3].url.encodedPath)
+        assertEquals(bank, history[3].url.parameters["bank_account_id"])
+        val bulkBody = Json.parseToJsonElement(
+            (history[4].body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+        ).jsonObject
+        val filters = bulkBody["filters"]!!.jsonObject
+        assertEquals(bank, filters["bank_account_id"]?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun `creates a shared account and adds a bank account with Idempotency-Key`() = runTest {
         val createEngine = MockEngine { request ->
             val body = Json.parseToJsonElement(

@@ -128,6 +128,45 @@ describe("/app/finances/movements", () => {
     );
   });
 
+  it("shows the bank filter only with more than one bank and scopes and preserves movements", async () => {
+    const SECOND_BANK = "22222222-2222-4222-8222-333333333333";
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      ...OPTIONS,
+      accounts: [
+        {
+          ...OPTIONS.accounts[0],
+          bank_accounts: [
+            ...OPTIONS.accounts[0].bank_accounts,
+            {
+              id: SECOND_BANK,
+              name: "Ahorro",
+              institution: "Banco",
+              kind: "savings",
+              currency: "EUR",
+              iban_last4: null,
+            },
+          ],
+        },
+      ],
+    });
+    mocks.loadFinancesMovements.mockResolvedValue({
+      movements: [MOVEMENT_ROW],
+      total: 60,
+    });
+    const html = await render({ account: ACCOUNT, bank_account: SECOND_BANK });
+    expect(html).toContain('data-testid="finances-bank-filter"');
+    expect(mocks.loadFinancesMovements).toHaveBeenCalledWith(
+      USER.id,
+      expect.objectContaining({ accountId: ACCOUNT, bankAccountId: SECOND_BANK }),
+    );
+    expect(html).toContain(`bank_account=${SECOND_BANK}`);
+    expect(html).toContain(`account=${ACCOUNT}`);
+
+    mocks.loadFinancesImportOptions.mockResolvedValue(OPTIONS);
+    const oneBankHtml = await render({ account: ACCOUNT });
+    expect(oneBankHtml).not.toContain('data-testid="finances-bank-filter"');
+  });
+
   it("hides the edit action from a viewer", async () => {
     mocks.loadFinancesImportOptions.mockResolvedValue({
       ...OPTIONS,
