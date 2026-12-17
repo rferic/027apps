@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Locale } from "@027apps/i18n/types.js";
+import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import { balanceTone, formatMoney } from "@/lib/app/format";
 import type { OweHomeSummary } from "@/lib/app/owe-no";
-import type { Translator } from "@/lib/app/types";
+import type { AppModule, Translator } from "@/lib/app/types";
 
 function Chevron() {
   return (
@@ -21,6 +22,25 @@ function Chevron() {
   );
 }
 
+/** The module's own icon and tone, or the euro glyph when it ships no icon. */
+function OweNoTile({ appModule }: { appModule: AppModule | undefined }) {
+  return (
+    <span
+      className="app-tile app-tile--xs"
+      aria-hidden="true"
+      style={moduleToneStyle(appModule?.color)}
+    >
+      {appModule?.iconSvg ? (
+        <ModuleGlyph svg={appModule.iconSvg} size={18} />
+      ) : appModule ? (
+        moduleFallback(appModule)
+      ) : (
+        "€"
+      )}
+    </span>
+  );
+}
+
 /**
  * OweNo on Inicio: the two numbers that matter, the groups that move them and
  * the newest movement, as `OweNoHomeCard` paints them in the app. The card is
@@ -29,6 +49,7 @@ function Chevron() {
  */
 export function OweNoCard({
   summary,
+  appModule,
   name,
   href,
   addHref,
@@ -36,6 +57,8 @@ export function OweNoCard({
   tr,
 }: {
   summary: OweHomeSummary;
+  /** The active module, for its packaged icon and branding tone. */
+  appModule: AppModule | undefined;
   /** The instance's resolved module name; the factory one is the fallback. */
   name: string;
   href: string;
@@ -49,9 +72,7 @@ export function OweNoCard({
   return (
     <div className="app-widget app-owe-home">
       <div className="app-widget-head">
-        <span className="app-tile app-tile--xs" aria-hidden="true">
-          €
-        </span>
+        <OweNoTile appModule={appModule} />
         <Link className="app-widget-title app-owe-home-title" href={href}>
           {name}
         </Link>

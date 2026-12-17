@@ -862,6 +862,8 @@ private fun Shell(
                         startAction = "expense"
                         nav = nav.open("owe-no")
                     },
+                    iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
+                    headers = viewModel.api()?.imageHeaders() ?: emptyMap(),
                     clubCard = {
                         InviteClubCard(
                             quota = inviteMembers.quota,
