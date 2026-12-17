@@ -411,5 +411,11 @@
   "Personal spending per month, stacked by category group.": "Gastu pertsonala hilez, kategoria-taldearen arabera pilatuta.",
   "Month": "Hilabetea",
   "View monthly data": "Ikusi hileko datuak",
-  "Last 12 months": "Azken 12 hilabeteak"
+  "Last 12 months": "Azken 12 hilabeteak",
+  "Clear imported data": "Garbitu inportatutako datuak",
+  "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.": "Honek {name}(e)ko mugimendu guztiak eta inportazio-historia behin betiko ezabatzen ditu, arauei lotutako mugimenduak eta haien auditoretza-erabakiak barne. Taldea, kideak, banku-kontuak, gutun-azalak, arauak eta ezarpenak gordetzen dira.",
+  "Type {name} to confirm": "Idatzi {name} baieztatzeko",
+  "Imported data cleared: {movements} movements and {imports} imports deleted.": "Inportatutako datuak garbituta: {movements} mugimendu eta {imports} inportazio ezabatu dira.",
+  "Clearing…": "Garbitzen…",
+  "The group name does not match.": "Taldearen izena ez dator bat."
 }

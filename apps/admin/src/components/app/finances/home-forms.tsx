@@ -10,6 +10,7 @@ import type {
 } from "@/app/app/finances/actions";
 import type { FinancesHomeLabels } from "@/lib/app/finances-labels";
 import { capitalizeName } from "@/lib/name-case";
+import { resetConfirmationMatches, resetSuccessNotice } from "@/lib/finances-reset";
 
 export type FinancesSheetAction = (
   state: FinancesFormState,
@@ -38,6 +39,7 @@ function failureMessage(failure: FinancesWriteFailure | undefined, labels: Finan
   if (failure === "orphaned") return labels.orphanedNotice;
   if (failure === "bank_account_exists") return labels.bankAccountExists;
   if (failure === "currency_mismatch") return labels.currencyMismatch;
+  if (failure === "confirmation_mismatch") return labels.confirmationMismatch;
   if (failure === "forbidden" || failure === "not_allowed") return labels.forbidden;
   return labels.failed;
 }
@@ -384,16 +386,21 @@ function MemberRowItem({
  * roles and removes members; owner/member may leave; the last owner is
  * protected by the module and the refusal is shown in place.
  */
+// The component owns member actions, the invite form and the reset-data sheet.
+// eslint-disable-next-line complexity
 export function FinancesMembersManager({
   accountId,
+  accountName,
   viewerUserId,
   viewerRole,
   orphaned,
   members,
   actions,
   labels,
+  initialResetOpen = false,
 }: {
   accountId: string;
+  accountName: string;
   viewerUserId: string;
   viewerRole: MemberRole;
   orphaned: boolean;
@@ -403,14 +410,18 @@ export function FinancesMembersManager({
     changeRole: FormAction;
     remove: FormAction;
     leave: FormAction;
+    reset: FormAction;
   };
   labels: FinancesHomeLabels;
+  initialResetOpen?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [failure, setFailure] = useState<FinancesWriteFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<MemberRole>("member");
+  const [resetOpen, setResetOpen] = useState(initialResetOpen);
+  const [resetText, setResetText] = useState("");
   const isOwner = viewerRole === "owner" && !orphaned;
   const canLeave = viewerRole !== "viewer" && !orphaned;
 
@@ -450,6 +461,40 @@ export function FinancesMembersManager({
     formData.set("account", accountId);
     if (memberId) formData.set("member", memberId);
     run(action, formData);
+  }
+
+  function openReset(): void {
+    setFailure(null);
+    setNotice(null);
+    setResetText("");
+    setResetOpen(true);
+  }
+
+  function closeReset(): void {
+    if (pending) return;
+    setResetOpen(false);
+    setResetText("");
+    setFailure(null);
+  }
+
+  function submitReset(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (pending || !resetConfirmationMatches(accountName, resetText)) return;
+    const formData = new FormData();
+    formData.set("account", accountId);
+    formData.set("confirm", resetText.trim());
+    setFailure(null);
+    setNotice(null);
+    startTransition(async () => {
+      const result = await actions.reset(INITIAL, formData);
+      if (result.status === "success") {
+        setResetOpen(false);
+        setResetText("");
+        setNotice(resetSuccessNotice(labels.clearImportedDataSuccess, result.deleted ?? { movements: 0, imports: 0 }));
+      } else {
+        setFailure(result.failure ?? "failed");
+      }
+    });
   }
 
   return (
@@ -513,6 +558,19 @@ export function FinancesMembersManager({
         <p className="app-fin-note">{labels.membersReadOnly}</p>
       ) : null}
 
+      {isOwner ? (
+        <div className="app-fin-actions">
+          <button
+            type="button"
+            className="app-fin-link-button app-fin-link-button--danger"
+            disabled={pending}
+            onClick={openReset}
+          >
+            {labels.clearImportedData}
+          </button>
+        </div>
+      ) : null}
+
       {canLeave ? (
         <button
           type="button"
@@ -533,6 +591,52 @@ export function FinancesMembersManager({
         <p role="alert" className="app-form-error">
           {failureMessage(failure, labels)}
         </p>
+      ) : null}
+
+      {resetOpen ? (
+        <SheetShell title={labels.clearImportedData} closeLabel={labels.cancel} onClose={closeReset}>
+          <p className="app-fin-note">
+            {labels.clearImportedDataBody.replace("{name}", accountName)}
+          </p>
+          <form className="app-fin-form" onSubmit={submitReset}>
+            <label className="app-fin-field">
+              <span className="app-field-label">
+                {labels.clearImportedDataConfirmLabel.replace("{name}", accountName)}
+              </span>
+              <input
+                className="app-input"
+                type="text"
+                value={resetText}
+                onChange={(event) => setResetText(event.target.value)}
+                maxLength={80}
+                autoComplete="off"
+                required
+              />
+            </label>
+            {failure ? (
+              <p role="alert" className="app-form-error">
+                {failureMessage(failure, labels)}
+              </p>
+            ) : null}
+            <div className="app-form-actions">
+              <button
+                type="button"
+                className="app-btn app-btn--ghost"
+                onClick={closeReset}
+                disabled={pending}
+              >
+                {labels.cancel}
+              </button>
+              <button
+                type="submit"
+                className="app-btn app-btn--danger"
+                disabled={pending || !resetConfirmationMatches(accountName, resetText)}
+              >
+                {pending ? labels.clearing : labels.clearImportedData}
+              </button>
+            </div>
+          </form>
+        </SheetShell>
       ) : null}
     </section>
   );

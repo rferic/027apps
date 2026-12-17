@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
@@ -11,11 +12,13 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { capitalizeName } from "@/lib/name-case";
+import { resetConfirmationMatches } from "@/lib/finances-reset";
 import {
   freshIdempotencyKey,
   requestAddBankAccount,
   requestArchiveAccount,
   requestCreateAccount,
+  requestResetAccountData,
   type FinancesFailure,
 } from "@/lib/finances-client";
 
@@ -82,11 +85,13 @@ function AccountCard({
   messages,
   onAddBank,
   onArchive,
+  onReset,
 }: {
   account: AccountView;
   messages: TranslationMap;
   onAddBank: (account: AccountView) => void;
   onArchive: (account: AccountView) => void;
+  onReset: (account: AccountView) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const canWrite = account.is_member && account.role !== "viewer";
@@ -142,15 +147,26 @@ function AccountCard({
             {tr("Add bank account")}
           </Button>
           {canArchive ? (
-            <Button
-              type="button"
-              variant="destructive"
-              className="min-h-11"
-              data-testid={`finances-archive-account-${account.id}`}
-              onClick={() => onArchive(account)}
-            >
-              {tr("Archive group")}
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="destructive"
+                className="min-h-11"
+                data-testid={`finances-reset-account-${account.id}`}
+                onClick={() => onReset(account)}
+              >
+                {tr("Clear imported data")}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="min-h-11"
+                data-testid={`finances-archive-account-${account.id}`}
+                onClick={() => onArchive(account)}
+              >
+                {tr("Archive group")}
+              </Button>
+            </>
           ) : null}
         </div>
       ) : null}
@@ -172,6 +188,7 @@ export function FinancesAccountsPanel({
   messages,
 }: FinancesAccountsPanelProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const router = useRouter();
   const isAdminCaller = callerRole === "admin" || callerRole === "super_admin";
   const [accounts, setAccounts] = useState<AccountView[]>(() => sortAccounts(initialAccounts));
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
@@ -186,9 +203,12 @@ export function FinancesAccountsPanel({
   const [bankKind, setBankKind] = useState<BankAccountKind>("checking");
   const [bankLast4, setBankLast4] = useState("");
   const [archiveTarget, setArchiveTarget] = useState<AccountView | null>(null);
+  const [resetTarget, setResetTarget] = useState<AccountView | null>(null);
+  const [resetConfirm, setResetConfirm] = useState("");
   const createRef = useRef<HTMLDialogElement>(null);
   const bankRef = useRef<HTMLDialogElement>(null);
   const archiveRef = useRef<HTMLDialogElement>(null);
+  const resetRef = useRef<HTMLDialogElement>(null);
 
   const currencyOptions = currencies.length > 0 ? currencies : ["EUR"];
   const active = accounts.filter((account) => account.archived_at === null);
@@ -223,6 +243,14 @@ export function FinancesAccountsPanel({
     setNotice(null);
     setArchiveTarget(account);
     archiveRef.current?.showModal();
+  }
+
+  function openReset(account: AccountView) {
+    setFailure(null);
+    setNotice(null);
+    setResetTarget(account);
+    setResetConfirm("");
+    resetRef.current?.showModal();
   }
 
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
@@ -299,6 +327,37 @@ export function FinancesAccountsPanel({
     archiveRef.current?.close();
   }
 
+  async function confirmReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!resetTarget) return;
+    if (!resetConfirmationMatches(resetTarget.name, resetConfirm)) return;
+    setBusy(true);
+    setFailure(null);
+    const result = await requestResetAccountData(
+      resetTarget.id,
+      resetConfirm.trim(),
+      freshIdempotencyKey(),
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      return;
+    }
+    setNotice(
+      tr(
+        "Imported data cleared: {movements} movements and {imports} imports deleted.",
+        {
+          movements: result.value.deleted.movements,
+          imports: result.value.deleted.imports,
+        },
+      ),
+    );
+    resetRef.current?.close();
+    setResetConfirm("");
+    setResetTarget(null);
+    router.refresh();
+  }
+
   return (
     <section aria-labelledby="finances-accounts-title" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -330,6 +389,7 @@ export function FinancesAccountsPanel({
               messages={messages}
               onAddBank={openBank}
               onArchive={openArchive}
+              onReset={openReset}
             />
           ))}
         </ul>
@@ -499,6 +559,67 @@ export function FinancesAccountsPanel({
             </Button>
             <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
               {busy ? tr("Saving…") : tr("Add bank account")}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        ref={resetRef}
+        labelledBy="finances-reset-account-title"
+        onClose={() => {
+          setFailure(null);
+          setResetConfirm("");
+        }}
+      >
+        <form onSubmit={confirmReset} className="flex flex-col gap-3">
+          <h2 id="finances-reset-account-title" className="text-sm font-bold">
+            {tr("Clear imported data")}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {tr(
+              "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.",
+              { name: resetTarget?.name ?? "" },
+            )}
+          </p>
+          <FormField
+            id="finances-reset-confirm"
+            label={tr("Type {name} to confirm", { name: resetTarget?.name ?? "" })}
+          >
+            <input
+              id="finances-reset-confirm"
+              data-testid="finances-reset-confirm"
+              className={inputClass}
+              value={resetConfirm}
+              maxLength={80}
+              autoComplete="off"
+              onChange={(event) => setResetConfirm(event.target.value)}
+            />
+          </FormField>
+          {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => resetRef.current?.close()}
+              disabled={busy}
+            >
+              {tr("Cancel")}
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              className="min-h-11"
+              data-testid="finances-confirm-reset-account"
+              disabled={
+                busy ||
+                !resetTarget ||
+                !resetConfirmationMatches(resetTarget.name, resetConfirm)
+              }
+              aria-busy={busy}
+            >
+              {busy ? tr("Clearing…") : tr("Clear imported data")}
             </Button>
           </div>
         </form>

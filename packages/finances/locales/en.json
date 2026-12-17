@@ -411,5 +411,11 @@
   "Personal spending per month, stacked by category group.": "Personal spending per month, stacked by category group.",
   "Month": "Month",
   "View monthly data": "View monthly data",
-  "Last 12 months": "Last 12 months"
+  "Last 12 months": "Last 12 months",
+  "Clear imported data": "Clear imported data",
+  "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.": "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.",
+  "Type {name} to confirm": "Type {name} to confirm",
+  "Imported data cleared: {movements} movements and {imports} imports deleted.": "Imported data cleared: {movements} movements and {imports} imports deleted.",
+  "Clearing…": "Clearing…",
+  "The group name does not match.": "The group name does not match."
 }

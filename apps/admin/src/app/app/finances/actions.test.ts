@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   changeFinancesMemberRole: vi.fn(),
   removeFinancesMember: vi.fn(),
   leaveFinancesAccount: vi.fn(),
+  resetFinancesAccountData: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -25,6 +26,7 @@ vi.mock("@/lib/app/finances", () => ({
   changeFinancesMemberRole: mocks.changeFinancesMemberRole,
   removeFinancesMember: mocks.removeFinancesMember,
   leaveFinancesAccount: mocks.leaveFinancesAccount,
+  resetFinancesAccountData: mocks.resetFinancesAccountData,
 }));
 
 import {
@@ -34,6 +36,7 @@ import {
   inviteMemberAction,
   leaveAccountAction,
   removeMemberAction,
+  resetAccountDataAction,
 } from "./actions";
 
 const USER = { id: "33333333-3333-4333-8333-333333333333" };
@@ -70,6 +73,10 @@ beforeEach(() => {
   mocks.changeFinancesMemberRole.mockResolvedValue({});
   mocks.removeFinancesMember.mockResolvedValue(undefined);
   mocks.leaveFinancesAccount.mockResolvedValue(undefined);
+  mocks.resetFinancesAccountData.mockResolvedValue({
+    account_id: ACCOUNT,
+    deleted: { movements: 38, imports: 3 },
+  });
 });
 
 describe("Finances PWA server actions", () => {
@@ -243,6 +250,46 @@ describe("Finances PWA server actions", () => {
         form({ account: ACCOUNT, member: MEMBER, role: "viewer" }),
       ),
     ).toEqual({ status: "error", failure: "last_owner" });
+  });
+
+  it("resets a group only with a valid account, confirmation and membership", async () => {
+    const state = await resetAccountDataAction(
+      INITIAL,
+      form({ account: ACCOUNT, confirm: "  Familia " }),
+    );
+    expect(state).toEqual({
+      status: "success",
+      deleted: { movements: 38, imports: 3 },
+    });
+    expect(mocks.resetFinancesAccountData).toHaveBeenCalledWith(USER.id, ACCOUNT, "Familia");
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+
+    mocks.resetFinancesAccountData.mockRejectedValueOnce(
+      new DomainError("validation_failed", "Type the group name to confirm", {
+        reason: "confirmation_mismatch",
+      }),
+    );
+    expect(
+      await resetAccountDataAction(INITIAL, form({ account: ACCOUNT, confirm: "Casa" })),
+    ).toEqual({ status: "error", failure: "confirmation_mismatch" });
+
+    mocks.resetFinancesAccountData.mockRejectedValueOnce(new DomainError("forbidden"));
+    expect(
+      await resetAccountDataAction(INITIAL, form({ account: ACCOUNT, confirm: "Familia" })),
+    ).toEqual({ status: "error", failure: "forbidden" });
+
+    expect(await resetAccountDataAction(INITIAL, form({ account: "nope", confirm: "Familia" }))).toEqual({
+      status: "error",
+      failure: "failed",
+    });
+    expect(
+      await resetAccountDataAction(INITIAL, form({ account: ACCOUNT, confirm: "   " })),
+    ).toEqual({ status: "error", failure: "failed" });
+
+    mocks.appWriteBlock.mockResolvedValue("maintenance");
+    expect(
+      await resetAccountDataAction(INITIAL, form({ account: ACCOUNT, confirm: "Familia" })),
+    ).toEqual({ status: "error", failure: "maintenance" });
   });
 
   it("invites by email, changes roles, removes members and leaves the account", async () => {

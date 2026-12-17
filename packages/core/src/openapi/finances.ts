@@ -509,6 +509,26 @@ export const financeBankAccountResponseSchema = component(
   z.object({ bank_account: financeBankAccountSchema }).strict(),
 );
 
+export const financeResetAccountSchema = component(
+  "FinanceResetAccount",
+  z.object({ confirm_name: z.string().trim().min(1).max(80) }).strict(),
+);
+
+export const financeResetAccountResponseSchema = component(
+  "FinanceResetAccountResponse",
+  z
+    .object({
+      account_id: uuid,
+      deleted: z
+        .object({
+          movements: z.number().int(),
+          imports: z.number().int(),
+        })
+        .strict(),
+    })
+    .strict(),
+);
+
 export const financeAssignOwnerSchema = component(
   "FinanceAssignOwner",
   z.object({ email: z.string().trim().email().max(320) }).strict(),
@@ -842,6 +862,16 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Archive a shared account (owner only); data is kept.",
     scopes: ["finances:read_write"],
     response: financeAccountResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/accounts/{id}/reset",
+    summary:
+      "Clear the imported data of a shared account (movements, import history and decisions; owner only, exact group name confirmation). Requires Idempotency-Key.",
+    scopes: ["finances:read_write"],
+    request: financeResetAccountSchema,
+    response: financeResetAccountResponseSchema,
     auth: "session",
   },
   {

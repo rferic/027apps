@@ -210,6 +210,17 @@ are discarded with the request.
   with status 201.
 - `POST /accounts/{id}/archive` (`finances:read_write`, `Idempotency-Key`
   required, owner only): archives an account (never deletes data).
+- `POST /accounts/{id}/reset` (`finances:read_write`, `Idempotency-Key`
+  required, owner only): clears everything imported into one group by
+  deleting its `movements`, `imports` and `movement_decisions` in one
+  transaction and returning `{ account_id, deleted: { movements, imports } }`.
+  The body requires `{ confirm_name }` matching the group's current `name`
+  exactly after trimming (a mismatch is `validation_failed` with
+  `details.reason = "confirmation_mismatch"`). The group itself, members,
+  bank accounts (including their import profile), envelopes, rules,
+  concept patterns, settings and Core `ai_usage` are kept; other groups are
+  untouched. `rules.learned_from` is jsonb traceability without an FK, so
+  rules stay intact. Repeating it on an empty group deletes 0 rows.
 - `POST /accounts/{id}/owner` (`finances:read_write`, `Idempotency-Key`
   required, `super_admin` only): assigns an owner to an orphaned account by
   email and audits `owner_assigned` in `member_events`.
@@ -291,7 +302,8 @@ are discarded with the request.
   writes, `60/min` CSV export); `POST /extract` uses its own bucket of 10
   requests per hour per user. Extract does not take an idempotency key and
   writes only `ai_usage` when an AI path runs.
-- `POST /accounts`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/owner`,
+- `POST /accounts`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/reset`,
+  `POST /accounts/{id}/owner`,
   `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH
   /movements/{id}`, `PATCH /rules/{id}` and `DELETE /rules/{id}` require
   `Idempotency-Key`; the same key and payload replays the stored answer without

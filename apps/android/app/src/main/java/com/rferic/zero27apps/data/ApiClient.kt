@@ -575,6 +575,17 @@ class ApiClient(
             ),
         ).bankAccount
 
+    /** Clears every movement and import of a group after confirming its exact name (owner only). */
+    suspend fun financesResetAccount(accountId: String, confirmName: String): FinancesResetAccountResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts/$accountId/reset",
+                FinancesResetAccountBody(confirmName = confirmName.trim()),
+                headers = idempotency(),
+            ),
+        )
+
     suspend fun financesMembers(accountId: String): List<FinancesMemberDto> =
         read<FinancesMembersResponse>(
             request(HttpMethod.Get, "/api/v1/finances/accounts/$accountId/members"),

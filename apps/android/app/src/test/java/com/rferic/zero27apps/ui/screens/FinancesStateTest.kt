@@ -7,9 +7,12 @@ import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
 import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
+import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesReportCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesReportCategoryTotalDto
+import com.rferic.zero27apps.data.FinancesResetAccountResponse
+import com.rferic.zero27apps.data.FinancesResetDeletedDto
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesChecksumCalculatedDto
@@ -607,6 +610,58 @@ class FinancesStateTest {
             financesErrorText(ApiException("validation_failed", 400, reason = "currency_not_enabled"), strings)
                 .contains("moneda"),
         )
+    }
+
+    @Test
+    fun `reset confirmation requires the exact trimmed group name and reports counts`() {
+        assertTrue(financesResetConfirmationMatches("Familia", "Familia"))
+        assertTrue(financesResetConfirmationMatches("Familia", "  Familia "))
+        assertFalse(financesResetConfirmationMatches("Familia", "familia"))
+        assertFalse(financesResetConfirmationMatches("Familia", "Casa"))
+        assertFalse(financesResetConfirmationMatches("", ""))
+        assertEquals(
+            "Datos importados eliminados: 38 movimientos y 3 importaciones borrados.",
+            financesResetSuccessText(
+                FinancesResetAccountResponse("a1", FinancesResetDeletedDto(38, 3)),
+                strings,
+            ),
+        )
+        assertEquals(
+            "El nombre del grupo no coincide.",
+            financesErrorText(
+                ApiException("validation_failed", 400, reason = "confirmation_mismatch"),
+                strings,
+            ),
+        )
+    }
+
+    @Test
+    fun `clearing imported data empties the cached imports of the selected group and keeps accounts`() {
+        val vm = FinancesViewModel()
+        val account = FinancesAccountDto(
+            id = "a1",
+            name = "Familia",
+            role = "owner",
+            bankAccounts = listOf(FinancesBankAccountDto(id = "b1", name = "Nómina")),
+        )
+        vm.accounts = listOf(account)
+        vm.selectedAccountId = "a1"
+        vm.imports = listOf(
+            FinancesImportDto(id = "i1", accountId = "a1"),
+            FinancesImportDto(id = "i2", accountId = "a1"),
+        )
+        vm.members = listOf(
+            com.rferic.zero27apps.data.FinancesMemberDto(id = "m1", role = "owner", userId = "u1"),
+        )
+        vm.applyImportedDataCleared("a1")
+        assertTrue(vm.imports.isEmpty())
+        assertEquals(listOf("a1"), vm.accounts.map { it.id })
+        assertEquals(listOf("b1"), vm.accounts.single().bankAccounts.map { it.id })
+        assertEquals(1, vm.members.size)
+        // Clearing a different account leaves the current cache alone.
+        vm.imports = listOf(FinancesImportDto(id = "i3", accountId = "a1"))
+        vm.applyImportedDataCleared("a-other")
+        assertEquals(listOf("i3"), vm.imports.map { it.id })
     }
 
     @Test

@@ -1,6 +1,10 @@
 import type { StatementReview } from "@027apps/finances/extraction/types.js";
 import type { MovementView } from "@027apps/finances/movements.js";
-import type { AccountView, BankAccountView } from "@027apps/finances/accounts.js";
+import type {
+  AccountView,
+  BankAccountView,
+  ResetAccountDataResult,
+} from "@027apps/finances/accounts.js";
 import type { MemberView, MemberRole } from "@027apps/finances/members.js";
 import type { Rule } from "@027apps/finances/rules.js";
 import type { ConceptPatternView } from "@027apps/finances/concepts.js";
@@ -257,6 +261,24 @@ export async function requestArchiveAccount(
     { method: "POST", headers: writeHeaders(idempotencyKey) },
   );
   return result.ok ? { ok: true, value: result.value.account } : result;
+}
+
+/** POST /api/v1/finances/accounts/{id}/reset — owner clears a group's imported data. */
+export function requestResetAccountData(
+  accountId: string,
+  confirmName: string,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<ResetAccountDataResult>> {
+  return requestJson<ResetAccountDataResult>(
+    fetchImpl,
+    `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/reset`,
+    {
+      method: "POST",
+      headers: writeHeaders(idempotencyKey),
+      body: JSON.stringify({ confirm_name: confirmName }),
+    },
+  );
 }
 
 /** POST /api/v1/finances/accounts/{id}/owner — super_admin assigns an owner. */

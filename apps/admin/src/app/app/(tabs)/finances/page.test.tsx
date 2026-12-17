@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   changeMemberRoleAction: vi.fn(),
   removeMemberAction: vi.fn(),
   leaveAccountAction: vi.fn(),
+  resetAccountDataAction: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -26,6 +27,7 @@ vi.mock("@/app/app/finances/actions", () => ({
   changeMemberRoleAction: mocks.changeMemberRoleAction,
   removeMemberAction: mocks.removeMemberAction,
   leaveAccountAction: mocks.leaveAccountAction,
+  resetAccountDataAction: mocks.resetAccountDataAction,
 }));
 
 import FinancesOverviewPage from "./page";

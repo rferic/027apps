@@ -26,6 +26,7 @@ import {
   inviteMemberAction,
   leaveAccountAction,
   removeMemberAction,
+  resetAccountDataAction,
 } from "@/app/app/finances/actions";
 
 /** Reads the session, the locale and the module's accounts per request. */
@@ -235,6 +236,7 @@ export default async function FinancesOverviewPage({
           <FinancesMembersManager
             key={selected.id}
             accountId={selected.id}
+            accountName={selected.name}
             viewerUserId={user.id}
             viewerRole={selected.role}
             orphaned={selected.orphaned}
@@ -244,6 +246,7 @@ export default async function FinancesOverviewPage({
               changeRole: changeMemberRoleAction,
               remove: removeMemberAction,
               leave: leaveAccountAction,
+              reset: resetAccountDataAction,
             }}
             labels={labels}
           />

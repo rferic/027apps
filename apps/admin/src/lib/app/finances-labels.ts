@@ -245,6 +245,12 @@ export interface FinancesHomeLabels {
   accountCreated: string;
   bankAccountExists: string;
   currencyMismatch: string;
+  clearImportedData: string;
+  clearImportedDataBody: string;
+  clearImportedDataConfirmLabel: string;
+  clearImportedDataSuccess: string;
+  clearing: string;
+  confirmationMismatch: string;
 }
 
 export function financesClassificationLabels(tr: Translator): FinancesClassificationLabels {
@@ -573,6 +579,16 @@ export function financesHomeLabels(tr: Translator): FinancesHomeLabels {
     accountCreated: tr("Group created."),
     bankAccountExists: tr("A bank account with that name already exists."),
     currencyMismatch: tr("The currency does not match the group."),
+    clearImportedData: tr("Clear imported data"),
+    clearImportedDataBody: tr(
+      "This permanently deletes all movements and import history of {name}, including movements linked to rules and their audit decisions. The group, members, bank accounts, envelopes, rules and settings are kept.",
+    ),
+    clearImportedDataConfirmLabel: tr("Type {name} to confirm"),
+    clearImportedDataSuccess: tr(
+      "Imported data cleared: {movements} movements and {imports} imports deleted.",
+    ),
+    clearing: tr("Clearing…"),
+    confirmationMismatch: tr("The group name does not match."),
   };
 }
 
