@@ -683,6 +683,11 @@ private fun Shell(
                 nav = nav.open("todo")
                 onStartConsumed()
             }
+            StartTarget.FINANCES_GROUP -> {
+                targetGroup = initialGroup
+                nav = nav.open("finances")
+                onStartConsumed()
+            }
             StartTarget.INVITE, null -> Unit
         }
     }
@@ -792,6 +797,8 @@ private fun Shell(
                         onBack = { nav = nav.closeModule() },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
+                        initialGroupId = targetGroup,
+                        onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
                 nav.tab == ShellNavigation.MODULES -> ModulesScreen(

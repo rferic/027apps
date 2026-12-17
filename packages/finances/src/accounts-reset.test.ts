@@ -230,6 +230,7 @@ describe("resetAccountData", () => {
         "rules",
         "concept_patterns",
         "member_events",
+        "statement_reminder_log",
         "ai_usage",
       ]) {
         expect(sql).not.toContain(`delete from module_finances.${table}`);

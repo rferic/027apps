@@ -3589,6 +3589,9 @@
                 "name": {
                   "type": "string"
                 },
+                "statement_reminder_enabled": {
+                  "type": "boolean"
+                },
                 "updated_at": {
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -3603,6 +3606,7 @@
                 "kind",
                 "currency",
                 "iban_last4",
+                "statement_reminder_enabled",
                 "archived_at",
                 "created_at",
                 "updated_at"
@@ -3760,6 +3764,9 @@
                       "name": {
                         "type": "string"
                       },
+                      "statement_reminder_enabled": {
+                        "type": "boolean"
+                      },
                       "updated_at": {
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -3774,6 +3781,7 @@
                       "kind",
                       "currency",
                       "iban_last4",
+                      "statement_reminder_enabled",
                       "archived_at",
                       "created_at",
                       "updated_at"
@@ -3938,6 +3946,9 @@
                     "name": {
                       "type": "string"
                     },
+                    "statement_reminder_enabled": {
+                      "type": "boolean"
+                    },
                     "updated_at": {
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -3952,6 +3963,7 @@
                     "kind",
                     "currency",
                     "iban_last4",
+                    "statement_reminder_enabled",
                     "archived_at",
                     "created_at",
                     "updated_at"
@@ -4173,6 +4185,9 @@
           "name": {
             "type": "string"
           },
+          "statement_reminder_enabled": {
+            "type": "boolean"
+          },
           "updated_at": {
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -4187,6 +4202,7 @@
           "kind",
           "currency",
           "iban_last4",
+          "statement_reminder_enabled",
           "archived_at",
           "created_at",
           "updated_at"
@@ -4255,6 +4271,9 @@
                 "name": {
                   "type": "string"
                 },
+                "statement_reminder_enabled": {
+                  "type": "boolean"
+                },
                 "updated_at": {
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -4269,6 +4288,7 @@
                 "kind",
                 "currency",
                 "iban_last4",
+                "statement_reminder_enabled",
                 "archived_at",
                 "created_at",
                 "updated_at"
@@ -4280,6 +4300,18 @@
         },
         "required": [
           "bank_accounts"
+        ],
+        "type": "object"
+      },
+      "FinanceBankAccountReminder": {
+        "additionalProperties": false,
+        "properties": {
+          "statement_reminder_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "statement_reminder_enabled"
         ],
         "type": "object"
       },
@@ -4344,6 +4376,9 @@
               "name": {
                 "type": "string"
               },
+              "statement_reminder_enabled": {
+                "type": "boolean"
+              },
               "updated_at": {
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -4358,6 +4393,7 @@
               "kind",
               "currency",
               "iban_last4",
+              "statement_reminder_enabled",
               "archived_at",
               "created_at",
               "updated_at"
@@ -25458,6 +25494,72 @@
           }
         ],
         "summary": "Add a bank account to a shared account (owner or member).",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      }
+    },
+    "/finances/accounts/{id}/bank-accounts/{bankId}": {
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bankId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceBankAccountReminder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceBankAccountResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Turn the missing-statement reminder of one bank account on or off (owner or member).",
         "x-027-scopes": [
           "finances:read_write"
         ]

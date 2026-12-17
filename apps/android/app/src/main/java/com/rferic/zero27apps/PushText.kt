@@ -35,6 +35,9 @@ object PushText {
         if (data["key"]?.startsWith("push.todo_") == true) {
             return todo(data, locale)
         }
+        if (data["key"] == "push.finances_statement_missing") {
+            return financesReminder(data, locale)
+        }
         val description = data["description"]?.takeIf { it.isNotBlank() }
         val group = data["group"]?.takeIf { it.isNotBlank() }
         val actor = data["actor"]?.takeIf { it.isNotBlank() }
@@ -93,6 +96,52 @@ object PushText {
             .trim()
             .take(200)
     }
+
+    /**
+     * A Finances missing-statement reminder: the bank account, the group and
+     * the missing month, localized. No amounts take part, so the privacy eye
+     * never hides anything here.
+     */
+    private fun financesReminder(data: Map<String, String>, locale: String): String {
+        val copy = FINANCES_REMINDER[locale.substringBefore('-').lowercase()]
+            ?: FINANCES_REMINDER.getValue("en")
+        val month = monthLabel(data["month"], locale)
+        val bank = data["description"]?.takeIf { it.isNotBlank() }.orEmpty()
+        val group = data["group"]?.takeIf { it.isNotBlank() }.orEmpty()
+        return copy
+            .replace("{month}", month)
+            .replace("{bank}", bank)
+            .replace("{group}", group)
+            .replace(Regex("\\s*·\\s*·"), " · ")
+            .trim()
+            .take(200)
+    }
+
+    /** Formats a `YYYY-MM` month in the phone language; keeps the raw value if unparsable. */
+    private fun monthLabel(raw: String?, locale: String): String {
+        val value = raw?.trim().orEmpty()
+        if (!Regex("^\\d{4}-\\d{2}$").matches(value)) return value
+        return runCatching {
+            java.time.YearMonth.parse(value).format(
+                java.time.format.DateTimeFormatter.ofPattern(
+                    "LLLL yyyy",
+                    java.util.Locale.forLanguageTag(locale),
+                ),
+            )
+        }.getOrDefault(value)
+    }
+
+    private val FINANCES_REMINDER: Map<String, String> = mapOf(
+        "en" to "Missing {month} statement: {bank} · {group}",
+        "es" to "Falta el extracto de {month}: {bank} · {group}",
+        "ca" to "Falta l'extracte de {month}: {bank} · {group}",
+        "gl" to "Falta o extracto de {month}: {bank} · {group}",
+        "eu" to "{month} estraktua falta da: {bank} · {group}",
+        "pt" to "Falta o extrato de {month}: {bank} · {group}",
+        "fr" to "Relevé de {month} manquant : {bank} · {group}",
+        "it" to "Manca l'estratto di {month}: {bank} · {group}",
+        "de" to "Kontoauszug {month} fehlt: {bank} · {group}",
+    )
 
     private data class TodoCopy(
         val created: String,

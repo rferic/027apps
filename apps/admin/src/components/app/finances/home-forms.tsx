@@ -171,6 +171,70 @@ export function NewAccountSheet({
   );
 }
 
+/**
+ * Per-bank missing-statement reminder switch. Optimistically flips, calls the
+ * server action and rolls back with the localized error when it fails.
+ */
+export function FinancesBankReminderToggle({
+  accountId,
+  bankAccountId,
+  bankName,
+  enabled,
+  disabled = false,
+  action,
+  labels,
+}: {
+  accountId: string;
+  bankAccountId: string;
+  bankName: string;
+  enabled: boolean;
+  disabled?: boolean;
+  action: FormAction;
+  labels: FinancesHomeLabels;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [checked, setChecked] = useState(enabled);
+  const [failed, setFailed] = useState(false);
+
+  function change(next: boolean): void {
+    if (disabled || pending) return;
+    setChecked(next);
+    setFailed(false);
+    const formData = new FormData();
+    formData.set("account", accountId);
+    formData.set("bank", bankAccountId);
+    formData.set("enabled", next ? "true" : "false");
+    startTransition(async () => {
+      const result = await action(INITIAL, formData);
+      if (result.status !== "success") {
+        setChecked(!next);
+        setFailed(true);
+      }
+    });
+  }
+
+  return (
+    <div className="app-fin-field">
+      <label className="app-fin-reminder-toggle">
+        <input
+          type="checkbox"
+          className="app-fin-checkbox"
+          checked={checked}
+          disabled={disabled || pending}
+          aria-label={`${labels.statementReminder} · ${bankName}`}
+          onChange={(event) => change(event.target.checked)}
+        />
+        <span className="app-field-label">{labels.statementReminder}</span>
+      </label>
+      {failed ? (
+        <p role="alert" className="app-form-error">
+          {labels.failed}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** Adds a bank account in the shared account's base currency. */
 export function NewBankAccountSheet({
   accountId,

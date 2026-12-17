@@ -398,6 +398,8 @@ class Strings(private val values: Map<String, String>) {
     val notificationTodoOverdue: String get() = values.getValue("notificationTodoOverdue")
     val notificationTodoRequest: String get() = values.getValue("notificationTodoRequest")
     val notificationTodoSeason: String get() = values.getValue("notificationTodoSeason")
+    val notificationFinancesStatementMissing: String get() = values.getValue("notificationFinancesStatementMissing")
+    val financesStatementReminder: String get() = values.getValue("financesStatementReminder")
     val widgetTasksTitle: String get() = values.getValue("widgetTasksTitle")
     val widgetTaskOne: String get() = values.getValue("widgetTaskOne")
     val widgetTaskMany: String get() = values.getValue("widgetTaskMany")

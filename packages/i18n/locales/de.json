@@ -2245,5 +2245,10 @@
   "Silence {label}": "{label} stummschalten",
   "Totals exclude silenced recurring expenses.": "Die Summen schließen stummgeschaltete wiederkehrende Ausgaben aus.",
   "Upcoming charges": "Kommende Abbuchungen",
-  "Upcoming charges detected from your confirmed movements or movements marked as recurring.": "Kommende Abbuchungen, erkannt aus deinen bestätigten Buchungen oder als wiederkehrend markierten Buchungen."
+  "Upcoming charges detected from your confirmed movements or movements marked as recurring.": "Kommende Abbuchungen, erkannt aus deinen bestätigten Buchungen oder als wiederkehrend markierten Buchungen.",
+  "Missing statement reminder": "Erinnerung an fehlenden Kontoauszug",
+  "Statement reminders": "Kontoauszug-Erinnerungen",
+  "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Sendet dem Gruppenbesitzer eine Push-Benachrichtigung, wenn ein Bankkonto keine Importe hat, die den Vormonat abdecken. Sie kann auch pro Bankkonto deaktiviert werden.",
+  "Days after month end to remind": "Tage nach Monatsende für die Erinnerung",
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "So viele Tage nach dem Ende des Vormonats warten, bevor die Erinnerung an den fehlenden Kontoauszug gesendet wird (1 bis 31, Standard 14)."
 }

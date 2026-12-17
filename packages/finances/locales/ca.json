@@ -508,5 +508,10 @@
   "Restore": "Restaura",
   "Weekly": "Setmanal",
   "Yearly": "Anual",
-  "Monthly": "Mensual"
+  "Monthly": "Mensual",
+  "Statement reminders": "Recordatoris d'extractes",
+  "Send the group owner a push notification when a bank account has no import covering the previous month. It can also be turned off for each bank account.": "Envia al propietari del grup una notificació push quan un compte bancari no tingui cap importació que cobreixi el mes anterior. També es pot desactivar a cada compte bancari.",
+  "Days after month end to remind": "Dies després del final de mes per recordar",
+  "Wait this many days after the end of the previous month before sending the missing-statement reminder (1 to 31, default 14).": "Espera aquests dies després del final del mes anterior abans d'enviar el recordatori d'extracte pendent (1 a 31, per defecte 14).",
+  "Missing statement reminder": "Recordatori d'extracte pendent"
 }

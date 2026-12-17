@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,6 +80,8 @@ fun FinancesScreen(
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
+    initialGroupId: String? = null,
+    onInitialGroupConsumed: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -164,6 +167,22 @@ fun FinancesScreen(
         scope.launch {
             runCatching { vm.refreshAccounts(api, selectAccountId = accountId) }
                 .onFailure { vm.applyCreatedBankAccount(accountId, bank) }
+        }
+    }
+
+    LaunchedEffect(initialGroupId, vm.accounts) {
+        val wanted = initialGroupId
+        if (wanted != null && vm.accounts.any { it.id == wanted }) {
+            if (vm.selectedAccountId != wanted) chooseAccount(wanted) else onInitialGroupConsumed()
+        }
+    }
+
+    fun toggleBankReminder(account: FinancesAccountDto, bank: FinancesBankAccountDto, enabled: Boolean) {
+        vm.error = null
+        scope.launch {
+            runCatching { api.financesSetBankAccountReminder(account.id, bank.id, enabled) }
+                .onSuccess { updated -> vm.applyCreatedBankAccount(account.id, updated) }
+                .onFailure { vm.error = financesErrorText(it, strings) }
         }
     }
 
@@ -268,6 +287,7 @@ fun FinancesScreen(
                         onChooseAccount = ::chooseAccount,
                         onNewAccount = { showCreateAccount = true },
                         onAddBankAccount = { addBankFor = it },
+                        onToggleBankReminder = ::toggleBankReminder,
                         onImport = { tabKey = FinancesTab.IMPORT.key },
                         onMovements = { tabKey = FinancesTab.MOVEMENTS.key },
                         onRecurring = { tabKey = FinancesTab.RECURRING.key },
@@ -355,6 +375,7 @@ private fun FinancesOverviewContent(
     onChooseAccount: (String) -> Unit,
     onNewAccount: () -> Unit,
     onAddBankAccount: (FinancesAccountDto) -> Unit,
+    onToggleBankReminder: (FinancesAccountDto, FinancesBankAccountDto, Boolean) -> Unit,
     onImport: () -> Unit,
     onMovements: () -> Unit,
     onRecurring: () -> Unit,
@@ -418,21 +439,41 @@ private fun FinancesOverviewContent(
                     )
                 } else {
                     for (bank in account.bankAccounts) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                bank.name,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                listOfNotNull(
-                                    bank.institution,
-                                    bank.ibanLast4?.let { "····$it" },
-                                ).joinToString(" · "),
-                                fontSize = 11.sp,
-                                color = palette.mutedForeground,
-                            )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().testTag("finances-bank-${bank.id}"),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    bank.name,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    listOfNotNull(
+                                        bank.institution,
+                                        bank.ibanLast4?.let { "····$it" },
+                                    ).joinToString(" · "),
+                                    fontSize = 11.sp,
+                                    color = palette.mutedForeground,
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    strings.financesStatementReminder,
+                                    fontSize = 11.sp,
+                                    color = palette.mutedForeground,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(
+                                    checked = bank.statementReminderEnabled,
+                                    onCheckedChange = { enabled ->
+                                        onToggleBankReminder(account, bank, enabled)
+                                    },
+                                    enabled = financesCanEditBankAccounts(account),
+                                    modifier = Modifier.testTag("finances-bank-reminder-${bank.id}"),
+                                )
+                            }
                         }
                     }
                 }

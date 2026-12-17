@@ -28,6 +28,8 @@ export interface BankAccountView {
   kind: BankAccountKind;
   currency: string;
   iban_last4: string | null;
+  /** Whether the missing-statement reminder may notify for this bank account. */
+  statement_reminder_enabled: boolean;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -85,9 +87,13 @@ export interface ResetAccountDataResult {
  * Clears everything imported into a shared account (owner only): movements,
  * import history, movement decisions and recurring series overrides go in one
  * transaction. The group, its members, bank accounts (including their import
- * profile), envelopes, rules, learned concepts, settings and Core audit rows
- * stay untouched. Recurring overrides are derived decisions on movements that
- * are wiped, so they are cleared too instead of leaking into future history.
+ * profile and per-bank statement reminder switch), envelopes, rules, learned
+ * concepts, settings and Core audit rows stay untouched. The statement
+ * reminder dedupe log also stays: clearing data never re-sends a reminder
+ * already delivered for a month, and with no import history no reminder can
+ * fire until a statement is imported again. Recurring overrides are derived
+ * decisions on movements that are wiped, so they are cleared too instead of
+ * leaking into future history.
  * The caller must type the exact current group name; a mismatch fails with
  * `validation_failed` and `details.reason = "confirmation_mismatch"`.
  */
@@ -234,6 +240,11 @@ async function idempotent<T>(
   );
 }
 
+function boolDefaultTrue(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return value === true || value === "t" || value === "true" || value === 1;
+}
+
 function toBankAccountView(row: Record<string, unknown>): BankAccountView {
   return {
     id: String(row.id),
@@ -243,6 +254,7 @@ function toBankAccountView(row: Record<string, unknown>): BankAccountView {
     kind: String(row.kind ?? "checking") as BankAccountKind,
     currency: String(row.currency).trim(),
     iban_last4: nullableString(row.iban_last4),
+    statement_reminder_enabled: boolDefaultTrue(row.statement_reminder_enabled),
     archived_at: toIso(row.archived_at),
     created_at: toIso(row.created_at) ?? new Date(0).toISOString(),
     updated_at: toIso(row.updated_at) ?? new Date(0).toISOString(),
@@ -286,7 +298,7 @@ const ACCOUNT_COLUMNS = `
 
 const BANK_SELECT = `
   select id, account_id, name, institution, kind, currency, iban_last4,
-         archived_at, created_at, updated_at
+         statement_reminder_enabled, archived_at, created_at, updated_at
     from module_finances.bank_accounts
 `;
 
@@ -562,7 +574,7 @@ export async function addBankAccount(
            (account_id, name, institution, kind, currency, iban_last4, created_at, updated_at)
          values ($1, $2, $3, $4, $5, $6, $7, $7)
          returning id, account_id, name, institution, kind, currency, iban_last4,
-                   archived_at, created_at, updated_at`,
+                   statement_reminder_enabled, archived_at, created_at, updated_at`,
         [accountId, name, institution, input.kind, currency, ibanLast4, now],
       );
       rowsOut = inserted.rows;
@@ -581,6 +593,75 @@ export async function addBankAccount(
     }
     return toBankAccountView(rowsOut[0]!);
   }));
+}
+
+/**
+ * Turns the missing-statement push reminder of one active bank account on or
+ * off (owner or member; a viewer is read-only). The group and the bank account
+ * must be active; an archived one answers `conflict`. Setting the same value
+ * again is a harmless idempotent update.
+ */
+export async function setBankAccountReminder(
+  deps: AccountWriteDeps,
+  actorId: string,
+  rawAccountId: string,
+  rawBankAccountId: string,
+  enabled: boolean,
+  options: WriteOptions = {},
+): Promise<BankAccountView> {
+  const normalizedActor = requireId(actorId, "user id");
+  const accountId = requireId(rawAccountId, "account id");
+  const bankAccountId = requireId(rawBankAccountId, "bank account id");
+  if (typeof enabled !== "boolean") {
+    throw new DomainError("validation_failed", "statement_reminder_enabled must be a boolean");
+  }
+  return idempotent(
+    deps,
+    normalizedActor,
+    `finances/accounts/${accountId}/bank-accounts/${bankAccountId}/reminder`,
+    options,
+    { account_id: accountId, bank_account_id: bankAccountId, statement_reminder_enabled: enabled },
+    () =>
+      run(deps, async (db) => {
+        const { rows } = await db.query(
+          `select a.archived_at, a.id, m.role,
+                  b.archived_at as bank_archived_at, b.id as bank_account_id
+             from module_finances.accounts a
+             join module_finances.members m
+               on m.account_id = a.id
+              and m.user_id = $2
+              and m.state = 'active'
+             join module_finances.bank_accounts b
+               on b.account_id = a.id
+              and b.id = $3
+            where a.id = $1`,
+          [accountId, normalizedActor, bankAccountId],
+        );
+        const row = rows[0];
+        if (!row) throw new DomainError("not_found");
+        if (String(row.role) === "viewer") throw new DomainError("forbidden");
+        if (row.archived_at !== null && row.archived_at !== undefined) {
+          throw new DomainError("conflict", "The account is archived", {
+            reason: "account_archived",
+          });
+        }
+        if (row.bank_archived_at !== null && row.bank_archived_at !== undefined) {
+          throw new DomainError("conflict", "The bank account is archived", {
+            reason: "bank_account_archived",
+          });
+        }
+        const now = nowOf(deps).toISOString();
+        const { rows: updated } = await db.query(
+          `update module_finances.bank_accounts
+              set statement_reminder_enabled = $3, updated_at = $4
+            where id = $1 and account_id = $2
+            returning id, account_id, name, institution, kind, currency, iban_last4,
+                      statement_reminder_enabled, archived_at, created_at, updated_at`,
+          [bankAccountId, accountId, enabled, now],
+        );
+        return toBankAccountView(updated[0]!);
+      }),
+  );
 }
 
 /** Archives a shared account (owner only). Archiving never deletes data. */
@@ -799,6 +880,7 @@ export interface FinancesBankAccountView {
   currency: string;
   iban_last4: string | null;
   opening_balance_minor: number | null;
+  statement_reminder_enabled: boolean;
 }
 
 export interface FinancesAccountView {
@@ -845,6 +927,7 @@ function toFinancesBankAccountView(row: Record<string, unknown>): FinancesBankAc
     currency: String(row.currency).trim(),
     iban_last4: nullableString(row.iban_last4),
     opening_balance_minor: opening === null || Number.isNaN(opening) ? null : opening,
+    statement_reminder_enabled: boolDefaultTrue(row.statement_reminder_enabled),
   };
 }
 
@@ -878,7 +961,7 @@ export async function listAccountsDetailed(
   const accountIds = rows.map((row) => String(row.id));
   const { rows: bankRows } = await deps.db.query(
     `select id, account_id, name, institution, kind, currency, iban_last4,
-            opening_balance_minor
+            opening_balance_minor, statement_reminder_enabled
        from module_finances.bank_accounts
       where account_id = any($1::uuid[]) and archived_at is null
       order by name asc, id asc`,
@@ -1014,7 +1097,7 @@ export async function createBankAccount(
           opening_balance_minor, created_at, updated_at)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $8)
        returning id, account_id, name, institution, kind, currency, iban_last4,
-                 opening_balance_minor`,
+                 opening_balance_minor, statement_reminder_enabled`,
       [accountId, rawName, institution, rawKind, currency, rawLast4, opening, now],
     );
     return toFinancesBankAccountView(rows[0]!);

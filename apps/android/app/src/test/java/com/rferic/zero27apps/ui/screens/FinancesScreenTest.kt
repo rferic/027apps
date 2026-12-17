@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -234,5 +235,67 @@ class FinancesScreenTest {
         assertTrue(bankBody.contains("\"institution\":\"IBERDROLA\""))
         val accountBody = bodies.first { it.contains("\"base_currency\"") }
         assertTrue(accountBody.contains("\"name\":\"Familia\""))
+    }
+
+    @Test
+    fun homeTogglesTheBankAccountReminder() {
+        var reminderEnabled = true
+        var patchBody: String? = null
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            val body: String
+            val status: HttpStatusCode
+            when {
+                request.method == HttpMethod.Get && path == "/api/v1/finances/accounts" -> {
+                    body =
+                        """{"accounts":[{"id":"a1","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":[
+                            {"id":"b1","name":"Nómina","kind":"checking","currency":"EUR",
+                             "statement_reminder_enabled":$reminderEnabled}]}]}"""
+                    status = HttpStatusCode.OK
+                }
+                request.method == HttpMethod.Patch &&
+                    path == "/api/v1/finances/accounts/a1/bank-accounts/b1" -> {
+                    patchBody = (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent)
+                        .bytes()
+                        .decodeToString()
+                    reminderEnabled = false
+                    body =
+                        """{"bank_account":{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR",
+                            "statement_reminder_enabled":false}}"""
+                    status = HttpStatusCode.OK
+                }
+                path == "/api/v1/finances/envelopes" -> { body = """{"envelopes":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/categories" -> { body = "{}"; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/imports" -> { body = """{"imports":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/finances/accounts/a1/members" -> { body = """{"members":[]}"""; status = HttpStatusCode.OK }
+                path == "/api/v1/currencies" -> {
+                    body = """{"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true}]}"""
+                    status = HttpStatusCode.OK
+                }
+                else -> { body = "{}"; status = HttpStatusCode.OK }
+            }
+            respond(content = body, status = status, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides strings) {
+                        FinancesScreen(
+                            api = api,
+                            userId = "u1",
+                            locale = "es",
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Recordatorio de extracto pendiente").assertExists()
+        compose.onNodeWithTag("finances-bank-reminder-b1").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { patchBody != null }
+        assertTrue(patchBody!!.contains("\"statement_reminder_enabled\":false"))
     }
 }

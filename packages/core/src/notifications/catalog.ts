@@ -13,7 +13,8 @@ export type NotificationKind =
   | "todo.task"
   | "todo.overdue"
   | "todo.request"
-  | "todo.season";
+  | "todo.season"
+  | "finances.statement_missing";
 
 export interface NotificationType {
   key: NotificationKind;
@@ -30,6 +31,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { key: "todo.overdue", module: "todo" },
   { key: "todo.request", module: "todo" },
   { key: "todo.season", module: "todo" },
+  { key: "finances.statement_missing", module: "finances" },
 ];
 
 /**
@@ -59,6 +61,7 @@ const EVENT_KIND: Readonly<Record<string, NotificationKind>> = {
   "todo.request_created": "todo.request",
   "todo.request_resolved": "todo.request",
   "todo.season_closed": "todo.season",
+  "finances.statement_missing": "finances.statement_missing",
 };
 
 export function notificationKind(eventType: string): NotificationKind | null {

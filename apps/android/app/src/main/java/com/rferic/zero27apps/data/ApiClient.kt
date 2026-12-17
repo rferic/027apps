@@ -576,6 +576,20 @@ class ApiClient(
             ),
         ).bankAccount
 
+    /** Turns the missing-statement push reminder of one bank account on or off. */
+    suspend fun financesSetBankAccountReminder(
+        accountId: String,
+        bankAccountId: String,
+        enabled: Boolean,
+    ): FinancesBankAccountDto =
+        read<FinancesBankAccountResponse>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/finances/accounts/$accountId/bank-accounts/$bankAccountId",
+                FinancesBankReminderBody(statementReminderEnabled = enabled),
+            ),
+        ).bankAccount
+
     /** Clears every movement and import of a group after confirming its exact name (owner only). */
     suspend fun financesResetAccount(accountId: String, confirmName: String): FinancesResetAccountResponse =
         read(

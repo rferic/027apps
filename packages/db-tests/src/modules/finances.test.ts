@@ -137,6 +137,7 @@ describe("finances package", () => {
         "movements",
         "recurring_series_overrides",
         "rules",
+        "statement_reminder_log",
       ]);
 
       const { rows: rls } = await query(
@@ -149,7 +150,7 @@ describe("finances package", () => {
           where t.table_schema = 'module_finances' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(14);
+      expect(rls).toHaveLength(15);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -217,7 +218,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.10.0");
+      expect(registry[0]!.version).toBe("1.11.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -238,6 +239,7 @@ describe("finances package", () => {
         "1.8.0",
         "1.9.0",
         "1.10.0",
+        "1.11.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -1073,7 +1075,7 @@ describe("finances package", () => {
       await c.query("rollback to savepoint palette_before_upgrade");
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.10.0");
+      expect(upgraded.version).toBe("1.11.0");
 
       const { rows: groups } = await query(
         c,

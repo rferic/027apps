@@ -1,6 +1,7 @@
 package com.rferic.zero27apps
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PushTextTest {
@@ -155,6 +156,37 @@ class PushTextTest {
     }
 
     // Spec 2026-11-29 §3: the planned day has its own sentence, in nine languages.
+    @Test
+    fun `a Finances missing-statement push names bank, group and month in nine languages`() {
+        val data = mapOf(
+            "key" to "push.finances_statement_missing",
+            "module" to "finances",
+            "description" to "Nómina",
+            "group" to "Familia",
+            "month" to "2026-11",
+        )
+        assertEquals(
+            "Falta el extracto de noviembre 2026: Nómina · Familia",
+            PushText.body(data, masked = false, locale = "es", fallback = "Novedad"),
+        )
+        assertEquals(
+            "Missing November 2026 statement: Nómina · Familia",
+            PushText.body(data, masked = false, locale = "en", fallback = "News"),
+        )
+        for (locale in listOf("es", "en", "ca", "gl", "eu", "pt", "fr", "it", "de")) {
+            val text = PushText.body(data, masked = false, locale = locale, fallback = "News")
+            assertTrue(locale, text.contains("Nómina"))
+            assertTrue(locale, text.contains("Familia"))
+            assertTrue(locale, text.contains("2026"))
+            assertTrue(locale, !text.contains("{month}") && !text.contains("{bank}"))
+        }
+        // No amounts take part, so the privacy eye leaves the sentence intact.
+        assertEquals(
+            "Missing November 2026 statement: Nómina · Familia",
+            PushText.body(data, masked = true, locale = "en", fallback = "News"),
+        )
+    }
+
     @Test
     fun `a planned push names the task and the group in each language`() {
         val planned = mapOf(

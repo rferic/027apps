@@ -284,21 +284,50 @@ are discarded with the request.
   The body requires `{ confirm_name }` matching the group's current `name`
   exactly after trimming (a mismatch is `validation_failed` with
   `details.reason = "confirmation_mismatch"`). The group itself, members,
-  bank accounts (including their import profile), envelopes, rules,
-  concept patterns, monthly budgets (`category_budgets`), settings and Core
+  bank accounts (including their import profile and statement reminder switch),
+  envelopes, rules, concept patterns, monthly budgets (`category_budgets`),
+  statement reminder dedupe log (`statement_reminder_log`), settings and Core
   `ai_usage` are kept; recurring overrides are deleted with the movements
   (derived decisions do not survive a reset); other groups are untouched. `rules.learned_from` is jsonb traceability without an FK, so
-  rules stay intact. Repeating it on an empty group deletes 0 rows.
+  rules stay intact. Repeating it on an empty group deletes 0 rows. Keeping
+  the reminder log means an already notified month is never notified again,
+  while cleared imports leave no history so no reminder fires until a new
+  statement is imported.
 - `POST /accounts/{id}/owner` (`finances:read_write`, `Idempotency-Key`
   required, `super_admin` only): assigns an owner to an orphaned account by
   email and audits `owner_assigned` in `member_events`.
 - `GET /accounts/{id}/bank-accounts` (`finances:read`): bank accounts of an
-  account visible to the caller.
+  account visible to the caller, each with `statement_reminder_enabled`.
 - `POST /accounts/{id}/bank-accounts` (`finances:read_write`,
   `Idempotency-Key` required, owner or member): adds a bank account; its
   currency must match the account base currency. `iban_last4` accepts exactly
-  four letters/digits; a full IBAN is rejected with `validation_failed`. Returns
+  four letters/digits; a full IBAN is rejected with `validation_failed`. New
+  bank accounts start with `statement_reminder_enabled: true`. Returns
   `{ bank_account }` with status 201.
+- `PATCH /accounts/{id}/bank-accounts/{bankId}` (`finances:read_write`, owner or
+  member): body `{ statement_reminder_enabled: boolean }` toggles the
+  missing-statement push reminder of one active bank account and returns
+  `{ bank_account }`. A `viewer` is `forbidden`, non-members and unknown ids are
+  `not_found`, and an archived group (`account_archived`) or bank account
+  (`bank_account_archived`) is `conflict`. No `Idempotency-Key` is required:
+  setting the same value again is an idempotent update.
+
+## Missing statement reminder job
+
+The scheduled job `statement_reminders` (`*/30 * * * *`, `job_statement_reminders`)
+checks every active bank account of every active group on each run. It sends a
+push notice (`type: "finances.statement_missing"`, one per active owner) when
+the previous calendar month in the instance timezone has no import of that
+bank account with `period_start <= month start` and `period_end >= month end`,
+the local date is at least N days after the previous month's last day
+(`finances.statement_reminder_days`, 1–31, default 14), the global switch
+`finances.statement_reminder_enabled` and the bank account's own switch are on,
+the bank account has import history and neither the bank account nor the group
+is archived or ownerless. One `statement_reminder_log` row per bank account and
+previous month makes delivery once-only across runs and restarts. Spanning
+periods: a period spanning months only covers the previous month when it
+contains it entirely; empty statements cannot be confirmed so they never create
+imports. See `docs/settings.md` for the full rules.
 
 ## Rules
 
@@ -487,5 +516,6 @@ not depend on the wall clock.
   `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH
   /movements/{id}`, `PATCH /rules/{id}` and `DELETE /rules/{id}` require
   `Idempotency-Key`; the same key and payload replays the stored answer without
-  writing twice. `POST /movements/bulk` is naturally idempotent-ish (unchanged
-  classifications write nothing) and does not require the header.
+  writing twice. `POST /movements/bulk`, the recurring status upserts and the
+  bank-account reminder `PATCH` are naturally idempotent and do not require the
+  header.

@@ -8,6 +8,7 @@ import {
   GET as listBankAccountsRoute,
   POST as addBankAccountRoute,
 } from "./accounts/[id]/bank-accounts/route";
+import { PATCH as patchBankAccountRoute } from "./accounts/[id]/bank-accounts/[bankId]/route";
 import { GET as listRulesRoute } from "./rules/route";
 import { DELETE as deleteRuleRoute, PATCH as updateRuleRoute } from "./rules/[id]/route";
 import { GET as listMembersRoute } from "./accounts/[id]/members/route";
@@ -32,6 +33,7 @@ const accounts = vi.hoisted(() => ({
   createAccount: vi.fn(),
   listBankAccounts: vi.fn(),
   addBankAccount: vi.fn(),
+  setBankAccountReminder: vi.fn(),
   archiveAccount: vi.fn(),
   resetAccountData: vi.fn(),
   assignOwner: vi.fn(),
@@ -90,6 +92,7 @@ beforeEach(() => {
   accounts.createAccount.mockResolvedValue(account);
   accounts.listBankAccounts.mockResolvedValue([bank]);
   accounts.addBankAccount.mockResolvedValue(bank);
+  accounts.setBankAccountReminder.mockResolvedValue({ ...bank, statement_reminder_enabled: false });
   accounts.archiveAccount.mockResolvedValue({ ...account, archived_at: "2026-12-15T10:00:00.000Z" });
   accounts.resetAccountData.mockResolvedValue({
     account_id: ACCOUNT,
@@ -256,6 +259,45 @@ describe("Finances account and rule routes", () => {
     expect(accounts.archiveAccount).toHaveBeenCalledWith(expect.anything(), USER, ACCOUNT, {
       idempotencyKey: "k3",
     });
+
+    // Turning one bank account's reminder off needs read_write and a boolean body.
+    infra.scopes = ["finances:read"];
+    expect(
+      (
+        await patchBankAccountRoute(
+          request(`/accounts/${ACCOUNT}/bank-accounts/${BANK}`, "PATCH", {
+            statement_reminder_enabled: false,
+          }),
+          params({ id: ACCOUNT, bankId: BANK }),
+        )
+      ).status,
+    ).toBe(403);
+    infra.scopes = ["finances:read", "finances:read_write"];
+    const invalid = await patchBankAccountRoute(
+      request(`/accounts/${ACCOUNT}/bank-accounts/${BANK}`, "PATCH", {
+        statement_reminder_enabled: "no",
+      }),
+      params({ id: ACCOUNT, bankId: BANK }),
+    );
+    expect(invalid.status).toBe(400);
+    expect(accounts.setBankAccountReminder).not.toHaveBeenCalled();
+    const toggled = await patchBankAccountRoute(
+      request(`/accounts/${ACCOUNT}/bank-accounts/${BANK}`, "PATCH", {
+        statement_reminder_enabled: false,
+      }),
+      params({ id: ACCOUNT, bankId: BANK }),
+    );
+    expect(toggled.status).toBe(200);
+    await expect(toggled.json()).resolves.toEqual({
+      bank_account: { ...bank, statement_reminder_enabled: false },
+    });
+    expect(accounts.setBankAccountReminder).toHaveBeenCalledWith(
+      expect.anything(),
+      USER,
+      ACCOUNT,
+      BANK,
+      false,
+    );
   });
 
   it("requires scope, body and Idempotency-Key to clear a group's imported data", async () => {

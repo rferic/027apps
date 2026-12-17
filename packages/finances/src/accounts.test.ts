@@ -9,6 +9,7 @@ import {
   createAccount,
   listAccountsForPanel,
   listBankAccounts,
+  setBankAccountReminder,
 } from "./accounts";
 
 const USER = "33333333-3333-4333-8333-333333333333";
@@ -231,6 +232,7 @@ describe("accounts use cases", () => {
             kind: "checking",
             currency: "EUR",
             iban_last4: "1234",
+            statement_reminder_enabled: true,
             archived_at: null,
             created_at: "2026-12-01T10:00:00.000Z",
             updated_at: "2026-12-01T10:00:00.000Z",
@@ -529,5 +531,100 @@ describe("accounts use cases", () => {
     expect((await domainError(() => listBankAccounts({ db: outsider.db }, USER, ACCOUNT))).code).toBe(
       "not_found",
     );
+  });
+
+  it("turns the missing-statement reminder of a bank account on or off", async () => {
+    const statements: Statement[] = [];
+    const updated = bankRow({ statement_reminder_enabled: false });
+    const db: QueryClient = {
+      async query(sql, params = []) {
+        statements.push({ sql, params });
+        if (sql.includes("update module_finances.bank_accounts")) return { rows: [updated] };
+        if (sql.includes("join module_finances.bank_accounts b")) {
+          return {
+            rows: [
+              {
+                id: ACCOUNT,
+                archived_at: null,
+                role: "owner",
+                bank_archived_at: null,
+                bank_account_id: BANK,
+              },
+            ],
+          };
+        }
+        throw new Error(`unexpected query: ${sql}`);
+      },
+    };
+    const result = await setBankAccountReminder(
+      { db, now: () => NOW },
+      USER,
+      ACCOUNT,
+      BANK,
+      false,
+    );
+    expect(result.statement_reminder_enabled).toBe(false);
+    expect(result.id).toBe(BANK);
+    const update = statements.find((entry) => entry.sql.includes("update module_finances.bank_accounts"));
+    expect(update?.params).toEqual([BANK, ACCOUNT, false, NOW.toISOString()]);
+  });
+
+  it("refuses reminder edits to viewers, archived resources and missing bank accounts", async () => {
+    function accessDb(row: Record<string, unknown> | null): QueryClient {
+      return {
+        async query(sql) {
+          if (sql.includes("join module_finances.bank_accounts b")) {
+            return { rows: row ? [row] : [] };
+          }
+          throw new Error(`unexpected query: ${sql}`);
+        },
+      };
+    }
+    const base = {
+      id: ACCOUNT,
+      archived_at: null,
+      role: "member",
+      bank_archived_at: null,
+      bank_account_id: BANK,
+    };
+    await expect(
+      domainError(() =>
+        setBankAccountReminder({ db: accessDb({ ...base, role: "viewer" }) }, USER, ACCOUNT, BANK, true),
+      ),
+    ).resolves.toMatchObject({ code: "forbidden" });
+    const archivedAccount = await domainError(() =>
+      setBankAccountReminder(
+        { db: accessDb({ ...base, archived_at: "2026-12-02T10:00:00.000Z" }) },
+        USER,
+        ACCOUNT,
+        BANK,
+        true,
+      ),
+    );
+    expect(archivedAccount.details).toMatchObject({ reason: "account_archived" });
+    const archivedBank = await domainError(() =>
+      setBankAccountReminder(
+        { db: accessDb({ ...base, bank_archived_at: "2026-12-02T10:00:00.000Z" }) },
+        USER,
+        ACCOUNT,
+        BANK,
+        true,
+      ),
+    );
+    expect(archivedBank.details).toMatchObject({ reason: "bank_account_archived" });
+    await expect(
+      domainError(() => setBankAccountReminder({ db: accessDb(null) }, USER, ACCOUNT, BANK, true)),
+    ).resolves.toMatchObject({ code: "not_found" });
+    await expect(
+      domainError(() =>
+        setBankAccountReminder(
+          { db: accessDb(base) },
+          USER,
+          ACCOUNT,
+          BANK,
+          "no" as unknown as boolean,
+        ),
+      ),
+    ).resolves.toMatchObject({ code: "validation_failed" });
   });
 });

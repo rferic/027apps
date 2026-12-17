@@ -95,6 +95,36 @@ function schemaFor(key: string): string {
   return `module_${key.replace(/-/g, "_")}`;
 }
 
+/**
+ * The module's own settings and the instance timezone, exposed to the job
+ * function through transaction-local session settings because module SQL may
+ * not read `public`: `app.module_settings` is a JSON object keyed by the full
+ * setting key (`finances.statement_reminder_days` → value) and
+ * `app.instance_timezone` is the IANA zone from `localization.timezone`.
+ */
+async function jobContext(
+  db: QueryClient,
+  moduleKey: string,
+): Promise<{ settings: Record<string, unknown>; timeZone: string }> {
+  const category = moduleKey.replace(/-/g, "_");
+  const { rows } = await db.query(
+    `select key, value from public.settings
+      where category_key = $1 or key = 'localization.timezone'`,
+    [category],
+  );
+  const settings: Record<string, unknown> = {};
+  let timeZone = "UTC";
+  for (const row of rows) {
+    const key = String(row.key ?? "");
+    if (key === "localization.timezone") {
+      if (typeof row.value === "string" && row.value.trim() !== "") timeZone = row.value.trim();
+      continue;
+    }
+    if (key.startsWith(`${category}.`)) settings[key] = row.value ?? null;
+  }
+  return { settings, timeZone };
+}
+
 /** Minute precision: the claim key for one scheduled execution. */
 function scheduledFor(now: Date): Date {
   const minute = new Date(now);
@@ -142,6 +172,14 @@ async function executeJob(
         await db.query(`set local statement_timeout = ${Number(job.timeout_seconds) * 1000}`);
         // Unqualified tables resolve against the module schema, as in migrations.
         await db.query(`set local search_path to ${quote(schemaFor(moduleKey))}`);
+        // A module job cannot read `public` (the installer forbids it), so the
+        // module's settings and the instance timezone arrive as session locals.
+        const context = await jobContext(db, moduleKey);
+        await db.query(
+          `select set_config('app.module_settings', $1, true),
+                  set_config('app.instance_timezone', $2, true)`,
+          [JSON.stringify(context.settings), context.timeZone],
+        );
         const { rows } = await db.query(`select ${quote(job.fn)}() as result`);
         for (const notice of noticesOf(rows[0]?.result, moduleKey)) {
           await enqueueEvent(db, { module_key: moduleKey, ...notice });

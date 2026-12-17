@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.22",
+            date = "2026-12-17",
+            notes = mapOf(
+                "en" to listOf("Finances: missing statement reminder — each bank account can be switched on or off for a push notification when no import covers the previous month, sent to the group owner after the configured number of days."),
+                "es" to listOf("Finanzas: recordatorio de extracto pendiente: cada cuenta bancaria se puede activar o desactivar para recibir un aviso cuando ninguna importación cubra el mes anterior, enviado al propietario del grupo pasados los días configurados."),
+                "ca" to listOf("Finances: recordatori d'extracte pendent: cada compte bancari es pot activar o desactivar per rebre un avís quan cap importació no cobreixi el mes anterior, enviat al propietari del grup passats els dies configurats."),
+                "gl" to listOf("Finanzas: recordatorio de extracto pendente: cada conta bancaria pódese activar ou desactivar para recibir un aviso cando ningunha importación cubra o mes anterior, enviado ao propietario do grupo pasados os días configurados."),
+                "eu" to listOf("Finantzak: falta den estraktuaren abisua: banku-kontu bakoitza aktibatu edo desaktibatu daiteke aurreko hilabetea inportaziorik ez duenean estaltzen abisua jasotzeko, taldearen jabeari bidalia konfiguratutako egunak igaro ondoren."),
+                "pt" to listOf("Finanças: lembrete de extrato em falta — cada conta bancária pode ser ativada ou desativada para receber um aviso quando nenhuma importação cobrir o mês anterior, enviado ao proprietário do grupo após os dias configurados."),
+                "fr" to listOf("Finances : rappel de relevé manquant — chaque compte bancaire peut être activé ou désactivé pour recevoir une notification lorsqu'aucune importation ne couvre le mois précédent, envoyée au propriétaire du groupe après le nombre de jours configuré."),
+                "it" to listOf("Finanze: promemoria estratto mancante — ogni conto bancario può essere attivato o disattivato per ricevere un avviso quando nessuna importazione copre il mese precedente, inviato al proprietario del gruppo dopo i giorni configurati."),
+                "de" to listOf("Finanzen: Erinnerung an fehlenden Kontoauszug — jedes Bankkonto kann ein- oder ausgeschaltet werden, um eine Push-Benachrichtigung zu erhalten, wenn keine Importe den Vormonat abdecken; sie geht nach den eingestellten Tagen an den Gruppenbesitzer."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.21",
             date = "2026-12-17",
             notes = mapOf(
