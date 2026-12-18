@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.36",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: large CSV and XLSX statements analyzed in parts no longer show a false checksum mismatch when the model reports each part's partial balances or totals; statement balances and totals are only used when every part agrees and movements keep their file order, otherwise the checksum is derived from the movements themselves."),
+                "es" to listOf("Finanzas: los extractos grandes de CSV y XLSX analizados por partes ya no muestran un descuadre falso de checksum cuando el modelo informa de saldos o totales parciales de cada parte; los saldos y totales del extracto solo se usan si todas las partes coinciden y los movimientos conservan el orden del fichero; si no, el checksum se calcula a partir de los propios movimientos."),
+                "ca" to listOf("Finances: els extractes grans de CSV i XLSX analitzats per parts ja no mostren un desquadre fals de checksum quan el model informa de saldos o totals parcials de cada part; els saldos i totals de l'extracte només es fan servir si totes les parts coincideixen i els moviments conserven l'ordre del fitxer; si no, el checksum es calcula a partir dels mateixos moviments."),
+                "gl" to listOf("Finanzas: os extractos grandes de CSV e XLSX analizados por partes xa non amosan un descadre falso de checksum cando o modelo informa de saldos ou totais parciais de cada parte; os saldos e totais do extracto só se usan se todas as partes coinciden e os movementos conservan a orde do ficheiro; se non, o checksum calcúlase a partir dos propios movementos."),
+                "eu" to listOf("Finantzak: zati ka zati aztertutako CSV eta XLSX estraktu handiek ez dute orain checksum-desadostasun faltsurik erakusten modeloak zati bakoitzaren saldo edo guztizko partzialak ematen dituenean; estraktuaren saldo eta guztizkoak zati guztiak bat datozenean eta mugimenduek fitxategiko ordena gordetzen dutenean baino ez dira erabiltzen; bestela, checksuma mugimenduetatik bertatik kalkulatzen da."),
+                "pt" to listOf("Finanças: os extratos grandes de CSV e XLSX analisados por partes já não mostram uma divergência falsa de checksum quando o modelo indica saldos ou totais parciais de cada parte; os saldos e totais do extrato só são usados se todas as partes concordarem e os movimentos mantiverem a ordem do ficheiro; caso contrário, o checksum é calculado a partir dos próprios movimentos."),
+                "fr" to listOf("Finances : les grands relevés CSV et XLSX analysés par parties n'affichent plus de faux écart de checksum lorsque le modèle indique les soldes ou totaux partiels de chaque partie ; les soldes et totaux du relevé ne sont utilisés que si toutes les parties concordent et que les mouvements conservent l'ordre du fichier ; sinon, le checksum est calculé à partir des mouvements eux-mêmes."),
+                "it" to listOf("Finanze: gli estratti CSV e XLSX di grandi dimensioni analizzati a parti non mostrano più una falsa discrepanza di checksum quando il modello riporta saldi o totali parziali di ciascuna parte; i saldi e i totali dell'estratto vengono usati solo se tutte le parti concordano e i movimenti mantengono l'ordine del file; altrimenti il checksum viene calcolato dai movimenti stessi."),
+                "de" to listOf("Finanzen: Große CSV- und XLSX-Auszüge, die in Abschnitten analysiert werden, zeigen keine falsche Checksum-Abweichung mehr, wenn das Modell Teilsalden oder Teilsummen je Abschnitt meldet; Salden und Summen des Auszugs werden nur verwendet, wenn alle Abschnitte übereinstimmen und die Buchungen ihre Dateireihenfolge behalten; andernfalls wird die Checksumme aus den Buchungen selbst berechnet."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.34",
             date = "2026-12-18",
             notes = mapOf(
