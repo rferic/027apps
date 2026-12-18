@@ -746,11 +746,28 @@ function ChecksumPanel({
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const { checksum, currency } = state.source;
-  if (checksum.status === "ok") return null;
+  const needsAck = checksum.ack_required || checksum.status !== "ok";
+  if (!needsAck) {
+    return (
+      <details
+        data-testid="finances-checksum-ok"
+        aria-label={tr("Statement checksum")}
+        className="rounded-control border border-success/30 bg-success-subtle px-2.5 py-1.5 text-[11px] leading-[15px] text-success"
+      >
+        <summary className="cursor-pointer font-semibold">
+          {tr("Statement checksum")}: {tr("Checksum OK")}
+        </summary>
+        <div className="mt-1.5">
+          <ChecksumChecks state={state} messages={messages} locale={locale} />
+        </div>
+      </details>
+    );
+  }
   const mismatch = checksum.status === "mismatch";
   return (
     <section
       role="group"
+      data-testid="finances-checksum-full"
       aria-label={tr("Statement checksum")}
       className={`flex flex-col gap-3 rounded-card border p-4 ${
         mismatch
@@ -1324,38 +1341,68 @@ function IndividualRowCard({
   );
 }
 
-function ReviewStepIndicator({
+function reviewStepLabel(step: 1 | 2 | 3, total: 2 | 3, tr: Translate): string {
+  return step === 1
+    ? total === 3
+      ? tr("Step 1 of 3 · Blocking issues")
+      : tr("Step 1 of 2 · Blocking issues")
+    : step === 2
+      ? total === 3
+        ? tr("Step 2 of 3 · Confirmations")
+        : tr("Step 2 of 2 · Confirmations")
+      : tr("Step 3 of 3 · Individual movements");
+}
+
+function ReviewHeader({
+  state,
+  options,
+  messages,
+  locale,
   step,
   total,
-  messages,
+  onReset,
 }: {
+  state: ReviewState;
+  options: ImportOptions;
+  messages: TranslationMap;
+  locale: Locale;
   step: 1 | 2 | 3;
   total: 2 | 3;
-  messages: TranslationMap;
+  onReset: () => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const label =
-    step === 1
-      ? total === 3
-        ? tr("Step 1 of 3 · Blocking issues")
-        : tr("Step 1 of 2 · Blocking issues")
-      : step === 2
-        ? total === 3
-          ? tr("Step 2 of 3 · Confirmations")
-          : tr("Step 2 of 2 · Confirmations")
-        : tr("Step 3 of 3 · Individual movements");
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  const period = `${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`;
   return (
-    <header data-testid="finances-review-step" className="flex flex-col gap-0.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {label}
+    <header data-testid="finances-review-header" className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-bold">{tr("Review statement")}</h2>
+        <span
+          data-testid="finances-review-step"
+          className="inline-flex items-center rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent"
+        >
+          {reviewStepLabel(step, total, tr)}
+        </span>
+        <button
+          type="button"
+          data-testid="finances-review-discard"
+          disabled={state.status === "submitting"}
+          onClick={onReset}
+          className="ml-auto min-h-9 rounded-control px-2 text-[11px] font-semibold text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+        >
+          {tr("Discard review")}
+        </button>
+      </div>
+      <p
+        data-testid="finances-review-meta"
+        className="break-words text-[11px] leading-[15px] text-muted-foreground"
+      >
+        {accountName} · {bankName} · {period}
       </p>
-      <h2 className="text-sm font-bold">
-        {step === 1
-          ? tr("Blocking issues")
-          : step === 2
-            ? tr("Confirmation summary")
-            : tr("Individual movements")}
-      </h2>
     </header>
   );
 }
@@ -1386,34 +1433,27 @@ function BlockersList({
   const blockers = reviewBlockers(state);
   const showBlockedNotice = state.stepNotice === "blocked" || state.step === 2;
   return (
-    <section
+    <div
       id="finances-review-blockers"
       data-testid="finances-review-blockers"
       aria-live="polite"
-      className={`flex flex-col gap-2 rounded-card border p-4 ${
-        blockers.length > 0 ? "border-destructive bg-destructive/10" : "border-border bg-surface"
-      }`}
+      className="flex flex-col gap-0.5 text-[11px] leading-[15px]"
     >
       {showBlockedNotice ? (
-        <p role="alert" className="text-xs font-semibold text-destructive">
+        <p role="alert" className="font-semibold text-destructive">
           {tr("Resolve the blocking issues before confirming.")}
         </p>
       ) : null}
       {blockers.length === 0 ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-muted-foreground">
           {tr("No blocking issues remain.")}
         </p>
       ) : (
-        <>
-          <h3 className="text-xs font-semibold text-destructive">{tr("Blocking issues")}</h3>
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-destructive">
-            {blockers.map((blocker) => (
-              <li key={blocker.kind}>{blockerText(blocker, tr)}</li>
-            ))}
-          </ul>
-        </>
+        <p className="text-destructive">
+          {blockers.map((blocker) => blockerText(blocker, tr)).join(" · ")}
+        </p>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -1439,7 +1479,7 @@ function AlreadyImportedSkippedNotice({
     <p
       role="status"
       data-testid="finances-already-imported-skipped"
-      className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs font-semibold text-foreground"
+      className="text-[11px] font-semibold leading-[15px] text-warning"
     >
       {tr("Skipped {count} movements that were already imported.", { count })}
     </p>
@@ -1449,17 +1489,16 @@ function AlreadyImportedSkippedNotice({
 function MemoryWarning({ messages }: { messages: TranslationMap }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   return (
-    <section
+    <p
       role="status"
-      className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
+      data-testid="finances-memory-note"
+      className="text-[11px] leading-[15px] text-muted-foreground"
     >
-      <p className="font-semibold">
+      <strong className="font-semibold text-foreground">
         {tr("This review lives only in this browser tab.")}
-      </p>
-      <p className="mt-1 text-muted-foreground">
-        {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
-      </p>
-    </section>
+      </strong>{" "}
+      {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
+    </p>
   );
 }
 
@@ -1476,18 +1515,20 @@ function ReviewBlockersStep({
   const tr: Translate = (text, params) => t(text, messages, params);
   const blocking = blockingConceptGroups(state);
   const total = reviewStepTotal(state);
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
-  );
   const accountEnvelopes = envelopes.filter(
     (entry) => entry.account_id === state.source.account_id,
   );
   return (
     <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={1} total={total} messages={messages} />
-      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <ReviewHeader
+        state={state}
+        options={options}
+        messages={messages}
+        locale={locale}
+        step={1}
+        total={total}
+        onReset={onReset}
+      />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
         count={state.source.already_imported_count}
@@ -1579,13 +1620,30 @@ function ReviewConfirmSummary({
       id="finances-review-summary"
       data-testid="finances-review-summary"
       aria-label={tr("Confirmation summary")}
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+      className="rounded-card border border-border bg-surface px-3 py-2.5 text-xs"
     >
-      <h3 className="text-sm font-bold">{tr("Confirmation summary")}</h3>
-      <AlreadyImportedSkippedNotice
-        count={state.source.already_imported_count}
-        messages={messages}
-      />
+      <details>
+        <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-sm font-bold">{tr("Confirmation summary")}</span>
+          <span
+            data-testid="finances-review-summary-chips"
+            className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] leading-[15px] text-muted-foreground"
+          >
+            <span>{tr("Concepts")}: {summary.conceptCount}</span>
+            <span>{tr("Movements to create")}: {summary.selectedCount}</span>
+            <span>{tr("Total")}: {formatMoney(summary.selectedTotalMinor, state.source.currency, locale)}</span>
+            <span>{tr("Rules to learn or update")}: {summary.learnRuleCount}</span>
+            <span>
+              {tr("Confidence")}:{" "}
+              {tr("{high} high · {medium} medium · {low} low", {
+                high: summary.highCount,
+                medium: summary.mediumCount,
+                low: summary.lowCount,
+              })}
+            </span>
+          </span>
+        </summary>
+        <div className="mt-2 flex flex-col gap-3">
       <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
         <SummaryItem
           label={tr("Period")}
@@ -1650,6 +1708,8 @@ function ReviewConfirmSummary({
           </ul>
         </div>
       ) : null}
+        </div>
+      </details>
     </section>
   );
 }
@@ -1669,11 +1729,6 @@ function ReviewConfirmStep({
   const submitting = state.status === "submitting";
   const individual = needsIndividualStep(state);
   const total = reviewStepTotal(state);
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
-  );
   const accountEnvelopes = envelopes.filter(
     (entry) => entry.account_id === state.source.account_id,
   );
@@ -1687,9 +1742,20 @@ function ReviewConfirmStep({
   return (
     <>
       <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={2} total={total} messages={messages} />
-      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <ReviewHeader
+        state={state}
+        options={options}
+        messages={messages}
+        locale={locale}
+        step={2}
+        total={total}
+        onReset={onReset}
+      />
       <MemoryWarning messages={messages} />
+      <AlreadyImportedSkippedNotice
+        count={state.source.already_imported_count}
+        messages={messages}
+      />
       <ReviewConfirmSummary state={state} messages={messages} locale={locale} />
       <BulkToolbar state={state} messages={messages} onAction={onAction} />
       {groups.length === 0 ? (
@@ -1800,11 +1866,6 @@ function ReviewIndividualStep({
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const submitting = state.status === "submitting";
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
-  );
   const accountEnvelopes = envelopes.filter(
     (entry) => entry.account_id === state.source.account_id,
   );
@@ -1813,14 +1874,21 @@ function ReviewIndividualStep({
   return (
     <>
       <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={3} total={3} messages={messages} />
-      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <ReviewHeader
+        state={state}
+        options={options}
+        messages={messages}
+        locale={locale}
+        step={3}
+        total={3}
+        onReset={onReset}
+      />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
         count={state.source.already_imported_count}
         messages={messages}
       />
-      <p className="rounded-control border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+      <p className="text-[11px] leading-[15px] text-muted-foreground">
         {tr("Movements reviewed individually do not learn a rule.")}
       </p>
       {groups.map((group) => (

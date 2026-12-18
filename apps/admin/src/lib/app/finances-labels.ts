@@ -60,6 +60,7 @@ export interface FinancesImportLabels {
   fileConstraints: string;
   memoryWarningTitle: string;
   memoryWarningBody: string;
+  reviewTitle: string;
   statementChecksum: string;
   statementNotAddUp: string;
   statementCannotVerify: string;
@@ -454,6 +455,7 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     fileConstraints: tr("Up to 4 MB and 60 pages."),
     memoryWarningTitle: tr("This review lives in memory."),
     memoryWarningBody: tr("If you close or leave this tab it is lost and you will have to extract the statement again."),
+    reviewTitle: tr("Review statement"),
     statementChecksum: tr("Statement checksum"),
     statementNotAddUp: tr("The statement does not add up."),
     statementCannotVerify: tr("The statement cannot be verified."),

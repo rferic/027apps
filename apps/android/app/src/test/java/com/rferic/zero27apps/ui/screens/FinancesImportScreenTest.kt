@@ -25,6 +25,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -34,6 +35,7 @@ import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
 import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
+import com.rferic.zero27apps.data.FinancesChecksumCheckDto
 import com.rferic.zero27apps.data.FinancesChecksumDto
 import com.rferic.zero27apps.data.FinancesConfirmResponse
 import com.rferic.zero27apps.data.FinancesImportDto
@@ -458,9 +460,121 @@ class FinancesImportScreenTest {
         vm.openReview(reviewDto(), "key-1")
         setContent(vm)
 
+        val period = strings.financesPeriod
+            .replace("{from}", formatDay("2026-11-01", "es"))
+            .replace("{to}", formatDay("2026-11-30", "es"))
         compose.onNodeWithText("Revisar extracto").assertExists()
-        compose.onNodeWithText("Destino de la importación").assertExists()
-        compose.onNodeWithText("Grupo: Familia · Cuenta bancaria: Nómina").assertExists()
+        compose.onNodeWithTag("finances-review-meta").assertExists()
+        compose.onNodeWithText("Familia · Nómina · $period").assertExists()
+        compose.onNodeWithText("Destino de la importación").assertDoesNotExist()
+        compose.onNodeWithTag("finances-discard-review").assertExists()
+    }
+
+    @Test
+    fun reviewChecksumOkShrinksToACompactLineThatExpandsTheDetailTable() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA"))),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithTag("finances-checksum-ok").assertExists()
+        compose.onNodeWithTag("finances-checksum-details").assertDoesNotExist()
+        compose.onNodeWithText(
+            "${strings.financesChecksumTitle}: ${strings.financesChecksumOkMessage}",
+        ).assertExists()
+        compose.onNodeWithTag("finances-checksum-ok-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-checksum-details").assertExists()
+    }
+
+    @Test
+    fun reviewChecksumMismatchKeepsTheFullAcknowledgementCard() {
+        val vm = viewModel()
+        vm.openReview(
+            reviewDto().copy(
+                rows = listOf(rowDto("r1", "COMPRA MERCADONA")),
+                checksum = FinancesChecksumDto(
+                    status = "mismatch",
+                    ok = false,
+                    ackRequired = true,
+                    checks = listOf(
+                        FinancesChecksumCheckDto(
+                            key = "balance",
+                            declared = 100000,
+                            calculated = 120000,
+                            difference = 20000,
+                            ok = false,
+                        ),
+                    ),
+                ),
+                checksumOk = false,
+                checksumAckRequired = true,
+                rowCount = 1,
+            ),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithTag("finances-checksum-full").assertExists()
+        compose.onNodeWithTag("finances-checksum-ok").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesAckMismatch).assertExists()
+        compose.onNodeWithText("${strings.financesBalanceChange}").assertExists()
+    }
+
+    @Test
+    fun step1BlockersSummaryIsCompactAndTheConceptCardStartsOnTheFirstScreen() {
+        val vm = viewModel()
+        val rows = (0 until 12).flatMap { conceptIndex ->
+            (0 until 20).map { rowIndex ->
+                rowDto(
+                    id = "c$conceptIndex-r$rowIndex",
+                    concept = "CONCEPTO $conceptIndex",
+                    categoryKey = null,
+                )
+            }
+        }
+        vm.openReview(okChecksumReview(rows), "key-1")
+        setContent(vm)
+
+        // The old red card and its heading are gone; one compact summary line
+        // and the first concept card are visible without scrolling.
+        compose.onNodeWithTag("finances-blockers-card").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesReviewBlockingTitle).assertDoesNotExist()
+        compose.onNodeWithTag("finances-blocking-summary").assertExists()
+        val rootHeight = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+        val firstCard = compose.onNodeWithTag("finances-concept-card-debit:concepto 0")
+        firstCard.assertExists()
+        val cardBounds = firstCard.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "first concept card top ${cardBounds.top} must be within the first screen of $rootHeight",
+            cardBounds.top < rootHeight * 0.65f,
+        )
+    }
+
+    @Test
+    fun step2SummaryIsCompactAndExpandsAllTheBreakdownDetails() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA"))),
+            "key-1",
+        )
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        setContent(vm)
+
+        compose.onNodeWithTag("finances-review-summary").assertExists()
+        compose.onNodeWithTag("finances-review-summary-chips").assertExists()
+        compose.onNodeWithTag("finances-review-summary-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("${strings.financesCurrency}: ${vm.review!!.currency}").assertExists()
+        compose.onNodeWithText("${strings.financesReviewNewRows}: 1").assertExists()
+        val firstCard = compose.onNodeWithTag("finances-concept-card-debit:compra mercadona")
+        val rootHeight = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+        assertTrue(
+            "first confirm concept card top ${firstCard.fetchSemanticsNode().boundsInRoot.top} must be within the first screen of $rootHeight",
+            firstCard.fetchSemanticsNode().boundsInRoot.top < rootHeight * 0.75f,
+        )
     }
 
     @Test

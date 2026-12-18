@@ -70,15 +70,6 @@ export default async function FinancesImportPage({
   return (
     <div className="app-page app-fin">
       <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
-      <FinancesTabs
-        current="import"
-        accountId={selectedAccount?.id ?? null}
-        bankAccountId={selectedBankId}
-        labels={financesTabLabels(tr)}
-      />
-      {selectedAccount ? (
-        <FinancesGroupBar groupName={selectedAccount.name} changeLabel={tr("Change group")} />
-      ) : null}
       <FinancesImportFlow
         options={scopedOptions}
         catalogue={localizedCatalogue(locale)}
@@ -90,6 +81,19 @@ export default async function FinancesImportPage({
         createAccountAction={createAccountAction}
         createBankAccountAction={createBankAccountAction}
         initialAccountId={selectedAccount?.id ?? null}
+        chrome={
+          <>
+            <FinancesTabs
+              current="import"
+              accountId={selectedAccount?.id ?? null}
+              bankAccountId={selectedBankId}
+              labels={financesTabLabels(tr)}
+            />
+            {selectedAccount ? (
+              <FinancesGroupBar groupName={selectedAccount.name} changeLabel={tr("Change group")} />
+            ) : null}
+          </>
+        }
       />
     </div>
   );

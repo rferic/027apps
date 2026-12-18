@@ -139,11 +139,14 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   token's `row_count`, so an all-already-imported token cannot create anything.
   It uses the Core `withIdempotency` contract over
   `public.api_idempotency` with endpoint `finances/imports`. The panel, PWA
-  and Android present the in-memory review in two client-side steps: step 1
-  shows and resolves only the blocking rows (uncategorised rows, missing
-  attributes) plus the checksum acknowledgement, and step 2 shows the
-  confirmation summary with the remaining non-blocking rows before sending this
-  same payload; the server contract is unchanged.
+  and Android present the in-memory review in two or three client-side steps
+  (step 3 appears only for movements resolved individually): step 1 shows and
+  resolves only the blocking concepts (uncategorised rows, missing attributes,
+  mixed proposals) plus the checksum acknowledgement, and step 2 shows the
+  compact confirmation summary with the remaining non-blocking concept cards
+  before sending this same payload; the server contract is unchanged. While a
+  review is active the PWA and Android hide the module tabs and group chrome so
+  the concept cards lead the screen.
 - `GET /imports` (`finances:read`): confirmed imports visible to the caller
   through active membership, newest first; optional `account_id` filter.
 - `GET /imports/{id}` (`finances:read`): one import with its

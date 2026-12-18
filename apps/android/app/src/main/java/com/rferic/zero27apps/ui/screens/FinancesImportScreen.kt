@@ -24,9 +24,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +51,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -718,6 +724,8 @@ private fun FinancesReviewContent(
     var picker by remember { mutableStateOf<FinancesReviewPicker?>(null) }
     var edit by remember { mutableStateOf<FinancesReviewEdit?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var checksumExpanded by remember { mutableStateOf(false) }
+    var summaryExpanded by remember { mutableStateOf(false) }
     val account = vm.accounts.firstOrNull { it.id == state.accountId }
     val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
     val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
@@ -807,40 +815,52 @@ private fun FinancesReviewContent(
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(strings.financesReviewTitle, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    financeReviewStepLabel(step, totalSteps, strings),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.accent,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                strings.financesReviewTitle,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).testTag("finances-review-title"),
+            )
+            Text(
+                financeReviewStepLabel(step, totalSteps, strings),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.accent,
+                maxLines = 1,
+                modifier = Modifier
+                    .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .testTag("finances-review-step-chip"),
+            )
+            IconButton(
+                onClick = { confirmDiscard = true },
+                modifier = Modifier.testTag("finances-discard-review"),
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = strings.financesDiscardReview,
+                    tint = palette.destructive,
                 )
-                Text(
-                    strings.financesImportDestination,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.mutedForeground,
-                )
-                Text(
-                    "${strings.financesAccountSelector}: ${account?.name ?: "—"} · " +
-                        "${strings.financesBankAccount}: ${bankName ?: "—"}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.foreground,
-                )
-                Text(
-                    strings.financesPeriod
-                        .replace("{from}", formatDay(state.periodStart, locale))
-                        .replace("{to}", formatDay(state.periodEnd, locale)),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-            }
-            TextButton(onClick = { confirmDiscard = true }) {
-                Text(strings.financesDiscardReview, fontSize = 11.sp, color = palette.destructive)
             }
         }
+        Text(
+            "${account?.name ?: "—"} · ${bankName ?: "—"} · " +
+                strings.financesPeriod
+                    .replace("{from}", formatDay(state.periodStart, locale))
+                    .replace("{to}", formatDay(state.periodEnd, locale)),
+            fontSize = 11.sp,
+            color = palette.mutedForeground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().testTag("finances-review-meta"),
+        )
         vm.error?.let { error ->
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.error = null }) { Text(strings.close) }
@@ -848,22 +868,40 @@ private fun FinancesReviewContent(
         when (step) {
             FINANCES_REVIEW_STEP_BLOCKERS -> {
                 Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                    FinancesCompactNote(
+                        strings.financesMemoryWarning,
+                        modifier = Modifier.testTag("finances-memory-note"),
+                    )
                     if (state.alreadyImportedCount > 0) {
-                        FinancesNoticeBanner(
+                        FinancesCompactNote(
                             strings.financesAlreadyImportedSkipped.replace(
                                 "{count}",
                                 state.alreadyImportedCount.toString(),
                             ),
-                            warning = true,
+                            color = palette.warning,
+                            modifier = Modifier.testTag("finances-already-imported-note"),
                         )
                     }
-                    ReviewBlockersCard(state, strings)
-                    ChecksumCard(state, strings, locale) { checked ->
+                    ChecksumCard(
+                        state = state,
+                        strings = strings,
+                        locale = locale,
+                        expanded = checksumExpanded,
+                        onToggleExpanded = { checksumExpanded = !checksumExpanded },
+                    ) { checked ->
                         vm.updateReview { it.withAcknowledged(checked) }
+                    }
+                    if (state.blockedNotice) {
+                        Text(
+                            strings.financesReviewBlockedNotice,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.destructive,
+                            modifier = Modifier.testTag("finances-blocked-notice"),
+                        )
                     }
                     val blocking = state.blockingConcepts()
                     if (blocking.isNotEmpty()) {
@@ -871,6 +909,7 @@ private fun FinancesReviewContent(
                             "${strings.financesReviewBlockingConcepts}: ${blocking.size}",
                             fontSize = 11.sp,
                             color = palette.mutedForeground,
+                            modifier = Modifier.testTag("finances-blocking-summary"),
                         )
                         for (group in blocking) {
                             FinancesConceptCard(
@@ -891,6 +930,13 @@ private fun FinancesReviewContent(
                                 },
                             )
                         }
+                    } else if (!state.blockedNotice) {
+                        Text(
+                            strings.financesReviewNoBlockers,
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                            modifier = Modifier.testTag("finances-no-blockers-note"),
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -933,20 +979,30 @@ private fun FinancesReviewContent(
             }
             FINANCES_REVIEW_STEP_CONFIRM -> {
                 Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                    FinancesCompactNote(
+                        strings.financesMemoryWarning,
+                        modifier = Modifier.testTag("finances-memory-note"),
+                    )
                     if (state.alreadyImportedCount > 0) {
-                        FinancesNoticeBanner(
+                        FinancesCompactNote(
                             strings.financesAlreadyImportedSkipped.replace(
                                 "{count}",
                                 state.alreadyImportedCount.toString(),
                             ),
-                            warning = true,
+                            color = palette.warning,
+                            modifier = Modifier.testTag("finances-already-imported-note"),
                         )
                     }
-                    ReviewSummaryCard(state, strings, locale)
+                    ReviewSummaryCard(
+                        state = state,
+                        strings = strings,
+                        locale = locale,
+                        expanded = summaryExpanded,
+                        onToggleExpanded = { summaryExpanded = !summaryExpanded },
+                    )
                     val groups = state.confirmableConcepts()
                     if (groups.isEmpty()) {
                         Text(
@@ -1034,17 +1090,21 @@ private fun FinancesReviewContent(
             }
             else -> {
                 Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                    FinancesCompactNote(
+                        strings.financesMemoryWarning,
+                        modifier = Modifier.testTag("finances-memory-note"),
+                    )
                     if (state.alreadyImportedCount > 0) {
-                        FinancesNoticeBanner(
+                        FinancesCompactNote(
                             strings.financesAlreadyImportedSkipped.replace(
                                 "{count}",
                                 state.alreadyImportedCount.toString(),
                             ),
-                            warning = true,
+                            color = palette.warning,
+                            modifier = Modifier.testTag("finances-already-imported-note"),
                         )
                     }
                     Text(
@@ -1652,89 +1712,30 @@ private fun FinancesIndividualRowCard(
 }
 
 @Composable
-private fun ReviewBlockersCard(state: FinancesReviewState, strings: Strings) {
-    val palette = LocalPalette.current
-    val blockers = state.blockers()
-    val lines = buildList {
-        if (blockers.noRows) add(strings.financesReviewNoRows)
-        if (blockers.missingCategory > 0) {
-            add(strings.financesMissingCategoryHint.replace("{count}", blockers.missingCategory.toString()))
-        }
-        if (blockers.missingAttributes > 0) {
-            add(strings.financesMissingAttributesHint.replace("{count}", blockers.missingAttributes.toString()))
-        }
-        if (blockers.mixedProposal > 0) add(strings.financesReviewMixedProposal)
-        if (blockers.ackMissing) add(strings.financesAckHint)
-    }
-    val blocking = lines.isNotEmpty()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (blocking) palette.destructive.copy(alpha = 0.08f) else palette.surface,
-                RoundedCornerShape(16.dp),
-            )
-            .border(
-                1.dp,
-                if (blocking) palette.destructive.copy(alpha = 0.5f) else palette.border,
-                RoundedCornerShape(16.dp),
-            )
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (state.blockedNotice || state.step == FINANCES_REVIEW_STEP_CONFIRM) {
-            Text(
-                strings.financesReviewBlockedNotice,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.destructive,
-            )
-        }
-        if (!blocking) {
-            Text(strings.financesReviewNoBlockers, fontSize = 12.sp, color = palette.mutedForeground)
-        } else {
-            Text(
-                strings.financesReviewBlockingTitle,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = palette.destructive,
-            )
-            for (line in lines) {
-                Text("• $line", fontSize = 12.sp, color = palette.destructive)
-            }
-        }
-    }
+private fun FinancesCompactNote(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color? = null,
+) {
+    Text(
+        text,
+        fontSize = 11.sp,
+        color = color ?: LocalPalette.current.mutedForeground,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
-private fun ReviewSummaryLine(text: String) {
-    Text(text, fontSize = 12.sp, color = LocalPalette.current.foreground)
-}
-
-@Composable
-private fun ReviewSummaryCard(state: FinancesReviewState, strings: Strings, locale: String) {
+private fun ReviewSummaryDetails(
+    state: FinancesReviewState,
+    strings: Strings,
+    locale: String,
+    summary: FinancesReviewSummary,
+    checksumValue: String,
+) {
     val palette = LocalPalette.current
     val masked = LocalPrivacyMasked.current
-    val summary = state.summary()
-    val checksumLabel = when (state.checksum.status) {
-        "ok" -> strings.financesChecksumOk
-        "mismatch" -> strings.financesChecksumMismatch
-        else -> strings.financesChecksumUnverifiable
-    }
-    val checksumValue = if (state.needsChecksumAck()) {
-        "$checksumLabel · ${if (state.acknowledged) strings.financesReviewAcknowledged else strings.financesAckHint}"
-    } else {
-        checksumLabel
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(16.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(strings.financesReviewSummaryTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ReviewSummaryLine(
             strings.financesPeriod
                 .replace("{from}", formatDay(state.periodStart, locale))
@@ -1783,6 +1784,91 @@ private fun ReviewSummaryCard(state: FinancesReviewState, strings: Strings, loca
 }
 
 @Composable
+private fun ReviewSummaryLine(text: String) {
+    Text(text, fontSize = 12.sp, color = LocalPalette.current.foreground)
+}
+
+@Composable
+private fun ReviewSummaryCard(
+    state: FinancesReviewState,
+    strings: Strings,
+    locale: String,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val masked = LocalPrivacyMasked.current
+    val summary = state.summary()
+    val checksumLabel = when (state.checksum.status) {
+        "ok" -> strings.financesChecksumOk
+        "mismatch" -> strings.financesChecksumMismatch
+        else -> strings.financesChecksumUnverifiable
+    }
+    val checksumValue = if (state.needsChecksumAck()) {
+        "$checksumLabel · ${if (state.acknowledged) strings.financesReviewAcknowledged else strings.financesAckHint}"
+    } else {
+        checksumLabel
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("finances-review-summary"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggleExpanded)
+                .testTag("finances-review-summary-toggle"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                strings.financesReviewSummaryTitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                if (expanded) "▴" else "▾",
+                fontSize = 12.sp,
+                color = palette.mutedForeground,
+            )
+        }
+        Text(
+            "${strings.financesReviewConcepts}: ${summary.conceptCount} · " +
+                "${strings.financesReviewMovementsToCreate}: ${summary.selectedCount} · " +
+                "${strings.financesTotal}: " +
+                maskedMoney(masked, summary.selectedTotalMinor, state.currency, locale),
+            fontSize = 11.sp,
+            color = palette.foreground,
+            modifier = Modifier.testTag("finances-review-summary-chips"),
+        )
+        Text(
+            "${strings.financesReviewRulesToLearn}: ${summary.learnRuleCount} · " +
+                strings.financesReviewConfidenceBreakdown
+                    .replace("{high}", summary.highCount.toString())
+                    .replace("{medium}", summary.mediumCount.toString())
+                    .replace("{low}", summary.lowCount.toString()),
+            fontSize = 11.sp,
+            color = palette.mutedForeground,
+        )
+        if (expanded) {
+            ReviewSummaryDetails(
+                state = state,
+                strings = strings,
+                locale = locale,
+                summary = summary,
+                checksumValue = checksumValue,
+            )
+        }
+    }
+}
+
+@Composable
 private fun PickerForAttribute(
     title: String,
     options: List<Pair<String, String>>,
@@ -1800,83 +1886,123 @@ private fun PickerForAttribute(
 }
 
 @Composable
+private fun ChecksumDetails(
+    state: FinancesReviewState,
+    strings: Strings,
+    locale: String,
+    statusColor: Color,
+) {
+    val palette = LocalPalette.current
+    val masked = LocalPrivacyMasked.current
+    for (check in state.checksum.checks) {
+        val label = when (check.key) {
+            "balance" -> strings.financesBalanceChange
+            "total_in" -> strings.financesMoneyIn
+            "total_out" -> strings.financesMoneyOut
+            else -> check.key
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (check.ok) palette.foreground else statusColor,
+            )
+            Text(
+                "${strings.financesDeclared} ${maskedMoney(masked, check.declared, state.currency, locale)} · " +
+                    "${strings.financesCalculated} ${maskedMoney(masked, check.calculated, state.currency, locale)}",
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+            if (check.difference != 0L) {
+                Text(
+                    "${strings.financesDifference} ${maskedMoney(masked, check.difference, state.currency, locale)}",
+                    fontSize = 11.sp,
+                    color = statusColor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ChecksumCard(
     state: FinancesReviewState,
     strings: Strings,
     locale: String,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onAck: (Boolean) -> Unit,
 ) {
     val palette = LocalPalette.current
-    val masked = LocalPrivacyMasked.current
     val needsAck = state.needsChecksumAck()
-    val ok = !needsAck
-    val statusColor = when {
-        ok -> palette.success
-        state.checksum.status == "mismatch" -> palette.destructive
-        else -> palette.warning
+    if (!needsAck) {
+        Column(modifier = Modifier.fillMaxWidth().testTag("finances-checksum-ok")) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggleExpanded)
+                    .padding(vertical = 2.dp)
+                    .testTag("finances-checksum-ok-toggle"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    "${strings.financesChecksumTitle}: ${strings.financesChecksumOkMessage}",
+                    fontSize = 11.sp,
+                    color = palette.success,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(if (expanded) "▴" else "▾", fontSize = 11.sp, color = palette.success)
+            }
+            if (expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .testTag("finances-checksum-details"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ChecksumDetails(state, strings, locale, palette.success)
+                }
+            }
+        }
+        return
     }
+    val statusColor = if (state.checksum.status == "mismatch") palette.destructive else palette.warning
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(statusColor.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
             .border(1.dp, statusColor.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-            .padding(14.dp),
+            .padding(14.dp)
+            .testTag("finances-checksum-full"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(strings.financesChecksumTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = statusColor)
-        val message = when {
-            ok -> strings.financesChecksumOkMessage
-            state.checksum.status == "mismatch" -> strings.financesChecksumMismatchDetail
-            else -> strings.financesChecksumUnverifiableDetail
+        val message = if (state.checksum.status == "mismatch") {
+            strings.financesChecksumMismatchDetail
+        } else {
+            strings.financesChecksumUnverifiableDetail
         }
         Text(message, fontSize = 12.sp, color = palette.foreground)
-        for (check in state.checksum.checks) {
-            val label = when (check.key) {
-                "balance" -> strings.financesBalanceChange
-                "total_in" -> strings.financesMoneyIn
-                "total_out" -> strings.financesMoneyOut
-                else -> check.key
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    label,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (check.ok) palette.foreground else statusColor,
-                )
-                Text(
-                    "${strings.financesDeclared} ${maskedMoney(masked, check.declared, state.currency, locale)} · " +
-                        "${strings.financesCalculated} ${maskedMoney(masked, check.calculated, state.currency, locale)}",
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-                if (check.difference != 0L) {
-                    Text(
-                        "${strings.financesDifference} ${maskedMoney(masked, check.difference, state.currency, locale)}",
-                        fontSize = 11.sp,
-                        color = statusColor,
-                    )
-                }
-            }
-        }
-        if (needsAck) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onAck(!state.acknowledged) }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Checkbox(
-                    checked = state.acknowledged,
-                    onCheckedChange = { checked -> onAck(checked) },
-                )
-                Text(
-                    if (state.checksum.status == "mismatch") strings.financesAckMismatch else strings.financesAckUnverifiable,
-                    fontSize = 12.sp,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp),
-                )
-            }
+        ChecksumDetails(state, strings, locale, statusColor)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onAck(!state.acknowledged) }
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Checkbox(
+                checked = state.acknowledged,
+                onCheckedChange = { checked -> onAck(checked) },
+            )
+            Text(
+                if (state.checksum.status == "mismatch") strings.financesAckMismatch else strings.financesAckUnverifiable,
+                fontSize = 12.sp,
+                modifier = Modifier.weight(1f).padding(top = 12.dp),
+            )
         }
     }
 }
