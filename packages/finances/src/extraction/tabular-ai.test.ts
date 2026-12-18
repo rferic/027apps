@@ -18,13 +18,14 @@ import {
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
 import { splitCsvRows } from "./csv";
-import { MAX_AI_MOVEMENTS } from "./pdf-ai";
+import { MAX_AI_MOVEMENTS, parseAiStatementPart } from "./pdf-ai";
 import { extractStatement, type ExtractionDeps } from "./service";
 import {
   aiRowsPerChunk,
   DETERMINISTIC_FALLBACK_WARNING,
   extractTabularWithAi,
   MAX_AI_CHUNK_CONCURRENCY,
+  mergeParts,
   splitStatementForAi,
 } from "./tabular-ai";
 import { extractXlsxText } from "./xlsx";
@@ -361,6 +362,80 @@ function syntheticStatement(rowCount: number): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Parsed part with one movement, for focused merge metadata tests. */
+function rawPart(statementOverrides: Record<string, unknown> = {}) {
+  return parseAiStatementPart({
+    statement: {
+      period_start: "2026-09-01",
+      period_end: "2026-09-30",
+      currency: "EUR",
+      opening_balance_minor: null,
+      closing_balance_minor: null,
+      total_in_minor: null,
+      total_out_minor: null,
+      bank_name: null,
+      account_last4: null,
+      ...statementOverrides,
+    },
+    movements: [
+      {
+        occurred_on: "2026-09-01",
+        amount_minor: -100,
+        balance_after_minor: null,
+        concept: "MOVIMIENTO",
+        category_key: "food.groceries",
+        nature: "one_off",
+        recurring: "no",
+        cost_type: "variable",
+        model_estimate: 0.9,
+      },
+    ],
+    warnings: [],
+  });
+}
+
+/**
+ * Simulates a model that derives each slice's opening/closing from its first
+ * and last row and computes slice totals, like a chunked answer that ignored
+ * the statement-level literal rule.
+ */
+function sliceDerivedAnswer(input: CompleteCall): unknown {
+  const rows = parseChunkMovements(statementFromUser(input.user));
+  const { index } = partInfo(input.user);
+  const first = rows[0]!;
+  const last = rows[rows.length - 1]!;
+  const sortedDates = rows.map((row) => isoFromDdMmYyyy(row.date)).sort();
+  return {
+    statement: {
+      period_start: sortedDates[0],
+      period_end: sortedDates[sortedDates.length - 1],
+      currency: "EUR",
+      opening_balance_minor: first.balanceMinor - first.amountMinor,
+      closing_balance_minor: last.balanceMinor,
+      total_in_minor: rows
+        .filter((row) => row.amountMinor > 0)
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+      total_out_minor: rows
+        .filter((row) => row.amountMinor < 0)
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+      bank_name: index === 0 ? "CaixaBank" : null,
+      account_last4: index === 0 ? "0000" : null,
+    },
+    movements: rows.map((row) => ({
+      occurred_on: isoFromDdMmYyyy(row.date),
+      amount_minor: row.amountMinor,
+      balance_after_minor: row.balanceMinor,
+      concept: row.concept,
+      category_key: "food.groceries",
+      nature: "one_off",
+      recurring: "no",
+      cost_type: "variable",
+      model_estimate: 0.9,
+    })),
+    warnings: [],
+  };
+}
+
 function deps(db: QueryClient, overrides: Partial<ExtractionDeps> = {}): ExtractionDeps {
   return {
     db,
@@ -539,7 +614,7 @@ describe("CSV/XLSX AI-first extraction", () => {
     expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v4",
+      prompt_version: "finances.extract.v5",
       checksum_ok: true,
       row_count: 2,
     });
@@ -1077,6 +1152,88 @@ describe("CSV/XLSX AI-first extraction", () => {
   });
 });
 
+describe("chunked metadata merge", () => {
+  it("keeps single-part metadata exactly as returned", () => {
+    const merged = mergeParts([
+      rawPart({
+        opening_balance_minor: 100000,
+        closing_balance_minor: 98750,
+        total_in_minor: 5000,
+        total_out_minor: -1250,
+      }),
+    ]);
+    expect(merged.metadata).toEqual({
+      opening_balance_minor: 100000,
+      closing_balance_minor: 98750,
+      total_in_minor: 5000,
+      total_out_minor: -1250,
+      period_start: "2026-09-01",
+      period_end: "2026-09-30",
+    });
+  });
+
+  it("keeps opening and closing only when every non-null part value agrees", () => {
+    const agreed = mergeParts([
+      rawPart({ opening_balance_minor: 100000, closing_balance_minor: null }),
+      rawPart({ opening_balance_minor: 100000, closing_balance_minor: 98750 }),
+    ]);
+    expect(agreed.metadata).toMatchObject({
+      opening_balance_minor: 100000,
+      closing_balance_minor: 98750,
+    });
+
+    const onlyOnePart = mergeParts([
+      rawPart({ opening_balance_minor: 100000, closing_balance_minor: 98750 }),
+      rawPart(),
+    ]);
+    expect(onlyOnePart.metadata).toMatchObject({
+      opening_balance_minor: 100000,
+      closing_balance_minor: 98750,
+    });
+
+    const sliceDerived = mergeParts([
+      rawPart({ opening_balance_minor: 46200, closing_balance_minor: 30000 }),
+      rawPart({ opening_balance_minor: -500, closing_balance_minor: 100000 }),
+      rawPart({ opening_balance_minor: 50000, closing_balance_minor: 900 }),
+    ]);
+    expect(sliceDerived.metadata).toMatchObject({
+      opening_balance_minor: null,
+      closing_balance_minor: null,
+      period_start: "2026-09-01",
+      period_end: "2026-09-30",
+    });
+  });
+
+  it("keeps totals only when every part declares the same non-null value", () => {
+    const agreed = mergeParts([
+      rawPart({ total_in_minor: 5000, total_out_minor: -1250 }),
+      rawPart({ total_in_minor: 5000, total_out_minor: -1250 }),
+    ]);
+    expect(agreed.metadata).toMatchObject({
+      total_in_minor: 5000,
+      total_out_minor: -1250,
+    });
+
+    const differing = mergeParts([
+      rawPart({ total_in_minor: 1000, total_out_minor: -500 }),
+      rawPart({ total_in_minor: 4000, total_out_minor: -750 }),
+    ]);
+    expect(differing.metadata).toMatchObject({
+      total_in_minor: null,
+      total_out_minor: null,
+    });
+
+    const partial = mergeParts([
+      rawPart({ total_in_minor: 5000, total_out_minor: -1250 }),
+      rawPart(),
+    ]);
+    expect(partial.metadata).toMatchObject({
+      total_in_minor: null,
+      total_out_minor: null,
+    });
+  });
+});
+
 describe("chunked tabular AI extraction", () => {
   it("derives the rows per chunk from the model output budget", () => {
     expect(aiRowsPerChunk(16000)).toBe(80);
@@ -1433,9 +1590,11 @@ describe("chunked tabular AI extraction", () => {
     expect([...callsByPart.keys()].sort((left, right) => left - right)).toEqual([0, 1, 2, 3, 4]);
     for (const [index, call] of callsByPart) {
       expect(call.user).toContain(`This is part ${index + 1} of 5 of the statement.`);
-      expect(call.user).toContain(
-        "include statement metadata only when it is present in this part",
-      );
+      expect(call.user).toContain("in the exact order they appear in it");
+      expect(call.user).toContain("do not reorder or reverse them");
+      expect(call.user).toContain("never derive them from row balances");
+      expect(call.user).toContain('available-balance header such as "Saldo disponible"');
+      expect(call.user).toContain("return null when they are not literally labelled");
       const statement = statementFromUser(call.user);
       expect(statement).toContain("Titular;Persona de prueba");
       expect(statement).toContain("Concepto;Fecha;Importe;Saldo");
@@ -1472,11 +1631,13 @@ describe("chunked tabular AI extraction", () => {
     expect(review.checksum.status).toBe("ok");
     expect(review.period_start).toBe("2026-09-01");
     expect(review.period_end).toBe("2026-09-30");
+    expect(review.checksum.calculated.in_minor).toBe(expectedIn);
+    expect(review.checksum.calculated.out_minor).toBe(expectedOut);
     expect(review.checksum.declared).toMatchObject({
       opening_balance_minor: 100000,
       closing_balance_minor: 139521,
-      total_in_minor: expectedIn,
-      total_out_minor: expectedOut,
+      total_in_minor: null,
+      total_out_minor: null,
       period_start: "2026-09-01",
       period_end: "2026-09-30",
     });
@@ -1484,9 +1645,165 @@ describe("chunked tabular AI extraction", () => {
     expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: CONNECTOR,
       model: "glm-5.3-flash",
-      prompt_version: "finances.extract.v4",
+      prompt_version: "finances.extract.v5",
       row_count: 380,
     });
+  });
+
+  it("derives the checksum from rows when parts report their own slice balances on a newest-first CaixaBank statement", async () => {
+    const { db } = fakeDb();
+    const bytes = fixture("caixabank-375.csv");
+    const fake = scriptedGateway((input) => sliceDerivedAnswer(input));
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: CHUNKED_SELECTION }),
+      csvInput("caixabank-375.csv", bytes),
+    );
+
+    const expectedCounts = [80, 80, 80, 80, 55];
+    expect(fake.calls).toHaveLength(expectedCounts.length);
+    const callsByPart = new Map<number, CompleteCall>();
+    for (const call of fake.calls) {
+      const { index, total } = partInfo(call.user);
+      expect(total).toBe(5);
+      expect(callsByPart.has(index)).toBe(false);
+      callsByPart.set(index, call);
+    }
+    expect([...callsByPart.keys()].sort((left, right) => left - right)).toEqual([0, 1, 2, 3, 4]);
+    for (const [index, call] of callsByPart) {
+      expect(call.user).toContain(`This is part ${index + 1} of 5 of the statement.`);
+      expect(call.user).toContain("in the exact order they appear in it");
+      expect(call.user).toContain("do not reorder or reverse them");
+      const statement = statementFromUser(call.user);
+      expect(statement).toContain("Titular;Persona de prueba");
+      expect(statement).toContain("Saldo disponible;462,76EUR");
+      expect(statement).toContain("Concepto;Fecha;Importe;Saldo");
+      expect(parseChunkMovements(statement)).toHaveLength(expectedCounts[index]!);
+    }
+
+    const fixtureText = new TextDecoder().decode(bytes);
+    const expectedRows = parseChunkMovements(fixtureText);
+    expect(expectedRows).toHaveLength(375);
+    const expectedSum = expectedRows.reduce((sum, row) => sum + row.amountMinor, 0);
+    expect(expectedSum).toBe(-3724);
+
+    expect(review.rows).toHaveLength(375);
+    expect(review.row_count).toBe(375);
+    expect(review.dropped_rows).toBe(0);
+    expect(review.rows[0]!.concept).toBe("COMPRA TARJETA MERCADONA 001");
+    expect(review.rows[374]!.concept).toBe("COMPRA ONLINE 375");
+    expect(review.rows.map((row) => row.occurred_on)).toEqual(
+      [...review.rows.map((row) => row.occurred_on)].sort(),
+    );
+    expect(review.period_start).toBe("2026-09-01");
+    expect(review.period_end).toBe("2026-09-25");
+    expect(review.checksum.status).toBe("ok");
+    expect(review.checksum.declared).toMatchObject({
+      opening_balance_minor: null,
+      closing_balance_minor: null,
+      total_in_minor: null,
+      total_out_minor: null,
+      period_start: "2026-09-01",
+      period_end: "2026-09-25",
+    });
+    expect(review.checksum.opening_balance_minor).toBe(50000);
+    expect(review.checksum.closing_balance_minor).toBe(46276);
+    expect(review.checksum.closing_balance_minor! - review.checksum.opening_balance_minor!).toBe(
+      expectedSum,
+    );
+    expect(review.checksum.calculated.sum_minor).toBe(expectedSum);
+    expect(review.checksum.continuity).toEqual({ checked: 375, mismatches: 0, ok: true });
+    expect(review.checksum.differences.balance).toBe(0);
+    expect(review.checksum.differences).not.toHaveProperty("continuity_mismatches");
+  });
+
+  it("merges out-of-order completions of the descending CaixaBank statement in chunk order", async () => {
+    const gated = gatedGateway();
+    const bytes = fixture("caixabank-375.csv");
+    const running = extractTabularWithAi({
+      format: "csv",
+      bytes,
+      currency: "EUR",
+      rules: [],
+      locale: "es",
+      gateway: gated.gateway,
+      selection: CHUNKED_SELECTION,
+    });
+
+    await flushUntil(() => gated.pending.length === 5);
+    for (const call of [...gated.pending].sort((left, right) => right.part - left.part)) {
+      call.resolve(sliceDerivedAnswer(call.input));
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+
+    const result = await running;
+    expect(result.rows).toHaveLength(375);
+    expect(result.rows[0]!.concept).toBe("COMPRA TARJETA MERCADONA 001");
+    expect(result.rows[374]!.concept).toBe("COMPRA ONLINE 375");
+    expect(result.rows.map((row) => row.occurred_on)).toEqual(
+      [...result.rows.map((row) => row.occurred_on)].sort(),
+    );
+    expect(result.metadata).toMatchObject({
+      opening_balance_minor: null,
+      closing_balance_minor: null,
+      total_in_minor: null,
+      total_out_minor: null,
+      period_start: "2026-09-01",
+      period_end: "2026-09-25",
+    });
+  });
+
+  it("keeps declared statement metadata that every part repeats and still catches a wrong declared balance", async () => {
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const declaredAnswer = (closing: number) => (input: CompleteCall): unknown => {
+      const base = standardAnswer(input) as { movements: unknown[]; warnings: string[] };
+      return {
+        statement: {
+          period_start: "2026-09-01",
+          period_end: "2026-09-02",
+          currency: "EUR",
+          opening_balance_minor: 0,
+          closing_balance_minor: closing,
+          total_in_minor: 600,
+          total_out_minor: -1300,
+          bank_name: "CaixaBank",
+          account_last4: "0000",
+        },
+        movements: base.movements,
+        warnings: base.warnings,
+      };
+    };
+
+    const okFake = scriptedGateway((input) => declaredAnswer(-700)(input));
+    const ok = await extractStatement(
+      deps(fakeDb().db, { gateway: okFake.gateway, selection: SELECTION }),
+      csvInput("declarado.csv", bytes),
+    );
+    expect(okFake.calls).toHaveLength(2);
+    expect(ok.checksum.status).toBe("ok");
+    expect(ok.checksum.declared).toMatchObject({
+      opening_balance_minor: 0,
+      closing_balance_minor: -700,
+      total_in_minor: 600,
+      total_out_minor: -1300,
+    });
+
+    const wrongFake = scriptedGateway((input) => declaredAnswer(-800)(input));
+    const mismatch = await extractStatement(
+      deps(fakeDb().db, { gateway: wrongFake.gateway, selection: SELECTION }),
+      csvInput("declarado-malo.csv", bytes),
+    );
+    expect(wrongFake.calls).toHaveLength(2);
+    expect(mismatch.checksum.status).toBe("mismatch");
+    expect(mismatch.checksum.declared).toMatchObject({
+      opening_balance_minor: 0,
+      closing_balance_minor: -800,
+      total_in_minor: 600,
+      total_out_minor: -1300,
+    });
+    expect(mismatch.checksum.differences.balance).toBe(100);
+    expect(mismatch.checksum.continuity).toEqual({ checked: 25, mismatches: 0, ok: true });
   });
 
   it("keeps a small statement at exactly one call without part instructions", async () => {
@@ -1501,6 +1818,9 @@ describe("chunked tabular AI extraction", () => {
 
     expect(fake.calls).toHaveLength(1);
     expect(fake.calls[0]!.user).not.toContain("This is part");
+    expect(fake.calls[0]!.user).not.toContain("in the exact order they appear in it");
+    expect(fake.calls[0]!.user).not.toContain("do not reorder or reverse them");
+    expect(fake.calls[0]!.user).not.toContain("Saldo disponible");
     expect(review.rows).toHaveLength(5);
     expect(review.checksum.status).toBe("ok");
   });

@@ -96,6 +96,14 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   extracto ni los trozos y no hay trabajo de limpieza. `/extract` sigue igual para PDF y clientes
   antiguos, con `?deterministic=1` como respaldo determinista. Panel, PWA y Android muestran
   «Interpretando lote X de Y»; la app sube a 0.26.33. El módulo sigue en 1.12.0 y no hay migración.
+- **Petición 174 — cuadre falso en extracción por partes (2026-12-18).** El CSV de CaixaBank de
+  375 movimientos marcaba `checksum.mismatch` al derivar cada parte su propio saldo de apertura y
+  cierre (o leer `Saldo disponible` como saldo del extracto) y fusionar el primero con el último.
+  El prompt v5 pide conservar el orden exacto de la parte y rellenar saldos/totales solo si el
+  texto los etiqueta literalmente; la fusión conserva apertura/cierre solo si coinciden todos los
+  valores no nulos y totales solo si todas las partes declaran el mismo valor no nulo, descartando
+  el resto a `null` para derivar saldos y continuidad de las filas. Fixture anonimizado de 375
+  filas y pruebas en `/extract` y `complete`; la app sube a 0.26.36. Módulo 1.12.0 sin migración.
 
 ## Reglas del sprint
 
