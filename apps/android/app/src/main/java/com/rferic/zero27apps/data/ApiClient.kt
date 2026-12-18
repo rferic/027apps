@@ -1387,6 +1387,37 @@ class ApiClient(
             request(HttpMethod.Patch, "/api/v1/settings/$category/$key", AdminSettingPatch(value)),
         ).setting
 
+    // --- Administración: IA (conectores, modelos y uso) ----------------------
+    /** Masked connector list: never a key, only the last four and its status. */
+    suspend fun adminAiConnectors(): List<AiConnectorDto> =
+        read<AiConnectorListDto>(request(HttpMethod.Get, "/api/v1/settings/ai/connectors")).connectors
+
+    /** Creates a connector; the key travels once and the server returns only last4. */
+    suspend fun adminCreateAiConnector(body: AiConnectorCreateBody): AiConnectorDto =
+        read<AiConnectorResponseDto>(
+            request(HttpMethod.Post, "/api/v1/settings/ai/connectors", body),
+        ).connector
+
+    suspend fun adminUpdateAiConnector(id: String, body: AiConnectorUpdateBody): AiConnectorDto =
+        read<AiConnectorResponseDto>(
+            request(HttpMethod.Patch, "/api/v1/settings/ai/connectors/$id", body),
+        ).connector
+
+    /** Archives (never deletes) and reports whether a module still references it. */
+    suspend fun adminArchiveAiConnector(id: String): AiConnectorArchiveDto =
+        read(request(HttpMethod.Delete, "/api/v1/settings/ai/connectors/$id"))
+
+    suspend fun adminTestAiConnector(id: String): AiConnectorTestResponseDto =
+        read(request(HttpMethod.Post, "/api/v1/settings/ai/connectors/$id/test"))
+
+    /** Provider catalogue through the connector, with the curated fallback. */
+    suspend fun adminAiConnectorModels(id: String): AiConnectorModelsDto =
+        read(request(HttpMethod.Get, "/api/v1/settings/ai/connectors/$id/models"))
+
+    /** Read-only usage ledger metadata; filters and offset are clamped server-side. */
+    suspend fun adminAiUsage(query: AiUsageQuery = AiUsageQuery()): AiUsageReportDto =
+        read(request(HttpMethod.Get, query.path()))
+
     // --- Administración: copias (sprint 20, llevadas a la app en el 21) ------
     /** The engine's state, the history and the maintenance flag. */
     suspend fun adminBackupOverview(): AdminBackupOverviewDto =

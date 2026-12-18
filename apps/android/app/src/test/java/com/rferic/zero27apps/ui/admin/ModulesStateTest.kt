@@ -104,6 +104,14 @@ class ModulesStateTest {
     }
 
     @Test
+    fun `finances ai is the one object setting with its own editor`() {
+        val ai = setting(key = "finances.ai", value = buildJsonObject { put("primary", JsonPrimitive("x")) })
+        assertEquals(Modules.SettingKind.FINANCES_AI, Modules.settingKind("finances", ai))
+        assertEquals(Modules.SettingKind.READ_ONLY, Modules.settingKind("finances", ai.copy(key = "finances.other")))
+        assertEquals(Modules.SettingKind.READ_ONLY, Modules.settingKind("owe-no", ai))
+    }
+
+    @Test
     fun `a job run maps to its label`() {
         assertEquals("adminJobOk", Modules.jobStatusKey("ok"))
         assertEquals("adminJobError", Modules.jobStatusKey("error"))
