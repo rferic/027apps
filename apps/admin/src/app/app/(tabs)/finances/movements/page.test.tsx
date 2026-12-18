@@ -101,6 +101,10 @@ describe("/app/finances/movements", () => {
     expect(html).toContain("Coche");
     expect(html).toContain("Filters");
     expect(html).toContain(`movement-edit-${MOVEMENT}`);
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/app/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain("Import statement");
+    expect(html).not.toContain("/app/finances/import?account=" + ACCOUNT + '" aria-current');
     expect(mocks.loadFinancesMovements).toHaveBeenCalledWith(
       USER.id,
       expect.objectContaining({ accountId: ACCOUNT, limit: 25, offset: 0 }),

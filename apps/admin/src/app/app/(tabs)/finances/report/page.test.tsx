@@ -131,6 +131,9 @@ describe("/app/finances/report", () => {
   it("renders the read-only report with totals, envelopes, categories, people, year and work", async () => {
     const html = await render({ account: ACCOUNT, from: "2026-01-01", to: "2026-12-31" });
     expect(html).toContain("Report");
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/app/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain("Import statement");
     expect(html).toContain("Personal spend");
     expect(html).toContain("€1,372.32");
     expect(html).toContain("Spend per envelope");

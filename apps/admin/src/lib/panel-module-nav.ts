@@ -12,6 +12,23 @@ export interface PanelModuleNavItem {
   state: PanelModuleState;
 }
 
+/**
+ * Pages that stay routable but never appear as panel navigation entries.
+ * Finances' import screen is a general action inside the module heading,
+ * not a browse section, so it is hidden from the module tabs and sidebar.
+ */
+export function isHiddenModulePage(moduleKey: string, route: string): boolean {
+  return moduleKey === "finances" && route === "import";
+}
+
+/** The manifest's admin pages minus the ones that are route-only. */
+export function visibleModuleAdminPages<T extends { route: string }>(
+  moduleKey: string,
+  pages: readonly T[],
+): T[] {
+  return pages.filter((page) => !isHiddenModulePage(moduleKey, page.route));
+}
+
 function readState(value: unknown): PanelModuleState {
   if (value === "installed" || value === "disabled") return value;
   return "active";
@@ -42,10 +59,9 @@ export const loadPanelModuleNav = cache(
     for (const row of rows) {
       const key = String(row.key);
       const manifest = await loadModuleManifest(key);
-      const pages =
-        manifest?.admin_pages.filter(
-          (page) => page.role !== "super_admin" || role === "super_admin",
-        ) ?? [];
+      const pages = visibleModuleAdminPages(key, manifest?.admin_pages ?? []).filter(
+        (page) => page.role !== "super_admin" || role === "super_admin",
+      );
       if (pages.length === 0) continue;
       items.push({
         key,

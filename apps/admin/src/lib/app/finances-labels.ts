@@ -6,7 +6,6 @@ import type { FinanzaAttributeFilterField } from "@/lib/app/finances-filters";
 
 export interface FinancesTabLabels {
   navigation: string;
-  import: string;
   movements: string;
   report: string;
   recurring: string;
@@ -372,7 +371,6 @@ export function financesClassificationLabels(tr: Translator): FinancesClassifica
 export function financesTabLabels(tr: Translator): FinancesTabLabels {
   return {
     navigation: tr("Finances sections"),
-    import: tr("Import"),
     movements: tr("Movements"),
     report: tr("Report"),
     recurring: tr("Recurring"),

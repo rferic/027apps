@@ -1,10 +1,12 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import type { ModuleManifest } from "@027apps/core/modules/manifest.js";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/ui/module-icon";
 import type { ModuleDetail, ModuleState } from "@/lib/panel-modules";
+import { visibleModuleAdminPages } from "@/lib/panel-module-nav";
 
 export type ModuleWorkspaceRole = "user" | "admin" | "super_admin";
 
@@ -62,6 +64,7 @@ export function ModuleTabs({
   accountId = null,
   bankAccountId = null,
   hideOverview = false,
+  action = null,
 }: {
   moduleKey: string;
   route: string;
@@ -74,6 +77,8 @@ export function ModuleTabs({
   bankAccountId?: string | null;
   /** A module's `overview` is its entry/chooser, never a tab inside a group workspace. */
   hideOverview?: boolean;
+  /** A module-wide action rendered at the end of the tab row (never a tab itself). */
+  action?: ReactNode;
 }) {
   const base = `/panel/${encodeURIComponent(moduleKey)}`;
   const withAccount = (href: string): string => {
@@ -82,7 +87,7 @@ export function ModuleTabs({
     if (bankAccountId) params.set("bank_account", bankAccountId);
     return `${href}?${params.toString()}`;
   };
-  const entries = pages
+  const entries = visibleModuleAdminPages(moduleKey, pages)
     .filter((page) => page.route !== "settings")
     .filter((page) => !(hideOverview && page.route === "overview"))
     .filter((page) => page.role !== "super_admin" || role === "super_admin")
@@ -119,6 +124,7 @@ export function ModuleTabs({
           </Link>
         );
       })}
+      {action}
     </nav>
   );
 }

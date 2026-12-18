@@ -3661,6 +3661,15 @@ button.app-action-row {
   min-width: 0;
 }
 
+.app-fin-groupbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
 .app-fin-groupbar-name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -4504,6 +4513,21 @@ button.app-action-row {
 
 .app-fin-link-button:disabled {
   opacity: 0.6;
+}
+
+.app-fin-import-action {
+  gap: 6px;
+  flex: none;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.app-fin-import-back {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  text-align: left;
 }
 
 .app-fin-movement-actions {

@@ -109,6 +109,9 @@ describe("/app/finances/budgets", () => {
     expect(html).toContain('data-testid="finances-pwa-budget-edit-food"');
     expect(html).toContain('data-testid="finances-pwa-budget-remove-food"');
     expect(html).toContain(`href="/app/finances/budgets?account=${ACCOUNT}"`);
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/app/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain("Import statement");
     expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(USER.id, ACCOUNT, null, null);
   });
 
@@ -144,6 +147,9 @@ describe("/app/finances/budgets", () => {
     });
     const html = await render({ account: ACCOUNT, bank_account: SECOND_BANK });
     expect(html).toContain('data-testid="finances-bank-filter"');
+    expect(html).toContain(
+      `href="/app/finances/import?account=${ACCOUNT}&amp;bank_account=${SECOND_BANK}"`,
+    );
     expect(html).toContain("Ahorro");
     expect(html).toContain("All bank accounts");
     expect(mocks.loadFinancesBudgets).toHaveBeenCalledWith(

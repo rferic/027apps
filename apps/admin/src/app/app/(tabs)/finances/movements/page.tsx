@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/app/states";
-import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import {
+  FinancesGroupBar,
+  FinancesHeader,
+  FinancesTabs,
+  financesImportHref,
+} from "@/components/app/finances/header";
 import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesFilters } from "@/components/app/finances/filters";
 import { FinancesMovementsView } from "@/components/app/finances/movements-view";
@@ -254,7 +259,12 @@ export default async function FinancesMovementsPage({
         labels={financesTabLabels(tr)}
       />
       {data.selected ? (
-        <FinancesGroupBar groupName={data.selected.name} changeLabel={tr("Change group")}>
+        <FinancesGroupBar
+          groupName={data.selected.name}
+          changeLabel={tr("Change group")}
+          importHref={financesImportHref(data.selected.id, selectedBankId)}
+          importLabel={tr("Import statement")}
+        >
           {banks.length > 1 ? (
             <FinancesBankAccountFilter
               label={tr("Bank account")}

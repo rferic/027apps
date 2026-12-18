@@ -12,6 +12,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +21,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.FinancesBudgetAlertDto
+import com.rferic.zero27apps.data.FinancesConfirmResponse
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.data.RefreshResult
@@ -33,6 +37,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +45,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** While a review is in memory the module focuses on it; chrome returns after discard or confirm. */
+/** Import is a general action inside a group, never a tab; Back inside it keeps review safety. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
@@ -50,7 +55,7 @@ class FinancesReviewFocusTest {
 
     private val strings = AppStrings.es
 
-    private fun api(): ApiClient {
+    private fun api(reportCalls: MutableList<Unit> = mutableListOf()): ApiClient {
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body = when {
@@ -62,6 +67,14 @@ class FinancesReviewFocusTest {
                 path == "/api/v1/finances/categories" -> "{}"
                 path == "/api/v1/finances/imports" -> """{"imports":[]}"""
                 path == "/api/v1/finances/accounts/a1/members" -> """{"members":[]}"""
+                path == "/api/v1/finances/report" -> {
+                    reportCalls += Unit
+                    """{"from":"2026-01-01","to":"2026-12-31","group_by":"category","currencies":["EUR"]}"""
+                }
+                path == "/api/v1/finances/budgets" -> """
+                    {"account_id":"a1","currency":"EUR","month":"2026-12","budgets":[]}
+                """.trimIndent()
+                path == "/api/v1/finances/movements" -> """{"movements":[],"total":0}"""
                 path == "/api/v1/currencies" ->
                     """{"default":"EUR","currencies":[{"code":"EUR","enabled":true,"isDefault":true}]}"""
                 else -> "{}"
@@ -97,7 +110,10 @@ class FinancesReviewFocusTest {
         reviewToken = "token",
     )
 
-    private fun openScreen(): FinancesViewModel {
+    private fun openScreen(
+        startAction: String? = null,
+        reportCalls: MutableList<Unit> = mutableListOf(),
+    ): FinancesViewModel {
         var owner: ViewModelStoreOwner? = null
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
@@ -105,10 +121,10 @@ class FinancesReviewFocusTest {
                     CompositionLocalProvider(LocalStrings provides strings) {
                         owner = LocalViewModelStoreOwner.current
                         FinancesScreen(
-                            api = api(),
+                            api = api(reportCalls),
                             userId = "u1",
                             locale = "es",
-                            startAction = "import",
+                            startAction = startAction,
                             onStartConsumed = {},
                             onBack = {},
                             initialGroupId = "a1",
@@ -120,27 +136,142 @@ class FinancesReviewFocusTest {
         compose.waitForIdle()
         val vm = ViewModelProvider(owner!!).get("finances-u1", FinancesViewModel::class.java)
         compose.waitUntil(timeoutMillis = 5_000) { vm.accounts.isNotEmpty() }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithTag("finances-tab-import").fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitForIdle()
         return vm
     }
 
+    private fun waitForTag(tag: String) {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
-    fun reviewHidesGroupRowAndTabsAndDiscardRestoresThem() {
+    fun importButtonOpensTheDestinationAndBackReturnsToThePreviousTab() {
+        openScreen()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-tab-budgets").performClick()
+        waitForTag("finances-budgets-month-next")
+
+        compose.onNodeWithTag("finances-open-import").performClick()
+        waitForTag("finances-extract-button")
+        // The import destination has no module tabs and no general import button.
+        compose.onNodeWithTag("finances-tab-budgets").assertDoesNotExist()
+        compose.onNodeWithTag("finances-tab-import").assertDoesNotExist()
+        compose.onNodeWithTag("finances-open-import").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(strings.back).performClick()
+        waitForTag("finances-budgets-month-next")
+        compose.onNodeWithTag("finances-open-import").assertExists()
+        compose.onNodeWithTag("finances-extract-button").assertDoesNotExist()
+    }
+
+    @Test
+    fun importDeepLinkOpensTheDestinationDirectlyWithNoTabs() {
+        openScreen(startAction = "finances_import")
+        waitForTag("finances-extract-button")
+        compose.onNodeWithTag("finances-tab-movements").assertDoesNotExist()
+        compose.onNodeWithTag("finances-tab-import").assertDoesNotExist()
+        compose.onNodeWithTag("finances-open-import").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(strings.back).performClick()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-open-import").assertExists()
+    }
+
+    @Test
+    fun backFromAnActiveReviewAsksToDiscardAndReturnsToThePreviousTab() {
         val vm = openScreen()
-        compose.onNodeWithTag("finances-change-group").assertExists()
-        compose.onNodeWithTag("finances-tab-movements").assertExists()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-tab-budgets").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-open-import").performClick()
+        waitForTag("finances-extract-button")
 
         compose.runOnIdle { vm.openReview(reviewDto(), "key-1") }
         compose.waitForIdle()
+        compose.onNodeWithTag("finances-review-title").assertExists()
+        compose.onNodeWithTag("finances-tab-budgets").assertDoesNotExist()
+        compose.onNodeWithTag("finances-open-import").assertDoesNotExist()
 
+        compose.onNodeWithContentDescription(strings.back).performClick()
+        compose.waitForIdle()
+        compose.onNode(
+            hasText(strings.financesDiscardReview) and hasClickAction() and hasAnyAncestor(isDialog()),
+        ).performClick()
+        compose.waitForIdle()
+
+        assertEquals(null, vm.review)
+        waitForTag("finances-tab-budgets")
+        compose.onNodeWithTag("finances-open-import").assertExists()
+    }
+
+    @Test
+    fun resultActionsSwitchTabsAndCloseTheImportDestination() {
+        val vm = openScreen()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-open-import").performClick()
+        waitForTag("finances-extract-button")
+        compose.runOnIdle { vm.openReview(reviewDto(), "key-1") }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            vm.reviewConfirmed(
+                FinancesConfirmResponse(
+                    importId = "imp-1",
+                    created = 1,
+                    budgetAlerts = listOf(
+                        FinancesBudgetAlertDto(groupKey = "food", month = "2026-11", status = "warning"),
+                    ),
+                ),
+            )
+        }
+        compose.waitForIdle()
+        assertNotNull(vm.review?.result)
+        compose.onNodeWithText(strings.financesImportComplete).assertExists()
+        compose.onNodeWithTag("finances-tab-movements").assertDoesNotExist()
+
+        compose.onNodeWithTag("finances-budget-alerts-view").performClick()
+        compose.waitForIdle()
+        waitForTag("finances-tab-budgets")
+        assertEquals(null, vm.review)
+        compose.onNodeWithTag("finances-open-import").assertExists()
+    }
+
+    @Test
+    fun resultViewMovementsSwitchesToMovementsAndClosesImport() {
+        val vm = openScreen()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-open-import").performClick()
+        waitForTag("finances-extract-button")
+        compose.runOnIdle { vm.openReview(reviewDto(), "key-1") }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            vm.reviewConfirmed(FinancesConfirmResponse(importId = "imp-1", created = 1))
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesViewMovements).performClick()
+        compose.waitForIdle()
+        waitForTag("finances-tab-movements")
+        assertEquals(null, vm.review)
+        compose.onNodeWithTag("finances-open-import").assertExists()
+    }
+
+    @Test
+    fun reviewFocusHidesChromeAndDiscardShowsTheUploadStateWithBackOnly() {
+        val vm = openScreen()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-open-import").performClick()
+        waitForTag("finances-extract-button")
+
+        compose.runOnIdle { vm.openReview(reviewDto(), "key-1") }
+        compose.waitForIdle()
         compose.onNodeWithTag("finances-review-title").assertExists()
         compose.onNodeWithTag("finances-review-step-chip").assertExists()
         compose.onNodeWithTag("finances-discard-review").assertExists()
         compose.onNodeWithTag("finances-change-group").assertDoesNotExist()
         compose.onNodeWithTag("finances-tab-movements").assertDoesNotExist()
         compose.onNodeWithTag("finances-tab-import").assertDoesNotExist()
+        compose.onNodeWithTag("finances-open-import").assertDoesNotExist()
 
         compose.onNodeWithTag("finances-discard-review").performClick()
         compose.waitForIdle()
@@ -150,28 +281,13 @@ class FinancesReviewFocusTest {
         compose.waitForIdle()
 
         assertEquals(null, vm.review)
-        compose.onNodeWithTag("finances-change-group").assertExists()
-        compose.onNodeWithTag("finances-tab-movements").assertExists()
-        compose.onNodeWithTag("finances-tab-import").assertExists()
-    }
-
-    @Test
-    fun confirmedReviewRestoresGroupRowAndTabsOnTheResultState() {
-        val vm = openScreen()
-        compose.runOnIdle { vm.openReview(reviewDto(), "key-1") }
-        compose.waitForIdle()
-        compose.onNodeWithTag("finances-tab-import").assertDoesNotExist()
-
-        compose.runOnIdle {
-            vm.reviewConfirmed(
-                com.rferic.zero27apps.data.FinancesConfirmResponse(importId = "imp-1", created = 1),
-            )
-        }
-        compose.waitForIdle()
-
-        assertNotNull(vm.review?.result)
-        compose.onNodeWithTag("finances-change-group").assertExists()
-        compose.onNodeWithTag("finances-tab-import").assertExists()
-        compose.onNodeWithText(strings.financesImportComplete).assertExists()
+        // After discarding, the import subpage keeps only the module header
+        // with Back and no tabs row; Back returns to the module tabs.
+        compose.onNodeWithTag("finances-tab-movements").assertDoesNotExist()
+        compose.onNodeWithTag("finances-open-import").assertDoesNotExist()
+        compose.onNodeWithTag("finances-extract-button").assertExists()
+        compose.onNodeWithContentDescription(strings.back).performClick()
+        waitForTag("finances-tab-movements")
+        compose.onNodeWithTag("finances-open-import").assertExists()
     }
 }
