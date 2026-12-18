@@ -24,6 +24,7 @@ import {
   aiRowsPerChunk,
   DETERMINISTIC_FALLBACK_WARNING,
   extractTabularWithAi,
+  MAX_AI_CHUNK_CONCURRENCY,
   splitStatementForAi,
 } from "./tabular-ai";
 import { extractXlsxText } from "./xlsx";
@@ -173,6 +174,84 @@ function scriptedGateway(
     },
   };
   return { gateway, calls };
+}
+
+interface GatedCall {
+  input: CompleteCall;
+  part: number;
+  rowCount: number;
+  done: boolean;
+  resolve: (answer: unknown) => void;
+  reject: (error: unknown) => void;
+}
+
+/** Gateway whose answers stay pending until the test settles each call. */
+function gatedGateway(): {
+  gateway: Required<Pick<ExtractionDeps, "gateway">>["gateway"];
+  calls: CompleteCall[];
+  pending: GatedCall[];
+  unresolved: () => GatedCall[];
+  maxActive: () => number;
+} {
+  const calls: CompleteCall[] = [];
+  const pending: GatedCall[] = [];
+  let active = 0;
+  let peak = 0;
+  const gateway = {
+    complete: (input: CompleteCall) => {
+      calls.push(input);
+      active += 1;
+      peak = Math.max(peak, active);
+      let resolveAnswer!: (value: unknown) => void;
+      let rejectAnswer!: (error: unknown) => void;
+      const answer = new Promise<unknown>((resolve, reject) => {
+        resolveAnswer = resolve;
+        rejectAnswer = reject;
+      });
+      const entry: GatedCall = {
+        input,
+        part: partInfo(input.user).index,
+        rowCount: parseChunkMovements(statementFromUser(input.user)).length,
+        done: false,
+        resolve: (value) => {
+          if (entry.done) return;
+          entry.done = true;
+          resolveAnswer(value);
+        },
+        reject: (error) => {
+          if (entry.done) return;
+          entry.done = true;
+          rejectAnswer(error);
+        },
+      };
+      pending.push(entry);
+      return answer
+        .finally(() => {
+          active -= 1;
+        })
+        .then((json) => ({
+          json,
+          connectorId: CONNECTOR,
+          model: "glm-5.3-flash",
+          usage: { inputTokens: 500, outputTokens: 120, costMicros: 440 },
+        }));
+    },
+  };
+  return {
+    gateway,
+    calls,
+    pending,
+    unresolved: () => pending.filter((entry) => !entry.done),
+    maxActive: () => peak,
+  };
+}
+
+async function flushUntil(predicate: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 1000; attempt += 1) {
+    if (predicate()) return;
+    await Promise.resolve();
+  }
+  throw new Error("condition was not met");
 }
 
 function statementFromUser(user: string): string {
@@ -1060,6 +1139,273 @@ describe("chunked tabular AI extraction", () => {
     expect(plan.chunks[2]!.text).toContain("CINCO");
   });
 
+  it("starts every chunk of a 380-row statement concurrently before any answer resolves", async () => {
+    const { db } = fakeDb();
+    const bytes = fixture("caixabank-380.csv");
+    const gated = gatedGateway();
+    const running = extractStatement(
+      deps(db, { gateway: gated.gateway, selection: CHUNKED_SELECTION }),
+      csvInput("caixabank-380.csv", bytes),
+    );
+
+    await flushUntil(() => gated.pending.length === 5);
+    expect(gated.unresolved()).toHaveLength(MAX_AI_CHUNK_CONCURRENCY);
+    expect(gated.maxActive()).toBe(MAX_AI_CHUNK_CONCURRENCY);
+    expect(gated.pending.map((call) => call.part).sort()).toEqual([0, 1, 2, 3, 4]);
+
+    for (const call of [...gated.pending]) call.resolve(standardAnswer(call.input));
+    const review = await running;
+
+    expect(gated.calls).toHaveLength(5);
+    expect(review.rows).toHaveLength(380);
+  });
+
+  it("bounds chunk concurrency and queues the remaining chunks as slots free", async () => {
+    const gated = gatedGateway();
+    const bytes = new TextEncoder().encode(syntheticStatement(140));
+    const running = extractTabularWithAi({
+      format: "csv",
+      bytes,
+      currency: "EUR",
+      rules: [],
+      locale: "es",
+      gateway: gated.gateway,
+      selection: SELECTION,
+    });
+
+    await flushUntil(() => gated.unresolved().length === MAX_AI_CHUNK_CONCURRENCY);
+    expect(gated.calls).toHaveLength(MAX_AI_CHUNK_CONCURRENCY);
+    expect(gated.maxActive()).toBe(MAX_AI_CHUNK_CONCURRENCY);
+
+    const first = gated.unresolved()[0]!;
+    first.resolve(standardAnswer(first.input));
+    await flushUntil(
+      () =>
+        gated.calls.length === MAX_AI_CHUNK_CONCURRENCY + 1 &&
+        gated.unresolved().length === MAX_AI_CHUNK_CONCURRENCY,
+    );
+    expect(gated.maxActive()).toBe(MAX_AI_CHUNK_CONCURRENCY);
+
+    const second = gated.unresolved()[0]!;
+    second.resolve(standardAnswer(second.input));
+    await flushUntil(() => gated.calls.length === MAX_AI_CHUNK_CONCURRENCY + 2);
+    expect(gated.unresolved()).toHaveLength(MAX_AI_CHUNK_CONCURRENCY);
+    expect(gated.maxActive()).toBe(MAX_AI_CHUNK_CONCURRENCY);
+
+    for (const call of gated.unresolved()) call.resolve(standardAnswer(call.input));
+    const result = await running;
+
+    expect(gated.calls).toHaveLength(7);
+    expect(gated.maxActive()).toBe(MAX_AI_CHUNK_CONCURRENCY);
+    expect(
+      gated.calls.map((call) => partInfo(call.user).index).sort((left, right) => left - right),
+    ).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(result.rows).toHaveLength(140);
+  });
+
+  it("merges chunks in original order even when later chunks resolve first", async () => {
+    const gated = gatedGateway();
+    const bytes = new TextEncoder().encode(syntheticStatement(100));
+    const running = extractTabularWithAi({
+      format: "csv",
+      bytes,
+      currency: "EUR",
+      rules: [],
+      locale: "es",
+      gateway: gated.gateway,
+      selection: SELECTION,
+    });
+
+    await flushUntil(() => gated.pending.length === 5);
+    const warningsByPart: string[][] = [
+      ["first warning", "shared warning"],
+      ["shared warning"],
+      [],
+      ["middle warning"],
+      ["last warning"],
+    ];
+    const lastToFirst = [...gated.pending].sort((left, right) => right.part - left.part);
+    for (const call of lastToFirst) {
+      call.resolve(
+        standardAnswer(call.input, { warningsFor: (index) => warningsByPart[index] ?? [] }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+
+    const result = await running;
+    expect(result.rows).toHaveLength(100);
+    expect(result.rows.map((row) => row.concept)).toEqual(
+      Array.from({ length: 100 }, (_, index) => `MOVIMIENTO ${String(index + 1).padStart(3, "0")}`),
+    );
+    expect(result.rows.map((row) => row.source_row)).toEqual(
+      Array.from({ length: 100 }, (_, index) => index + 1),
+    );
+    expect(result.metadata.opening_balance_minor).toBe(0);
+    expect(result.metadata.closing_balance_minor).toBe(-2500);
+    expect(result.warnings).toEqual([
+      "first warning",
+      "shared warning",
+      "middle warning",
+      "last warning",
+    ]);
+  });
+
+  it("retries a failing chunk without reordering results or blocking the other chunks", async () => {
+    const gated = gatedGateway();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const running = extractTabularWithAi({
+      format: "csv",
+      bytes,
+      currency: "EUR",
+      rules: [],
+      locale: "es",
+      gateway: gated.gateway,
+      selection: SELECTION,
+    });
+
+    await flushUntil(() => gated.pending.length === 2);
+    const partOne = gated.unresolved().find((call) => call.part === 1)!;
+    const partZero = gated.unresolved().find((call) => call.part === 0)!;
+    partOne.resolve(standardAnswer(partOne.input));
+    partZero.reject(
+      new DomainError("conflict", "No AI connector could complete the request", {
+        reason: "ai_unavailable",
+      }),
+    );
+
+    await flushUntil(
+      () =>
+        gated.calls.filter((call) => partInfo(call.user).index === 0).length === 2 &&
+        gated.unresolved().filter((call) => call.part === 0).length === 1,
+    );
+    const retry = gated.unresolved().find((call) => call.part === 0)!;
+    retry.resolve(standardAnswer(retry.input));
+
+    const result = await running;
+    expect(gated.calls).toHaveLength(3);
+    expect(
+      gated.calls.filter((call) => partInfo(call.user).index === 0),
+    ).toHaveLength(2);
+    expect(result.rows.map((row) => row.concept)).toEqual(
+      Array.from({ length: 25 }, (_, index) => `MOVIMIENTO ${String(index + 1).padStart(3, "0")}`),
+    );
+  });
+
+  it("splits an invalid chunk in half and keeps the left half before the right", async () => {
+    const gated = gatedGateway();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const running = extractTabularWithAi({
+      format: "csv",
+      bytes,
+      currency: "EUR",
+      rules: [],
+      locale: "es",
+      gateway: gated.gateway,
+      selection: SELECTION,
+    });
+
+    await flushUntil(() => gated.pending.length === 2);
+    const partOne = gated.unresolved().find((call) => call.part === 1)!;
+    partOne.resolve(standardAnswer(partOne.input));
+
+    const nextPartZero = async (): Promise<GatedCall> => {
+      await flushUntil(() => gated.unresolved().filter((call) => call.part === 0).length === 1);
+      return gated.unresolved().find((call) => call.part === 0)!;
+    };
+    const invalid = { statement: {}, movements: [], warnings: [] };
+
+    const first = await nextPartZero();
+    expect(first.rowCount).toBe(20);
+    first.resolve(invalid);
+
+    const retry = await nextPartZero();
+    expect(retry.rowCount).toBe(20);
+    retry.resolve(invalid);
+
+    const left = await nextPartZero();
+    expect(left.rowCount).toBe(10);
+    left.resolve(standardAnswer(left.input));
+
+    const right = await nextPartZero();
+    expect(right.rowCount).toBe(10);
+    right.resolve(standardAnswer(right.input));
+
+    const result = await running;
+    const partZeroRowCounts = gated.calls
+      .filter((call) => partInfo(call.user).index === 0)
+      .map((call) => parseChunkMovements(statementFromUser(call.user)).length);
+    expect(partZeroRowCounts).toEqual([20, 20, 10, 10]);
+    expect(result.rows.map((row) => row.concept)).toEqual(
+      Array.from({ length: 25 }, (_, index) => `MOVIMIENTO ${String(index + 1).padStart(3, "0")}`),
+    );
+  });
+
+  it("waits for in-flight chunks and throws when one chunk fails both attempts", async () => {
+    const gated = gatedGateway();
+    const bytes = new TextEncoder().encode(syntheticStatement(100));
+    const running = extractTabularWithAi({
+      format: "csv",
+      bytes,
+      currency: "EUR",
+      rules: [],
+      locale: "es",
+      gateway: gated.gateway,
+      selection: SELECTION,
+    });
+
+    await flushUntil(() => gated.pending.length === 5);
+    const failure = new DomainError("conflict", "No AI connector could complete the request", {
+      reason: "ai_unavailable",
+    });
+    const partZero = () => gated.unresolved().find((call) => call.part === 0)!;
+    partZero().reject(failure);
+    await flushUntil(
+      () => gated.calls.filter((call) => partInfo(call.user).index === 0).length === 2,
+    );
+    partZero().reject(failure);
+    await Promise.resolve();
+    expect(gated.unresolved().some((call) => call.part !== 0)).toBe(true);
+
+    for (const call of gated.unresolved()) call.resolve(standardAnswer(call.input));
+    const error = await domainError(() => running);
+    expect(error.code).toBe("conflict");
+    expect(error.details).toMatchObject({ reason: "ai_unavailable" });
+  });
+
+  it("falls back to the deterministic parser with a warning when one chunk fails both attempts", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(100));
+    const gated = gatedGateway();
+    const running = extractStatement(
+      deps(db, { gateway: gated.gateway }),
+      csvInput("fallo-por-partes.csv", bytes),
+    );
+
+    await flushUntil(() => gated.pending.length === 5);
+    const failure = new DomainError("conflict", "No AI connector could complete the request", {
+      reason: "ai_unavailable",
+    });
+    const partZero = () => gated.unresolved().find((call) => call.part === 0)!;
+    partZero().reject(failure);
+    await flushUntil(
+      () => gated.calls.filter((call) => partInfo(call.user).index === 0).length === 2,
+    );
+    partZero().reject(failure);
+    const others = gated.unresolved();
+    expect(others.length).toBeGreaterThan(0);
+    for (const call of others) call.resolve(standardAnswer(call.input));
+
+    const review = await running;
+    expect(review.rows).toHaveLength(100);
+    expect(review.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
+    expect(tokenPayload(review.review_token)).toMatchObject({
+      connector_id: null,
+      model: null,
+      prompt_version: null,
+    });
+  });
+
   it("batches a 380-row CaixaBank-like CSV and merges every movement, metadata, checksum and warnings", async () => {
     const { db } = fakeDb();
     const bytes = fixture("caixabank-380.csv");
@@ -1075,9 +1421,17 @@ describe("chunked tabular AI extraction", () => {
       csvInput("caixabank-380.csv", bytes),
     );
 
-    expect(fake.calls).toHaveLength(5);
     const expectedCounts = [80, 80, 80, 80, 60];
-    fake.calls.forEach((call, index) => {
+    expect(fake.calls).toHaveLength(expectedCounts.length);
+    const callsByPart = new Map<number, CompleteCall>();
+    for (const call of fake.calls) {
+      const { index, total } = partInfo(call.user);
+      expect(total).toBe(5);
+      expect(callsByPart.has(index)).toBe(false);
+      callsByPart.set(index, call);
+    }
+    expect([...callsByPart.keys()].sort((left, right) => left - right)).toEqual([0, 1, 2, 3, 4]);
+    for (const [index, call] of callsByPart) {
       expect(call.user).toContain(`This is part ${index + 1} of 5 of the statement.`);
       expect(call.user).toContain(
         "include statement metadata only when it is present in this part",
@@ -1088,7 +1442,7 @@ describe("chunked tabular AI extraction", () => {
       expect(parseChunkMovements(statement)).toHaveLength(expectedCounts[index]!);
       expect(call.system).toMatch(/extractor/i);
       expect(call.jsonSchema).toMatchObject({ type: "object" });
-    });
+    }
 
     const fixtureText = new TextDecoder().decode(bytes);
     const expectedRows = parseChunkMovements(fixtureText);
@@ -1154,10 +1508,12 @@ describe("chunked tabular AI extraction", () => {
   it("retries a chunk once after a transient provider failure", async () => {
     const { db } = fakeDb();
     const bytes = new TextEncoder().encode(syntheticStatement(25));
-    let failures = 0;
+    const attempts = new Map<number, number>();
     const fake = scriptedGateway((input) => {
-      failures += 1;
-      if (failures === 1) {
+      const part = partInfo(input.user).index;
+      const attempt = (attempts.get(part) ?? 0) + 1;
+      attempts.set(part, attempt);
+      if (part === 0 && attempt === 1) {
         throw new DomainError("conflict", "No AI connector could complete the request", {
           reason: "ai_unavailable",
         });
@@ -1171,6 +1527,8 @@ describe("chunked tabular AI extraction", () => {
     );
 
     expect(fake.calls).toHaveLength(3);
+    expect(fake.calls.filter((call) => partInfo(call.user).index === 0)).toHaveLength(2);
+    expect(fake.calls.filter((call) => partInfo(call.user).index === 1)).toHaveLength(1);
     expect(review.rows).toHaveLength(25);
     expect(review.rows[0]!.concept).toBe("MOVIMIENTO 001");
     expect(review.rows[24]!.concept).toBe("MOVIMIENTO 025");
@@ -1180,10 +1538,12 @@ describe("chunked tabular AI extraction", () => {
   it("retries an invalid chunk once and succeeds when the answer is valid", async () => {
     const { db } = fakeDb();
     const bytes = new TextEncoder().encode(syntheticStatement(25));
-    let calls = 0;
+    const attempts = new Map<number, number>();
     const fake = scriptedGateway((input) => {
-      calls += 1;
-      if (calls === 1) return { statement: {}, movements: [], warnings: [] };
+      const part = partInfo(input.user).index;
+      const attempt = (attempts.get(part) ?? 0) + 1;
+      attempts.set(part, attempt);
+      if (part === 0 && attempt === 1) return { statement: {}, movements: [], warnings: [] };
       return standardAnswer(input);
     });
 
@@ -1193,6 +1553,8 @@ describe("chunked tabular AI extraction", () => {
     );
 
     expect(fake.calls).toHaveLength(3);
+    expect(fake.calls.filter((call) => partInfo(call.user).index === 0)).toHaveLength(2);
+    expect(fake.calls.filter((call) => partInfo(call.user).index === 1)).toHaveLength(1);
     expect(review.rows).toHaveLength(25);
     expect(review.dropped_rows).toBe(0);
   });
@@ -1324,7 +1686,10 @@ describe("chunked tabular AI extraction", () => {
       csvInput("veinticinco.csv", bytes),
     );
 
-    expect(fake.calls).toHaveLength(2);
+    expect(fake.calls).toHaveLength(4);
+    expect(
+      fake.calls.map((call) => partInfo(call.user).index).sort((left, right) => left - right),
+    ).toEqual([0, 0, 1, 1]);
     expect(review.rows).toHaveLength(25);
     expect(review.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
     expect(tokenPayload(review.review_token)).toMatchObject({

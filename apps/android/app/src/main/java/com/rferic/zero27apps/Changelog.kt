@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.32",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: large CSV and XLSX statements are now analyzed by the AI in parallel chunks, so a 380-row statement finishes in about the time of a single model call instead of timing out; the app waits up to five minutes for the server's answer. The Finanzas module tabs stay in one horizontally sliding row on Android and the PWA."),
+                "es" to listOf("Finanzas: los extractos grandes de CSV y XLSX ahora se analizan con la IA en partes en paralelo, así que un extracto de 380 movimientos termina en el tiempo de una sola llamada al modelo en lugar de agotar el tiempo de espera; la app espera hasta cinco minutos la respuesta del servidor. Las pestañas del módulo de Finanzas se mantienen en una sola fila deslizante horizontal en Android y la PWA."),
+                "ca" to listOf("Finances: els extractes grans de CSV i XLSX ara s'analitzen amb la IA en parts en paral·lel, de manera que un extracte de 380 moviments s'acaba en el temps d'una sola crida al model en lloc d'esgotar el temps d'espera; l'app espera fins a cinc minuts la resposta del servidor. Les pestanyes del mòdul de Finances es mantenen en una sola fila lliscant horitzontal a Android i la PWA."),
+                "gl" to listOf("Finanzas: os extractos grandes de CSV e XLSX agora analízanse coa IA en partes en paralelo, así que un extracto de 380 movementos remata no tempo dunha soa chamada ao modelo en lugar de esgotar o tempo de espera; a app espera ata cinco minutos a resposta do servidor. As lapelas do módulo de Finanzas mantéñense nunha soa fila deslizante horizontal en Android e na PWA."),
+                "eu" to listOf("Finantzak: CSV eta XLSX estraktu handiak orain IArekin zati paraleloetan aztertzen dira, beraz 380 mugimenduko estraktu bat modeloari egindako dei bakarraren denboran amaitzen da, itxaron-denbora agortu ordez; aplikazioak bost minutu arte itxaroten du zerbitzariaren erantzunaren zain. Finantzen moduluaren fitxak lerro irristakor horizontal bakarrean mantentzen dira Androiden eta PWAn."),
+                "pt" to listOf("Finanças: os extratos grandes de CSV e XLSX passam a ser analisados pela IA em partes em paralelo, pelo que um extrato de 380 movimentos termina no tempo de uma única chamada ao modelo em vez de esgotar o tempo de espera; a app espera até cinco minutos pela resposta do servidor. Os separadores do módulo de Finanças mantêm-se numa única linha deslizante horizontal no Android e na PWA."),
+                "fr" to listOf("Finances : les grands relevés CSV et XLSX sont désormais analysés par l'IA en parties parallèles, afin qu'un relevé de 380 mouvements se termine en environ le temps d'un seul appel au modèle au lieu d'expirer ; l'application attend jusqu'à cinq minutes la réponse du serveur. Les onglets du module Finances restent sur une seule ligne glissante horizontale sur Android et la PWA."),
+                "it" to listOf("Finanze: gli estratti CSV e XLSX di grandi dimensioni vengono ora analizzati dall'IA in parti parallele, così un estratto da 380 movimenti termina nel tempo di una sola chiamata al modello invece di andare in timeout; l'app attende fino a cinque minuti la risposta del server. Le schede del modulo Finanze restano in un'unica riga scorrevole orizzontale su Android e nella PWA."),
+                "de" to listOf("Finanzen: Große CSV- und XLSX-Auszüge werden jetzt von der KI in parallelen Abschnitten analysiert, sodass ein Auszug mit 380 Buchungen etwa in der Zeit eines einzelnen Modellaufrufs fertig wird, statt in ein Zeitlimit zu laufen; die App wartet bis zu fünf Minuten auf die Antwort des Servers. Die Tabs des Finanzen-Moduls bleiben auf Android und in der PWA in einer einzelnen horizontal scrollbaren Zeile."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.31",
             date = "2026-12-18",
             notes = mapOf(
