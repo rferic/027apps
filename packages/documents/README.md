@@ -16,8 +16,10 @@ color and icon are provisional until the sprint branding task replaces them.
 Install it from the panel (`Modules → Install`) and activate it. Installing
 runs the 1.0.0 DDL (holders, the closed 5 × 17 category catalogue, documents,
 renewal state and visibility, the separate document number table and RLS) and
-seeds its settings and nine locales; activation makes it visible to the users
-it is granted to. Uninstalling reverses the migration and drops the schema.
+the 1.1.0 DDL (`document_renewals`, the append-only cycle history with its RLS),
+and seeds its settings and nine locales; activation makes it visible to the
+users it is granted to. Uninstalling reverses both migrations and drops the
+schema.
 
 ## Capabilities
 
@@ -26,10 +28,15 @@ it is granted to. Uninstalling reverses the migration and drops the schema.
 - Holders with an optional linked user, documents with a mandatory category, an
   optional subject and issuer, dates, renewal state and `household`/`private`
   visibility.
+- Renewal state machine (`pending` / `in_progress` / `renewed`): explicit
+  `start`, `cancel` and `finish` transitions only, no automatic transition;
+  archiving never changes the state. `document_renewals` keeps every cycle and
+  a renewal that does not advance the expiry is refused with
+  `expiry_not_advanced`.
 - Document numbers in a separate table with no read policy for authenticated
   callers.
 - Settings: `documents.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
   Galician and Basque labels for categories, states and expiry copy.
 
-The API, renewal history and event bridge land in their sprint tasks.
+The API and event bridge land in their sprint tasks.

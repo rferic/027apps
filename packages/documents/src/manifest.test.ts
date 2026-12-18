@@ -47,7 +47,7 @@ describe("documents manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("documents");
     expect(parsed.name).toBe("Documents");
-    expect(parsed.version).toBe("1.0.0");
+    expect(parsed.version).toBe("1.1.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("amber");
@@ -73,20 +73,25 @@ describe("documents manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 migration with matching digests and safe SQL", async () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0"]);
-    const migration = manifest.migrations[0]!;
-    expect(migration.up).toBe("./sql/001-init.sql");
-    expect(migration.down).toBe("./sql/001-init.down.sql");
-    expect(sha(migration.up)).toBe(migration.digest);
-    expect(sha(migration.down)).toBe(migration.down_digest);
-    for (const file of [migration.up, migration.down]) {
-      const sql = await readFile(resolve(ROOT, file), "utf8");
-      expect(() => assertSafeModuleSql(sql, manifest.key), file).not.toThrow();
-      const audited = sql
-        .replace(/public\s*\.\s*core_current_user_id\s*\(/gi, "core_current_user_id(")
-        .replace(/references\s+public\s*\.\s*profiles\s*\(/gi, "references profiles(");
-      expect(audited).not.toMatch(/\bpublic\s*\./i);
+  it("declares the 1.0.0 foundation and 1.1.0 renewals migrations with matching digests and safe SQL", async () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0", "1.1.0"]);
+    const foundation = manifest.migrations[0]!;
+    expect(foundation.up).toBe("./sql/001-init.sql");
+    expect(foundation.down).toBe("./sql/001-init.down.sql");
+    const renewals = manifest.migrations[1]!;
+    expect(renewals.up).toBe("./sql/002-renewals.sql");
+    expect(renewals.down).toBe("./sql/002-renewals.down.sql");
+    for (const migration of manifest.migrations) {
+      expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
+      expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
+      for (const file of [migration.up, migration.down]) {
+        const sql = await readFile(resolve(ROOT, file), "utf8");
+        expect(() => assertSafeModuleSql(sql, manifest.key), file).not.toThrow();
+        const audited = sql
+          .replace(/public\s*\.\s*core_current_user_id\s*\(/gi, "core_current_user_id(")
+          .replace(/references\s+public\s*\.\s*profiles\s*\(/gi, "references profiles(");
+        expect(audited).not.toMatch(/\bpublic\s*\./i);
+      }
     }
   });
 

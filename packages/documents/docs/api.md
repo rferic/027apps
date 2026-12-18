@@ -13,3 +13,24 @@ The module endpoints will live under `/api/v1/documents` (`moduleKey:
 The API routes, validation and OpenAPI entries land in their sprint task. The
 schema already enforces the closed `state` and `visibility` values, the
 mandatory category reference and the date ordering checks.
+
+## Renewal transitions
+
+The package service (`@027apps/documents/service.js`) implements the renewal
+machine behind `POST /documents/{id}/renewal` and `POST /documents/{id}/archive`:
+
+- `start`: `pending` or `renewed` to `in_progress`, opening a cycle in
+  `document_renewals` with `started_on` set to today in `localization.timezone`.
+  Documents without `expires_on` stay `pending`.
+- `cancel`: `in_progress` to `pending`, closing the open cycle without a new
+  expiry (`expires_after = null`).
+- `finish`: `in_progress` to `renewed` with a later `expires_on`; it closes the
+  cycle with `expires_before` / `expires_after` and sets `renewed_at`. Equal or
+  earlier dates are refused with `expiry_not_advanced`.
+- Any other pair is refused with `invalid_renewal_transition`; an archived
+  document is refused with `document_archived`.
+- Archive and unarchive only set or clear `archived_at`; they never change
+  `state`. Renewals never delete earlier cycles.
+
+There are no automatic transitions: an expired document keeps its stored state
+until an explicit action runs.
