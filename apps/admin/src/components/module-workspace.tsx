@@ -61,6 +61,7 @@ export function ModuleTabs({
   moduleMessages,
   accountId = null,
   bankAccountId = null,
+  hideOverview = false,
 }: {
   moduleKey: string;
   route: string;
@@ -71,6 +72,8 @@ export function ModuleTabs({
   /** Selected group and bank filter, kept on the module links of a group workspace. */
   accountId?: string | null;
   bankAccountId?: string | null;
+  /** A module's `overview` is its entry/chooser, never a tab inside a group workspace. */
+  hideOverview?: boolean;
 }) {
   const base = `/panel/${encodeURIComponent(moduleKey)}`;
   const withAccount = (href: string): string => {
@@ -81,6 +84,7 @@ export function ModuleTabs({
   };
   const entries = pages
     .filter((page) => page.route !== "settings")
+    .filter((page) => !(hideOverview && page.route === "overview"))
     .filter((page) => page.role !== "super_admin" || role === "super_admin")
     .map((page) => ({
       route: page.route,

@@ -129,15 +129,19 @@ first so demo data does not block the uninstall.
 
 ## Capabilities
 
-- **Panel pages:** `overview` (accounts, bank accounts, recent imports),
-  `members` (roles, email invitations, last-owner protection, super_admin owner
-  assignment for orphaned accounts), `imports` (confirmed records only:
-  period, account, created/skipped, connector/model, checksum),
-  `import` (upload + in-memory review + movements list and correction),
-  `movements` (`/panel/finances/movements`: filters, detail, classification
-  correction), `recurring` (`/panel/finances/recurring`: recurring expenses and
-  upcoming charges with estimated monthly/annual cost, confirm/silence/restore;
-  also linked from the overview shortcuts), `rules` (edit/silence/delete manual
+- **Panel pages:** `overview` is the module home and group chooser (the
+  group's "Inicio" overview was removed); entering a group opens its
+  `movements` tab by default. `bank-accounts` (`/panel/finances/bank-accounts`:
+  the group's bank accounts with add-bank flow, per-bank missing-statement
+  reminder switch, empty state, viewer read-only and the owner's clear-data /
+  archive-group actions), `members` (roles, email invitations, last-owner
+  protection, super_admin owner assignment for orphaned accounts), `imports`
+  (confirmed records only: period, account, created/skipped, connector/model,
+  checksum), `import` (upload + in-memory review + movements list and
+  correction), `movements` (`/panel/finances/movements`: filters, detail,
+  classification correction), `recurring` (`/panel/finances/recurring`:
+  recurring expenses and upcoming charges with estimated monthly/annual cost,
+  confirm/silence/restore), `budgets`, `rules` (edit/silence/delete manual
   rules, plus the variable concepts section backed by `concept_patterns`),
   `report` (filters,
   spending by envelope/category/beneficiary, category drill-down, yearly cost
@@ -207,19 +211,25 @@ first so demo data does not block the uninstall.
   membership filtering. There is no write tool in v1; see `docs/mcp.md`.
 - **Group-first entry and bank-account filter (panel, PWA and Android):**
   opening Finances starts on the list of the caller's accessible groups instead
-  of a mixed workspace; choosing a group opens its private workspace (Informe/
-  Report, Movimientos, Presupuestos, Recurrentes, Importar, members and
-  group settings/reset), with a clear "Groups"/"Change group" path back and
-  deep links/push notifications that open the named group directly. Panel
+  of a mixed workspace; choosing a group opens its private workspace on the
+  Movimientos tab by default (Movimientos, Informe/Report, Presupuestos,
+  Recurrentes, Importar, Cuentas bancarias, Miembros and the panel's
+  imports/rules/categories pages), with a clear "Groups"/"Change group" path
+  back and deep links/push notifications that open the named group directly on
+  Movimientos (or Importar when the notification/action starts an import). The
+  old group "Inicio"/overview tab is gone: its bank-account management moved to
+  the Cuentas bancarias tab, its member block stays in Miembros, and legacy
+  group overview links redirect to Movimientos (or the group list). Panel
   routes use `/panel/finances` as the chooser and
   `/panel/finances/<page>?account=<groupId>` for the workspace; PWA uses
   `/app/finances` without `account` as the chooser and `?account=<groupId>` on
-  its workspace pages (a missing or invalid group redirects to the chooser);
-  Android starts in the chooser and enters the selected group's workspace.
-  Panel admins list every group in the chooser and can open the overview and
-  members pages of groups they do not belong to (read-only group data, member
-  management, and super_admin orphaned-group owner assignment); group data
-  routes remain membership-scoped. Inside a group with more than one active bank account,
+  its workspace pages (a missing or invalid group redirects to the chooser; a
+  legacy `/app/finances?account=<id>` redirects to Movimientos); Android starts
+  in the chooser and enters the selected group's workspace on Movimientos.
+  Panel admins list every group in the chooser and can open the read-only bank
+  accounts and members pages of groups they do not belong to (read-only group
+  data, member management, and super_admin orphaned-group owner assignment);
+  group data routes remain membership-scoped. Inside a group with more than one active bank account,
   Informe/Report, Movimientos, Presupuestos and Recurrentes share a "Bank
   account" filter (all bank accounts or one), persisted while moving within the
   group and cleared when switching group; with one or zero bank accounts the
@@ -241,8 +251,8 @@ first so demo data does not block the uninstall.
   push a budgeted group and month to a strictly worse status (`ok` to
   `warning`/`exceeded`, `warning` to `exceeded`); groups already over the
   threshold or lowered by a refund stay quiet. `POST /accounts/{id}/reset`
-  keeps budgets (configuration) untouched. Panel report, PWA report/home and
-  Android report/home show progress bars with 80/100 % warnings, add/edit/remove
+  keeps budgets (configuration) untouched. Panel report, PWA report and
+  Android report show progress bars with 80/100 % warnings, add/edit/remove
   controls for editors and read-only progress for viewers, plus import alerts.
   Budget warnings are in-app only (no push notifications).
 - **Recurring expenses and upcoming charges (1.10.0):** deterministic
@@ -423,8 +433,13 @@ first so demo data does not block the uninstall.
   merchant rule only when the preview reports one shared concept.
   `listMovements` and `listImportOptions` feed the panel's movements list and
   import selectors through active membership.
-- **Android app:** the Finances screen lists accounts, bank accounts, recent
-  imports and members; owners manage members; import extracts a PDF/CSV/XLSX
+- **Android app:** the Finances module starts on the group chooser and entering
+  a group opens its Movimientos tab by default (the old group Home/Inicio tab
+  is gone); the Cuentas bancarias tab lists the group's bank accounts with the
+  add-bank flow, empty state and per-bank missing-statement reminder switch
+  (read-only for viewers), with shortcuts back to Movimientos and Informe, and
+  the Miembros tab keeps members, roles, invitations, leaving and reset; import
+  extracts a PDF/CSV/XLSX
   and keeps the review in memory with the same two-step flow (step 1 shows only
   the blocking rows and checksum acknowledgement, step 2 shows the confirmation
   summary with the remaining non-blocking rows; Back preserves the ViewModel
@@ -446,14 +461,20 @@ first so demo data does not block the uninstall.
   recurring expenses with estimated monthly/annual totals, average and last
   amount, next estimated date, price-change/estimated/status pills and
   confirm/silence/restore (read-only for viewers, with a show-silenced toggle);
-  each bank account row carries the missing-statement reminder switch (owner or
-  member can toggle it; a viewer sees it disabled), and tapping the
-  `finances.statement_missing` push opens Finanzas on the affected group.
-- **PWA** (`/app/finances`, `/app/finances/import`, `/app/finances/movements`,
-  `/app/finances/report`): the app's Finances screen lists the caller's shared
-  accounts with their bank accounts, recent imports and members; an owner adds
+  the Bank accounts tab (Cuentas bancarias) lists the group's bank accounts
+  with the add-bank flow, empty state and each bank account row's
+  missing-statement reminder switch (owner or member can add/toggle it; a
+  viewer sees it read-only), and tapping the `finances.statement_missing` push
+  opens Finanzas on the affected group's Movimientos tab.
+- **PWA** (`/app/finances`, `/app/finances/movements`, `/app/finances/report`,
+  `/app/finances/budgets`, `/app/finances/recurring`, `/app/finances/import`,
+  `/app/finances/bank-accounts`, `/app/finances/members`): `/app/finances` is
+  the caller's group chooser and entering a group opens Movimientos; the
+  Cuentas bancarias tab lists the group's bank accounts, adds bank accounts
+  with an empty state and exposes the per-bank reminder switch (read-only for
+  viewers), and the Miembros tab keeps member management (an owner adds
   members by email, changes roles, removes them and may leave, while the last
-  owner is protected. The import screen accepts CSV, XLSX or PDF up to 4 MB
+  owner is protected). The import screen accepts CSV, XLSX or PDF up to 4 MB
   (60 pages), applies the same already-imported notices and review filtering as
   the panel, and keeps the review in memory with the same category, closed
   attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule`,
@@ -479,17 +500,17 @@ first so demo data does not block the uninstall.
   navigation. Category pickers, filters, movements and report show the
   catalogue icon and group colour; the full category list screen is panel-only.
   The report also carries the monthly budgets card (progress, thresholds,
-  add/edit/remove for owners/editors, read-only for viewers), the home card and
-  group overview show compact budget progress for the current month, and the
-  import result lists budget alerts with a link to monthly budgets. The
-  recurring tab (`/app/finances/recurring`) shows recurring expenses and
-  upcoming charges with estimated monthly/annual totals, next estimated date,
-  badges and confirm/silence/restore (viewers read-only, show-silenced toggle).
-  Each bank account row on the overview exposes the missing-statement reminder
-  switch through a server action (owner/member editable, viewer read-only).
-  The home screen renders the same `finances.summary` dashboard card as the app
-  (formatted in the request locale); no FCM, connector configuration or rules
-  editing appear in the PWA.
+  add/edit/remove for owners/editors, read-only for viewers), the app home
+  card shows compact budget progress for the current month, and the import
+  result lists budget alerts with a link to monthly budgets. The recurring tab
+  (`/app/finances/recurring`) shows recurring expenses and upcoming charges
+  with estimated monthly/annual totals, next estimated date, badges and
+  confirm/silence/restore (viewers read-only, show-silenced toggle). Each bank
+  account row on the Cuentas bancarias tab exposes the missing-statement
+  reminder switch through a server action (owner/member editable, viewer
+  read-only). The app home screen renders the same `finances.summary`
+  dashboard card as the app (formatted in the request locale); no FCM,
+  connector configuration or rules editing appear in the PWA.
 - **Account, bank-account, filter and report use cases**
   (`@027apps/finances/accounts.js`, `@027apps/finances/filters.js` and
   `@027apps/finances/report.js`): active-membership account reads with the

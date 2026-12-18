@@ -176,14 +176,15 @@ describe("finances manifest", () => {
     ]);
     expect(manifest.admin_pages.map((page) => page.route)).toEqual([
       "overview",
-      "members",
-      "imports",
-      "import",
       "movements",
-      "recurring",
-      "budgets",
-      "rules",
       "report",
+      "budgets",
+      "recurring",
+      "import",
+      "imports",
+      "bank-accounts",
+      "members",
+      "rules",
       "categories",
     ]);
     for (const page of manifest.admin_pages) {

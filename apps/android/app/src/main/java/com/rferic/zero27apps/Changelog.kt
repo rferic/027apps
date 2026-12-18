@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.26",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: the group Home tab is gone; entering a group opens Movimientos by default, and a new Bank accounts tab manages the group's bank accounts (list, add and per-bank statement reminder), read-only for viewers. Groups, members, roles and leaving stay in Members, and the tabs wrap so every section remains visible."),
+                "es" to listOf("Finanzas: desaparece la pestaña Inicio del grupo; al entrar en un grupo se abre Movimientos por defecto y una nueva pestaña Cuentas bancarias gestiona las cuentas bancarias del grupo (listado, alta y recordatorio de extracto por cuenta), en solo lectura para lectores. Los grupos, miembros, roles y salir siguen en Miembros, y las pestañas se reparten para que todas las secciones sigan visibles."),
+                "ca" to listOf("Finances: desapareix la pestanya Inici del grup; en entrar en un grup s'obre Moviments per defecte i una nova pestanya Comptes bancaris gestiona els comptes bancaris del grup (llistat, alta i recordatori d'extracte per compte), en només lectura per a lectors. Els grups, membres, rols i sortir continuen a Membres, i les pestanyes es reparteixen perquè totes les seccions segueixin visibles."),
+                "gl" to listOf("Finanzas: desaparece a lapela Inicio do grupo; ao entrar nun grupo ábrese Movementos por defecto e unha nova lapela Contas bancarias xestiona as contas bancarias do grupo (listado, alta e recordatorio de extracto por conta), en só lectura para lectores. Os grupos, membros, roles e saír seguen en Membros, e as lapelas repártense para que todas as seccións sigan visibles."),
+                "eu" to listOf("Finantzak: taldearen Hasiera fitxa desagertzen da; talde batean sartzean Mugimenduak irekitzen da lehenespenez, eta Banku-kontuak fitxa berriak taldearen banku-kontuak kudeatzen ditu (zerrenda, alta eta kontu bakoitzeko estraktu-oharra), irakurleentzat irakurtzeko soilik. Taldeak, kideak, rolak eta irten Kideak atalean jarraitzen dute, eta fitxak banatzen dira atal guztiak ikusgai egon daitezen."),
+                "pt" to listOf("Finanças: o separador Início do grupo desaparece; ao entrar num grupo abre-se Movimentos por omissão e um novo separador Contas bancárias gere as contas bancárias do grupo (lista, criação e lembrete de extrato por conta), só de leitura para leitores. Grupos, membros, papéis e sair continuam em Membros, e os separadores distribuem-se para que todas as secções continuem visíveis."),
+                "fr" to listOf("Finances : l'onglet Accueil du groupe disparaît ; à l'entrée dans un groupe, Mouvements s'ouvre par défaut et un nouvel onglet Comptes bancaires gère les comptes bancaires du groupe (liste, ajout et rappel de relevé par compte), en lecture seule pour les lecteurs. Les groupes, membres, rôles et la sortie restent dans Membres, et les onglets se répartissent pour que toutes les sections restent visibles."),
+                "it" to listOf("Finanze: la scheda Inizio del gruppo scompare; entrando in un gruppo si apre Movimenti per impostazione predefinita e una nuova scheda Conti bancari gestisce i conti bancari del gruppo (elenco, aggiunta e promemoria estratto per conto), in sola lettura per i lettori. Gruppi, membri, ruoli e uscita restano in Membri, e le schede si distribuiscono per mantenere visibili tutte le sezioni."),
+                "de" to listOf("Finanzen: Der Start-Tab der Gruppe entfällt; beim Öffnen einer Gruppe erscheint standardmäßig Bewegungen und ein neuer Tab Bankkonten verwaltet die Bankkonten der Gruppe (Liste, Hinzufügen und Kontoauszug-Erinnerung pro Konto), für Leser schreibgeschützt. Gruppen, Mitglieder, Rollen und Verlassen bleiben unter Mitglieder, und die Tabs verteilen sich, damit alle Bereiche sichtbar bleiben."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.25",
             date = "2026-12-17",
             notes = mapOf(

@@ -32,7 +32,7 @@ vi.mock("@/lib/panel-i18n", () => ({ loadPanelMessages: async () => ({}) }));
 vi.mock("@/lib/module-messages", () => ({
   loadModuleMessages: async () => ({
     Groups: "Groups",
-    "Finances overview": "Finances overview",
+    "Bank accounts": "Bank accounts",
     Members: "Members",
     Report: "Report",
     Movements: "Movements",
@@ -54,6 +54,7 @@ vi.mock("@/lib/module-pages", () => ({
       <p>page:overview:{String(context.searchParams.account ?? "none")}</p>
     ),
     "finances/report": () => <p>page:report</p>,
+    "finances/bank-accounts": () => <p>page:bank-accounts</p>,
     "finances/members": () => <p>page:members</p>,
     "finances/movements": () => <p>page:movements</p>,
     "finances/recurring": () => <p>page:recurring</p>,
@@ -70,12 +71,13 @@ const BANK_B = "22222222-2222-4222-8222-333333333333";
 const manifest = {
   key: "finances",
   admin_pages: [
-    { route: "overview", label: "Finances overview", icon: "wallet", group: "module", role: "admin" },
-    { route: "members", label: "Members", icon: "users", group: "module", role: "admin" },
-    { route: "report", label: "Report", icon: "chart", group: "module", role: "admin" },
+    { route: "overview", label: "Groups", icon: "wallet", group: "module", role: "admin" },
     { route: "movements", label: "Movements", icon: "box", group: "module", role: "admin" },
-    { route: "recurring", label: "Recurring expenses", icon: "repeat", group: "module", role: "admin" },
+    { route: "report", label: "Report", icon: "chart", group: "module", role: "admin" },
     { route: "budgets", label: "Budgets", icon: "wallet", group: "module", role: "admin" },
+    { route: "recurring", label: "Recurring expenses", icon: "repeat", group: "module", role: "admin" },
+    { route: "bank-accounts", label: "Bank accounts", icon: "wallet", group: "module", role: "admin" },
+    { route: "members", label: "Members", icon: "users", group: "module", role: "admin" },
   ],
 };
 
@@ -209,7 +211,7 @@ describe("Finances group-first module host", () => {
         route: "budgets",
         searchParams: { account: ACCOUNT },
       }),
-    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances?account=${ACCOUNT}`);
+    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances/members?account=${ACCOUNT}`);
   });
 
   it("hides the bank filter with one bank account and on non-data routes", async () => {
@@ -224,31 +226,89 @@ describe("Finances group-first module host", () => {
     expect(report).not.toContain('data-testid="finances-bank-account-filter"');
 
     listAccountsForPanelMock.mockResolvedValue(panelAccounts(2));
-    const overview = renderToStaticMarkup(
+    const banks = renderToStaticMarkup(
       await ModulePageHost({
+        moduleKey: "finances",
+        route: "bank-accounts",
+        searchParams: { account: ACCOUNT },
+      }),
+    );
+    expect(banks).not.toContain('data-testid="finances-bank-account-filter"');
+    expect(banks).toContain("page:bank-accounts");
+
+    const chooser = renderToStaticMarkup(
+      await ModulePageHost({ moduleKey: "finances", route: "overview" }),
+    );
+    expect(chooser).not.toContain('data-testid="finances-bank-account-filter"');
+    expect(chooser).toContain("page:overview:none");
+  });
+
+  it("redirects the legacy group overview link to the group's movements tab", async () => {
+    await expect(
+      ModulePageHost({
         moduleKey: "finances",
         route: "overview",
         searchParams: { account: ACCOUNT },
       }),
+    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances/movements?account=${ACCOUNT}`);
+    await expect(
+      ModulePageHost({
+        moduleKey: "finances",
+        route: "overview",
+        searchParams: { account: ACCOUNT, bank_account: BANK_B },
+      }),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/panel/finances/movements?account=${ACCOUNT}&bank_account=${BANK_B}`,
     );
-    expect(overview).not.toContain('data-testid="finances-bank-account-filter"');
-    expect(overview).toContain("page:overview:" + ACCOUNT);
   });
 
-  it("lets panel admins open and manage overview and members of groups they do not belong to", async () => {
+  it("opens the group workspace on movements by default with the bank accounts tab and no overview tab", async () => {
+    const html = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "movements",
+        searchParams: { account: ACCOUNT },
+      }),
+    );
+    expect(html).toContain("page:movements");
+    expect(html).toContain("flex flex-wrap");
+    for (const label of ["Movements", "Report", "Bank accounts", "Members"]) {
+      expect(html).toContain(`>${label}<`);
+    }
+    const movementsIndex = html.indexOf(">Movements<");
+    const bankIndex = html.indexOf(">Bank accounts<");
+    const membersIndex = html.indexOf(">Members<");
+    expect(movementsIndex).toBeGreaterThan(-1);
+    expect(movementsIndex).toBeLessThan(bankIndex);
+    expect(bankIndex).toBeLessThan(membersIndex);
+    expect(html).not.toContain(`href="/panel/finances?account=${ACCOUNT}"`);
+    expect(html).not.toContain(">Finances overview<");
+  });
+
+  it("lets panel admins open read-only bank accounts and members of groups they do not belong to", async () => {
     listAccountsForPanelMock.mockResolvedValue(
       panelAccounts(1, { role: null, is_member: false, orphaned: true }),
     );
-    const overview = renderToStaticMarkup(
-      await ModulePageHost({
+    await expect(
+      ModulePageHost({
         moduleKey: "finances",
         route: "overview",
         searchParams: { account: ACCOUNT },
       }),
+    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances/members?account=${ACCOUNT}`);
+
+    const banks = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "bank-accounts",
+        searchParams: { account: ACCOUNT },
+      }),
     );
-    expect(overview).toContain("page:overview:" + ACCOUNT);
-    expect(overview).toContain("Not a member");
-    expect(overview).not.toContain(">Report<");
+    expect(banks).toContain("page:bank-accounts");
+    expect(banks).toContain("Not a member");
+    expect(banks).toContain(">Bank accounts<");
+    expect(banks).not.toContain(">Report<");
+    expect(banks).not.toContain(">Movements<");
 
     const members = renderToStaticMarkup(
       await ModulePageHost({
@@ -271,7 +331,7 @@ describe("Finances group-first module host", () => {
         route: "report",
         searchParams: { account: ACCOUNT, bank_account: BANK_B },
       }),
-    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances?account=${ACCOUNT}`);
+    ).rejects.toThrow(`NEXT_REDIRECT:/panel/finances/members?account=${ACCOUNT}`);
   });
 
   it("denies a normal user before loading any Finances groups", async () => {

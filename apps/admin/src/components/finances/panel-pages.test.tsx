@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import OverviewPage from "@027apps/finances/admin/overview/page";
+import BankAccountsPage from "@027apps/finances/admin/bank-accounts/page";
 import MembersPage from "@027apps/finances/admin/members/page";
 import ImportsPage from "@027apps/finances/admin/imports/page";
 import RulesPage from "@027apps/finances/admin/rules/page";
@@ -228,42 +229,20 @@ describe("Finances panel pages", () => {
     const html = renderToStaticMarkup(
       await OverviewPage({
         context: context(db),
-        AccountsPanel: ({ accounts, defaultCurrency, callerRole, variant }) => (
+        AccountsPanel: ({ accounts, defaultCurrency, callerRole }) => (
           <p>
-            chooser:{variant}:{accounts.length}:{defaultCurrency}:{callerRole}
+            chooser:{accounts.length}:{defaultCurrency}:{callerRole}
           </p>
         ),
       }),
     );
     expect(html).toContain("Elige un grupo");
-    expect(html).toContain("chooser:chooser:1:EUR:admin");
+    expect(html).toContain("chooser:1:EUR:admin");
     expect(html).not.toContain("Importaciones recientes");
     expect(statements.some((entry) => entry.sql.includes("from module_finances.imports"))).toBe(false);
   });
 
-  it("renders the selected group's hub with scoped imports and injection", async () => {
-    const { db, statements } = fakeDb();
-    const html = renderToStaticMarkup(
-      await OverviewPage({
-        context: context(db, { account: ACCOUNT }),
-        AccountsPanel: ({ accounts, defaultCurrency, callerRole, variant }) => (
-          <p>
-            accounts:{accounts.length}:{defaultCurrency}:{callerRole}:{variant}
-          </p>
-        ),
-      }),
-    );
-    expect(html).toContain("Resumen de Finanzas");
-    expect(html).toContain("accounts:1:EUR:admin:manage");
-    expect(statements.some((entry) => entry.sql.includes("left join module_finances.members"))).toBe(true);
-    expect(html).toContain("Importaciones recientes");
-    expect(html).toContain("Familia");
-    expect(html).toContain("Correcto");
-    expect(html).toContain(`href="/panel/finances/import?account=${ACCOUNT}"`);
-    expect(html).toContain(`href="/panel/finances/imports?account=${ACCOUNT}"`);
-  });
-
-  it("includes non-member groups in the admin chooser but only memberships for a normal user", async () => {
+  it("links each chooser group to its Movements workspace and keeps admin visibility rules", async () => {
     const OTHER = "12121212-1212-4212-8212-121212121212";
     const rows = [
       accountRow(),
@@ -289,25 +268,64 @@ describe("Finances panel pages", () => {
     );
     expect(user).toContain("chooser:Familia:true");
     expect(user).not.toContain("Casa:false");
+
+    const fallback = renderToStaticMarkup(
+      await OverviewPage({ context: context(fakeDb().db) }),
+    );
+    expect(fallback).toContain(`href="/panel/finances/movements?account=${ACCOUNT}"`);
   });
 
-  it("lets an admin open a non-member group overview without reading its financial data", async () => {
-    const { db, statements } = fakeDb({ accounts: [accountRow({ role: null })] });
+  it("renders the bank accounts page for the selected group without reading its financial data", async () => {
+    const { db, statements } = fakeDb();
     const html = renderToStaticMarkup(
-      await OverviewPage({
+      await BankAccountsPage({
         context: context(db, { account: ACCOUNT }),
-        AccountsPanel: ({ accounts, variant }) => (
+        BankAccountsPanel: ({ account, callerRole }) => (
           <p>
-            accounts:{accounts.length}:{String(accounts[0]?.role)}:{variant}
+            banks:{account.name}:{account.bank_accounts.length}:{callerRole}
           </p>
         ),
       }),
     );
-    expect(html).toContain("Resumen de Finanzas");
-    expect(html).toContain("accounts:1:null:manage");
-    expect(html).not.toContain("Importaciones recientes");
-    expect(html).not.toContain("Import a statement");
+    expect(html).toContain("Cuentas bancarias");
+    expect(html).toContain("banks:Familia:1:admin");
     expect(statements.some((entry) => entry.sql.includes("from module_finances.imports"))).toBe(false);
+  });
+
+  it("lets an admin open bank accounts of a non-member group and blocks a normal user", async () => {
+    const { db } = fakeDb({ accounts: [accountRow({ role: null, orphaned: true })] });
+    const admin = renderToStaticMarkup(
+      await BankAccountsPage({
+        context: context(db, { account: ACCOUNT }),
+        BankAccountsPanel: ({ account }) => <p>banks:{account.name}:{account.role ?? "none"}</p>,
+      }),
+    );
+    expect(admin).toContain("banks:Familia:none");
+
+    const user = renderToStaticMarkup(
+      await BankAccountsPage({
+        context: context(db, { account: ACCOUNT }, "user"),
+        BankAccountsPanel: () => <p>banks:unexpected</p>,
+      }),
+    );
+    expect(user).toContain("Elige un grupo");
+    expect(user).not.toContain("banks:unexpected");
+  });
+
+  it("renders the bank accounts fallback without injection", async () => {
+    const { db } = fakeDb();
+    const html = renderToStaticMarkup(
+      await BankAccountsPage({ context: context(db, { account: ACCOUNT }) }),
+    );
+    expect(html).toContain("Cuenta nómina");
+  });
+
+  it("asks to choose a group when no account is selected for bank accounts", async () => {
+    const { db } = fakeDb();
+    const html = renderToStaticMarkup(
+      await BankAccountsPage({ context: context(db) }),
+    );
+    expect(html).toContain("Elige un grupo");
   });
 
   it("renders the chooser fallback without injection", async () => {

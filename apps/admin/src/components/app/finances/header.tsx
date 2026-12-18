@@ -5,12 +5,13 @@ import type { FinancesTabLabels } from "@/lib/app/finances-labels";
 
 /** The sections inside the Finances module, as top pills under the header. */
 export type FinancesTab =
-  | "overview"
-  | "import"
   | "movements"
-  | "recurring"
+  | "report"
   | "budgets"
-  | "report";
+  | "recurring"
+  | "import"
+  | "bank-accounts"
+  | "members";
 
 export type { FinancesTabLabels };
 
@@ -69,17 +70,19 @@ function tabHref(
   bankAccountId: string | null,
 ): string {
   const base =
-    tab === "overview"
-      ? "/app/finances"
-      : tab === "import"
-        ? "/app/finances/import"
-        : tab === "movements"
-          ? "/app/finances/movements"
+    tab === "movements"
+      ? "/app/finances/movements"
+      : tab === "report"
+        ? "/app/finances/report"
+        : tab === "budgets"
+          ? "/app/finances/budgets"
           : tab === "recurring"
             ? "/app/finances/recurring"
-            : tab === "budgets"
-              ? "/app/finances/budgets"
-              : "/app/finances/report";
+            : tab === "import"
+              ? "/app/finances/import"
+              : tab === "bank-accounts"
+                ? "/app/finances/bank-accounts"
+                : "/app/finances/members";
   const params = new URLSearchParams();
   if (accountId) params.set("account", accountId);
   if (bankAccountId) params.set("bank_account", bankAccountId);
@@ -103,12 +106,13 @@ export function FinancesTabs({
   labels: FinancesTabLabels;
 }) {
   const tabs: Array<{ key: FinancesTab; label: string }> = [
-    { key: "overview", label: labels.overview },
-    { key: "import", label: labels.import },
     { key: "movements", label: labels.movements },
-    { key: "recurring", label: labels.recurring },
-    { key: "budgets", label: labels.budgets },
     { key: "report", label: labels.report },
+    { key: "budgets", label: labels.budgets },
+    { key: "recurring", label: labels.recurring },
+    { key: "import", label: labels.import },
+    { key: "bank-accounts", label: labels.bankAccounts },
+    { key: "members", label: labels.members },
   ];
   return (
     <nav className="app-fin-tabs" aria-label={labels.navigation}>

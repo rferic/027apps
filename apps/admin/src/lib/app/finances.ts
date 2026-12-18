@@ -57,39 +57,17 @@ async function financesAppDeps(): Promise<FinancesDeps> {
 
 export interface FinancesHomeData {
   accounts: FinancesAccountView[];
-  selectedAccountId: string | null;
-  imports: ImportView[];
-  members: MemberView[];
   currencies: CurrencyOptions;
 }
 
-/** Everything `/app/finances` paints: accounts, members, recent imports and currencies. */
-export async function loadFinancesHome(
-  userId: string,
-  requestedAccountId?: string | null,
-): Promise<FinancesHomeData> {
+/** The group chooser (`/app/finances`) paints the caller's accounts and enabled currencies. */
+export async function loadFinancesHome(userId: string): Promise<FinancesHomeData> {
   const deps = await financesAppDeps();
   const [accounts, currencies] = await Promise.all([
     listAccountsDetailed(deps, userId),
     listCurrencyOptions(deps),
   ]);
-  const selected = requestedAccountId
-    ? accounts.find((account) => account.id === requestedAccountId) ?? null
-    : null;
-  if (!selected) {
-    return { accounts, selectedAccountId: null, imports: [], members: [], currencies };
-  }
-  const [imports, members] = await Promise.all([
-    listImports(deps, userId, { accountId: selected.id }),
-    listMembers(deps, userId, selected.id),
-  ]);
-  return {
-    accounts,
-    selectedAccountId: selected.id,
-    imports,
-    members,
-    currencies,
-  };
+  return { accounts, currencies };
 }
 
 export async function loadFinancesCurrencies(): Promise<CurrencyOptions> {
