@@ -145,8 +145,11 @@ function partInfo(user: string): { index: number; total: number } {
 
 function moneyToMinor(text: string): number {
   const trimmed = text.trim();
-  const number = trimmed.slice(0, -3).replace(/\./g, "").replace(",", ".");
-  return Math.round(Number(number) * 100);
+  if (trimmed.endsWith("EUR")) {
+    const number = trimmed.slice(0, -3).replace(/\./g, "").replace(",", ".");
+    return Math.round(Number(number) * 100);
+  }
+  return Math.round(Number(trimmed) * 100);
 }
 
 function isoFromDdMmYyyy(text: string): string {
@@ -183,6 +186,44 @@ function standardAnswer(input: CompleteCall): unknown {
       currency: "EUR",
       opening_balance_minor: index === 0 ? first.balanceMinor - first.amountMinor : null,
       closing_balance_minor: index === total - 1 ? last.balanceMinor : null,
+      total_in_minor: rows
+        .filter((row) => row.amountMinor > 0)
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+      total_out_minor: rows
+        .filter((row) => row.amountMinor < 0)
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+      bank_name: index === 0 ? "CaixaBank" : null,
+      account_last4: index === 0 ? "0000" : null,
+    },
+    movements: rows.map((row) => ({
+      occurred_on: isoFromDdMmYyyy(row.date),
+      amount_minor: row.amountMinor,
+      balance_after_minor: row.balanceMinor,
+      concept: row.concept,
+      category_key: "food.groceries",
+      nature: "one_off",
+      recurring: "no",
+      cost_type: "variable",
+      model_estimate: 0.9,
+    })),
+    warnings: [],
+  };
+}
+
+/** Simulates a chunk answer that derives metadata from its own slice. */
+function sliceDerivedAnswer(input: CompleteCall): unknown {
+  const rows = parseChunkMovements(statementFromUser(input.user));
+  const { index } = partInfo(input.user);
+  const first = rows[0]!;
+  const last = rows[rows.length - 1]!;
+  const sortedDates = rows.map((row) => isoFromDdMmYyyy(row.date)).sort();
+  return {
+    statement: {
+      period_start: sortedDates[0],
+      period_end: sortedDates[sortedDates.length - 1],
+      currency: "EUR",
+      opening_balance_minor: first.balanceMinor - first.amountMinor,
+      closing_balance_minor: last.balanceMinor,
       total_in_minor: rows
         .filter((row) => row.amountMinor > 0)
         .reduce((sum, row) => sum + row.amountMinor, 0),
@@ -610,6 +651,51 @@ describe("stateless extraction complete", () => {
     );
     expect(chunked).toEqual(legacy);
     expect(chunked.row_count).toBe(380);
+  });
+
+  it("completes the newest-first 375-row CaixaBank fixture with an ok checksum despite per-part slice metadata", async () => {
+    const bytes = fixture("caixabank-375.csv");
+    const plan = await planChunked(bytes, "caixabank-375.csv");
+    expect(plan.mode).toBe("chunked");
+    if (plan.mode !== "chunked") return;
+    expect(plan.chunk_count).toBe(5);
+    expect(plan.chunks.map((chunk) => chunk.index)).toEqual([0, 1, 2, 3, 4]);
+
+    const { deps, calls } = aiDeps(fakeDb().db, (input) => sliceDerivedAnswer(input));
+    const parts = await runAllParts(deps, plan);
+    expect(calls).toHaveLength(5);
+    for (const call of calls) {
+      expect(call.user).toContain("This is part ");
+      expect(call.user).toContain("in the exact order they appear in it");
+      expect(call.user).toContain("do not reorder or reverse them");
+      expect(call.user).toContain("never derive them from row balances");
+    }
+
+    const review = await completeExtraction(
+      { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+      { planToken: plan.plan_token, parts: [...parts].reverse(), userId: USER },
+    );
+    expect(review.rows).toHaveLength(375);
+    expect(review.row_count).toBe(375);
+    expect(review.rows[0]!.concept).toBe("COMPRA TARJETA MERCADONA 001");
+    expect(review.rows[374]!.concept).toBe("COMPRA ONLINE 375");
+    expect(review.rows.map((row) => row.occurred_on)).toEqual(
+      [...review.rows.map((row) => row.occurred_on)].sort(),
+    );
+    expect(review.period_start).toBe("2026-09-01");
+    expect(review.period_end).toBe("2026-09-25");
+    expect(review.checksum.status).toBe("ok");
+    expect(review.checksum.declared).toMatchObject({
+      opening_balance_minor: null,
+      closing_balance_minor: null,
+      total_in_minor: null,
+      total_out_minor: null,
+    });
+    expect(review.checksum.opening_balance_minor).toBe(50000);
+    expect(review.checksum.closing_balance_minor).toBe(46276);
+    expect(review.checksum.calculated.sum_minor).toBe(-3724);
+    expect(review.checksum.continuity).toEqual({ checked: 375, mismatches: 0, ok: true });
+    expect(review.checksum.differences.balance).toBe(0);
   });
 
   it("merges parts by index regardless of client order", async () => {

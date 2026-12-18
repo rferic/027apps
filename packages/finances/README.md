@@ -320,7 +320,7 @@ first so demo data does not block the uninstall.
   uploaded statement in memory.
   - **AI-first interpretation:** when `finances.ocr_enabled` is true and
     `finances.ai` selects a connector/model, every format goes to the Core
-    gateway first with the shared prompt v4 (any bank or language, decimal
+    gateway first with the shared prompt v5 (any bank or language, decimal
     comma or dot, thousands separators, currency symbols/suffixes, multiple
     date formats, preamble/footer lines, any row order, never invent data, and
     a per-movement `model_estimate` confidence calibrated from how
@@ -329,12 +329,24 @@ first so demo data does not block the uninstall.
     converted to bounded TSV (never the raw file). Large CSV/XLSX statements
     are split into chunks sized from the selected model's `maxOutputTokens`
     (20–80 rows per chunk), repeating the preamble and header rows in each
-    part; the parts are interpreted in parallel under a bounded pool (at most
+    part. Each part asks the model to keep the movements in the exact order
+    they appear in that part (without reordering or reversing them, even when
+    a date repeats) and to fill `opening_balance_minor`,
+    `closing_balance_minor`, `total_in_minor` and `total_out_minor` only when
+    the part literally labels them as statement-level values; it must never
+    derive them from row balances, the running `Saldo` column or an
+    available-balance header such as `Saldo disponible`. The parts are
+    interpreted in parallel under a bounded pool (at most
     five chunks in flight), so a 380-row statement takes about the wall time of
     a single model call. Each part retries once and splits in half on an
     invalid/truncated answer (left before right); results merge in original
     chunk order regardless of completion order (rows, source offsets, metadata
-    opening/closing, checksum and deduplicated warnings). A chunk that still
+    opening/closing, checksum and deduplicated warnings). Merged opening and
+    closing are kept only when every non-null part value agrees, and totals
+    only when every part reports the same non-null value; differing, summed or
+    partial per-slice metadata is dropped to null so the checksum derives the
+    opening/closing and running-balance continuity from the rows instead of
+    fabricating a mismatch. A chunk that still
     fails throws the AI error after the in-flight chunks settle, and the service
     falls back deterministically with the `deterministic_fallback` warning. A
     statement over `MAX_AI_MOVEMENTS` (500) fails cleanly into the deterministic

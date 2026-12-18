@@ -408,7 +408,7 @@ describe("Finances panel pages", () => {
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("OpenAI primary · gpt-5");
-    expect(html).toContain("No verificable aceptado");
+    expect(html).toContain("No se puede comprobar (revisado)");
     expect(html).toContain("Aquí no se guarda ni se muestra ningún fichero de extracto");
   });
 

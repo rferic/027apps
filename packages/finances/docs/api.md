@@ -292,13 +292,19 @@ AI interprets every statement first through the Core gateway operation
 `extract_statement`: PDFs (with or without a text layer) are attached, CSV is
 sent as decoded text (BOM/encoding handled) and XLSX as the visible workbook
 rows converted to TSV (bounded), never the raw CSV/XLSX file. All formats use
-the same extraction prompt v4 (any bank or language, decimal comma or dot,
+the same extraction prompt v5 (any bank or language, decimal comma or dot,
 thousands separators, currency symbols or suffixes, `dd/MM/yyyy` or other
 dates, preamble/footer lines, newest-first or oldest-first rows, never invent
-data) and the same zod validation. Prompt v4 requires each movement's
+data) and the same zod validation. Prompt v5 requires each movement's
 `model_estimate` as the model's own confidence (0..1) in its proposed category
-and attributes, calibrated from how identifiable the merchant or concept is,
-and marks each chunk of a large CSV/XLSX statement as part X of Y. Large
+and attributes, calibrated from how identifiable the merchant or concept is.
+For a chunked statement each part asks the model to keep movements in the
+exact order they appear in that part (including repeated dates, without
+reordering or reversing) and to fill `opening_balance_minor`,
+`closing_balance_minor`, `total_in_minor` and `total_out_minor` only when the
+part literally labels them as statement-level values, never from row balances,
+the running `Saldo` column or an available-balance header such as
+`Saldo disponible`, otherwise returning null. Large
 CSV/XLSX statements are split into chunks sized from the selected model's
 `maxOutputTokens` (20–80 rows per chunk), repeating the preamble and header
 rows in each part. Parts are interpreted in parallel under a bounded pool (at
@@ -306,7 +312,12 @@ most five chunks in flight), so a 380-row statement takes about the wall time
 of a single model call. Each part retries once and splits in half on an
 invalid/truncated answer (left before right); results merge in original chunk
 order regardless of completion order (rows, source offsets, metadata
-opening/closing, checksum and deduplicated warnings). A chunk that still fails
+opening/closing, checksum and deduplicated warnings). Merged opening/closing
+are kept only when every non-null value across parts agrees, and totals only
+when every part reports the same non-null value; differing or partial
+per-slice metadata drops to null instead of being summed, so the checksum
+derives balances from the rows and checks running-balance continuity without
+fabricating a mismatch. A chunk that still fails
 throws the AI error after in-flight chunks settle, and the service falls back
 deterministically with the `deterministic_fallback` warning. A statement over
 `MAX_AI_MOVEMENTS` (500) fails cleanly into the deterministic fallback.

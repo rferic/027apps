@@ -26,7 +26,7 @@ import type {
  * (spec §8.3): it becomes `null` (uncategorised) and lowers confidence.
  */
 
-export const FINANCES_PROMPT_VERSION = "finances.extract.v4";
+export const FINANCES_PROMPT_VERSION = "finances.extract.v5";
 export const MAX_AI_MOVEMENTS = 500;
 
 const CATALOGUE_KEYS = new Set(FINANCES_CATEGORIES.map((category) => category.key));

@@ -359,7 +359,7 @@ instalador (service) lo siembra.
 | `movements_skipped` | int | not null, `>= 0` (deduplicados) |
 | `ai_connector_id` | uuid | null, sin FK (§4.1); null en CSV/XLSX |
 | `ai_model` | text | null |
-| `ai_prompt_version` | text | null (`finances.extract.v4`) |
+| `ai_prompt_version` | text | null (`finances.extract.v5`) |
 | `checksum_ok` | boolean | null = no verificable |
 | `checksum_ack_reason` | text | null, `check in ('mismatch','unverifiable')` |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
@@ -1014,12 +1014,23 @@ El servidor:
    si el extracto no cabe en una sola respuesta del modelo, se divide en partes de filas acotadas
    por el presupuesto de salida del modelo seleccionado (`maxOutputTokens`, entre 20 y 80 filas
    por parte): cada parte repite el preámbulo y la cabecera de la tabla y se llama al gateway una
-   vez por parte. Las partes se interpretan en paralelo con un pool acotado (como máximo cinco
+   vez por parte. El prompt de cada parte exige devolver los movimientos en el orden exacto en que
+   aparecen en esa parte (incluidas las filas con la misma fecha), sin reordenarlos ni invertirlos,
+   y rellenar `opening_balance_minor`, `closing_balance_minor`, `total_in_minor` y `total_out_minor`
+   solo cuando el texto de la parte los etiqueta literalmente como valores del extracto (por
+   ejemplo «Saldo inicial», «Saldo final», «Total ingresos» o «Total gastos»), nunca derivados de
+   los saldos de las filas, de la columna `Saldo` corriente ni de una cabecera de saldo disponible
+   como «Saldo disponible»; si no, devuelve `null`. Las partes se interpretan en paralelo con un
+   pool acotado (como máximo cinco
    partes en vuelo), de modo que un extracto de 380 filas tarda aproximadamente lo que una sola
    llamada al modelo; las respuestas se validan con el mismo esquema y se fusionan en el orden
    original de las partes, sin importar el orden de finalización, en un solo extracto (filas y
    `source_row` en orden, periodo, saldos de apertura/cierre, totales, avisos deduplicados y
-   metadatos de IA). Cada parte reintenta una vez y, si la respuesta es inválida o está truncada,
+   metadatos de IA). La fusión de metadatos solo conserva apertura y cierre si todos los valores no
+   nulos de las partes coinciden (un único valor) y totales solo si todas las partes declaran el
+   mismo valor no nulo; los valores derivados por parte, dispares o parciales se descartan a `null`
+   (nunca se suman) para que el checksum obtenga apertura, cierre y continuidad de los saldos de
+   las filas en lugar de fabricar un descuadre. Cada parte reintenta una vez y, si la respuesta es inválida o está truncada,
    se reintenta dividida en dos (izquierda antes que derecha); si una parte sigue fallando tras
    sus intentos se lanza el error de IA (tras dejar que las partes en vuelo terminen) y el
    servicio cae al parser determinista con `deterministic_fallback`. El tope total de movimientos
@@ -1583,7 +1594,7 @@ export interface StatementExtractionPort {
     catalogue: ReadonlyArray<{ key: string; label: string; direction: 'expense' | 'income' | 'internal' }>;
     attributes: { nature: string[]; recurring: string[]; costType: string[] };
     connectors: { primary: string; fallbacks: string[] };
-    promptVersion: 'finances.extract.v4';
+    promptVersion: 'finances.extract.v5';
     jsonSchema: unknown;
     system: string;
     user: string;
@@ -1636,10 +1647,14 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
   IBAN completo; el número de cuenta se omite o se trunca a 4.
 - La petición pide `response_format: json_schema` cuando el proveedor lo soporta; si no, se valida
   igual. `temperature = 0`.
-- Versión `finances.extract.v4` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
+- Versión `finances.extract.v5` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
   v3 añade la calibración de `model_estimate` como confianza declarada del modelo para calcular la
   confianza de la revisión; v4 añade la extracción por partes de CSV/XLSX grandes, indicando
-  «parte X de Y» y repitiendo preámbulo y cabecera en cada parte). Un cambio de prompt sube la
+  «parte X de Y» y repitiendo preámbulo y cabecera en cada parte; v5 añade a cada parte la
+  instrucción de conservar el orden exacto de los movimientos de esa parte y de rellenar saldos y
+  totales solo si el texto los etiqueta literalmente como valores del extracto, prohibiendo
+  derivarlos de los saldos de las filas, de la columna `Saldo` corriente o de una cabecera de saldo
+  disponible). Un cambio de prompt sube la
   versión; viaja en el token de revisión y se guarda en `imports` al confirmar, para poder explicar
   dos importaciones distintas del mismo banco.
 

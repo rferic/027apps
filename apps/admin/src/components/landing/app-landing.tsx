@@ -252,7 +252,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 <p>{t("Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
                 <ul className="check-list">
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Two-step in-memory review with statement check, duplicate hiding and explicit confirmation")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Automatic categories and attributes with confidence, learned rules and variable concepts")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools")}</li>

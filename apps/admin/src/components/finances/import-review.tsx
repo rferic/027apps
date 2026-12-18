@@ -761,11 +761,11 @@ function ChecksumPanel({
     return (
       <details
         data-testid="finances-checksum-ok"
-        aria-label={tr("Statement checksum")}
+        aria-label={tr("Statement check")}
         className="rounded-control border border-success/30 bg-success-subtle px-2.5 py-1.5 text-[11px] leading-[15px] text-success"
       >
         <summary className="cursor-pointer font-semibold">
-          {tr("Statement checksum")}: {tr("Checksum OK")}
+          {tr("Statement check")}: {tr("Adds up")}
         </summary>
         <div className="mt-1.5">
           <ChecksumChecks state={state} messages={messages} locale={locale} />
@@ -778,7 +778,7 @@ function ChecksumPanel({
     <section
       role="group"
       data-testid="finances-checksum-full"
-      aria-label={tr("Statement checksum")}
+      aria-label={tr("Statement check")}
       className={`flex flex-col gap-3 rounded-card border p-4 ${
         mismatch
           ? "border-destructive bg-destructive/10"
@@ -788,8 +788,8 @@ function ChecksumPanel({
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-bold text-foreground">
           {mismatch
-            ? tr("The statement does not add up.")
-            : tr("The statement cannot be verified.")}
+            ? tr("Does not add up")
+            : tr("Cannot be checked")}
         </h3>
         <p className="text-xs text-muted-foreground">
           {mismatch
@@ -1427,7 +1427,7 @@ function blockerText(blocker: ReviewBlocker, tr: Translate): string {
     case "mixedProposal":
       return tr("Mixed proposals: apply one classification to all or resolve them individually.");
     case "checksumAck":
-      return tr("Acknowledge the statement checksum before confirming.");
+      return tr("Review the statement check before confirming.");
   }
 }
 
@@ -1625,14 +1625,14 @@ function ReviewBlockersStep({
 function reviewChecksumValue(summary: ReturnType<typeof reviewSummary>, tr: Translate): string {
   const label =
     summary.checksumStatus === "ok"
-      ? tr("Checksum OK")
+      ? tr("Adds up")
       : summary.checksumStatus === "mismatch"
-        ? tr("The statement does not add up.")
-        : tr("The statement cannot be verified.");
+        ? tr("Does not add up")
+        : tr("Cannot be checked");
   if (!summary.ackRequired) return label;
   const acknowledgement = summary.acknowledged
-    ? tr("Acknowledged")
-    : tr("Acknowledge the statement checksum before confirming.");
+    ? tr("Reviewed")
+    : tr("Review the statement check before confirming.");
   return `${label} · ${acknowledgement}`;
 }
 
@@ -1720,7 +1720,7 @@ function ReviewConfirmSummary({
             low: summary.lowCount,
           })}
         />
-        <SummaryItem label={tr("Statement checksum")} value={reviewChecksumValue(summary, tr)} />
+        <SummaryItem label={tr("Statement check")} value={reviewChecksumValue(summary, tr)} />
       </dl>
       {summary.identicalCount > 0 ? (
         <p
