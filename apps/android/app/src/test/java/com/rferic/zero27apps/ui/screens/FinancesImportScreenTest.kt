@@ -806,21 +806,21 @@ class FinancesImportScreenTest {
         )
         setContent(vm)
 
-        compose.onNodeWithText("${strings.financesReviewBlockingRows}: 1").assertExists()
+        compose.onNodeWithText("${strings.financesReviewBlockingConcepts}: 1").assertExists()
         compose.onNodeWithText("SIN CATEGORIA").assertExists()
         compose.onNodeWithText("COMPLETA").assertDoesNotExist()
         compose.onNodeWithText(strings.financesReviewContinue).assertIsNotEnabled()
 
         compose.runOnIdle { vm.updateReview { it.withCategory("r1", "food.groceries") } }
         compose.waitForIdle()
-        compose.onNodeWithText(strings.financesReviewBlockingRows, substring = true).assertDoesNotExist()
+        compose.onNodeWithText(strings.financesReviewBlockingConcepts, substring = true).assertDoesNotExist()
         compose.onNodeWithText("SIN CATEGORIA").assertDoesNotExist()
         compose.onNodeWithText(strings.financesReviewNoBlockers).assertExists()
         compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
-        compose.onNodeWithText("${strings.financesReviewRowsToConfirm}: 2").assertExists()
+        compose.onNodeWithText("${strings.financesReviewConceptsToConfirm}: 2").assertExists()
         compose.onNodeWithText("SIN CATEGORIA").assertExists()
         compose.onNodeWithText("COMPLETA").assertExists()
         compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled()
@@ -840,7 +840,7 @@ class FinancesImportScreenTest {
         compose.onNodeWithText(strings.financesReviewContinue).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
-        compose.onNodeWithText("${strings.financesReviewRowsToConfirm}: 2").assertExists()
+        compose.onNodeWithText("${strings.financesReviewConceptsToConfirm}: 2").assertExists()
         compose.onNodeWithText("UNO").assertExists()
         compose.onNodeWithText("DOS").assertExists()
 
@@ -850,14 +850,14 @@ class FinancesImportScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText(strings.financesReviewBlockedNotice).assertExists()
         compose.onNodeWithText("UNO").assertDoesNotExist()
-        compose.onNodeWithText("${strings.financesReviewRowsToConfirm}: 1").assertExists()
+        compose.onNodeWithText("${strings.financesReviewConceptsToConfirm}: 1").assertExists()
         compose.onNodeWithText("DOS").assertExists()
         compose.onNodeWithText(strings.financesConfirmImport).assertIsNotEnabled()
 
         compose.onNodeWithText(strings.financesReviewBack).performClick()
         compose.waitForIdle()
         assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
-        compose.onNodeWithText("${strings.financesReviewBlockingRows}: 1").assertExists()
+        compose.onNodeWithText("${strings.financesReviewBlockingConcepts}: 1").assertExists()
         compose.onNodeWithText("UNO").assertExists()
         compose.onNodeWithText("DOS").assertDoesNotExist()
     }
@@ -912,5 +912,148 @@ class FinancesImportScreenTest {
         compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
         compose.onNodeWithText(strings.financesReviewSummaryTitle).assertExists()
         compose.onNodeWithText(strings.financesReviewBack).assertExists()
+    }
+
+    @Test
+    fun reviewGroupsBlockingConceptAndResolvesEveryOccurrenceFromOneCard() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "COMPRA MERCADONA", categoryKey = null),
+                    rowDto("r2", "COMPRA MERCADONA", categoryKey = null),
+                ),
+            ),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithText("${strings.financesReviewBlockingConcepts}: 1").assertExists()
+        compose.onAllNodesWithText("COMPRA MERCADONA").fetchSemanticsNodes().let { nodes ->
+            assertTrue("concept card is visible", nodes.isNotEmpty())
+        }
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsNotEnabled()
+        compose.runOnIdle {
+            vm.updateReview { it.withConceptCategory("debit:compra mercadona", "food.groceries") }
+        }
+        compose.waitForIdle()
+        assertTrue(vm.review?.rows?.all { it.categoryKey == "food.groceries" } == true)
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+        compose.onNodeWithText("${strings.financesReviewConceptsToConfirm}: 1").assertExists()
+        compose.onNodeWithText(strings.financesLearnRule).assertExists()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled()
+        compose.onNodeWithText(strings.financesReviewContinueIndividual).assertDoesNotExist()
+    }
+
+    @Test
+    fun mixedProposalOffersIndividualResolutionAndRoutesToStep3() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "COMPRA MERCADONA", categoryKey = "food.groceries"),
+                    rowDto("r2", "COMPRA MERCADONA", categoryKey = "vehicle.fuel"),
+                ),
+            ),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onAllNodesWithText(strings.financesReviewMixedProposal).fetchSemanticsNodes().let { nodes ->
+            assertTrue("mixed warning is visible", nodes.isNotEmpty())
+        }
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsNotEnabled()
+        compose.onNodeWithText(strings.financesReviewResolveIndividually).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewContinueIndividual).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesReviewStepIndividual3).assertExists()
+        compose.onNodeWithText(strings.financesReviewIndividualNote).assertExists()
+        compose.onNodeWithText(strings.financesReviewReviewByConcept).assertExists()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled()
+    }
+
+    @Test
+    fun variableConceptGoesToStep3ValidatesItsMovementsAndOffersRememberControl() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    FinancesReviewRowDto(
+                        rowId = "r1",
+                        occurredOn = "2026-11-04",
+                        amountMinor = -4250,
+                        concept = "BIZUM A MARIA",
+                        normalizedConcept = "bizum a maria",
+                        categoryKey = null,
+                        nature = null,
+                        recurring = null,
+                        costType = null,
+                        beneficiary = null,
+                        reimbursable = null,
+                        categoryVariable = true,
+                        confidence = "medium",
+                    ),
+                ),
+            ),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewStepConfirm3).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinueIndividual).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesReviewStepIndividual3).assertExists()
+        compose.onNodeWithText(strings.financesVariableConcept).assertExists()
+        compose.onNodeWithText(strings.financesRememberCategory).assertExists()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsNotEnabled()
+        compose.runOnIdle { vm.updateReview { it.withCategory("r1", "food.groceries") } }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled()
+        assertTrue(buildConfirmBody(vm.review!!).rows.all { it.learnRule == false })
+    }
+
+    @Test
+    fun noRecordConceptMovesToStep3AndTogglingBackReturnsToStep2PreservingEdits() {
+        val vm = viewModel()
+        vm.openReview(okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA"))), "key-1")
+        setContent(vm)
+
+        compose.onNodeWithText(strings.financesReviewContinue).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesLearnRule).assertExists()
+        val key = financesConceptKey(vm.review!!.rows.single())
+        compose.runOnIdle {
+            vm.updateReview {
+                it.withUpdatedConcept(key) { row -> row.copy(beneficiary = "children") }
+                    .toggleConceptLearnRule(key)
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewStepConfirm3).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinueIndividual).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(strings.financesReviewStepIndividual3).assertExists()
+        compose.onNodeWithText(strings.financesReviewDoNotRemember).assertExists()
+        compose.onNodeWithText(strings.financesReviewBack).performClick()
+        compose.waitForIdle()
+        assertEquals("children", vm.review?.rows?.single()?.beneficiary)
+        compose.runOnIdle {
+            vm.updateReview { it.toggleConceptLearnRule(key) }
+        }
+        compose.waitForIdle()
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, vm.review?.step)
+        assertEquals("children", vm.review?.rows?.single()?.beneficiary)
+        compose.onNodeWithText(strings.financesLearnRule).assertExists()
     }
 }

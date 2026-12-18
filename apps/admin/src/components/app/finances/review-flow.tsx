@@ -43,26 +43,29 @@ import {
   type FinancesFailure,
 } from "@/lib/finances-client";
 import {
-  blockingRows,
+  blockingConceptGroups,
   buildConfirmPayload,
   canConfirm,
   canContinue,
+  canContinueToIndividual,
+  confirmableConceptGroups,
   extractionOutcome,
   hasReviewBlockers,
-  nonBlockingRows,
+  invalidIndividualRows,
+  needsIndividualStep,
   reviewBlockers,
+  reviewConceptGroups,
   reviewReducer,
+  reviewStepTotal,
   reviewSummary,
   type ConfirmResultView,
   type ReviewAction,
   type ReviewBlocker,
+  type ReviewConceptGroup,
   type ReviewRowDraft,
   type ReviewState,
 } from "@/components/finances/review-state";
-import {
-  FinancesClassificationFields,
-  type FinancesClassificationPatch,
-} from "./classification-fields";
+import { FinancesClassificationFields } from "./classification-fields";
 import { LocalFinancesFilters } from "./filters";
 import {
   NewAccountSheet,
@@ -512,75 +515,313 @@ function ChecksumPanel({
   );
 }
 
-function RuleControls({
+function PwaConceptSummary({
   row,
-  labels,
-  onAction,
-}: {
-  row: ReviewRowDraft;
-  labels: FinancesImportLabels;
-  onAction: (action: ReviewAction) => void;
-}) {
-  if (row.category_variable) {
-    return (
-      <button
-        type="button"
-        className="app-fin-link-button app-fin-learn-toggle"
-        onClick={() =>
-          onAction({ type: "setCategoryVariable", rowId: row.row_id, variable: false })
-        }
-      >
-        {labels.rememberCategory}
-      </button>
-    );
-  }
-  return (
-    <>
-      <label className="app-fin-switch-row">
-        <input
-          type="checkbox"
-          checked={row.learn_rule}
-          onChange={() => onAction({ type: "toggleLearnRule", rowId: row.row_id })}
-        />
-        <span>{labels.learnRule}</span>
-      </label>
-      <button
-        type="button"
-        className="app-fin-link-button app-fin-learn-toggle"
-        onClick={() =>
-          onAction({ type: "setCategoryVariable", rowId: row.row_id, variable: true })
-        }
-      >
-        {labels.markVariable}
-      </button>
-    </>
-  );
-}
-
-function RowCard({
-  row,
-  currency,
-  locale,
   catalogue,
   envelopes,
   labels,
-  expanded,
-  onToggleExpanded,
-  onAction,
 }: {
   row: ReviewRowDraft;
-  currency: string;
-  locale: Locale;
   catalogue: LocalizedCatalogue;
   envelopes: readonly EnvelopeOption[];
   labels: FinancesImportLabels;
-  expanded: boolean;
-  onToggleExpanded: () => void;
-  onAction: (action: ReviewAction) => void;
 }) {
   const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
-  const accounting =
-    row.amount_minor > 0 ? "app-fin-amount app-fin-amount--positive" : "app-fin-amount";
+  const selected = financesCategoryLookup(row.category_key, catalogue);
+  return (
+    <div className="app-fin-movement-meta">
+      <span className="app-fin-category-inline">
+        {selected ? (
+          <CategoryIcon
+            icon={selected.leaf.icon}
+            colorSlot={selected.group.color_slot}
+            size={20}
+            iconSize={12}
+            testId={`finances-pwa-concept-icon-${row.row_id}`}
+          />
+        ) : null}
+        <span>
+          {financesCategoryLabel(row.category_key, catalogue, labels.classification)}
+          {" · "}
+          {envelope ? envelope.name : labels.classification.noEnvelope}
+        </span>
+      </span>
+      <span>{financesAttributeSummary(row, labels.classification)}</span>
+      <span className="app-fin-note">{labels.confidence}: {confidenceLabel(row.confidence, labels)}</span>
+      {row.model_estimate !== null ? (
+        <span className="app-fin-note">
+          {t(labels.modelEstimate, undefined, { value: Math.round(row.model_estimate * 100) })}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function ConceptMovementList({
+  group,
+  state,
+  labels,
+  locale,
+  onAction,
+}: {
+  group: ReviewConceptGroup;
+  state: ReviewState;
+  labels: FinancesImportLabels;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  return (
+    <ul role="list" className="app-fin-skipped-list">
+      {group.rows.map((row) => (
+        <li
+          key={row.row_id}
+          data-testid={`review-row-${row.row_id}`}
+          className={row.identical_in_batch ? "app-fin-movement app-fin-movement--warned" : "app-fin-movement"}
+        >
+          <div className="app-fin-movement-head">
+            <label className="app-fin-movement-include">
+              <input
+                type="checkbox"
+                aria-label={t(labels.includeConcept, undefined, { concept: row.concept })}
+                checked={row.selected}
+                onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
+              />
+            </label>
+            <div className="app-fin-movement-main">
+              <div className="app-fin-movement-top">
+                <span className="app-fin-date">{formatCalendarDate(row.occurred_on, locale)}</span>
+                <span className="app-fin-concept">{row.concept}</span>
+              </div>
+              <div className="app-fin-movement-meta">
+                <span>{row.direction === "debit" ? labels.out : labels.in}</span>
+              </div>
+            </div>
+            <div className="app-fin-movement-right">
+              <span className="app-fin-amount">
+                {formatMoney(row.amount_minor, state.source.currency, locale)}
+              </span>
+              <span className={`app-fin-badge app-fin-badge--${confidenceTone(row.confidence)}`}>
+                {confidenceLabel(row.confidence, labels)}
+              </span>
+            </div>
+          </div>
+          <div className="app-fin-movement-actions">
+            <button
+              type="button"
+              className="app-fin-link-button app-fin-link-button--danger"
+              data-testid={`finances-drop-${row.row_id}`}
+              onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+            >
+              {labels.drop}
+            </button>
+          </div>
+          {row.identical_in_batch ? (
+            <div role="status" className="app-fin-warning">
+              <span>{labels.identicalWarning}</span>
+              <button
+                type="button"
+                className="app-fin-link-button"
+                onClick={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+              >
+                {labels.dropOne}
+              </button>
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// eslint-disable-next-line complexity
+function ConceptCard({
+  group,
+  mode,
+  state,
+  catalogue,
+  envelopes,
+  accountEnvelopes,
+  labels,
+  locale,
+  onAction,
+}: {
+  group: ReviewConceptGroup;
+  mode: "blocking" | "confirm";
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  accountEnvelopes: readonly EnvelopeOption[];
+  labels: FinancesImportLabels;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const representative = group.representative;
+  if (!representative) return null;
+  const idPrefix = `pwa-concept-${group.key.replace(/[^a-z0-9]+/gi, "-")}`;
+  const learnLabel = group.learnRule
+    ? labels.learnRule
+    : group.hasMatchedRule
+      ? labels.existingRule
+      : labels.doNotRemember;
+  return (
+    <article
+      role="group"
+      aria-label={`${labels.concept}: ${group.concept}`}
+      data-testid={`finances-concept-card-${group.key}`}
+      className="app-fin-card"
+    >
+      <div className="app-fin-movement-head">
+        <div className="app-fin-movement-main">
+          <div className="app-fin-movement-top">
+            <span className="app-fin-concept">{group.concept}</span>
+          </div>
+          <div className="app-fin-movement-meta">
+            <span className="app-fin-note">
+              {group.direction === "debit" ? labels.out : labels.in} · {labels.movements}: {group.count}
+            </span>
+            {group.selectedCount !== group.count ? (
+              <span className="app-fin-note">
+                {t(labels.selectedOfTotal, undefined, {
+                  selected: group.selectedCount,
+                  total: group.count,
+                })}
+              </span>
+            ) : null}
+            <span className="app-fin-note">
+              {labels.total}: {formatMoney(group.totalMinor, state.source.currency, locale)}
+            </span>
+            <span className="app-fin-note">
+              {labels.confidence}: {t(labels.confidenceBreakdown, undefined, {
+                high: group.confidenceCounts.high,
+                medium: group.confidenceCounts.medium,
+                low: group.confidenceCounts.low,
+              })}
+            </span>
+          </div>
+        </div>
+        <div className="app-fin-movement-right">
+          <span className={`app-fin-badge app-fin-badge--${confidenceTone(group.confidence)}`}>
+            {confidenceLabel(group.confidence, labels)}
+          </span>
+        </div>
+      </div>
+      <PwaConceptSummary
+        row={representative}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        labels={labels}
+      />
+      {group.mixed ? (
+        <div role="alert" data-testid={`finances-concept-mixed-${group.key}`} className="app-fin-alert">
+          <span className="app-fin-alert-title">{labels.mixedProposal}</span>
+          <div className="app-fin-actions">
+            <button
+              type="button"
+              className="app-btn app-btn--ghost"
+              onClick={() =>
+                onAction({
+                  type: "applyConceptClassification",
+                  conceptKey: group.key,
+                  sourceRowId: representative.row_id,
+                })
+              }
+            >
+              {labels.applyClassificationToAll}
+            </button>
+            <button
+              type="button"
+              className="app-btn app-btn--ghost"
+              data-testid={`finances-concept-individual-${group.key}`}
+              onClick={() =>
+                onAction({ type: "individualizeConcept", conceptKey: group.key })
+              }
+            >
+              {labels.resolveIndividually}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {mode === "confirm" ? (
+        <div className="app-fin-movement-actions">
+          <label className="app-fin-switch-row">
+            <input
+              type="checkbox"
+              checked={group.learnRule}
+              aria-label={learnLabel}
+              onChange={() =>
+                onAction({ type: "toggleConceptLearnRule", conceptKey: group.key })
+              }
+            />
+            <span>{learnLabel}</span>
+          </label>
+          <span className="app-fin-note">
+            {group.learnRule
+              ? labels.willBeLearned
+              : group.hasMatchedRule
+                ? labels.existingRule
+                : labels.individualRuleNote}
+          </span>
+          {!group.categoryVariable ? (
+            <button
+              type="button"
+              className="app-fin-link-button app-fin-learn-toggle"
+              onClick={() =>
+                onAction({
+                  type: "setConceptVariable",
+                  conceptKey: group.key,
+                  variable: true,
+                })
+              }
+            >
+              {labels.markVariable}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="app-fin-expanded">
+        <FinancesClassificationFields
+          idPrefix={idPrefix}
+          value={representative}
+          catalogue={catalogue}
+          envelopes={accountEnvelopes}
+          labels={labels.classification}
+          onChange={(patch) =>
+            onAction({ type: "updateConcept", conceptKey: group.key, patch })
+          }
+        />
+      </div>
+      <details className="app-fin-expanded">
+        <summary className="app-fin-link-button">{labels.seeMovements}</summary>
+        <ConceptMovementList
+          group={group}
+          state={state}
+          labels={labels}
+          locale={locale}
+          onAction={onAction}
+        />
+      </details>
+    </article>
+  );
+}
+
+function IndividualRowCard({
+  row,
+  state,
+  catalogue,
+  accountEnvelopes,
+  labels,
+  locale,
+  onAction,
+}: {
+  row: ReviewRowDraft;
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  accountEnvelopes: readonly EnvelopeOption[];
+  labels: FinancesImportLabels;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const idPrefix = `pwa-individual-${row.row_id}`;
   return (
     <li
       data-testid={`review-row-${row.row_id}`}
@@ -601,42 +842,23 @@ function RowCard({
             <span className="app-fin-concept">{row.concept}</span>
           </div>
           <div className="app-fin-movement-meta">
-            <span className="app-fin-category-inline">
-              {(() => {
-                const selected = financesCategoryLookup(row.category_key, catalogue);
-                return selected ? (
-                  <CategoryIcon
-                    icon={selected.leaf.icon}
-                    colorSlot={selected.group.color_slot}
-                    size={20}
-                    iconSize={12}
-                    testId={`finances-pwa-review-icon-${row.row_id}`}
-                  />
-                ) : null;
-              })()}
-              <span>
-                {financesCategoryLabel(row.category_key, catalogue, labels.classification)}
-                {" · "}
-                {envelope ? envelope.name : labels.classification.noEnvelope}
-              </span>
-            </span>
-            <span>{financesAttributeSummary(row, labels.classification)}</span>
+            <span>{row.direction === "debit" ? labels.out : labels.in}</span>
           </div>
         </div>
         <div className="app-fin-movement-right">
-          <span className={accounting}>{formatMoney(row.amount_minor, currency, locale)}</span>
+          <span className="app-fin-amount">
+            {formatMoney(row.amount_minor, state.source.currency, locale)}
+          </span>
           <span className={`app-fin-badge app-fin-badge--${confidenceTone(row.confidence)}`}>
             {confidenceLabel(row.confidence, labels)}
           </span>
         </div>
       </div>
-
       {row.model_estimate !== null ? (
         <p className="app-fin-note">
           {t(labels.modelEstimate, undefined, { value: Math.round(row.model_estimate * 100) })}
         </p>
       ) : null}
-
       {row.identical_in_batch ? (
         <div role="status" className="app-fin-warning">
           <span>{labels.identicalWarning}</span>
@@ -649,46 +871,26 @@ function RowCard({
           </button>
         </div>
       ) : null}
-
-      {row.category_variable ? (
-        <p className="app-fin-variable-warning" role="note">
-          {labels.variableConcept}
-        </p>
-      ) : null}
-
-      <div className="app-fin-movement-actions">
-        <button
-          type="button"
-          className="app-btn app-btn--ghost app-fin-compact"
-          aria-expanded={expanded}
-          onClick={onToggleExpanded}
-        >
-          {expanded ? labels.collapse : labels.edit}
-        </button>
-        <button
-          type="button"
-          className="app-fin-link-button app-fin-link-button--danger"
-          onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
-        >
-          {labels.drop}
-        </button>
-      </div>
-
-      {expanded ? (
-        <div className="app-fin-expanded">
-          <FinancesClassificationFields
-            idPrefix={`review-${row.row_id}`}
-            value={row}
-            catalogue={catalogue}
-            envelopes={envelopes}
-            labels={labels.classification}
-            onChange={(patch: FinancesClassificationPatch) =>
-              onAction({ type: "updateRow", rowId: row.row_id, patch })
-            }
-          />
-          <RuleControls row={row} labels={labels} onAction={onAction} />
+      <div className="app-fin-expanded">
+        <FinancesClassificationFields
+          idPrefix={idPrefix}
+          value={row}
+          catalogue={catalogue}
+          envelopes={accountEnvelopes}
+          labels={labels.classification}
+          onChange={(patch) => onAction({ type: "updateRow", rowId: row.row_id, patch })}
+        />
+        <div className="app-fin-movement-actions">
+          <button
+            type="button"
+            className="app-fin-link-button app-fin-link-button--danger"
+            data-testid={`finances-drop-${row.row_id}`}
+            onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+          >
+            {labels.drop}
+          </button>
         </div>
-      ) : null}
+      </div>
     </li>
   );
 }
@@ -721,6 +923,8 @@ function pwaBlockerText(blocker: ReviewBlocker, labels: FinancesImportLabels): s
       return labels.missingCategories.replace("{count}", String(blocker.count ?? 0));
     case "missingAttributes":
       return labels.missingAttributes.replace("{count}", String(blocker.count ?? 0));
+    case "mixedProposal":
+      return labels.mixedProposal;
     case "checksumAck":
       return labels.ackMissing;
   }
@@ -728,16 +932,32 @@ function pwaBlockerText(blocker: ReviewBlocker, labels: FinancesImportLabels): s
 
 function ReviewStepIndicator({
   step,
+  total,
   labels,
 }: {
-  step: 1 | 2;
+  step: 1 | 2 | 3;
+  total: 2 | 3;
   labels: FinancesImportLabels;
 }) {
+  const label =
+    step === 1
+      ? total === 3
+        ? labels.stepBlockers3
+        : labels.stepBlockers
+      : step === 2
+        ? total === 3
+          ? labels.stepConfirm3
+          : labels.stepConfirm
+        : labels.stepIndividual3;
   return (
     <header data-testid="finances-review-step" className="app-fin-step-head">
-      <p className="app-fin-note">{step === 1 ? labels.stepBlockers : labels.stepConfirm}</p>
+      <p className="app-fin-note">{label}</p>
       <h2 className="app-fin-card-title">
-        {step === 1 ? labels.blockingIssues : labels.confirmationSummary}
+        {step === 1
+          ? labels.blockingIssues
+          : step === 2
+            ? labels.confirmationSummary
+            : labels.individualMovements}
       </h2>
     </header>
   );
@@ -830,6 +1050,7 @@ function ReviewConfirmSummary({
           value={`${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`}
         />
         <SummaryItem label={labels.currency} value={state.source.currency} />
+        <SummaryItem label={labels.concepts} value={String(summary.conceptCount)} />
         <SummaryItem
           label={labels.movementsToCreate}
           value={`${summary.selectedCount} · ${t(labels.selectedOfTotal, undefined, {
@@ -837,12 +1058,22 @@ function ReviewConfirmSummary({
             total: state.rows.length,
           })}`}
         />
+        <SummaryItem
+          label={labels.total}
+          value={formatMoney(summary.selectedTotalMinor, state.source.currency, locale)}
+        />
         {summary.omittedCount > 0 ? (
           <SummaryItem label={labels.rowsOmitted} value={String(summary.omittedCount)} />
         ) : null}
         <SummaryItem label={labels.rulesToLearn} value={String(summary.learnRuleCount)} />
         <SummaryItem label={labels.newRows} value={String(summary.newRowCount)} />
         <SummaryItem label={labels.matchedRuleRows} value={String(summary.matchedRuleCount)} />
+        {summary.individualCount > 0 ? (
+          <SummaryItem
+            label={labels.individualMovementsReviewed}
+            value={String(summary.individualCount)}
+          />
+        ) : null}
         {summary.identicalCount > 0 ? (
           <SummaryItem label={labels.identicalRows} value={String(summary.identicalCount)} />
         ) : null}
@@ -885,8 +1116,6 @@ function ReviewConfirmStep({
   locale,
   filters,
   onFiltersChange,
-  expandedId,
-  onExpandedChange,
   onAction,
   onConfirm,
   onReset,
@@ -900,16 +1129,15 @@ function ReviewConfirmStep({
   locale: Locale;
   filters: FinancesFilterValues;
   onFiltersChange: (filters: FinancesFilterValues) => void;
-  expandedId: string | null;
-  onExpandedChange: (id: string | null) => void;
   onAction: (action: ReviewAction) => void;
   onConfirm: () => void;
   onReset: () => void;
 }) {
   const submitting = state.status === "submitting";
-  const confirmable = nonBlockingRows(state);
-  const rows = confirmable.filter((row) => matchesFinancesFilters(row, filters));
+  const individual = needsIndividualStep(state);
+  const total = reviewStepTotal(state);
   const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  const groups = confirmableConceptGroups(state, (row) => matchesFinancesFilters(row, filters));
   const { accountName, bankName } = importDestination(
     options,
     state.source.account_id,
@@ -917,7 +1145,7 @@ function ReviewConfirmStep({
   );
   return (
     <div className="app-fin-review">
-      <ReviewStepIndicator step={2} labels={labels} />
+      <ReviewStepIndicator step={2} total={total} labels={labels} />
       <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
       <p role="status" className="app-fin-memory-warning">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
@@ -933,36 +1161,30 @@ function ReviewConfirmStep({
         note={labels.filtersNote}
       />
       <div className="app-fin-list-meta">
-        <span>{labels.rowsToConfirm}</span>
-        <span>{rows.length}</span>
+        <span>{labels.conceptsToConfirm}</span>
+        <span>{groups.length}</span>
       </div>
-      {confirmable.length === 0 ? (
+      {groups.length === 0 ? (
         <p role="status" className="app-fin-empty">
           {labels.noRowsToConfirm}
         </p>
-      ) : rows.length === 0 ? (
-        <p role="status" className="app-fin-empty">
-          {labels.noRowsMatch}
-        </p>
       ) : (
-        <ul role="list" className="app-fin-movement-list">
-          {rows.map((row) => (
-            <RowCard
-              key={row.row_id}
-              row={row}
-              currency={state.source.currency}
-              locale={locale}
+        <div className="app-fin-movement-list">
+          {groups.map((group) => (
+            <ConceptCard
+              key={group.key}
+              group={group}
+              mode="confirm"
+              state={state}
               catalogue={catalogue}
-              envelopes={accountEnvelopes}
+              envelopes={envelopes}
+              accountEnvelopes={accountEnvelopes}
               labels={labels}
-              expanded={expandedId === row.row_id}
-              onToggleExpanded={() =>
-                onExpandedChange(expandedId === row.row_id ? null : row.row_id)
-              }
+              locale={locale}
               onAction={onAction}
             />
           ))}
-        </ul>
+        </div>
       )}
       {hasReviewBlockers(state) ? (
         <p role="alert" className="app-fin-form-error">
@@ -984,17 +1206,30 @@ function ReviewConfirmStep({
           <button type="button" className="app-btn app-btn--ghost" onClick={onReset} disabled={submitting}>
             {labels.discardReview}
           </button>
-          <button
-            type="button"
-            className="app-btn app-btn--primary"
-            data-testid="finances-import-confirm"
-            disabled={!canConfirm(state)}
-            aria-busy={submitting}
-            aria-describedby="finances-review-summary"
-            onClick={onConfirm}
-          >
-            {submitting ? labels.confirming : labels.confirmImport}
-          </button>
+          {individual ? (
+            <button
+              type="button"
+              className="app-btn app-btn--primary"
+              data-testid="finances-review-continue-individual"
+              disabled={!canContinueToIndividual(state)}
+              aria-describedby="finances-review-summary"
+              onClick={() => onAction({ type: "setStep", step: 3 })}
+            >
+              {labels.continueToIndividual}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="app-btn app-btn--primary"
+              data-testid="finances-import-confirm"
+              disabled={!canConfirm(state)}
+              aria-busy={submitting}
+              aria-describedby="finances-review-summary"
+              onClick={onConfirm}
+            >
+              {submitting ? labels.confirming : labels.confirmImport}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -1009,8 +1244,6 @@ function ReviewBlockersStep({
   labels,
   failureMessages,
   locale,
-  expandedId,
-  onExpandedChange,
   onAction,
   onReset,
 }: {
@@ -1021,12 +1254,11 @@ function ReviewBlockersStep({
   labels: FinancesImportLabels;
   failureMessages: TranslationMap;
   locale: Locale;
-  expandedId: string | null;
-  onExpandedChange: (id: string | null) => void;
   onAction: (action: ReviewAction) => void;
   onReset: () => void;
 }) {
-  const blocking = blockingRows(state);
+  const blocking = blockingConceptGroups(state);
+  const total = reviewStepTotal(state);
   const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
   const identical = state.rows.filter((row) => row.selected && row.identical_in_batch).length;
   const low = state.rows.filter((row) => row.selected && row.confidence === "low").length;
@@ -1038,7 +1270,7 @@ function ReviewBlockersStep({
   );
   return (
     <div className="app-fin-review">
-      <ReviewStepIndicator step={1} labels={labels} />
+      <ReviewStepIndicator step={1} total={total} labels={labels} />
       <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
       <p role="status" className="app-fin-memory-warning">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
@@ -1064,27 +1296,25 @@ function ReviewBlockersStep({
       {blocking.length > 0 ? (
         <>
           <div className="app-fin-list-meta">
-            <span>{labels.blockingRows}</span>
+            <span>{labels.blockingConcepts}</span>
             <span>{blocking.length}</span>
           </div>
-          <ul role="list" className="app-fin-movement-list">
-            {blocking.map((row) => (
-              <RowCard
-                key={row.row_id}
-                row={row}
-                currency={state.source.currency}
-                locale={locale}
+          <div className="app-fin-movement-list">
+            {blocking.map((group) => (
+              <ConceptCard
+                key={group.key}
+                group={group}
+                mode="blocking"
+                state={state}
                 catalogue={catalogue}
-                envelopes={accountEnvelopes}
+                envelopes={envelopes}
+                accountEnvelopes={accountEnvelopes}
                 labels={labels}
-                expanded={expandedId === row.row_id}
-                onToggleExpanded={() =>
-                  onExpandedChange(expandedId === row.row_id ? null : row.row_id)
-                }
+                locale={locale}
                 onAction={onAction}
               />
             ))}
-          </ul>
+          </div>
         </>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
@@ -1116,6 +1346,240 @@ function ReviewBlockersStep({
         </div>
       </div>
     </div>
+  );
+}
+
+function ReviewIndividualStep({
+  state,
+  catalogue,
+  envelopes,
+  options,
+  labels,
+  failureMessages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: {
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  options: ImportOptions;
+  labels: FinancesImportLabels;
+  failureMessages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onConfirm: () => void;
+  onReset: () => void;
+}) {
+  const submitting = state.status === "submitting";
+  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  const groups = reviewConceptGroups(state, (row) => row.selected).filter(
+    (group) => group.inIndividualStep && group.rows.length > 0,
+  );
+  const invalid = invalidIndividualRows(state);
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  return (
+    <div className="app-fin-review">
+      <ReviewStepIndicator step={3} total={3} labels={labels} />
+      <ImportDestination accountName={accountName} bankName={bankName} labels={labels} />
+      <p role="status" className="app-fin-memory-warning">
+        <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
+      </p>
+      {state.source.already_imported_count > 0 ? (
+        <p
+          role="status"
+          data-testid="finances-already-imported-skipped"
+          className="app-fin-warning"
+        >
+          {t(labels.alreadyImportedSkipped, undefined, {
+            count: state.source.already_imported_count,
+          })}
+        </p>
+      ) : null}
+      <p className="app-fin-note">{labels.individualRuleNote}</p>
+      {groups.map((group) => (
+        <section
+          key={group.key}
+          data-testid={`finances-individual-group-${group.key}`}
+          className="app-fin-card"
+        >
+          <div className="app-fin-card-head">
+            <h3 className="app-fin-card-title">{group.concept}</h3>
+            <p className="app-fin-note">
+              {group.direction === "debit" ? labels.out : labels.in} · {labels.movements}: {group.count} ·{" "}
+              {labels.total}: {formatMoney(group.totalMinor, state.source.currency, locale)}
+            </p>
+          </div>
+          {group.categoryVariable ? (
+            <>
+              <p role="note" className="app-fin-note">
+                {labels.variableConcept}
+              </p>
+              <button
+                type="button"
+                className="app-btn app-btn--ghost"
+                onClick={() =>
+                  onAction({
+                    type: "setConceptVariable",
+                    conceptKey: group.key,
+                    variable: false,
+                  })
+                }
+              >
+                {labels.rememberCategory}
+              </button>
+            </>
+          ) : group.individuallyChosen ? (
+            <button
+              type="button"
+              className="app-btn app-btn--ghost"
+              onClick={() => onAction({ type: "returnConceptToLevel", conceptKey: group.key })}
+            >
+              {labels.reviewByConcept}
+            </button>
+          ) : (
+            <label className="app-fin-switch-row">
+              <input
+                type="checkbox"
+                checked={group.learnRule}
+                aria-label={group.learnRule ? labels.learnRule : labels.doNotRemember}
+                onChange={() =>
+                  onAction({ type: "toggleConceptLearnRule", conceptKey: group.key })
+                }
+              />
+              <span>{group.learnRule ? labels.learnRule : labels.doNotRemember}</span>
+            </label>
+          )}
+          <ul role="list" className="app-fin-movement-list">
+            {group.rows
+              .filter((row) => row.selected)
+              .map((row) => (
+                <IndividualRowCard
+                  key={row.row_id}
+                  row={row}
+                  state={state}
+                  catalogue={catalogue}
+                  accountEnvelopes={accountEnvelopes}
+                  labels={labels}
+                  locale={locale}
+                  onAction={onAction}
+                />
+              ))}
+          </ul>
+        </section>
+      ))}
+      {invalid.length > 0 ? (
+        <p role="alert" data-testid="finances-individual-blocked" className="app-fin-form-error">
+          {labels.resolveIndividualBeforeConfirm}
+        </p>
+      ) : null}
+      {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
+      <div className="app-fin-confirm-bar">
+        <div className="app-fin-confirm-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--ghost"
+            data-testid="finances-review-back"
+            disabled={submitting}
+            onClick={() => onAction({ type: "setStep", step: 2 })}
+          >
+            {labels.back}
+          </button>
+          <button type="button" className="app-btn app-btn--ghost" onClick={onReset} disabled={submitting}>
+            {labels.discardReview}
+          </button>
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            data-testid="finances-import-confirm"
+            disabled={!canConfirm(state)}
+            aria-busy={submitting}
+            aria-describedby="finances-review-summary"
+            onClick={onConfirm}
+          >
+            {submitting ? labels.confirming : labels.confirmImport}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReviewStep({
+  state,
+  catalogue,
+  envelopes,
+  options,
+  labels,
+  failureMessages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: {
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  options: ImportOptions;
+  labels: FinancesImportLabels;
+  failureMessages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onConfirm: () => void;
+  onReset: () => void;
+}) {
+  const [filters, setFilters] = useState<FinancesFilterValues>(() => emptyFinancesFilters());
+  if (state.step === 3 && needsIndividualStep(state)) {
+    return (
+      <ReviewIndividualStep
+        state={state}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        options={options}
+        labels={labels}
+        failureMessages={failureMessages}
+        locale={locale}
+        onAction={onAction}
+        onConfirm={onConfirm}
+        onReset={onReset}
+      />
+    );
+  }
+  if (state.step === 2) {
+    return (
+      <ReviewConfirmStep
+        state={state}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        options={options}
+        labels={labels}
+        failureMessages={failureMessages}
+        locale={locale}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onAction={onAction}
+        onConfirm={onConfirm}
+        onReset={onReset}
+      />
+    );
+  }
+  return (
+    <ReviewBlockersStep
+      state={state}
+      catalogue={catalogue}
+      envelopes={envelopes}
+      options={options}
+      labels={labels}
+      failureMessages={failureMessages}
+      locale={locale}
+      onAction={onAction}
+      onReset={onReset}
+    />
   );
 }
 
@@ -1241,69 +1705,6 @@ export function ResultStep({
         </button>
       </div>
     </section>
-  );
-}
-
-export function ReviewStep({
-  state,
-  catalogue,
-  envelopes,
-  options,
-  labels,
-  failureMessages,
-  locale,
-  onAction,
-  onConfirm,
-  onReset,
-}: {
-  state: ReviewState;
-  catalogue: LocalizedCatalogue;
-  envelopes: readonly EnvelopeOption[];
-  options: ImportOptions;
-  labels: FinancesImportLabels;
-  failureMessages: TranslationMap;
-  locale: Locale;
-  onAction: (action: ReviewAction) => void;
-  onConfirm: () => void;
-  onReset: () => void;
-}) {
-  const [filters, setFilters] = useState<FinancesFilterValues>(() => emptyFinancesFilters());
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const effectiveStep = state.step === 2 ? 2 : 1;
-  if (effectiveStep === 2) {
-    return (
-      <ReviewConfirmStep
-        state={state}
-        catalogue={catalogue}
-        envelopes={envelopes}
-        options={options}
-        labels={labels}
-        failureMessages={failureMessages}
-        locale={locale}
-        filters={filters}
-        onFiltersChange={setFilters}
-        expandedId={expandedId}
-        onExpandedChange={setExpandedId}
-        onAction={onAction}
-        onConfirm={onConfirm}
-        onReset={onReset}
-      />
-    );
-  }
-  return (
-    <ReviewBlockersStep
-      state={state}
-      catalogue={catalogue}
-      envelopes={envelopes}
-      options={options}
-      labels={labels}
-      failureMessages={failureMessages}
-      locale={locale}
-      expandedId={expandedId}
-      onExpandedChange={setExpandedId}
-      onAction={onAction}
-      onReset={onReset}
-    />
   );
 }
 
