@@ -239,6 +239,9 @@ export interface FinancesReportLabels {
   monthlyTrendNote: string;
   month: string;
   viewMonthlyData: string;
+  clearSelection: string;
+  monthTapHint: string;
+  amountAxis: string;
   workBlock: string;
   reimbursableYes: string;
   reimbursablePending: string;
@@ -652,6 +655,9 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     monthlyTrendNote: tr("Personal spending per month, stacked by category group."),
     month: tr("Month"),
     viewMonthlyData: tr("View monthly data"),
+    clearSelection: tr("Clear selection"),
+    monthTapHint: tr("Tap a month to see its amount."),
+    amountAxis: tr("Amount axis"),
     workBlock: tr("Work block"),
     reimbursableYes: tr("Reimbursable advance"),
     reimbursablePending: tr("Pending reimbursement"),

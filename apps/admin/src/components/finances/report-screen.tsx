@@ -19,7 +19,11 @@ import {
   type FinancesReportFilters,
 } from "@027apps/finances/report-query.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
-import { financesMonthlyTrendSeries } from "@/lib/app/finances-report";
+import {
+  financesAxisTicks,
+  financesMonthlyTrendSeries,
+  formatCompactMoney,
+} from "@/lib/app/finances-report";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
@@ -152,6 +156,7 @@ function trendMonthLabel(month: string, locale: Locale, style: "short" | "long")
   }
 }
 
+// eslint-disable-next-line complexity
 function MonthlyTrendSection({
   report,
   catalogue,
@@ -170,6 +175,17 @@ function MonthlyTrendSection({
     financesGroupLookup(key, catalogue)?.label ?? key;
   const labelStep =
     series.months.length > 12 ? Math.ceil(series.months.length / 12) : 1;
+  const currency = report.currencies[0] ?? "EUR";
+  const [pinnedMonth, setPinnedMonth] = useState<string | null>(null);
+  const [previewMonth, setPreviewMonth] = useState<string | null>(null);
+  const activeKey = previewMonth ?? pinnedMonth;
+  const activeMonth = series.months.find((month) => month.month === activeKey) ?? null;
+  const ticks = financesAxisTicks(series.max_stack_minor);
+  const topTick = Math.max(1, ticks[ticks.length - 1] ?? 1);
+  function clearSelection() {
+    setPinnedMonth(null);
+    setPreviewMonth(null);
+  }
   return (
     <section
       aria-labelledby="finances-report-monthly-title"
@@ -192,74 +208,204 @@ function MonthlyTrendSection({
         </p>
       ) : (
         <>
-          <div
-            className="flex items-end gap-1"
-            role="group"
-            aria-label={tr("Monthly trend")}
-          >
-            {series.months.map((month, index) => {
-              const longMonth = trendMonthLabel(month.month, locale, "long");
-              const segmentsText = month.segments
-                .map(
-                  (segment) =>
-                    `${groupName(segment.key)} ${money(segment.amount_minor)}`,
-                )
-                .join(", ");
-              const monthAria = `${longMonth}: ${money(month.total_minor)}${segmentsText ? ` — ${segmentsText}` : ""}`;
-              const height = Math.round(
-                (month.stack_total_minor / series.max_stack_minor) * 100,
-              );
-              return (
-                <div
-                  key={month.month}
-                  role="img"
-                  aria-label={monthAria}
-                  title={monthAria}
-                  data-testid={`finances-report-monthly-month-${month.month}`}
-                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
+          <div className="flex items-start gap-1">
+            <div
+              className="relative h-24 w-9 shrink-0 text-[9px] leading-3 text-muted-foreground"
+              role="img"
+              aria-label={`${tr("Amount axis")}: ${formatCompactMoney(topTick, currency, locale)}`}
+              data-testid="finances-report-monthly-axis"
+            >
+              {ticks.map((tick, index) => (
+                <span
+                  key={tick}
+                  className="absolute right-0 translate-y-1/2 whitespace-nowrap tabular-nums"
+                  style={{ bottom: `${(tick / topTick) * 100}%` }}
+                  data-testid={`finances-report-monthly-axis-${index}`}
                 >
-                  <div
-                    className="flex h-24 w-full items-end justify-center"
-                    aria-hidden="true"
-                  >
-                    {month.stack_total_minor > 0 ? (
-                      <span
-                        className="flex w-full max-w-[22px] min-w-0 flex-col-reverse overflow-hidden rounded-t-[3px]"
-                        style={{ height: `${height}%` }}
-                      >
-                        {month.segments.map((segment) => {
-                          const entry = financesGroupLookup(segment.key, catalogue);
-                          const slot = entry?.color_slot ?? "slate";
-                          const segmentHeight = Math.round(
-                            (segment.amount_minor / month.stack_total_minor) * 100,
-                          );
-                          return (
-                            <span
-                              key={segment.key}
-                              data-testid={`finances-report-monthly-segment-${month.month}-${segment.key}`}
-                              className={`fin-slot fin-slot-${slot} block w-full`}
-                              style={{
-                                height: `${segmentHeight}%`,
-                                minHeight: 1,
-                                background: "var(--fin-slot)",
-                              }}
-                            />
-                          );
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
+                  {formatCompactMoney(tick, currency, locale)}
+                </span>
+              ))}
+            </div>
+            <div className="relative min-w-0 flex-1">
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-24"
+                aria-hidden="true"
+              >
+                {ticks.map((tick) => (
                   <span
-                    className="whitespace-nowrap text-[9px] leading-3 text-muted-foreground"
-                    aria-hidden="true"
+                    key={tick}
+                    className="absolute inset-x-0 border-t border-border opacity-70"
+                    style={{ bottom: `${(tick / topTick) * 100}%` }}
+                  />
+                ))}
+              </div>
+              <div
+                className="relative flex items-end gap-1"
+                role="group"
+                aria-label={tr("Monthly trend")}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") clearSelection();
+                }}
+              >
+                {series.months.map((month, index) => {
+                  const longMonth = trendMonthLabel(month.month, locale, "long");
+                  const segmentsText = month.segments
+                    .map(
+                      (segment) =>
+                        `${groupName(segment.key)} ${money(segment.amount_minor)}`,
+                    )
+                    .join(", ");
+                  const monthAria = `${longMonth}: ${money(month.total_minor)}${segmentsText ? ` — ${segmentsText}` : ""}`;
+                  const height = Math.round(
+                    (month.stack_total_minor / series.max_stack_minor) * 100,
+                  );
+                  const isPinned = pinnedMonth === month.month;
+                  return (
+                    <button
+                      key={month.month}
+                      type="button"
+                      aria-label={monthAria}
+                      aria-pressed={isPinned}
+                      aria-controls="finances-report-monthly-detail"
+                      title={monthAria}
+                      data-testid={`finances-report-monthly-month-${month.month}`}
+                      className={`flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 rounded-md border bg-transparent p-0 pt-0.5 text-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                        isPinned ? "border-accent bg-accent/10" : "border-transparent"
+                      }`}
+                      onMouseEnter={() => setPreviewMonth(month.month)}
+                      onMouseLeave={() =>
+                        setPreviewMonth((current) =>
+                          current === month.month ? null : current,
+                        )
+                      }
+                      onFocus={() => setPreviewMonth(month.month)}
+                      onBlur={() =>
+                        setPreviewMonth((current) =>
+                          current === month.month ? null : current,
+                        )
+                      }
+                      onClick={() => {
+                        setPreviewMonth(null);
+                        setPinnedMonth((current) =>
+                          current === month.month ? null : month.month,
+                        );
+                      }}
+                    >
+                      <span
+                        className="flex h-24 w-full items-end justify-center"
+                        aria-hidden="true"
+                      >
+                        {month.stack_total_minor > 0 ? (
+                          <span
+                            className="flex w-full max-w-[22px] min-w-0 flex-col-reverse overflow-hidden rounded-t-[3px]"
+                            style={{ height: `${height}%` }}
+                          >
+                            {month.segments.map((segment) => {
+                              const entry = financesGroupLookup(segment.key, catalogue);
+                              const slot = entry?.color_slot ?? "slate";
+                              const segmentHeight = Math.round(
+                                (segment.amount_minor / month.stack_total_minor) * 100,
+                              );
+                              return (
+                                <span
+                                  key={segment.key}
+                                  data-testid={`finances-report-monthly-segment-${month.month}-${segment.key}`}
+                                  className={`fin-slot fin-slot-${slot} block w-full`}
+                                  style={{
+                                    height: `${segmentHeight}%`,
+                                    minHeight: 1,
+                                    background: "var(--fin-slot)",
+                                  }}
+                                />
+                              );
+                            })}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span
+                        className="whitespace-nowrap text-[9px] leading-3 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        {index % labelStep === 0
+                          ? trendMonthLabel(month.month, locale, "short")
+                          : "\u00a0"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          <div
+            id="finances-report-monthly-detail"
+            aria-live="polite"
+            data-testid="finances-report-monthly-detail"
+            className={
+              activeMonth
+                ? "flex flex-col gap-1.5 rounded-control border border-accent/40 bg-accent/10 p-2.5 text-xs"
+                : "text-[11px] text-muted-foreground"
+            }
+          >
+            {activeMonth ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <strong
+                    className="min-w-0 break-words"
+                    data-testid="finances-report-monthly-detail-title"
                   >
-                    {index % labelStep === 0
-                      ? trendMonthLabel(month.month, locale, "short")
-                      : "\u00a0"}
-                  </span>
+                    {trendMonthLabel(activeMonth.month, locale, "long")}
+                  </strong>
+                  {pinnedMonth ? (
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      data-testid="finances-report-monthly-detail-close"
+                      onClick={clearSelection}
+                    >
+                      {tr("Clear selection")}
+                    </button>
+                  ) : null}
                 </div>
-              );
-            })}
+                <p className="flex items-center justify-between gap-2 text-muted-foreground">
+                  <span>{tr("Total")}</span>
+                  <strong
+                    className="tabular-nums text-foreground"
+                    data-testid="finances-report-monthly-detail-total"
+                  >
+                    {money(activeMonth.total_minor)}
+                  </strong>
+                </p>
+                {activeMonth.segments.length > 0 ? (
+                  <ul role="list" className="flex flex-col gap-1">
+                    {activeMonth.segments.map((segment) => {
+                      const entry = financesGroupLookup(segment.key, catalogue);
+                      return (
+                        <li
+                          key={segment.key}
+                          className="flex min-w-0 items-center gap-1.5"
+                          data-testid={`finances-report-monthly-detail-segment-${segment.key}`}
+                        >
+                          <CategoryIcon
+                            icon={entry?.icon ?? "shapes"}
+                            colorSlot={entry?.color_slot ?? "slate"}
+                            size={18}
+                            iconSize={10}
+                          />
+                          <span className="min-w-0 flex-1 break-words">
+                            {groupName(segment.key)}
+                          </span>
+                          <span className="shrink-0 font-semibold tabular-nums">
+                            {money(segment.amount_minor)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </>
+            ) : (
+              <p>{tr("Tap a month to see its amount.")}</p>
+            )}
           </div>
           <ul
             role="list"

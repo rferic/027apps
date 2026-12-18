@@ -1,5 +1,51 @@
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { AccountReport, ReportMonthlyCategoryRow } from "@027apps/finances/report.js";
+import type { Locale } from "@027apps/i18n/types.js";
+
+/**
+ * Evenly spaced y-axis ticks from 0 to a rounded maximum at least [maxMinor],
+ * with two or three intervals (3–4 labels) using nice 1/2/2.5/5 steps.
+ */
+export function financesAxisTicks(maxMinor: number): number[] {
+  const target = Math.max(1, maxMinor);
+  const exponent = Math.floor(Math.log10(target));
+  const steps: number[] = [];
+  for (let power = exponent - 2; power <= exponent + 1; power += 1) {
+    const magnitude = 10 ** power;
+    for (const multiplier of [1, 2, 2.5, 5]) {
+      const step = multiplier * magnitude;
+      if (step >= 1) steps.push(step);
+    }
+  }
+  for (const step of steps.sort((left, right) => left - right)) {
+    const intervals = Math.ceil(target / step);
+    if (intervals >= 2 && intervals <= 3) {
+      const rounded = Math.max(1, Math.round(step));
+      return Array.from({ length: intervals + 1 }, (_, index) => rounded * index);
+    }
+  }
+  const fallback = Math.max(1, Math.ceil(target / 2));
+  return [0, fallback, fallback * 2];
+}
+
+/** Compact axis money ("0 €", "1,5 mil €") using the locale's notation. */
+export function formatCompactMoney(
+  amountMinor: number,
+  currency: string,
+  locale: Locale,
+): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    }).format(amountMinor / 100);
+  } catch {
+    return `${amountMinor / 100} ${currency}`;
+  }
+}
 
 /**
  * Two-level category breakdown for the PWA report (owner decision,

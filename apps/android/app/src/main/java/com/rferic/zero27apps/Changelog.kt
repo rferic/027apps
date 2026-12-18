@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.39",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: report charts now show a vertical axis with gridlines, and tapping a month in the monthly trend or in the yearly envelope bars shows its total and per-group breakdown."),
+                "es" to listOf("Finanzas: las gráficas del informe ahora muestran un eje vertical con líneas de referencia, y al tocar un mes en la evolución mensual o en las barras anuales por sobre se ve su total y el desglose por grupo."),
+                "ca" to listOf("Finances: les gràfiques de l'informe ara mostren un eix vertical amb línies de referència, i en tocar un mes a l'evolució mensual o a les barres anuals per sobre es veu el seu total i el desglossament per grup."),
+                "gl" to listOf("Finanzas: as gráficas do informe agora mostran un eixo vertical con liñas de referencia, e ao tocar un mes na evolución mensual ou nas barras anuais por sobre vese o seu total e o desglose por grupo."),
+                "eu" to listOf("Finantzak: txostenaren grafikek orain ardatz bertikal bat eta erreferentzia-lerroak erakusten dituzte, eta hileko bilakaeran edo urteko sobre-barraketan hilabete bat ukitzean bere guztizkoa eta taldekaako banaketa ikusten dira."),
+                "pt" to listOf("Finanças: os gráficos do relatório agora mostram um eixo vertical com linhas de referência, e ao tocar num mês na evolução mensal ou nas barras anuais por envelope vê-se o seu total e o detalhe por grupo."),
+                "fr" to listOf("Finances : les graphiques du rapport affichent désormais un axe vertical avec des lignes de référence, et toucher un mois dans l'évolution mensuelle ou dans les barres annuelles par enveloppe affiche son total et la répartition par groupe."),
+                "it" to listOf("Finanze: i grafici del report ora mostrano un asse verticale con linee di riferimento e toccando un mese nell'evoluzione mensile o nelle barre annuali per busta si vedono il totale e la ripartizione per gruppo."),
+                "de" to listOf("Finanzen: Die Diagramme im Bericht zeigen jetzt eine vertikale Achse mit Hilfslinien, und ein Tippen auf einen Monat im monatlichen Verlauf oder in den jährlichen Umschlagbalken zeigt die Summe und die Aufteilung nach Gruppen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.38",
             date = "2026-12-18",
             notes = mapOf(

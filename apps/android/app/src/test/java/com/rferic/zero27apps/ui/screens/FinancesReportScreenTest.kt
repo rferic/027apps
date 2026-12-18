@@ -1,11 +1,15 @@
 package com.rferic.zero27apps.ui.screens
 
 import android.app.Application
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,11 +25,15 @@ import com.rferic.zero27apps.data.FinancesReportAttributeTotalDto
 import com.rferic.zero27apps.data.FinancesReportCategoryGroupDto
 import com.rferic.zero27apps.data.FinancesReportCategoryTotalDto
 import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesReportEnvelopeYearlyDto
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryGroupDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyDto
+import com.rferic.zero27apps.data.FinancesReportYearlyDto
 import com.rferic.zero27apps.data.FinancesExtractionRunner
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
 import org.junit.Assert.assertEquals
@@ -109,18 +117,68 @@ class FinancesReportScreenTest {
         ),
     )
 
-    private fun setContent(content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun setContent(
+        masked: Boolean = false,
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalStrings provides strings) {
-                        content()
+                    CompositionLocalProvider(
+                        LocalStrings provides strings,
+                        LocalPrivacyMasked provides masked,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            content()
+                        }
                     }
                 }
             }
         }
         compose.waitForIdle()
     }
+
+    private fun nodeText(tag: String): String {
+        val node = compose
+            .onNodeWithTag(tag, useUnmergedTree = true)
+            .assertExists()
+            .fetchSemanticsNode()
+        val texts = runCatching { node.config[SemanticsProperties.Text] }
+            .getOrNull()
+            ?.joinToString(" ") { it.text }
+            .orEmpty()
+        val descriptions = runCatching { node.config[SemanticsProperties.ContentDescription] }
+            .getOrNull()
+            ?.joinToString(" ")
+            .orEmpty()
+        return "$texts $descriptions".trim()
+    }
+
+    private fun reportWithYearly() = report().copy(
+        yearly = FinancesReportYearlyDto(
+            year = 2026,
+            from = "2026-01-01",
+            to = "2026-12-31",
+            envelopes = listOf(
+                FinancesReportEnvelopeYearlyDto(
+                    key = "car",
+                    label = "Coche",
+                    months = List(12) { index ->
+                        FinancesReportMonthlyDto(
+                            month = "2026-${(index + 1).toString().padStart(2, '0')}",
+                            amountMinor = if (index == 2) 12050 else 0,
+                        )
+                    },
+                    totalMinor = 12050,
+                    movementCount = 1,
+                ),
+            ),
+        ),
+    )
 
     @Test
     fun reportCategoryBarsFollowDisplayedShareAndAttributeSectionsRender() {
@@ -227,6 +285,12 @@ class FinancesReportScreenTest {
         compose.onNodeWithTag("finances-report-monthly-legend", useUnmergedTree = true)
             .assertExists()
         compose.onNodeWithText("Evolución mensual", ignoreCase = true).assertExists()
+        // The y-axis shows compact rounded ticks and subtle gridlines behind the bars.
+        compose.onNodeWithTag("finances-report-monthly-gridlines", useUnmergedTree = true)
+            .assertExists()
+        assertEquals("0 €", nodeText("finances-report-monthly-axis-0"))
+        assertEquals("50 €", nodeText("finances-report-monthly-axis-1"))
+        assertEquals("100 €", nodeText("finances-report-monthly-axis-2"))
 
         val monthNode = compose
             .onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
@@ -309,6 +373,215 @@ class FinancesReportScreenTest {
         compose.onNodeWithTag("finances-report-monthly-segment-2026-01-vehicle", useUnmergedTree = true)
             .assertExists()
         compose.onNodeWithTag("finances-report-monthly-legend", useUnmergedTree = true)
+            .assertExists()
+    }
+
+    @Test
+    fun monthlyTrendTapShowsDetailCardAndTogglesOrSwitchesSelection() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent {
+            ReportBody(
+                report = report(),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        val januaryTag = "finances-report-monthly-month-2026-01"
+        val january = compose.onNodeWithTag(januaryTag, useUnmergedTree = true)
+            .assertExists()
+            .fetchSemanticsNode()
+        assertEquals(Role.Button, january.config[SemanticsProperties.Role])
+        assertEquals(false, january.config[SemanticsProperties.Selected])
+        compose.onNodeWithTag("finances-report-monthly-detail", useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        compose.onNodeWithTag(januaryTag, useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-monthly-detail", useUnmergedTree = true)
+            .assertExists()
+        assertEquals(
+            true,
+            compose.onNodeWithTag(januaryTag, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Selected],
+        )
+        assertTrue(nodeText("finances-report-monthly-detail-title").contains("enero"))
+        assertTrue(nodeText("finances-report-monthly-detail-total").contains("80,00"))
+        compose.onNodeWithTag(
+            "finances-report-monthly-detail-segment-vehicle",
+            useUnmergedTree = true,
+        ).assertExists()
+        assertTrue(
+            nodeText("finances-report-monthly-detail-segment-amount-vehicle").contains("60,00"),
+        )
+        assertTrue(
+            nodeText("finances-report-monthly-detail-segment-amount-food").contains("20,00"),
+        )
+
+        // Tapping another month switches the card.
+        compose.onNodeWithTag("finances-report-monthly-month-2026-03", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        assertTrue(nodeText("finances-report-monthly-detail-title").contains("marzo"))
+        assertTrue(nodeText("finances-report-monthly-detail-total").contains("50,00"))
+        assertEquals(
+            false,
+            compose.onNodeWithTag(januaryTag, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Selected],
+        )
+
+        // Tapping the selected month again clears it.
+        compose.onNodeWithTag("finances-report-monthly-month-2026-03", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-monthly-detail", useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        // The close action also clears a pinned month.
+        compose.onNodeWithTag(januaryTag, useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-monthly-detail-close", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-monthly-detail", useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun monthlyTrendAndYearlyBarsRespectPrivacyMask() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent(masked = true) {
+            ReportBody(
+                report = reportWithYearly(),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        assertTrue(nodeText("finances-report-monthly-axis-0").contains("•••"))
+        assertTrue(nodeText("finances-report-monthly-axis-2").contains("•••"))
+        compose.onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-monthly-detail", useUnmergedTree = true)
+            .assertExists()
+        assertTrue(nodeText("finances-report-monthly-detail-total").contains("•••"))
+        assertTrue(
+            nodeText("finances-report-monthly-detail-segment-amount-vehicle").contains("•••"),
+        )
+        compose.onNodeWithText("80,00", substring = true, useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        compose.onNodeWithTag("finances-report-yearly-month-car-2", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        val selected = nodeText("finances-report-yearly-selected-car")
+        assertTrue("masked yearly value: $selected", selected.contains("•••"))
+        assertTrue("selected month: $selected", selected.contains("marzo"))
+        compose.onNodeWithText("120,50", substring = true, useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun monthlyTrendRendersMoreThanTwelveMonthsWithAxis() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        val months = List(18) { index ->
+            val year = 2026 + index / 12
+            val month = (index % 12) + 1
+            FinancesReportMonthlyCategoryDto(
+                month = "$year-${month.toString().padStart(2, '0')}",
+                totalMinor = 1000,
+                byGroup = listOf(FinancesReportMonthlyCategoryGroupDto("vehicle", 1000, 1)),
+            )
+        }
+        setContent {
+            ReportBody(
+                report = report().copy(monthlyCategories = months),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        compose.onNodeWithTag("finances-report-monthly-month-2027-06", useUnmergedTree = true)
+            .assertExists()
+        assertEquals("0 €", nodeText("finances-report-monthly-axis-0"))
+        assertEquals("5 €", nodeText("finances-report-monthly-axis-1"))
+        assertEquals("10 €", nodeText("finances-report-monthly-axis-2"))
+        compose.onNodeWithTag("finances-report-monthly-month-2027-06", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        assertTrue(nodeText("finances-report-monthly-detail-title").contains("2027"))
+    }
+
+    @Test
+    fun yearlyEnvelopeBarsShowScaleAndSelectedMonthAmount() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        setContent {
+            ReportBody(
+                report = reportWithYearly(),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        compose.onNodeWithTag("finances-report-yearly-hint-car", useUnmergedTree = true)
+            .assertExists()
+        assertEquals("0 €", nodeText("finances-report-yearly-axis-car-0"))
+        assertEquals("150 €", nodeText("finances-report-yearly-axis-car-3"))
+
+        val marchTag = "finances-report-yearly-month-car-2"
+        val march = compose.onNodeWithTag(marchTag, useUnmergedTree = true)
+            .assertExists()
+            .fetchSemanticsNode()
+        assertEquals(Role.Button, march.config[SemanticsProperties.Role])
+        val marchDescription = march.config[SemanticsProperties.ContentDescription].joinToString(" ")
+        assertTrue("description has month: $marchDescription", marchDescription.contains("marzo"))
+        assertTrue("description has amount: $marchDescription", marchDescription.contains("120,50"))
+
+        compose.onNodeWithTag(marchTag, useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-yearly-hint-car", useUnmergedTree = true)
+            .assertDoesNotExist()
+        val selected = nodeText("finances-report-yearly-selected-car")
+        assertTrue("selected month: $selected", selected.contains("marzo"))
+        assertTrue("selected amount: $selected", selected.contains("120,50"))
+        assertEquals(
+            true,
+            compose.onNodeWithTag(marchTag, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Selected],
+        )
+
+        // Tapping another bar switches; tapping it again clears.
+        compose.onNodeWithTag("finances-report-yearly-month-car-0", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        val january = nodeText("finances-report-yearly-selected-car")
+        assertTrue("switched month: $january", january.contains("enero"))
+        compose.onNodeWithTag("finances-report-yearly-month-car-0", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-report-yearly-hint-car", useUnmergedTree = true)
             .assertExists()
     }
 

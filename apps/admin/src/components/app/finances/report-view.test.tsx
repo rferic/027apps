@@ -137,6 +137,15 @@ describe("FinancesReportView", () => {
     expect(html).toContain("Yearly cost per envelope · 2026");
     expect((html.match(/app-fin-year-col/g) ?? []).length).toBe(12);
     expect(html).toContain("€182.70");
+    // Each envelope carries its 0..max axis and interactive month buttons.
+    expect(html).toContain(`data-testid="finances-report-yearly-axis-${ENVELOPE}"`);
+    expect(html).toContain("€0");
+    expect(html).toContain("€200");
+    expect(html).toContain(`data-testid="finances-report-yearly-month-${ENVELOPE}-10"`);
+    expect(html).toContain('aria-label="November 2026: €182.70"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain(`aria-controls="finances-year-detail-${ENVELOPE}"`);
+    expect(html).toContain("Tap a month to see its amount.");
     expect(html).toContain("Work block");
     expect(html).toContain("Meals");
     expect(html).toContain("Reimbursable advance");
@@ -233,6 +242,13 @@ describe("FinancesReportView", () => {
     expect(html).toContain("Monthly trend");
     expect(html).toContain("Personal spending per month, stacked by category group.");
     expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
+    // The monthly chart has a y-axis with compact tick labels and a detail region.
+    expect(html).toContain('data-testid="finances-report-monthly-axis"');
+    expect(html).toContain('data-testid="finances-report-monthly-axis-0"');
+    expect(html).toContain('aria-label="Amount axis: €200"');
+    expect(html).toContain('aria-controls="finances-report-monthly-detail"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("Tap a month to see its amount.");
     expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-vehicle"');
     expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-home"');
     expect(html).toContain('data-testid="finances-report-monthly-month-2026-02"');
