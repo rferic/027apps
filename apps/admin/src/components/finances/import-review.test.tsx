@@ -29,7 +29,13 @@ import {
   buildConfirmPayload,
   canConfirm,
   canContinue,
+  canContinueToIndividual,
+  conceptGroupKey,
   createReviewState,
+  individualStepRows,
+  invalidIndividualRows,
+  needsIndividualStep,
+  reviewConceptGroups,
   extractionOutcome,
   hasReviewBlockers,
   nonBlockingRows,
@@ -100,13 +106,16 @@ function checksum(overrides: Partial<ChecksumResult> = {}): ChecksumResult {
 }
 
 function row(overrides: Partial<ReviewRow> = {}): ReviewRow {
+  const concept = overrides.concept ?? "COMPRA MERCADONA";
+  const normalized =
+    overrides.normalized_concept ?? concept.trim().toLowerCase().replace(/\s+/g, " ");
   return {
     row_id: "55555555-5555-4555-8555-555555555551",
     occurred_on: "2026-11-03",
     amount_minor: -4250,
     direction: "debit",
-    concept: "COMPRA MERCADONA",
-    normalized_concept: "mercadona",
+    concept,
+    normalized_concept: normalized,
     normalization_version: 1,
     category_key: "food.groceries",
     nature: "one_off",
@@ -702,7 +711,7 @@ describe("Finances import review", () => {
     expect(hasReviewBlockers(state)).toBe(true);
     const html = renderReview(state);
     expect(html).toContain("Paso 1 de 2 · Bloqueantes");
-    expect(html).toContain("Filas bloqueantes");
+    expect(html).toContain("Conceptos bloqueantes");
     expect(html).toContain(`data-testid="review-row-${missing.row_id}"`);
     expect(html).not.toContain(`data-testid="review-row-${other.row_id}"`);
     expect(html).toContain("1 filas seleccionadas no tienen categoría.");
@@ -743,7 +752,7 @@ describe("Finances import review", () => {
     expect(state.step).toBe(2);
     const html = renderReview(state);
     expect(html).toContain("Paso 2 de 2 · Confirmación");
-    expect(html).toContain("Filas a confirmar");
+    expect(html).toContain("Conceptos a confirmar");
     expect(html).toContain(`data-testid="review-row-${missing.row_id}"`);
     expect(html).toContain(`data-testid="review-row-${other.row_id}"`);
     expect(isDisabled(confirmTag(html))).toBe(false);
@@ -758,7 +767,7 @@ describe("Finances import review", () => {
 
     const step2 = reviewReducer(state, { type: "setStep", step: 2 });
     const html = renderReview(step2);
-    expect(html).toContain("Filas a confirmar");
+    expect(html).toContain("Conceptos a confirmar");
     expect(html).toContain(`data-testid="review-row-${state.rows[0]!.row_id}"`);
     expect(isDisabled(confirmTag(html))).toBe(false);
   });
@@ -778,7 +787,7 @@ describe("Finances import review", () => {
       { type: "setStep", step: 2 },
     ]);
     const step2 = renderReview(state);
-    expect(step2).toContain("Filas a confirmar");
+    expect(step2).toContain("Conceptos a confirmar");
     expect(step2).toContain(`data-testid="review-row-${first.row_id}"`);
     expect(step2).toContain(`data-testid="review-row-${second.row_id}"`);
     expect(isDisabled(confirmTag(step2))).toBe(false);
@@ -812,24 +821,24 @@ describe("Finances import review", () => {
     expect(isDisabled(continueTag(backHtml))).toBe(true);
   });
 
-  it("preserves step 2 edits and learn_rule when going back and keeps confirming the same payload", () => {
+  it("preserves step 2 concept edits when going back and keeps confirming the same payload", () => {
     let state = reviewReducer(createReviewState(review()), { type: "setStep", step: 2 });
     const id = state.rows[0]!.row_id;
+    const key = "debit:compra mercadona";
     state = reviewReducer(state, {
-      type: "updateRow",
-      rowId: id,
+      type: "updateConcept",
+      conceptKey: key,
       patch: { beneficiary: "children" },
     });
-    state = reviewReducer(state, { type: "toggleLearnRule", rowId: id });
     const payload = buildConfirmPayload(state);
-    expect(payload.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: false });
+    expect(payload.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: true });
     const back = reviewReducer(state, { type: "setStep", step: 1 });
-    expect(back.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: false });
+    expect(back.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: true });
     expect(buildConfirmPayload(back)).toEqual(payload);
     const again = reviewReducer(back, { type: "setStep", step: 2 });
     const html = renderReview(again);
     expect(html).toContain(`data-testid="review-row-${id}"`);
-    expect(html).toContain("Filas a confirmar");
+    expect(html).toContain("Conceptos a confirmar");
     expect(buildConfirmPayload(again)).toEqual(payload);
   });
 
@@ -892,7 +901,7 @@ describe("Finances import review", () => {
     expect(html).toContain("La IA devolvió 2 filas que no se pudieron usar y se omitieron.");
     expect(html).toContain("model note");
     expect(html).toContain("Checksum correcto");
-    expect(html).toContain("Filas a confirmar");
+    expect(html).toContain("Conceptos a confirmar");
     expect(html).toContain(`data-testid="review-row-${first.row_id}"`);
     expect(html).toContain(`data-testid="review-row-${second.row_id}"`);
     expect(html).not.toContain(`data-testid="review-row-${third.row_id}"`);
@@ -903,7 +912,7 @@ describe("Finances import review", () => {
       selectedCount: 2,
       totalCount: 3,
       omittedCount: 2,
-      learnRuleCount: 2,
+      learnRuleCount: 1,
       newRowCount: 1,
       matchedRuleCount: 1,
       identicalCount: 2,
@@ -1053,5 +1062,305 @@ describe("Finances import review", () => {
       delete (globalThis as Record<string, unknown>).sessionStorage;
       delete (globalThis as Record<string, unknown>).document;
     }
+  });
+});
+
+
+describe("Finances concept review (panel)", () => {
+  const id = (n: number) => `55555555-5555-4555-8555-5555555555${String(n).padStart(2, "0")}`;
+
+  it("groups rows by normalised concept and direction, showing count, total and confidence", () => {
+    const debitA = row({ row_id: id(1), concept: "COMPRA MERCADONA", normalized_concept: "mercadona", amount_minor: -1000, confidence: "high" });
+    const debitB = row({ row_id: id(2), concept: "MERCADONA S.L.", normalized_concept: "mercadona", amount_minor: -2500, confidence: "low" });
+    const credit = row({
+      row_id: id(3),
+      concept: "ABONO MERCADONA",
+      normalized_concept: "mercadona",
+      direction: "credit",
+      amount_minor: 500,
+      category_key: "income.refund",
+      confidence: "medium",
+    });
+    const state = createReviewState(review({}, [debitA, debitB, credit]));
+    const groups = reviewConceptGroups(state);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toMatchObject({
+      key: "debit:mercadona",
+      direction: "debit",
+      count: 2,
+      totalMinor: -3500,
+      confidence: "low",
+      confidenceCounts: { high: 1, medium: 0, low: 1 },
+    });
+    expect(groups[0]!.concept).toBe("COMPRA MERCADONA");
+    expect(groups[1]).toMatchObject({
+      key: "credit:mercadona",
+      direction: "credit",
+      count: 1,
+      totalMinor: 500,
+      confidence: "medium",
+    });
+    const html = renderReview(reviewReducer(state, { type: "setStep", step: 2 }));
+    expect(html).toContain("COMPRA MERCADONA");
+    expect(html).toContain("ABONO MERCADONA");
+    expect(html).toContain("1 alta · 0 media · 1 baja");
+  });
+
+  it("resolves every occurrence of a blocking concept from one step 1 card", () => {
+    const first = row({ row_id: id(1), concept: "COMPRA MERCADONA", category_key: null, nature: null, recurring: null, cost_type: null, beneficiary: null, reimbursable: null });
+    const second = row({ row_id: id(2), concept: "COMPRA MERCADONA", category_key: null, nature: null, recurring: null, cost_type: null, beneficiary: null, reimbursable: null });
+    let state = createReviewState(review({}, [first, second]));
+    expect(blockingRows(state)).toHaveLength(2);
+    const key = conceptGroupKey(first);
+    const html = renderReview(state);
+    expect(html).toContain("Conceptos bloqueantes");
+    expect(html).toContain("Concepto: COMPRA MERCADONA");
+    expect(isDisabled(continueTag(html))).toBe(true);
+    expect(html).toContain("Ver movimientos");
+
+    state = reviewReducer(state, {
+      type: "updateConcept",
+      conceptKey: key,
+      patch: { category_key: "food.groceries" },
+    });
+    expect(state.rows.every((entry) => entry.category_key === "food.groceries")).toBe(true);
+    expect(hasReviewBlockers(state)).toBe(false);
+    expect(isDisabled(continueTag(renderReview(state)))).toBe(false);
+    expect(renderReview(state)).not.toContain('data-testid="finances-concept-card-');
+  });
+
+  it("blocks mixed proposals until one classification is applied to all or they go to individual review", () => {
+    const first = row({ row_id: id(1), category_key: "food.groceries", amount_minor: -1000 });
+    const second = row({ row_id: id(2), category_key: "vehicle.fuel", amount_minor: -2000 });
+    const base = createReviewState(review({}, [first, second]));
+    const key = conceptGroupKey(first);
+    expect(reviewBlockers(base)).toEqual([{ kind: "mixedProposal", count: 1 }]);
+    const mixedHtml = renderReview(base);
+    expect(mixedHtml).toContain("Propuestas mixtas: aplica una clasificación a todos o resuélvelos individualmente.");
+    expect(mixedHtml).toContain("Aplicar esta clasificación a todos");
+    expect(mixedHtml).toContain("Resolver individualmente");
+    expect(isDisabled(continueTag(mixedHtml))).toBe(true);
+
+    const applied = reviewReducer(base, {
+      type: "applyConceptClassification",
+      conceptKey: key,
+      sourceRowId: first.row_id,
+    });
+    expect(applied.rows.map((entry) => entry.category_key)).toEqual(["food.groceries", "food.groceries"]);
+    expect(hasReviewBlockers(applied)).toBe(false);
+
+    const individual = reviewReducer(base, { type: "individualizeConcept", conceptKey: key });
+    expect(hasReviewBlockers(individual)).toBe(false);
+    expect(needsIndividualStep(individual)).toBe(true);
+    const step3 = applyActions(individual, [
+      { type: "setStep", step: 2 },
+      { type: "setStep", step: 3 },
+    ]);
+    expect(step3.step).toBe(3);
+    expect(buildConfirmPayload(step3).rows.every((entry) => entry.learn_rule === false)).toBe(true);
+    const html = renderReview(step3);
+    expect(html).toContain("Paso 3 de 3 · Movimientos individuales");
+    expect(html).toContain("Revisar por concepto");
+    expect(html).toContain(`data-testid="review-row-${first.row_id}"`);
+    expect(html).toContain(`data-testid="review-row-${second.row_id}"`);
+
+    const returned = reviewReducer(step3, { type: "returnConceptToLevel", conceptKey: key });
+    expect(returned.step).toBe(1);
+    expect(returned.stepNotice).toBe("blocked");
+    expect(reviewBlockers(returned).map((entry) => entry.kind)).toContain("mixedProposal");
+  });
+
+  it("edits all rows of a step 2 concept card and learns one rule per concept", () => {
+    const first = row({ row_id: id(1), occurred_on: "2026-11-03", amount_minor: -1000 });
+    const second = row({ row_id: id(2), occurred_on: "2026-11-04", amount_minor: -2000 });
+    let state = applyActions(createReviewState(review({}, [first, second])), [
+      { type: "setStep", step: 2 },
+    ]);
+    const key = conceptGroupKey(first);
+    const html = renderReview(state);
+    expect(html).toContain("Conceptos a confirmar");
+    expect(html).toContain("Movimientos: 2");
+    expect(html).toContain("Aprender regla");
+    expect(reviewSummary(state)).toMatchObject({
+      conceptCount: 1,
+      selectedCount: 2,
+      selectedTotalMinor: -3000,
+      learnRuleCount: 1,
+      individualCount: 0,
+    });
+
+    state = reviewReducer(state, {
+      type: "updateConcept",
+      conceptKey: key,
+      patch: { beneficiary: "children", envelope_id: ENVELOPE },
+    });
+    expect(state.rows.map((entry) => [entry.beneficiary, entry.envelope_id])).toEqual([
+      ["children", ENVELOPE],
+      ["children", ENVELOPE],
+    ]);
+    const payload = buildConfirmPayload(state);
+    expect(payload.rows).toHaveLength(2);
+    expect(payload.rows.every((entry) => entry.learn_rule === true)).toBe(true);
+    expect(payload.rows.every((entry) => entry.beneficiary === "children")).toBe(true);
+  });
+
+  it("shows an existing matched rule without re-learning by default and lets the reviewer update it once", () => {
+    const ruleId = "66666666-6666-4666-8666-666666666666";
+    const first = row({ row_id: id(1), matched_rule_id: ruleId, rule_source: "rule" });
+    const second = row({ row_id: id(2), matched_rule_id: ruleId, rule_source: "rule" });
+    let state = applyActions(createReviewState(review({}, [first, second])), [
+      { type: "setStep", step: 2 },
+    ]);
+    expect(state.rows.every((entry) => entry.learn_rule === false)).toBe(true);
+    expect(reviewSummary(state)).toMatchObject({ learnRuleCount: 0, matchedRuleCount: 1 });
+    const html = renderReview(state);
+    expect(html).toContain("Regla existente");
+    expect(buildConfirmPayload(state).rows.every((entry) => entry.learn_rule === false)).toBe(true);
+
+    state = reviewReducer(state, {
+      type: "toggleConceptLearnRule",
+      conceptKey: conceptGroupKey(first),
+    });
+    expect(state.rows.every((entry) => entry.learn_rule === true)).toBe(true);
+    expect(reviewSummary(state).learnRuleCount).toBe(1);
+    expect(buildConfirmPayload(state).rows.every((entry) => entry.learn_rule === true)).toBe(true);
+  });
+
+  it("moves a no-record concept to step 3 and toggling back preserves concept edits", () => {
+    const first = row({ row_id: id(1), amount_minor: -1000 });
+    const second = row({ row_id: id(2), amount_minor: -2000 });
+    const key = conceptGroupKey(first);
+    let state = applyActions(createReviewState(review({}, [first, second])), [
+      { type: "setStep", step: 2 },
+      { type: "updateConcept", conceptKey: key, patch: { beneficiary: "children" } },
+      { type: "toggleConceptLearnRule", conceptKey: key },
+    ]);
+    expect(state.rows.every((entry) => entry.learn_rule === false)).toBe(true);
+    expect(needsIndividualStep(state)).toBe(true);
+    const step2Html = renderReview(state);
+    expect(step2Html).toContain("Paso 2 de 3 · Confirmación");
+    expect(step2Html).toContain("Continuar a los movimientos individuales");
+    expect(step2Html).not.toContain('data-testid="finances-import-confirm"');
+
+    state = reviewReducer(state, { type: "setStep", step: 3 });
+    expect(state.step).toBe(3);
+    const step3Html = renderReview(state);
+    expect(step3Html).toContain("Paso 3 de 3 · Movimientos individuales");
+    expect(step3Html).toContain("Los movimientos revisados individualmente no aprenden una regla.");
+    expect(step3Html).toContain("No recordar");
+    expect(step3Html).toContain(`data-testid="review-row-${first.row_id}"`);
+    expect(step3Html).toContain(`data-testid="review-row-${second.row_id}"`);
+    expect(buildConfirmPayload(state).rows.every((entry) => entry.learn_rule === false)).toBe(true);
+
+    const edited = reviewReducer(state, {
+      type: "updateRow",
+      rowId: first.row_id,
+      patch: { category_key: "vehicle.fuel" },
+    });
+    expect(edited.rows[0]).toMatchObject({ category_key: "vehicle.fuel", beneficiary: "children" });
+    const back = reviewReducer(edited, { type: "setStep", step: 2 });
+    expect(back.rows[0]).toMatchObject({ category_key: "vehicle.fuel", beneficiary: "children" });
+    const again = reviewReducer(back, { type: "setStep", step: 3 });
+    expect(again.rows[0]).toMatchObject({ category_key: "vehicle.fuel", beneficiary: "children" });
+
+    // Toggling back with a consistent concept returns to step 2 with concept edits intact.
+    const consistent = applyActions(createReviewState(review({}, [first, second])), [
+      { type: "setStep", step: 2 },
+      { type: "updateConcept", conceptKey: key, patch: { beneficiary: "children" } },
+      { type: "toggleConceptLearnRule", conceptKey: key },
+      { type: "setStep", step: 3 },
+      { type: "toggleConceptLearnRule", conceptKey: key },
+    ]);
+    expect(consistent.step).toBe(2);
+    expect(consistent.rows.every((entry) => entry.learn_rule && entry.beneficiary === "children")).toBe(true);
+    expect(renderReview(consistent)).toContain("Conceptos a confirmar");
+  });
+
+  it("skips step 3 entirely when no concept needs individual review", () => {
+    const state = applyActions(createReviewState(review()), [{ type: "setStep", step: 2 }]);
+    expect(needsIndividualStep(state)).toBe(false);
+    const html = renderReview(state);
+    expect(html).toContain("Paso 2 de 2 · Confirmación");
+    expect(html).toContain('data-testid="finances-import-confirm"');
+    expect(html).not.toContain("Continuar a los movimientos individuales");
+    const skipped = reviewReducer(state, { type: "setStep", step: 3 });
+    expect(skipped.step).toBe(2);
+  });
+
+  it("routes variable concepts to step 3, validates each movement and honours selection exclusion", () => {
+    const missing = row({
+      row_id: id(1),
+      concept: "BIZUM A MARIA",
+      category_variable: true,
+      category_key: null,
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+    });
+    const complete = row({ row_id: id(2), concept: "BIZUM A MARIA", category_variable: true });
+    let state = createReviewState(review({}, [missing, complete]));
+    expect(state.rows.every((entry) => entry.learn_rule === false)).toBe(true);
+    expect(hasReviewBlockers(state)).toBe(false);
+    expect(canContinue(state)).toBe(true);
+    expect(invalidIndividualRows(state)).toHaveLength(1);
+    expect(needsIndividualStep(state)).toBe(true);
+
+    state = applyActions(state, [{ type: "setStep", step: 2 }]);
+    expect(state.step).toBe(2);
+    expect(canContinueToIndividual(state)).toBe(true);
+    expect(renderReview(state)).toContain("Paso 2 de 3 · Confirmación");
+    expect(reviewSummary(state)).toMatchObject({ individualCount: 2, conceptCount: 1 });
+
+    state = reviewReducer(state, { type: "setStep", step: 3 });
+    expect(state.step).toBe(3);
+    expect(canConfirm(state)).toBe(false);
+    const blockedHtml = renderReview(state);
+    expect(blockedHtml).toContain("Categoría variable: no se recordará");
+    expect(blockedHtml).toContain("Este concepto siempre es esta categoría (recuérdalo)");
+    expect(blockedHtml).toContain("Resuelve estos movimientos individualmente antes de confirmar.");
+    expect(isDisabled(confirmTag(blockedHtml))).toBe(true);
+
+    const resolved = reviewReducer(state, {
+      type: "updateRow",
+      rowId: missing.row_id,
+      patch: { category_key: "food.groceries" },
+    });
+    expect(canConfirm(resolved)).toBe(true);
+    expect(isDisabled(confirmTag(renderReview(resolved)))).toBe(false);
+    expect(buildConfirmPayload(resolved).rows.every((entry) => entry.learn_rule === false)).toBe(true);
+
+    const excluded = reviewReducer(resolved, { type: "toggleSelected", rowId: missing.row_id });
+    expect(individualStepRows(excluded).map((entry) => entry.row_id)).toEqual([complete.row_id]);
+    expect(buildConfirmPayload(excluded).rows.map((entry) => entry.row_id)).toEqual([complete.row_id]);
+    expect(renderReview(excluded)).not.toContain(`data-testid="review-row-${missing.row_id}"`);
+  });
+
+  it("keeps debit and credit concept decisions independent", () => {
+    const debit = row({ row_id: id(1), concept: "COMPRA MERCADONA", direction: "debit", category_key: "food.groceries" });
+    const credit = row({
+      row_id: id(2),
+      concept: "ABONO MERCADONA",
+      normalized_concept: "compra mercadona",
+      direction: "credit",
+      amount_minor: 500,
+      category_key: "income.refund",
+    });
+    let state = createReviewState(review({}, [debit, credit]));
+    const debitKey = conceptGroupKey(debit);
+    expect(conceptGroupKey(credit)).not.toBe(debitKey);
+    state = reviewReducer(state, {
+      type: "updateConcept",
+      conceptKey: debitKey,
+      patch: { beneficiary: "children" },
+    });
+    expect(state.rows[0]!.beneficiary).toBe("children");
+    expect(state.rows[1]!.beneficiary).toBe("household");
+    const html = renderReview(reviewReducer(state, { type: "setStep", step: 2 }));
+    expect(html).toContain("Concepto: COMPRA MERCADONA");
+    expect(html).toContain("Concepto: ABONO MERCADONA");
+    expect(html).toContain("Salida");
+    expect(html).toContain("Entrada");
   });
 });

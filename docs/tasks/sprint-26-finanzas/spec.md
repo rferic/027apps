@@ -1037,21 +1037,37 @@ comprueba firma, caducidad, usuario, cuenta y banco. No es una frontera de segur
 usuario es el dueño); impide que un confirm cambie periodo, cuenta o conector a espaldas del servidor
 y da una caducidad explícita.
 
-**Paso 2 — revisión.** El cliente permite editar categoría, atributos, sobre, eliminar filas y
-elegir si cada fila crea regla (`learn_rule`, por defecto sí cuando no había regla). El checksum se
-muestra con su aviso; si no es `true`, la pantalla exige el acuse antes de habilitar Confirmar. Las
-filas con `identical_in_batch: true` se marcan con «Dos movimientos idénticos en este extracto,
-¿son correctos?» y el usuario puede quitar una si fue un error de parseo; si las deja, se crean
-ambas (§6.3.1). Las filas con `category_variable: true` muestran «categoría variable: no se
-recordará» y su `learn_rule` queda desactivado por defecto: no crean regla de concepto (§7.6).
-Junto a esa marca está el interruptor **«marcar este concepto como de categoría variable»** y su
-opuesto **«este concepto siempre es X, recuérdalo»**: el primero envía `category_variable: true`
-en la fila del confirm y guarda/actualiza la marca; el segundo envía `category_variable: false`,
-quita la marca y crea la regla de concepto para esa categoría. Cada cambio queda con actor y fecha
-en `concept_patterns` (`updated_by`, `updated_at`). Cada fila pinta una pastilla con el grupo de su
-categoría; las de `banca.*` llevan una pastilla propia («no es gasto») para que ahorro e inversión
-no se lean como consumo, y las de `trabajo.*` otra de trabajo. La lista no se escribe en el
-servidor en ningún momento.
+**Paso 2 — revisión.** El cliente agrupa las filas por **concepto normalizado + dirección**
+(debe y haber separados para que un abono no herede la categoría de un cargo) y las revisa con
+tarjetas por concepto: texto real del concepto, número de movimientos, total seleccionado,
+resumen de confianza y si se aprenderá o actualizará una regla; «Ver movimientos» despliega la
+lista de solo lectura con selección por fila, aviso de idénticas y quitar. La revisión tiene pasos
+adaptativos. El **paso 1 — bloqueantes** muestra solo los conceptos bloqueantes (sin categoría o
+sin atributos, o con propuestas mixtas) y el acuse de checksum; una tarjeta resuelve todas las
+apariciones de su concepto, y un concepto mixto bloquea hasta aplicar una clasificación a todas
+sus filas o enviarlo a resolución individual. El **paso 2 — confirmaciones** muestra el resumen
+(destino, periodo, moneda, conceptos, movimientos, total, filas omitidas o descartadas, reglas a
+aprender o actualizar, conceptos que coinciden con una regla existente, movimientos individuales,
+filas idénticas, confianza y checksum) y una tarjeta por concepto no bloqueante con un único
+interruptor de aprender regla (por defecto sí en conceptos nuevos no variables; no en conceptos
+con regla existente, que muestran «regla existente» y no necesitan re-aprender; no en conceptos
+variables), los interruptores de categoría variable y el editor de clasificación del concepto, que
+aplica a todas sus filas; si una edición crea un bloqueante, Confirmar se desactiva con un motivo
+en línea y Volver regresa al paso 1 conservando todo. El **paso 3 — movimientos sueltos** aparece
+solo cuando hay conceptos marcados «No recordar», de categoría variable o enviados a resolución
+individual: sus movimientos seleccionados se editan uno a uno con el editor completo y nunca
+aprenden regla (`learn_rule = false`); si no hay ninguno, el paso 3 se omite y se confirma desde
+el paso 2 (el indicador muestra 2/2, 2/3 o 3/3 según corresponda). Volver a concepto conserva
+las ediciones previas cuando tiene sentido. Las filas con `identical_in_batch: true` se marcan
+con «Dos movimientos idénticos en este extracto, ¿son correctos?» y se puede quitar una si fue un
+error de parseo; si se dejan, se crean ambas (§6.3.1). Las filas con `category_variable: true`
+muestran «categoría variable: no se recordará» y su `learn_rule` queda desactivado por defecto:
+no crean regla de concepto (§7.6). El interruptor **«marcar este concepto como de categoría
+variable»** y su opuesto **«este concepto siempre es X, recuérdalo»** envían
+`category_variable: true`/`false` en la confirmación y guardan/actualizan la marca en
+`concept_patterns` con actor y fecha. Cada fila pinta una pastilla con el grupo de su categoría;
+las de `banca.*` llevan una pastilla propia («no es gasto») y las de `trabajo.*` otra de
+trabajo. La lista no se escribe en el servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 
@@ -1351,6 +1367,10 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
   `beneficiary = household` y `reimbursable = no` salvo que el usuario los cambie). El ámbito cuenta
   es deliberado: el mismo comercio en dos tarjetas del mismo banco debe clasificar igual.
 - Si ya existía una regla con esa firma, se actualiza (no se duplica) y `hits` sube.
+- Varias filas del mismo concepto confirmadas con `learn_rule` producen una sola regla (no una
+  por movimiento). Si esas filas traen destinos distintos para el mismo concepto, la confirmación
+  no aprende ese concepto para no dejar una regla contradictoria; las filas con `learn_rule = false`
+  (incluidos los movimientos sueltos del paso 3) no crean ni actualizan regla.
 - Cada regla guarda `learned_from` con el movimiento que la enseñó para trazabilidad; la
   confirmación crea o actualiza reglas, nunca reescribe movimientos ya confirmados.
 - El usuario puede desmarcar **`learn_rule`** en una fila: no hay regla para ese comercio y la
@@ -1789,7 +1809,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Miembros** (`/panel/finances/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
 | **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar; el modal de Nueva cuenta pide «Propietario (email)» opcional a `admin`/`super_admin` (vacío = el propio admin; otro email = cuenta a nombre de esa persona) y muestra el aviso de que quien llama será propietario al resto |
 | **Importaciones** (`/panel/finances/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
-| **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
+| **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria por concepto** (agrupada por concepto normalizado + dirección): paso 1 de conceptos bloqueantes (categoría/atributos/sobre, `beneficiario` y `reembolsable`, mixtas con aplicar a todos o resolver individualmente), paso 2 de tarjetas por concepto con un interruptor de aprender regla por concepto, resumen (conceptos, movimientos, total, reglas, coincidencias) y paso 3 opcional de movimientos sueltos (no recordar, variables o mixtas individuales) sin aprender regla; «Ver movimientos», pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada; acción **Acción en lote** visible para owner/member (oculta a viewer) con diálogo de dos pasos: cambios parciales (dejar sin cambios), vista previa con recuento y muestra, casilla de actualizar la regla solo con un concepto compartido y aviso de 0 coincidencias, confirmación con aviso y recarga de la lista |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
 | **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color; sección **Presupuestos mensuales** por grupo con selector de grupo/mes, barras con umbrales 80/100 %, alta/edición/borrado y aviso de alertas de presupuesto en el resultado de la importación |
@@ -1803,7 +1823,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | Módulo (`FinancesScreen`) | Cuentas y cuentas bancarias, últimas importaciones, miembros y rol |
 | Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
 | Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
-| Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de categoría variable con su interruptor (variable / «siempre es X, recuérdalo»), aviso de checksum y Confirmar; aviso de no cerrar la app |
+| Revisión | La lista revisable en el ViewModel agrupada por concepto + dirección con los mismos pasos adaptativos que panel y PWA: paso 1 de conceptos bloqueantes, paso 2 de tarjetas por concepto con un interruptor de aprender regla por concepto y resumen, y paso 3 opcional de movimientos sueltos (no recordar, variables o mixtas individuales) con editor completo sin aprender regla; «Ver movimientos», categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, pastillas de grupo, aviso de categoría variable con su interruptor, aviso de checksum y Confirmar; aviso de no cerrar la app |
 | Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`); acción **Acción en lote** para owner/member con hoja de dos pasos (cambios parciales, vista previa, regla solo si el concepto es único, confirmación y recarga) |
 | Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura; sección **Presupuestos mensuales** con progreso y edición para owner/member y solo lectura para viewer; el resultado de importación muestra `budget_alerts` con acceso a presupuestos |
 | Widget de portada | `finances.summary`: gasto del mes, importaciones recientes y hasta tres presupuestos del mes actual con barra y estado (`widget_summary.budgets`) |

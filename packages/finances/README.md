@@ -375,18 +375,32 @@ first so demo data does not block the uninstall.
   Partial already-imported statements show a notice with the skipped count and
   only new rows in the review; a fully already-imported statement never opens
   the review but shows a clear notice on the upload screen and clears the
-  picked file. The review is split in two steps: **step 1 of 2 — blocking
-  issues** explains and lists
-  every blocker live (selected rows without a category, missing attributes,
-  checksum acknowledgement) and renders only the blocking rows for editing,
-  with *Continue to confirmation* disabled until every blocker is resolved;
-  **step 2 of 2 — confirmations** shows the confirmation summary (destination,
-  period, currency, rows to create, omitted or dropped rows, rules to learn or
-  update, identical-row warnings, confidence breakdown, checksum state and
-  extraction warnings) followed by the remaining non-blocking rows with their
-  edit, `learn_rule` and drop controls; if an edit turns a row into a blocker
-  *Confirm import* is disabled with an inline reason and *Back* returns to
-  step 1 with all edits intact. One action confirms the selected batch with a
+  picked file. Rows are grouped for review by normalised concept and direction
+  (debit and credit stay separate so credits never inherit a charge decision);
+  each concept card shows the actual concept text, count, selected total,
+  confidence summary and whether a rule will be learned or updated, and expands
+  to a read-only "See movements" list with per-row selection, identical-row
+  warning and drop controls. The review has adaptive steps: **step 1 — blocking
+  concepts** lists only concept groups with blocking issues (missing category or
+  attributes, mixed proposals) plus the checksum acknowledgement, and one card
+  resolves every occurrence of its concept; a mixed concept blocks until the
+  reviewer applies one classification to all its rows or sends it to individual
+  resolution. **Step 2 — confirmations** shows the summary (destination, period,
+  currency, concepts, movements, total, omitted/dropped rows, rules to learn or
+  update, concepts matched to an existing rule, individual movements, identical
+  rows, confidence and checksum) followed by one card per non-blocking concept
+  with one learn-rule control (default on for new non-variable concepts, off for
+  existing matched rules shown as "Existing rule", off for variable categories),
+  the variable-category toggles and a concept-level classification editor that
+  applies to every row of the concept; *Confirm import* is disabled with an
+  inline reason if an edit creates a blocker and *Back* returns to step 1 with
+  all edits intact. **Step 3 — individual movements** appears only when a
+  concept is marked "Do not remember", is a variable category or was sent to
+  individual resolution: its selected movements are edited one by one with the
+  full classification editor and never learn a rule (`learn_rule = false`);
+  when there are none the step is skipped and Confirm runs from step 2 (step
+  indicator adapts between 2/2, 2/3 and 3/3). Toggling a concept back to
+  concept-level review preserves its edits where sensible. One action confirms the selected batch with a
   fresh `Idempotency-Key`, then reports created rows, skipped rows with their
   reason and a link to the movements. The
   movements list on the same screen opens a correction dialog that calls
@@ -405,8 +419,12 @@ first so demo data does not block the uninstall.
   `finances/imports`, so the same `Idempotency-Key` replays the previous answer
   without duplicating the import. `learn_rule = false` skips rule learning and
   changing a category updates the rule for future imports without rewriting
-  earlier movements. Per-row `category_variable` marks or unmarks the concept
-  in `concept_patterns`.
+  earlier movements. Rule learning is applied once per normalised concept;
+  when confirmed movements of one concept carry conflicting destinations the
+  confirmation skips learning that concept instead of overwriting one rule, and
+  rows marked `learn_rule = false` (including the individual step 3) never
+  create or update a rule. Per-row `category_variable` marks or unmarks the
+  concept in `concept_patterns`.
 - **Movement correction and bulk reclassification**
   (`@027apps/finances/movements.js`, `correctMovement` / `bulkUpdateMovements`):
   single correction patches only the classification of a confirmed movement
@@ -440,10 +458,11 @@ first so demo data does not block the uninstall.
   (read-only for viewers), with shortcuts back to Movimientos and Informe, and
   the Miembros tab keeps members, roles, invitations, leaving and reset; import
   extracts a PDF/CSV/XLSX
-  and keeps the review in memory with the same two-step flow (step 1 shows only
-  the blocking rows and checksum acknowledgement, step 2 shows the confirmation
-  summary with the remaining non-blocking rows; Back preserves the ViewModel
-  state); import shows a notice for omitted already-imported movements and, when
+  and keeps the review in memory with the same concept-grouped
+  adaptive flow (step 1 resolves blocking concepts and checksum
+  acknowledgement, step 2 confirms concept cards with one learn-rule control
+  each, and optional step 3 edits no-record, variable or individually resolved
+  movements without learning a rule; Back preserves the ViewModel state); import shows a notice for omitted already-imported movements and, when
   the whole statement already existed, keeps the upload screen with a clear
   notice and no review; Movimientos supports filters, detail and
   classification correction plus the bulk reclassification sheet (choose
@@ -480,8 +499,10 @@ first so demo data does not block the uninstall.
   attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule`,
   variable-category toggle (`category_variable` variable / "always this
   category, remember it") and checksum acknowledgement controls as the panel,
-  with the same two-step review (only blocking rows first, confirmation summary
-  with the remaining rows and confirm second, Back preserving edits); the
+  with the same concept-grouped adaptive review (blocking concepts first,
+  concept confirmation cards with one learn-rule control each and an optional
+  step 3 for no-record, variable or individually resolved movements without
+  learning a rule; Back preserving edits); the
   movements list includes the same two-step bulk reclassification sheet
   (preview count/sample, rule checkbox only for one shared concept, refresh
   after apply) and hides it for a viewer; category

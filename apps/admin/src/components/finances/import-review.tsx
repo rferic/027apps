@@ -44,21 +44,26 @@ import {
   categoryLabel,
 } from "@/components/finances/classification-fields";
 import {
-  blockingRows,
+  blockingConceptGroups,
   buildConfirmPayload,
   canConfirm,
   canContinue,
+  canContinueToIndividual,
   confirmBlockers,
+  confirmableConceptGroups,
   extractionOutcome,
   hasReviewBlockers,
-  nonBlockingRows,
+  invalidIndividualRows,
+  needsIndividualStep,
   reviewBlockers,
   reviewReducer,
+  reviewConceptGroups,
+  reviewStepTotal,
   reviewSummary,
-  visibleNonBlockingRows,
   type ConfirmResultView,
   type ReviewAction,
   type ReviewBlocker,
+  type ReviewConceptGroup,
   type ReviewRowDraft,
   type ReviewState,
 } from "@/components/finances/review-state";
@@ -682,23 +687,6 @@ function BulkToolbar({
   );
 }
 
-function Cell({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <td className="block py-1 sm:table-cell sm:border-b sm:border-border sm:px-2 sm:py-2 sm:align-top">
-      <span className="mr-2 text-[11px] font-semibold uppercase text-muted-foreground sm:hidden">
-        {label}
-      </span>
-      {children}
-    </td>
-  );
-}
-
 function IdenticalWarning({
   row,
   messages,
@@ -729,11 +717,299 @@ function IdenticalWarning({
   );
 }
 
-function ReviewRow({
+function ConceptClassificationSummary({
   row,
+  catalogue,
+  envelopes,
+  messages,
+}: {
+  row: ReviewRowDraft;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
+  const selected = financesCategoryLookup(row.category_key, catalogue);
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
+        {selected ? (
+          <CategoryIcon
+            icon={selected.leaf.icon}
+            colorSlot={selected.group.color_slot}
+            size={22}
+            iconSize={13}
+            testId={`finances-concept-category-icon-${row.row_id}`}
+          />
+        ) : null}
+        <span>{categoryLabel(row.category_key, catalogue, tr)}</span>
+      </span>
+      <span className="text-[11px] text-muted-foreground">{attributeSummary(row, tr)}</span>
+      <span className="text-[11px] text-muted-foreground">
+        {tr("Envelope")}: {envelope ? envelope.name : tr("No envelope")}
+      </span>
+    </div>
+  );
+}
+
+function ConceptMovementList({
+  group,
+  state,
+  messages,
+  locale,
+  onAction,
+}: {
+  group: ReviewConceptGroup;
+  state: ReviewState;
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  return (
+    <ul role="list" className="flex flex-col gap-2">
+      {group.rows.map((row) => (
+        <li
+          key={row.row_id}
+          data-testid={`review-row-${row.row_id}`}
+          className="flex flex-col gap-1 rounded-control border border-border bg-background px-2 py-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                aria-label={tr("Include {concept}", { concept: row.concept })}
+                className="h-5 w-5"
+                checked={row.selected}
+                onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
+              />
+              <span>{formatCalendarDate(row.occurred_on, locale)}</span>
+            </label>
+            <span className="min-w-0 break-words font-semibold">{row.concept}</span>
+            <span className="text-[11px] text-muted-foreground">
+              {row.direction === "debit" ? tr("Out") : tr("In")}
+            </span>
+            <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
+            <Badge
+              variant={confidenceVariant(row.confidence)}
+              data-testid={`finances-confidence-${row.row_id}`}
+            >
+              {confidenceLabel(row.confidence, tr)}
+            </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-9 px-2"
+              data-testid={`finances-drop-${row.row_id}`}
+              onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+            >
+              {tr("Drop")}
+            </Button>
+          </div>
+          {row.model_estimate !== null ? (
+            <span className="text-[11px] text-muted-foreground">
+              {tr("Model estimate: {value}%", { value: Math.round(row.model_estimate * 100) })}
+            </span>
+          ) : null}
+          <IdenticalWarning
+            row={row}
+            messages={messages}
+            onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// eslint-disable-next-line complexity
+function ConceptCard({
+  group,
+  mode,
   state,
   catalogue,
   envelopes,
+  accountEnvelopes,
+  messages,
+  locale,
+  onAction,
+}: {
+  group: ReviewConceptGroup;
+  mode: "blocking" | "confirm";
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  accountEnvelopes: EnvelopeOption[];
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const representative = group.representative;
+  if (!representative) return null;
+  const idPrefix = `review-concept-${group.key.replace(/[^a-z0-9]+/gi, "-")}`;
+  const learnLabel = group.learnRule
+    ? tr("Learn rule")
+    : group.hasMatchedRule
+      ? tr("Existing rule")
+      : tr("Do not remember");
+  return (
+    <article
+      role="group"
+      aria-label={`${tr("Concept")}: ${group.concept}`}
+      data-testid={`finances-concept-card-${group.key}`}
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-xs"
+    >
+      <header className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="min-w-0 break-words text-sm font-bold">{group.concept}</h3>
+          <Badge variant={confidenceVariant(group.confidence)}>
+            {confidenceLabel(group.confidence, tr)}
+          </Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+          <span>{tr("Movements")}: {group.count}</span>
+          {group.selectedCount !== group.count ? (
+            <span>
+              {tr("{selected} of {total} selected", {
+                selected: group.selectedCount,
+                total: group.count,
+              })}
+            </span>
+          ) : null}
+          <span className="font-mono tabular-nums">
+            {tr("Total")}: <MoneyCell value={group.totalMinor} currency={state.source.currency} locale={locale} />
+          </span>
+          <span>
+            {tr("{high} high · {medium} medium · {low} low", {
+              high: group.confidenceCounts.high,
+              medium: group.confidenceCounts.medium,
+              low: group.confidenceCounts.low,
+            })}
+          </span>
+        </div>
+      </header>
+      <ConceptClassificationSummary
+        row={representative}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        messages={messages}
+      />
+      {group.mixed ? (
+        <div role="alert" data-testid={`finances-concept-mixed-${group.key}`} className="flex flex-col gap-2 rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-destructive">
+          <p className="font-semibold">
+            {tr("Mixed proposals: apply one classification to all or resolve them individually.")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              onClick={() =>
+                onAction({
+                  type: "applyConceptClassification",
+                  conceptKey: group.key,
+                  sourceRowId: representative.row_id,
+                })
+              }
+            >
+              {tr("Apply this classification to all")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              data-testid={`finances-concept-individual-${group.key}`}
+              onClick={() =>
+                onAction({ type: "individualizeConcept", conceptKey: group.key })
+              }
+            >
+              {tr("Resolve individually")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {mode === "confirm" ? (
+        <div className="flex flex-col gap-2">
+          <label className="flex min-h-11 items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={group.learnRule}
+              aria-label={learnLabel}
+              onChange={() =>
+                onAction({ type: "toggleConceptLearnRule", conceptKey: group.key })
+              }
+            />
+            <span>{learnLabel}</span>
+          </label>
+          <span className="text-[11px] text-muted-foreground">
+            {group.learnRule
+              ? tr("Will be learned")
+              : group.hasMatchedRule
+                ? tr("Existing rule")
+                : tr("Movements reviewed individually do not learn a rule.")}
+          </span>
+          {!group.categoryVariable ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-10 self-start"
+              onClick={() =>
+                onAction({
+                  type: "setConceptVariable",
+                  conceptKey: group.key,
+                  variable: true,
+                })
+              }
+            >
+              {tr("Mark as variable category")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <details className="rounded-control border border-border bg-background px-2 py-1">
+        <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold text-accent">
+          {tr("Correct")}
+        </summary>
+        <div className="pb-2">
+          <ClassificationFields
+            idPrefix={idPrefix}
+            value={representative}
+            catalogue={catalogue}
+            envelopes={accountEnvelopes}
+            messages={messages}
+            onChange={(patch) =>
+              onAction({ type: "updateConcept", conceptKey: group.key, patch })
+            }
+          />
+        </div>
+      </details>
+      <details className="rounded-control border border-border bg-background px-2 py-1">
+        <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold text-accent">
+          {tr("See movements")}
+        </summary>
+        <div className="pb-2">
+          <ConceptMovementList
+            group={group}
+            state={state}
+            messages={messages}
+            locale={locale}
+            onAction={onAction}
+          />
+        </div>
+      </details>
+    </article>
+  );
+}
+
+function IndividualRowCard({
+  row,
+  state,
+  catalogue,
+  accountEnvelopes,
   messages,
   locale,
   onAction,
@@ -741,140 +1017,103 @@ function ReviewRow({
   row: ReviewRowDraft;
   state: ReviewState;
   catalogue: LocalizedCatalogue;
-  envelopes: EnvelopeOption[];
+  accountEnvelopes: EnvelopeOption[];
   messages: TranslationMap;
   locale: Locale;
   onAction: (action: ReviewAction) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
-  const rowEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  const idPrefix = `review-individual-${row.row_id}`;
   return (
-    <tr data-testid={`review-row-${row.row_id}`} className="block border-b border-border py-3 sm:table-row sm:border-0">
-      <Cell label={tr("Include")}>
-        <input
-          type="checkbox"
-          aria-label={tr("Include {concept}", { concept: row.concept })}
-          className="h-5 w-5"
-          checked={row.selected}
-          onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
-        />
-      </Cell>
-      <Cell label={tr("Date")}>
-        <span className="whitespace-nowrap">{formatCalendarDate(row.occurred_on, locale)}</span>
-      </Cell>
-      <Cell label={tr("Concept")}>
-        <div className="flex min-w-40 flex-col gap-1">
-          <span className="font-semibold">{row.concept}</span>
-          <span className="text-[11px] text-muted-foreground">
-            {row.direction === "debit" ? tr("Out") : tr("In")}
-          </span>
-          <IdenticalWarning
-            row={row}
-            messages={messages}
-            onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+    <article
+      data-testid={`review-row-${row.row_id}`}
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-xs"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2 font-semibold">
+          <input
+            type="checkbox"
+            aria-label={tr("Include {concept}", { concept: row.concept })}
+            className="h-5 w-5"
+            checked={row.selected}
+            onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
           />
-        </div>
-      </Cell>
-      <Cell label={tr("Amount")}>
+          <span>{formatCalendarDate(row.occurred_on, locale)}</span>
+        </label>
+        <span className="min-w-0 break-words text-sm font-bold">{row.concept}</span>
+        <span className="text-[11px] text-muted-foreground">
+          {row.direction === "debit" ? tr("Out") : tr("In")}
+        </span>
         <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
-      </Cell>
-      <Cell label={tr("Category and attributes")}>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-0.5">
-            <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
-              {(() => {
-                const selected = financesCategoryLookup(row.category_key, catalogue);
-                return selected ? (
-                  <CategoryIcon
-                    icon={selected.leaf.icon}
-                    colorSlot={selected.group.color_slot}
-                    size={22}
-                    iconSize={13}
-                    testId={`finances-review-category-icon-${row.row_id}`}
-                  />
-                ) : null;
-              })()}
-              <span>{categoryLabel(row.category_key, catalogue, tr)}</span>
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              {attributeSummary(row, tr)}
-            </span>
-          </div>
-          <details className="rounded-control border border-border bg-background px-2 py-1">
-            <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold text-accent">
-              {tr("Correct")}
-            </summary>
-            <div className="pb-2">
-              <ClassificationFields
-                idPrefix={`review-${row.row_id}`}
-                value={row}
-                catalogue={catalogue}
-                envelopes={rowEnvelopes}
-                messages={messages}
-                onChange={(patch) =>
-                  onAction({ type: "updateRow", rowId: row.row_id, patch })
-                }
-              />
-            </div>
-          </details>
-        </div>
-      </Cell>
-      <Cell label={tr("Confidence")}>
-        <div className="flex flex-col items-start gap-1">
-          <Badge
-            variant={confidenceVariant(row.confidence)}
-            data-testid={`finances-confidence-${row.row_id}`}
-          >
-            {confidenceLabel(row.confidence, tr)}
-          </Badge>
-          {row.model_estimate !== null ? (
-            <span className="text-[11px] text-muted-foreground">
-              {tr("Model estimate: {value}%", {
-                value: Math.round(row.model_estimate * 100),
-              })}
-            </span>
-          ) : null}
-        </div>
-      </Cell>
-      <Cell label={tr("Envelope")}>
-        <span>{envelope ? envelope.name : tr("No envelope")}</span>
-      </Cell>
-      <Cell label={tr("Actions")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
-            <input
-              type="checkbox"
-              className="h-5 w-5"
-              checked={row.learn_rule}
-              onChange={() => onAction({ type: "toggleLearnRule", rowId: row.row_id })}
-            />
-            {tr("Learn rule")}
-          </label>
-          <Button
-            type="button"
-            variant="destructive"
-            className="min-h-11"
-            data-testid={`finances-drop-${row.row_id}`}
-            onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
-          >
-            {tr("Drop")}
-          </Button>
-        </div>
-      </Cell>
-    </tr>
+        <Badge
+          variant={confidenceVariant(row.confidence)}
+          data-testid={`finances-confidence-${row.row_id}`}
+        >
+          {confidenceLabel(row.confidence, tr)}
+        </Badge>
+        <Button
+          type="button"
+          variant="destructive"
+          className="min-h-11"
+          data-testid={`finances-drop-${row.row_id}`}
+          onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+        >
+          {tr("Drop")}
+        </Button>
+      </div>
+      {row.model_estimate !== null ? (
+        <span className="text-[11px] text-muted-foreground">
+          {tr("Model estimate: {value}%", { value: Math.round(row.model_estimate * 100) })}
+        </span>
+      ) : null}
+      <IdenticalWarning
+        row={row}
+        messages={messages}
+        onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+      />
+      <ClassificationFields
+        idPrefix={idPrefix}
+        value={row}
+        catalogue={catalogue}
+        envelopes={accountEnvelopes}
+        messages={messages}
+        onChange={(patch) => onAction({ type: "updateRow", rowId: row.row_id, patch })}
+      />
+    </article>
   );
 }
 
-function ReviewStepIndicator({ step, messages }: { step: 1 | 2; messages: TranslationMap }) {
+function ReviewStepIndicator({
+  step,
+  total,
+  messages,
+}: {
+  step: 1 | 2 | 3;
+  total: 2 | 3;
+  messages: TranslationMap;
+}) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const label =
+    step === 1
+      ? total === 3
+        ? tr("Step 1 of 3 · Blocking issues")
+        : tr("Step 1 of 2 · Blocking issues")
+      : step === 2
+        ? total === 3
+          ? tr("Step 2 of 3 · Confirmations")
+          : tr("Step 2 of 2 · Confirmations")
+        : tr("Step 3 of 3 · Individual movements");
   return (
     <header data-testid="finances-review-step" className="flex flex-col gap-0.5">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {step === 1 ? tr("Step 1 of 2 · Blocking issues") : tr("Step 2 of 2 · Confirmations")}
+        {label}
       </p>
       <h2 className="text-sm font-bold">
-        {step === 1 ? tr("Blocking issues") : tr("Confirmation summary")}
+        {step === 1
+          ? tr("Blocking issues")
+          : step === 2
+            ? tr("Confirmation summary")
+            : tr("Individual movements")}
       </h2>
     </header>
   );
@@ -888,6 +1127,8 @@ function blockerText(blocker: ReviewBlocker, tr: Translate): string {
       return tr("{count} selected rows have no category.", { count: blocker.count ?? 0 });
     case "missingAttributes":
       return tr("{count} selected rows are missing attributes.", { count: blocker.count ?? 0 });
+    case "mixedProposal":
+      return tr("Mixed proposals: apply one classification to all or resolve them individually.");
     case "checksumAck":
       return tr("Acknowledge the statement checksum before confirming.");
   }
@@ -981,66 +1222,6 @@ function MemoryWarning({ messages }: { messages: TranslationMap }) {
   );
 }
 
-function ReviewRowTable({
-  rows,
-  state,
-  catalogue,
-  envelopes,
-  messages,
-  locale,
-  onAction,
-}: {
-  rows: ReviewRowDraft[];
-  state: ReviewState;
-  catalogue: LocalizedCatalogue;
-  envelopes: EnvelopeOption[];
-  messages: TranslationMap;
-  locale: Locale;
-  onAction: (action: ReviewAction) => void;
-}) {
-  const tr: Translate = (text, params) => t(text, messages, params);
-  if (rows.length === 0) {
-    return (
-      <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
-        {tr("No rows match this filter.")}
-      </p>
-    );
-  }
-  return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface p-3">
-      <table className="block w-full border-collapse text-left text-xs sm:table">
-        <caption className="sr-only">{tr("Statement review")}</caption>
-        <thead className="hidden text-[11px] uppercase text-muted-foreground sm:table-header-group">
-          <tr>
-            <th scope="col" className="px-2 py-2">{tr("Include")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Date")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Concept")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Amount")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Category and attributes")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Confidence")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Envelope")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
-          </tr>
-        </thead>
-        <tbody className="block sm:table-row-group">
-          {rows.map((row) => (
-            <ReviewRow
-              key={row.row_id}
-              row={row}
-              state={state}
-              catalogue={catalogue}
-              envelopes={envelopes}
-              messages={messages}
-              locale={locale}
-              onAction={onAction}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function ReviewBlockersStep({
   state,
   catalogue,
@@ -1052,15 +1233,19 @@ function ReviewBlockersStep({
   onReset,
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const blocking = blockingRows(state);
+  const blocking = blockingConceptGroups(state);
+  const total = reviewStepTotal(state);
   const { accountName, bankName } = importDestination(
     options,
     state.source.account_id,
     state.source.bank_account_id,
   );
+  const accountEnvelopes = envelopes.filter(
+    (entry) => entry.account_id === state.source.account_id,
+  );
   return (
     <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={1} messages={messages} />
+      <ReviewStepIndicator step={1} total={total} messages={messages} />
       <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
@@ -1077,18 +1262,23 @@ function ReviewBlockersStep({
       {blocking.length > 0 ? (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
-            <h3 className="font-semibold">{tr("Blocking rows")}</h3>
+            <h3 className="font-semibold">{tr("Blocking concepts")}</h3>
             <span className="text-muted-foreground">{blocking.length}</span>
           </div>
-          <ReviewRowTable
-            rows={blocking}
-            state={state}
-            catalogue={catalogue}
-            envelopes={envelopes}
-            messages={messages}
-            locale={locale}
-            onAction={onAction}
-          />
+          {blocking.map((group) => (
+            <ConceptCard
+              key={group.key}
+              group={group}
+              mode="blocking"
+              state={state}
+              catalogue={catalogue}
+              envelopes={envelopes}
+              accountEnvelopes={accountEnvelopes}
+              messages={messages}
+              locale={locale}
+              onAction={onAction}
+            />
+          ))}
         </section>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
@@ -1161,12 +1351,17 @@ function ReviewConfirmSummary({
           value={`${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`}
         />
         <SummaryItem label={tr("Currency")} value={state.source.currency} />
+        <SummaryItem label={tr("Concepts")} value={String(summary.conceptCount)} />
         <SummaryItem
           label={tr("Movements to create")}
           value={`${summary.selectedCount} · ${tr("{selected} of {total} selected", {
             selected: summary.selectedCount,
             total: state.rows.length,
           })}`}
+        />
+        <SummaryItem
+          label={tr("Total")}
+          value={formatMoney(summary.selectedTotalMinor, state.source.currency, locale)}
         />
         {summary.omittedCount > 0 ? (
           <SummaryItem label={tr("Rows omitted")} value={String(summary.omittedCount)} />
@@ -1177,6 +1372,12 @@ function ReviewConfirmSummary({
           label={tr("Matched to an existing rule")}
           value={String(summary.matchedRuleCount)}
         />
+        {summary.individualCount > 0 ? (
+          <SummaryItem
+            label={tr("Movements reviewed individually")}
+            value={String(summary.individualCount)}
+          />
+        ) : null}
         {summary.identicalCount > 0 ? (
           <SummaryItem label={tr("Identical rows")} value={String(summary.identicalCount)} />
         ) : null}
@@ -1225,39 +1426,54 @@ function ReviewConfirmStep({
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const submitting = state.status === "submitting";
-  const confirmable = nonBlockingRows(state);
-  const rows = visibleNonBlockingRows(state);
+  const individual = needsIndividualStep(state);
+  const total = reviewStepTotal(state);
   const { accountName, bankName } = importDestination(
     options,
     state.source.account_id,
     state.source.bank_account_id,
   );
+  const accountEnvelopes = envelopes.filter(
+    (entry) => entry.account_id === state.source.account_id,
+  );
+  const groups = confirmableConceptGroups(state, (row) => {
+    if (state.filters.confidence !== "all" && row.confidence !== state.filters.confidence) {
+      return false;
+    }
+    if (state.filters.identicalOnly && !row.identical_in_batch) return false;
+    return true;
+  });
   return (
     <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={2} messages={messages} />
+      <ReviewStepIndicator step={2} total={total} messages={messages} />
       <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
       <MemoryWarning messages={messages} />
       <ReviewConfirmSummary state={state} messages={messages} locale={locale} />
       <BulkToolbar state={state} messages={messages} onAction={onAction} />
-      {confirmable.length === 0 ? (
+      {groups.length === 0 ? (
         <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
           {tr("No rows to confirm.")}
         </p>
       ) : (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
-            <h3 className="font-semibold">{tr("Rows to confirm")}</h3>
-            <span className="text-muted-foreground">{rows.length}</span>
+            <h3 className="font-semibold">{tr("Concepts to confirm")}</h3>
+            <span className="text-muted-foreground">{groups.length}</span>
           </div>
-          <ReviewRowTable
-            rows={rows}
-            state={state}
-            catalogue={catalogue}
-            envelopes={envelopes}
-            messages={messages}
-            locale={locale}
-            onAction={onAction}
-          />
+          {groups.map((group) => (
+            <ConceptCard
+              key={group.key}
+              group={group}
+              mode="confirm"
+              state={state}
+              catalogue={catalogue}
+              envelopes={envelopes}
+              accountEnvelopes={accountEnvelopes}
+              messages={messages}
+              locale={locale}
+              onAction={onAction}
+            />
+          ))}
         </section>
       )}
       {hasReviewBlockers(state) ? (
@@ -1291,6 +1507,181 @@ function ReviewConfirmStep({
           >
             {tr("Discard review")}
           </Button>
+          {individual ? (
+            <Button
+              type="button"
+              className="min-h-11 w-full sm:w-auto"
+              data-testid="finances-review-continue-individual"
+              disabled={!canContinueToIndividual(state)}
+              aria-describedby="finances-review-summary"
+              onClick={() => onAction({ type: "setStep", step: 3 })}
+            >
+              {tr("Continue to individual movements")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              className="min-h-11 w-full sm:w-auto"
+              data-testid="finances-import-confirm"
+              disabled={!canConfirm(state)}
+              aria-busy={submitting}
+              aria-describedby="finances-review-summary"
+              onClick={onConfirm}
+            >
+              {submitting ? tr("Confirming…") : tr("Confirm import")}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewIndividualStep({
+  state,
+  catalogue,
+  envelopes,
+  options,
+  messages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: ReviewStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const submitting = state.status === "submitting";
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  const accountEnvelopes = envelopes.filter(
+    (entry) => entry.account_id === state.source.account_id,
+  );
+  const groups = confirmableGroupsInIndividualStep(state);
+  const invalid = invalidIndividualRows(state);
+  return (
+    <div className="flex flex-col gap-4">
+      <ReviewStepIndicator step={3} total={3} messages={messages} />
+      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <MemoryWarning messages={messages} />
+      <AlreadyImportedSkippedNotice
+        count={state.source.already_imported_count}
+        messages={messages}
+      />
+      <p className="rounded-control border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+        {tr("Movements reviewed individually do not learn a rule.")}
+      </p>
+      {groups.map((group) => (
+        <section
+          key={group.key}
+          data-testid={`finances-individual-group-${group.key}`}
+          className="flex flex-col gap-2 rounded-card border border-border bg-background p-3"
+        >
+          <header className="flex flex-col gap-1">
+            <h3 className="break-words text-sm font-bold">{group.concept}</h3>
+            <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-muted-foreground">
+              <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+              <span>{tr("Movements")}: {group.count}</span>
+              <span className="font-mono tabular-nums">
+                {tr("Total")}: <MoneyCell value={group.totalMinor} currency={state.source.currency} locale={locale} />
+              </span>
+            </div>
+            {group.categoryVariable ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-xs text-warning">
+                  {tr("Variable category: it will not be remembered")}
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11 self-start"
+                  onClick={() =>
+                    onAction({
+                      type: "setConceptVariable",
+                      conceptKey: group.key,
+                      variable: false,
+                    })
+                  }
+                >
+                  {tr("This concept is always this category (remember it)")}
+                </Button>
+              </div>
+            ) : group.individuallyChosen ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="min-h-11 self-start"
+                onClick={() =>
+                  onAction({ type: "returnConceptToLevel", conceptKey: group.key })
+                }
+              >
+                {tr("Review by concept")}
+              </Button>
+            ) : (
+              <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={group.learnRule}
+                  aria-label={group.learnRule ? tr("Learn rule") : tr("Do not remember")}
+                  onChange={() =>
+                    onAction({ type: "toggleConceptLearnRule", conceptKey: group.key })
+                  }
+                />
+                <span>{group.learnRule ? tr("Learn rule") : tr("Do not remember")}</span>
+              </label>
+            )}
+          </header>
+          <div className="flex flex-col gap-2">
+            {group.rows
+              .filter((row) => row.selected)
+              .map((row) => (
+                <IndividualRowCard
+                  key={row.row_id}
+                  row={row}
+                  state={state}
+                  catalogue={catalogue}
+                  accountEnvelopes={accountEnvelopes}
+                  messages={messages}
+                  locale={locale}
+                  onAction={onAction}
+                />
+              ))}
+          </div>
+        </section>
+      ))}
+      {invalid.length > 0 ? (
+        <p
+          role="alert"
+          data-testid="finances-individual-blocked"
+          className="rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+        >
+          {tr("Resolve these movements individually before confirming.")}
+        </p>
+      ) : null}
+      {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
+      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-11 w-full sm:w-auto"
+          data-testid="finances-review-back"
+          disabled={submitting}
+          onClick={() => onAction({ type: "setStep", step: 2 })}
+        >
+          {tr("Back")}
+        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={onReset}
+            disabled={submitting}
+          >
+            {tr("Discard review")}
+          </Button>
           <Button
             type="button"
             className="min-h-11 w-full sm:w-auto"
@@ -1308,6 +1699,12 @@ function ReviewConfirmStep({
   );
 }
 
+function confirmableGroupsInIndividualStep(state: ReviewState): ReviewConceptGroup[] {
+  return reviewConceptGroups(state, (row) => row.selected).filter(
+    (group) => group.inIndividualStep && group.rows.length > 0,
+  );
+}
+
 export interface ReviewStepProps {
   state: ReviewState;
   catalogue: LocalizedCatalogue;
@@ -1320,10 +1717,12 @@ export interface ReviewStepProps {
   onReset: () => void;
 }
 
-/** The in-memory review: step 1 resolves blocking issues, step 2 confirms. */
+/** The in-memory review: step 1 blocking concepts, step 2 confirm, optional step 3 individuals. */
 export function ReviewStep(props: ReviewStepProps) {
-  const effectiveStep = props.state.step === 2 ? 2 : 1;
-  if (effectiveStep === 2) return <ReviewConfirmStep {...props} />;
+  if (props.state.step === 3 && needsIndividualStep(props.state)) {
+    return <ReviewIndividualStep {...props} />;
+  }
+  if (props.state.step === 2) return <ReviewConfirmStep {...props} />;
   return <ReviewBlockersStep {...props} />;
 }
 

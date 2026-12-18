@@ -42,7 +42,9 @@ class FinancesStateTest {
         id: String = "r1",
         occurredOn: String = "2026-11-03",
         amountMinor: Long = -1250,
+        direction: String = "debit",
         concept: String = "COMPRA MERCADONA",
+        normalizedConcept: String = "",
         categoryKey: String? = "food.groceries",
         nature: String? = "one_off",
         recurring: String? = "no",
@@ -57,7 +59,9 @@ class FinancesStateTest {
         rowId = id,
         occurredOn = occurredOn,
         amountMinor = amountMinor,
+        direction = direction,
         concept = concept,
+        normalizedConcept = normalizedConcept,
         categoryKey = categoryKey,
         nature = nature,
         recurring = recurring,
@@ -877,5 +881,220 @@ class FinancesStateTest {
         val vm = FinancesViewModel()
         vm.refreshDefaultCurrency(api)
         assertEquals("GBP", vm.defaultCurrency)
+    }
+
+    @Test
+    fun `concept grouping uses normalised concept and direction and keeps totals and worst confidence`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "a", concept = "COMPRA MERCADONA", normalizedConcept = "mercadona", amountMinor = -1000, confidence = "high"),
+                    row(id = "b", concept = "MERCADONA S.L.", normalizedConcept = "mercadona", amountMinor = -2500, confidence = "low"),
+                    row(
+                        id = "c",
+                        concept = "ABONO MERCADONA",
+                        normalizedConcept = "mercadona",
+                        direction = "credit",
+                        amountMinor = 500,
+                        categoryKey = "income.refund",
+                        confidence = "medium",
+                    ),
+                ),
+            ),
+            "key-1",
+        )
+        val groups = state.conceptGroups()
+        assertEquals(2, groups.size)
+        val debit = groups.first { it.key == "debit:mercadona" }
+        assertEquals("COMPRA MERCADONA", debit.concept)
+        assertEquals(2, debit.count)
+        assertEquals(-3500L, debit.totalMinor)
+        assertEquals("low", debit.worstConfidence)
+        assertEquals(1, debit.highCount)
+        assertEquals(1, debit.lowCount)
+        val credit = groups.first { it.key == "credit:mercadona" }
+        assertEquals(1, credit.count)
+        assertEquals(500L, credit.totalMinor)
+        assertEquals("medium", credit.worstConfidence)
+        assertEquals("credit", state.rows.first { it.rowId == "c" }.direction)
+        assertEquals("mercadona", state.rows.first { it.rowId == "c" }.normalizedConcept)
+    }
+
+    @Test
+    fun `one step 1 concept card resolves every occurrence of the concept`() {
+        val missing = row(id = "r1", concept = "SIN CATEGORIA", categoryKey = null, nature = null, recurring = null, costType = null, beneficiary = null, reimbursable = null)
+        val missing2 = row(id = "r2", concept = "SIN CATEGORIA", categoryKey = null, nature = null, recurring = null, costType = null, beneficiary = null, reimbursable = null)
+        val state = createReviewState(review(listOf(missing, missing2)), "key-1")
+        val key = financesConceptKey(state.rows.first())
+        assertEquals(1, state.blockingConcepts().size)
+        assertTrue(state.hasBlockers())
+        assertFalse(state.canContinue())
+        val resolved = state.withConceptCategory(key, "food.groceries")
+        assertTrue(resolved.rows.all { it.categoryKey == "food.groceries" })
+        assertFalse(resolved.hasBlockers())
+        assertTrue(resolved.canContinue())
+        val edited = resolved.withUpdatedConcept(key) { it.copy(beneficiary = "children") }
+        assertTrue(edited.rows.all { it.beneficiary == "children" })
+    }
+
+    @Test
+    fun `mixed proposals block until applied to all or resolved individually in step 3`() {
+        val first = row(id = "r1", categoryKey = "food.groceries")
+        val second = row(id = "r2", categoryKey = "vehicle.fuel")
+        val base = createReviewState(review(listOf(first, second)), "key-1")
+        val key = financesConceptKey(base.rows.first())
+        assertEquals(1, base.blockers().mixedProposal)
+        assertTrue(base.hasBlockers())
+        val applied = base.withAppliedConceptClassification(key, "r1")
+        assertTrue(applied.rows.all { it.categoryKey == "food.groceries" })
+        assertFalse(applied.hasBlockers())
+
+        val individual = base.withIndividualConcept(key)
+        assertFalse(individual.hasBlockers())
+        assertTrue(individual.needsIndividualStep())
+        val step2 = individual.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, step2.step)
+        assertEquals(3, step2.reviewStepTotal())
+        val step3 = step2.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        assertEquals(FINANCES_REVIEW_STEP_INDIVIDUAL, step3.step)
+        assertTrue(buildConfirmBody(step3).rows.all { it.learnRule == false })
+        val returned = step3.withReturnedConcept(key)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, returned.step)
+        assertTrue(returned.blockedNotice)
+        assertEquals(1, returned.blockers().mixedProposal)
+    }
+
+    @Test
+    fun `step 2 concept edits apply to all rows and one rule is counted per concept`() {
+        val first = row(id = "r1", occurredOn = "2026-11-03", amountMinor = -1000)
+        val second = row(id = "r2", occurredOn = "2026-11-04", amountMinor = -2000)
+        val state = createReviewState(review(listOf(first, second)), "key-1")
+        val key = financesConceptKey(state.rows.first())
+        val edited = state
+            .withStep(FINANCES_REVIEW_STEP_CONFIRM)
+            .withUpdatedConcept(key) { it.copy(beneficiary = "children", envelopeId = "e1") }
+        assertTrue(edited.rows.all { it.beneficiary == "children" && it.envelopeId == "e1" })
+        val summary = edited.summary()
+        assertEquals(1, summary.conceptCount)
+        assertEquals(2, summary.selectedCount)
+        assertEquals(-3000L, summary.selectedTotalMinor)
+        assertEquals(1, summary.learnRuleCount)
+        assertEquals(0, summary.individualCount)
+        assertTrue(buildConfirmBody(edited).rows.all { it.learnRule == true && it.beneficiary == "children" })
+    }
+
+    @Test
+    fun `existing matched rule does not re-learn by default and can be updated once`() {
+        val state = createReviewState(
+            review(listOf(row(id = "r1", matchedRuleId = "rule-1"), row(id = "r2", matchedRuleId = "rule-1"))),
+            "key-1",
+        )
+        assertTrue(state.rows.all { !it.learnRule })
+        assertEquals(0, state.summary().learnRuleCount)
+        assertEquals(1, state.summary().matchedRuleCount)
+        val updated = state.toggleConceptLearnRule(financesConceptKey(state.rows.first()))
+        assertTrue(updated.rows.all { it.learnRule })
+        assertEquals(1, updated.summary().learnRuleCount)
+        assertTrue(buildConfirmBody(updated).rows.all { it.learnRule == true })
+    }
+
+    @Test
+    fun `no-record concept moves to step 3 and toggling back preserves concept edits`() {
+        val first = row(id = "r1", amountMinor = -1000)
+        val second = row(id = "r2", amountMinor = -2000)
+        val key = financesConceptKey(createReviewState(review(listOf(first)), "k").rows.first())
+        val base = createReviewState(review(listOf(first, second)), "key-1")
+            .withStep(FINANCES_REVIEW_STEP_CONFIRM)
+            .withUpdatedConcept(key) { it.copy(beneficiary = "children") }
+        val noRecord = base.toggleConceptLearnRule(key)
+        assertTrue(noRecord.rows.all { !it.learnRule })
+        assertTrue(noRecord.needsIndividualStep())
+        assertEquals(3, noRecord.reviewStepTotal())
+        val step3 = noRecord.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        assertEquals(FINANCES_REVIEW_STEP_INDIVIDUAL, step3.step)
+        assertTrue(buildConfirmBody(step3).rows.all { it.learnRule == false })
+        val edited = step3.withUpdatedRow("r1") { it.copy(categoryKey = "vehicle.fuel") }
+        assertEquals("vehicle.fuel", edited.rows.first { it.rowId == "r1" }.categoryKey)
+        assertEquals("children", edited.rows.first { it.rowId == "r1" }.beneficiary)
+        val back = edited.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals("vehicle.fuel", back.rows.first { it.rowId == "r1" }.categoryKey)
+        val again = back.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        assertEquals("vehicle.fuel", again.rows.first { it.rowId == "r1" }.categoryKey)
+
+        val consistent = base
+            .toggleConceptLearnRule(key)
+            .withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+            .toggleConceptLearnRule(key)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, consistent.step)
+        assertTrue(consistent.rows.all { it.learnRule && it.beneficiary == "children" })
+    }
+
+    @Test
+    fun `step 3 is skipped when no concept needs individual review`() {
+        val state = createReviewState(review(listOf(row())), "key-1")
+            .withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertFalse(state.needsIndividualStep())
+        assertEquals(2, state.reviewStepTotal())
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, state.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL).step)
+        assertTrue(state.canConfirm())
+    }
+
+    @Test
+    fun `variable concepts go to step 3 and validate only selected movements without learning`() {
+        val missing = row(
+            id = "r1",
+            concept = "BIZUM A MARIA",
+            normalizedConcept = "bizum a maria",
+            categoryVariable = true,
+            categoryKey = null,
+            nature = null,
+            recurring = null,
+            costType = null,
+            beneficiary = null,
+            reimbursable = null,
+        )
+        val complete = row(
+            id = "r2",
+            concept = "BIZUM A MARIA",
+            normalizedConcept = "bizum a maria",
+            categoryVariable = true,
+        )
+        val base = createReviewState(review(listOf(missing, complete)), "key-1")
+        assertTrue(base.rows.all { !it.learnRule })
+        assertFalse(base.hasBlockers())
+        assertTrue(base.canContinue())
+        assertEquals(1, base.invalidIndividualRows().size)
+        assertTrue(base.needsIndividualStep())
+        val step2 = base.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertTrue(step2.canContinueToIndividual())
+        val step3 = step2.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        assertEquals(FINANCES_REVIEW_STEP_INDIVIDUAL, step3.step)
+        assertFalse(step3.canConfirm())
+        val resolved = step3.withCategory("r1", "food.groceries")
+        assertTrue(resolved.canConfirm())
+        assertTrue(buildConfirmBody(resolved).rows.all { it.learnRule == false })
+        val excluded = resolved.withSelected("r1", false)
+        assertEquals(listOf("r2"), excluded.individualStepRows().map { it.rowId })
+        assertEquals(listOf("r2"), buildConfirmBody(excluded).rows.map { it.rowId })
+    }
+
+    @Test
+    fun `debit and credit concept decisions stay independent`() {
+        val debit = row(id = "r1", concept = "COMPRA MERCADONA", normalizedConcept = "compra mercadona")
+        val credit = row(
+            id = "r2",
+            concept = "ABONO MERCADONA",
+            normalizedConcept = "compra mercadona",
+            direction = "credit",
+            amountMinor = 500,
+            categoryKey = "income.refund",
+        )
+        val base = createReviewState(review(listOf(debit, credit)), "key-1")
+        val debitKey = financesConceptKey(base.rows.first { it.rowId == "r1" })
+        val creditKey = financesConceptKey(base.rows.first { it.rowId == "r2" })
+        assertTrue(debitKey != creditKey)
+        val edited = base.withUpdatedConcept(debitKey) { it.copy(beneficiary = "children") }
+        assertEquals("children", edited.rows.first { it.rowId == "r1" }.beneficiary)
+        assertEquals("household", edited.rows.first { it.rowId == "r2" }.beneficiary)
     }
 }

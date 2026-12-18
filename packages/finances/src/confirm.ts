@@ -19,6 +19,7 @@ import {
   isVariableConcept,
   learnRulesFromConfirmations,
   matchRule,
+  normalizeConcept,
   type ConceptPattern,
   type ConfirmedMovement,
   type MovementInput,
@@ -316,6 +317,48 @@ export async function persistRuleLearnings(
       );
     }
   }
+}
+
+function ruleTargetSignature(movement: ConfirmedMovement): string {
+  return [
+    movement.category_key,
+    movement.nature,
+    movement.recurring,
+    movement.cost_type,
+    movement.beneficiary,
+    movement.reimbursable,
+    movement.envelope_id ?? "",
+  ].join("|");
+}
+
+/**
+ * One rule per concept: when confirmed movements sharing a normalised concept
+ * ask to learn different destinations, none of them teaches the rule so the
+ * single account-scope rule can never be overwritten into a conflicting state.
+ * Identical destinations keep the normal feedback path (and its hit counting).
+ */
+export function movementsForRuleLearning(
+  confirmed: readonly ConfirmedMovement[],
+): ConfirmedMovement[] {
+  const byConcept = new Map<string, ConfirmedMovement[]>();
+  for (const movement of confirmed) {
+    if (movement.learn_rule === false) continue;
+    const pattern = normalizeConcept(movement.concept);
+    const list = byConcept.get(pattern);
+    if (list) list.push(movement);
+    else byConcept.set(pattern, [movement]);
+  }
+  const conflicting = new Set<string>();
+  for (const [pattern, movements] of byConcept) {
+    const targets = new Set(movements.map(ruleTargetSignature));
+    if (targets.size > 1) conflicting.add(pattern);
+  }
+  if (conflicting.size === 0) return [...confirmed];
+  return confirmed.map((movement) =>
+    conflicting.has(normalizeConcept(movement.concept))
+      ? { ...movement, learn_rule: false }
+      : movement,
+  );
 }
 
 async function requireAccountAccess(
@@ -661,7 +704,8 @@ async function confirmInTransaction(
     }
 
     if (confirmed.length > 0) {
-      const learned = learnRulesFromConfirmations(confirmed, rules, {
+      const learnings = movementsForRuleLearning(confirmed);
+      const learned = learnRulesFromConfirmations(learnings, rules, {
         now: nowIso,
         actorId: userId,
         conceptPatterns,

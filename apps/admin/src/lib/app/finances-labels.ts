@@ -98,9 +98,32 @@ export interface FinancesImportLabels {
   ackMissing: string;
   stepBlockers: string;
   stepConfirm: string;
+  stepBlockers3: string;
+  stepConfirm3: string;
+  stepIndividual3: string;
   blockingIssues: string;
   blockingRows: string;
+  blockingConcepts: string;
   rowsToConfirm: string;
+  conceptsToConfirm: string;
+  concepts: string;
+  concept: string;
+  total: string;
+  out: string;
+  in: string;
+  individualMovements: string;
+  seeMovements: string;
+  applyClassificationToAll: string;
+  resolveIndividually: string;
+  mixedProposal: string;
+  doNotRemember: string;
+  existingRule: string;
+  willBeLearned: string;
+  reviewByConcept: string;
+  individualRuleNote: string;
+  continueToIndividual: string;
+  resolveIndividualBeforeConfirm: string;
+  individualMovementsReviewed: string
   noRowsToConfirm: string;
   alreadyImportedSkipped: string;
   alreadyImportedAll: string;
@@ -467,9 +490,32 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     ackMissing: tr("Acknowledge the statement checksum before confirming."),
     stepBlockers: tr("Step 1 of 2 · Blocking issues"),
     stepConfirm: tr("Step 2 of 2 · Confirmations"),
+    stepBlockers3: tr("Step 1 of 3 · Blocking issues"),
+    stepConfirm3: tr("Step 2 of 3 · Confirmations"),
+    stepIndividual3: tr("Step 3 of 3 · Individual movements"),
     blockingIssues: tr("Blocking issues"),
     blockingRows: tr("Blocking rows"),
+    blockingConcepts: tr("Blocking concepts"),
     rowsToConfirm: tr("Rows to confirm"),
+    conceptsToConfirm: tr("Concepts to confirm"),
+    concepts: tr("Concepts"),
+    concept: tr("Concept"),
+    total: tr("Total"),
+    out: tr("Out"),
+    in: tr("In"),
+    individualMovements: tr("Individual movements"),
+    seeMovements: tr("See movements"),
+    applyClassificationToAll: tr("Apply this classification to all"),
+    resolveIndividually: tr("Resolve individually"),
+    mixedProposal: tr("Mixed proposals: apply one classification to all or resolve them individually."),
+    doNotRemember: tr("Do not remember"),
+    existingRule: tr("Existing rule"),
+    willBeLearned: tr("Will be learned"),
+    reviewByConcept: tr("Review by concept"),
+    individualRuleNote: tr("Movements reviewed individually do not learn a rule."),
+    continueToIndividual: tr("Continue to individual movements"),
+    resolveIndividualBeforeConfirm: tr("Resolve these movements individually before confirming."),
+    individualMovementsReviewed: tr("Movements reviewed individually"),
     noRowsToConfirm: tr("No rows to confirm."),
     alreadyImportedSkipped: tr("Skipped {count} movements that were already imported."),
     alreadyImportedAll: tr("This statement was already imported: its {count} movements already exist."),

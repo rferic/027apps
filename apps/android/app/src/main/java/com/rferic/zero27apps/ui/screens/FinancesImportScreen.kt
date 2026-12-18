@@ -418,7 +418,28 @@ private fun FinancesUploadContent(
     }
 }
 
-private data class FinancesReviewPicker(val rowId: String, val kind: String)
+private data class FinancesReviewPicker(
+    val targetKey: String,
+    val concept: Boolean,
+    val kind: String,
+)
+
+private fun financeRowAttributeSummary(row: FinancesReviewRow, strings: Strings): String =
+    listOf(
+        financesNatureLabel(row.nature, strings),
+        financesRecurringLabel(row.recurring, strings),
+        financesCostTypeLabel(row.costType, strings),
+        financesBeneficiaryLabel(row.beneficiary, strings),
+        financesReimbursableLabel(row.reimbursable, strings),
+    ).joinToString(" · ")
+
+private fun financeReviewStepLabel(step: Int, total: Int, strings: Strings): String = when (step) {
+    FINANCES_REVIEW_STEP_BLOCKERS ->
+        if (total == 3) strings.financesReviewStepBlockers3 else strings.financesReviewStepBlockers
+    FINANCES_REVIEW_STEP_CONFIRM ->
+        if (total == 3) strings.financesReviewStepConfirm3 else strings.financesReviewStepConfirm
+    else -> strings.financesReviewStepIndividual3
+}
 
 @Composable
 private fun FinancesReviewContent(
@@ -430,16 +451,41 @@ private fun FinancesReviewContent(
 ) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
-    var expandedRowId by remember { mutableStateOf<String?>(null) }
+    var expandedEdits by remember { mutableStateOf(emptySet<String>()) }
+    var expandedMovements by remember { mutableStateOf(emptySet<String>()) }
     var picker by remember { mutableStateOf<FinancesReviewPicker?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
     val account = vm.accounts.firstOrNull { it.id == state.accountId }
     val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
     val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
-    val step = if (state.step == FINANCES_REVIEW_STEP_CONFIRM) {
-        FINANCES_REVIEW_STEP_CONFIRM
-    } else {
-        FINANCES_REVIEW_STEP_BLOCKERS
+    val step = when {
+        state.step == FINANCES_REVIEW_STEP_INDIVIDUAL && state.needsIndividualStep() ->
+            FINANCES_REVIEW_STEP_INDIVIDUAL
+        state.step == FINANCES_REVIEW_STEP_INDIVIDUAL || state.step == FINANCES_REVIEW_STEP_CONFIRM ->
+            FINANCES_REVIEW_STEP_CONFIRM
+        else -> FINANCES_REVIEW_STEP_BLOCKERS
+    }
+    val totalSteps = state.reviewStepTotal()
+
+    fun applyCategory(value: String) {
+        val target = picker ?: return
+        vm.updateReview { current ->
+            if (target.concept) current.withConceptCategory(target.targetKey, value)
+            else current.withCategory(target.targetKey, value)
+        }
+        picker = null
+    }
+
+    fun applyClassification(transform: (FinancesReviewRow) -> FinancesReviewRow) {
+        val target = picker ?: return
+        vm.updateReview { current ->
+            if (target.concept) {
+                current.withUpdatedConcept(target.targetKey, transform)
+            } else {
+                current.withUpdatedRow(target.targetKey, transform)
+            }
+        }
+        picker = null
     }
 
     fun confirm() {
@@ -477,11 +523,7 @@ private fun FinancesReviewContent(
             Column(Modifier.weight(1f)) {
                 Text(strings.financesReviewTitle, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (step == FINANCES_REVIEW_STEP_BLOCKERS) {
-                        strings.financesReviewStepBlockers
-                    } else {
-                        strings.financesReviewStepConfirm
-                    },
+                    financeReviewStepLabel(step, totalSteps, strings),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.accent,
@@ -515,266 +557,517 @@ private fun FinancesReviewContent(
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.error = null }) { Text(strings.close) }
         }
-        if (step == FINANCES_REVIEW_STEP_BLOCKERS) {
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
-                if (state.alreadyImportedCount > 0) {
-                    FinancesNoticeBanner(
-                        strings.financesAlreadyImportedSkipped.replace(
-                            "{count}",
-                            state.alreadyImportedCount.toString(),
-                        ),
-                        warning = true,
-                    )
+        when (step) {
+            FINANCES_REVIEW_STEP_BLOCKERS -> {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                    if (state.alreadyImportedCount > 0) {
+                        FinancesNoticeBanner(
+                            strings.financesAlreadyImportedSkipped.replace(
+                                "{count}",
+                                state.alreadyImportedCount.toString(),
+                            ),
+                            warning = true,
+                        )
+                    }
+                    ReviewBlockersCard(state, strings)
+                    ChecksumCard(state, strings, locale) { checked ->
+                        vm.updateReview { it.withAcknowledged(checked) }
+                    }
+                    val blocking = state.blockingConcepts()
+                    if (blocking.isNotEmpty()) {
+                        Text(
+                            "${strings.financesReviewBlockingConcepts}: ${blocking.size}",
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                        for (group in blocking) {
+                            FinancesConceptCard(
+                                group = group,
+                                mode = "blocking",
+                                state = state,
+                                vm = vm,
+                                strings = strings,
+                                locale = locale,
+                                expanded = group.key in expandedEdits,
+                                showMovements = group.key in expandedMovements,
+                                onToggleExpanded = {
+                                    expandedEdits = if (group.key in expandedEdits) {
+                                        expandedEdits - group.key
+                                    } else {
+                                        expandedEdits + group.key
+                                    }
+                                },
+                                onToggleMovements = {
+                                    expandedMovements = if (group.key in expandedMovements) {
+                                        expandedMovements - group.key
+                                    } else {
+                                        expandedMovements + group.key
+                                    }
+                                },
+                                onPick = { kind ->
+                                    picker = FinancesReviewPicker(group.key, concept = true, kind = kind)
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
-                ReviewBlockersCard(state, strings)
-                ChecksumCard(state, strings, locale) { checked ->
-                    vm.updateReview { it.withAcknowledged(checked) }
-                }
-                val blocking = state.blockingRows()
-                if (blocking.isNotEmpty()) {
-                    Text(
-                        "${strings.financesReviewBlockingRows}: ${blocking.size}",
-                        fontSize = 11.sp,
-                        color = palette.mutedForeground,
-                    )
-                    for (row in blocking) {
-                        ReviewRowCard(
-                            row = row,
-                            expanded = expandedRowId == row.rowId,
-                            state = state,
-                            vm = vm,
-                            strings = strings,
-                            locale = locale,
-                            onToggle = {
-                                expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
-                            },
-                            onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface, RoundedCornerShape(16.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (!state.canContinue()) {
+                        val blockers = state.blockers()
+                        val hint = when {
+                            blockers.noRows -> strings.financesReviewNoRows
+                            blockers.missingCategory > 0 -> strings.financesMissingCategoryHint
+                                .replace("{count}", blockers.missingCategory.toString())
+                            blockers.missingAttributes > 0 -> strings.financesMissingAttributesHint
+                                .replace("{count}", blockers.missingAttributes.toString())
+                            blockers.mixedProposal > 0 -> strings.financesReviewMixedProposal
+                            blockers.ackMissing -> strings.financesAckHint
+                            else -> null
+                        }
+                        if (hint != null) {
+                            Text(hint, fontSize = 11.sp, color = palette.mutedForeground)
+                        }
+                    }
+                    Button(
+                        onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
+                        enabled = state.canContinue(),
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                    ) {
+                        Text(
+                            strings.financesReviewContinue,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface, RoundedCornerShape(16.dp))
-                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (!state.canContinue()) {
-                    val blockers = state.blockers()
-                    val hint = when {
-                        blockers.noRows -> strings.financesReviewNoRows
-                        blockers.missingCategory > 0 -> strings.financesMissingCategoryHint
-                            .replace("{count}", blockers.missingCategory.toString())
-                        blockers.missingAttributes > 0 -> strings.financesMissingAttributesHint
-                            .replace("{count}", blockers.missingAttributes.toString())
-                        blockers.ackMissing -> strings.financesAckHint
-                        else -> null
-                    }
-                    if (hint != null) {
-                        Text(hint, fontSize = 11.sp, color = palette.mutedForeground)
-                    }
-                }
-                Button(
-                    onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
-                    enabled = state.canContinue(),
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
+            FINANCES_REVIEW_STEP_CONFIRM -> {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
-                        strings.financesReviewContinue,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                    if (state.alreadyImportedCount > 0) {
+                        FinancesNoticeBanner(
+                            strings.financesAlreadyImportedSkipped.replace(
+                                "{count}",
+                                state.alreadyImportedCount.toString(),
+                            ),
+                            warning = true,
+                        )
+                    }
+                    ReviewSummaryCard(state, strings, locale)
+                    val groups = state.confirmableConcepts()
+                    if (groups.isEmpty()) {
+                        Text(
+                            strings.financesReviewNoRowsToConfirm,
+                            fontSize = 12.sp,
+                            color = palette.mutedForeground,
+                        )
+                    } else {
+                        Text(
+                            "${strings.financesReviewConceptsToConfirm}: ${groups.size}",
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                        for (group in groups) {
+                            FinancesConceptCard(
+                                group = group,
+                                mode = "confirm",
+                                state = state,
+                                vm = vm,
+                                strings = strings,
+                                locale = locale,
+                                expanded = group.key in expandedEdits,
+                                showMovements = group.key in expandedMovements,
+                                onToggleExpanded = {
+                                    expandedEdits = if (group.key in expandedEdits) {
+                                        expandedEdits - group.key
+                                    } else {
+                                        expandedEdits + group.key
+                                    }
+                                },
+                                onToggleMovements = {
+                                    expandedMovements = if (group.key in expandedMovements) {
+                                        expandedMovements - group.key
+                                    } else {
+                                        expandedMovements + group.key
+                                    }
+                                },
+                                onPick = { kind ->
+                                    picker = FinancesReviewPicker(group.key, concept = true, kind = kind)
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface, RoundedCornerShape(16.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (state.hasBlockers()) {
+                        Text(
+                            strings.financesReviewBlockedNotice,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.destructive,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_BLOCKERS) } },
+                        enabled = !state.submitting,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                    ) {
+                        Text(strings.financesReviewBack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (state.needsIndividualStep()) {
+                        Button(
+                            onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL) } },
+                            enabled = state.canContinueToIndividual(),
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                        ) {
+                            Text(
+                                strings.financesReviewContinueIndividual,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = ::confirm,
+                            enabled = state.canConfirm(),
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                        ) {
+                            Text(
+                                if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
-                if (state.alreadyImportedCount > 0) {
-                    FinancesNoticeBanner(
-                        strings.financesAlreadyImportedSkipped.replace(
-                            "{count}",
-                            state.alreadyImportedCount.toString(),
-                        ),
-                        warning = true,
-                    )
-                }
-                ReviewSummaryCard(state, strings, locale)
-                val confirmRows = state.nonBlockingRows()
-                if (confirmRows.isEmpty()) {
+            else -> {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FinancesNoticeBanner(strings.financesMemoryWarning, warning = true)
+                    if (state.alreadyImportedCount > 0) {
+                        FinancesNoticeBanner(
+                            strings.financesAlreadyImportedSkipped.replace(
+                                "{count}",
+                                state.alreadyImportedCount.toString(),
+                            ),
+                            warning = true,
+                        )
+                    }
                     Text(
-                        strings.financesReviewNoRowsToConfirm,
-                        fontSize = 12.sp,
-                        color = palette.mutedForeground,
-                    )
-                } else {
-                    Text(
-                        "${strings.financesReviewRowsToConfirm}: ${confirmRows.size}",
+                        strings.financesReviewIndividualNote,
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
                     )
-                    for (row in confirmRows) {
-                        ReviewRowCard(
-                            row = row,
-                            expanded = expandedRowId == row.rowId,
-                            state = state,
-                            vm = vm,
-                            strings = strings,
-                            locale = locale,
-                            onToggle = {
-                                expandedRowId = if (expandedRowId == row.rowId) null else row.rowId
-                            },
-                            onPick = { kind -> picker = FinancesReviewPicker(row.rowId, kind) },
+                    val groups = state.conceptGroups { it.selected }
+                        .filter { it.inIndividualStep && it.rows.isNotEmpty() }
+                    for (group in groups) {
+                        FinancesCard(Modifier.testTag("finances-individual-group-${group.key}")) {
+                            Text(group.concept, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "${if (group.direction == "debit") strings.financesOut else strings.financesIn} · " +
+                                        strings.financesMovementsCount.replace("{count}", group.count.toString()),
+                                    fontSize = 11.sp,
+                                    color = palette.mutedForeground,
+                                )
+                                Text(
+                                    "${strings.financesTotal}: ",
+                                    fontSize = 11.sp,
+                                    color = palette.mutedForeground,
+                                )
+                                FinancesAmount(
+                                    amountMinor = group.totalMinor,
+                                    currency = state.currency,
+                                    locale = locale,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                            when {
+                                group.categoryVariable -> {
+                                    Text(
+                                        strings.financesVariableConcept,
+                                        fontSize = 11.sp,
+                                        color = palette.warning,
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            vm.updateReview { it.withConceptVariable(group.key, false) }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(
+                                            strings.financesRememberCategory,
+                                            fontSize = 12.sp,
+                                            color = palette.accent,
+                                        )
+                                    }
+                                }
+                                group.individuallyChosen -> {
+                                    TextButton(
+                                        onClick = {
+                                            vm.updateReview { it.withReturnedConcept(group.key) }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(
+                                            strings.financesReviewReviewByConcept,
+                                            fontSize = 12.sp,
+                                            color = palette.accent,
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = group.learnRule,
+                                            onCheckedChange = {
+                                                vm.updateReview { it.toggleConceptLearnRule(group.key) }
+                                            },
+                                        )
+                                        Text(
+                                            if (group.learnRule) strings.financesLearnRule
+                                            else strings.financesReviewDoNotRemember,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            }
+                            for (row in group.rows.filter { it.selected }) {
+                                FinancesIndividualRowCard(
+                                    row = row,
+                                    state = state,
+                                    vm = vm,
+                                    strings = strings,
+                                    locale = locale,
+                                    onPick = { kind ->
+                                        picker = FinancesReviewPicker(row.rowId, concept = false, kind = kind)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    if (state.invalidIndividualRows().isNotEmpty()) {
+                        FinancesErrorBanner(strings.financesReviewResolveIndividual)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface, RoundedCornerShape(16.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
+                        enabled = !state.submitting,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                    ) {
+                        Text(strings.financesReviewBack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick = ::confirm,
+                        enabled = state.canConfirm(),
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                    ) {
+                        Text(
+                            if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface, RoundedCornerShape(16.dp))
-                    .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (state.hasBlockers()) {
-                    Text(
-                        strings.financesReviewBlockedNotice,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.destructive,
-                    )
-                }
-                OutlinedButton(
-                    onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_BLOCKERS) } },
-                    enabled = !state.submitting,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                ) {
-                    Text(strings.financesReviewBack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Button(
-                    onClick = ::confirm,
-                    enabled = state.canConfirm(),
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                ) {
-                    Text(
-                        if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                 }
             }
         }
     }
 
-    picker?.let { target ->
-        val row = state.rows.firstOrNull { it.rowId == target.rowId }
-        if (row == null) {
-            picker = null
+    val activePicker = picker
+    if (activePicker != null) {
+        if (activePicker.concept) {
+            val group = state.conceptGroups().firstOrNull { it.key == activePicker.targetKey }
+            val row = group?.representative
+            if (group == null || row == null) {
+                picker = null
+            } else {
+                when (activePicker.kind) {
+                    "category" -> FinancesCategorySheet(
+                        catalogue = vm.catalogue,
+                        selectedKey = row.categoryKey,
+                        strings = strings,
+                        onSelect = { key -> applyCategory(key) },
+                        onDismiss = { picker = null },
+                    )
+                    "envelope" -> FinancesPickerSheet(
+                        title = strings.financesEnvelope,
+                        subtitle = strings.financesEnvelopeHint,
+                        options = listOf("" to strings.financesNoEnvelope) + envelopes.map { it.id to it.name },
+                        selectedKey = row.envelopeId ?: "",
+                        onSelect = { value ->
+                            applyClassification { it.copy(envelopeId = value.ifBlank { null }) }
+                        },
+                        onDismiss = { picker = null },
+                    )
+                    "nature" -> PickerForAttribute(
+                        title = strings.financesNature,
+                        options = listOf(
+                            "one_off" to financesNatureLabel("one_off", strings),
+                            "subscription" to financesNatureLabel("subscription", strings),
+                            "refund" to financesNatureLabel("refund", strings),
+                            "fee" to financesNatureLabel("fee", strings),
+                            "transfer" to financesNatureLabel("transfer", strings),
+                        ),
+                        selected = row.nature,
+                        onSelect = { value -> applyClassification { it.copy(nature = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "recurring" -> PickerForAttribute(
+                        title = strings.financesRecurring,
+                        options = listOf("yes" to strings.financesYes, "no" to strings.financesNo),
+                        selected = row.recurring,
+                        onSelect = { value -> applyClassification { it.copy(recurring = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "cost_type" -> PickerForAttribute(
+                        title = strings.financesCostType,
+                        options = listOf("fixed" to strings.financesFixed, "variable" to strings.financesVariable),
+                        selected = row.costType,
+                        onSelect = { value -> applyClassification { it.copy(costType = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "beneficiary" -> PickerForAttribute(
+                        title = strings.financesBeneficiary,
+                        options = listOf(
+                            "me" to financesBeneficiaryLabel("me", strings),
+                            "partner" to financesBeneficiaryLabel("partner", strings),
+                            "children" to financesBeneficiaryLabel("children", strings),
+                            "household" to financesBeneficiaryLabel("household", strings),
+                            "others" to financesBeneficiaryLabel("others", strings),
+                        ),
+                        selected = row.beneficiary,
+                        onSelect = { value -> applyClassification { it.copy(beneficiary = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "reimbursable" -> PickerForAttribute(
+                        title = strings.financesReimbursable,
+                        options = listOf(
+                            "yes" to financesReimbursableLabel("yes", strings),
+                            "pending" to financesReimbursableLabel("pending", strings),
+                            "no" to financesReimbursableLabel("no", strings),
+                        ),
+                        selected = row.reimbursable,
+                        onSelect = { value -> applyClassification { it.copy(reimbursable = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    else -> picker = null
+                }
+            }
         } else {
-            when (target.kind) {
-                "category" -> FinancesCategorySheet(
-                    catalogue = vm.catalogue,
-                    selectedKey = row.categoryKey,
-                    strings = strings,
-                    onSelect = { key ->
-                        vm.updateReview { it.withCategory(target.rowId, key) }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                "envelope" -> FinancesPickerSheet(
-                    title = strings.financesEnvelope,
-                    subtitle = strings.financesEnvelopeHint,
-                    options = listOf("" to strings.financesNoEnvelope) + envelopes.map { it.id to it.name },
-                    selectedKey = row.envelopeId ?: "",
-                    onSelect = { value ->
-                        vm.updateReview {
-                            it.withUpdatedRow(target.rowId) { current ->
-                                current.copy(envelopeId = value.ifBlank { null })
-                            }
-                        }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                "nature" -> PickerForAttribute(
-                    title = strings.financesNature,
-                    options = listOf(
-                        "one_off" to financesNatureLabel("one_off", strings),
-                        "subscription" to financesNatureLabel("subscription", strings),
-                        "refund" to financesNatureLabel("refund", strings),
-                        "fee" to financesNatureLabel("fee", strings),
-                        "transfer" to financesNatureLabel("transfer", strings),
-                    ),
-                    selected = row.nature,
-                    onSelect = { value ->
-                        vm.updateReview { it.withUpdatedRow(target.rowId) { current -> current.copy(nature = value) } }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                "recurring" -> PickerForAttribute(
-                    title = strings.financesRecurring,
-                    options = listOf("yes" to strings.financesYes, "no" to strings.financesNo),
-                    selected = row.recurring,
-                    onSelect = { value ->
-                        vm.updateReview { it.withUpdatedRow(target.rowId) { current -> current.copy(recurring = value) } }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                "cost_type" -> PickerForAttribute(
-                    title = strings.financesCostType,
-                    options = listOf("fixed" to strings.financesFixed, "variable" to strings.financesVariable),
-                    selected = row.costType,
-                    onSelect = { value ->
-                        vm.updateReview { it.withUpdatedRow(target.rowId) { current -> current.copy(costType = value) } }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                "beneficiary" -> PickerForAttribute(
-                    title = strings.financesBeneficiary,
-                    options = listOf(
-                        "me" to financesBeneficiaryLabel("me", strings),
-                        "partner" to financesBeneficiaryLabel("partner", strings),
-                        "children" to financesBeneficiaryLabel("children", strings),
-                        "household" to financesBeneficiaryLabel("household", strings),
-                        "others" to financesBeneficiaryLabel("others", strings),
-                    ),
-                    selected = row.beneficiary,
-                    onSelect = { value ->
-                        vm.updateReview { it.withUpdatedRow(target.rowId) { current -> current.copy(beneficiary = value) } }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                "reimbursable" -> PickerForAttribute(
-                    title = strings.financesReimbursable,
-                    options = listOf(
-                        "yes" to financesReimbursableLabel("yes", strings),
-                        "pending" to financesReimbursableLabel("pending", strings),
-                        "no" to financesReimbursableLabel("no", strings),
-                    ),
-                    selected = row.reimbursable,
-                    onSelect = { value ->
-                        vm.updateReview { it.withUpdatedRow(target.rowId) { current -> current.copy(reimbursable = value) } }
-                        picker = null
-                    },
-                    onDismiss = { picker = null },
-                )
-                else -> picker = null
+            val row = state.rows.firstOrNull { it.rowId == activePicker.targetKey }
+            if (row == null) {
+                picker = null
+            } else {
+                when (activePicker.kind) {
+                    "category" -> FinancesCategorySheet(
+                        catalogue = vm.catalogue,
+                        selectedKey = row.categoryKey,
+                        strings = strings,
+                        onSelect = { key -> applyCategory(key) },
+                        onDismiss = { picker = null },
+                    )
+                    "envelope" -> FinancesPickerSheet(
+                        title = strings.financesEnvelope,
+                        subtitle = strings.financesEnvelopeHint,
+                        options = listOf("" to strings.financesNoEnvelope) + envelopes.map { it.id to it.name },
+                        selectedKey = row.envelopeId ?: "",
+                        onSelect = { value ->
+                            applyClassification { it.copy(envelopeId = value.ifBlank { null }) }
+                        },
+                        onDismiss = { picker = null },
+                    )
+                    "nature" -> PickerForAttribute(
+                        title = strings.financesNature,
+                        options = listOf(
+                            "one_off" to financesNatureLabel("one_off", strings),
+                            "subscription" to financesNatureLabel("subscription", strings),
+                            "refund" to financesNatureLabel("refund", strings),
+                            "fee" to financesNatureLabel("fee", strings),
+                            "transfer" to financesNatureLabel("transfer", strings),
+                        ),
+                        selected = row.nature,
+                        onSelect = { value -> applyClassification { it.copy(nature = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "recurring" -> PickerForAttribute(
+                        title = strings.financesRecurring,
+                        options = listOf("yes" to strings.financesYes, "no" to strings.financesNo),
+                        selected = row.recurring,
+                        onSelect = { value -> applyClassification { it.copy(recurring = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "cost_type" -> PickerForAttribute(
+                        title = strings.financesCostType,
+                        options = listOf("fixed" to strings.financesFixed, "variable" to strings.financesVariable),
+                        selected = row.costType,
+                        onSelect = { value -> applyClassification { it.copy(costType = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "beneficiary" -> PickerForAttribute(
+                        title = strings.financesBeneficiary,
+                        options = listOf(
+                            "me" to financesBeneficiaryLabel("me", strings),
+                            "partner" to financesBeneficiaryLabel("partner", strings),
+                            "children" to financesBeneficiaryLabel("children", strings),
+                            "household" to financesBeneficiaryLabel("household", strings),
+                            "others" to financesBeneficiaryLabel("others", strings),
+                        ),
+                        selected = row.beneficiary,
+                        onSelect = { value -> applyClassification { it.copy(beneficiary = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    "reimbursable" -> PickerForAttribute(
+                        title = strings.financesReimbursable,
+                        options = listOf(
+                            "yes" to financesReimbursableLabel("yes", strings),
+                            "pending" to financesReimbursableLabel("pending", strings),
+                            "no" to financesReimbursableLabel("no", strings),
+                        ),
+                        selected = row.reimbursable,
+                        onSelect = { value -> applyClassification { it.copy(reimbursable = value) } },
+                        onDismiss = { picker = null },
+                    )
+                    else -> picker = null
+                }
             }
         }
     }
@@ -800,6 +1093,420 @@ private fun FinancesReviewContent(
 }
 
 @Composable
+private fun FinancesConceptMovementList(
+    group: FinancesReviewConceptGroup,
+    state: FinancesReviewState,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+) {
+    val palette = LocalPalette.current
+    val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in group.rows) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.background, RoundedCornerShape(10.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                    .padding(8.dp)
+                    .testTag("review-row-${row.rowId}"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Checkbox(
+                        checked = row.selected,
+                        onCheckedChange = { checked ->
+                            vm.updateReview { it.withSelected(row.rowId, checked) }
+                        },
+                    )
+                    Text(formatDay(row.occurredOn, locale), fontSize = 11.sp, color = palette.mutedForeground)
+                    Text(
+                        row.concept,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                    )
+                    FinancesAmount(
+                        amountMinor = row.amountMinor,
+                        currency = state.currency,
+                        locale = locale,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "${financesCategoryLabel(row.categoryKey, vm.catalogue, strings)} · " +
+                            "${financesEnvelopeLabel(row.envelopeId, envelopes, strings)}",
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FinancesPill(
+                        financesConfidenceLabel(row.confidence, strings),
+                        palette.muted,
+                        palette.mutedForeground,
+                    )
+                    TextButton(onClick = { vm.updateReview { it.withRemovedRow(row.rowId) } }) {
+                        Text(strings.financesRemoveRow, fontSize = 11.sp, color = palette.destructive)
+                    }
+                }
+                if (row.identicalInBatch) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            strings.financesIdenticalWarning,
+                            fontSize = 11.sp,
+                            color = palette.warning,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { vm.updateReview { it.withRemovedRow(row.rowId) } }) {
+                            Text(strings.remove, fontSize = 11.sp, color = palette.destructive)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinancesConceptCard(
+    group: FinancesReviewConceptGroup,
+    mode: String,
+    state: FinancesReviewState,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    expanded: Boolean,
+    showMovements: Boolean,
+    onToggleExpanded: () -> Unit,
+    onToggleMovements: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
+    val representative = group.representative
+    FinancesCard(Modifier.testTag("finances-concept-card-${group.key}")) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(group.concept, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                Text(
+                    "${if (group.direction == "debit") strings.financesOut else strings.financesIn} · " +
+                        strings.financesMovementsCount.replace("{count}", group.count.toString()),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("${strings.financesTotal}: ", fontSize = 11.sp, color = palette.mutedForeground)
+                    FinancesAmount(
+                        amountMinor = group.totalMinor,
+                        currency = state.currency,
+                        locale = locale,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                if (group.selectedCount != group.count) {
+                    Text(
+                        "${group.selectedCount} / ${group.count}",
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
+                Text(
+                    strings.financesReviewConfidenceBreakdown
+                        .replace("{high}", group.highCount.toString())
+                        .replace("{medium}", group.mediumCount.toString())
+                        .replace("{low}", group.lowCount.toString()),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+            FinancesPill(
+                financesConfidenceLabel(group.worstConfidence, strings),
+                palette.muted,
+                palette.mutedForeground,
+            )
+        }
+        if (representative != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    financesCategoryLabel(representative.categoryKey, vm.catalogue, strings),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    financeRowAttributeSummary(representative, strings),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+                Text(
+                    "${strings.financesEnvelope}: " +
+                        financesEnvelopeLabel(representative.envelopeId, envelopes, strings),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+        }
+        if (group.mixed) {
+            Text(
+                strings.financesReviewMixedProposal,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.destructive,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        vm.updateReview {
+                            it.withAppliedConceptClassification(group.key, group.representative?.rowId)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(strings.financesReviewApplyAll, fontSize = 11.sp) }
+                OutlinedButton(
+                    onClick = { vm.updateReview { it.withIndividualConcept(group.key) } },
+                    modifier = Modifier.weight(1f),
+                ) { Text(strings.financesReviewResolveIndividually, fontSize = 11.sp) }
+            }
+        }
+        if (mode == "confirm") {
+            val learnLabel = when {
+                group.learnRule -> strings.financesLearnRule
+                group.hasMatchedRule -> strings.financesRuleExisting
+                else -> strings.financesReviewDoNotRemember
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = group.learnRule,
+                    onCheckedChange = {
+                        vm.updateReview { it.toggleConceptLearnRule(group.key) }
+                    },
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(learnLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            group.learnRule -> strings.financesRuleWillLearn
+                            group.hasMatchedRule -> strings.financesRuleExisting
+                            else -> strings.financesReviewIndividualNote
+                        },
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
+            }
+            if (!group.categoryVariable) {
+                TextButton(
+                    onClick = { vm.updateReview { it.withConceptVariable(group.key, true) } },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(strings.financesMarkVariable, fontSize = 12.sp, color = palette.mutedForeground)
+                }
+            }
+        }
+        TextButton(onClick = onToggleExpanded, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                if (expanded) strings.financesReviewCollapse else strings.financesReviewEdit,
+                fontSize = 12.sp,
+                color = palette.accent,
+            )
+        }
+        if (expanded && representative != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FinancesSelectField(
+                    label = strings.financesCategory,
+                    value = financesCategoryLabel(representative.categoryKey, vm.catalogue, strings),
+                    onClick = { onPick("category") },
+                )
+                FinancesSelectField(
+                    label = strings.financesEnvelope,
+                    value = financesEnvelopeLabel(representative.envelopeId, envelopes, strings),
+                    onClick = { onPick("envelope") },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FinancesSelectField(
+                        label = strings.financesBeneficiary,
+                        value = financesBeneficiaryLabel(representative.beneficiary, strings),
+                        onClick = { onPick("beneficiary") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    FinancesSelectField(
+                        label = strings.financesReimbursable,
+                        value = financesReimbursableLabel(representative.reimbursable, strings),
+                        onClick = { onPick("reimbursable") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FinancesSelectField(
+                        label = strings.financesNature,
+                        value = financesNatureLabel(representative.nature, strings),
+                        onClick = { onPick("nature") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    FinancesSelectField(
+                        label = strings.financesRecurring,
+                        value = financesRecurringLabel(representative.recurring, strings),
+                        onClick = { onPick("recurring") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                FinancesSelectField(
+                    label = strings.financesCostType,
+                    value = financesCostTypeLabel(representative.costType, strings),
+                    onClick = { onPick("cost_type") },
+                )
+            }
+        }
+        TextButton(onClick = onToggleMovements, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                if (showMovements) strings.financesReviewCollapse else strings.financesReviewSeeMovements,
+                fontSize = 12.sp,
+                color = palette.accent,
+            )
+        }
+        if (showMovements) {
+            FinancesConceptMovementList(group, state, vm, strings, locale)
+        }
+    }
+}
+
+@Composable
+private fun FinancesIndividualRowCard(
+    row: FinancesReviewRow,
+    state: FinancesReviewState,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    onPick: (String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.background, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+            .padding(10.dp)
+            .testTag("review-row-${row.rowId}"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Checkbox(
+                checked = row.selected,
+                onCheckedChange = { checked ->
+                    vm.updateReview { it.withSelected(row.rowId, checked) }
+                },
+            )
+            Text(formatDay(row.occurredOn, locale), fontSize = 11.sp, color = palette.mutedForeground)
+            Text(
+                row.concept,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+            )
+            FinancesAmount(
+                amountMinor = row.amountMinor,
+                currency = state.currency,
+                locale = locale,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            FinancesPill(
+                financesConfidenceLabel(row.confidence, strings),
+                palette.muted,
+                palette.mutedForeground,
+            )
+        }
+        row.modelEstimate?.let { estimate ->
+            Text(
+                strings.financesModelEstimate.replace("{value}", (estimate * 100).roundToInt().toString()),
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+        }
+        if (row.identicalInBatch) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    strings.financesIdenticalWarning,
+                    fontSize = 11.sp,
+                    color = palette.warning,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { vm.updateReview { it.withRemovedRow(row.rowId) } }) {
+                    Text(strings.remove, fontSize = 11.sp, color = palette.destructive)
+                }
+            }
+        }
+        FinancesSelectField(
+            label = strings.financesCategory,
+            value = financesCategoryLabel(row.categoryKey, vm.catalogue, strings),
+            onClick = { onPick("category") },
+        )
+        FinancesSelectField(
+            label = strings.financesEnvelope,
+            value = financesEnvelopeLabel(row.envelopeId, envelopes, strings),
+            onClick = { onPick("envelope") },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FinancesSelectField(
+                label = strings.financesBeneficiary,
+                value = financesBeneficiaryLabel(row.beneficiary, strings),
+                onClick = { onPick("beneficiary") },
+                modifier = Modifier.weight(1f),
+            )
+            FinancesSelectField(
+                label = strings.financesReimbursable,
+                value = financesReimbursableLabel(row.reimbursable, strings),
+                onClick = { onPick("reimbursable") },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FinancesSelectField(
+                label = strings.financesNature,
+                value = financesNatureLabel(row.nature, strings),
+                onClick = { onPick("nature") },
+                modifier = Modifier.weight(1f),
+            )
+            FinancesSelectField(
+                label = strings.financesRecurring,
+                value = financesRecurringLabel(row.recurring, strings),
+                onClick = { onPick("recurring") },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        FinancesSelectField(
+            label = strings.financesCostType,
+            value = financesCostTypeLabel(row.costType, strings),
+            onClick = { onPick("cost_type") },
+        )
+        TextButton(
+            onClick = { vm.updateReview { it.withRemovedRow(row.rowId) } },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(strings.financesRemoveRow, fontSize = 12.sp, color = palette.destructive)
+        }
+    }
+}
+
+@Composable
 private fun ReviewBlockersCard(state: FinancesReviewState, strings: Strings) {
     val palette = LocalPalette.current
     val blockers = state.blockers()
@@ -811,6 +1518,7 @@ private fun ReviewBlockersCard(state: FinancesReviewState, strings: Strings) {
         if (blockers.missingAttributes > 0) {
             add(strings.financesMissingAttributesHint.replace("{count}", blockers.missingAttributes.toString()))
         }
+        if (blockers.mixedProposal > 0) add(strings.financesReviewMixedProposal)
         if (blockers.ackMissing) add(strings.financesAckHint)
     }
     val blocking = lines.isNotEmpty()
@@ -861,6 +1569,7 @@ private fun ReviewSummaryLine(text: String) {
 @Composable
 private fun ReviewSummaryCard(state: FinancesReviewState, strings: Strings, locale: String) {
     val palette = LocalPalette.current
+    val masked = LocalPrivacyMasked.current
     val summary = state.summary()
     val checksumLabel = when (state.checksum.status) {
         "ok" -> strings.financesChecksumOk
@@ -887,21 +1596,32 @@ private fun ReviewSummaryCard(state: FinancesReviewState, strings: Strings, loca
                 .replace("{to}", formatDay(state.periodEnd, locale)),
         )
         ReviewSummaryLine("${strings.financesCurrency}: ${state.currency}")
+        ReviewSummaryLine("${strings.financesReviewConcepts}: ${summary.conceptCount}")
         ReviewSummaryLine("${strings.financesReviewMovementsToCreate}: ${summary.selectedCount}")
+        ReviewSummaryLine(
+            "${strings.financesTotal}: " +
+                maskedMoney(masked, summary.selectedTotalMinor, state.currency, locale),
+        )
         if (summary.omittedCount > 0) {
             ReviewSummaryLine("${strings.financesReviewRowsOmitted}: ${summary.omittedCount}")
         }
         ReviewSummaryLine("${strings.financesReviewRulesToLearn}: ${summary.learnRuleCount}")
         ReviewSummaryLine("${strings.financesReviewNewRows}: ${summary.newRowCount}")
         ReviewSummaryLine("${strings.financesReviewMatchedRuleRows}: ${summary.matchedRuleCount}")
+        if (summary.individualCount > 0) {
+            ReviewSummaryLine(
+                "${strings.financesReviewIndividualReviewed}: ${summary.individualCount}",
+            )
+        }
         if (summary.identicalCount > 0) {
             ReviewSummaryLine("${strings.financesReviewIdenticalRows}: ${summary.identicalCount}")
             Text(strings.financesIdenticalWarning, fontSize = 12.sp, color = palette.warning)
         }
         ReviewSummaryLine(
-            "${strings.financesConfidenceHigh}: ${summary.highCount} · " +
-                "${strings.financesConfidenceMedium}: ${summary.mediumCount} · " +
-                "${strings.financesConfidenceLow}: ${summary.lowCount}",
+            strings.financesReviewConfidenceBreakdown
+                .replace("{high}", summary.highCount.toString())
+                .replace("{medium}", summary.mediumCount.toString())
+                .replace("{low}", summary.lowCount.toString()),
         )
         ReviewSummaryLine("${strings.financesChecksumTitle}: $checksumValue")
         if (state.warnings.isNotEmpty()) {
@@ -1011,210 +1731,6 @@ private fun ChecksumCard(
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f).padding(top = 12.dp),
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReviewRowCard(
-    row: FinancesReviewRow,
-    expanded: Boolean,
-    state: FinancesReviewState,
-    vm: FinancesViewModel,
-    strings: Strings,
-    locale: String,
-    onToggle: () -> Unit,
-    onPick: (String) -> Unit,
-) {
-    val palette = LocalPalette.current
-    val confidenceColor = when (row.confidence) {
-        "high" -> palette.success
-        "medium" -> palette.warning
-        else -> palette.destructive
-    }
-    val confidenceBg = when (row.confidence) {
-        "high" -> palette.successSubtle
-        "medium" -> palette.warning.copy(alpha = 0.14f)
-        else -> palette.destructive.copy(alpha = 0.12f)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(16.dp))
-            .border(
-                if (expanded) 1.5.dp else 1.dp,
-                if (expanded) palette.accent else palette.border,
-                RoundedCornerShape(16.dp),
-            )
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(formatDay(row.occurredOn, locale), fontSize = 11.sp, color = palette.mutedForeground)
-                Text(
-                    row.concept,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                )
-                val category = financesCategoryLabel(row.categoryKey, vm.catalogue, strings)
-                Text(
-                    "$category · ${financesEnvelopeLabel(row.envelopeId, vm.envelopes.filter { it.accountId == state.accountId }, strings)}",
-                    fontSize = 11.sp,
-                    color = if (row.categoryKey == null) palette.destructive else palette.mutedForeground,
-                )
-                val leaf = vm.catalogue.allLeaves.firstOrNull { it.key == row.categoryKey }
-                val groupLabel = vm.catalogue.groups.firstOrNull { it.key == leaf?.groupKey }?.label
-                if (groupLabel != null || row.categoryKey != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (groupLabel != null) {
-                            FinancesPill(groupLabel, palette.muted, palette.mutedForeground)
-                        }
-                        if (row.categoryKey?.startsWith("banca.") == true) {
-                            FinancesPill(
-                                strings.financesNotSpending,
-                                palette.warning.copy(alpha = 0.14f),
-                                palette.warning,
-                            )
-                        }
-                        if (row.categoryKey?.startsWith("trabajo.") == true) {
-                            FinancesPill(
-                                strings.financesWork,
-                                palette.accent.copy(alpha = 0.14f),
-                                palette.accent,
-                            )
-                        }
-                    }
-                }
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FinancesAmount(
-                    amountMinor = row.amountMinor,
-                    currency = state.currency,
-                    locale = locale,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (row.amountMinor > 0) palette.success else palette.foreground,
-                )
-                FinancesPill(financesConfidenceLabel(row.confidence, strings), confidenceBg, confidenceColor)
-            }
-        }
-        if (row.identicalInBatch) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    strings.financesIdenticalWarning,
-                    fontSize = 11.sp,
-                    color = palette.warning,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { vm.updateReview { it.withRemovedRow(row.rowId) } }) {
-                    Text(strings.remove, fontSize = 11.sp, color = palette.destructive)
-                }
-            }
-        }
-        if (row.categoryVariable) {
-            Text(strings.financesVariableConcept, fontSize = 11.sp, color = palette.warning)
-        }
-        if (expanded) {
-            if (row.categoryVariable) {
-                TextButton(
-                    onClick = { vm.updateReview { it.withCategoryVariable(row.rowId, false) } },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(strings.financesRememberCategory, fontSize = 12.sp, color = palette.accent)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FinancesSelectField(
-                    label = strings.financesCategory,
-                    value = financesCategoryLabel(row.categoryKey, vm.catalogue, strings),
-                    onClick = { onPick("category") },
-                )
-                FinancesSelectField(
-                    label = strings.financesEnvelope,
-                    value = financesEnvelopeLabel(
-                        row.envelopeId,
-                        vm.envelopes.filter { it.accountId == state.accountId },
-                        strings,
-                    ),
-                    onClick = { onPick("envelope") },
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FinancesSelectField(
-                        label = strings.financesBeneficiary,
-                        value = financesBeneficiaryLabel(row.beneficiary, strings),
-                        onClick = { onPick("beneficiary") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    FinancesSelectField(
-                        label = strings.financesReimbursable,
-                        value = financesReimbursableLabel(row.reimbursable, strings),
-                        onClick = { onPick("reimbursable") },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FinancesSelectField(
-                        label = strings.financesNature,
-                        value = financesNatureLabel(row.nature, strings),
-                        onClick = { onPick("nature") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    FinancesSelectField(
-                        label = strings.financesRecurring,
-                        value = financesRecurringLabel(row.recurring, strings),
-                        onClick = { onPick("recurring") },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                FinancesSelectField(
-                    label = strings.financesCostType,
-                    value = financesCostTypeLabel(row.costType, strings),
-                    onClick = { onPick("cost_type") },
-                )
-                if (!row.categoryVariable) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = row.learnRule,
-                            onCheckedChange = { checked ->
-                                vm.updateReview { it.withLearnRule(row.rowId, checked) }
-                            },
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(strings.financesLearnRule, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (row.learnRule) strings.financesRuleWillLearn else strings.financesRuleExisting,
-                                fontSize = 11.sp,
-                                color = palette.mutedForeground,
-                            )
-                        }
-                    }
-                    TextButton(
-                        onClick = { vm.updateReview { it.withCategoryVariable(row.rowId, true) } },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(strings.financesMarkVariable, fontSize = 12.sp, color = palette.mutedForeground)
-                    }
-                }
-                row.modelEstimate?.let { estimate ->
-                    Text(
-                        strings.financesModelEstimate.replace("{value}", (estimate * 100).roundToInt().toString()),
-                        fontSize = 11.sp,
-                        color = palette.mutedForeground,
-                    )
-                }
-                TextButton(
-                    onClick = { vm.updateReview { it.withRemovedRow(row.rowId) } },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(strings.financesRemoveRow, color = palette.destructive, fontSize = 12.sp)
-                }
             }
         }
     }
