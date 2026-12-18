@@ -9,6 +9,7 @@ import {
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { dedupeConcept, dedupeKey } from "./dedupe";
+import { normalizeClassificationCoherence } from "./coherence";
 import { budgetAlertsForImport, type BudgetAlert } from "./budgets";
 import { conceptPatternFromRow, upsertConceptPatternFlag } from "./concepts";
 import { deriveReviewKey, verifyReviewToken } from "./extraction/token";
@@ -760,7 +761,30 @@ export async function confirmImport(
       issues: parsed.error.issues.length,
     });
   }
-  const checked = parsed.data;
+  const checked: CheckedConfirmImportInput = {
+    ...parsed.data,
+    // Legacy clients and AI proposals may send a contradictory subscription;
+    // normalise it so stored movements always keep the invariant (spec §5.2).
+    rows: parsed.data.rows.map((row) => {
+      const next = normalizeClassificationCoherence({
+        nature: row.nature ?? null,
+        recurring: row.recurring ?? null,
+        cost_type: row.cost_type ?? null,
+      });
+      if (
+        next.recurring === (row.recurring ?? null) &&
+        next.cost_type === (row.cost_type ?? null)
+      ) {
+        return row;
+      }
+      return {
+        ...row,
+        nature: next.nature,
+        recurring: next.recurring,
+        cost_type: next.cost_type,
+      };
+    }),
+  };
   const selectedIds = new Set<string>();
   for (const row of checked.rows) {
     if (selectedIds.has(row.row_id)) {

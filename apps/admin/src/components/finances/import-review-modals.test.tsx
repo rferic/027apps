@@ -408,3 +408,195 @@ describe("Finances concept and movement edit modals (panel)", () => {
     expect(document.body.style.overflow).toBe("");
   });
 });
+
+function typeInto(input: HTMLInputElement | null, value: string) {
+  expect(input, "search input").not.toBeNull();
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  act(() => {
+    setter.call(input!, value);
+    input!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function keyDown(element: Element | null, key: string) {
+  expect(element, "key target").not.toBeNull();
+  act(() => {
+    element!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  });
+}
+
+describe("Finances review clarity (panel)", () => {
+  it("shows the category icon and colour plus labelled attribute chips, and warns when uncategorised", () => {
+    const categorised = row();
+    let state = createReviewState(review([categorised]));
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    render(<Harness initial={state} onState={() => {}} />);
+
+    const chip = byTestId(`finances-concept-${categorised.row_id}-category`)!;
+    expect(chip).not.toBeNull();
+    expect(chip.getAttribute("data-color-slot")).toBe("amber");
+    expect(chip.textContent).toContain("Supermercado");
+    expect(byTestId(`finances-concept-category-icon-${categorised.row_id}`)).not.toBeNull();
+    expect(chip.querySelector('[data-icon="shopping-cart"]')).not.toBeNull();
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-nature`)?.textContent).toContain(
+      "Gasto ordinario",
+    );
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-nature`)?.textContent).toContain(
+      "Naturaleza",
+    );
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-recurring`)?.textContent).toContain(
+      "Recurrente",
+    );
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-cost_type`)?.textContent).toContain(
+      "Tipo de coste",
+    );
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-beneficiary`)?.textContent).toContain(
+      "Beneficiario",
+    );
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-reimbursable`)?.textContent).toContain(
+      "Reembolsable",
+    );
+    expect(byTestId(`finances-concept-${categorised.row_id}-attr-envelope`)?.textContent).toContain(
+      "Sobre",
+    );
+
+    const uncategorised = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      concept: "SIN CATEGORIA",
+      category_key: null,
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+    });
+    const missingState = createReviewState(review([uncategorised]));
+    act(() => {
+      root?.render(
+        <ReviewStep
+          state={missingState}
+          catalogue={catalogue}
+          envelopes={options.envelopes}
+          options={options}
+          messages={messages}
+          locale="es"
+          onAction={() => {}}
+          onConfirm={() => {}}
+          onReset={() => {}}
+        />,
+      );
+    });
+    const warning = byTestId(`finances-concept-${uncategorised.row_id}-category`)!;
+    expect(warning.getAttribute("data-uncategorised")).toBe("true");
+    expect(warning.textContent).toContain("Sin categoría");
+    expect(warning.querySelector('[data-icon-kind="warning"]')).not.toBeNull();
+  });
+
+  it("locks subscription into recurring yes and fixed cost and unlocks it when leaving subscription", () => {
+    let latest = reviewReducer(
+      createReviewState(review([row({ nature: "one_off", recurring: "no", cost_type: "variable" })])),
+      { type: "setStep", step: 2 },
+    );
+    render(<Harness initial={latest} onState={(next) => { latest = next; }} />);
+
+    click(byTestId("finances-concept-edit-debit:compra mercadona"));
+    const modal = byTestId("finances-concept-edit-dialog")!;
+    expect(modal.querySelector("select[id$='-category']")).toBeNull();
+    const trigger = modal.querySelector<HTMLButtonElement>('button[id$="-category"]')!;
+    expect(trigger.getAttribute("role")).toBe("combobox");
+    expect(trigger.getAttribute("data-color-slot")).toBe("amber");
+    expect(byTestId("finances-edit-classification-category")?.textContent).toContain("Supermercado");
+
+    changeSelect(modal.querySelector('select[id$="-nature"]'), "subscription");
+    let recurring = modal.querySelector<HTMLSelectElement>('select[id$="-recurring"]')!;
+    let cost = modal.querySelector<HTMLSelectElement>('select[id$="-cost"]')!;
+    expect(recurring.value).toBe("yes");
+    expect(cost.value).toBe("fixed");
+    expect(recurring.querySelector<HTMLOptionElement>('option[value="no"]')?.disabled).toBe(true);
+    expect(cost.querySelector<HTMLOptionElement>('option[value="variable"]')?.disabled).toBe(true);
+    expect(recurring.textContent).toContain("Sí (suscripción)");
+    expect(cost.textContent).toContain("Fijo (suscripción)");
+    expect(modal.querySelector('[data-testid$="-subscription-hint"]')?.textContent).toContain(
+      "Una suscripción es siempre recurrente y de coste fijo.",
+    );
+    expect(byTestId("finances-edit-classification-attr-recurring")?.textContent).toContain(
+      "Sí (suscripción)",
+    );
+
+    changeSelect(recurring, "no");
+    changeSelect(cost, "variable");
+    recurring = modal.querySelector<HTMLSelectElement>('select[id$="-recurring"]')!;
+    cost = modal.querySelector<HTMLSelectElement>('select[id$="-cost"]')!;
+    expect(recurring.value).toBe("yes");
+    expect(cost.value).toBe("fixed");
+
+    changeSelect(modal.querySelector('select[id$="-nature"]'), "one_off");
+    recurring = modal.querySelector<HTMLSelectElement>('select[id$="-recurring"]')!;
+    cost = modal.querySelector<HTMLSelectElement>('select[id$="-cost"]')!;
+    expect(recurring.querySelector<HTMLOptionElement>('option[value="no"]')?.disabled).toBe(false);
+    expect(cost.querySelector<HTMLOptionElement>('option[value="variable"]')?.disabled).toBe(false);
+    changeSelect(recurring, "no");
+    changeSelect(cost, "variable");
+    expect(modal.querySelector('[data-testid$="-subscription-hint"]')).toBeNull();
+    click(byTestId("finances-edit-save"));
+    expect(byTestId("finances-concept-edit-dialog")).toBeNull();
+    expect(latest.rows[0]).toMatchObject({ nature: "one_off", recurring: "no", cost_type: "variable" });
+  });
+
+  it("searches, filters and selects a category from the panel edit modal and closes with Escape", () => {
+    let latest = reviewReducer(createReviewState(review([row()])), { type: "setStep", step: 2 });
+    render(<Harness initial={latest} onState={(next) => { latest = next; }} />);
+    click(byTestId("finances-concept-edit-debit:compra mercadona"));
+    const modal = byTestId("finances-concept-edit-dialog")!;
+    click(modal.querySelector('button[id$="-category"]'));
+
+    let picker = modal.querySelector<HTMLElement>(
+      '[data-testid$="-category-picker-dialog"]',
+    )!;
+    expect(picker).not.toBeNull();
+    const search = picker.querySelector<HTMLInputElement>('[data-testid$="-category-picker-search"]')!;
+    expect(search.getAttribute("placeholder")).toBe("Buscar categoría…");
+    typeInto(search, "formacion");
+    expect(
+      picker.querySelector('[data-testid$="-category-picker-option-trabajo.training"]'),
+    ).not.toBeNull();
+    expect(
+      picker.querySelector('[data-testid$="-category-picker-option-food.groceries"]'),
+    ).toBeNull();
+
+    typeInto(search, "zzz");
+    expect(
+      picker.querySelector('[data-testid$="-category-picker-empty"]')?.textContent,
+    ).toContain("Sin resultados.");
+    keyDown(search, "Escape");
+    expect(modal.querySelector('[data-testid$="-category-picker-dialog"]')).toBeNull();
+    expect(byTestId("finances-concept-edit-dialog")).not.toBeNull();
+
+    click(modal.querySelector('button[id$="-category"]'));
+    picker = modal.querySelector<HTMLElement>('[data-testid$="-category-picker-dialog"]')!;
+    const searchAgain = picker.querySelector<HTMLInputElement>(
+      '[data-testid$="-category-picker-search"]',
+    )!;
+    typeInto(searchAgain, "formacion");
+    click(picker.querySelector('[data-testid$="-category-picker-option-trabajo.training"]'));
+    expect(modal.querySelector('[data-testid$="-category-picker-dialog"]')).toBeNull();
+    expect(modal.querySelector('button[id$="-category"]')?.textContent).toContain("Formación");
+    click(byTestId("finances-edit-save"));
+    expect(latest.rows[0]!.category_key).toBe("trabajo.training");
+  });
+});
+
+describe("Finances review clarity (panel step 3)", () => {
+  it("shows the category chip and attribute chips on an individual movement card", () => {
+    const only = row({ row_id: "55555555-5555-4555-8555-555555555553" });
+    let state = createReviewState(review([only]));
+    state = reviewReducer(state, { type: "individualizeConcept", conceptKey: "debit:compra mercadona" });
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    state = reviewReducer(state, { type: "setStep", step: 3 });
+    render(<Harness initial={state} onState={() => {}} />);
+    expect(byTestId(`finances-row-${only.row_id}-category`)?.textContent).toContain("Supermercado");
+    expect(byTestId(`finances-row-${only.row_id}-attr-nature`)?.textContent).toContain(
+      "Gasto ordinario",
+    );
+  });
+});

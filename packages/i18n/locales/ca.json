@@ -2283,5 +2283,10 @@
   "Interpreting batch {current} of {total}": "Interpretant el lot {current} de {total}",
   "The extraction session is no longer valid. Analyze the statement again.": "La sessió d'extracció ja no és vàlida. Analitza l'extracte de nou.",
   "The extraction expired. Analyze the statement again.": "L'extracció ha caducat. Analitza l'extracte de nou.",
-  "The statement changed during extraction. Analyze the statement again.": "L'extracte va canviar durant l'extracció. Analitza l'extracte de nou."
+  "The statement changed during extraction. Analyze the statement again.": "L'extracte va canviar durant l'extracció. Analitza l'extracte de nou.",
+  "Regular expense": "Despesa ordinària",
+  "Search category…": "Cercar categoria…",
+  "A subscription is always recurring and fixed cost.": "Una subscripció sempre és recurrent i de cost fix.",
+  "Yes (subscription)": "Sí (subscripció)",
+  "Fixed (subscription)": "Fix (subscripció)"
 }

@@ -333,13 +333,20 @@ export function financesClassificationLabels(tr: Translator): FinancesClassifica
     recurring: tr("Recurring"),
     costType: tr("Cost type"),
     uncategorised: tr("Uncategorised"),
+    noCategory: tr("No category"),
     noEnvelope: tr("No envelope"),
     envelopeHint: tr(
       "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.",
     ),
     notSet: tr("Not set"),
+    categorySearch: tr("Search category…"),
+    categorySearchEmpty: tr("No results."),
+    clearSearch: tr("Clear search"),
+    subscriptionHint: tr("A subscription is always recurring and fixed cost."),
+    recurringSubscription: tr("Yes (subscription)"),
+    fixedSubscription: tr("Fixed (subscription)"),
     natureOption: {
-      one_off: tr("One-off"),
+      one_off: tr("Regular expense"),
       subscription: tr("Subscription"),
       refund: tr("Refund"),
       fee: tr("Fee"),
@@ -377,7 +384,7 @@ export function financesTabLabels(tr: Translator): FinancesTabLabels {
 
 export function financesFilterLabels(tr: Translator): FinancesFilterLabels {
   const natureOption: FinancesFilterOption[] = [
-    { value: "one_off", label: tr("One-off") },
+    { value: "one_off", label: tr("Regular expense") },
     { value: "subscription", label: tr("Subscription") },
     { value: "refund", label: tr("Refund") },
     { value: "fee", label: tr("Fee") },

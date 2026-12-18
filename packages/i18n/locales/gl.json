@@ -2283,5 +2283,10 @@
   "Interpreting batch {current} of {total}": "Interpretando o lote {current} de {total}",
   "The extraction session is no longer valid. Analyze the statement again.": "A sesión de extracción xa non é válida. Analiza o extracto de novo.",
   "The extraction expired. Analyze the statement again.": "A extracción caducou. Analiza o extracto de novo.",
-  "The statement changed during extraction. Analyze the statement again.": "O extracto cambiou durante a extracción. Analiza o extracto de novo."
+  "The statement changed during extraction. Analyze the statement again.": "O extracto cambiou durante a extracción. Analiza o extracto de novo.",
+  "Regular expense": "Gasto ordinario",
+  "Search category…": "Buscar categoría…",
+  "A subscription is always recurring and fixed cost.": "Unha subscrición é sempre recorrente e de custo fixo.",
+  "Yes (subscription)": "Si (subscrición)",
+  "Fixed (subscription)": "Fixo (subscrición)"
 }

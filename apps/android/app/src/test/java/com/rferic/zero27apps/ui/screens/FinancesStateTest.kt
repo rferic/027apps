@@ -1099,4 +1099,104 @@ class FinancesStateTest {
         assertEquals("children", edited.rows.first { it.rowId == "r1" }.beneficiary)
         assertEquals("household", edited.rows.first { it.rowId == "r2" }.beneficiary)
     }
+
+    @Test
+    fun `subscription coherence is enforced on rows, edits, copies and confirm payloads`() {
+        val contradictory = createReviewState(
+            review(
+                listOf(
+                    row(
+                        id = "r1",
+                        concept = "NETFLIX",
+                        categoryKey = "leisure.subscriptions",
+                        nature = "subscription",
+                        recurring = "no",
+                        costType = "variable",
+                    ),
+                ),
+            ),
+            "key-1",
+        )
+        assertEquals("yes", contradictory.rows.single().recurring)
+        assertEquals("fixed", contradictory.rows.single().costType)
+
+        val regular = createReviewState(
+            review(listOf(row(id = "r1", concept = "NETFLIX", nature = "one_off", recurring = "no", costType = "variable"))),
+            "key-1",
+        )
+        val subscribed = regular.withUpdatedRow("r1") { it.copy(nature = "subscription") }
+        assertEquals("yes", subscribed.rows.single().recurring)
+        assertEquals("fixed", subscribed.rows.single().costType)
+
+        // Contradictory values against a subscription are normalised away.
+        val attempted = subscribed.withUpdatedRow("r1") { it.copy(recurring = "no", costType = "variable") }
+        assertEquals("subscription", attempted.rows.single().nature)
+        assertEquals("yes", attempted.rows.single().recurring)
+        assertEquals("fixed", attempted.rows.single().costType)
+
+        // Leaving subscription unlocks the values and preserves them.
+        val unlocked = attempted.withUpdatedRow("r1") { it.copy(nature = "one_off") }
+        val varied = unlocked.withUpdatedRow("r1") { it.copy(recurring = "no", costType = "variable") }
+        assertEquals("one_off", varied.rows.single().nature)
+        assertEquals("no", varied.rows.single().recurring)
+        assertEquals("variable", varied.rows.single().costType)
+
+        val copied = varied.withUpdatedConcept(financesConceptKey(varied.rows.single())) { row ->
+            row.copy(nature = "subscription", recurring = "no", costType = "variable")
+        }
+        assertEquals("yes", copied.rows.single().recurring)
+        assertEquals("fixed", copied.rows.single().costType)
+        val body = buildConfirmBody(copied)
+        assertEquals("subscription", body.rows.single().nature)
+        assertEquals("yes", body.rows.single().recurring)
+        assertEquals("fixed", body.rows.single().costType)
+    }
+
+    @Test
+    fun `subscription display labels show implied recurrence and cost type`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(nature = "subscription", recurring = "no", costType = "variable"),
+                    row(id = "r2", nature = "one_off", recurring = "yes", costType = "variable"),
+                ),
+            ),
+            "key-1",
+        )
+        val subscription = state.rows.first { it.rowId == "r1" }
+        assertEquals(strings.financesYesSubscription, financesRecurringDisplayLabel(subscription, strings))
+        assertEquals(strings.financesFixedSubscription, financesCostTypeDisplayLabel(subscription, strings))
+        val regular = state.rows.first { it.rowId == "r2" }
+        assertEquals(strings.financesYes, financesRecurringDisplayLabel(regular, strings))
+        assertEquals(strings.financesVariable, financesCostTypeDisplayLabel(regular, strings))
+    }
+
+    @Test
+    fun `category search filters accent and case insensitively and hides empty groups`() {
+        val catalogue = FinancesCatalogueDto(
+            locale = "es",
+            groups = listOf(
+                FinancesCatalogueGroupDto(key = "food", label = "Alimentación", colorSlot = "amber", icon = "bowl"),
+                FinancesCatalogueGroupDto(key = "trabajo", label = "Trabajo", colorSlot = "violet", icon = "briefcase"),
+            ),
+            leaves = listOf(
+                FinancesCatalogueLeafDto(key = "food.groceries", groupKey = "food", label = "Supermercado", icon = "shopping-cart"),
+                FinancesCatalogueLeafDto(key = "food.meals", groupKey = "food", label = "Comidas", icon = "utensils"),
+                FinancesCatalogueLeafDto(key = "trabajo.training", groupKey = "trabajo", label = "Formación", icon = "graduation-cap"),
+            ),
+        )
+        val byLeaf = financesFilterCatalogue(catalogue, "FORMACION")
+        assertEquals(listOf("trabajo"), byLeaf.map { it.group.key })
+        assertEquals(listOf("trabajo.training"), byLeaf.single().leaves.map { it.key })
+
+        val byAccent = financesFilterCatalogue(catalogue, "alimentacion")
+        assertEquals(listOf("food"), byAccent.map { it.group.key })
+        assertEquals(2, byAccent.single().leaves.size)
+
+        val byKey = financesFilterCatalogue(catalogue, "TRABAJO.")
+        assertEquals(listOf("trabajo"), byKey.map { it.group.key })
+        assertTrue(financesFilterCatalogue(catalogue, "zzz").isEmpty())
+        assertEquals(2, financesFilterCatalogue(catalogue, "").size)
+        assertEquals("sin categoría", strings.financesNoCategory.lowercase())
+    }
 }

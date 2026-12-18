@@ -430,7 +430,36 @@ first so demo data does not block the uninstall.
   blocking progress dialog shows the existing progress message and cannot be
   dismissed with Escape or backdrop; *Confirm import* is disabled with an
   inline reason if an edit creates a blocker and *Back* returns to step 1 with
-  all edits intact. While a review is active the PWA and Android hide the
+  all edits intact. Review cards (blocking, confirmation and the individual
+  step 3 cards) and edit modal headers show the classification as prominent
+  chips: the category chip carries the catalogue leaf icon and group colour
+  (or a visible *No category* warning when uncategorised; the PWA/panel
+  translate it as «Sin categoría») and every closed attribute — nature,
+  recurrence, cost type, beneficiary, reimbursable and envelope — is its own
+  labelled chip with an icon, wrapping freely with no horizontal scroll. The
+  category control in the classification editor is a searchable picker
+  (PWA/panel modal dialog, Android bottom sheet): a combobox trigger showing
+  the current icon, colour and label opens a search box that filters leaves
+  and group labels case- and diacritic-insensitively, hides groups without
+  matches, keeps the uncategorised/unchanged option reachable, shows a *No
+  results* message and restores icons/colours in every row; keyboard arrow
+  keys, Enter and Escape work with listbox/combobox ARIA and focus management.
+  `nature = one_off` is labelled **Regular expense** (Spanish «Gasto
+  ordinario», in all nine languages) so it no longer contradicts a recurring
+  ordinary expense, and a subscription is always recurring `yes` and fixed
+  cost: the shared pure helper `normalizeClassificationCoherence`
+  (`packages/finances/src/coherence.ts`) enforces
+  `nature = 'subscription' => recurring = 'yes' && cost_type = 'fixed'` on
+  every classification change, concept copy, confirm payload and PWA edit
+  patch (Android mirrors it in `financesNormalizeCoherence`), and extraction
+  review rows, confirmation and movement corrections normalise contradictory
+  AI proposals or legacy rows server-side without a migration or stored-value
+  rename. Choosing Subscription in the editor auto-sets and locks Recurring to
+  "Yes (subscription)" and Cost type to "Fixed (subscription)" with the helper
+  copy «A subscription is always recurring and fixed cost.»; contradictory
+  options are disabled and leaving Subscription unlocks them keeping the last
+  valid values. `recurring = yes` with the renamed ordinary expense remains
+  valid. While a review is active the PWA and Android hide the
   group row, module tabs and bank filter so the concept cards start on the
   first screen. Outside a review the module tabs stay in one single sliding
   row that scrolls horizontally instead of wrapping onto a second line; the review header is a single row (title, step chip, discard

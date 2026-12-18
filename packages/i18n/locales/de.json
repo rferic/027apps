@@ -2283,5 +2283,10 @@
   "Interpreting batch {current} of {total}": "Stapel {current} von {total} wird interpretiert",
   "The extraction session is no longer valid. Analyze the statement again.": "Die Extraktionssitzung ist nicht mehr gültig. Analysiere den Auszug erneut.",
   "The extraction expired. Analyze the statement again.": "Die Extraktion ist abgelaufen. Analysiere den Auszug erneut.",
-  "The statement changed during extraction. Analyze the statement again.": "Der Auszug hat sich während der Extraktion geändert. Analysiere den Auszug erneut."
+  "The statement changed during extraction. Analyze the statement again.": "Der Auszug hat sich während der Extraktion geändert. Analysiere den Auszug erneut.",
+  "Regular expense": "Laufende Ausgabe",
+  "Search category…": "Kategorie suchen…",
+  "A subscription is always recurring and fixed cost.": "Ein Abonnement ist immer wiederkehrend und hat feste Kosten.",
+  "Yes (subscription)": "Ja (Abonnement)",
+  "Fixed (subscription)": "Fest (Abonnement)"
 }

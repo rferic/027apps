@@ -1,7 +1,7 @@
 "use client";
 
-import { CategoryIcon } from "@/components/finances/category-icon";
-import { financesCategoryLookup } from "@/lib/finances-category";
+import { FinancesClassificationChips } from "@/components/finances/classification-chips";
+import { financesClassificationLabels } from "@/lib/app/finances-labels";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
@@ -42,8 +42,6 @@ import { Select } from "@/components/ui/select";
 import { Dialog } from "@/components/ui/dialog";
 import {
   ClassificationFields,
-  attributeSummary,
-  categoryLabel,
   type ClassificationPatch,
 } from "@/components/finances/classification-fields";
 import {
@@ -203,6 +201,7 @@ function ClassificationEditDialog({
   onCancel: () => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const labels = financesClassificationLabels(tr);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<ReviewRowDraft>(() => ({ ...initial }));
   const [patch, setPatch] = useState<ReviewRowPatch>({});
@@ -243,6 +242,14 @@ function ClassificationEditDialog({
             {summary}
           </div>
         </header>
+        <FinancesClassificationChips
+          value={draft}
+          catalogue={catalogue}
+          labels={labels}
+          envelopes={envelopes}
+          variant="panel"
+          testIdPrefix="finances-edit-classification"
+        />
         <ClassificationFields
           idPrefix={idPrefix}
           value={draft}
@@ -932,27 +939,17 @@ function ConceptClassificationSummary({
   messages: TranslationMap;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
-  const selected = financesCategoryLookup(row.category_key, catalogue);
+  const labels = financesClassificationLabels(tr);
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
-        {selected ? (
-          <CategoryIcon
-            icon={selected.leaf.icon}
-            colorSlot={selected.group.color_slot}
-            size={22}
-            iconSize={13}
-            testId={`finances-concept-category-icon-${row.row_id}`}
-          />
-        ) : null}
-        <span>{categoryLabel(row.category_key, catalogue, tr)}</span>
-      </span>
-      <span className="text-[11px] text-muted-foreground">{attributeSummary(row, tr)}</span>
-      <span className="text-[11px] text-muted-foreground">
-        {tr("Envelope")}: {envelope ? envelope.name : tr("No envelope")}
-      </span>
-    </div>
+    <FinancesClassificationChips
+      value={row}
+      catalogue={catalogue}
+      labels={labels}
+      envelopes={envelopes}
+      variant="panel"
+      testIdPrefix={`finances-concept-${row.row_id}`}
+      categoryIconTestId={`finances-concept-category-icon-${row.row_id}`}
+    />
   );
 }
 
@@ -1256,6 +1253,7 @@ function IndividualRowCard({
   onAction: (action: ReviewAction) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const labels = financesClassificationLabels(tr);
   const [editing, setEditing] = useState(false);
   return (
     <article
@@ -1294,6 +1292,14 @@ function IndividualRowCard({
           {tr("Drop")}
         </Button>
       </div>
+      <FinancesClassificationChips
+        value={row}
+        catalogue={catalogue}
+        labels={labels}
+        envelopes={accountEnvelopes}
+        variant="panel"
+        testIdPrefix={`finances-row-${row.row_id}`}
+      />
       {row.model_estimate !== null ? (
         <span className="text-[11px] text-muted-foreground">
           {tr("Model estimate: {value}%", { value: Math.round(row.model_estimate * 100) })}

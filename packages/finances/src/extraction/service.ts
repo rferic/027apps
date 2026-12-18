@@ -3,6 +3,7 @@ import type { AiGateway, AiSelection } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { isVariableConcept, resolveMovement, type Rule } from "../rules";
+import { normalizeClassificationCoherence } from "../coherence";
 import { conceptPatternFromRow } from "../concepts";
 import { dedupeKey } from "../dedupe";
 import { ruleFromRow } from "../rule-row";
@@ -367,6 +368,14 @@ export async function finalizeExtraction(
       beneficiary = "household";
       reimbursable = "no";
     }
+    const coherent = normalizeClassificationCoherence({
+      nature,
+      recurring,
+      cost_type: costType,
+    });
+    nature = coherent.nature;
+    recurring = coherent.recurring;
+    costType = coherent.cost_type;
     const categoryVariable = isVariableConcept(row.concept, conceptPatterns);
     const aiProposal =
       parsed.ai !== null && classification === null && row.proposal?.category_key != null;

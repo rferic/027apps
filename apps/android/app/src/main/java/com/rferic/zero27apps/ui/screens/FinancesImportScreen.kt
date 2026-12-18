@@ -158,17 +158,26 @@ private fun FinancesClassificationSelects(
     strings: Strings,
     onPick: (String) -> Unit,
 ) {
+    val palette = LocalPalette.current
     val categoryLabel = financesCategoryLabel(row.categoryKey, catalogue, strings)
+    val leaf = financesCategoryLeaf(row.categoryKey, catalogue)
+    val group = financesCatalogueGroupFor(row.categoryKey, catalogue)
+    val subscription = financesIsSubscription(row)
     FinancesSelectField(
         label = strings.financesCategory,
         value = categoryLabel,
         onClick = { onPick("category") },
+        icon = leaf?.icon,
+        slot = group?.colorSlot,
+        attributeIcon = if (leaf == null) FinancesAttributeKind.Warning else FinancesAttributeKind.Category,
+        valueColor = if (leaf == null) palette.warning else null,
         testTag = "finances-edit-category",
     )
     FinancesSelectField(
         label = strings.financesEnvelope,
         value = financesEnvelopeLabel(row.envelopeId, envelopes, strings),
         onClick = { onPick("envelope") },
+        attributeIcon = FinancesAttributeKind.Envelope,
         testTag = "finances-edit-envelope",
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,6 +185,7 @@ private fun FinancesClassificationSelects(
             label = strings.financesBeneficiary,
             value = financesBeneficiaryLabel(row.beneficiary, strings),
             onClick = { onPick("beneficiary") },
+            attributeIcon = FinancesAttributeKind.Beneficiary,
             modifier = Modifier.weight(1f),
             testTag = "finances-edit-beneficiary",
         )
@@ -183,6 +193,7 @@ private fun FinancesClassificationSelects(
             label = strings.financesReimbursable,
             value = financesReimbursableLabel(row.reimbursable, strings),
             onClick = { onPick("reimbursable") },
+            attributeIcon = FinancesAttributeKind.Reimbursable,
             modifier = Modifier.weight(1f),
             testTag = "finances-edit-reimbursable",
         )
@@ -192,21 +203,36 @@ private fun FinancesClassificationSelects(
             label = strings.financesNature,
             value = financesNatureLabel(row.nature, strings),
             onClick = { onPick("nature") },
+            attributeIcon = FinancesAttributeKind.Nature,
             modifier = Modifier.weight(1f),
             testTag = "finances-edit-nature",
         )
         FinancesSelectField(
             label = strings.financesRecurring,
-            value = financesRecurringLabel(row.recurring, strings),
+            value = financesRecurringDisplayLabel(row, strings),
             onClick = { onPick("recurring") },
+            attributeIcon = FinancesAttributeKind.Recurring,
+            enabled = !subscription,
             modifier = Modifier.weight(1f),
             testTag = "finances-edit-recurring",
         )
     }
+    if (subscription) {
+        Text(
+            strings.financesSubscriptionHint,
+            fontSize = 11.sp,
+            color = palette.mutedForeground,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("finances-edit-subscription-hint"),
+        )
+    }
     FinancesSelectField(
         label = strings.financesCostType,
-        value = financesCostTypeLabel(row.costType, strings),
+        value = financesCostTypeDisplayLabel(row, strings),
         onClick = { onPick("cost_type") },
+        attributeIcon = FinancesAttributeKind.CostType,
+        enabled = !subscription,
         testTag = "finances-edit-cost-type",
     )
 }
@@ -312,6 +338,13 @@ private fun FinancesEditDialog(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    FinancesClassificationSummary(
+                        row = draft,
+                        catalogue = vm.catalogue,
+                        envelopes = envelopes,
+                        strings = strings,
+                        testTagPrefix = "finances-edit-classification",
+                    )
                     FinancesClassificationSelects(
                         row = draft,
                         envelopes = envelopes,
@@ -694,15 +727,6 @@ private data class FinancesReviewPicker(
     val kind: String,
 )
 
-private fun financeRowAttributeSummary(row: FinancesReviewRow, strings: Strings): String =
-    listOf(
-        financesNatureLabel(row.nature, strings),
-        financesRecurringLabel(row.recurring, strings),
-        financesCostTypeLabel(row.costType, strings),
-        financesBeneficiaryLabel(row.beneficiary, strings),
-        financesReimbursableLabel(row.reimbursable, strings),
-    ).joinToString(" · ")
-
 private fun financeReviewStepLabel(step: Int, total: Int, strings: Strings): String = when (step) {
     FINANCES_REVIEW_STEP_BLOCKERS ->
         if (total == 3) strings.financesReviewStepBlockers3 else strings.financesReviewStepBlockers
@@ -742,7 +766,12 @@ private fun FinancesReviewContent(
     fun applyCategory(value: String) {
         if (picker == null) return
         edit = edit?.let { current ->
-            current.copy(draft = current.draft.withCategory(value))
+            val next = if (value.isBlank()) {
+                current.draft.copy(categoryKey = null)
+            } else {
+                current.draft.withCategory(value)
+            }
+            current.copy(draft = financesNormalizeCoherence(next))
         }
         picker = null
     }
@@ -750,7 +779,7 @@ private fun FinancesReviewContent(
     fun applyClassification(transform: (FinancesReviewRow) -> FinancesReviewRow) {
         if (picker == null) return
         edit = edit?.let { current ->
-            current.copy(draft = transform(current.draft))
+            current.copy(draft = financesNormalizeCoherence(transform(current.draft)))
         }
         picker = null
     }
@@ -767,7 +796,7 @@ private fun FinancesReviewContent(
             occurredOn = null,
             amountMinor = 0L,
             totalMinor = group.totalMinor,
-            draft = representative.copy(),
+            draft = financesNormalizeCoherence(representative.copy()),
         )
     }
 
@@ -781,7 +810,7 @@ private fun FinancesReviewContent(
             occurredOn = row.occurredOn,
             amountMinor = row.amountMinor,
             totalMinor = null,
-            draft = row.copy(),
+            draft = financesNormalizeCoherence(row.copy()),
         )
     }
 
@@ -1291,6 +1320,7 @@ private fun FinancesReviewContent(
                 catalogue = vm.catalogue,
                 selectedKey = draft.categoryKey,
                 strings = strings,
+                unchangedLabel = strings.financesNoCategory,
                 onSelect = { key -> applyCategory(key) },
                 onDismiss = { picker = null },
             )
@@ -1532,24 +1562,13 @@ private fun FinancesConceptCard(
             )
         }
         if (representative != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    financesCategoryLabel(representative.categoryKey, vm.catalogue, strings),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    financeRowAttributeSummary(representative, strings),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-                Text(
-                    "${strings.financesEnvelope}: " +
-                        financesEnvelopeLabel(representative.envelopeId, envelopes, strings),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-            }
+            FinancesClassificationSummary(
+                row = representative,
+                catalogue = vm.catalogue,
+                envelopes = envelopes,
+                strings = strings,
+                testTagPrefix = "finances-concept-classification-${group.key}",
+            )
         }
         if (group.mixed) {
             Text(
@@ -1681,6 +1700,13 @@ private fun FinancesIndividualRowCard(
                 palette.mutedForeground,
             )
         }
+        FinancesClassificationSummary(
+            row = row,
+            catalogue = vm.catalogue,
+            envelopes = vm.envelopes.filter { it.accountId == state.accountId },
+            strings = strings,
+            testTagPrefix = "finances-row-classification-${row.rowId}",
+        )
         row.modelEstimate?.let { estimate ->
             Text(
                 strings.financesModelEstimate.replace("{value}", (estimate * 100).roundToInt().toString()),

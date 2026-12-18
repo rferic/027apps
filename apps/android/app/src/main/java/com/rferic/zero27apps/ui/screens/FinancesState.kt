@@ -212,30 +212,45 @@ internal fun financesRecomputeIdentical(rows: List<FinancesReviewRow>): List<Fin
     return rows.map { row -> row.copy(identicalInBatch = (counts[financesIdentityKey(row)] ?: 0) > 1) }
 }
 
+/**
+ * Classification coherence (spec §5.2): a subscription is always recurring
+ * (`yes`) and fixed cost (`fixed`). The stored domains stay unchanged; review
+ * rows, edits, copies and confirm payloads pass through this pure helper so a
+ * contradictory "subscription + no + variable" state can never exist.
+ */
+internal fun financesNormalizeCoherence(row: FinancesReviewRow): FinancesReviewRow =
+    if (row.nature == "subscription" && (row.recurring != "yes" || row.costType != "fixed")) {
+        row.copy(recurring = "yes", costType = "fixed")
+    } else {
+        row
+    }
+
 internal fun financesRowFromDto(dto: FinancesReviewRowDto): FinancesReviewRow =
-    FinancesReviewRow(
-        rowId = dto.rowId,
-        occurredOn = dto.occurredOn,
-        amountMinor = dto.amountMinor,
-        direction = dto.direction,
-        concept = dto.concept,
-        normalizedConcept = dto.normalizedConcept,
-        categoryKey = dto.categoryKey,
-        nature = dto.nature,
-        recurring = dto.recurring,
-        costType = dto.costType,
-        beneficiary = dto.beneficiary,
-        reimbursable = dto.reimbursable,
-        envelopeId = dto.envelopeId,
-        matchedRuleId = dto.matchedRuleId,
-        confidence = dto.confidence,
-        confidenceReasons = dto.confidenceReasons,
-        identicalInBatch = dto.identicalInBatch,
-        occurrence = dto.occurrence,
-        categoryVariable = dto.categoryVariable,
-        categoryVariableEdited = false,
-        modelEstimate = dto.modelEstimate,
-        learnRule = dto.matchedRuleId == null && !dto.categoryVariable,
+    financesNormalizeCoherence(
+        FinancesReviewRow(
+            rowId = dto.rowId,
+            occurredOn = dto.occurredOn,
+            amountMinor = dto.amountMinor,
+            direction = dto.direction,
+            concept = dto.concept,
+            normalizedConcept = dto.normalizedConcept,
+            categoryKey = dto.categoryKey,
+            nature = dto.nature,
+            recurring = dto.recurring,
+            costType = dto.costType,
+            beneficiary = dto.beneficiary,
+            reimbursable = dto.reimbursable,
+            envelopeId = dto.envelopeId,
+            matchedRuleId = dto.matchedRuleId,
+            confidence = dto.confidence,
+            confidenceReasons = dto.confidenceReasons,
+            identicalInBatch = dto.identicalInBatch,
+            occurrence = dto.occurrence,
+            categoryVariable = dto.categoryVariable,
+            categoryVariableEdited = false,
+            modelEstimate = dto.modelEstimate,
+            learnRule = dto.matchedRuleId == null && !dto.categoryVariable,
+        ),
     )
 
 internal fun createReviewState(
@@ -577,29 +592,33 @@ internal fun FinancesReviewState.summary(): FinancesReviewSummary {
 internal fun FinancesReviewRow.withCategory(categoryKey: String): FinancesReviewRow {
     val work = categoryKey.startsWith("trabajo.")
     val currentReimbursable = reimbursable
-    return copy(
-        categoryKey = categoryKey,
-        nature = if (categoryKey == "internal.transfer") "transfer" else (nature ?: EMPTY_NATURE),
-        recurring = recurring ?: EMPTY_RECURRING,
-        costType = costType ?: EMPTY_COST,
-        beneficiary = beneficiary ?: EMPTY_BENEFICIARY,
-        reimbursable = when {
-            work -> currentReimbursable ?: EMPTY_REIMBURSABLE
-            currentReimbursable == "yes" || currentReimbursable == "pending" -> "no"
-            else -> currentReimbursable ?: EMPTY_REIMBURSABLE
-        },
+    return financesNormalizeCoherence(
+        copy(
+            categoryKey = categoryKey,
+            nature = if (categoryKey == "internal.transfer") "transfer" else (nature ?: EMPTY_NATURE),
+            recurring = recurring ?: EMPTY_RECURRING,
+            costType = costType ?: EMPTY_COST,
+            beneficiary = beneficiary ?: EMPTY_BENEFICIARY,
+            reimbursable = when {
+                work -> currentReimbursable ?: EMPTY_REIMBURSABLE
+                currentReimbursable == "yes" || currentReimbursable == "pending" -> "no"
+                else -> currentReimbursable ?: EMPTY_REIMBURSABLE
+            },
+        ),
     )
 }
 
 internal fun FinancesReviewRow.copyClassificationFrom(source: FinancesReviewRow): FinancesReviewRow {
-    var next = copy(
-        categoryKey = source.categoryKey,
-        nature = source.nature,
-        recurring = source.recurring,
-        costType = source.costType,
-        beneficiary = source.beneficiary,
-        reimbursable = source.reimbursable,
-        envelopeId = source.envelopeId,
+    var next = financesNormalizeCoherence(
+        copy(
+            categoryKey = source.categoryKey,
+            nature = source.nature,
+            recurring = source.recurring,
+            costType = source.costType,
+            beneficiary = source.beneficiary,
+            reimbursable = source.reimbursable,
+            envelopeId = source.envelopeId,
+        ),
     )
     if (source.categoryKey != null) next = next.withCategory(source.categoryKey)
     return next
@@ -609,8 +628,11 @@ internal fun FinancesReviewState.withUpdatedRow(
     rowId: String,
     transform: (FinancesReviewRow) -> FinancesReviewRow,
 ): FinancesReviewState =
-    copy(rows = rows.map { row -> if (row.rowId == rowId) transform(row) else row })
-        .normalizedStep()
+    copy(
+        rows = rows.map { row ->
+            if (row.rowId == rowId) financesNormalizeCoherence(transform(row)) else row
+        },
+    ).normalizedStep()
 
 internal fun FinancesReviewState.withSelected(rowId: String, selected: Boolean): FinancesReviewState =
     withUpdatedRow(rowId) { it.copy(selected = selected) }
@@ -648,7 +670,7 @@ internal fun FinancesReviewState.withUpdatedConcept(
 ): FinancesReviewState =
     copy(
         rows = rows.map { row ->
-            if (financesConceptKey(row) == conceptKey) transform(row) else row
+            if (financesConceptKey(row) == conceptKey) financesNormalizeCoherence(transform(row)) else row
         },
     ).normalizedStep()
 
@@ -738,15 +760,16 @@ internal fun buildConfirmBody(state: FinancesReviewState): FinancesConfirmBody {
         reviewToken = state.reviewToken,
         rows = state.rows.filter { it.selected }.map { row ->
             val status = statuses[financesConceptKey(row)]
+            val coherent = financesNormalizeCoherence(row)
             FinancesConfirmRowBody(
                 rowId = row.rowId,
                 occurredOn = row.occurredOn,
                 amountMinor = row.amountMinor,
                 concept = row.concept,
                 categoryKey = row.categoryKey,
-                nature = row.nature,
-                recurring = row.recurring,
-                costType = row.costType,
+                nature = coherent.nature,
+                recurring = coherent.recurring,
+                costType = coherent.costType,
                 beneficiary = row.beneficiary,
                 reimbursable = row.reimbursable,
                 envelopeId = row.envelopeId,
@@ -1124,9 +1147,55 @@ internal fun financesLastTwelveMonthsRange(
 
 internal fun financesCategoryLabel(key: String?, catalogue: FinancesCatalogueDto, strings: Strings): String =
     when {
-        key == null -> strings.financesUncategorised
+        key == null -> strings.financesNoCategory
         else -> catalogue.allLeaves.firstOrNull { it.key == key }?.label ?: key
     }
+
+/** Case- and diacritic-insensitive normalisation for the category search. */
+internal fun financesNormalizeSearch(value: String): String =
+    java.text.Normalizer.normalize(value.trim(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .lowercase(Locale.ROOT)
+
+/** A catalogue group with the leaves matching the current search. */
+data class FinancesFilteredCategoryGroup(
+    val group: FinancesCatalogueGroupDto,
+    val leaves: List<FinancesCatalogueLeafDto>,
+)
+
+/**
+ * Filters the closed catalogue by leaf label/key or group label/key,
+ * case- and diacritic-insensitively. A matching group label keeps all its
+ * leaves; otherwise only matching leaves remain and empty groups disappear.
+ */
+internal fun financesFilterCatalogue(
+    catalogue: FinancesCatalogueDto,
+    query: String,
+): List<FinancesFilteredCategoryGroup> {
+    val needle = financesNormalizeSearch(query)
+    val leaves = catalogue.allLeaves
+    val result = ArrayList<FinancesFilteredCategoryGroup>()
+    for (group in catalogue.groups) {
+        val groupLeaves = leaves.filter { it.groupKey == group.key }
+        if (groupLeaves.isEmpty()) continue
+        if (needle.isEmpty()) {
+            result.add(FinancesFilteredCategoryGroup(group, groupLeaves))
+            continue
+        }
+        val groupMatches = financesNormalizeSearch(group.label).contains(needle) ||
+            financesNormalizeSearch(group.key).contains(needle)
+        val matchingLeaves = groupLeaves.filter { leaf ->
+            financesNormalizeSearch(leaf.label).contains(needle) ||
+                financesNormalizeSearch(leaf.key).contains(needle)
+        }
+        if (groupMatches) {
+            result.add(FinancesFilteredCategoryGroup(group, groupLeaves))
+        } else if (matchingLeaves.isNotEmpty()) {
+            result.add(FinancesFilteredCategoryGroup(group, matchingLeaves))
+        }
+    }
+    return result
+}
 
 internal fun financesCatalogueGroupFor(
     key: String?,
@@ -1185,6 +1254,19 @@ internal fun financesReimbursableLabel(value: String?, strings: Strings): String
     "pending" -> strings.financesPending
     else -> strings.financesNotSet
 }
+
+/** Recurrence shown to the reviewer: a subscription implies "yes". */
+internal fun financesRecurringDisplayLabel(row: FinancesReviewRow, strings: Strings): String =
+    if (row.nature == "subscription") strings.financesYesSubscription
+    else financesRecurringLabel(row.recurring, strings)
+
+/** Cost type shown to the reviewer: a subscription implies "fixed". */
+internal fun financesCostTypeDisplayLabel(row: FinancesReviewRow, strings: Strings): String =
+    if (row.nature == "subscription") strings.financesFixedSubscription
+    else financesCostTypeLabel(row.costType, strings)
+
+internal fun financesIsSubscription(row: FinancesReviewRow): Boolean =
+    row.nature == "subscription"
 
 internal fun financesConfidenceLabel(value: String, strings: Strings): String = when (value) {
     "high" -> strings.financesConfidenceHigh

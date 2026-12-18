@@ -3,11 +3,16 @@ import type {
   ReviewRow,
   StatementReview,
 } from "@027apps/finances/extraction/types.js";
+import {
+  normalizeClassificationCoherence,
+} from "@027apps/finances/domain/coherence.js";
 import type {
   BudgetAlert,
   ConfirmImportPayload,
   FinancesFailure,
 } from "@/lib/finances-client";
+
+export { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
 
 /**
  * Client-side model of a statement review (spec §6.2, task 08). Everything
@@ -291,13 +296,17 @@ function recomputeIdentical(rows: ReviewRowDraft[]): ReviewRowDraft[] {
 }
 
 function withSelectionDefaults(row: ReviewRow): ReviewRowDraft {
+  // AI proposals or legacy rules may carry a contradictory subscription;
+  // normalise before the review renders so cards never show
+  // "subscription + not recurring + variable".
+  const coherent = normalizeClassificationCoherence(row);
   return {
-    ...row,
+    ...coherent,
     selected: true,
     // A matched rule already classifies future imports; a new merchant needs
     // the learned rule unless the user turns it off (spec §7.3). A variable
     // category never learns a concept rule unless the reviewer unmarks it.
-    learn_rule: row.matched_rule_id === null && !row.category_variable,
+    learn_rule: coherent.matched_rule_id === null && !coherent.category_variable,
   };
 }
 
@@ -688,15 +697,16 @@ export function buildConfirmPayload(state: ReviewState): ConfirmImportPayload {
   const rows = selectedRows(state).map((row) => {
     const status = statuses.get(conceptGroupKey(row));
     const learnRule = status?.inIndividualStep ? false : row.learn_rule;
+    const coherent = normalizeClassificationCoherence(row);
     return {
       row_id: row.row_id,
       occurred_on: row.occurred_on,
       amount_minor: row.amount_minor,
       concept: row.concept,
       category_key: row.category_key,
-      nature: row.nature,
-      recurring: row.recurring,
-      cost_type: row.cost_type,
+      nature: coherent.nature,
+      recurring: coherent.recurring,
+      cost_type: coherent.cost_type,
       beneficiary: row.beneficiary,
       reimbursable: row.reimbursable,
       envelope_id: row.envelope_id,
@@ -737,10 +747,16 @@ function withCategoryDefaults(row: ReviewRowDraft, category: string): ReviewRowD
 }
 
 export function applyRowPatch(row: ReviewRowDraft, patch: ReviewRowPatch): ReviewRowDraft {
-  const next: ReviewRowDraft = { ...row, ...patch };
-  if (patch.category_key === undefined) return next;
-  if (patch.category_key === null) return { ...next, category_key: null };
-  return withCategoryDefaults(next, patch.category_key);
+  let next: ReviewRowDraft = { ...row, ...patch };
+  if (patch.category_key === null) {
+    next = { ...next, category_key: null };
+  } else if (patch.category_key !== undefined) {
+    next = withCategoryDefaults(next, patch.category_key);
+  }
+  // Subscription coherence holds on every classification change: choosing
+  // subscription sets recurring yes and fixed cost, and contradictory values
+  // sent against a subscription are normalised away.
+  return normalizeClassificationCoherence(next);
 }
 
 function classificationPatchOf(row: ReviewRowDraft): ReviewRowPatch {

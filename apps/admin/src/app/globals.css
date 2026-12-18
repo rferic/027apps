@@ -135,3 +135,10 @@ body {
   border-radius: 999px;
   background: var(--fin-slot);
 }
+
+/* Prominent category chip in review cards and edit headers: group tint. */
+.fin-slot-chip {
+  border: 1px solid color-mix(in srgb, var(--fin-slot) 38%, transparent);
+  background: color-mix(in srgb, var(--fin-slot) 14%, transparent);
+  color: var(--fin-slot);
+}

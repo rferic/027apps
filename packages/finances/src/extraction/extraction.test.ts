@@ -504,6 +504,27 @@ describe("statement extraction use case", () => {
     expect(error.details).toMatchObject({ reason: "currency_mismatch", expected_currency: "EUR" });
   });
 
+  it("normalises a contradictory subscription rule into recurring and fixed cost", async () => {
+    const { db } = fakeDb({
+      rules: [
+        rule({
+          pattern: "seguro mapfre poliza",
+          category_key: "home.insurance",
+          nature: "subscription",
+          recurring: "no",
+          cost_type: "variable",
+        }),
+      ],
+    });
+    const review = await extractStatement(deps(db), baseInput);
+    const insurance = review.rows.find((row) => row.category_key === "home.insurance");
+    expect(insurance).toMatchObject({
+      nature: "subscription",
+      recurring: "yes",
+      cost_type: "fixed",
+    });
+  });
+
   it("refuses a statement with no movements", async () => {
     const { db } = fakeDb();
     const error = await domainError(() =>
