@@ -274,34 +274,38 @@ fun FinancesScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                TextButton(
-                    onClick = ::leaveToGroups,
-                    modifier = Modifier.testTag("finances-change-group"),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(strings.financesChangeGroup, fontSize = 12.sp)
+                    TextButton(
+                        onClick = {
+                            if (!vm.extracting) showImport = true
+                        },
+                        modifier = Modifier.testTag("finances-open-import"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            strings.financesTabImport,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                    TextButton(
+                        onClick = ::leaveToGroups,
+                        modifier = Modifier.testTag("finances-change-group"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(strings.financesChangeGroup, fontSize = 12.sp, maxLines = 1)
+                    }
                 }
-            }
-            FilledTonalButton(
-                onClick = {
-                    if (!vm.extracting) showImport = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("finances-open-import"),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Icon(
-                    Icons.Filled.Add,
-                    contentDescription = strings.financesImportAction,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    strings.financesImportAction,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
             }
             // One single sliding row: the module tabs never wrap onto a second
             // line; the row scrolls horizontally when they don't fit.

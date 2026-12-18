@@ -564,7 +564,8 @@ first so demo data does not block the uninstall.
   and non-dismissable with Back) and for the concept/movement editor (Back
   cancels without saving, Save disabled while invalid); the import destination
   opens from the group's general Importar/Import statement action
-  (`finances-open-import`) with no module tabs, Back returns to the previous
+  (`finances-open-import`), a compact icon-and-label action in the group row
+  next to Change group (not a full-width button), with no module tabs, Back returns to the previous
   tab and the result actions switch to Movimientos or Presupuestos and close
   it; import shows a notice for omitted already-imported movements and, when
   the whole statement already existed, keeps the upload screen with a clear

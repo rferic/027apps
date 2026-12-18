@@ -130,7 +130,7 @@ export function FinancesImportButton({
 }) {
   return (
     <Link
-      className="app-btn app-btn--primary app-fin-import-action"
+      className="app-fin-import-action"
       href={href}
       data-testid="finances-open-import"
     >
