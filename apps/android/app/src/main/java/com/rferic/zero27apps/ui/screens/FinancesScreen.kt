@@ -7,8 +7,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +70,6 @@ internal enum class FinancesTab(val key: String, val label: (Strings) -> String)
     MEMBERS("members", { it.financesTabMembers }),
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FinancesScreen(
     api: ApiClient,
@@ -267,12 +264,15 @@ fun FinancesScreen(
                     Text(strings.financesChangeGroup, fontSize = 12.sp)
                 }
             }
-            FlowRow(
+            // One single sliding row: the module tabs never wrap onto a second
+            // line; the row scrolls horizontally when they don't fit.
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (tab in FinancesTab.entries) {
                     val active = tab == currentTab

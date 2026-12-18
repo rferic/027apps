@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -128,7 +129,7 @@ class FinancesBankAccountsTest {
         assertTrue(compose.onAllNodesWithTag("finances-tab-home").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithText("Movimientos").assertExists()
 
-        compose.onNodeWithTag("finances-tab-bank-accounts").performClick()
+        compose.onNodeWithTag("finances-tab-bank-accounts").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("finances-bank-b1").assertExists()
         compose.onNodeWithText("Nómina").assertExists()
@@ -141,7 +142,7 @@ class FinancesBankAccountsTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             reportParams.any { it["account_id"] == "a1" }
         }
-        compose.onNodeWithTag("finances-tab-bank-accounts").performClick()
+        compose.onNodeWithTag("finances-tab-bank-accounts").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("finances-bank-goto-movements").performClick()
         compose.waitForIdle()
@@ -158,7 +159,7 @@ class FinancesBankAccountsTest {
         val api = ApiClient("https://example.test", engine(accounts, movementParams, reportParams), { "token" }, { RefreshResult.Rejected })
         setContent(api)
         enterGroup()
-        compose.onNodeWithTag("finances-tab-bank-accounts").performClick()
+        compose.onNodeWithTag("finances-tab-bank-accounts").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("finances-no-bank-accounts").assertExists()
         compose.onNodeWithText("Sin cuentas bancarias").assertExists()
@@ -195,7 +196,7 @@ class FinancesBankAccountsTest {
         val api = ApiClient("https://example.test", engine(accounts, movementParams, reportParams), { "token" }, { RefreshResult.Rejected })
         setContent(api)
         enterGroup()
-        compose.onNodeWithTag("finances-tab-members").performClick()
+        compose.onNodeWithTag("finances-tab-members").performScrollTo().performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText("Añadir miembro").fetchSemanticsNodes().isNotEmpty()

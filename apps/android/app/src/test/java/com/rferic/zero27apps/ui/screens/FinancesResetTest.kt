@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesAccountDto
@@ -195,7 +196,7 @@ class FinancesResetTest {
             }
             compose.onNodeWithTag("finances-group-$account").performClick()
             compose.waitForIdle()
-            compose.onNodeWithTag("finances-tab-members").performClick()
+            compose.onNodeWithTag("finances-tab-members").performScrollTo().performClick()
             compose.waitForIdle()
         }
 
@@ -242,7 +243,7 @@ class FinancesResetTest {
         }
         compose.onNodeWithTag("finances-group-$account").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("finances-tab-members").performClick()
+        compose.onNodeWithTag("finances-tab-members").performScrollTo().performClick()
         compose.waitForIdle()
         assertFalse(
             compose.onAllNodesWithText(strings.financesClearImportedData).fetchSemanticsNodes().isNotEmpty(),

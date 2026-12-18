@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
@@ -69,7 +70,7 @@ class FinancesScreenTest {
     }
 
     private fun openBankAccountsTab() {
-        compose.onNodeWithTag("finances-tab-bank-accounts").performClick()
+        compose.onNodeWithTag("finances-tab-bank-accounts").performScrollTo().performClick()
         compose.waitForIdle()
     }
 

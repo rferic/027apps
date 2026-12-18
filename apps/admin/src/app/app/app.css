@@ -3699,7 +3699,23 @@ button.app-action-row {
   font-weight: 700;
 }
 
-.app-fin-tabs,
+.app-fin-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-fin-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .app-fin-accounts {
   display: flex;
   flex-wrap: wrap;

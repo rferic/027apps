@@ -408,7 +408,8 @@ first so demo data does not block the uninstall.
   inline reason if an edit creates a blocker and *Back* returns to step 1 with
   all edits intact. While a review is active the PWA and Android hide the
   group row, module tabs and bank filter so the concept cards start on the
-  first screen; the review header is a single row (title, step chip, discard
+  first screen. Outside a review the module tabs stay in one single sliding
+  row that scrolls horizontally instead of wrapping onto a second line; the review header is a single row (title, step chip, discard
   action) plus one group · bank · period line, the in-memory and
   already-imported notices are compact note lines, the blocker summary is one
   inline line above the concept cards, a passing checksum collapses to one
