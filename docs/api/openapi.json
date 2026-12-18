@@ -6100,6 +6100,224 @@
         ],
         "type": "object"
       },
+      "FinanceExtractionCompletePart": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outcome": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "part_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "outcome",
+          "part_token"
+        ],
+        "type": "object"
+      },
+      "FinanceExtractionCompleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "parts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "outcome": {
+                  "additionalProperties": {},
+                  "type": "object"
+                },
+                "part_token": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "outcome",
+                "part_token"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "plan_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_token",
+          "parts"
+        ],
+        "type": "object"
+      },
+      "FinanceExtractionPartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "plan_token": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_token",
+          "index",
+          "text"
+        ],
+        "type": "object"
+      },
+      "FinanceExtractionPartResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "index": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outcome": {
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "additionalProperties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "type": "object"
+          },
+          "part_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "outcome",
+          "part_token",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "FinanceExtractionPlan": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "const": "single",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "chunk_count": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "chunks": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "index": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "text"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "expires_at": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "extraction_id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "mode": {
+                "const": "chunked",
+                "type": "string"
+              },
+              "plan_token": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode",
+              "extraction_id",
+              "plan_token",
+              "expires_at",
+              "chunk_count",
+              "chunks"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "FinanceExtractionPlanChunk": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "text"
+        ],
+        "type": "object"
+      },
       "FinanceImport": {
         "additionalProperties": false,
         "properties": {
@@ -26367,7 +26585,141 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token, excluding movements already imported; writes only ai_usage.",
+        "summary": "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token, excluding movements already imported; writes only ai_usage. Legacy single-call contract kept for PDFs and old app builds; ?deterministic=1 skips AI and returns the deterministic parse marked with deterministic_fallback.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      }
+    },
+    "/finances/extractions": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceExtractionPlan"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Phase 1 of the stateless chunked extraction for CSV/XLSX statements: multipart account_id, bank_account_id and file. Returns mode single for PDFs or statements that should use /extract, or a signed short-lived plan token plus the chunk texts; stores nothing.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      }
+    },
+    "/finances/extractions/complete": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceExtractionCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceStatementReview"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Phase 3 of the stateless chunked extraction: verifies the plan and every part token, re-validates each outcome, merges in index order and returns the same client-side review and signed review token as /extract; stores nothing.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      }
+    },
+    "/finances/extractions/part": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceExtractionPartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceExtractionPartResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Phase 2 of the stateless chunked extraction: verifies the signed plan token, caller binding, chunk index and chunk hash, interprets one chunk and returns its validated outcome plus a signed part token; writes only ai_usage.",
         "x-027-scopes": [
           "finances:read_write"
         ]

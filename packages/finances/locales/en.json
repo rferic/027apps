@@ -546,5 +546,9 @@
   "Variable category: it will not be remembered": "Variable category: it will not be remembered",
   "Mark as variable category": "Mark as variable category",
   "This concept is always this category (remember it)": "This concept is always this category (remember it)",
-  "Review statement": "Review statement"
+  "Review statement": "Review statement",
+  "Interpreting batch {current} of {total}": "Interpreting batch {current} of {total}",
+  "The extraction session is no longer valid. Analyze the statement again.": "The extraction session is no longer valid. Analyze the statement again.",
+  "The extraction expired. Analyze the statement again.": "The extraction expired. Analyze the statement again.",
+  "The statement changed during extraction. Analyze the statement again.": "The statement changed during extraction. Analyze the statement again."
 }

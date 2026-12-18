@@ -400,6 +400,51 @@ class FinancesImportScreenTest {
     }
 
     @Test
+    fun extractionProgressModalShowsTheCurrentBatchOfChunks() {
+        val gate = CompletableDeferred<Unit>()
+        val partStarted = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/finances/extractions" -> reply(
+                    """
+                    {"mode":"chunked","extraction_id":"e1","plan_token":"plan",
+                     "expires_at":"2026-11-08T10:30:00Z","chunk_count":3,
+                     "chunks":[{"index":0,"text":"chunk-0"},{"index":1,"text":"chunk-1"},{"index":2,"text":"chunk-2"}]}
+                    """.trimIndent(),
+                )
+                "/api/v1/finances/extractions/part" -> {
+                    val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                    val index = if (body.contains("\"index\":1")) 1 else if (body.contains("\"index\":2")) 2 else 0
+                    if (index == 1) partStarted.complete(Unit)
+                    if (index != 0) gate.await()
+                    reply("""{"index":$index,"outcome":{"answers":[]},"part_token":"p$index","expires_at":"x"}""")
+                }
+                "/api/v1/finances/extractions/complete" -> reply(reviewJson())
+                "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                "/api/v1/finances/members" -> reply("""{"members":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = viewModel()
+        vm.setPickedFile(
+            FinancesPickedFile(
+                "extracto.csv",
+                "text/csv",
+                "Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00".toByteArray(),
+            ),
+        )
+        setContent(vm, client)
+        compose.onNodeWithText("Analizar extracto").performClick()
+        waitForMain { vm.extractionState == FinancesExtractionState.Extracting(1, 3) }
+        compose.onNodeWithText("Interpretando lote 2 de 3").assertExists()
+        compose.onNodeWithTag("finances-extract-progress").assertExists()
+        gate.complete(Unit)
+        waitForMain { vm.review != null }
+        compose.onNodeWithText("Interpretando lote 2 de 3").assertDoesNotExist()
+    }
+
+    @Test
     fun extractionErrorSurvivesCompositionRecreationAndCanBeDismissed() {
         val engine = MockEngine { request ->
             when {

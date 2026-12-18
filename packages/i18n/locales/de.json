@@ -2279,5 +2279,9 @@
   "Resolve these movements individually before confirming.": "Löse diese Bewegungen vor dem Bestätigen einzeln.",
   "Movements reviewed individually": "Einzeln geprüfte Bewegungen",
   "Individual movements": "Einzelbewegungen",
-  "Review statement": "Auszug überprüfen"
+  "Review statement": "Auszug überprüfen",
+  "Interpreting batch {current} of {total}": "Stapel {current} von {total} wird interpretiert",
+  "The extraction session is no longer valid. Analyze the statement again.": "Die Extraktionssitzung ist nicht mehr gültig. Analysiere den Auszug erneut.",
+  "The extraction expired. Analyze the statement again.": "Die Extraktion ist abgelaufen. Analysiere den Auszug erneut.",
+  "The statement changed during extraction. Analyze the statement again.": "Der Auszug hat sich während der Extraktion geändert. Analysiere den Auszug erneut."
 }

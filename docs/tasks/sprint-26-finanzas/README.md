@@ -88,6 +88,15 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 | 14 | MCP del módulo | Tres tools `read`: `finances_list_accounts`, `finances_list_movements` y `finances_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `finances_`, responden con `finances:read`, ninguna `write` y el snapshot pasa |
 | 15 | Landing, documentación y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, auditoría de seguridad, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos |
 
+## Mejoras posteriores
+
+- **Petición 171 — extracción en fases sin estado (2026-12-18).** Tras los dos fallos de tiempo de
+  staging, CSV/XLSX se extraen con tres llamadas cortas (`/extractions`, `/extractions/part`,
+  `/extractions/complete`) unidas por tokens firmados de 30 minutos; el servidor no guarda el
+  extracto ni los trozos y no hay trabajo de limpieza. `/extract` sigue igual para PDF y clientes
+  antiguos, con `?deterministic=1` como respaldo determinista. Panel, PWA y Android muestran
+  «Interpretando lote X de Y»; la app sube a 0.26.33. El módulo sigue en 1.12.0 y no hay migración.
+
 ## Reglas del sprint
 
 - Cada tarea declara panel, app Android y PWA, y sus cadenas en los nueve idiomas. Olvidar un

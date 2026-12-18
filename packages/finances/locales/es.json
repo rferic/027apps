@@ -546,5 +546,9 @@
   "Variable category: it will not be remembered": "Categoría variable: no se recordará",
   "Mark as variable category": "Marcar como categoría variable",
   "This concept is always this category (remember it)": "Este concepto siempre es esta categoría (recuérdalo)",
-  "Review statement": "Revisar extracto"
+  "Review statement": "Revisar extracto",
+  "Interpreting batch {current} of {total}": "Interpretando lote {current} de {total}",
+  "The extraction session is no longer valid. Analyze the statement again.": "La sesión de extracción ya no es válida. Analiza el extracto de nuevo.",
+  "The extraction expired. Analyze the statement again.": "La extracción ha caducado. Analiza el extracto de nuevo.",
+  "The statement changed during extraction. Analyze the statement again.": "El extracto cambió durante la extracción. Analiza el extracto de nuevo."
 }

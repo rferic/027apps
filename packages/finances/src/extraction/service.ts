@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AiGateway, AiSelection } from "@027apps/core/ai/gateway.js";
 import { DomainError } from "@027apps/core/errors.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { isVariableConcept, resolveMovement } from "../rules";
+import { isVariableConcept, resolveMovement, type Rule } from "../rules";
 import { conceptPatternFromRow } from "../concepts";
 import { dedupeKey } from "../dedupe";
 import { ruleFromRow } from "../rule-row";
@@ -82,9 +82,15 @@ export interface ExtractStatementInput {
   };
   maxFileBytes?: number;
   maxPages?: number;
+  /**
+   * Skip AI interpretation and parse deterministically, marking the review
+   * with `deterministic_fallback`. New clients call the legacy route with
+   * `?deterministic=1` when a chunked extraction cannot be recovered.
+   */
+  deterministicOnly?: boolean;
 }
 
-function requireId(value: string, name: string): string {
+export function requireId(value: string, name: string): string {
   if (!UUID.test(value)) throw new DomainError("validation_failed", `invalid ${name}`);
   return value;
 }
@@ -173,29 +179,18 @@ async function membershipRole(
   return rows[0] ? String(rows[0].role) : null;
 }
 
-/**
- * Extracts one tabular statement into the client-side review. Access is
- * checked again here (module door aside): active membership, and a `viewer`
- * never extracts. The bank account must belong to the account and be active.
- */
-export async function extractStatement(
-  deps: ExtractionDeps,
-  input: ExtractStatementInput,
-): Promise<StatementReview> {
-  const accountId = requireId(input.accountId, "account id");
-  const bankAccountId = requireId(input.bankAccountId, "bank account id");
-  const userId = requireId(input.userId, "user id");
+export interface ExtractionContext {
+  accountId: string;
+  bankAccountId: string;
+  userId: string;
+  currency: string;
+  storedProfile: ReturnType<typeof parseImportProfile>;
+  rules: Rule[];
+  conceptPatterns: ReturnType<typeof conceptPatternFromRow>[];
+}
 
-  const maxFileBytes = input.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
-  if (input.file.bytes.length > maxFileBytes) {
-    throw new DomainError("payload_too_large", "The statement is larger than the allowed size", {
-      reason: "file_too_large",
-      max_bytes: maxFileBytes,
-    });
-  }
-
-  // Fail closed before parsing or spending a provider call: a review that can
-  // never be signed must not leave the server.
+/** Derives the review signing key or fails closed like the confirmation path. */
+export function reviewSigningKey(deps: Pick<ExtractionDeps, "settingsEncryptionKey">): Buffer {
   if (!deps.settingsEncryptionKey) {
     throw new DomainError("internal", "The review signing key is not configured", {
       reason: "review_token_unavailable",
@@ -207,8 +202,20 @@ export async function extractStatement(
       reason: "review_token_unavailable",
     });
   }
+  return signingKey;
+}
 
-  const role = await membershipRole(deps.db, userId, accountId);
+/**
+ * Reads and validates everything an extraction needs for the caller: active
+ * membership (viewers never extract), the active bank account, its currency
+ * and stored profile, and the account's rules and concept patterns. Read-only:
+ * no write runs on this path.
+ */
+export async function loadExtractionContext(
+  deps: ExtractionDeps,
+  input: { accountId: string; bankAccountId: string; userId: string },
+): Promise<ExtractionContext> {
+  const role = await membershipRole(deps.db, input.userId, input.accountId);
   if (role === null) throw new DomainError("not_found");
   if (role === "viewer") throw new DomainError("forbidden");
 
@@ -216,7 +223,7 @@ export async function extractStatement(
     `select id, currency, import_profile
        from module_finances.bank_accounts
       where id = $1 and account_id = $2 and archived_at is null`,
-    [bankAccountId, accountId],
+    [input.bankAccountId, input.accountId],
   );
   if (!bankRows[0]) throw new DomainError("not_found");
   const currency = String(bankRows[0].currency);
@@ -229,7 +236,7 @@ export async function extractStatement(
             learned_from, created_by, created_at, updated_at
        from module_finances.rules
       where account_id = $1 and (bank_account_id is null or bank_account_id = $2)`,
-    [accountId, bankAccountId],
+    [input.accountId, input.bankAccountId],
   );
   const rules = ruleRows.map(ruleFromRow);
 
@@ -241,89 +248,32 @@ export async function extractStatement(
   );
   const conceptPatterns = conceptRows.map(conceptPatternFromRow);
 
-  let parsed: ParsedStatement;
-  const pdfSignature = isPdfSignature(input.file.bytes);
-  const declaredPdf = pdfSignature || isPdfMime(input.file.mime);
-  if (declaredPdf) {
-    if (!pdfSignature) {
-      throw new DomainError("validation_failed", "The statement file is not a readable PDF", {
-        reason: "file_corrupt",
-      });
-    }
-    const extracted = await extractPdfText(input.file.bytes, {
-      maxPages: input.maxPages ?? DEFAULT_MAX_PAGES,
-    });
-    if (hasAi(deps)) {
-      try {
-        parsed = await extractScannedPdf({
-          file: input.file,
-          currency,
-          rules,
-          locale: deps.locale ?? "es",
-          gateway: deps.gateway,
-          selection: deps.selection,
-          ocrUsed: !extracted.has_text_layer,
-        });
-      } catch (aiError) {
-        if (!extracted.has_text_layer) throw aiError;
-        try {
-          const deterministic = parseMatrix({
-            matrix: extracted.matrix,
-            format: "pdf",
-            delimiter: null,
-            encoding: null,
-            storedProfile,
-          });
-          parsed = addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING);
-        } catch {
-          throw aiError;
-        }
-      }
-    } else if (extracted.has_text_layer) {
-      parsed = parseMatrix({
-        matrix: extracted.matrix,
-        format: "pdf",
-        delimiter: null,
-        encoding: null,
-        storedProfile,
-      });
-    } else {
-      throw new DomainError(
-        "validation_failed",
-        "This PDF has no text layer and no AI connector is configured",
-        {
-          reason: "pdf_requires_vision",
-          hint:
-            "Configure an AI connector that can read PDFs or export the statement with a text layer.",
-        },
-      );
-    }
-  } else {
-    const file = { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime };
-    if (hasAi(deps)) {
-      const format = detectTabularFormat(file);
-      try {
-        parsed = await extractTabularWithAi({
-          format,
-          bytes: input.file.bytes,
-          currency,
-          rules,
-          locale: deps.locale ?? "es",
-          gateway: deps.gateway,
-          selection: deps.selection,
-        });
-      } catch (aiError) {
-        try {
-          const deterministic = parseStatementFile(file, { profile: storedProfile });
-          parsed = addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING);
-        } catch {
-          throw aiError;
-        }
-      }
-    } else {
-      parsed = parseStatementFile(file, { profile: storedProfile });
-    }
-  }
+  return {
+    accountId: input.accountId,
+    bankAccountId: input.bankAccountId,
+    userId: input.userId,
+    currency,
+    storedProfile,
+    rules,
+    conceptPatterns,
+  };
+}
+
+/**
+ * Shared finalization of one parsed statement into the client-side review:
+ * access was already checked, rules and concept patterns come from the fresh
+ * context. Applies rules, confidence, checksum, already-imported counts and
+ * signs the metadata-only review token. Both the legacy single extraction and
+ * the stateless chunked completion call this function, so the same parsed
+ * statement always yields the same review.
+ */
+export async function finalizeExtraction(
+  deps: ExtractionDeps,
+  context: ExtractionContext,
+  parsed: ParsedStatement,
+  signingKey: Buffer,
+): Promise<StatementReview> {
+  const { accountId, bankAccountId, userId, currency, rules, conceptPatterns } = context;
 
   if (parsed.rows.length === 0) {
     throw new DomainError("validation_failed", "The statement has no movements", {
@@ -508,4 +458,135 @@ export async function extractStatement(
     review_token: signed.token,
     token_expires_at: signed.expires_at,
   };
+}
+
+/**
+ * Extracts one tabular statement into the client-side review. Access is
+ * checked again here (module door aside): active membership, and a `viewer`
+ * never extracts. The bank account must belong to the account and be active.
+ */
+export async function extractStatement(
+  deps: ExtractionDeps,
+  input: ExtractStatementInput,
+): Promise<StatementReview> {
+  const accountId = requireId(input.accountId, "account id");
+  const bankAccountId = requireId(input.bankAccountId, "bank account id");
+  const userId = requireId(input.userId, "user id");
+
+  const maxFileBytes = input.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
+  const deterministicFallback = input.deterministicOnly === true;
+  if (input.file.bytes.length > maxFileBytes) {
+    throw new DomainError("payload_too_large", "The statement is larger than the allowed size", {
+      reason: "file_too_large",
+      max_bytes: maxFileBytes,
+    });
+  }
+
+  // Fail closed before parsing or spending a provider call: a review that can
+  // never be signed must not leave the server.
+  const signingKey = reviewSigningKey(deps);
+
+  // Access is checked again here (module door aside): active membership, and a
+  // `viewer` never extracts. The bank account must belong to the account and
+  // be active. The same context loader feeds the chunked phases.
+  const context = await loadExtractionContext(deps, { accountId, bankAccountId, userId });
+  const { currency, storedProfile, rules } = context;
+
+  const useAi = hasAi(deps) && !deterministicFallback;
+
+  let parsed: ParsedStatement;
+  const pdfSignature = isPdfSignature(input.file.bytes);
+  const declaredPdf = pdfSignature || isPdfMime(input.file.mime);
+  if (declaredPdf) {
+    if (!pdfSignature) {
+      throw new DomainError("validation_failed", "The statement file is not a readable PDF", {
+        reason: "file_corrupt",
+      });
+    }
+    const extracted = await extractPdfText(input.file.bytes, {
+      maxPages: input.maxPages ?? DEFAULT_MAX_PAGES,
+    });
+    if (useAi) {
+      const gateway = deps.gateway!;
+      const selection = deps.selection!;
+      try {
+        parsed = await extractScannedPdf({
+          file: input.file,
+          currency,
+          rules,
+          locale: deps.locale ?? "es",
+          gateway,
+          selection,
+          ocrUsed: !extracted.has_text_layer,
+        });
+      } catch (aiError) {
+        if (!extracted.has_text_layer) throw aiError;
+        try {
+          const deterministic = parseMatrix({
+            matrix: extracted.matrix,
+            format: "pdf",
+            delimiter: null,
+            encoding: null,
+            storedProfile,
+          });
+          parsed = addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING);
+        } catch {
+          throw aiError;
+        }
+      }
+    } else if (extracted.has_text_layer) {
+      const deterministic = parseMatrix({
+        matrix: extracted.matrix,
+        format: "pdf",
+        delimiter: null,
+        encoding: null,
+        storedProfile,
+      });
+      parsed = deterministicFallback
+        ? addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING)
+        : deterministic;
+    } else {
+      throw new DomainError(
+        "validation_failed",
+        "This PDF has no text layer and no AI connector is configured",
+        {
+          reason: "pdf_requires_vision",
+          hint:
+            "Configure an AI connector that can read PDFs or export the statement with a text layer.",
+        },
+      );
+    }
+  } else {
+    const file = { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime };
+    if (useAi) {
+      const gateway = deps.gateway!;
+      const selection = deps.selection!;
+      const format = detectTabularFormat(file);
+      try {
+        parsed = await extractTabularWithAi({
+          format,
+          bytes: input.file.bytes,
+          currency,
+          rules,
+          locale: deps.locale ?? "es",
+          gateway,
+          selection,
+        });
+      } catch (aiError) {
+        try {
+          const deterministic = parseStatementFile(file, { profile: storedProfile });
+          parsed = addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING);
+        } catch {
+          throw aiError;
+        }
+      }
+    } else {
+      const deterministic = parseStatementFile(file, { profile: storedProfile });
+      parsed = deterministicFallback
+        ? addWarning(deterministic, DETERMINISTIC_FALLBACK_WARNING)
+        : deterministic;
+    }
+  }
+
+  return finalizeExtraction(deps, context, parsed, signingKey);
 }

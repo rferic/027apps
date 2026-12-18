@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.33",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: large CSV and XLSX statements are now analyzed in short, stateless phases, so each batch is its own independent request and a failure no longer loses all the work. The progress screen shows which batch is being interpreted, each batch is retried once and the statement is never stored on the server. PDFs keep the existing single request."),
+                "es" to listOf("Finanzas: los extractos grandes de CSV y XLSX ahora se analizan en fases cortas sin estado, así que cada lote es una petición independiente y un fallo ya no pierde todo el trabajo. La pantalla de progreso indica qué lote se está interpretando, cada lote se reintenta una vez y el extracto nunca se guarda en el servidor. Los PDF mantienen la petición única actual."),
+                "ca" to listOf("Finances: els extractes grans de CSV i XLSX ara s'analitzen en fases curtes sense estat, de manera que cada lot és una petició independent i un error ja no perd tota la feina. La pantalla de progrés indica quin lot s'està interpretant, cada lot es reintenta una vegada i l'extracte mai es desa al servidor. Els PDF mantenen la petició única actual."),
+                "gl" to listOf("Finanzas: os extractos grandes de CSV e XLSX agora analízanse en fases curtas sen estado, así que cada lote é unha petición independente e un fallo xa non perde todo o traballo. A pantalla de progreso indica que lote se está a interpretar, cada lote reinténtase unha vez e o extracto nunca se garda no servidor. Os PDF manteñen a petición única actual."),
+                "eu" to listOf("Finantzak: CSV eta XLSX estraktu handiak orain fase labur eta egoerarik gabekoetan aztertzen dira, beraz lote bakoitza eskaera independentea da eta huts egiteak ez du lan guztia galtzen. Aurrerapen-pantailak zein lote interpretatzen ari den erakusten du, lote bakoitza behin berriro saiatzen da eta estrakora ez da inoiz zerbitzarian gordetzen. PDFek egungo eskaera bakarra mantentzen dute."),
+                "pt" to listOf("Finanças: os extratos grandes de CSV e XLSX passam a ser analisados em fases curtas sem estado, pelo que cada lote é um pedido independente e uma falha já não perde todo o trabalho. O ecrã de progresso indica qual lote está a ser interpretado, cada lote é repetido uma vez e o extrato nunca é guardado no servidor. Os PDF mantêm o pedido único atual."),
+                "fr" to listOf("Finances : les grands relevés CSV et XLSX sont désormais analysés en phases courtes sans état, chaque lot étant une requête indépendante et un échec ne fait plus perdre tout le travail. L'écran de progression indique quel lot est en cours d'interprétation, chaque lot est retenté une fois et le relevé n'est jamais stocké sur le serveur. Les PDF conservent la requête unique actuelle."),
+                "it" to listOf("Finanze: gli estratti CSV e XLSX di grandi dimensioni vengono ora analizzati in fasi brevi senza stato, così ogni lotto è una richiesta indipendente e un errore non fa più perdere tutto il lavoro. La schermata di avanzamento indica quale lotto è in interpretazione, ogni lotto viene ritentato una volta e l'estratto non viene mai salvato sul server. I PDF mantengono l'attuale richiesta unica."),
+                "de" to listOf("Finanzen: Große CSV- und XLSX-Auszüge werden jetzt in kurzen, zustandslosen Phasen analysiert, sodass jeder Stapel eine eigene unabhängige Anfrage ist und ein Fehler nicht mehr die ganze Arbeit verliert. Der Fortschrittsbildschirm zeigt an, welcher Stapel gerade interpretiert wird, jeder Stapel wird einmal wiederholt und der Auszug wird nie auf dem Server gespeichert. PDFs behalten die bisherige einzelne Anfrage."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.32",
             date = "2026-12-18",
             notes = mapOf(

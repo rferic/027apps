@@ -115,3 +115,19 @@ defecto: ahora solo un PDF escaneado sin capa de texto recibe el motivo `ocr` y 
 cliente, no se persiste, no cambia autorización ni escrituras, y las reglas y el checksum siguen
 decidiendo la subida a `medium`/`high`. Pruebas de regresión en `pdf.test.ts`, `tabular-ai.test.ts`
 y `confidence.test.ts`.
+
+## Nota de réplica: extracción en fases sin estado (2026-12-18, petición 171)
+
+CSV/XLSX se dividen en tres rutas (`POST /extractions`, `/extractions/part`,
+`/extractions/complete`) que no persisten el extracto, los trozos ni filas de extracción (solo
+`ai_usage` de la fase de trozo). El `plan_token` y el `part_token` son HMAC-SHA256 de 30 minutos
+con claves derivadas por HKDF de `SETTINGS_ENCRYPTION_KEY` y contextos propios
+(`finances.extraction.plan`, `finances.extraction.part`), distintos del de revisión; fallan
+cerrados si falta la clave maestra, verifican firma en tiempo constante, atan usuario/cuenta/
+cuenta bancaria/propósito/índice y el SHA-256 del texto del trozo y del JSON canónico del
+resultado, y comparan hashes en tiempo constante. Las tres rutas exigen `finances:read_write`,
+recargan pertenencia y rol (un `viewer` no extrae), usan buckets propios (20/60/20 por hora y
+usuario), validan el cuerpo con zod estricto bajo los topes de tamaño de la puerta y no registran
+contenido. Un trozo no puede pedir otro índice ni alterar el texto sin `chunk_mismatch`; una parte
+perdida, duplicada, expirada o manipulada tumba `complete`. Pruebas: `extraction/phases.test.ts`,
+`extractions.test.ts` y los tests de cliente.

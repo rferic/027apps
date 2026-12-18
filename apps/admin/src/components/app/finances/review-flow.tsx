@@ -40,6 +40,7 @@ import {
   freshIdempotencyKey,
   requestConfirmImport,
   requestExtractStatement,
+  type ExtractionProgress,
   type FinancesFailure,
 } from "@/lib/finances-client";
 import {
@@ -487,6 +488,23 @@ function UploadNotices({
   );
 }
 
+function uploadOverlayTitle(extractingTitle: string | undefined, labels: FinancesImportLabels): string {
+  if (extractingTitle) return extractingTitle;
+  return labels.extracting;
+}
+
+function extractionProgressLabel(
+  progress: ExtractionProgress | null,
+  labels: FinancesImportLabels,
+): string {
+  if (!progress || progress.total <= 0) return labels.extracting;
+  if (progress.stage !== "parts" && progress.stage !== "complete") return labels.extracting;
+  return t(labels.extractingBatch, undefined, {
+    current: Math.min(progress.completed + 1, progress.total),
+    total: progress.total,
+  });
+}
+
 export function UploadStep({
   options,
   accountId,
@@ -494,6 +512,7 @@ export function UploadStep({
   file,
   oversize,
   busy,
+  extractingTitle,
   failure,
   alreadyImportedAllCount,
   labels,
@@ -514,6 +533,7 @@ export function UploadStep({
   file: File | null;
   oversize: boolean;
   busy: boolean;
+  extractingTitle?: string;
   failure: FinancesFailure | null;
   alreadyImportedAllCount?: number | null;
   labels: FinancesImportLabels;
@@ -620,7 +640,7 @@ export function UploadStep({
       <FinancesBlockingOverlay
         titleId="finances-extract-progress-title"
         testId="finances-extract-progress"
-        title={labels.extracting}
+        title={uploadOverlayTitle(extractingTitle, labels)}
         hint={labels.extractingHint}
       />
     ) : null}
@@ -2250,6 +2270,7 @@ export function FinancesImportFlow({
   const [file, setFile] = useState<File | null>(null);
   const [oversize, setOversize] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [extractProgress, setExtractProgress] = useState<ExtractionProgress | null>(null);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
   const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
@@ -2307,9 +2328,16 @@ export function FinancesImportFlow({
   async function extract(): Promise<void> {
     if (!file || busy || oversize || accountId === "" || bankAccountId === "") return;
     setBusy(true);
+    setExtractProgress({ completed: 0, total: 0, stage: "plan" });
     setFailure(null);
     setAlreadyImportedAllCount(null);
-    const result = await requestExtractStatement({ accountId, bankAccountId, file });
+    const result = await requestExtractStatement({
+      accountId,
+      bankAccountId,
+      file,
+      onProgress: setExtractProgress,
+    });
+    setExtractProgress(null);
     setBusy(false);
     if (!result.ok) {
       setFailure(result.failure);
@@ -2401,6 +2429,7 @@ export function FinancesImportFlow({
 
   const activeAccount =
     importOptions.accounts.find((entry) => entry.id === accountId) ?? null;
+  const extractingTitle = extractionProgressLabel(extractProgress, labels);
   return (
     <>
       {chrome}
@@ -2412,6 +2441,7 @@ export function FinancesImportFlow({
         file={file}
         oversize={oversize}
         busy={busy}
+        extractingTitle={extractingTitle}
         failure={failure}
         alreadyImportedAllCount={alreadyImportedAllCount}
         labels={labels}
