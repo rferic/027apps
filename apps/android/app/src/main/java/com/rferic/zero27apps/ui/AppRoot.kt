@@ -63,6 +63,7 @@ import com.rferic.zero27apps.ui.migration.MigrationQrScreen
 import com.rferic.zero27apps.ui.migration.MigrationScanScreen
 import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
+import com.rferic.zero27apps.ui.admin.AiAdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
 import com.rferic.zero27apps.ui.admin.AdminHomeScreen
 import com.rferic.zero27apps.ui.admin.BackupsScreen
@@ -136,6 +137,7 @@ fun AppRoot(
     var showingAdminHome by rememberSaveable { mutableStateOf(false) }
     var showingRequests by rememberSaveable { mutableStateOf(false) }
     var showingBackups by rememberSaveable { mutableStateOf(false) }
+    var showingAdminAi by rememberSaveable { mutableStateOf(false) }
     var showingSupport by rememberSaveable { mutableStateOf(false) }
     var showingConnections by rememberSaveable { mutableStateOf(false) }
 
@@ -155,6 +157,7 @@ fun AppRoot(
             showingAdminHome = false
             showingRequests = false
             showingBackups = false
+            showingAdminAi = false
             showingSupport = false
             showingConnections = false
             showingMigrationQr = false
@@ -288,6 +291,7 @@ fun AppRoot(
                                     AdminSection.PEOPLE -> showingPeople = true
                                     AdminSection.MODULES -> showingModules = true
                                     AdminSection.REQUESTS -> showingRequests = true
+                                    AdminSection.AI -> showingAdminAi = true
                                     else -> showingAdmin = true
                                 }
                             },
@@ -314,6 +318,17 @@ fun AppRoot(
                         ModulesScreen(
                             api = viewModel.api()!!,
                             onBack = { showingModules = false },
+                            locale = current.user.locale,
+                            onOpenAiAdmin = {
+                                showingModules = false
+                                showingAdminAi = true
+                            },
+                        )
+                    } else if (showingAdminAi) {
+                        AiAdminScreen(
+                            api = viewModel.api()!!,
+                            locale = current.user.locale,
+                            onBack = { showingAdminAi = false },
                         )
                     } else if (showingInvitations) {
                         InvitationsScreen(
@@ -346,6 +361,7 @@ fun AppRoot(
                                     AdminSection.BACKUPS -> showingBackups = true
                                     AdminSection.SETTINGS -> showingInstanceSettings = true
                                     AdminSection.HOME -> showingAdminHome = true
+                                    AdminSection.AI -> showingAdminAi = true
                                     AdminSection.REQUESTS -> showingRequests = true
                                     else -> showingPeople = true
                                 }

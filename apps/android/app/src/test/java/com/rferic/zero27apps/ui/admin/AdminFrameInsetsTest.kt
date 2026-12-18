@@ -101,6 +101,11 @@ class AdminFrameInsetsTest {
     }
 
     @Test
+    fun aiSitsInTheFrame() = assertSitsInFrame {
+        AiAdminScreen(api = api, locale = "es", onBack = {})
+    }
+
+    @Test
     fun requestsSitsInTheFrame() = assertSitsInFrame {
         InvitationRequestsScreen(api = api, onBack = {})
     }
