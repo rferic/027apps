@@ -399,7 +399,16 @@ first so demo data does not block the uninstall.
   blocking progress dialog shows the existing progress message and cannot be
   dismissed with Escape or backdrop; *Confirm import* is disabled with an
   inline reason if an edit creates a blocker and *Back* returns to step 1 with
-  all edits intact. **Step 3 — individual movements** appears only when a
+  all edits intact. While a review is active the PWA and Android hide the
+  group row, module tabs and bank filter so the concept cards start on the
+  first screen; the review header is a single row (title, step chip, discard
+  action) plus one group · bank · period line, the in-memory and
+  already-imported notices are compact note lines, the blocker summary is one
+  inline line above the concept cards, a passing checksum collapses to one
+  green line whose detail table expands on demand (mismatch/unverifiable keep
+  the full acknowledgement card), and the step 2 confirmation summary is a
+  compact expandable line with its key totals as chips. **Step 3 — individual
+  movements** appears only when a
   concept is marked "Do not remember", is a variable category or was sent to
   individual resolution: its selected movements are edited one by one with the
   full classification editor and never learn a rule (`learn_rule = false`);

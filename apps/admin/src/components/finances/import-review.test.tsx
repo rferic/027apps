@@ -412,14 +412,51 @@ describe("Finances import review", () => {
     expect(html).toContain("Estimación del modelo: 93%");
   });
 
-  it("shows the destination account and bank account in the review summary", () => {
+  it("shows the destination account and bank account in the compact review header", () => {
     const html = renderReview(createReviewState(review()));
-    expect(html).toContain('data-testid="finances-import-destination"');
-    expect(html).toContain("Destino de la importación");
-    expect(html).toContain("Grupo");
-    expect(html).toContain("Cuenta bancaria");
-    expect(html).toContain("Familia");
-    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain('data-testid="finances-review-header"');
+    expect(html).toContain("Revisar extracto");
+    expect(html).toContain("Descartar revisión");
+    expect(html).toContain('data-testid="finances-review-meta"');
+    expect(html).toContain("Familia · Cuenta nómina");
+    expect(html).toContain("3 nov 2026 – 17 nov 2026");
+    expect(html).not.toContain('data-testid="finances-import-destination"');
+  });
+
+  it("collapses the checksum to one compact line when ok and expands its detail table", () => {
+    const ok = createReviewState(
+      review({ checksum: checksum(), checksum_ok: true, checksum_ack_required: false }),
+    );
+    const html = renderReview(ok);
+    expect(html).toContain('data-testid="finances-checksum-ok"');
+    expect(html).toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*>/);
+    expect(html).not.toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*open/);
+    expect(html).toContain("Checksum del extracto: Checksum correcto");
+    expect(html).not.toContain('data-testid="finances-checksum-full"');
+    expect(html).not.toContain('data-testid="finances-acknowledge-checksum"');
+    expect(html).toContain("Variación de saldo");
+  });
+
+  it("shows the compact blocker summary without a big card above the concept cards", () => {
+    const missing = row({ row_id: "55555555-5555-4555-8555-555555555551", category_key: null });
+    const html = renderReview(createReviewState(review({}, [missing])));
+    expect(html).toContain('data-testid="finances-review-blockers"');
+    expect(html).toContain("1 filas seleccionadas no tienen categoría.");
+    expect(html).not.toContain("border-destructive bg-destructive/10");
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain('data-testid="finances-memory-note"');
+    expect(html).not.toContain('<section role="status"');
+  });
+
+  it("renders step 2 with a compact summary whose chips stay visible and whose details expand", () => {
+    const state = reviewReducer(createReviewState(review()), { type: "setStep", step: 2 });
+    const html = renderReview(state);
+    expect(html).toContain('data-testid="finances-review-summary-chips"');
+    expect(html).toContain("Conceptos: 1");
+    expect(html).toContain("Movimientos a crear: 1");
+    expect(html).toMatch(/<details[^>]*>[\s\S]*Resumen de confirmación/);
+    expect(html).toContain("Periodo");
+    expect(html).toContain('data-testid="finances-review-meta"');
   });
 
   it("blocks Continue on a mismatch until the checksum is acknowledged and never reaches step 2 before ack", () => {

@@ -32,6 +32,7 @@ import {
   ReviewStep,
   UploadStep,
   MAX_STATEMENT_BYTES,
+  reviewUsesFocusMode,
 } from "./review-flow";
 
 vi.mock("next/navigation", () => ({
@@ -725,14 +726,109 @@ describe("Finances PWA review flow", () => {
     expect(html).not.toContain('data-testid="finances-import-confirm"');
   });
 
-  it("shows the account and bank account explicitly in the review summary", () => {
+  it("shows the account and bank account explicitly in the compact review header", () => {
     const html = renderReview(reviewState());
-    expect(html).toContain('data-testid="finances-import-destination"');
-    expect(html).toContain("Import destination");
-    expect(html).toContain("Group");
-    expect(html).toContain("Bank account");
-    expect(html).toContain("Familia");
-    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain('data-testid="finances-review-header"');
+    expect(html).toContain("Review statement");
+    expect(html).toContain("Discard review");
+    expect(html).toContain('data-testid="finances-review-meta"');
+    expect(html).toContain("Familia · Cuenta nómina · Nov 1, 2026 – Nov 30, 2026");
+    expect(html).not.toContain('data-testid="finances-import-destination"');
+  });
+
+  it("hides the module chrome while a review is active and restores it on upload, result or discard", () => {
+    expect(reviewUsesFocusMode(reviewState())).toBe(true);
+    expect(reviewUsesFocusMode(applyActions(reviewState(), [{ type: "startSubmit" }]))).toBe(true);
+    expect(
+      reviewUsesFocusMode({ status: "confirmed" }),
+    ).toBe(false);
+    expect(reviewUsesFocusMode(null)).toBe(false);
+
+    const uploadHtml = renderToStaticMarkup(
+      <FinancesImportFlow
+        options={OPTIONS}
+        catalogue={catalogue}
+        locale="en"
+        labels={labels}
+        homeLabels={homeLabels}
+        currencies={["EUR", "USD"]}
+        failureMessages={failureMessages}
+        createAccountAction={noopAction}
+        createBankAccountAction={noopAction}
+        initialAccountId={ACCOUNT}
+        chrome={<nav data-testid="finances-module-chrome">Tabs and group</nav>}
+      />,
+    );
+    expect(uploadHtml).toContain('data-testid="finances-module-chrome"');
+
+    const reviewHtml = renderReview(reviewState());
+    expect(reviewHtml).toContain('data-testid="finances-review-header"');
+    expect(reviewHtml).not.toContain("app-fin-tabs");
+    expect(reviewHtml).not.toContain("app-fin-groupbar");
+  });
+
+  it("collapses the ok checksum, expands its detail table and keeps the full card when ack is required", () => {
+    const ok = okReview();
+    const okHtml = renderReview(ok);
+    expect(okHtml).toContain('data-testid="finances-checksum-ok"');
+    expect(okHtml).toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*>/);
+    expect(okHtml).not.toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*open/);
+    expect(okHtml).toContain("Statement checksum: Checksum OK");
+    expect(okHtml).not.toContain('data-testid="finances-acknowledge-checksum"');
+
+    const mismatchHtml = renderReview(reviewState());
+    expect(mismatchHtml).toContain('data-testid="finances-checksum-full"');
+    expect(mismatchHtml).not.toContain('data-testid="finances-checksum-ok"');
+    expect(mismatchHtml).toContain('data-testid="finances-acknowledge-checksum"');
+  });
+
+  it("renders compact notes and a one-line blocker summary above the concept cards", () => {
+    const state = okReview({
+      rows: [row({ category_key: null })],
+      row_count: 1,
+    });
+    const html = renderReview(state);
+    expect(html).toContain('data-testid="finances-memory-note"');
+    expect(html).toContain("app-fin-compact-note");
+    expect(html).toContain('data-testid="finances-review-blockers"');
+    expect(html).toMatch(/data-testid="finances-review-blockers"[^>]*class="app-fin-blockers-summary"/);
+    expect(html).toContain("1 selected rows have no category.");
+    expect(html).not.toContain('data-testid="finances-review-blockers" aria-live="polite" class="app-fin-card"');
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain('data-testid="finances-checksum-ok"');
+  });
+
+  it("renders step 2 with a compact summary whose chips stay visible and whose details expand", () => {
+    const state = applyActions(
+      okReview({ rows: [row()], row_count: 1 }),
+      [{ type: "setStep", step: 2 }],
+    );
+    const html = renderReview(state);
+    expect(html).toContain('data-testid="finances-review-summary"');
+    expect(html).toContain('data-testid="finances-review-summary-chips"');
+    expect(html).toContain("Concepts: 1");
+    expect(html).toContain("Movements to create: 1");
+    expect(html).toContain('data-testid="finances-review-header"');
+    expect(html).toContain('data-testid="finances-review-meta"');
+    expect(html).toContain("Period");
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+  });
+
+  it("keeps step 3 compact with the individual movement cards right after the header", () => {
+    const state = applyActions(
+      okReview({ rows: [row({ category_variable: true })], row_count: 1 }),
+      [
+        { type: "setStep", step: 2 },
+        { type: "setStep", step: 3 },
+      ],
+    );
+    const html = renderReview(state);
+    expect(html).toContain('data-testid="finances-review-header"');
+    expect(html).toContain("Step 3 of 3 · Individual movements");
+    expect(html).toContain('data-testid="finances-memory-note"');
+    expect(html).toContain('data-testid="finances-review-meta"');
+    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(html).not.toContain('data-testid="finances-import-destination"');
   });
 
   it("renders the result step with the destination, created and skipped counts and a link to the movements screen", () => {

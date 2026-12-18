@@ -240,7 +240,14 @@ fun FinancesScreen(
         }
 
         val selected = vm.selectedAccount
-        if (selected != null) {
+        // While an in-memory review is on screen the concept cards come first:
+        // hide the group row, the module tabs and the bank filter so only the
+        // compact module header and the review remain. Upload and result states
+        // keep the normal module chrome.
+        val reviewFocus = currentTab == FinancesTab.IMPORT &&
+            vm.review != null &&
+            vm.review?.result == null
+        if (selected != null && !reviewFocus) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -263,15 +270,15 @@ fun FinancesScreen(
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 for (tab in FinancesTab.entries) {
                     val active = tab == currentTab
                     Text(
                         tab.label(strings),
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (active) palette.accentForeground else palette.foreground,
                         modifier = Modifier
@@ -286,7 +293,7 @@ fun FinancesScreen(
                             )
                             .clickable { tabKey = tab.key }
                             .testTag("finances-tab-${tab.key}")
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 11.dp, vertical = 5.dp),
                     )
                 }
             }
