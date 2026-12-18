@@ -2,7 +2,7 @@
 
 import { FinancesClassificationChips } from "@/components/finances/classification-chips";
 import { financesClassificationLabels } from "@/lib/app/finances-labels";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
@@ -955,13 +955,13 @@ function ConceptClassificationSummary({
 
 function ConceptMovementList({
   group,
-  state,
+  currency,
   messages,
   locale,
   onAction,
 }: {
   group: ReviewConceptGroup;
-  state: ReviewState;
+  currency: string;
   messages: TranslationMap;
   locale: Locale;
   onAction: (action: ReviewAction) => void;
@@ -990,7 +990,7 @@ function ConceptMovementList({
             <span className="text-[11px] text-muted-foreground">
               {row.direction === "debit" ? tr("Out") : tr("In")}
             </span>
-            <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
+            <MoneyCell value={row.amount_minor} currency={currency} locale={locale} />
             <Badge
               variant={confidenceVariant(row.confidence)}
               data-testid={`finances-confidence-${row.row_id}`}
@@ -1023,11 +1023,101 @@ function ConceptMovementList({
   );
 }
 
+/**
+ * Movements of one concept in a modal on top of the review, matching the
+ * edit dialog: Escape, backdrop and Close dismiss it without touching the
+ * review or its scroll position.
+ */
+function ConceptMovementsDialog({
+  group,
+  currency,
+  messages,
+  locale,
+  onAction,
+  onClose,
+}: {
+  group: ReviewConceptGroup;
+  currency: string;
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onClose: () => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-testid="finances-movements-close"]')?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+  return (
+    <Dialog
+      ref={dialogRef}
+      variant="wide"
+      labelledBy="finances-concept-movements-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onBackdropClick={onClose}
+    >
+      <div data-testid="finances-concept-movements-dialog" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <header className="flex min-w-0 flex-col gap-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+            {tr("Movements")}
+          </p>
+          <h2 id="finances-concept-movements-title" className="break-words text-base font-bold">
+            {group.concept}
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+            <span>{tr("Movements")}: {group.count}</span>
+            {group.selectedCount !== group.count ? (
+              <span>
+                {tr("{selected} of {total} selected", {
+                  selected: group.selectedCount,
+                  total: group.count,
+                })}
+              </span>
+            ) : null}
+            <span className="font-mono tabular-nums">
+              {tr("Total")}: <MoneyCell value={group.totalMinor} currency={currency} locale={locale} />
+            </span>
+          </div>
+        </header>
+        <ConceptMovementList
+          group={group}
+          currency={currency}
+          messages={messages}
+          locale={locale}
+          onAction={onAction}
+        />
+        <div className="flex items-center justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            data-testid="finances-movements-close"
+            onClick={onClose}
+          >
+            {tr("Close")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 // eslint-disable-next-line complexity
-function ConceptCard({
+const ConceptCard = memo(function ConceptCard({
   group,
   mode,
-  state,
+  currency,
   catalogue,
   envelopes,
   accountEnvelopes,
@@ -1037,7 +1127,7 @@ function ConceptCard({
 }: {
   group: ReviewConceptGroup;
   mode: "blocking" | "confirm";
-  state: ReviewState;
+  currency: string;
   catalogue: LocalizedCatalogue;
   envelopes: EnvelopeOption[];
   accountEnvelopes: EnvelopeOption[];
@@ -1047,6 +1137,7 @@ function ConceptCard({
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const [editing, setEditing] = useState(false);
+  const [movementsOpen, setMovementsOpen] = useState(false);
   const representative = group.representative;
   if (!representative) return null;
   const learnLabel = group.learnRule
@@ -1080,7 +1171,7 @@ function ConceptCard({
             </span>
           ) : null}
           <span className="font-mono tabular-nums">
-            {tr("Total")}: <MoneyCell value={group.totalMinor} currency={state.source.currency} locale={locale} />
+            {tr("Total")}: <MoneyCell value={group.totalMinor} currency={currency} locale={locale} />
           </span>
           <span>
             {tr("{high} high · {medium} medium · {low} low", {
@@ -1180,6 +1271,16 @@ function ConceptCard({
         >
           {tr("Edit")}
         </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-10"
+          data-testid={`finances-concept-movements-${group.key}`}
+          aria-haspopup="dialog"
+          onClick={() => setMovementsOpen(true)}
+        >
+          {tr("See movements")}
+        </Button>
       </div>
       {editing ? (
         <ClassificationEditDialog
@@ -1199,7 +1300,7 @@ function ConceptCard({
               ) : null}
               <span className="font-mono tabular-nums">
                 {tr("Total")}:{" "}
-                <MoneyCell value={group.totalMinor} currency={state.source.currency} locale={locale} />
+                <MoneyCell value={group.totalMinor} currency={currency} locale={locale} />
               </span>
             </>
           }
@@ -1217,23 +1318,19 @@ function ConceptCard({
           onCancel={() => setEditing(false)}
         />
       ) : null}
-      <details className="rounded-control border border-border bg-background px-2 py-1">
-        <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold text-accent">
-          {tr("See movements")}
-        </summary>
-        <div className="pb-2">
-          <ConceptMovementList
-            group={group}
-            state={state}
-            messages={messages}
-            locale={locale}
-            onAction={onAction}
-          />
-        </div>
-      </details>
+      {movementsOpen ? (
+        <ConceptMovementsDialog
+          group={group}
+          currency={currency}
+          messages={messages}
+          locale={locale}
+          onAction={onAction}
+          onClose={() => setMovementsOpen(false)}
+        />
+      ) : null}
     </article>
   );
-}
+});
 
 function IndividualRowCard({
   row,
@@ -1546,8 +1643,10 @@ function ReviewBlockersStep({
   const tr: Translate = (text, params) => t(text, messages, params);
   const blocking = blockingConceptGroups(state);
   const total = reviewStepTotal(state);
-  const accountEnvelopes = envelopes.filter(
-    (entry) => entry.account_id === state.source.account_id,
+  const accountId = state.source.account_id;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
   );
   return (
     <div className="flex flex-col gap-4">
@@ -1584,7 +1683,7 @@ function ReviewBlockersStep({
               key={group.key}
               group={group}
               mode="blocking"
-              state={state}
+              currency={state.source.currency}
               catalogue={catalogue}
               envelopes={envelopes}
               accountEnvelopes={accountEnvelopes}
@@ -1761,16 +1860,32 @@ function ReviewConfirmStep({
   const submitting = state.status === "submitting";
   const individual = needsIndividualStep(state);
   const total = reviewStepTotal(state);
-  const accountEnvelopes = envelopes.filter(
-    (entry) => entry.account_id === state.source.account_id,
+  const accountId = state.source.account_id;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
   );
-  const groups = confirmableConceptGroups(state, (row) => {
-    if (state.filters.confidence !== "all" && row.confidence !== state.filters.confidence) {
-      return false;
-    }
-    if (state.filters.identicalOnly && !row.identical_in_batch) return false;
-    return true;
-  });
+  const filterActive =
+    state.filters.confidence !== "all" || state.filters.identicalOnly;
+  const groups = useMemo(
+    () =>
+      confirmableConceptGroups(
+        state,
+        filterActive
+          ? (row) => {
+              if (
+                state.filters.confidence !== "all" &&
+                row.confidence !== state.filters.confidence
+              ) {
+                return false;
+              }
+              if (state.filters.identicalOnly && !row.identical_in_batch) return false;
+              return true;
+            }
+          : undefined,
+      ),
+    [state, filterActive],
+  );
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -1806,7 +1921,7 @@ function ReviewConfirmStep({
               key={group.key}
               group={group}
               mode="confirm"
-              state={state}
+              currency={state.source.currency}
               catalogue={catalogue}
               envelopes={envelopes}
               accountEnvelopes={accountEnvelopes}
@@ -2312,6 +2427,7 @@ export function FinancesImportReview({
   const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [inputVersion, setInputVersion] = useState(0);
+  const confirmingRef = useRef(false);
 
   function chooseFile(nextFile: File | null) {
     setAlreadyImportedAllCount(null);
@@ -2406,9 +2522,9 @@ export function FinancesImportReview({
     setReview(outcome.state);
   }
 
-  function dispatch(action: ReviewAction) {
+  const dispatch = useCallback((action: ReviewAction) => {
     setReview((current) => (current ? reviewReducer(current, action) : current));
-  }
+  }, []);
 
   function reset() {
     setReview(null);
@@ -2424,15 +2540,23 @@ export function FinancesImportReview({
       dispatch({ type: "setStep", step: 2 });
       return;
     }
-    if (!canConfirm(review)) return;
-    const payload = buildConfirmPayload(review);
+    if (!canConfirm(review) || confirmingRef.current) return;
+    confirmingRef.current = true;
+    // Show the blocking progress modal before building the payload or awaiting
+    // the network, so a large review reacts on the next paint.
     dispatch({ type: "startSubmit" });
-    const result = await requestConfirmImport(payload, freshIdempotencyKey());
-    if (result.ok) {
-      dispatch({ type: "submitSucceeded", result: result.value });
-      router.refresh();
-    } else {
-      dispatch({ type: "submitFailed", failure: result.failure });
+    await Promise.resolve();
+    try {
+      const payload = buildConfirmPayload(review);
+      const result = await requestConfirmImport(payload, freshIdempotencyKey());
+      if (result.ok) {
+        dispatch({ type: "submitSucceeded", result: result.value });
+        router.refresh();
+      } else {
+        dispatch({ type: "submitFailed", failure: result.failure });
+      }
+    } finally {
+      confirmingRef.current = false;
     }
   }
 

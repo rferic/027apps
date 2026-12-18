@@ -366,10 +366,10 @@ describe("Finances PWA review flow", () => {
     const step2Html = renderReview(step2);
     expect(step2Html).toContain("Step 2 of 2 · Confirmations");
     expect(step2Html).toContain("Two identical movements in this extract, are they correct?");
-    expect(step2Html).toContain("Drop one");
-    expect(step2Html).toContain("Model estimate: 91%");
     expect(step2Html).toContain("Filters");
-    expect(step2Html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(step2Html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(step2Html).toContain('data-testid="finances-concept-movements-debit:compra mercadona"');
+    expect(step2Html).not.toContain('data-testid="review-row-');
   });
 
   it("shows the skipped already-imported notice with only new rows and sends their occurrence", () => {
@@ -397,7 +397,8 @@ describe("Finances PWA review flow", () => {
       ]),
     );
     expect(step2).toContain("Skipped 2 movements that were already imported.");
-    expect(step2).toContain(`data-testid="review-row-${newRow.row_id}"`);
+    expect(step2).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(step2).not.toContain(`data-testid="review-row-${newRow.row_id}"`);
   });
 
   it("routes variable-category concepts to step 3, disables their rule by default and sends the explicit toggle", () => {
@@ -517,8 +518,9 @@ describe("Finances PWA review flow", () => {
     let state = okReview({ rows: [missing, complete], row_count: 2 });
     const step1 = renderReview(state);
     expect(step1).toContain("Blocking concepts");
-    expect(step1).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
-    expect(step1).not.toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
+    expect(step1).toContain('data-testid="finances-concept-card-debit:sin categoria"');
+    expect(step1).not.toContain('data-testid="finances-concept-card-debit:coche"');
+    expect(step1).not.toContain('data-testid="review-row-');
     expect(step1).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
 
     const resolved = applyActions(state, [
@@ -537,8 +539,9 @@ describe("Finances PWA review flow", () => {
     expect(state.step).toBe(2);
     const step2 = renderReview(state);
     expect(step2).toContain("Concepts to confirm");
-    expect(step2).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
-    expect(step2).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
+    expect(step2).toContain('data-testid="finances-concept-card-debit:sin categoria"');
+    expect(step2).toContain('data-testid="finances-concept-card-debit:coche"');
+    expect(step2).not.toContain('data-testid="review-row-');
     expect(step2).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
   });
 
@@ -552,7 +555,9 @@ describe("Finances PWA review flow", () => {
     const step2 = applyActions(state, [{ type: "setStep", step: 2 }]);
     const html = renderReview(step2);
     expect(html).toContain("Concepts to confirm");
-    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain('data-testid="finances-concept-movements-debit:compra mercadona"');
+    expect(html).not.toContain('data-testid="review-row-');
     expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
   });
 
@@ -561,7 +566,7 @@ describe("Finances PWA review flow", () => {
       { type: "setStep", step: 2 },
     ]);
     const id = state.rows[0]!.row_id;
-    expect(renderReview(state)).toContain(`data-testid="review-row-${id}"`);
+    expect(renderReview(state)).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
 
     const edited = applyActions(state, [
       { type: "updateRow", rowId: id, patch: { category_key: null } },
@@ -571,7 +576,7 @@ describe("Finances PWA review flow", () => {
     const html = renderReview(edited);
     expect(html).toContain("Step 2 of 2 · Confirmations");
     expect(html).toContain("No rows to confirm.");
-    expect(html).not.toContain(`data-testid="review-row-${id}"`);
+    expect(html).not.toContain('data-testid="finances-concept-card-');
     expect(html).toContain("Resolve the blocking issues before confirming.");
     expect(html).toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
     expect(html).toContain('data-testid="finances-review-back"');
@@ -579,7 +584,7 @@ describe("Finances PWA review flow", () => {
     const back = applyActions(edited, [{ type: "setStep", step: 1 }]);
     expect(back.step).toBe(1);
     const backHtml = renderReview(back);
-    expect(backHtml).toContain(`data-testid="review-row-${id}"`);
+    expect(backHtml).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
     expect(backHtml).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
   });
 
@@ -596,7 +601,7 @@ describe("Finances PWA review flow", () => {
     expect(back.rows[0]).toMatchObject({ beneficiary: "children", learn_rule: false });
     expect(buildConfirmPayload(back)).toEqual(payload);
     const again = applyActions(back, [{ type: "setStep", step: 2 }]);
-    expect(renderReview(again)).toContain(`data-testid="review-row-${id}"`);
+    expect(renderReview(again)).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
     expect(buildConfirmPayload(again)).toEqual(payload);
   });
 
@@ -659,9 +664,9 @@ describe("Finances PWA review flow", () => {
     expect(html).toContain("The AI returned 2 rows that could not be used and were dropped.");
     expect(html).toContain("Adds up");
     expect(html).toContain("Concepts to confirm");
-    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
-    expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
-    expect(html).not.toContain('data-testid="review-row-55555555-5555-4555-8555-555555555553"');
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).not.toContain('data-testid="finances-concept-card-debit:coche"');
+    expect(html).not.toContain('data-testid="review-row-');
     expect(html).toContain("Filters");
     expect(html).toContain('data-testid="finances-review-back"');
     expect(html).not.toMatch(/data-testid="finances-import-confirm"[^>]*disabled/);
@@ -696,7 +701,7 @@ describe("Finances PWA review flow", () => {
     expect(again.step).toBe(2);
     expect(buildConfirmPayload(again)).toEqual(payload);
     expect(renderReview(again)).toContain(
-      'data-testid="review-row-55555555-5555-4555-8555-555555555551"',
+      'data-testid="finances-concept-card-debit:compra mercadona"',
     );
     const submitting = applyActions(again, [{ type: "startSubmit" }]);
     const html = renderReview(submitting);

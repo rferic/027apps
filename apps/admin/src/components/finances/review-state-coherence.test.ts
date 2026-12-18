@@ -11,10 +11,17 @@ import { pwaTranslator } from "@/lib/pwa/i18n";
 import {
   applyActions,
   applyRowPatch,
+  blockingConceptGroups,
   buildConfirmPayload,
+  confirmableConceptGroups,
   createReviewState,
+  invalidIndividualRows,
+  needsIndividualStep,
   normalizeClassificationCoherence,
+  reviewBlockers,
+  reviewConceptGroups,
   reviewReducer,
+  reviewSummary,
   type ReviewRowDraft,
 } from "./review-state";
 
@@ -186,6 +193,40 @@ describe("subscription coherence in the review state", () => {
     });
     expect(afterTransfer.nature).toBe("transfer");
     expect(afterTransfer.category_key).toBe("internal.transfer");
+  });
+
+  it("caches derived review selectors per immutable snapshot and reuses groups across step changes", () => {
+    const state = createReviewState(
+      review([
+        row(),
+        row({
+          row_id: "55555555-5555-4555-8555-555555555552",
+          concept: "SPOTIFY",
+          normalized_concept: "spotify",
+        }),
+      ]),
+    );
+    expect(reviewConceptGroups(state)).toBe(reviewConceptGroups(state));
+    expect(blockingConceptGroups(state)).toBe(blockingConceptGroups(state));
+    expect(confirmableConceptGroups(state)).toBe(confirmableConceptGroups(state));
+    expect(reviewSummary(state)).toBe(reviewSummary(state));
+    expect(reviewBlockers(state)).toBe(reviewBlockers(state));
+    expect(invalidIndividualRows(state)).toBe(invalidIndividualRows(state));
+    expect(needsIndividualStep(state)).toBe(needsIndividualStep(state));
+
+    const step2 = reviewReducer(state, { type: "setStep", step: 2 });
+    expect(reviewConceptGroups(step2)).toBe(reviewConceptGroups(state));
+    const submitting = reviewReducer(step2, { type: "startSubmit" });
+    expect(reviewConceptGroups(submitting)).toBe(reviewConceptGroups(state));
+    expect(reviewSummary(submitting)).not.toBe(reviewSummary(state));
+
+    const edited = reviewReducer(state, {
+      type: "updateRow",
+      rowId: state.rows[0]!.row_id,
+      patch: { beneficiary: "children" },
+    });
+    expect(reviewConceptGroups(edited)).not.toBe(reviewConceptGroups(state));
+    expect(reviewSummary(edited)).not.toBe(reviewSummary(state));
   });
 
   it("labels the ordinary nature clearly and exposes subscription copy in all shipped web locales", () => {

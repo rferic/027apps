@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type {
@@ -814,13 +814,13 @@ function PwaConceptSummary({
 
 function ConceptMovementList({
   group,
-  state,
+  currency,
   labels,
   locale,
   onAction,
 }: {
   group: ReviewConceptGroup;
-  state: ReviewState;
+  currency: string;
   labels: FinancesImportLabels;
   locale: Locale;
   onAction: (action: ReviewAction) => void;
@@ -853,7 +853,7 @@ function ConceptMovementList({
             </div>
             <div className="app-fin-movement-right">
               <span className="app-fin-amount">
-                {formatMoney(row.amount_minor, state.source.currency, locale)}
+                {formatMoney(row.amount_minor, currency, locale)}
               </span>
               <span className={`app-fin-badge app-fin-badge--${confidenceTone(row.confidence)}`}>
                 {confidenceLabel(row.confidence, labels)}
@@ -888,10 +888,140 @@ function ConceptMovementList({
   );
 }
 
+/**
+ * Concept movements modal: full-screen panel on mobile and a centered large
+ * modal on wider screens, matching the edit modal. Escape, backdrop and Close
+ * dismiss it without touching the review or its scroll position.
+ */
+function ConceptMovementsModal({
+  group,
+  currency,
+  labels,
+  locale,
+  onAction,
+  onClose,
+}: {
+  group: ReviewConceptGroup;
+  currency: string;
+  labels: FinancesImportLabels;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onClose: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusables = () =>
+      Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element !== panel);
+    const first =
+      panel.querySelector<HTMLElement>('[data-testid="finances-movements-close"]') ??
+      focusables()[0] ??
+      panel;
+    first.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const firstItem = items[0]!;
+      const lastItem = items[items.length - 1]!;
+      if (event.shiftKey && (document.activeElement === firstItem || document.activeElement === panel)) {
+        event.preventDefault();
+        lastItem.focus();
+      } else if (!event.shiftKey && document.activeElement === lastItem) {
+        event.preventDefault();
+        firstItem.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      previousFocus.current?.focus();
+    };
+  }, []);
+  return (
+    <div className="app-fin-edit-overlay">
+      <div className="app-fin-edit-scrim" aria-hidden="true" onClick={onClose} />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="finances-concept-movements-title"
+        tabIndex={-1}
+        className="app-fin-edit-panel"
+        data-testid="finances-concept-movements-dialog"
+      >
+        <div className="app-fin-edit-body">
+          <header className="app-fin-edit-head">
+            <p className="app-fin-edit-eyebrow">{labels.movements}</p>
+            <h2 id="finances-concept-movements-title" className="app-fin-edit-title">
+              {group.concept}
+            </h2>
+            <div className="app-fin-edit-summary">
+              <span>{group.direction === "debit" ? labels.out : labels.in}</span>
+              <span>{labels.movements}: {group.count}</span>
+              {group.selectedCount !== group.count ? (
+                <span>
+                  {t(labels.selectedOfTotal, undefined, {
+                    selected: group.selectedCount,
+                    total: group.count,
+                  })}
+                </span>
+              ) : null}
+              <span className="font-mono tabular-nums">
+                {labels.total}: {formatMoney(group.totalMinor, currency, locale)}
+              </span>
+            </div>
+          </header>
+          <ConceptMovementList
+            group={group}
+            currency={currency}
+            labels={labels}
+            locale={locale}
+            onAction={onAction}
+          />
+        </div>
+        <div className="app-fin-edit-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            data-testid="finances-movements-close"
+            onClick={onClose}
+          >
+            {labels.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ConceptEditModal({
   group,
   initial,
-  state,
+  currency,
   catalogue,
   envelopes,
   labels,
@@ -901,7 +1031,7 @@ function ConceptEditModal({
 }: {
   group: ReviewConceptGroup;
   initial: ReviewRowDraft;
-  state: ReviewState;
+  currency: string;
   catalogue: LocalizedCatalogue;
   envelopes: readonly EnvelopeOption[];
   labels: FinancesImportLabels;
@@ -934,7 +1064,7 @@ function ConceptEditModal({
             </span>
           ) : null}
           <span className="font-mono tabular-nums">
-            {labels.total}: {formatMoney(group.totalMinor, state.source.currency, locale)}
+            {labels.total}: {formatMoney(group.totalMinor, currency, locale)}
           </span>
         </>
       }
@@ -968,7 +1098,7 @@ function ConceptEditModal({
 function MovementEditModal({
   row,
   initial,
-  state,
+  currency,
   catalogue,
   envelopes,
   labels,
@@ -978,7 +1108,7 @@ function MovementEditModal({
 }: {
   row: ReviewRowDraft;
   initial: ReviewRowDraft;
-  state: ReviewState;
+  currency: string;
   catalogue: LocalizedCatalogue;
   envelopes: readonly EnvelopeOption[];
   labels: FinancesImportLabels;
@@ -1003,7 +1133,7 @@ function MovementEditModal({
           <span>{formatCalendarDate(row.occurred_on, locale)}</span>
           <span>{row.direction === "debit" ? labels.out : labels.in}</span>
           <span className="font-mono tabular-nums">
-            {formatMoney(row.amount_minor, state.source.currency, locale)}
+            {formatMoney(row.amount_minor, currency, locale)}
           </span>
         </>
       }
@@ -1035,10 +1165,10 @@ function MovementEditModal({
 }
 
 // eslint-disable-next-line complexity
-function ConceptCard({
+const ConceptCard = memo(function ConceptCard({
   group,
   mode,
-  state,
+  currency,
   catalogue,
   envelopes,
   accountEnvelopes,
@@ -1048,7 +1178,7 @@ function ConceptCard({
 }: {
   group: ReviewConceptGroup;
   mode: "blocking" | "confirm";
-  state: ReviewState;
+  currency: string;
   catalogue: LocalizedCatalogue;
   envelopes: readonly EnvelopeOption[];
   accountEnvelopes: readonly EnvelopeOption[];
@@ -1057,6 +1187,7 @@ function ConceptCard({
   onAction: (action: ReviewAction) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [movementsOpen, setMovementsOpen] = useState(false);
   const representative = group.representative;
   if (!representative) return null;
   const learnLabel = group.learnRule
@@ -1089,7 +1220,7 @@ function ConceptCard({
               </span>
             ) : null}
             <span className="app-fin-note">
-              {labels.total}: {formatMoney(group.totalMinor, state.source.currency, locale)}
+              {labels.total}: {formatMoney(group.totalMinor, currency, locale)}
             </span>
             <span className="app-fin-note">
               {labels.confidence}: {t(labels.confidenceBreakdown, undefined, {
@@ -1188,12 +1319,21 @@ function ConceptCard({
         >
           {labels.edit}
         </button>
+        <button
+          type="button"
+          className="app-fin-link-button"
+          data-testid={`finances-concept-movements-${group.key}`}
+          aria-haspopup="dialog"
+          onClick={() => setMovementsOpen(true)}
+        >
+          {labels.seeMovements}
+        </button>
       </div>
       {editing ? (
         <ConceptEditModal
           group={group}
           initial={representative}
-          state={state}
+          currency={currency}
           catalogue={catalogue}
           envelopes={accountEnvelopes}
           labels={labels}
@@ -1202,23 +1342,23 @@ function ConceptCard({
           onCancel={() => setEditing(false)}
         />
       ) : null}
-      <details className="app-fin-expanded">
-        <summary className="app-fin-link-button">{labels.seeMovements}</summary>
-        <ConceptMovementList
+      {movementsOpen ? (
+        <ConceptMovementsModal
           group={group}
-          state={state}
+          currency={currency}
           labels={labels}
           locale={locale}
           onAction={onAction}
+          onClose={() => setMovementsOpen(false)}
         />
-      </details>
+      ) : null}
     </article>
   );
-}
+});
 
-function IndividualRowCard({
+const IndividualRowCard = memo(function IndividualRowCard({
   row,
-  state,
+  currency,
   catalogue,
   accountEnvelopes,
   labels,
@@ -1226,7 +1366,7 @@ function IndividualRowCard({
   onAction,
 }: {
   row: ReviewRowDraft;
-  state: ReviewState;
+  currency: string;
   catalogue: LocalizedCatalogue;
   accountEnvelopes: readonly EnvelopeOption[];
   labels: FinancesImportLabels;
@@ -1259,7 +1399,7 @@ function IndividualRowCard({
         </div>
         <div className="app-fin-movement-right">
           <span className="app-fin-amount">
-            {formatMoney(row.amount_minor, state.source.currency, locale)}
+            {formatMoney(row.amount_minor, currency, locale)}
           </span>
           <span className={`app-fin-badge app-fin-badge--${confidenceTone(row.confidence)}`}>
             {confidenceLabel(row.confidence, labels)}
@@ -1312,7 +1452,7 @@ function IndividualRowCard({
         <MovementEditModal
           row={row}
           initial={row}
-          state={state}
+          currency={currency}
           catalogue={catalogue}
           envelopes={accountEnvelopes}
           labels={labels}
@@ -1323,7 +1463,7 @@ function IndividualRowCard({
       ) : null}
     </li>
   );
-}
+});
 
 function pwaWarningText(warning: string, labels: FinancesImportLabels): string {
   switch (warning) {
@@ -1620,6 +1760,12 @@ function ReviewConfirmSummary({
   );
 }
 
+function hasActiveReviewFilters(filters: FinancesFilterValues): boolean {
+  return Object.values(filters).some((value) =>
+    Array.isArray(value) ? value.length > 0 : value !== "",
+  );
+}
+
 function ReviewConfirmStep({
   state,
   catalogue,
@@ -1650,8 +1796,20 @@ function ReviewConfirmStep({
   const submitting = state.status === "submitting";
   const individual = needsIndividualStep(state);
   const total = reviewStepTotal(state);
-  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
-  const groups = confirmableConceptGroups(state, (row) => matchesFinancesFilters(row, filters));
+  const accountId = state.source.account_id;
+  const currency = state.source.currency;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
+  );
+  const filtersActive = hasActiveReviewFilters(filters);
+  const groups = useMemo(
+    () =>
+      filtersActive
+        ? confirmableConceptGroups(state, (row) => matchesFinancesFilters(row, filters))
+        : confirmableConceptGroups(state),
+    [state, filters, filtersActive],
+  );
   return (
     <div className="app-fin-review">
       <ReviewHeader
@@ -1699,7 +1857,7 @@ function ReviewConfirmStep({
               key={group.key}
               group={group}
               mode="confirm"
-              state={state}
+              currency={currency}
               catalogue={catalogue}
               envelopes={envelopes}
               accountEnvelopes={accountEnvelopes}
@@ -1790,7 +1948,11 @@ function ReviewBlockersStep({
 }) {
   const blocking = blockingConceptGroups(state);
   const total = reviewStepTotal(state);
-  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  const accountId = state.source.account_id;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
+  );
   const identical = state.rows.filter((row) => row.selected && row.identical_in_batch).length;
   const low = state.rows.filter((row) => row.selected && row.confidence === "low").length;
   const selectedCount = state.rows.filter((row) => row.selected).length;
@@ -1835,7 +1997,7 @@ function ReviewBlockersStep({
                 key={group.key}
                 group={group}
                 mode="blocking"
-                state={state}
+                currency={state.source.currency}
                 catalogue={catalogue}
                 envelopes={envelopes}
                 accountEnvelopes={accountEnvelopes}
@@ -1903,9 +2065,18 @@ function ReviewIndividualStep({
   onReset: () => void;
 }) {
   const submitting = state.status === "submitting";
-  const accountEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
-  const groups = reviewConceptGroups(state, (row) => row.selected).filter(
-    (group) => group.inIndividualStep && group.rows.length > 0,
+  const currency = state.source.currency;
+  const accountId = state.source.account_id;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
+  );
+  const groups = useMemo(
+    () =>
+      reviewConceptGroups(state, (row) => row.selected).filter(
+        (group) => group.inIndividualStep && group.rows.length > 0,
+      ),
+    [state],
   );
   const invalid = invalidIndividualRows(state);
   return (
@@ -1941,7 +2112,7 @@ function ReviewIndividualStep({
             <h3 className="app-fin-card-title">{group.concept}</h3>
             <p className="app-fin-note">
               {group.direction === "debit" ? labels.out : labels.in} · {labels.movements}: {group.count} ·{" "}
-              {labels.total}: {formatMoney(group.totalMinor, state.source.currency, locale)}
+              {labels.total}: {formatMoney(group.totalMinor, currency, locale)}
             </p>
           </div>
           {group.categoryVariable ? (
@@ -1991,7 +2162,7 @@ function ReviewIndividualStep({
                 <IndividualRowCard
                   key={row.row_id}
                   row={row}
-                  state={state}
+                  currency={currency}
                   catalogue={catalogue}
                   accountEnvelopes={accountEnvelopes}
                   labels={labels}
@@ -2309,6 +2480,7 @@ export function FinancesImportFlow({
   const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [inputVersion, setInputVersion] = useState(0);
+  const confirmingRef = useRef(false);
 
   useEffect(() => {
     if (!review || review.status === "confirmed") return;
@@ -2395,9 +2567,9 @@ export function FinancesImportFlow({
     setReview(outcome.state);
   }
 
-  function dispatch(action: ReviewAction): void {
+  const dispatch = useCallback((action: ReviewAction): void => {
     setReview((current) => (current ? reviewReducer(current, action) : current));
-  }
+  }, []);
 
   function reset(): void {
     setReview(null);
@@ -2414,15 +2586,23 @@ export function FinancesImportFlow({
       dispatch({ type: "setStep", step: 2 });
       return;
     }
-    if (!canConfirm(review)) return;
-    const payload = buildConfirmPayload(review);
+    if (!canConfirm(review) || confirmingRef.current) return;
+    confirmingRef.current = true;
+    // Show the blocking progress overlay before building the payload or
+    // awaiting the network, so a large review reacts on the next paint.
     dispatch({ type: "startSubmit" });
-    const result = await requestConfirmImport(payload, freshIdempotencyKey());
-    if (result.ok) {
-      dispatch({ type: "submitSucceeded", result: result.value });
-      router.refresh();
-    } else {
-      dispatch({ type: "submitFailed", failure: result.failure });
+    await Promise.resolve();
+    try {
+      const payload = buildConfirmPayload(review);
+      const result = await requestConfirmImport(payload, freshIdempotencyKey());
+      if (result.ok) {
+        dispatch({ type: "submitSucceeded", result: result.value });
+        router.refresh();
+      } else {
+        dispatch({ type: "submitFailed", failure: result.failure });
+      }
+    } finally {
+      confirmingRef.current = false;
     }
   }
 

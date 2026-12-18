@@ -70,7 +70,10 @@ data class FinancesReviewRow(
     val modelEstimate: Double?,
     val learnRule: Boolean,
     val selected: Boolean = true,
-)
+) {
+    /** Cached normalized concept key; body properties are not part of copy/equals. */
+    internal val conceptKey: String by lazy { computeFinancesConceptKey(this) }
+}
 
 internal const val FINANCES_REVIEW_STEP_BLOCKERS = 1
 internal const val FINANCES_REVIEW_STEP_CONFIRM = 2
@@ -104,7 +107,10 @@ data class FinancesReviewState(
     val blockedNotice: Boolean = false,
     /** Concept groups explicitly sent to individual resolution in step 3. */
     val individualConcepts: Set<String> = emptySet(),
-)
+) {
+    /** Memoized derived review snapshot; every copy creates a new instance. */
+    internal val derived: FinancesReviewDerived by lazy { FinancesReviewDerived(this) }
+}
 
 data class FinancesReviewBlockers(
     val noRows: Boolean,
@@ -204,8 +210,10 @@ private const val EMPTY_COST = "variable"
 private const val EMPTY_BENEFICIARY = "household"
 private const val EMPTY_REIMBURSABLE = "no"
 
+private val financesWhitespaceRegex = Regex("\\s+")
+
 internal fun financesIdentityKey(row: FinancesReviewRow): String =
-    "${row.occurredOn}|${row.amountMinor}|${row.concept.trim().lowercase().replace(Regex("\\s+"), " ")}"
+    "${row.occurredOn}|${row.amountMinor}|${row.concept.trim().lowercase().replace(financesWhitespaceRegex, " ")}"
 
 internal fun financesRecomputeIdentical(rows: List<FinancesReviewRow>): List<FinancesReviewRow> {
     val counts = rows.groupingBy(::financesIdentityKey).eachCount()
@@ -299,9 +307,11 @@ internal fun financesHasCompleteClassification(row: FinancesReviewRow): Boolean 
     !row.missingCategory() && !row.missingAttributes()
 
 /** Stable concept group key: normalised concept + direction (debit and credit stay separate). */
-internal fun financesConceptKey(row: FinancesReviewRow): String {
+internal fun financesConceptKey(row: FinancesReviewRow): String = row.conceptKey
+
+private fun computeFinancesConceptKey(row: FinancesReviewRow): String {
     val normalized = row.normalizedConcept.trim().lowercase().ifEmpty {
-        row.concept.trim().lowercase().replace(Regex("\\s+"), " ")
+        row.concept.trim().lowercase().replace(financesWhitespaceRegex, " ")
     }
     return "${row.direction}:$normalized"
 }
@@ -334,163 +344,250 @@ private fun financesRepresentativeConcept(rows: List<FinancesReviewRow>): String
     return best ?: rows.firstOrNull()?.concept ?: ""
 }
 
-internal fun FinancesReviewState.conceptStatuses(): Map<String, FinancesConceptStatus> {
-    val statuses = LinkedHashMap<String, FinancesConceptStatus>()
-    for ((key, groupRows) in rows.groupBy { financesConceptKey(it) }) {
-        val selected = groupRows.filter { it.selected }
-        val categoryVariable = groupRows.any { it.categoryVariable }
-        val hasMatchedRule = groupRows.any { it.matchedRuleId != null }
-        val learnRule = groupRows.any { it.learnRule }
-        val individuallyChosen = key in individualConcepts
-        val noRecord = !categoryVariable && !hasMatchedRule && groupRows.isNotEmpty() && !learnRule
-        val inIndividualStep = categoryVariable || noRecord || individuallyChosen
-        val mixed = selected.isNotEmpty() &&
-            selected.map { financesClassificationSignature(it) }.toSet().size > 1
-        val invalidRows = selected.filter { !financesHasCompleteClassification(it) }
-        statuses[key] = FinancesConceptStatus(
-            key = key,
-            rows = groupRows,
-            selectedRows = selected,
-            categoryVariable = categoryVariable,
-            hasMatchedRule = hasMatchedRule,
-            learnRule = learnRule,
-            individuallyChosen = individuallyChosen,
-            noRecord = noRecord,
-            inIndividualStep = inIndividualStep,
-            mixed = mixed,
-            invalidRows = invalidRows,
+/**
+ * Pure derived snapshot for one immutable [FinancesReviewState]. Every helper
+ * delegates here so statuses, groups, blockers, summary and step totals are
+ * computed once per state instead of on every recomposition; copies create a
+ * new state and therefore a new snapshot.
+ */
+internal class FinancesReviewDerived(private val state: FinancesReviewState) {
+    val statuses: Map<String, FinancesConceptStatus> by lazy {
+        val statuses = LinkedHashMap<String, FinancesConceptStatus>()
+        for ((key, groupRows) in state.rows.groupBy { it.conceptKey }) {
+            val selected = groupRows.filter { it.selected }
+            val categoryVariable = groupRows.any { it.categoryVariable }
+            val hasMatchedRule = groupRows.any { it.matchedRuleId != null }
+            val learnRule = groupRows.any { it.learnRule }
+            val individuallyChosen = key in state.individualConcepts
+            val noRecord = !categoryVariable && !hasMatchedRule && groupRows.isNotEmpty() && !learnRule
+            val inIndividualStep = categoryVariable || noRecord || individuallyChosen
+            val mixed = selected.isNotEmpty() &&
+                selected.map { financesClassificationSignature(it) }.toSet().size > 1
+            val invalidRows = selected.filter { !financesHasCompleteClassification(it) }
+            statuses[key] = FinancesConceptStatus(
+                key = key,
+                rows = groupRows,
+                selectedRows = selected,
+                categoryVariable = categoryVariable,
+                hasMatchedRule = hasMatchedRule,
+                learnRule = learnRule,
+                individuallyChosen = individuallyChosen,
+                noRecord = noRecord,
+                inIndividualStep = inIndividualStep,
+                mixed = mixed,
+                invalidRows = invalidRows,
+            )
+        }
+        statuses
+    }
+
+    private fun groupsFor(visible: List<FinancesReviewRow>): List<FinancesReviewConceptGroup> {
+        val statusMap = statuses
+        val grouped = LinkedHashMap<String, MutableList<FinancesReviewRow>>()
+        for (row in visible) {
+            grouped.getOrPut(row.conceptKey) { mutableListOf() }.add(row)
+        }
+        val groups = ArrayList<FinancesReviewConceptGroup>()
+        for ((key, groupRows) in grouped) {
+            val status = statusMap[key] ?: continue
+            val selected = groupRows.filter { it.selected }
+            val all = status.rows
+            val worst = when {
+                all.any { it.confidence == "low" } -> "low"
+                all.any { it.confidence == "medium" } -> "medium"
+                else -> "high"
+            }
+            val representative = status.selectedRows.firstOrNull { financesHasCompleteClassification(it) }
+                ?: status.selectedRows.firstOrNull()
+                ?: all.firstOrNull()
+                ?: groupRows.firstOrNull()
+            groups.add(
+                FinancesReviewConceptGroup(
+                    key = key,
+                    concept = financesRepresentativeConcept(all),
+                    direction = all.firstOrNull()?.direction ?: "debit",
+                    rows = groupRows,
+                    selectedRows = selected,
+                    allRows = all,
+                    count = groupRows.size,
+                    selectedCount = selected.size,
+                    totalMinor = selected.sumOf { it.amountMinor },
+                    worstConfidence = worst,
+                    highCount = all.count { it.confidence == "high" },
+                    mediumCount = all.count { it.confidence == "medium" },
+                    lowCount = all.count { it.confidence == "low" },
+                    categoryVariable = status.categoryVariable,
+                    hasMatchedRule = status.hasMatchedRule,
+                    learnRule = status.learnRule,
+                    inIndividualStep = status.inIndividualStep,
+                    noRecord = status.noRecord,
+                    individuallyChosen = status.individuallyChosen,
+                    mixed = status.mixed,
+                    invalidRows = status.invalidRows,
+                    blocking = !status.inIndividualStep && (status.mixed || status.invalidRows.isNotEmpty()),
+                    representative = representative,
+                ),
+            )
+        }
+        return groups
+    }
+
+    val groups: List<FinancesReviewConceptGroup> by lazy { groupsFor(state.rows) }
+
+    val blockingGroups: List<FinancesReviewConceptGroup> by lazy {
+        groups.filter { it.blocking }
+    }
+
+    val confirmableGroups: List<FinancesReviewConceptGroup> by lazy {
+        groups.filter { !it.inIndividualStep && !it.blocking }
+    }
+
+    val selectedGroups: List<FinancesReviewConceptGroup> by lazy {
+        groupsFor(state.rows.filter { it.selected })
+    }
+
+    val individualStepGroups: List<FinancesReviewConceptGroup> by lazy {
+        selectedGroups.filter { it.inIndividualStep && it.rows.isNotEmpty() }
+    }
+
+    val individualStepRows: List<FinancesReviewRow> by lazy {
+        state.rows.filter { row ->
+            row.selected && statuses[row.conceptKey]?.inIndividualStep == true
+        }
+    }
+
+    val invalidIndividualRows: List<FinancesReviewRow> by lazy {
+        individualStepRows.filter { !financesHasCompleteClassification(it) }
+    }
+
+    val blockingRows: List<FinancesReviewRow> by lazy {
+        val statusMap = statuses
+        state.rows.filter { row ->
+            val status = statusMap[row.conceptKey]
+            row.selected && status?.inIndividualStep != true &&
+                (!financesHasCompleteClassification(row) || status?.mixed == true)
+        }
+    }
+
+    val nonBlockingRows: List<FinancesReviewRow> by lazy {
+        val statusMap = statuses
+        state.rows.filter { row ->
+            val status = statusMap[row.conceptKey]
+            row.selected && status?.inIndividualStep != true &&
+                financesHasCompleteClassification(row) && status?.mixed != true
+        }
+    }
+
+    val blockers: FinancesReviewBlockers by lazy {
+        val statusMap = statuses
+        val selected = state.rows.filter { it.selected }
+        var missingCategory = 0
+        var missingAttributes = 0
+        var mixedProposal = 0
+        for (status in statusMap.values) {
+            if (status.inIndividualStep) continue
+            for (row in status.selectedRows) {
+                if (row.missingCategory()) missingCategory += 1
+                else if (row.missingAttributes()) missingAttributes += 1
+            }
+            if (status.mixed) mixedProposal += 1
+        }
+        val ackRequired = state.needsChecksumAck()
+        FinancesReviewBlockers(
+            noRows = selected.isEmpty(),
+            missingCategory = missingCategory,
+            missingAttributes = missingAttributes,
+            mixedProposal = mixedProposal,
+            ackMissing = ackRequired && !state.acknowledged,
+            ackRequired = ackRequired,
         )
     }
-    return statuses
+
+    val summary: FinancesReviewSummary by lazy {
+        val selected = state.rows.filter { it.selected }
+        val total = if (state.initialRowCount > 0) state.initialRowCount else state.rows.size
+        val statusMap = statuses
+        val selectedKeys = selected.map { it.conceptKey }.toSet()
+        var learnRuleCount = 0
+        var matchedRuleCount = 0
+        var individualConceptCount = 0
+        for (key in selectedKeys) {
+            val status = statusMap[key] ?: continue
+            if (status.hasMatchedRule) matchedRuleCount += 1
+            if (status.inIndividualStep) individualConceptCount += 1
+            else if (status.learnRule) learnRuleCount += 1
+        }
+        FinancesReviewSummary(
+            selectedCount = selected.size,
+            totalCount = total,
+            omittedCount = maxOf(0, state.initialRowCount - selected.size) + maxOf(0, state.droppedRows),
+            alreadyImportedCount = state.alreadyImportedCount,
+            learnRuleCount = learnRuleCount,
+            newRowCount = selected.count { it.matchedRuleId == null },
+            matchedRuleCount = matchedRuleCount,
+            identicalCount = selected.count { it.identicalInBatch },
+            highCount = selected.count { it.confidence == "high" },
+            mediumCount = selected.count { it.confidence == "medium" },
+            lowCount = selected.count { it.confidence == "low" },
+            conceptCount = selectedKeys.size,
+            selectedTotalMinor = selected.sumOf { it.amountMinor },
+            individualCount = individualStepRows.size,
+            individualConceptCount = individualConceptCount,
+        )
+    }
+
+    fun groupsForFilter(rowFilter: ((FinancesReviewRow) -> Boolean)?): List<FinancesReviewConceptGroup> =
+        if (rowFilter == null) groups else groupsFor(state.rows.filter(rowFilter))
 }
+
+internal fun FinancesReviewState.conceptStatuses(): Map<String, FinancesConceptStatus> = derived.statuses
 
 internal fun FinancesReviewState.conceptGroups(
     rowFilter: ((FinancesReviewRow) -> Boolean)? = null,
-): List<FinancesReviewConceptGroup> {
-    val statuses = conceptStatuses()
-    val visible = if (rowFilter == null) rows else rows.filter(rowFilter)
-    val grouped = LinkedHashMap<String, MutableList<FinancesReviewRow>>()
-    for (row in visible) {
-        val key = financesConceptKey(row)
-        grouped.getOrPut(key) { mutableListOf() }.add(row)
-    }
-    val groups = ArrayList<FinancesReviewConceptGroup>()
-    for ((key, groupRows) in grouped) {
-        val status = statuses[key] ?: continue
-        val selected = groupRows.filter { it.selected }
-        val all = status.rows
-        val worst = when {
-            all.any { it.confidence == "low" } -> "low"
-            all.any { it.confidence == "medium" } -> "medium"
-            else -> "high"
-        }
-        val representative = status.selectedRows.firstOrNull { financesHasCompleteClassification(it) }
-            ?: status.selectedRows.firstOrNull()
-            ?: all.firstOrNull()
-            ?: groupRows.firstOrNull()
-        groups.add(
-            FinancesReviewConceptGroup(
-                key = key,
-                concept = financesRepresentativeConcept(all),
-                direction = all.firstOrNull()?.direction ?: "debit",
-                rows = groupRows,
-                selectedRows = selected,
-                allRows = all,
-                count = groupRows.size,
-                selectedCount = selected.size,
-                totalMinor = selected.sumOf { it.amountMinor },
-                worstConfidence = worst,
-                highCount = all.count { it.confidence == "high" },
-                mediumCount = all.count { it.confidence == "medium" },
-                lowCount = all.count { it.confidence == "low" },
-                categoryVariable = status.categoryVariable,
-                hasMatchedRule = status.hasMatchedRule,
-                learnRule = status.learnRule,
-                inIndividualStep = status.inIndividualStep,
-                noRecord = status.noRecord,
-                individuallyChosen = status.individuallyChosen,
-                mixed = status.mixed,
-                invalidRows = status.invalidRows,
-                blocking = !status.inIndividualStep && (status.mixed || status.invalidRows.isNotEmpty()),
-                representative = representative,
-            ),
-        )
-    }
-    return groups
-}
+): List<FinancesReviewConceptGroup> = derived.groupsForFilter(rowFilter)
 
 internal fun FinancesReviewState.blockingConcepts(): List<FinancesReviewConceptGroup> =
-    conceptGroups().filter { it.blocking }
+    derived.blockingGroups
 
 internal fun FinancesReviewState.confirmableConcepts(
     rowFilter: ((FinancesReviewRow) -> Boolean)? = null,
 ): List<FinancesReviewConceptGroup> =
-    conceptGroups(rowFilter).filter { !it.inIndividualStep && !it.blocking }
-
-internal fun FinancesReviewState.individualStepRows(): List<FinancesReviewRow> {
-    val statuses = conceptStatuses()
-    return rows.filter { row ->
-        row.selected && statuses[financesConceptKey(row)]?.inIndividualStep == true
+    if (rowFilter == null) {
+        derived.confirmableGroups
+    } else {
+        derived.groupsForFilter(rowFilter).filter { !it.inIndividualStep && !it.blocking }
     }
-}
+
+internal fun FinancesReviewState.selectedConceptGroups(): List<FinancesReviewConceptGroup> =
+    derived.selectedGroups
+
+internal fun FinancesReviewState.individualStepGroups(): List<FinancesReviewConceptGroup> =
+    derived.individualStepGroups
+
+internal fun FinancesReviewState.individualStepRows(): List<FinancesReviewRow> =
+    derived.individualStepRows
 
 internal fun FinancesReviewState.invalidIndividualRows(): List<FinancesReviewRow> =
-    individualStepRows().filter { !financesHasCompleteClassification(it) }
+    derived.invalidIndividualRows
 
 internal fun FinancesReviewState.needsIndividualStep(): Boolean =
-    individualStepRows().isNotEmpty()
+    derived.individualStepRows.isNotEmpty()
 
 /** Total number of steps currently shown: 2, or 3 when step 3 is needed. */
 internal fun FinancesReviewState.reviewStepTotal(): Int =
     if (needsIndividualStep()) 3 else 2
 
 /** Rows shown in step 1: only the selected rows that block confirmation. */
-internal fun FinancesReviewState.blockingRows(): List<FinancesReviewRow> {
-    val statuses = conceptStatuses()
-    return rows.filter { row ->
-        val status = statuses[financesConceptKey(row)]
-        row.selected && status?.inIndividualStep != true &&
-            (!financesHasCompleteClassification(row) || status?.mixed == true)
-    }
-}
+internal fun FinancesReviewState.blockingRows(): List<FinancesReviewRow> = derived.blockingRows
 
 /** Rows shown in step 2: every selected row that no longer blocks confirmation. */
-internal fun FinancesReviewState.nonBlockingRows(): List<FinancesReviewRow> {
-    val statuses = conceptStatuses()
-    return rows.filter { row ->
-        val status = statuses[financesConceptKey(row)]
-        row.selected && status?.inIndividualStep != true &&
-            financesHasCompleteClassification(row) && status?.mixed != true
-    }
-}
+internal fun FinancesReviewState.nonBlockingRows(): List<FinancesReviewRow> =
+    derived.nonBlockingRows
 
-internal fun FinancesReviewState.blockers(): FinancesReviewBlockers {
-    val statuses = conceptStatuses()
-    val selected = rows.filter { it.selected }
-    var missingCategory = 0
-    var missingAttributes = 0
-    var mixedProposal = 0
-    for (status in statuses.values) {
-        if (status.inIndividualStep) continue
-        for (row in status.selectedRows) {
-            if (row.missingCategory()) missingCategory += 1
-            else if (row.missingAttributes()) missingAttributes += 1
-        }
-        if (status.mixed) mixedProposal += 1
-    }
-    val ackRequired = needsChecksumAck()
-    return FinancesReviewBlockers(
-        noRows = selected.isEmpty(),
-        missingCategory = missingCategory,
-        missingAttributes = missingAttributes,
-        mixedProposal = mixedProposal,
-        ackMissing = ackRequired && !acknowledged,
-        ackRequired = ackRequired,
-    )
-}
+internal fun FinancesReviewState.blockers(): FinancesReviewBlockers = derived.blockers
 
 internal fun FinancesReviewState.hasBlockers(): Boolean {
-    val blockers = blockers()
+    val blockers = derived.blockers
     return blockers.noRows ||
         blockers.missingCategory > 0 ||
         blockers.missingAttributes > 0 ||
@@ -556,38 +653,7 @@ internal fun financesReviewWarningText(warning: String, strings: Strings): Strin
     }
 }
 
-internal fun FinancesReviewState.summary(): FinancesReviewSummary {
-    val selected = rows.filter { it.selected }
-    val total = if (initialRowCount > 0) initialRowCount else rows.size
-    val statuses = conceptStatuses()
-    val selectedKeys = selected.map { financesConceptKey(it) }.toSet()
-    var learnRuleCount = 0
-    var matchedRuleCount = 0
-    var individualConceptCount = 0
-    for (key in selectedKeys) {
-        val status = statuses[key] ?: continue
-        if (status.hasMatchedRule) matchedRuleCount += 1
-        if (status.inIndividualStep) individualConceptCount += 1
-        else if (status.learnRule) learnRuleCount += 1
-    }
-    return FinancesReviewSummary(
-        selectedCount = selected.size,
-        totalCount = total,
-        omittedCount = maxOf(0, initialRowCount - selected.size) + maxOf(0, droppedRows),
-        alreadyImportedCount = alreadyImportedCount,
-        learnRuleCount = learnRuleCount,
-        newRowCount = selected.count { it.matchedRuleId == null },
-        matchedRuleCount = matchedRuleCount,
-        identicalCount = selected.count { it.identicalInBatch },
-        highCount = selected.count { it.confidence == "high" },
-        mediumCount = selected.count { it.confidence == "medium" },
-        lowCount = selected.count { it.confidence == "low" },
-        conceptCount = selectedKeys.size,
-        selectedTotalMinor = selected.sumOf { it.amountMinor },
-        individualCount = individualStepRows().size,
-        individualConceptCount = individualConceptCount,
-    )
-}
+internal fun FinancesReviewState.summary(): FinancesReviewSummary = derived.summary
 
 internal fun FinancesReviewRow.withCategory(categoryKey: String): FinancesReviewRow {
     val work = categoryKey.startsWith("trabajo.")
@@ -938,9 +1004,15 @@ class FinancesViewModel(
         review = transform(current)
     }
 
-    fun setReviewSubmitting() {
-        val current = review ?: return
+    /**
+     * Marks the review as submitting synchronously. Returns false when a
+     * confirmation is already in flight so a double tap never sends twice.
+     */
+    fun setReviewSubmitting(): Boolean {
+        val current = review ?: return false
+        if (current.submitting) return false
         review = current.copy(submitting = true)
+        return true
     }
 
     fun reviewFailed(

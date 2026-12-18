@@ -405,11 +405,11 @@ describe("Finances import review", () => {
     const html = renderReview(state);
     expect(html).toContain("Esta revisión vive solo en esta pestaña del navegador.");
     expect(html).toContain("Si cierras o recargas la página, se pierde");
-    expect(html).toContain('data-testid="finances-confidence-55555555-5555-4555-8555-555555555551"');
-    const chip = /<span[^>]*data-testid="finances-confidence-[^"]*"[^>]*>([^<]*)<\/span>/.exec(html);
-    expect(chip?.[1]).toBe("Baja");
-    expect(chip?.[1]).not.toContain("%");
-    expect(html).toContain("Estimación del modelo: 93%");
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain('data-testid="finances-concept-movements-debit:compra mercadona"');
+    expect(html).toContain("Baja");
+    expect(html).not.toContain('data-testid="finances-confidence-');
+    expect(html).not.toContain("Estimación del modelo");
   });
 
   it("shows the destination account and bank account in the compact review header", () => {
@@ -554,7 +554,8 @@ describe("Finances import review", () => {
     });
     const html = renderReview(state);
     expect(html).toContain("Dos movimientos idénticos en este extracto, ¿son correctos?");
-    expect(html).toContain("Quitar una");
+    expect(html).not.toContain("Quitar una");
+    expect(html).not.toContain('data-testid="review-row-');
 
     const afterDrop = reviewReducer(state, {
       type: "dropOneIdentical",
@@ -750,8 +751,10 @@ describe("Finances import review", () => {
     const html = renderReview(state);
     expect(html).toContain("Paso 1 de 2 · Bloqueantes");
     expect(html).toContain("Conceptos bloqueantes");
-    expect(html).toContain(`data-testid="review-row-${missing.row_id}"`);
-    expect(html).not.toContain(`data-testid="review-row-${other.row_id}"`);
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain('data-testid="finances-concept-movements-debit:compra mercadona"');
+    expect(html).not.toContain('data-testid="finances-concept-card-debit:coche"');
+    expect(html).not.toContain('data-testid="review-row-');
     expect(html).toContain("1 filas seleccionadas no tienen categoría.");
     expect(isDisabled(continueTag(html))).toBe(true);
     expect(continueTag(html)).toContain('aria-describedby="finances-review-blockers"');
@@ -763,9 +766,10 @@ describe("Finances import review", () => {
       patch: { category_key: "food.groceries" },
     });
     expect(hasReviewBlockers(categorised)).toBe(false);
-    expect(renderReview(categorised)).not.toContain(`data-testid="review-row-${missing.row_id}"`);
-    expect(renderReview(categorised)).toContain("No quedan bloqueantes.");
-    expect(isDisabled(continueTag(renderReview(categorised)))).toBe(false);
+    const categorisedHtml = renderReview(categorised);
+    expect(categorisedHtml).not.toContain('data-testid="finances-concept-card-');
+    expect(categorisedHtml).toContain("No quedan bloqueantes.");
+    expect(isDisabled(continueTag(categorisedHtml))).toBe(false);
 
     const removed = reviewReducer(state, { type: "dropRow", rowId: missing.row_id });
     expect(hasReviewBlockers(removed)).toBe(false);
@@ -780,7 +784,7 @@ describe("Finances import review", () => {
       category_key: "vehicle.fuel",
     });
     let state = createReviewState(review({}, [missing, other]));
-    expect(renderReview(state)).not.toContain(`data-testid="review-row-${other.row_id}"`);
+    expect(renderReview(state)).not.toContain('data-testid="finances-concept-card-debit:coche"');
     state = reviewReducer(state, {
       type: "updateRow",
       rowId: missing.row_id,
@@ -791,8 +795,9 @@ describe("Finances import review", () => {
     const html = renderReview(state);
     expect(html).toContain("Paso 2 de 2 · Confirmación");
     expect(html).toContain("Conceptos a confirmar");
-    expect(html).toContain(`data-testid="review-row-${missing.row_id}"`);
-    expect(html).toContain(`data-testid="review-row-${other.row_id}"`);
+    expect(html).toContain('data-testid="finances-concept-card-debit:sin categoria"');
+    expect(html).toContain('data-testid="finances-concept-card-debit:coche"');
+    expect(html).not.toContain('data-testid="review-row-');
     expect(isDisabled(confirmTag(html))).toBe(false);
   });
 
@@ -806,7 +811,9 @@ describe("Finances import review", () => {
     const step2 = reviewReducer(state, { type: "setStep", step: 2 });
     const html = renderReview(step2);
     expect(html).toContain("Conceptos a confirmar");
-    expect(html).toContain(`data-testid="review-row-${state.rows[0]!.row_id}"`);
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain('data-testid="finances-concept-movements-debit:compra mercadona"');
+    expect(html).not.toContain('data-testid="review-row-');
     expect(isDisabled(confirmTag(html))).toBe(false);
   });
 
@@ -815,8 +822,9 @@ describe("Finances import review", () => {
     const second = row({ row_id: "55555555-5555-4555-8555-555555555552", concept: "DOS", beneficiary: null });
     let state = createReviewState(review({}, [first, second]));
     const step1 = renderReview(state);
-    expect(step1).toContain(`data-testid="review-row-${first.row_id}"`);
-    expect(step1).toContain(`data-testid="review-row-${second.row_id}"`);
+    expect(step1).toContain('data-testid="finances-concept-card-debit:uno"');
+    expect(step1).toContain('data-testid="finances-concept-card-debit:dos"');
+    expect(step1).not.toContain('data-testid="review-row-');
     expect(isDisabled(continueTag(step1))).toBe(true);
 
     state = applyActions(state, [
@@ -826,15 +834,16 @@ describe("Finances import review", () => {
     ]);
     const step2 = renderReview(state);
     expect(step2).toContain("Conceptos a confirmar");
-    expect(step2).toContain(`data-testid="review-row-${first.row_id}"`);
-    expect(step2).toContain(`data-testid="review-row-${second.row_id}"`);
+    expect(step2).toContain('data-testid="finances-concept-card-debit:uno"');
+    expect(step2).toContain('data-testid="finances-concept-card-debit:dos"');
+    expect(step2).not.toContain('data-testid="review-row-');
     expect(isDisabled(confirmTag(step2))).toBe(false);
   });
 
   it("keeps step 2 open with a disabled Confirm and an inline reason when an edit creates a blocker", () => {
     const state = reviewReducer(createReviewState(review()), { type: "setStep", step: 2 });
     const id = state.rows[0]!.row_id;
-    expect(renderReview(state)).toContain(`data-testid="review-row-${id}"`);
+    expect(renderReview(state)).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
 
     const edited = reviewReducer(state, {
       type: "updateRow",
@@ -846,7 +855,7 @@ describe("Finances import review", () => {
     const html = renderReview(edited);
     expect(html).toContain("Paso 2 de 2 · Confirmación");
     expect(html).toContain("No hay filas que confirmar.");
-    expect(html).not.toContain(`data-testid="review-row-${id}"`);
+    expect(html).not.toContain('data-testid="finances-concept-card-');
     expect(html).toContain("Resuelve los bloqueantes antes de confirmar.");
     expect(isDisabled(confirmTag(html))).toBe(true);
     expect(html).toContain('data-testid="finances-review-back"');
@@ -854,14 +863,13 @@ describe("Finances import review", () => {
     const back = reviewReducer(edited, { type: "setStep", step: 1 });
     expect(back.step).toBe(1);
     const backHtml = renderReview(back);
-    expect(backHtml).toContain(`data-testid="review-row-${id}"`);
+    expect(backHtml).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
     expect(backHtml).toContain("1 filas seleccionadas no tienen categoría.");
     expect(isDisabled(continueTag(backHtml))).toBe(true);
   });
 
   it("preserves step 2 concept edits when going back and keeps confirming the same payload", () => {
     let state = reviewReducer(createReviewState(review()), { type: "setStep", step: 2 });
-    const id = state.rows[0]!.row_id;
     const key = "debit:compra mercadona";
     state = reviewReducer(state, {
       type: "updateConcept",
@@ -875,7 +883,8 @@ describe("Finances import review", () => {
     expect(buildConfirmPayload(back)).toEqual(payload);
     const again = reviewReducer(back, { type: "setStep", step: 2 });
     const html = renderReview(again);
-    expect(html).toContain(`data-testid="review-row-${id}"`);
+    expect(html).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(html).toContain("Hijos");
     expect(html).toContain("Conceptos a confirmar");
     expect(buildConfirmPayload(again)).toEqual(payload);
   });
@@ -940,9 +949,9 @@ describe("Finances import review", () => {
     expect(html).toContain("model note");
     expect(html).toContain("Cuadra");
     expect(html).toContain("Conceptos a confirmar");
-    expect(html).toContain(`data-testid="review-row-${first.row_id}"`);
-    expect(html).toContain(`data-testid="review-row-${second.row_id}"`);
-    expect(html).not.toContain(`data-testid="review-row-${third.row_id}"`);
+    expect(html).toContain('data-testid="finances-concept-card-debit:café"');
+    expect(html).not.toContain('data-testid="finances-concept-card-debit:coche"');
+    expect(html).not.toContain('data-testid="review-row-');
     expect(html).not.toContain('data-testid="finances-review-continue"');
     expect(html).toContain('data-testid="finances-review-back"');
     expect(isDisabled(confirmTag(html))).toBe(false);
@@ -1018,7 +1027,8 @@ describe("Finances import review", () => {
 
     const step2 = renderReview(reviewReducer(state, { type: "setStep", step: 2 }));
     expect(step2).toContain("Se omitieron 2 movimientos que ya estaban importados.");
-    expect(step2).toContain(`data-testid="review-row-${newRow.row_id}"`);
+    expect(step2).toContain('data-testid="finances-concept-card-debit:compra mercadona"');
+    expect(step2).not.toContain(`data-testid="review-row-${newRow.row_id}"`);
     expect(buildConfirmPayload(state).rows[0]).toMatchObject({ occurrence: 2 });
   });
 

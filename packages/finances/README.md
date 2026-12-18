@@ -429,9 +429,14 @@ first so demo data does not block the uninstall.
   picked file. Rows are grouped for review by normalised concept and direction
   (debit and credit stay separate so credits never inherit a charge decision);
   each concept card shows the actual concept text, count, selected total,
-  confidence summary and whether a rule will be learned or updated, and expands
-  to a read-only "See movements" list with per-row selection, identical-row
-  warning and drop controls. The review has adaptive steps: **step 1 — blocking
+  confidence summary and whether a rule will be learned or updated; its *See
+  movements* action opens a modal on top of the review (panel/PWA dialog,
+  Android full-screen or bounded-width dialog whose open concept survives
+  recomposition with `rememberSaveable`) with the concept header (name,
+  direction, count and total) and the same read-only movement list with
+  per-row selection, identical-row warning and drop controls. Escape/Back,
+  Close and backdrop dismiss the modal without changing the review or its
+  scroll position; there is no inline expansion under the cards. The review has adaptive steps: **step 1 — blocking
   concepts** lists only concept groups with blocking issues (missing category or
   attributes, mixed proposals) plus the checksum acknowledgement, and one card
   resolves every occurrence of its concept; a mixed concept blocks until the
@@ -448,7 +453,14 @@ first so demo data does not block the uninstall.
   instead of inline fields, and Cancel, Escape or backdrop closes the draft
   without saving. While extraction or confirmation is in flight a full-screen
   blocking progress dialog shows the existing progress message and cannot be
-  dismissed with Escape or backdrop; *Confirm import* is disabled with an
+  dismissed with Escape or backdrop; the Android review composes its concept
+  cards lazily with a `LazyColumn` (only visible cards), every client
+  memoizes the derived review snapshot (statuses, concept groups, blockers,
+  summary, step totals) once per immutable state copy so Back/step changes
+  stay immediate on 375-row statements, and confirmation sets its submitting
+  state synchronously (blocking double submits) before building the payload:
+  Android builds the payload off the main thread, and panel/PWA render the
+  blocking overlay before preparing the request. *Confirm import* is disabled with an
   inline reason if an edit creates a blocker and *Back* returns to step 1 with
   all edits intact. Review cards (blocking, confirmation and the individual
   step 3 cards) and edit modal headers show the classification as prominent

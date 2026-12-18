@@ -31,7 +31,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -1198,5 +1200,58 @@ class FinancesStateTest {
         assertTrue(financesFilterCatalogue(catalogue, "zzz").isEmpty())
         assertEquals(2, financesFilterCatalogue(catalogue, "").size)
         assertEquals("sin categoría", strings.financesNoCategory.lowercase())
+    }
+
+    @Test
+    fun `derived review state is computed once per snapshot and reused by every helper`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "r1", concept = "UNO"),
+                    row(id = "r2", concept = "DOS", categoryVariable = true),
+                ),
+            ),
+            "key-1",
+        )
+        val derived = state.derived
+        assertSame(derived, state.derived)
+        assertSame(derived.statuses, state.conceptStatuses())
+        assertSame(derived.groups, state.conceptGroups())
+        assertSame(derived.blockingGroups, state.blockingConcepts())
+        assertSame(derived.confirmableGroups, state.confirmableConcepts())
+        assertSame(derived.selectedGroups, state.selectedConceptGroups())
+        assertSame(derived.individualStepGroups, state.individualStepGroups())
+        assertSame(derived.individualStepRows, state.individualStepRows())
+        assertSame(derived.invalidIndividualRows, state.invalidIndividualRows())
+        assertSame(derived.blockingRows, state.blockingRows())
+        assertSame(derived.nonBlockingRows, state.nonBlockingRows())
+        assertSame(derived.blockers, state.blockers())
+        assertSame(derived.summary, state.summary())
+
+        repeat(5) {
+            state.conceptStatuses()
+            state.conceptGroups()
+            state.blockingConcepts()
+            state.confirmableConcepts()
+            state.blockingRows()
+            state.nonBlockingRows()
+            state.blockers()
+            state.summary()
+            state.reviewStepTotal()
+            state.needsIndividualStep()
+            state.canConfirm()
+            state.canContinue()
+        }
+        assertSame(derived, state.derived)
+        assertEquals(3, state.reviewStepTotal())
+        assertTrue(state.needsIndividualStep())
+        assertEquals(2, state.summary().conceptCount)
+        assertEquals(1, state.summary().individualConceptCount)
+
+        val copied = state.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertNotSame(derived, copied.derived)
+        assertSame(copied.derived.groups, copied.conceptGroups())
+        val edited = state.withUpdatedRow("r1") { it.copy(beneficiary = "children") }
+        assertNotSame(derived, edited.derived)
     }
 }
