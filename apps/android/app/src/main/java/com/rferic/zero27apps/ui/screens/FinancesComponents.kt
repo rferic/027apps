@@ -334,6 +334,7 @@ internal fun FinancesCategorySheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("finances-category-${leaf.key}")
                         .clickable { onSelect(leaf.key) }
                         .padding(vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,

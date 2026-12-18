@@ -5219,3 +5219,180 @@ button.app-action-row {
   font-size: 12.5px;
   font-weight: 600;
 }
+
+/* ===== Finances import: blocking progress and edit modals ===== */
+
+.app-fin-blocking-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.app-fin-blocking-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 26rem;
+  text-align: center;
+}
+
+.app-fin-blocking-panel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-fin-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: app-fin-spin 0.9s linear infinite;
+}
+
+.app-fin-modal-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@keyframes app-fin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.app-fin-edit-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.app-fin-edit-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  opacity: 0.62;
+}
+
+.app-fin-edit-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.app-fin-edit-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + 16px) 18px 16px;
+}
+
+.app-fin-edit-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-fin-edit-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.app-fin-edit-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.app-fin-edit-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-fin-edit-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.app-fin-edit-actions .app-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-fin-spinner {
+    animation: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .app-fin-edit-overlay {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .app-fin-edit-panel {
+    width: min(720px, 100%);
+    height: auto;
+    max-height: calc(100dvh - 48px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .app-fin-edit-body {
+    padding: 20px 22px 16px;
+  }
+
+  .app-fin-edit-actions {
+    padding: 12px 22px;
+  }
+
+  .app-fin-edit-actions .app-btn {
+    flex: 0 1 auto;
+    min-width: 132px;
+  }
+}

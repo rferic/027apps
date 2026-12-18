@@ -392,7 +392,12 @@ first so demo data does not block the uninstall.
   with one learn-rule control (default on for new non-variable concepts, off for
   existing matched rules shown as "Existing rule", off for variable categories),
   the variable-category toggles and a concept-level classification editor that
-  applies to every row of the concept; *Confirm import* is disabled with an
+  applies to every row of the concept; editing a concept (or an individual
+  movement in step 3) opens a modal with explicit *Save changes* and *Cancel*
+  instead of inline fields, and Cancel, Escape or backdrop closes the draft
+  without saving. While extraction or confirmation is in flight a full-screen
+  blocking progress dialog shows the existing progress message and cannot be
+  dismissed with Escape or backdrop; *Confirm import* is disabled with an
   inline reason if an edit creates a blocker and *Back* returns to step 1 with
   all edits intact. **Step 3 — individual movements** appears only when a
   concept is marked "Do not remember", is a variable category or was sent to
@@ -462,7 +467,10 @@ first so demo data does not block the uninstall.
   adaptive flow (step 1 resolves blocking concepts and checksum
   acknowledgement, step 2 confirms concept cards with one learn-rule control
   each, and optional step 3 edits no-record, variable or individually resolved
-  movements without learning a rule; Back preserves the ViewModel state); import shows a notice for omitted already-imported movements and, when
+  movements without learning a rule; Back preserves the ViewModel state),
+  using a full-screen Compose Dialog while extracting or confirming (blocking
+  and non-dismissable with Back) and for the concept/movement editor (Back
+  cancels without saving, Save disabled while invalid); import shows a notice for omitted already-imported movements and, when
   the whole statement already existed, keeps the upload screen with a clear
   notice and no review; Movimientos supports filters, detail and
   classification correction plus the bulk reclassification sheet (choose
@@ -502,7 +510,9 @@ first so demo data does not block the uninstall.
   with the same concept-grouped adaptive review (blocking concepts first,
   concept confirmation cards with one learn-rule control each and an optional
   step 3 for no-record, variable or individually resolved movements without
-  learning a rule; Back preserving edits); the
+  learning a rule; Back preserving edits), with the same full-screen modal
+  editor (Cancel/Escape discard) and blocking full-screen progress overlay
+  while extracting or confirming; the
   movements list includes the same two-step bulk reclassification sheet
   (preview count/sample, rule checkbox only for one shared concept, refresh
   after apply) and hides it for a viewer; category

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.28",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: importing a statement now shows a full-screen blocking dialog while the AI analyzes it and while the import is confirmed. Editing a concept or a movement opens a full-screen modal with Save and Cancel instead of expanding fields inline."),
+                "es" to listOf("Finanzas: al importar un extracto se muestra un diálogo bloqueante a pantalla completa mientras la IA lo analiza y mientras se confirma la importación. Editar un concepto o un movimiento abre un modal a pantalla completa con Guardar y Cancelar en lugar de desplegar los campos dentro de la tarjeta."),
+                "ca" to listOf("Finances: en importar un extracte es mostra un diàleg blocant a pantalla completa mentre la IA l'analitza i mentre es confirma la importació. Editar un concepte o un moviment obre un modal a pantalla completa amb Desa i Cancel·la en lloc de desplegar els camps dins la targeta."),
+                "gl" to listOf("Finanzas: ao importar un extracto móstrase un diálogo bloqueante a pantalla completa mentres a IA o analiza e mentres se confirma a importación. Editar un concepto ou un movement abre un modal a pantalla completa con Gardar e Cancelar en lugar de despregar os campos dentro da tarxeta."),
+                "eu" to listOf("Finantzak: estraktu bat inportatzean, pantaila osoko elkarrizketa blokeatzailea erakusten da IAk aztertzen duen bitartean eta inportazioa berresten den bitartean. Kontzeptu edo mugimendu bat editatzean, pantaila osoko modala irekitzen da Gorde eta Utzi botoiekin, txartelaren barruan eremuak zabaldu ordez."),
+                "pt" to listOf("Finanças: ao importar um extrato é apresentado um diálogo bloqueante em ecrã inteiro enquanto a IA o analisa e enquanto a importação é confirmada. Editar um conceito ou um movimento abre um modal em ecrã inteiro com Guardar e Cancelar em vez de expandir os campos dentro do cartão."),
+                "fr" to listOf("Finances : lors de l'importation d'un relevé, une fenêtre bloquante plein écran s'affiche pendant que l'IA l'analyse et pendant la confirmation de l'importation. Modifier un concept ou un mouvement ouvre une fenêtre plein écran avec Enregistrer et Annuler au lieu de déployer les champs dans la carte."),
+                "it" to listOf("Finanze: durante l'importazione di un estratto viene mostrato un dialogo bloccante a schermo intero mentre l'IA lo analizza e mentre viene confermata l'importazione. Modificare un concetto o un movimento apre un modale a schermo intero con Salva e Annulla invece di espandere i campi nella scheda."),
+                "de" to listOf("Finanzen: Beim Import eines Kontoauszugs erscheint ein blockierender Vollbilddialog, während die KI ihn analysiert und während der Import bestätigt wird. Das Bearbeiten eines Konzepts oder einer Buchung öffnet ein Vollbild-Modal mit Speichern und Abbrechen, statt die Felder in der Karte aufzuklappen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.27",
             date = "2026-12-18",
             notes = mapOf(
