@@ -37,7 +37,7 @@ export interface BulkAccountOption {
 }
 
 const VALUE_KEYS: Readonly<Record<string, string>> = {
-  one_off: "One-off",
+  one_off: "Regular expense",
   subscription: "Subscription",
   refund: "Refund",
   fee: "Fee",

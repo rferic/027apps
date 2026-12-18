@@ -7,14 +7,15 @@ import type {
   Recurring,
   Reimbursable,
 } from "@027apps/finances/domain/rules.js";
+import { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
 import {
   financesAttributeSummary,
   financesCategoryLabel,
   type FinancesClassificationLabels,
   type FinancesClassificationValue,
 } from "@/lib/app/finances-format";
-import { CategoryIcon } from "@/components/finances/category-icon";
-import { financesCategoryLookup } from "@/lib/finances-category";
+import { FinancesAttributeIcon } from "@/components/finances/attribute-icon";
+import { FinancesCategoryPicker } from "@/components/finances/category-picker";
 
 export type {
   FinancesClassificationLabels,
@@ -41,18 +42,21 @@ const REIMBURSABLES = ["yes", "no", "pending"] as const;
 function Field({
   id,
   label,
+  icon,
   children,
   className,
 }: {
   id: string;
   label: string;
+  icon?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={className ? `app-fin-field ${className}` : "app-fin-field"}>
-      <label className="app-field-label" htmlFor={id}>
-        {label}
+      <label className="app-field-label app-fin-field-label" htmlFor={id}>
+        {icon}
+        <span>{label}</span>
       </label>
       {children}
     </div>
@@ -65,12 +69,14 @@ function OptionSelect({
   options,
   labels,
   onChange,
+  disabledValues = [],
 }: {
   id: string;
   value: string | null;
   options: readonly [string, string][];
   labels: string;
   onChange: (value: string | null) => void;
+  disabledValues?: readonly string[];
 }) {
   return (
     <select
@@ -82,7 +88,7 @@ function OptionSelect({
     >
       <option value="">—</option>
       {options.map(([key, label]) => (
-        <option key={key} value={key}>
+        <option key={key} value={key} disabled={disabledValues.includes(key)}>
           {label}
         </option>
       ))}
@@ -97,6 +103,14 @@ function optionList(
   return keys.map((key) => [key, labels[key] ?? key]);
 }
 
+/**
+ * Classification editor shared by the PWA review, movement correction and
+ * bulk sheets. The category trigger shows the catalogue icon and group colour
+ * (or a visible uncategorised warning) and opens a searchable picker; every
+ * attribute has its icon, a clear label and a selected value. Choosing
+ * `subscription` sets recurring `yes` and cost `fixed` and locks the
+ * contradictory options, enforced by the shared coherence helper.
+ */
 export function FinancesClassificationFields({
   idPrefix,
   value,
@@ -112,52 +126,46 @@ export function FinancesClassificationFields({
   labels: FinancesClassificationLabels;
   onChange: (patch: FinancesClassificationPatch) => void;
 }) {
-  const selectedCategory = financesCategoryLookup(value.category_key, catalogue);
+  const subscription = value.nature === "subscription";
+  const natureOptions = optionList(NATURES, labels.natureOption);
+  const recurringOptions: Array<[string, string]> = RECURRING.map((key) => [
+    key,
+    subscription && key === "yes" ? labels.recurringSubscription : (labels.recurringOption[key] ?? key),
+  ]);
+  const costTypeOptions: Array<[string, string]> = COST_TYPES.map((key) => [
+    key,
+    subscription && key === "fixed" ? labels.fixedSubscription : (labels.costTypeOption[key] ?? key),
+  ]);
   return (
     <div className="app-fin-classification">
-      <Field id={`${idPrefix}-category`} label={labels.category}>
-        <select
+      <Field
+        id={`${idPrefix}-category`}
+        label={labels.category}
+        icon={<FinancesAttributeIcon kind="category" />}
+      >
+        <FinancesCategoryPicker
           id={`${idPrefix}-category`}
-          className="app-input app-fin-select"
-          value={value.category_key ?? ""}
-          onChange={(event) =>
-            onChange({ category_key: event.target.value === "" ? null : event.target.value })
-          }
-        >
-          <option value="">{labels.uncategorised}</option>
-          {catalogue.groups.map((group) => {
-            const leaves = catalogue.leaves.filter((leaf) => leaf.group_key === group.key);
-            if (leaves.length === 0) return null;
-            return (
-              <optgroup key={group.key} label={group.label}>
-                {leaves.map((leaf) => (
-                  <option key={leaf.key} value={leaf.key}>
-                    {leaf.label}
-                  </option>
-                ))}
-              </optgroup>
-            );
-          })}
-        </select>
-        {selectedCategory ? (
-          <span
-            data-testid={`${idPrefix}-category-preview`}
-            data-color-slot={selectedCategory.group.color_slot}
-            className="app-fin-category-preview"
-          >
-            <CategoryIcon
-              icon={selectedCategory.leaf.icon}
-              colorSlot={selectedCategory.group.color_slot}
-              size={20}
-              iconSize={12}
-            />
-            <span>{selectedCategory.leaf.label}</span>
-          </span>
-        ) : null}
+          value={value.category_key}
+          catalogue={catalogue}
+          labels={{
+            category: labels.category,
+            noCategory: labels.noCategory,
+            searchPlaceholder: labels.categorySearch,
+            searchEmpty: labels.categorySearchEmpty,
+            clearSearch: labels.clearSearch,
+          }}
+          onChange={(category_key) => onChange({ category_key })}
+          variant="pwa"
+          testIdPrefix={`${idPrefix}-category-picker`}
+        />
       </Field>
 
       <div className="app-fin-field-row">
-        <Field id={`${idPrefix}-envelope`} label={labels.envelope}>
+        <Field
+          id={`${idPrefix}-envelope`}
+          label={labels.envelope}
+          icon={<FinancesAttributeIcon kind="envelope" />}
+        >
           <select
             id={`${idPrefix}-envelope`}
             className="app-input app-fin-select"
@@ -180,7 +188,11 @@ export function FinancesClassificationFields({
             {labels.envelopeHint}
           </span>
         </Field>
-        <Field id={`${idPrefix}-beneficiary`} label={labels.beneficiary}>
+        <Field
+          id={`${idPrefix}-beneficiary`}
+          label={labels.beneficiary}
+          icon={<FinancesAttributeIcon kind="beneficiary" />}
+        >
           <OptionSelect
             id={`${idPrefix}-beneficiary`}
             value={value.beneficiary}
@@ -192,34 +204,65 @@ export function FinancesClassificationFields({
       </div>
 
       <div className="app-fin-field-row app-fin-field-row--grid">
-        <Field id={`${idPrefix}-nature`} label={labels.nature}>
+        <Field
+          id={`${idPrefix}-nature`}
+          label={labels.nature}
+          icon={<FinancesAttributeIcon kind="nature" />}
+        >
           <OptionSelect
             id={`${idPrefix}-nature`}
             value={value.nature}
-            options={optionList(NATURES, labels.natureOption)}
+            options={natureOptions}
             labels={labels.nature}
-            onChange={(next) => onChange({ nature: next as Nature | null })}
+            onChange={(next) =>
+              onChange({
+                nature: next as Nature | null,
+                ...(next === "subscription"
+                  ? { recurring: "yes" as Recurring, cost_type: "fixed" as CostType }
+                  : {}),
+              })
+            }
           />
         </Field>
-        <Field id={`${idPrefix}-recurring`} label={labels.recurring}>
+        <Field
+          id={`${idPrefix}-recurring`}
+          label={labels.recurring}
+          icon={<FinancesAttributeIcon kind="recurring" />}
+        >
           <OptionSelect
             id={`${idPrefix}-recurring`}
-            value={value.recurring}
-            options={optionList(RECURRING, labels.recurringOption)}
+            value={subscription ? "yes" : value.recurring}
+            options={recurringOptions}
             labels={labels.recurring}
-            onChange={(next) => onChange({ recurring: next as Recurring | null })}
+            disabledValues={subscription ? ["no"] : []}
+            onChange={(next) => {
+              if (subscription) return;
+              onChange({ recurring: next as Recurring | null });
+            }}
           />
         </Field>
-        <Field id={`${idPrefix}-cost-type`} label={labels.costType}>
+        <Field
+          id={`${idPrefix}-cost-type`}
+          label={labels.costType}
+          icon={<FinancesAttributeIcon kind="cost_type" />}
+        >
           <OptionSelect
             id={`${idPrefix}-cost-type`}
-            value={value.cost_type}
-            options={optionList(COST_TYPES, labels.costTypeOption)}
+            value={subscription ? "fixed" : value.cost_type}
+            options={costTypeOptions}
             labels={labels.costType}
-            onChange={(next) => onChange({ cost_type: next as CostType | null })}
+            disabledValues={subscription ? ["variable"] : []}
+            onChange={(next) => {
+              if (subscription) return;
+              onChange({ cost_type: next as CostType | null });
+            }}
           />
         </Field>
-        <Field id={`${idPrefix}-reimbursable`} label={labels.reimbursable}>
+        <Field
+          id={`${idPrefix}-reimbursable`}
+          label={labels.reimbursable}
+          icon={<FinancesAttributeIcon kind="reimbursable" />}
+        >
           <OptionSelect
             id={`${idPrefix}-reimbursable`}
             value={value.reimbursable}
@@ -229,6 +272,14 @@ export function FinancesClassificationFields({
           />
         </Field>
       </div>
+      {subscription ? (
+        <p
+          className="app-fin-note app-fin-subscription-hint"
+          data-testid={`${idPrefix}-subscription-hint`}
+        >
+          {labels.subscriptionHint}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -269,5 +320,7 @@ export function applyFinancesClassificationPatch<T extends FinancesClassificatio
   if (patch.beneficiary !== undefined) next.beneficiary = patch.beneficiary;
   if (patch.reimbursable !== undefined) next.reimbursable = patch.reimbursable;
   if (patch.envelope_id !== undefined) next.envelope_id = patch.envelope_id;
-  return next;
+  // A subscription is always recurring and fixed cost; normalising here keeps
+  // the invariant even when a caller sends a contradictory partial patch.
+  return normalizeClassificationCoherence(next);
 }

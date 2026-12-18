@@ -216,3 +216,93 @@ internal fun FinancesCategoryIcon(
         FinancesIcon(icon = icon, tint = color, size = iconSize)
     }
 }
+
+/** Small own vectors for classification attributes (not part of the closed icon catalogue). */
+internal enum class FinancesAttributeKind {
+    Category,
+    Nature,
+    Recurring,
+    CostType,
+    Beneficiary,
+    Reimbursable,
+    Envelope,
+    Warning,
+}
+
+internal val financesAttributePaths: Map<FinancesAttributeKind, List<String>> = mapOf(
+    FinancesAttributeKind.Category to listOf(
+        "M4 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
+        "M14 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z",
+        "M17 3l4 7h-8z",
+    ),
+    FinancesAttributeKind.Nature to listOf(
+        "M4 5v6l9 9 8-8-9-9H5a1 1 0 0 0 -1 1z",
+        "M8.5 9.5a1 1 0 1 0 0-2a1 1 0 0 0 0 2z",
+    ),
+    FinancesAttributeKind.Recurring to listOf(
+        "M4 9a4 4 0 0 1 4-4h9",
+        "M14 2l3 3-3 3",
+        "M20 15a4 4 0 0 1 -4 4H7",
+        "M10 22l-3-3 3-3",
+    ),
+    FinancesAttributeKind.CostType to listOf(
+        "M12 3v18",
+        "M8 21h8",
+        "M5 7h14",
+        "M5 7l-3 6h6z",
+        "M19 7l-3 6h6z",
+    ),
+    FinancesAttributeKind.Beneficiary to listOf(
+        "M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0",
+        "M14.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0",
+        "M3 20c0-3 3-5 6-5s6 2 6 5",
+        "M16 14c2.5.3 4.5 2 4.5 4.5",
+    ),
+    FinancesAttributeKind.Reimbursable to listOf(
+        "M6 3h12v18l-3-2-3 2-3-2-3 2z",
+        "M9 10l2 2 4-4",
+    ),
+    FinancesAttributeKind.Envelope to listOf("M3 6h18v12H3z", "M3 7l9 6 9-6"),
+    FinancesAttributeKind.Warning to listOf("M12 3l9 17H3z", "M12 10v4", "M12 17.2h0.01"),
+)
+
+private fun financesVectorFromPaths(paths: List<String>): ImageVector {
+    val builder = ImageVector.Builder(
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    )
+    for (path in paths) {
+        builder.addPath(
+            pathData = addPathNodes(path),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.75f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+    return builder.build()
+}
+
+/** One attribute icon (nature, recurrence, cost, beneficiary, reimbursable, envelope). */
+@Composable
+internal fun FinancesAttributeIcon(
+    kind: FinancesAttributeKind,
+    tint: Color,
+    size: Dp = 14.dp,
+    modifier: Modifier = Modifier,
+) {
+    val vector = remember(kind) {
+        financesVectorFromPaths(financesAttributePaths[kind] ?: FinancesAttributePaths_EMPTY)
+    }
+    Icon(
+        imageVector = vector,
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(size),
+    )
+}
+
+private val FinancesAttributePaths_EMPTY: List<String> = emptyList()

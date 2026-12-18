@@ -13,8 +13,7 @@ import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { BudgetAlert } from "@/lib/finances-client";
 import { budgetGroupLabel } from "@/lib/app/budgets";
-import { CategoryIcon } from "@/components/finances/category-icon";
-import { financesCategoryLookup } from "@/lib/finances-category";
+import { FinancesClassificationChips } from "@/components/finances/classification-chips";
 import type { EnvelopeOption, ImportOptions } from "@027apps/finances/movements.js";
 import { formatCalendarDate, formatMoney } from "@/lib/app/format";
 import {
@@ -30,10 +29,6 @@ import {
   matchesFinancesFilters,
   type FinancesFilterValues,
 } from "@/lib/app/finances-filters";
-import {
-  financesAttributeSummary,
-  financesCategoryLabel,
-} from "@/lib/app/finances-format";
 import type { FinancesHomeLabels, FinancesImportLabels } from "@/lib/app/finances-labels";
 import { failureLabel } from "@/lib/finances-errors";
 import {
@@ -233,6 +228,8 @@ function FinancesEditModal({
     firstField.focus();
     const root = panel;
     const onKeyDown = (event: KeyboardEvent) => {
+      // A nested category-picker dialog owns its own Escape/Tab handling.
+      if (panel.querySelector("dialog[open]")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -757,6 +754,34 @@ function ChecksumPanel({
   );
 }
 
+function PwaClassificationSummary({
+  row,
+  catalogue,
+  envelopes,
+  labels,
+  testIdPrefix,
+  categoryIconTestId,
+}: {
+  row: ReviewRowDraft;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  labels: FinancesImportLabels;
+  testIdPrefix: string;
+  categoryIconTestId?: string;
+}) {
+  return (
+    <FinancesClassificationChips
+      value={row}
+      catalogue={catalogue}
+      labels={labels.classification}
+      envelopes={envelopes}
+      variant="pwa"
+      testIdPrefix={testIdPrefix}
+      categoryIconTestId={categoryIconTestId}
+    />
+  );
+}
+
 function PwaConceptSummary({
   row,
   catalogue,
@@ -768,28 +793,16 @@ function PwaConceptSummary({
   envelopes: readonly EnvelopeOption[];
   labels: FinancesImportLabels;
 }) {
-  const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
-  const selected = financesCategoryLookup(row.category_key, catalogue);
   return (
-    <div className="app-fin-movement-meta">
-      <span className="app-fin-category-inline">
-        {selected ? (
-          <CategoryIcon
-            icon={selected.leaf.icon}
-            colorSlot={selected.group.color_slot}
-            size={20}
-            iconSize={12}
-            testId={`finances-pwa-concept-icon-${row.row_id}`}
-          />
-        ) : null}
-        <span>
-          {financesCategoryLabel(row.category_key, catalogue, labels.classification)}
-          {" · "}
-          {envelope ? envelope.name : labels.classification.noEnvelope}
-        </span>
-      </span>
-      <span>{financesAttributeSummary(row, labels.classification)}</span>
-      <span className="app-fin-note">{labels.confidence}: {confidenceLabel(row.confidence, labels)}</span>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <PwaClassificationSummary
+        row={row}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        labels={labels}
+        testIdPrefix={`finances-pwa-concept-${row.row_id}`}
+        categoryIconTestId={`finances-pwa-concept-icon-${row.row_id}`}
+      />
       {row.model_estimate !== null ? (
         <span className="app-fin-note">
           {t(labels.modelEstimate, undefined, { value: Math.round(row.model_estimate * 100) })}
@@ -933,6 +946,13 @@ function ConceptEditModal({
         onCancel();
       }}
     >
+      <PwaClassificationSummary
+        row={draft}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        labels={labels}
+        testIdPrefix="finances-edit-classification"
+      />
       <FinancesClassificationFields
         idPrefix={`pwa-concept-edit-${group.key.replace(/[^a-z0-9]+/gi, "-")}`}
         value={draft}
@@ -995,6 +1015,13 @@ function MovementEditModal({
         onCancel();
       }}
     >
+      <PwaClassificationSummary
+        row={draft}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        labels={labels}
+        testIdPrefix="finances-edit-classification"
+      />
       <FinancesClassificationFields
         idPrefix={`pwa-individual-edit-${row.row_id}`}
         value={draft}
@@ -1239,6 +1266,13 @@ function IndividualRowCard({
           </span>
         </div>
       </div>
+      <PwaClassificationSummary
+        row={row}
+        catalogue={catalogue}
+        envelopes={accountEnvelopes}
+        labels={labels}
+        testIdPrefix={`finances-pwa-row-${row.row_id}`}
+      />
       {row.model_estimate !== null ? (
         <p className="app-fin-note">
           {t(labels.modelEstimate, undefined, { value: Math.round(row.model_estimate * 100) })}

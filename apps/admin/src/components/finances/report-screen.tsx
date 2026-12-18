@@ -31,7 +31,7 @@ import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-cate
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
 const FILTER_VALUE_KEYS: Readonly<Record<string, string>> = {
-  one_off: "One-off",
+  one_off: "Regular expense",
   subscription: "Subscription",
   refund: "Refund",
   fee: "Fee",

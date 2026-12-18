@@ -438,21 +438,33 @@ private fun MovementDetailSheet(
                     "transfer" to financesNatureLabel("transfer", strings),
                 ),
                 selectedKey = draft.nature,
-                onSelect = { draft = draft.copy(nature = it); picker = null; retryKey = null },
+                onSelect = {
+                    draft = draft.copy(nature = it).withCoherentSubscription()
+                    picker = null
+                    retryKey = null
+                },
                 onDismiss = { picker = null },
             )
             "recurring" -> FinancesPickerSheet(
                 title = strings.financesRecurring,
                 options = listOf("yes" to strings.financesYes, "no" to strings.financesNo),
                 selectedKey = draft.recurring,
-                onSelect = { draft = draft.copy(recurring = it); picker = null; retryKey = null },
+                onSelect = {
+                    draft = draft.copy(recurring = it).withCoherentSubscription()
+                    picker = null
+                    retryKey = null
+                },
                 onDismiss = { picker = null },
             )
             "cost_type" -> FinancesPickerSheet(
                 title = strings.financesCostType,
                 options = listOf("fixed" to strings.financesFixed, "variable" to strings.financesVariable),
                 selectedKey = draft.costType,
-                onSelect = { draft = draft.copy(costType = it); picker = null; retryKey = null },
+                onSelect = {
+                    draft = draft.copy(costType = it).withCoherentSubscription()
+                    picker = null
+                    retryKey = null
+                },
                 onDismiss = { picker = null },
             )
             "beneficiary" -> FinancesPickerSheet(
@@ -539,6 +551,7 @@ private fun MovementDetailSheet(
                 value = financesEnvelopeLabel(draft.envelopeId, envelopes, strings),
                 onClick = { picker = "envelope" },
             )
+            val subscription = draft.nature == "subscription"
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FinancesSelectField(
                     label = strings.financesBeneficiary,
@@ -558,19 +571,31 @@ private fun MovementDetailSheet(
                     label = strings.financesNature,
                     value = financesNatureLabel(draft.nature, strings),
                     onClick = { picker = "nature" },
+                    attributeIcon = FinancesAttributeKind.Nature,
                     modifier = Modifier.weight(1f),
                 )
                 FinancesSelectField(
                     label = strings.financesRecurring,
-                    value = financesRecurringLabel(draft.recurring, strings),
+                    value = if (subscription) strings.financesYesSubscription else financesRecurringLabel(draft.recurring, strings),
                     onClick = { picker = "recurring" },
+                    attributeIcon = FinancesAttributeKind.Recurring,
+                    enabled = !subscription,
                     modifier = Modifier.weight(1f),
+                )
+            }
+            if (subscription) {
+                Text(
+                    strings.financesSubscriptionHint,
+                    fontSize = 11.sp,
+                    color = LocalPalette.current.mutedForeground,
                 )
             }
             FinancesSelectField(
                 label = strings.financesCostType,
-                value = financesCostTypeLabel(draft.costType, strings),
+                value = if (subscription) strings.financesFixedSubscription else financesCostTypeLabel(draft.costType, strings),
                 onClick = { picker = "cost_type" },
+                attributeIcon = FinancesAttributeKind.CostType,
+                enabled = !subscription,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
@@ -620,6 +645,13 @@ private fun MovementDetailSheet(
         }
     }
 }
+
+private fun FinancesMovementDto.withCoherentSubscription(): FinancesMovementDto =
+    if (nature == "subscription" && (recurring != "yes" || costType != "fixed")) {
+        copy(recurring = "yes", costType = "fixed")
+    } else {
+        this
+    }
 
 private fun FinancesMovementDto.withCategorySelection(categoryKey: String): FinancesMovementDto {
     val work = categoryKey.startsWith("trabajo.")

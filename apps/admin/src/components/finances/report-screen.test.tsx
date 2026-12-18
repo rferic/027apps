@@ -329,7 +329,7 @@ describe("Finances report screen", () => {
     );
     expect(html).toContain('data-testid="finances-report-filter-chips"');
     expect(html).toContain("Alimentación");
-    expect(html).toContain("Naturaleza: Puntual");
+    expect(html).toContain("Naturaleza: Gasto ordinario");
     expect(html).toContain("Beneficiario: Hijos");
     expect(html).toContain("Reembolsable: Pendiente");
     expect(html).toContain("Sin sobre");

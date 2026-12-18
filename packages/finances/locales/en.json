@@ -550,5 +550,12 @@
   "Interpreting batch {current} of {total}": "Interpreting batch {current} of {total}",
   "The extraction session is no longer valid. Analyze the statement again.": "The extraction session is no longer valid. Analyze the statement again.",
   "The extraction expired. Analyze the statement again.": "The extraction expired. Analyze the statement again.",
-  "The statement changed during extraction. Analyze the statement again.": "The statement changed during extraction. Analyze the statement again."
+  "The statement changed during extraction. Analyze the statement again.": "The statement changed during extraction. Analyze the statement again.",
+  "Regular expense": "Regular expense",
+  "Search category…": "Search category…",
+  "No results.": "No results.",
+  "No category": "No category",
+  "A subscription is always recurring and fixed cost.": "A subscription is always recurring and fixed cost.",
+  "Yes (subscription)": "Yes (subscription)",
+  "Fixed (subscription)": "Fixed (subscription)"
 }

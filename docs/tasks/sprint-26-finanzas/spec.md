@@ -910,6 +910,32 @@ Reglas de coherencia que valida el caso de uso (no la base, para poder mostrar e
 `internal.transfer` ⇒ `nature = 'transfer'`; `income.*` ⇒ `nature` distinta de `transfer`;
 `reimbursable in ('yes','pending')` ⇒ la categoría es `trabajo.*`.
 
+**Presentación y coherencia en los clientes (decisión del propietario, 2026-12-18).** Los valores
+de dominio almacenados no cambian (`one_off` sigue siendo `one_off`), pero su etiqueta visible deja
+de ser «Puntual» y pasa a **«Gasto ordinario»** / **«Regular expense»** en los nueve idiomas: un
+gasto ordinario puede ser recurrente (`recurring = 'yes'`), así que la etiqueta anterior parecía
+contradecirlo. La invariante de suscripción (`nature = 'subscription'` ⇒ `recurring = 'yes'` y
+`cost_type = 'fixed'`) vive en un helper puro compartido
+(`normalizeClassificationCoherence` en `packages/finances/src/coherence.ts`, espejo
+`financesNormalizeCoherence` en `FinancesState.kt`) y se aplica al construir las filas de la
+revisión (normaliza propuestas de IA y reglas heredadas antes de pintarlas), en cada edición de
+fila o de concepto, al copiar una clasificación, en el payload de confirmación y en las
+correcciones/reclasificaciones; extracción, confirmación y corrección de movimientos también
+normalizan en servidor para consistencia, sin migración ni rechazo de filas heredadas. En el editor
+elegir Naturaleza = Suscripción fija Recurrente = Sí y Coste = Fijo, muestra esos valores como
+implícitos («Sí (suscripción)» / «Fijo (suscripción)»), deshabilita y bloquea las opciones
+contradictorias y explica el motivo («Una suscripción es siempre recurrente y de coste fijo.»);
+salir de Suscripción vuelve a desbloquearlas conservando el último valor válido. En panel, PWA y
+Android las tarjetas de revisión (pasos 1, 2 y 3 individual) y las cabeceras/editor de los modales
+muestran la categoría como chip destacado con el icono de la hoja y el color de su grupo (o un aviso
+visible «Sin categoría» si no tiene) y cada atributo cerrado como chip propio con icono, etiqueta y
+valor (Naturaleza, Recurrencia, Tipo de coste, Beneficiario, Reembolsable y Sobre), con salto de
+línea sin scroll horizontal. El selector de categoría del editor es buscable en los tres clientes:
+filtra hojas y etiquetas de grupo sin distinguir mayúsculas ni tildes, oculta grupos sin
+coincidencias, mantiene alcanzable «Sin categoría»/sin cambios, muestra «Sin resultados» cuando
+toca y conserva iconos y colores; en panel/PWA es un combobox con diálogo y listbox accesible
+(flechas, Enter, Escape y gestión de foco) y en Android una hoja con buscador y botón de limpiar.
+
 ### 5.3 Por qué no hay etiquetas libres
 
 Una etiqueta libre multiplica los sinónimos («súper», «Super», «supermercado»), hace imposible el
@@ -965,8 +991,9 @@ una transacción.
   vuelve a subir el fichero; si la revisión se pierde, vuelve a extraer (§6.5).
 
 **«Sin clasificar» es un estado de la revisión, no una categoría.** Una fila del paso 2 sin
-categoría se pinta así y no se puede confirmar; el grupo `otros` (`otros.varios` y
-`otros.donaciones`) son categorías elegidas a propósito y nunca significan «pendiente» (§5.1).
+categoría se pinta con el aviso «Sin categoría» y no se puede confirmar; el grupo `otros`
+(`otros.varios` y `otros.donaciones`) son categorías elegidas a propósito y nunca significan
+«pendiente» (§5.1).
 
 ### 6.2 Extraer y revisar en el cliente
 
@@ -1123,7 +1150,10 @@ variable»** y su opuesto **«este concepto siempre es X, recuérdalo»** envía
 `category_variable: true`/`false` en la confirmación y guardan/actualizan la marca en
 `concept_patterns` con actor y fecha. Cada fila pinta una pastilla con el grupo de su categoría;
 las de `banca.*` llevan una pastilla propia («no es gasto») y las de `trabajo.*` otra de
-trabajo. La lista no se escribe en el servidor en ningún momento.
+trabajo. Las tarjetas muestran además el chip de categoría con icono y color de grupo (o el aviso
+«Sin categoría») y chips etiquetados por atributo con icono y valor, y el editor abre el selector
+de categoría buscable descrito en §5.2; las filas de suscripción nunca muestran una combinación
+contradictoria. La lista no se escribe en el servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 
@@ -1880,7 +1910,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | Módulo (`FinancesScreen`) | Cuentas y cuentas bancarias, últimas importaciones, miembros y rol |
 | Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
 | Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
-| Revisión | La lista revisable en el ViewModel agrupada por concepto + dirección con los mismos pasos adaptativos que panel y PWA: paso 1 de conceptos bloqueantes, paso 2 de tarjetas por concepto con un interruptor de aprender regla por concepto y resumen, y paso 3 opcional de movimientos sueltos (no recordar, variables o mixtas individuales) con editor completo sin aprender regla; «Ver movimientos», categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, pastillas de grupo, aviso de categoría variable con su interruptor, aviso de checksum y Confirmar; aviso de no cerrar la app |
+| Revisión | La lista revisable en el ViewModel agrupada por concepto + dirección con los mismos pasos adaptativos que panel y PWA: paso 1 de conceptos bloqueantes, paso 2 de tarjetas por concepto con un interruptor de aprender regla por concepto y resumen, y paso 3 opcional de movimientos sueltos (no recordar, variables o mixtas individuales) con editor completo sin aprender regla; «Ver movimientos», categoría/atributos/sobre en chips con icono y color de grupo y aviso «Sin categoría», `beneficiario`/`reembolsable`, selector de categoría buscable con filtro sin tildes, bloqueo de recurrencia/coste fijos al elegir Suscripción, quitar filas, pastillas de grupo, aviso de categoría variable con su interruptor, aviso de checksum y Confirmar; aviso de no cerrar la app |
 | Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`); acción **Acción en lote** para owner/member con hoja de dos pasos (cambios parciales, vista previa, regla solo si el concepto es único, confirmación y recarga) |
 | Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura; sección **Presupuestos mensuales** con progreso y edición para owner/member y solo lectura para viewer; el resultado de importación muestra `budget_alerts` con acceso a presupuestos |
 | Widget de portada | `finances.summary`: gasto del mes, importaciones recientes y hasta tres presupuestos del mes actual con barra y estado (`widget_summary.budgets`) |

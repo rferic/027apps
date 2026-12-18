@@ -550,5 +550,12 @@
   "Interpreting batch {current} of {total}": "Lotea interpretatzen ({current}/{total})",
   "The extraction session is no longer valid. Analyze the statement again.": "Estrakzio-saioa ez da jada baliozkoa. Aztertu estrakora berriro.",
   "The extraction expired. Analyze the statement again.": "Estrakzioa iraungi da. Aztertu estrakora berriro.",
-  "The statement changed during extraction. Analyze the statement again.": "Estrakora aldatu egin da estrakzioan zehar. Aztertu estrakora berriro."
+  "The statement changed during extraction. Analyze the statement again.": "Estrakora aldatu egin da estrakzioan zehar. Aztertu estrakora berriro.",
+  "Regular expense": "Gastu arrunta",
+  "Search category…": "Kategoria bilatu…",
+  "No results.": "Emaitzarik ez.",
+  "No category": "Kategoriarik gabe",
+  "A subscription is always recurring and fixed cost.": "Harpidetza bat beti da errepikakorra eta kostu finkoa.",
+  "Yes (subscription)": "Bai (harpidetza)",
+  "Fixed (subscription)": "Finkoa (harpidetza)"
 }

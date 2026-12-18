@@ -594,3 +594,163 @@ describe("Finances PWA concept and movement edit modals", () => {
     expect(document.body.style.overflow).toBe("");
   });
 });
+
+function typeInto(input: HTMLInputElement | null, value: string) {
+  expect(input, "search input").not.toBeNull();
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  act(() => {
+    setter.call(input!, value);
+    input!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function keyDown(element: Element | null, key: string) {
+  expect(element, "key target").not.toBeNull();
+  act(() => {
+    element!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  });
+}
+
+describe("Finances review clarity (PWA)", () => {
+  it("shows the category icon and colour, labelled attribute chips and an uncategorised warning", () => {
+    const categorised = row();
+    let state = createReviewState(review([categorised]));
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    render(<Harness initial={state} onState={() => {}} />);
+
+    const chip = byTestId(`finances-pwa-concept-${categorised.row_id}-category`)!;
+    expect(chip).not.toBeNull();
+    expect(chip.getAttribute("data-color-slot")).toBe("amber");
+    expect(chip.textContent).toContain("Groceries");
+    expect(byTestId(`finances-pwa-concept-icon-${categorised.row_id}`)).not.toBeNull();
+    expect(chip.querySelector('[data-icon="shopping-cart"]')).not.toBeNull();
+    expect(byTestId(`finances-pwa-concept-${categorised.row_id}-attr-nature`)?.textContent).toContain(
+      "Regular expense",
+    );
+    expect(byTestId(`finances-pwa-concept-${categorised.row_id}-attr-nature`)?.textContent).toContain(
+      "Nature",
+    );
+    for (const field of ["recurring", "cost_type", "beneficiary", "reimbursable", "envelope"]) {
+      expect(byTestId(`finances-pwa-concept-${categorised.row_id}-attr-${field}`)).not.toBeNull();
+    }
+
+    const uncategorised = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      concept: "SIN CATEGORIA",
+      category_key: null,
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+    });
+    const missingState = createReviewState(review([uncategorised]));
+    act(() => {
+      root?.render(
+        <ReviewStep
+          state={missingState}
+          catalogue={catalogue}
+          envelopes={OPTIONS.envelopes}
+          options={OPTIONS}
+          labels={labels}
+          failureMessages={failureMessages}
+          locale="en"
+          onAction={() => {}}
+          onConfirm={() => {}}
+          onReset={() => {}}
+        />,
+      );
+    });
+    const warning = byTestId(`finances-pwa-concept-${uncategorised.row_id}-category`)!;
+    expect(warning.getAttribute("data-uncategorised")).toBe("true");
+    expect(warning.textContent).toContain("No category");
+    expect(warning.querySelector('[data-icon-kind="warning"]')).not.toBeNull();
+  });
+
+  it("locks subscription values, shows the classification chips in the modal and keeps Escape for the picker", () => {
+    let latest = reviewReducer(
+      createReviewState(review([row({ nature: "one_off", recurring: "no", cost_type: "variable" })])),
+      { type: "setStep", step: 2 },
+    );
+    render(<Harness initial={latest} onState={(next) => { latest = next; }} />);
+    click(byTestId("finances-concept-edit-debit:compra mercadona"));
+    const modal = byTestId("finances-concept-edit-dialog")!;
+    const trigger = modal.querySelector<HTMLButtonElement>(
+      'button[id="pwa-concept-edit-debit-compra-mercadona-category"]',
+    )!;
+    expect(trigger.getAttribute("role")).toBe("combobox");
+    expect(trigger.getAttribute("data-color-slot")).toBe("amber");
+    expect(byTestId("finances-edit-classification-category")?.textContent).toContain("Groceries");
+
+    const nature = modal.querySelector<HTMLSelectElement>(
+      'select[id="pwa-concept-edit-debit-compra-mercadona-nature"]',
+    )!;
+    const recurring = modal.querySelector<HTMLSelectElement>(
+      'select[id="pwa-concept-edit-debit-compra-mercadona-recurring"]',
+    )!;
+    const cost = modal.querySelector<HTMLSelectElement>(
+      'select[id="pwa-concept-edit-debit-compra-mercadona-cost-type"]',
+    )!;
+    changeSelect(nature, "subscription");
+    expect(recurring.value).toBe("yes");
+    expect(cost.value).toBe("fixed");
+    expect(recurring.querySelector<HTMLOptionElement>('option[value="no"]')?.disabled).toBe(true);
+    expect(cost.querySelector<HTMLOptionElement>('option[value="variable"]')?.disabled).toBe(true);
+    expect(recurring.textContent).toContain("Yes (subscription)");
+    expect(cost.textContent).toContain("Fixed (subscription)");
+    expect(
+      byTestId("pwa-concept-edit-debit-compra-mercadona-subscription-hint")?.textContent,
+    ).toContain("A subscription is always recurring and fixed cost.");
+    expect(byTestId("finances-edit-classification-attr-recurring")?.textContent).toContain(
+      "Yes (subscription)",
+    );
+    changeSelect(recurring, "no");
+    changeSelect(cost, "variable");
+    expect(recurring.value).toBe("yes");
+    expect(cost.value).toBe("fixed");
+
+    click(trigger);
+    const picker = modal.querySelector<HTMLElement>('[data-testid$="-category-picker-dialog"]')!;
+    const search = picker.querySelector<HTMLInputElement>('[data-testid$="-category-picker-search"]')!;
+    expect(search.getAttribute("placeholder")).toBe("Search category…");
+    typeInto(search, "formacion");
+    expect(
+      picker.querySelector('[data-testid$="-category-picker-option-food.groceries"]'),
+    ).toBeNull();
+    keyDown(search, "Escape");
+    expect(modal.querySelector('[data-testid$="-category-picker-dialog"]')).toBeNull();
+    expect(byTestId("finances-concept-edit-dialog")).not.toBeNull();
+
+    click(trigger);
+    const pickerAgain = modal.querySelector<HTMLElement>('[data-testid$="-category-picker-dialog"]')!;
+    const searchAgain = pickerAgain.querySelector<HTMLInputElement>(
+      '[data-testid$="-category-picker-search"]',
+    )!;
+    typeInto(searchAgain, "train");
+    click(pickerAgain.querySelector('[data-testid$="-category-picker-option-trabajo.training"]'));
+    expect(modal.querySelector('[data-testid$="-category-picker-dialog"]')).toBeNull();
+    expect(trigger.textContent).toContain("Training");
+    click(byTestId("finances-edit-save"));
+    expect(latest.rows[0]).toMatchObject({
+      category_key: "trabajo.training",
+      nature: "subscription",
+      recurring: "yes",
+      cost_type: "fixed",
+    });
+  });
+});
+
+describe("Finances review clarity (PWA step 3)", () => {
+  it("shows the category chip and attribute chips on an individual movement card", () => {
+    const only = row({ row_id: "55555555-5555-4555-8555-555555555553" });
+    let state = createReviewState(review([only]));
+    state = reviewReducer(state, { type: "individualizeConcept", conceptKey: "debit:compra mercadona" });
+    state = reviewReducer(state, { type: "setStep", step: 2 });
+    state = reviewReducer(state, { type: "setStep", step: 3 });
+    render(<Harness initial={state} onState={() => {}} />);
+    expect(byTestId(`finances-pwa-row-${only.row_id}-category`)?.textContent).toContain("Groceries");
+    expect(byTestId(`finances-pwa-row-${only.row_id}-attr-nature`)?.textContent).toContain(
+      "Regular expense",
+    );
+  });
+});

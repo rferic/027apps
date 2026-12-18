@@ -10,6 +10,7 @@ import {
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import type { FinancesDeps, MemberRole } from "./members.js";
 import { persistRuleLearnings } from "./confirm";
+import { normalizeClassificationCoherence } from "./coherence";
 import { ruleFromRow } from "./rule-row";
 import { resolveBankAccountFilter } from "./bank-filter";
 import {
@@ -228,7 +229,9 @@ function mergeClassification(current: Classification, patch: CheckedCorrection):
   if (patch.beneficiary !== undefined) next.beneficiary = patch.beneficiary;
   if (patch.reimbursable !== undefined) next.reimbursable = patch.reimbursable;
   if (patch.envelope_id !== undefined) next.envelope_id = patch.envelope_id;
-  return next;
+  // A subscription is always recurring and fixed cost (spec §5.2), including
+  // legacy rows corrected into or out of a subscription.
+  return normalizeClassificationCoherence(next);
 }
 
 function sameClassification(left: Classification, right: Classification): boolean {

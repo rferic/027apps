@@ -550,5 +550,12 @@
   "Interpreting batch {current} of {total}": "Interprétation du lot {current} sur {total}",
   "The extraction session is no longer valid. Analyze the statement again.": "La session d'extraction n'est plus valide. Analysez le relevé à nouveau.",
   "The extraction expired. Analyze the statement again.": "L'extraction a expiré. Analysez le relevé à nouveau.",
-  "The statement changed during extraction. Analyze the statement again.": "Le relevé a changé pendant l'extraction. Analysez le relevé à nouveau."
+  "The statement changed during extraction. Analyze the statement again.": "Le relevé a changé pendant l'extraction. Analysez le relevé à nouveau.",
+  "Regular expense": "Dépense courante",
+  "Search category…": "Rechercher une catégorie…",
+  "No results.": "Aucun résultat.",
+  "No category": "Sans catégorie",
+  "A subscription is always recurring and fixed cost.": "Un abonnement est toujours récurrent et à coût fixe.",
+  "Yes (subscription)": "Oui (abonnement)",
+  "Fixed (subscription)": "Fixe (abonnement)"
 }
