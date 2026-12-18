@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type {
@@ -43,6 +43,7 @@ import {
   type FinancesFailure,
 } from "@/lib/finances-client";
 import {
+  applyRowPatch,
   blockingConceptGroups,
   buildConfirmPayload,
   canConfirm,
@@ -63,6 +64,7 @@ import {
   type ReviewBlocker,
   type ReviewConceptGroup,
   type ReviewRowDraft,
+  type ReviewRowPatch,
   type ReviewState,
 } from "@/components/finances/review-state";
 import { FinancesClassificationFields } from "./classification-fields";
@@ -105,6 +107,203 @@ function confidenceTone(level: ConfidenceLevel): string {
   if (level === "high") return "success";
   if (level === "medium") return "warning";
   return "destructive";
+}
+
+/** Locks the page behind a modal overlay while it is open. */
+function useBodyScrollLock(open: boolean) {
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+}
+
+/**
+ * Full-screen blocking progress modal for extraction and confirmation. It
+ * cannot be dismissed with Escape, backdrop clicks or Tab; only the operation
+ * finishing (success, error or cancellation of the request) unmounts it.
+ */
+function FinancesBlockingOverlay({
+  titleId,
+  testId,
+  title,
+  hint,
+}: {
+  titleId: string;
+  testId: string;
+  title: string;
+  hint?: string;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  useBodyScrollLock(true);
+  useEffect(() => {
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panelRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" || event.key === "Tab") {
+        event.preventDefault();
+        panelRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      previousFocus.current?.focus();
+    };
+  }, []);
+  return (
+    <div className="app-fin-blocking-overlay" data-testid={testId}>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-busy="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="app-fin-blocking-panel"
+      >
+        <span className="app-fin-spinner" aria-hidden="true" />
+        <h2 id={titleId} className="app-fin-modal-title">
+          {title}
+        </h2>
+        {hint ? (
+          <p role="status" data-testid="finances-extract-hint" className="app-fin-note">
+            {hint}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Edit modal: full-screen panel on mobile, centered large modal on wider
+ * screens. Escape and the Cancel action close it without saving, and focus
+ * stays inside while open.
+ */
+function FinancesEditModal({
+  labelledBy,
+  testId,
+  eyebrow,
+  title,
+  summary,
+  cancelLabel,
+  saveLabel,
+  onCancel,
+  onSave,
+  children,
+}: {
+  labelledBy: string;
+  testId: string;
+  eyebrow: string;
+  title: string;
+  summary: ReactNode;
+  cancelLabel: string;
+  saveLabel: string;
+  onCancel: () => void;
+  onSave: () => void;
+  children: ReactNode;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef(onCancel);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    cancelRef.current = onCancel;
+  }, [onCancel]);
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusables = () =>
+      Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element !== panel);
+    const firstField =
+      panel.querySelector<HTMLElement>("select, input, textarea") ?? focusables()[0] ?? panel;
+    firstField.focus();
+    const root = panel;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) {
+        event.preventDefault();
+        root.focus();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === root)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      previousFocus.current?.focus();
+    };
+  }, []);
+  return (
+    <div className="app-fin-edit-overlay">
+      <div className="app-fin-edit-scrim" aria-hidden="true" />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        tabIndex={-1}
+        className="app-fin-edit-panel"
+        data-testid={testId}
+      >
+        <div className="app-fin-edit-body">
+          <header className="app-fin-edit-head">
+            <p className="app-fin-edit-eyebrow">{eyebrow}</p>
+            <h2 id={labelledBy} className="app-fin-edit-title">
+              {title}
+            </h2>
+            <div className="app-fin-edit-summary">{summary}</div>
+          </header>
+          {children}
+        </div>
+        <div className="app-fin-edit-actions">
+          <button
+            type="button"
+            className="app-btn app-btn--ghost"
+            data-testid="finances-edit-cancel"
+            onClick={onCancel}
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            className="app-btn app-btn--primary"
+            data-testid="finances-edit-save"
+            onClick={onSave}
+          >
+            {saveLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Field({
@@ -357,6 +556,7 @@ export function UploadStep({
   const canAddBank = account !== null && !viewer;
   const ready = canUpload({ accountId, bankAccountId, file, oversize, busy, viewer });
   return (
+    <>
     <section className="app-fin-card">
       <header className="app-fin-card-head">
         <h2 className="app-fin-card-title">{labels.importStatement}</h2>
@@ -415,12 +615,16 @@ export function UploadStep({
           {busy ? labels.extracting : labels.extract}
         </button>
       </div>
-      {busy ? (
-        <p role="status" data-testid="finances-extract-hint" className="app-fin-note">
-          {labels.extractingHint}
-        </p>
-      ) : null}
     </section>
+    {busy ? (
+      <FinancesBlockingOverlay
+        titleId="finances-extract-progress-title"
+        testId="finances-extract-progress"
+        title={labels.extracting}
+        hint={labels.extractingHint}
+      />
+    ) : null}
+    </>
   );
 }
 
@@ -633,6 +837,138 @@ function ConceptMovementList({
   );
 }
 
+function ConceptEditModal({
+  group,
+  initial,
+  state,
+  catalogue,
+  envelopes,
+  labels,
+  locale,
+  onAction,
+  onCancel,
+}: {
+  group: ReviewConceptGroup;
+  initial: ReviewRowDraft;
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  labels: FinancesImportLabels;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState<ReviewRowDraft>(() => ({ ...initial }));
+  const [patch, setPatch] = useState<ReviewRowPatch>({});
+  function change(next: ReviewRowPatch) {
+    setPatch((current) => ({ ...current, ...next }));
+    setDraft((current) => applyRowPatch(current, next));
+  }
+  return (
+    <FinancesEditModal
+      labelledBy="finances-concept-edit-title"
+      testId="finances-concept-edit-dialog"
+      eyebrow={labels.edit}
+      title={group.concept}
+      summary={
+        <>
+          <span>{group.direction === "debit" ? labels.out : labels.in}</span>
+          <span>{labels.movements}: {group.count}</span>
+          {group.selectedCount !== group.count ? (
+            <span>
+              {t(labels.selectedOfTotal, undefined, {
+                selected: group.selectedCount,
+                total: group.count,
+              })}
+            </span>
+          ) : null}
+          <span className="font-mono tabular-nums">
+            {labels.total}: {formatMoney(group.totalMinor, state.source.currency, locale)}
+          </span>
+        </>
+      }
+      cancelLabel={labels.cancel}
+      saveLabel={labels.saveChanges}
+      onCancel={onCancel}
+      onSave={() => {
+        onAction({ type: "updateConcept", conceptKey: group.key, patch });
+        onCancel();
+      }}
+    >
+      <FinancesClassificationFields
+        idPrefix={`pwa-concept-edit-${group.key.replace(/[^a-z0-9]+/gi, "-")}`}
+        value={draft}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        labels={labels.classification}
+        onChange={change}
+      />
+    </FinancesEditModal>
+  );
+}
+
+function MovementEditModal({
+  row,
+  initial,
+  state,
+  catalogue,
+  envelopes,
+  labels,
+  locale,
+  onAction,
+  onCancel,
+}: {
+  row: ReviewRowDraft;
+  initial: ReviewRowDraft;
+  state: ReviewState;
+  catalogue: LocalizedCatalogue;
+  envelopes: readonly EnvelopeOption[];
+  labels: FinancesImportLabels;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState<ReviewRowDraft>(() => ({ ...initial }));
+  const [patch, setPatch] = useState<ReviewRowPatch>({});
+  function change(next: ReviewRowPatch) {
+    setPatch((current) => ({ ...current, ...next }));
+    setDraft((current) => applyRowPatch(current, next));
+  }
+  return (
+    <FinancesEditModal
+      labelledBy="finances-movement-edit-title"
+      testId="finances-movement-edit-dialog"
+      eyebrow={labels.edit}
+      title={row.concept}
+      summary={
+        <>
+          <span>{formatCalendarDate(row.occurred_on, locale)}</span>
+          <span>{row.direction === "debit" ? labels.out : labels.in}</span>
+          <span className="font-mono tabular-nums">
+            {formatMoney(row.amount_minor, state.source.currency, locale)}
+          </span>
+        </>
+      }
+      cancelLabel={labels.cancel}
+      saveLabel={labels.saveChanges}
+      onCancel={onCancel}
+      onSave={() => {
+        onAction({ type: "updateRow", rowId: row.row_id, patch });
+        onCancel();
+      }}
+    >
+      <FinancesClassificationFields
+        idPrefix={`pwa-individual-edit-${row.row_id}`}
+        value={draft}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        labels={labels.classification}
+        onChange={change}
+      />
+    </FinancesEditModal>
+  );
+}
+
 // eslint-disable-next-line complexity
 function ConceptCard({
   group,
@@ -655,9 +991,9 @@ function ConceptCard({
   locale: Locale;
   onAction: (action: ReviewAction) => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const representative = group.representative;
   if (!representative) return null;
-  const idPrefix = `pwa-concept-${group.key.replace(/[^a-z0-9]+/gi, "-")}`;
   const learnLabel = group.learnRule
     ? labels.learnRule
     : group.hasMatchedRule
@@ -778,18 +1114,29 @@ function ConceptCard({
           ) : null}
         </div>
       ) : null}
-      <div className="app-fin-expanded">
-        <FinancesClassificationFields
-          idPrefix={idPrefix}
-          value={representative}
+      <div className="app-fin-movement-actions">
+        <button
+          type="button"
+          className="app-fin-link-button"
+          data-testid={`finances-concept-edit-${group.key}`}
+          onClick={() => setEditing(true)}
+        >
+          {labels.edit}
+        </button>
+      </div>
+      {editing ? (
+        <ConceptEditModal
+          group={group}
+          initial={representative}
+          state={state}
           catalogue={catalogue}
           envelopes={accountEnvelopes}
-          labels={labels.classification}
-          onChange={(patch) =>
-            onAction({ type: "updateConcept", conceptKey: group.key, patch })
-          }
+          labels={labels}
+          locale={locale}
+          onAction={onAction}
+          onCancel={() => setEditing(false)}
         />
-      </div>
+      ) : null}
       <details className="app-fin-expanded">
         <summary className="app-fin-link-button">{labels.seeMovements}</summary>
         <ConceptMovementList
@@ -821,7 +1168,7 @@ function IndividualRowCard({
   locale: Locale;
   onAction: (action: ReviewAction) => void;
 }) {
-  const idPrefix = `pwa-individual-${row.row_id}`;
+  const [editing, setEditing] = useState(false);
   return (
     <li
       data-testid={`review-row-${row.row_id}`}
@@ -871,26 +1218,37 @@ function IndividualRowCard({
           </button>
         </div>
       ) : null}
-      <div className="app-fin-expanded">
-        <FinancesClassificationFields
-          idPrefix={idPrefix}
-          value={row}
+      <div className="app-fin-movement-actions">
+        <button
+          type="button"
+          className="app-fin-link-button"
+          data-testid={`finances-row-edit-${row.row_id}`}
+          onClick={() => setEditing(true)}
+        >
+          {labels.edit}
+        </button>
+        <button
+          type="button"
+          className="app-fin-link-button app-fin-link-button--danger"
+          data-testid={`finances-drop-${row.row_id}`}
+          onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+        >
+          {labels.drop}
+        </button>
+      </div>
+      {editing ? (
+        <MovementEditModal
+          row={row}
+          initial={row}
+          state={state}
           catalogue={catalogue}
           envelopes={accountEnvelopes}
-          labels={labels.classification}
-          onChange={(patch) => onAction({ type: "updateRow", rowId: row.row_id, patch })}
+          labels={labels}
+          locale={locale}
+          onAction={onAction}
+          onCancel={() => setEditing(false)}
         />
-        <div className="app-fin-movement-actions">
-          <button
-            type="button"
-            className="app-fin-link-button app-fin-link-button--danger"
-            data-testid={`finances-drop-${row.row_id}`}
-            onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
-          >
-            {labels.drop}
-          </button>
-        </div>
-      </div>
+      ) : null}
     </li>
   );
 }
@@ -1232,6 +1590,13 @@ function ReviewConfirmStep({
           )}
         </div>
       </div>
+      {submitting ? (
+        <FinancesBlockingOverlay
+          titleId="finances-confirm-progress-title"
+          testId="finances-confirm-progress"
+          title={labels.confirming}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1506,6 +1871,13 @@ function ReviewIndividualStep({
           </button>
         </div>
       </div>
+      {submitting ? (
+        <FinancesBlockingOverlay
+          titleId="finances-confirm-progress-title"
+          testId="finances-confirm-progress"
+          title={labels.confirming}
+        />
+      ) : null}
     </div>
   );
 }

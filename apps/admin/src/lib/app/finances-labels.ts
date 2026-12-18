@@ -163,6 +163,8 @@ export interface FinancesImportLabels {
   alreadyImported: string;
   viewMovements: string;
   importAnother: string;
+  cancel: string;
+  saveChanges: string;
   budgetAlerts: string;
   budgetAlertsNote: string;
   viewMonthlyBudgets: string;
@@ -555,6 +557,8 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     alreadyImported: tr("Already imported"),
     viewMovements: tr("View movements"),
     importAnother: tr("Import another statement"),
+    cancel: tr("Cancel"),
+    saveChanges: tr("Save changes"),
     budgetAlerts: tr("Budget alerts"),
     budgetAlertsNote: tr("The import pushed these budgets to a warning or over their limit."),
     viewMonthlyBudgets: tr("View monthly budgets"),

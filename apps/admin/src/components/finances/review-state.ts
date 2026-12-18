@@ -736,7 +736,7 @@ function withCategoryDefaults(row: ReviewRowDraft, category: string): ReviewRowD
   };
 }
 
-function applyRowPatch(row: ReviewRowDraft, patch: ReviewRowPatch): ReviewRowDraft {
+export function applyRowPatch(row: ReviewRowDraft, patch: ReviewRowPatch): ReviewRowDraft {
   const next: ReviewRowDraft = { ...row, ...patch };
   if (patch.category_key === undefined) return next;
   if (patch.category_key === null) return { ...next, category_key: null };

@@ -678,7 +678,8 @@ describe("Finances import review", () => {
     expect(backHtml).toContain("No quedan bloqueantes.");
     const backStep2 = renderReview(reviewReducer(back, { type: "setStep", step: 2 }));
     expect(backStep2).toContain("Combustible");
-    expect(backStep2).toContain("children");
+    expect(backStep2).toContain("Hijos");
+    expect(backStep2).not.toContain("review-concept-edit-");
   });
 
   it("returns to step 1 with a visible explanation when a server validation error means blockers remain", () => {
