@@ -8,6 +8,7 @@ import { chronologicalRows } from "./order";
 import type {
   AiRowProposal,
   ParsedRow,
+  ParsedRowError,
   ParsedStatement,
   StatementMetadata,
 } from "./types";
@@ -25,7 +26,7 @@ import type {
  * (spec §8.3): it becomes `null` (uncategorised) and lowers confidence.
  */
 
-export const FINANCES_PROMPT_VERSION = "finances.extract.v3";
+export const FINANCES_PROMPT_VERSION = "finances.extract.v4";
 export const MAX_AI_MOVEMENTS = 500;
 
 const CATALOGUE_KEYS = new Set(FINANCES_CATEGORIES.map((category) => category.key));
@@ -227,11 +228,27 @@ export interface AiAnswerMetadata {
   ocrUsed?: boolean;
 }
 
-function invalidOutput(details: Record<string, unknown> = {}): DomainError {
+export function invalidAiOutput(details: Record<string, unknown> = {}): DomainError {
   return new DomainError("validation_failed", "The AI answer is not a valid statement", {
     reason: "ai_invalid_output",
     ...details,
   });
+}
+
+/** One validated model answer for a whole statement or a statement part. */
+export interface ParsedAiStatementPart {
+  /** Rows in the order the model returned them (not yet chronologically normalised). */
+  rows: ParsedRow[];
+  metadata: StatementMetadata;
+  currency: string | null;
+  bankName: string | null;
+  accountLast4: string | null;
+  /** Model-provided warnings only; dropped-row warnings are aggregated by the caller. */
+  warnings: string[];
+  rowErrors: ParsedRowError[];
+  droppedRows: number;
+  /** Number of raw movements in the answer, valid or dropped. */
+  rawMovementCount: number;
 }
 
 function emptyMetadata(): StatementMetadata {
@@ -248,14 +265,12 @@ function emptyMetadata(): StatementMetadata {
 /**
  * Validates one raw model answer with zod. The top-level shape being unusable
  * is `ai_invalid_output`; a bad movement is dropped, counted and reported, and
- * the readable rows still form the review.
+ * the readable rows still form the review. Rows keep the model's order so a
+ * caller merging several parts can normalise the concatenation once.
  */
-export function parseAiStatementAnswer(
-  raw: unknown,
-  meta: AiAnswerMetadata,
-): ParsedStatement {
+export function parseAiStatementPart(raw: unknown): ParsedAiStatementPart {
   const parsedEnvelope = envelopeSchema.safeParse(raw);
-  if (!parsedEnvelope.success) throw invalidOutput({ stage: "envelope" });
+  if (!parsedEnvelope.success) throw invalidAiOutput({ stage: "envelope" });
 
   const statement = parsedEnvelope.data.statement;
   if (
@@ -265,7 +280,7 @@ export function parseAiStatementAnswer(
     statement.period_end !== null &&
     statement.period_start > statement.period_end
   ) {
-    throw invalidOutput({ stage: "period" });
+    throw invalidAiOutput({ stage: "period" });
   }
 
   const metadata: StatementMetadata = {
@@ -280,7 +295,7 @@ export function parseAiStatementAnswer(
   const statementCurrency = statement.currency ?? null;
 
   const rows: ParsedRow[] = [];
-  const rowErrors: ParsedStatement["row_errors"] = [];
+  const rowErrors: ParsedRowError[] = [];
   let dropped = 0;
 
   parsedEnvelope.data.movements.forEach((rawMovement, index) => {
@@ -318,10 +333,35 @@ export function parseAiStatementAnswer(
     });
   });
 
-  if (rows.length === 0) throw invalidOutput({ stage: "movements", dropped_rows: dropped });
+  if (rows.length === 0) {
+    throw invalidAiOutput({ stage: "movements", dropped_rows: dropped });
+  }
 
-  const warnings = [...(parsedEnvelope.data.warnings ?? [])];
-  if (dropped > 0) warnings.push(`ai_rows_dropped:${dropped}`);
+  return {
+    rows,
+    metadata,
+    currency: statementCurrency,
+    bankName: statement.bank_name ?? null,
+    accountLast4: statement.account_last4 ?? null,
+    warnings: [...(parsedEnvelope.data.warnings ?? [])],
+    rowErrors,
+    droppedRows: dropped,
+    rawMovementCount: parsedEnvelope.data.movements.length,
+  };
+}
+
+/**
+ * Validates one raw model answer with zod for a single-call path (PDF). The
+ * top-level shape being unusable is `ai_invalid_output`; a bad movement is
+ * dropped, counted and reported, and the readable rows still form the review.
+ */
+export function parseAiStatementAnswer(
+  raw: unknown,
+  meta: AiAnswerMetadata,
+): ParsedStatement {
+  const part = parseAiStatementPart(raw);
+  const warnings = [...part.warnings];
+  if (part.droppedRows > 0) warnings.push(`ai_rows_dropped:${part.droppedRows}`);
 
   return {
     format: "pdf",
@@ -329,12 +369,12 @@ export function parseAiStatementAnswer(
     encoding: null,
     profile: null,
     profile_detected: false,
-    rows: chronologicalRows(rows),
-    metadata,
-    row_errors: rowErrors,
+    rows: chronologicalRows(part.rows),
+    metadata: part.metadata,
+    row_errors: part.rowErrors,
     parse_ambiguous: false,
     warnings,
-    dropped_rows: dropped,
+    dropped_rows: part.droppedRows,
     ocr_used: meta.ocrUsed === true,
     ai: {
       connector_id: meta.connectorId,

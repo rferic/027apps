@@ -1486,6 +1486,28 @@ function AlreadyImportedSkippedNotice({
   );
 }
 
+function ReviewFallbackNotice({
+  state,
+  messages,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  if (!state.source.warnings.includes("deterministic_fallback")) return null;
+  return (
+    <p
+      role="status"
+      data-testid="finances-review-fallback-warning"
+      className="rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+    >
+      {tr(
+        "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.",
+      )}
+    </p>
+  );
+}
+
 function MemoryWarning({ messages }: { messages: TranslationMap }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   return (
@@ -1529,6 +1551,7 @@ function ReviewBlockersStep({
         total={total}
         onReset={onReset}
       />
+      <ReviewFallbackNotice state={state} messages={messages} />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
         count={state.source.already_imported_count}
@@ -1751,6 +1774,7 @@ function ReviewConfirmStep({
         total={total}
         onReset={onReset}
       />
+      <ReviewFallbackNotice state={state} messages={messages} />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
         count={state.source.already_imported_count}
@@ -1883,6 +1907,7 @@ function ReviewIndividualStep({
         total={3}
         onReset={onReset}
       />
+      <ReviewFallbackNotice state={state} messages={messages} />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
         count={state.source.already_imported_count}

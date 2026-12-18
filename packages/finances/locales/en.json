@@ -394,6 +394,7 @@
   "Warnings": "Warnings",
   "{high} high · {medium} medium · {low} low": "{high} high · {medium} medium · {low} low",
   "The AI could not interpret the statement; the deterministic parser was used instead.": "The AI could not interpret the statement; the deterministic parser was used instead.",
+  "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.": "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.",
   "Some rows could not be read and were skipped.": "Some rows could not be read and were skipped.",
   "The date format was ambiguous.": "The date format was ambiguous.",
   "The amount format was ambiguous.": "The amount format was ambiguous.",

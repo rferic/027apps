@@ -17,8 +17,15 @@ import {
 } from "@027apps/core/ai/gateway.js";
 import { createInMemoryAiUsageStore } from "@027apps/core/ai/usage.js";
 import { createSettingsEncryption } from "@027apps/core/crypto.js";
+import { splitCsvRows } from "./csv";
+import { MAX_AI_MOVEMENTS } from "./pdf-ai";
 import { extractStatement, type ExtractionDeps } from "./service";
-import { DETERMINISTIC_FALLBACK_WARNING } from "./tabular-ai";
+import {
+  aiRowsPerChunk,
+  DETERMINISTIC_FALLBACK_WARNING,
+  extractTabularWithAi,
+  splitStatementForAi,
+} from "./tabular-ai";
 import { extractXlsxText } from "./xlsx";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -104,6 +111,13 @@ const SELECTED_MODEL: AiModelSelection = {
 };
 
 const SELECTION: AiSelection = { primary: SELECTED_MODEL, fallbacks: [] };
+const CHUNKED_MODEL: AiModelSelection = {
+  ...SELECTED_MODEL,
+  model: "glm-5.3-flash",
+  maxInputTokens: 128000,
+  maxOutputTokens: 16000,
+};
+const CHUNKED_SELECTION: AiSelection = { primary: CHUNKED_MODEL, fallbacks: [] };
 
 interface CompleteCall {
   moduleKey: string;
@@ -136,6 +150,136 @@ function fakeGateway(
     },
   };
   return { gateway, calls };
+}
+
+function scriptedGateway(
+  handler: (input: CompleteCall, callIndex: number) => unknown,
+): {
+  gateway: Required<Pick<ExtractionDeps, "gateway">>["gateway"];
+  calls: CompleteCall[];
+} {
+  const calls: CompleteCall[] = [];
+  const gateway = {
+    complete: async (input: CompleteCall) => {
+      calls.push(input);
+      const value = handler(input, calls.length - 1);
+      if (value instanceof Error) throw value;
+      return {
+        json: value,
+        connectorId: CONNECTOR,
+        model: "glm-5.3-flash",
+        usage: { inputTokens: 500, outputTokens: 120, costMicros: 440 },
+      };
+    },
+  };
+  return { gateway, calls };
+}
+
+function statementFromUser(user: string): string {
+  const start = user.indexOf("<statement>\n");
+  const end = user.lastIndexOf("\n</statement>");
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  return user.slice(start + "<statement>\n".length, end);
+}
+
+interface FixtureMovement {
+  concept: string;
+  date: string;
+  amountMinor: number;
+  balanceMinor: number;
+}
+
+function moneyToMinor(text: string): number {
+  const trimmed = text.trim();
+  if (trimmed.endsWith("EUR")) {
+    const number = trimmed.slice(0, -3).replace(/\./g, "").replace(",", ".");
+    return Math.round(Number(number) * 100);
+  }
+  return Math.round(Number(trimmed) * 100);
+}
+
+function isoFromDdMmYyyy(text: string): string {
+  const [day, month, year] = text.split("/");
+  return `${year}-${month}-${day}`;
+}
+
+function parseChunkMovements(statement: string): FixtureMovement[] {
+  const rows = splitCsvRows(statement, ";");
+  const headerIndex = rows.findIndex(
+    (cells) =>
+      cells.some((cell) => cell.toLowerCase() === "concepto") &&
+      cells.some((cell) => cell.toLowerCase() === "fecha"),
+  );
+  expect(headerIndex).toBeGreaterThanOrEqual(0);
+  return rows.slice(headerIndex + 1).map((cells) => ({
+    concept: cells[0] ?? "",
+    date: cells[1] ?? "",
+    amountMinor: moneyToMinor(cells[2] ?? ""),
+    balanceMinor: moneyToMinor(cells[3] ?? ""),
+  }));
+}
+
+function partInfo(user: string): { index: number; total: number } {
+  const match = /This is part (\d+) of (\d+) of the statement/.exec(user);
+  if (!match) return { index: 0, total: 1 };
+  return { index: Number(match[1]) - 1, total: Number(match[2]) };
+}
+
+/** Simulates a model reading one chunk: movements and per-part metadata. */
+function standardAnswer(
+  input: CompleteCall,
+  options: { warningsFor?: (partIndex: number) => string[] } = {},
+): unknown {
+  const rows = parseChunkMovements(statementFromUser(input.user));
+  const { index, total } = partInfo(input.user);
+  const first = rows[0]!;
+  const last = rows[rows.length - 1]!;
+  const sortedDates = rows.map((row) => isoFromDdMmYyyy(row.date)).sort();
+  return {
+    statement: {
+      period_start: sortedDates[0],
+      period_end: sortedDates[sortedDates.length - 1],
+      currency: "EUR",
+      opening_balance_minor: index === 0 ? first.balanceMinor - first.amountMinor : null,
+      closing_balance_minor: index === total - 1 ? last.balanceMinor : null,
+      total_in_minor: rows
+        .filter((row) => row.amountMinor > 0)
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+      total_out_minor: rows
+        .filter((row) => row.amountMinor < 0)
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+      bank_name: index === 0 ? "CaixaBank" : null,
+      account_last4: index === 0 ? "0000" : null,
+    },
+    movements: rows.map((row) => ({
+      occurred_on: isoFromDdMmYyyy(row.date),
+      amount_minor: row.amountMinor,
+      balance_after_minor: row.balanceMinor,
+      concept: row.concept,
+      category_key: "food.groceries",
+      nature: "one_off",
+      recurring: "no",
+      cost_type: "variable",
+      model_estimate: 0.9,
+    })),
+    warnings: options.warningsFor?.(index) ?? [],
+  };
+}
+
+function syntheticStatement(rowCount: number): string {
+  const lines = ["Concepto;Fecha;Importe;Saldo"];
+  let balance = 0;
+  for (let index = 0; index < rowCount; index += 1) {
+    const amount = index % 2 === 0 ? -100 : 50;
+    balance += amount;
+    const day = String(1 + Math.floor(index / 20)).padStart(2, "0");
+    lines.push(
+      `MOVIMIENTO ${String(index + 1).padStart(3, "0")};${day}/09/2026;` +
+        `${(amount / 100).toFixed(2)};${(balance / 100).toFixed(2)}`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 function deps(db: QueryClient, overrides: Partial<ExtractionDeps> = {}): ExtractionDeps {
@@ -316,7 +460,7 @@ describe("CSV/XLSX AI-first extraction", () => {
     expect(tokenPayload(review.review_token)).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v3",
+      prompt_version: "finances.extract.v4",
       checksum_ok: true,
       row_count: 2,
     });
@@ -467,7 +611,7 @@ describe("CSV/XLSX AI-first extraction", () => {
       deps(db, { gateway: failed.gateway }),
       csvInput("sabadell.csv", fixture("sabadell.csv")),
     );
-    expect(failed.calls).toHaveLength(1);
+    expect(failed.calls).toHaveLength(2);
     expect(csv.format).toBe("csv");
     expect(csv.rows).toHaveLength(3);
     expect(csv.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
@@ -486,7 +630,7 @@ describe("CSV/XLSX AI-first extraction", () => {
       deps(db, { gateway: invalid.gateway }),
       xlsxInput(),
     );
-    expect(invalid.calls).toHaveLength(1);
+    expect(invalid.calls).toHaveLength(3);
     expect(xlsx.format).toBe("xlsx");
     expect(xlsx.rows).toHaveLength(2);
     expect(xlsx.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
@@ -851,5 +995,374 @@ describe("CSV/XLSX AI-first extraction", () => {
       outcome: "ok",
     });
     expect(writes).toEqual([]);
+  });
+});
+
+describe("chunked tabular AI extraction", () => {
+  it("derives the rows per chunk from the model output budget", () => {
+    expect(aiRowsPerChunk(16000)).toBe(80);
+    expect(aiRowsPerChunk(2000)).toBe(20);
+    expect(aiRowsPerChunk(6000)).toBe(50);
+    expect(aiRowsPerChunk(1_000_000)).toBe(80);
+    expect(aiRowsPerChunk(0)).toBe(20);
+  });
+
+  it("splits CSV keeping preamble, header and quoted multiline cells intact", () => {
+    const csv = [
+      "Titular;Persona de prueba",
+      "Periodo;01/09/2026-30/09/2026",
+      "Concepto;Fecha;Importe;Saldo",
+      '"PAGO; UNO";01/09/2026;-1.00;100.00',
+      '"LINEA 1\nLINEA 2";02/09/2026;-2.00;98.00',
+      '"DICE ""HOLA""";03/09/2026;-3.00;95.00',
+    ].join("\n");
+
+    const plan = splitStatementForAi({ text: csv, format: "csv", rowsPerChunk: 2 });
+    expect(plan.totalRows).toBe(3);
+    expect(plan.chunks).toHaveLength(2);
+    expect(plan.chunks[0]!.text).toContain("Titular;Persona de prueba");
+    expect(plan.chunks[0]!.text).toContain("Concepto;Fecha;Importe;Saldo");
+    expect(plan.chunks[0]!.text).toContain('"PAGO; UNO"');
+    expect(plan.chunks[0]!.text).toContain('"LINEA 1\nLINEA 2"');
+    expect(plan.chunks[0]!.text).not.toContain("DICE");
+    expect(plan.chunks[0]!.rows).toHaveLength(2);
+    expect(plan.chunks[1]!.text).toContain("Titular;Persona de prueba");
+    expect(plan.chunks[1]!.text).toContain("Concepto;Fecha;Importe;Saldo");
+    expect(plan.chunks[1]!.text).toContain('"DICE ""HOLA"""');
+    expect(plan.chunks[1]!.text).not.toContain("PAGO; UNO");
+    expect(plan.chunks[1]!.rows).toHaveLength(1);
+
+    const single = splitStatementForAi({ text: csv, format: "csv", rowsPerChunk: 10 });
+    expect(single.chunks).toHaveLength(1);
+    expect(single.chunks[0]!.text).toBe(csv);
+  });
+
+  it("splits XLSX TSV rows repeating the header rows", () => {
+    const tsv = [
+      "Resumen anual",
+      "Fecha\tConcepto\tImporte\tSaldo",
+      "2026-11-01\tUNO\t-1\t9",
+      "2026-11-02\tDOS\t-2\t7",
+      "2026-11-03\tTRES\t-3\t4",
+      "2026-11-04\tCUATRO\t-4\t0",
+      "2026-11-05\tCINCO\t5\t5",
+    ].join("\n");
+
+    const plan = splitStatementForAi({ text: tsv, format: "xlsx", rowsPerChunk: 2 });
+    expect(plan.totalRows).toBe(5);
+    expect(plan.chunks.map((chunk) => chunk.rows.length)).toEqual([2, 2, 1]);
+    for (const chunk of plan.chunks) {
+      expect(chunk.text).toContain("Resumen anual");
+      expect(chunk.text).toContain("Fecha\tConcepto\tImporte\tSaldo");
+    }
+    expect(plan.chunks[0]!.text).toContain("UNO");
+    expect(plan.chunks[0]!.text).not.toContain("TRES");
+    expect(plan.chunks[2]!.text).toContain("CINCO");
+  });
+
+  it("batches a 380-row CaixaBank-like CSV and merges every movement, metadata, checksum and warnings", async () => {
+    const { db } = fakeDb();
+    const bytes = fixture("caixabank-380.csv");
+    const fake = scriptedGateway((input) =>
+      standardAnswer(input, {
+        warningsFor: (index) =>
+          index === 0 ? ["model note", "duplicate"] : index === 1 ? ["duplicate"] : [],
+      }),
+    );
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: CHUNKED_SELECTION }),
+      csvInput("caixabank-380.csv", bytes),
+    );
+
+    expect(fake.calls).toHaveLength(5);
+    const expectedCounts = [80, 80, 80, 80, 60];
+    fake.calls.forEach((call, index) => {
+      expect(call.user).toContain(`This is part ${index + 1} of 5 of the statement.`);
+      expect(call.user).toContain(
+        "include statement metadata only when it is present in this part",
+      );
+      const statement = statementFromUser(call.user);
+      expect(statement).toContain("Titular;Persona de prueba");
+      expect(statement).toContain("Concepto;Fecha;Importe;Saldo");
+      expect(parseChunkMovements(statement)).toHaveLength(expectedCounts[index]!);
+      expect(call.system).toMatch(/extractor/i);
+      expect(call.jsonSchema).toMatchObject({ type: "object" });
+    });
+
+    const fixtureText = new TextDecoder().decode(bytes);
+    const expectedRows = parseChunkMovements(fixtureText);
+    expect(expectedRows).toHaveLength(380);
+    const expectedIn = expectedRows
+      .filter((row) => row.amountMinor > 0)
+      .reduce((sum, row) => sum + row.amountMinor, 0);
+    const expectedOut = expectedRows
+      .filter((row) => row.amountMinor < 0)
+      .reduce((sum, row) => sum + row.amountMinor, 0);
+
+    expect(review.rows).toHaveLength(380);
+    expect(review.row_count).toBe(380);
+    expect(review.dropped_rows).toBe(0);
+    expect(review.rows.every((row) => row.category_key === "food.groceries")).toBe(true);
+    expect(review.rows.every((row) => row.confidence === "high")).toBe(true);
+    expect(review.rows[0]!.concept).toBe("COMPRA TARJETA MERCADONA 001");
+    expect(review.rows[379]!.concept).toBe("CAFÉ BAR 380");
+    expect(review.rows[0]!.occurred_on).toBe("2026-09-01");
+    expect(review.rows[379]!.occurred_on).toBe("2026-09-30");
+    const concepts = review.rows.map((row) => row.concept);
+    expect(concepts).toContain("PAGO CUOTA; SEPTIEMBRE");
+    expect(concepts).toContain("COMPRA ONLINE\nTIENDA LOCAL");
+    expect(concepts).toContain('PAGO "ESPECIAL"; TIENDA');
+    expect(concepts).toContain("BIZUM ENVIADO A; ANA");
+
+    expect(review.checksum.status).toBe("ok");
+    expect(review.period_start).toBe("2026-09-01");
+    expect(review.period_end).toBe("2026-09-30");
+    expect(review.checksum.declared).toMatchObject({
+      opening_balance_minor: 100000,
+      closing_balance_minor: 139521,
+      total_in_minor: expectedIn,
+      total_out_minor: expectedOut,
+      period_start: "2026-09-01",
+      period_end: "2026-09-30",
+    });
+    expect(review.warnings).toEqual(["model note", "duplicate"]);
+    expect(tokenPayload(review.review_token)).toMatchObject({
+      connector_id: CONNECTOR,
+      model: "glm-5.3-flash",
+      prompt_version: "finances.extract.v4",
+      row_count: 380,
+    });
+  });
+
+  it("keeps a small statement at exactly one call without part instructions", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(5));
+    const fake = scriptedGateway((input) => standardAnswer(input));
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: CHUNKED_SELECTION }),
+      csvInput("pequeno.csv", bytes),
+    );
+
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]!.user).not.toContain("This is part");
+    expect(review.rows).toHaveLength(5);
+    expect(review.checksum.status).toBe("ok");
+  });
+
+  it("retries a chunk once after a transient provider failure", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    let failures = 0;
+    const fake = scriptedGateway((input) => {
+      failures += 1;
+      if (failures === 1) {
+        throw new DomainError("conflict", "No AI connector could complete the request", {
+          reason: "ai_unavailable",
+        });
+      }
+      return standardAnswer(input);
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("veinticinco.csv", bytes),
+    );
+
+    expect(fake.calls).toHaveLength(3);
+    expect(review.rows).toHaveLength(25);
+    expect(review.rows[0]!.concept).toBe("MOVIMIENTO 001");
+    expect(review.rows[24]!.concept).toBe("MOVIMIENTO 025");
+    expect(review.warnings).toEqual([]);
+  });
+
+  it("retries an invalid chunk once and succeeds when the answer is valid", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    let calls = 0;
+    const fake = scriptedGateway((input) => {
+      calls += 1;
+      if (calls === 1) return { statement: {}, movements: [], warnings: [] };
+      return standardAnswer(input);
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("veinticinco.csv", bytes),
+    );
+
+    expect(fake.calls).toHaveLength(3);
+    expect(review.rows).toHaveLength(25);
+    expect(review.dropped_rows).toBe(0);
+  });
+
+  it("splits an invalid chunk in half when the same-chunk retry is also invalid", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const fake = scriptedGateway((input) => {
+      const rows = parseChunkMovements(statementFromUser(input.user));
+      if (rows.length === 20) return { statement: {}, movements: [], warnings: [] };
+      return standardAnswer(input);
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("veinticinco.csv", bytes),
+    );
+
+    expect(fake.calls).toHaveLength(5);
+    expect(review.rows).toHaveLength(25);
+    expect(review.rows.map((row) => row.concept)).toEqual(
+      Array.from({ length: 25 }, (_, index) => `MOVIMIENTO ${String(index + 1).padStart(3, "0")}`),
+    );
+    expect(review.checksum.status).toBe("ok");
+  });
+
+  it("normalises newest-first rows across chunk boundaries", async () => {
+    const { db } = fakeDb();
+    const lines = syntheticStatement(25).trimEnd().split("\n");
+    const [header, ...rows] = lines;
+    const descending = `${[header, ...rows.reverse()].join("\n")}\n`;
+    const fake = scriptedGateway((input) => {
+      const answer = standardAnswer(input) as {
+        statement: Record<string, unknown>;
+        movements: Array<Record<string, unknown>>;
+        warnings: string[];
+      };
+      return {
+        ...answer,
+        statement: {
+          ...answer.statement,
+          period_start: null,
+          period_end: null,
+          opening_balance_minor: null,
+          closing_balance_minor: null,
+        },
+      };
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("descendente.csv", new TextEncoder().encode(descending)),
+    );
+
+    expect(fake.calls).toHaveLength(2);
+    expect(review.rows.map((row) => row.concept)).toEqual(
+      Array.from({ length: 25 }, (_, index) => `MOVIMIENTO ${String(index + 1).padStart(3, "0")}`),
+    );
+    expect(review.checksum.status).toBe("ok");
+  });
+
+  it("aggregates dropped invalid rows and keeps warning semantics across chunks", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const fake = scriptedGateway((input) => {
+      const answer = standardAnswer(input) as {
+        statement: Record<string, unknown>;
+        movements: Array<Record<string, unknown>>;
+        warnings: string[];
+      };
+      const invalid = { ...answer.movements[0]!, occurred_on: "not-a-date" };
+      return { ...answer, movements: [...answer.movements, invalid] };
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("veinticinco.csv", bytes),
+    );
+
+    expect(review.rows).toHaveLength(25);
+    expect(review.dropped_rows).toBe(2);
+    expect(review.warnings).toEqual(["ai_rows_dropped:2"]);
+  });
+
+  it("rejects chunks that disagree on the statement currency", async () => {
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const fake = scriptedGateway((input) => {
+      const answer = standardAnswer(input) as {
+        statement: Record<string, unknown>;
+        movements: Array<Record<string, unknown>>;
+        warnings: string[];
+      };
+      const { index } = partInfo(input.user);
+      return {
+        ...answer,
+        statement: { ...answer.statement, currency: index === 1 ? "USD" : "EUR" },
+      };
+    });
+
+    const error = await domainError(() =>
+      extractTabularWithAi({
+        format: "csv",
+        bytes,
+        currency: "EUR",
+        rules: [],
+        locale: "es",
+        gateway: fake.gateway,
+        selection: SELECTION,
+      }),
+    );
+    expect(error.code).toBe("validation_failed");
+    expect(error.details).toMatchObject({
+      reason: "ai_invalid_output",
+      stage: "chunk_currency",
+    });
+  });
+
+  it("falls back to the deterministic parser when a chunk keeps failing", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(25));
+    const fake = scriptedGateway(() => {
+      throw new DomainError("conflict", "No AI connector could complete the request", {
+        reason: "ai_unavailable",
+      });
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway }),
+      csvInput("veinticinco.csv", bytes),
+    );
+
+    expect(fake.calls).toHaveLength(2);
+    expect(review.rows).toHaveLength(25);
+    expect(review.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
+    expect(tokenPayload(review.review_token)).toMatchObject({
+      connector_id: null,
+      model: null,
+      prompt_version: null,
+    });
+  });
+
+  it("fails cleanly over MAX_AI_MOVEMENTS and leaves the deterministic fallback to the service", async () => {
+    const { db } = fakeDb();
+    const bytes = new TextEncoder().encode(syntheticStatement(MAX_AI_MOVEMENTS + 1));
+    const fake = scriptedGateway((input) => standardAnswer(input));
+
+    const error = await domainError(() =>
+      extractTabularWithAi({
+        format: "csv",
+        bytes,
+        currency: "EUR",
+        rules: [],
+        locale: "es",
+        gateway: fake.gateway,
+        selection: CHUNKED_SELECTION,
+      }),
+    );
+    expect(error.code).toBe("validation_failed");
+    expect(error.details).toMatchObject({
+      reason: "ai_invalid_output",
+      stage: "movements_limit",
+      max: MAX_AI_MOVEMENTS,
+    });
+
+    const review = await extractStatement(
+      deps(db, { gateway: fake.gateway, selection: CHUNKED_SELECTION }),
+      csvInput("demasiado-grande.csv", bytes),
+    );
+    expect(fake.calls).toHaveLength(0);
+    expect(review.rows).toHaveLength(MAX_AI_MOVEMENTS + 1);
+    expect(review.warnings).toContain(DETERMINISTIC_FALLBACK_WARNING);
   });
 });

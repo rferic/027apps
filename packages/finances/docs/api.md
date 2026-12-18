@@ -236,12 +236,19 @@ AI interprets every statement first through the Core gateway operation
 `extract_statement`: PDFs (with or without a text layer) are attached, CSV is
 sent as decoded text (BOM/encoding handled) and XLSX as the visible workbook
 rows converted to TSV (bounded), never the raw CSV/XLSX file. All formats use
-the same extraction prompt v3 (any bank or language, decimal comma or dot,
+the same extraction prompt v4 (any bank or language, decimal comma or dot,
 thousands separators, currency symbols or suffixes, `dd/MM/yyyy` or other
 dates, preamble/footer lines, newest-first or oldest-first rows, never invent
-data) and the same zod validation. Prompt v3 also requires each movement's
+data) and the same zod validation. Prompt v4 requires each movement's
 `model_estimate` as the model's own confidence (0..1) in its proposed category
-and attributes, calibrated from how identifiable the merchant or concept is.
+and attributes, calibrated from how identifiable the merchant or concept is,
+and marks each chunk of a large CSV/XLSX statement as part X of Y. Large
+CSV/XLSX statements are split into chunks sized from the selected model's
+`maxOutputTokens` (20–80 rows per chunk), repeating the preamble and header
+rows in each part; the parts are called sequentially, retried once, split in
+half on an invalid/truncated answer, and merged into one statement (rows,
+metadata, checksum and warnings). A statement over `MAX_AI_MOVEMENTS` (500)
+fails cleanly into the deterministic fallback.
 The review keeps the original `format` (`csv`, `xlsx` or `pdf`), records the
 connector, model and prompt version in the signed token, drops invalid rows
 (`ai_rows_dropped:N`) and applies the calculated confidence. Only a scanned
@@ -259,7 +266,9 @@ proposal and keep the rule confidence (`high` with an ok checksum); a concept
 flagged `category_variable` never goes above `medium` even with a high
 estimate. If the AI call fails, CSV/XLSX and text-layer PDFs fall back to the
 deterministic parser when it succeeds and the review carries the
-`deterministic_fallback` warning; otherwise the AI error is surfaced. Without
+`deterministic_fallback` warning, which the panel, PWA and Android app show as
+a compact notice at the top of every review step (categories may be missing);
+otherwise the AI error is surfaced. Without
 AI configured, CSV/XLSX and text-layer PDFs are parsed locally as before and a
 scanned PDF fails with `pdf_requires_vision`. Empty, corrupt, legacy
 `.xls`/password-protected and oversized files are rejected before any provider

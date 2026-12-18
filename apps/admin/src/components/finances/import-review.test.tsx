@@ -1401,4 +1401,36 @@ describe("Finances concept review (panel)", () => {
     expect(html).toContain("Salida");
     expect(html).toContain("Entrada");
   });
+
+  it("shows a compact fallback notice on steps 1, 2 and 3 only when the deterministic fallback warning is present", () => {
+    const fallbackText =
+      "La IA no pudo interpretar el extracto; se usó el analizador básico en su lugar, por lo que pueden faltar categorías.";
+    const fallbackRow = row();
+    const fallback = createReviewState(
+      review({ warnings: ["deterministic_fallback"] }, [fallbackRow]),
+    );
+    const plain = createReviewState(review());
+
+    const step1 = renderReview(fallback);
+    expect(step1).toContain('data-testid="finances-review-fallback-warning"');
+    expect(step1).toContain(fallbackText);
+    expect(renderReview(plain)).not.toContain('data-testid="finances-review-fallback-warning"');
+
+    const step2 = renderReview(reviewReducer(fallback, { type: "setStep", step: 2 }));
+    expect(step2).toContain('data-testid="finances-review-fallback-warning"');
+    expect(step2).toContain(fallbackText);
+    expect(renderReview(reviewReducer(plain, { type: "setStep", step: 2 }))).not.toContain(
+      'data-testid="finances-review-fallback-warning"',
+    );
+
+    const individual = reviewReducer(
+      reviewReducer(fallback, { type: "setStep", step: 2 }),
+      { type: "toggleConceptLearnRule", conceptKey: conceptGroupKey(fallbackRow) },
+    );
+    expect(needsIndividualStep(individual)).toBe(true);
+    const step3 = renderReview(reviewReducer(individual, { type: "setStep", step: 3 }));
+    expect(step3).toContain("Paso 3 de 3 · Movimientos individuales");
+    expect(step3).toContain('data-testid="finances-review-fallback-warning"');
+    expect(step3).toContain(fallbackText);
+  });
 });

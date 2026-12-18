@@ -861,6 +861,15 @@ private fun FinancesReviewContent(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().testTag("finances-review-meta"),
         )
+        if (state.hasDeterministicFallbackWarning()) {
+            FinancesCompactNote(
+                strings.financesReviewFallbackNotice,
+                color = palette.warning,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .testTag("finances-review-fallback-warning"),
+            )
+        }
         vm.error?.let { error ->
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.error = null }) { Text(strings.close) }

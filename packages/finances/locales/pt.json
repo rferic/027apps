@@ -394,6 +394,7 @@
   "Warnings": "Avisos",
   "{high} high · {medium} medium · {low} low": "{high} alta · {medium} média · {low} baixa",
   "The AI could not interpret the statement; the deterministic parser was used instead.": "A IA não conseguiu interpretar o extrato; foi usado o analisador determinista em vez disso.",
+  "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.": "A IA não conseguiu interpretar o extrato; foi usado o analisador básico em vez disso, por isso podem faltar categorias.",
   "Some rows could not be read and were skipped.": "Algumas linhas não puderam ser lidas e foram omitidas.",
   "The date format was ambiguous.": "O formato da data era ambíguo.",
   "The amount format was ambiguous.": "O formato do valor era ambíguo.",

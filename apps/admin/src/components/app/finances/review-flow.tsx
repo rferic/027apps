@@ -1397,6 +1397,21 @@ function CompactNote({
   );
 }
 
+function ReviewFallbackNotice({
+  state,
+  labels,
+}: {
+  state: ReviewState;
+  labels: FinancesImportLabels;
+}) {
+  if (!state.source.warnings.includes("deterministic_fallback")) return null;
+  return (
+    <CompactNote testId="finances-review-fallback-warning" tone="warning">
+      {labels.warningFallbackNotice}
+    </CompactNote>
+  );
+}
+
 function BlockersSummary({ state, labels }: { state: ReviewState; labels: FinancesImportLabels }) {
   const blockers = reviewBlockers(state);
   const showBlockedNotice = state.stepNotice === "blocked" || state.step === 2;
@@ -1594,6 +1609,7 @@ function ReviewConfirmStep({
         total={total}
         onReset={onReset}
       />
+      <ReviewFallbackNotice state={state} labels={labels} />
       <CompactNote testId="finances-memory-note">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </CompactNote>
@@ -1735,6 +1751,7 @@ function ReviewBlockersStep({
         total={total}
         onReset={onReset}
       />
+      <ReviewFallbackNotice state={state} labels={labels} />
       <CompactNote testId="finances-memory-note">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </CompactNote>
@@ -1848,6 +1865,7 @@ function ReviewIndividualStep({
         total={3}
         onReset={onReset}
       />
+      <ReviewFallbackNotice state={state} labels={labels} />
       <CompactNote testId="finances-memory-note">
         <strong>{labels.memoryWarningTitle}</strong> {labels.memoryWarningBody}
       </CompactNote>

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.30",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: large CSV and XLSX statements are now analyzed by the AI in parts sized to the model's output limit, so every movement gets its proposed category instead of falling back to the basic parser; if the AI still cannot interpret the statement, the review now shows a clear notice in every step explaining that categories may be missing."),
+                "es" to listOf("Finanzas: los extractos grandes de CSV y XLSX ahora se analizan con la IA por partes ajustadas al límite de salida del modelo, para que todos los movimientos reciban su categoría propuesta en lugar de caer al analizador básico; si la IA sigue sin poder interpretar el extracto, la revisión muestra ahora un aviso claro en todos los pasos que explica que pueden faltar categorías."),
+                "ca" to listOf("Finances: els extractes grans de CSV i XLSX ara s'analitzen amb la IA per parts ajustades al límit de sortida del model, perquè tots els moviments rebin la seva categoria proposada en lloc de caure a l'analitzador bàsic; si la IA continua sense poder interpretar l'extracte, la revisió mostra ara un avís clar a tots els passos que explica que poden faltar categories."),
+                "gl" to listOf("Finanzas: os extractos grandes de CSV e XLSX agora analízanse coa IA por partes axustadas ao límite de saída do modelo, para que todos os movementos reciban a súa categoría proposta en lugar de caer ao analizador básico; se a IA segue sen poder interpretar o extracto, a revisión amosa agora un aviso claro en todos os pasos que explica que poden faltar categorías."),
+                "eu" to listOf("Finantzak: CSV eta XLSX estraktu handiak orain IArekin zati bakandutan aztertzen dira, modeloaren irteera-mugaren arabera, mugimendu guztiek proposatutako kategoria jaso dezaten eta ez oinarrizko aztertzailera erori; IAk estraktua interpretatu ezin badu, berrikuspenak ohar argi bat erakusten du urrats guztietan, kategoriak falta litezkeela azaltzeko."),
+                "pt" to listOf("Finanças: os extratos grandes de CSV e XLSX passam a ser analisados pela IA em partes ajustadas ao limite de saída do modelo, para que todos os movimentos recebam a sua categoria proposta em vez de caírem no analisador básico; se a IA continuar sem conseguir interpretar o extrato, a revisão mostra agora um aviso claro em todos os passos a explicar que podem faltar categorias."),
+                "fr" to listOf("Finances : les grands relevés CSV et XLSX sont désormais analysés par l'IA en parties calées sur la limite de sortie du modèle, afin que chaque mouvement reçoive sa catégorie proposée au lieu de basculer sur l'analyseur de base ; si l'IA ne parvient toujours pas à interpréter le relevé, la revue affiche maintenant un avis clair à chaque étape expliquant que des catégories peuvent manquer."),
+                "it" to listOf("Finanze: gli estratti CSV e XLSX di grandi dimensioni vengono ora analizzati dall'IA in parti dimensionate sul limite di output del modello, così ogni movimento riceve la categoria proposta invece di ricadere sul parser di base; se l'IA non riesce ancora a interpretare l'estratto, la revisione mostra ora un avviso chiaro in ogni passaggio che spiega che potrebbero mancare delle categorie."),
+                "de" to listOf("Finanzen: Große CSV- und XLSX-Auszüge werden jetzt von der KI in Abschnitten analysiert, die an das Ausgabelimit des Modells angepasst sind, damit jede Buchung ihre vorgeschlagene Kategorie erhält, statt auf den einfachen Parser zurückzufallen; kann die KI den Auszug weiterhin nicht interpretieren, zeigt die Prüfung nun in jedem Schritt einen klaren Hinweis, dass Kategorien fehlen können."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.29",
             date = "2026-12-18",
             notes = mapOf(

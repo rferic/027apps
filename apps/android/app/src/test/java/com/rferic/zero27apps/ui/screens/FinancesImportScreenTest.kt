@@ -858,6 +858,58 @@ class FinancesImportScreenTest {
         )
 
     @Test
+    fun fallbackNoticeShowsInEveryReviewStepOnlyWhenTheWarningIsPresent() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    FinancesReviewRowDto(
+                        rowId = "r1",
+                        occurredOn = "2026-11-04",
+                        amountMinor = -4250,
+                        concept = "BIZUM A MARIA",
+                        normalizedConcept = "bizum a maria",
+                        categoryKey = null,
+                        nature = null,
+                        recurring = null,
+                        costType = null,
+                        beneficiary = null,
+                        reimbursable = null,
+                        categoryVariable = true,
+                        confidence = "medium",
+                    ),
+                ),
+            ).copy(warnings = listOf("deterministic_fallback")),
+            "key-1",
+        )
+        setContent(vm)
+
+        compose.onNodeWithTag("finances-review-fallback-warning").assertExists()
+        compose.onNodeWithText(strings.financesReviewFallbackNotice).assertExists()
+        compose.onNodeWithText(strings.financesReviewContinue).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewStepConfirm3).assertExists()
+        compose.onNodeWithTag("finances-review-fallback-warning").assertExists()
+        compose.onNodeWithText(strings.financesReviewContinueIndividual).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.financesReviewStepIndividual3).assertExists()
+        compose.onNodeWithTag("finances-review-fallback-warning").assertExists()
+        compose.onNodeWithText(strings.financesReviewFallbackNotice).assertExists()
+    }
+
+    @Test
+    fun fallbackNoticeIsHiddenWhenTheWarningIsAbsent() {
+        val vm = viewModel()
+        vm.openReview(okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA"))), "key-1")
+        setContent(vm)
+
+        compose.onNodeWithTag("finances-review-fallback-warning").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesReviewContinue).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-review-fallback-warning").assertDoesNotExist()
+    }
+
+    @Test
     fun reviewStartsAtStep1AndConfirmSendsTheExpectedStateFromStep2() {
         val vm = viewModel()
         vm.openReview(okChecksumReview(listOf(rowDto("r1", "SIN CATEGORIA", categoryKey = null))), "key-1")
