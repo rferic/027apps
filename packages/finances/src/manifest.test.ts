@@ -60,7 +60,7 @@ describe("finances manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("finances");
     expect(parsed.name).toBe("Finances");
-    expect(parsed.version).toBe("1.12.0");
+    expect(parsed.version).toBe("1.13.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("graphite");
@@ -79,7 +79,7 @@ describe("finances manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring overrides, 1.11.0 statement reminders and 1.12.0 group-scoped widget with matching digests", () => {
+  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring overrides, 1.11.0 statement reminders, 1.12.0 group-scoped widget and 1.13.0 shopping categories with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -94,6 +94,7 @@ describe("finances manifest", () => {
       "1.10.0",
       "1.11.0",
       "1.12.0",
+      "1.13.0",
     ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
@@ -144,10 +145,35 @@ describe("finances manifest", () => {
     expect(scopedWidget).toBeDefined();
     expect(scopedWidget?.up).toBe("./sql/013-widget-summary-group.sql");
     expect(scopedWidget?.down).toBe("./sql/013-widget-summary-group.down.sql");
+    const shopping = manifest.migrations.find((migration) => migration.version === "1.13.0");
+    expect(shopping).toBeDefined();
+    expect(shopping?.up).toBe("./sql/014-shopping-categories.sql");
+    expect(shopping?.down).toBe("./sql/014-shopping-categories.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
     }
+  });
+
+  it("keeps the applied 001, 008 and 009 migrations byte-identical to their frozen digests", () => {
+    expect(sha("./sql/001-init.sql")).toBe(
+      "sha256:ad811abc2f9f9e87bc69147798df0f7311930b8a86a2c169e51344ceb1e7fb7c",
+    );
+    expect(sha("./sql/001-init.down.sql")).toBe(
+      "sha256:6e5f5bb5039c43d86b585f38b6025af86f69722cf3c1b084424ae72e5bb563e9",
+    );
+    expect(sha("./sql/008-category-icons.sql")).toBe(
+      "sha256:71971b74a4f225a50a66fdcc85721288475212ef776c731bdade024dd99539ab",
+    );
+    expect(sha("./sql/008-category-icons.down.sql")).toBe(
+      "sha256:51e6a0e8af50c70a19c7aeea6aac5c4f395c7d9a0527750dcdf437ec584a924d",
+    );
+    expect(sha("./sql/009-category-palette.sql")).toBe(
+      "sha256:b414d047acc41f892ba3f8939dac5dc966f81cfc122e0812f5128cca75ff015c",
+    );
+    expect(sha("./sql/009-category-palette.down.sql")).toBe(
+      "sha256:0ea5ad2e83204fda2333d47caeb3dbec84928608c84e0a347d8b093d044a6496",
+    );
   });
 
   it("keeps every SQL file within what the installer allows", async () => {

@@ -579,7 +579,7 @@ export const financeMovementBulkRequestSchema = component(
           from: isoDate.optional(),
           to: isoDate.optional(),
           bank_account_id: uuid.optional(),
-          categories: z.array(z.string().min(1).max(64)).max(60).optional(),
+          categories: z.array(z.string().min(1).max(64)).max(68).optional(),
           nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
           recurring: z.enum(["yes", "no"]).optional(),
           cost_type: z.enum(["fixed", "variable"]).optional(),
@@ -1411,7 +1411,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
     path: "/finances/catalogue",
-    summary: "Closed category catalogue (14 groups, 60 leaves) and attribute domains in the request locale.",
+    summary: "Closed category catalogue (14 groups, 68 leaves) and attribute domains in the request locale.",
     scopes: ["finances:read"],
     response: financeCatalogueSchema,
     auth: "session",

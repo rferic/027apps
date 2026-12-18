@@ -331,7 +331,7 @@
   "Total": "Gesamt",
   "Yearly cost per envelope": "Jahreskosten pro Umschlag",
   "By category": "Nach Kategorie",
-  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Geschlossener Katalog aus 14 Gruppen und 60 Blättern mit ihren Symbolen und Farben.",
+  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Geschlossener Katalog aus 14 Gruppen und 68 Blättern mit ihren Symbolen und Farben.",
   "Search categories": "Kategorien suchen",
   "Name or key": "Name oder Schlüssel",
   "{groups} groups · {leaves} leaves": "{groups} Gruppen · {leaves} Blätter",
@@ -553,5 +553,13 @@
   "No category": "Keine Kategorie",
   "A subscription is always recurring and fixed cost.": "Ein Abonnement ist immer wiederkehrend und hat feste Kosten.",
   "Yes (subscription)": "Ja (Abonnement)",
-  "Fixed (subscription)": "Fest (Abonnement)"
+  "Fixed (subscription)": "Fest (Abonnement)",
+  "Home and furniture": "Haus und Möbel",
+  "Sports and outdoor": "Sport und Outdoor",
+  "Toys and games": "Spielzeug und Spiele",
+  "Books and stationery": "Bücher und Schreibwaren",
+  "Gifts and flowers": "Geschenke und Blumen",
+  "Jewellery and accessories": "Schmuck und Accessoires",
+  "Pet supplies": "Tierbedarf",
+  "General shopping": "Allgemeine Einkäufe"
 }

@@ -64,7 +64,7 @@ export const reportQuerySchema = z
     from: z.iso.date(),
     to: z.iso.date(),
     group_by: z.enum(REPORT_GROUP_BY).default("category"),
-    categories: z.array(categoryKeySchema).min(1).max(60).optional(),
+    categories: z.array(categoryKeySchema).min(1).max(FINANCES_CATEGORIES.length).optional(),
     nature: z.enum(NATURE).optional(),
     recurring: z.enum(RECURRING).optional(),
     cost_type: z.enum(COST_TYPE).optional(),

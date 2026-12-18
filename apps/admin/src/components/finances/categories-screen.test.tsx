@@ -13,7 +13,7 @@ const messages = JSON.parse(
 ) as TranslationMap;
 
 describe("FinancesCategoriesScreen", () => {
-  it("lists the 14 groups and 60 leaves with their localized labels, keys, colours and icons", () => {
+  it("lists the 14 groups and 68 leaves with their localized labels, keys, colours and icons", () => {
     const catalogue = localizedCatalogue("es");
     const html = renderToStaticMarkup(
       <FinancesCategoriesScreen catalogue={catalogue} messages={messages} />,
@@ -22,9 +22,9 @@ describe("FinancesCategoriesScreen", () => {
     expect(html).toContain("Hogar");
     expect(html).toContain("Supermercado");
     expect(html).toContain("food.groceries");
-    expect(html).toContain("14 grupos · 60 hojas");
+    expect(html).toContain("14 grupos · 68 hojas");
     expect(html.match(/data-testid="finances-group-(?!icon)[a-z_]+"/g)).toHaveLength(14);
-    expect(html.match(/data-testid="finances-leaf-(?!icon)[a-z_.]+"/g)).toHaveLength(60);
+    expect(html.match(/data-testid="finances-leaf-(?!icon)[a-z_.]+"/g)).toHaveLength(68);
     expect(html).toContain('data-testid="finances-group-icon-home"');
     expect(html).toContain('data-color-slot="teal"');
     expect(html).toContain('data-icon="house"');
@@ -49,8 +49,10 @@ describe("FinancesCategoriesScreen", () => {
     expect(byKey[0]?.leaves).toHaveLength(6);
 
     const byGroup = filterFinancesCatalogue(catalogue, "hogar");
-    expect(byGroup.map((entry) => entry.group.key)).toEqual(["home"]);
+    expect(byGroup.map((entry) => entry.group.key)).toEqual(["home", "shopping"]);
     expect(byGroup[0]?.leaves).toHaveLength(6);
+    expect(byGroup[1]?.leaves.map((leaf) => leaf.key)).toEqual(["shopping.home"]);
+    expect(filterFinancesCatalogue(catalogue, "shopping.")[0]?.leaves).toHaveLength(11);
 
     expect(filterFinancesCatalogue(catalogue, "zzz")).toEqual([]);
   });

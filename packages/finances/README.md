@@ -63,18 +63,19 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.12.0 after the owner-approved recurring expenses, missing-statement
-> reminder and group-scoped home widget changes). An environment that installed the old key (for example
+> 1.13.0 after the owner-approved recurring expenses, missing-statement
+> reminder, group-scoped home widget and expanded shopping categories changes). An environment that installed the old key (for example
 > staging) must uninstall `finanzas` with the previous build and then install
 > and activate `finances`; there is no in-place upgrade path from the old key.
 > An already-installed `finances` needs the module updated/reinstalled to apply
 > the 1.8.0 palette, 1.9.0 monthly budgets, 1.10.0 recurring overrides, 1.11.0
-> statement reminders and 1.12.0 group-scoped home widget migrations; never
-> edit the staging database by hand.
+> statement reminders, 1.12.0 group-scoped home widget and 1.13.0 shopping
+> category migrations; never edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
-  envelopes, the closed 14-group × 60-leaf catalogue (including the `banca`
+  envelopes, the closed catalogue (14 groups; 60 leaves seeded by 1.0.0 and 68
+  after the additive 1.13.0 shopping migration; including the `banca`
   savings/investment root and keeping `finance.fees` in `finance`) and the five
   closed attribute domains, with RLS on every table.
 - `1.1.0` (`sql/002-rules.sql`): learned/manual rules, durable amount-anchored
@@ -113,6 +114,13 @@ runs, in order:
   the first active group by name so its month spending, imports, recent imports
   and budgets all belong to the same group; the `down` restores the 1.11.0
   definition from `010-budgets.sql`.
+- `1.13.0` (`sql/014-shopping-categories.sql`): adds eight shopping leaves
+  (`shopping.home`, `shopping.sports`, `shopping.toys`, `shopping.books`,
+  `shopping.gifts`, `shopping.jewelry`, `shopping.pets`, `shopping.general`)
+  after `shopping.personal_care` with `insert ... where not exists`, so the
+  upgrade is additive and idempotent and never renumbers existing rows; the
+  `down` removes only those eight keys when no rule or movement references
+  them. The catalogue is now 14 groups × 68 leaves with the same 74 icons.
 
 Then it seeds its seven settings (`default_currency`, `ocr_enabled`,
 `max_file_mb`, `max_pages`, `ai`, `statement_reminder_enabled` and
@@ -121,9 +129,9 @@ module visible to the users it is granted to. Because `finances.ai` was added
 without changing the module version (1.6.0 at the time), a staging environment
 with an already-installed Finances must reinstall the module to seed that
 setting; the 1.7.0 icon/colour, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring,
-1.11.0 reminder and 1.12.0 widget-scope migrations are applied by
-updating/reinstalling the module in staging (never by editing the staging
-database by hand).
+1.11.0 reminder, 1.12.0 widget-scope and 1.13.0 shopping-category migrations
+are applied by updating/reinstalling the module in staging (never by editing
+the staging database by hand).
 Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
 first so demo data does not block the uninstall.
 
@@ -147,7 +155,7 @@ first so demo data does not block the uninstall.
   spending by envelope/category/beneficiary, category drill-down, yearly cost
   per envelope, work/banca/income/internal blocks and CSV export) and
   `categories` (`/panel/finances/categories`: read-only, searchable list of the
-  14 groups with their colour tile and icon and the 60 nested leaves with
+  14 groups with their colour tile and icon and the 68 nested leaves with
   icons, showing key, localized label and colour accent).
 - **Catalogue colours and icons (1.7.0, 14 distinct slots since 1.8.0):** each
   of the 14 groups has its own `color_slot` from the 14-token palette (teal,
@@ -162,8 +170,11 @@ first so demo data does not block the uninstall.
   `@027apps/finances/icons.js`, generated from `scripts/icon-palette.mjs`).
   The spec §5.1 table is the curated source; `scripts/generate-catalogue.mjs`
   regenerates the TS catalogue, the icon map, the locale files (preserving UI
-  copy), the SQL seed, the frozen 1.7.0 migration, the 1.8.0 palette migration
-  and down, and manifest digests. Panel and PWA share the icon component;
+  copy), the 1.13.0 shopping migration and down, and manifest digests. The
+  applied 1.0.0 seed, 1.7.0 icon/colour migration and 1.8.0 palette migration
+  are frozen and only their digests are verified. The eight 1.13.0 shopping
+  leaves reuse existing palette icons, so `icons.generated.ts` and Android
+  `FinancesIcons.kt` are unchanged. Panel and PWA share the icon component;
   Android mirrors the same keys, paths and 14 slot colours in
   `FinancesIcons.kt`. The API returns `group.color_slot`, `group.icon` and
   `leaf.icon` in `/catalogue` and `/categories`; panel, PWA and Android show

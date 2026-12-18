@@ -37,7 +37,7 @@ número 26 se asigna con este directorio (regla de
 - El **Core de IA** ya mergeado: `ai_connectors` y `ai_usage` (0051 y 0052 con los cinco
   proveedores `openai`, `gemini`, `opencode_console`, `anthropic` y `openrouter`), gateway con
   hosts fijos, tope y fallback, y API de administración.
-- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 60, motor de reglas,
+- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 68 (1.13.0), motor de reglas,
   extracción CSV/XLSX/PDF con respaldo de visión por IA, confirmación idempotente, API
   `/api/v1/finances` con catálogo, conceptos, reglas, movimientos, informe y CSV, hooks de demo
   (1.6.0) y superficies panel, app Android, PWA y MCP de solo lectura.
@@ -104,6 +104,17 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   valores no nulos y totales solo si todas las partes declaran el mismo valor no nulo, descartando
   el resto a `null` para derivar saldos y continuidad de las filas. Fixture anonimizado de 375
   filas y pruebas en `/extract` y `complete`; la app sube a 0.26.36. Módulo 1.12.0 sin migración.
+- **Petición 176 — más variedad en el grupo `shopping` del catálogo (2026-12-18).** El
+  propietario echó en falta variedad en las categorías de compras. La spec §5.1 y el
+  generador añaden ocho hojas después de `shopping.personal_care` (`shopping.home`,
+  `shopping.sports`, `shopping.toys`, `shopping.books`, `shopping.gifts`,
+  `shopping.jewelry`, `shopping.pets` y `shopping.general`) con sus nueve traducciones e
+  iconos ya existentes en la paleta (74 sin cambios); el catálogo pasa de 60 a 68 hojas.
+  La nueva migración `1.13.0` (`sql/014-shopping-categories.sql`) es aditiva e idempotente
+  sin renumerar filas existentes (las migraciones aplicadas 001, 008 y 009 quedan
+  congeladas con sus digests) y su `down` solo borra las ocho claves si ninguna regla ni
+  movimiento las usa. En staging hay que desplegar el paquete y actualizar el módulo
+  (`POST /api/v1/modules/finances/upgrade`); sin cambios en la app Android.
 
 ## Reglas del sprint
 

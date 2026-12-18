@@ -331,7 +331,7 @@
   "Total": "Total",
   "Yearly cost per envelope": "Cost anual per sobre",
   "By category": "Per categoria",
-  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 60 fulles amb les seves icones i colors.",
+  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 68 fulles amb les seves icones i colors.",
   "Search categories": "Cercar categories",
   "Name or key": "Nom o clau",
   "{groups} groups · {leaves} leaves": "{groups} grups · {leaves} fulles",
@@ -553,5 +553,13 @@
   "No category": "Sense categoria",
   "A subscription is always recurring and fixed cost.": "Una subscripció sempre és recurrent i de cost fix.",
   "Yes (subscription)": "Sí (subscripció)",
-  "Fixed (subscription)": "Fix (subscripció)"
+  "Fixed (subscription)": "Fix (subscripció)",
+  "Home and furniture": "Llar i mobles",
+  "Sports and outdoor": "Esport i aire lliure",
+  "Toys and games": "Joguines i jocs",
+  "Books and stationery": "Llibres i papereria",
+  "Gifts and flowers": "Regals i flors",
+  "Jewellery and accessories": "Joieria i complements",
+  "Pet supplies": "Articles per a mascotes",
+  "General shopping": "Compres generals"
 }

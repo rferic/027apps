@@ -87,7 +87,9 @@ rendered.
 - `widget_summary(uid)` is not an HTTP route: migration `1.5.0` installs the
   module's SQL resolver for the `finances.summary` app home widget (month
   spending and recent imports), extended with budgets in `1.9.0` and scoped to
-  the first active group by name in `1.12.0`. `widget_imports(uid)` (migration `1.4.0`) feeds
+  the first active group by name in `1.12.0`. The closed catalogue gains the
+  eight shopping leaves in `1.13.0` (`014-shopping-categories.sql`).
+  `widget_imports(uid)` (migration `1.4.0`) feeds
   the panel metric `finances.metric` (imports this month and monthly
   consumption spend).
 
@@ -357,9 +359,12 @@ are discarded with the request.
 ## Catalogue
 
 - `GET /catalogue` (`finances:read`): the closed catalogue with 14 groups and
-  60 leaves localized in the request locale (`Accept-Language` or `?locale=`),
-  including the `banca` savings/investment root and leaving `finance.fees` in
-  `finance`, plus the five closed attribute domains (`attribute_domains`:
+  68 leaves localized in the request locale (`Accept-Language` or `?locale=`),
+  including the `banca` savings/investment root, leaving `finance.fees` in
+  `finance` and, since Finances 1.13.0, adding `shopping.home`,
+  `shopping.sports`, `shopping.toys`, `shopping.books`, `shopping.gifts`,
+  `shopping.jewelry`, `shopping.pets` and `shopping.general` after
+  `shopping.personal_care`, plus the five closed attribute domains (`attribute_domains`:
   `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable`). Every
   group also carries `color_slot` (one of `teal`, `cyan`, `amber`, `orange`,
   `rose`, `emerald`, `violet`, `fuchsia`, `blue`, `sky`, `slate`, `red`,
