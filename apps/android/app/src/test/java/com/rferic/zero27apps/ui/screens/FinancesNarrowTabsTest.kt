@@ -101,11 +101,13 @@ class FinancesNarrowTabsTest {
             "report",
             "budgets",
             "recurring",
-            "import",
             "bank-accounts",
             "members",
         )
         assertTrue(compose.onAllNodesWithTag("finances-tab-home").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("finances-tab-import").fetchSemanticsNodes().isEmpty())
+        // Import is a general action inside the group, not a seventh tab.
+        compose.onNodeWithTag("finances-open-import").assertIsDisplayed()
         val first = compose.onNodeWithTag("finances-tab-movements").fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("finances-tab-movements").assertIsDisplayed()
         val second = compose.onNodeWithTag("finances-tab-report").fetchSemanticsNode().boundsInRoot

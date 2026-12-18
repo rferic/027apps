@@ -80,13 +80,49 @@ describe("/app/finances/import", () => {
   it("renders the upload step with account, bank account, file picker and the 4 MB / 60 page limits", async () => {
     const html = await render({ account: ACCOUNT });
     expect(html).toContain("Import a statement");
-    expect(html).toContain("app-fin-tab");
+    expect(html).not.toContain("app-fin-tabs");
+    expect(html).not.toContain("app-fin-tab ");
+    expect(html).not.toContain('data-testid="finances-open-import"');
+    expect(html).toContain('data-testid="finances-import-back"');
+    expect(html).toContain(`/app/finances/movements?account=${ACCOUNT}`);
+    expect(html).toContain(">← Movements<");
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain('type="file"');
     expect(html).toContain("accept=\".pdf,.csv,.xlsx");
     expect(html).toContain("Up to 4 MB and 60 pages.");
     expect(html).toContain("Analyze statement");
+  });
+
+  it("keeps the bank filter on the back link and shows no Import tab pill", async () => {
+    mocks.loadFinancesImportOptions.mockResolvedValue({
+      accounts: [
+        {
+          ...OPTIONS.accounts[0],
+          bank_accounts: [
+            ...OPTIONS.accounts[0].bank_accounts,
+            {
+              id: "33333333-3333-4333-8333-333333333333",
+              name: "Ahorro",
+              institution: "CaixaBank",
+              kind: "savings",
+              currency: "EUR",
+              iban_last4: "9999",
+            },
+          ],
+        },
+      ],
+      envelopes: [],
+    });
+    const html = await render({
+      account: ACCOUNT,
+      bank_account: "33333333-3333-4333-8333-333333333333",
+    });
+    expect(html).toContain(
+      `href="/app/finances/movements?account=${ACCOUNT}&amp;bank_account=33333333-3333-4333-8333-333333333333"`,
+    );
+    expect(html).not.toContain("app-fin-tabs");
+    expect(html).not.toContain('aria-current="page"');
   });
 
   it("redirects to the group chooser when there is no group or no valid account", async () => {

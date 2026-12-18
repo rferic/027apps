@@ -634,6 +634,7 @@ class Strings(private val values: Map<String, String>) {
     val financesTabHome: String get() = values.getValue("financesTabHome")
     val financesTabMovements: String get() = values.getValue("financesTabMovements")
     val financesTabImport: String get() = values.getValue("financesTabImport")
+    val financesImportAction: String get() = values.getValue("financesImportAction")
     val financesTabReport: String get() = values.getValue("financesTabReport")
     val financesTabMembers: String get() = values.getValue("financesTabMembers")
     val financesAccountSelector: String get() = values.getValue("financesAccountSelector")

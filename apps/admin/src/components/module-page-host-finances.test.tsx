@@ -36,6 +36,7 @@ vi.mock("@/lib/module-messages", () => ({
     Members: "Members",
     Report: "Report",
     Movements: "Movements",
+    "Import statement": "Import statement",
     Owner: "Owner",
     Viewer: "Viewer",
     "Not a member": "Not a member",
@@ -59,6 +60,7 @@ vi.mock("@/lib/module-pages", () => ({
     "finances/movements": () => <p>page:movements</p>,
     "finances/recurring": () => <p>page:recurring</p>,
     "finances/budgets": () => <p>page:budgets</p>,
+    "finances/import": () => <p>page:import</p>,
   },
 }));
 
@@ -76,6 +78,7 @@ const manifest = {
     { route: "report", label: "Report", icon: "chart", group: "module", role: "admin" },
     { route: "budgets", label: "Budgets", icon: "wallet", group: "module", role: "admin" },
     { route: "recurring", label: "Recurring expenses", icon: "repeat", group: "module", role: "admin" },
+    { route: "import", label: "Import statement", icon: "add", group: "module", role: "admin" },
     { route: "bank-accounts", label: "Bank accounts", icon: "wallet", group: "module", role: "admin" },
     { route: "members", label: "Members", icon: "users", group: "module", role: "admin" },
   ],
@@ -127,6 +130,7 @@ describe("Finances group-first module host", () => {
     expect(html).toContain("page:overview:none");
     expect(html).not.toContain("Module pages");
     expect(html).not.toContain('data-testid="finances-group-bar"');
+    expect(html).not.toContain('data-testid="finances-open-import"');
     expect(listImportOptionsMock).not.toHaveBeenCalled();
     expect(listAccountsForPanelMock).not.toHaveBeenCalled();
   });
@@ -283,6 +287,38 @@ describe("Finances group-first module host", () => {
     expect(bankIndex).toBeLessThan(membersIndex);
     expect(html).not.toContain(`href="/panel/finances?account=${ACCOUNT}"`);
     expect(html).not.toContain(">Finances overview<");
+    // Import is a general action, never a tab; the manifest route still exists.
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/panel/finances/import?account=${ACCOUNT}"`);
+    expect(html).not.toMatch(/<a aria-current="page"[^>]*href="[^"]*\/finances\/import/);
+    expect(html).not.toMatch(/<a[^>]*href="[^"]*\/finances\/import[^"]*"[^>]*aria-current="page"/);
+  });
+
+  it("keeps the import route reachable while hiding its button on the import page", async () => {
+    const html = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "import",
+        searchParams: { account: ACCOUNT, bank_account: BANK_B },
+      }),
+    );
+    expect(html).toContain("page:import");
+    expect(html).not.toContain('data-testid="finances-open-import"');
+    expect(html).toContain('data-testid="finances-group-bar"');
+  });
+
+  it("keeps the selected bank filter on the import action link", async () => {
+    const html = renderToStaticMarkup(
+      await ModulePageHost({
+        moduleKey: "finances",
+        route: "report",
+        searchParams: { account: ACCOUNT, bank_account: BANK_B },
+      }),
+    );
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(
+      `href="/panel/finances/import?account=${ACCOUNT}&amp;bank_account=${BANK_B}"`,
+    );
   });
 
   it("lets panel admins open read-only bank accounts and members of groups they do not belong to", async () => {
@@ -309,6 +345,7 @@ describe("Finances group-first module host", () => {
     expect(banks).toContain(">Bank accounts<");
     expect(banks).not.toContain(">Report<");
     expect(banks).not.toContain(">Movements<");
+    expect(banks).not.toContain('data-testid="finances-open-import"');
 
     const members = renderToStaticMarkup(
       await ModulePageHost({

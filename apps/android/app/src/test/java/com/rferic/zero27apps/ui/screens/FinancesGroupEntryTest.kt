@@ -115,6 +115,7 @@ class FinancesGroupEntryTest {
         assertTrue(compose.onAllNodesWithText("Personal").fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithTag("finances-bank-filter").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Informe").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("finances-open-import").fetchSemanticsNodes().isEmpty())
 
         compose.onNodeWithTag("finances-group-a1").performClick()
         compose.waitForIdle()
@@ -124,6 +125,7 @@ class FinancesGroupEntryTest {
         }
         assertTrue(compose.onAllNodesWithTag("finances-tab-home").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithTag("finances-tab-bank-accounts").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithTag("finances-open-import").assertExists()
         compose.onNodeWithTag("finances-bank-filter").assertExists()
 
         compose.onNodeWithTag("finances-bank-filter").performClick()

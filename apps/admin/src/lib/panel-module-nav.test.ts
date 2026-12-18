@@ -80,6 +80,37 @@ describe("panel module nav", () => {
     expect(superAdmin.map((item) => item.key)).toEqual(["owe-no"]);
   });
 
+  it("hides the Finances import route from the panel navigation while keeping other pages", async () => {
+    loadModuleManifestMock.mockImplementation(async (key: string) =>
+      key === "finances"
+        ? {
+            key,
+            name: "Finances",
+            admin_pages: [
+              { route: "movements", label: "Movements", icon: "box", group: "module", role: "admin" },
+              { route: "import", label: "Import statement", icon: "add", group: "module", role: "admin" },
+            ],
+          }
+        : { key, name: key, admin_pages: [] },
+    );
+    await expect(loadPanelModuleNav("admin")).resolves.toEqual([
+      { key: "finances", name: "Finances", color: undefined, state: "disabled" },
+    ]);
+
+    loadModuleManifestMock.mockImplementation(async (key: string) =>
+      key === "finances"
+        ? {
+            key,
+            name: "finances",
+            admin_pages: [
+              { route: "import", label: "Import statement", icon: "add", group: "module", role: "admin" },
+            ],
+          }
+        : { key, name: key, admin_pages: [] },
+    );
+    await expect(loadPanelModuleNav("admin")).resolves.toEqual([]);
+  });
+
   it("degrades to an empty menu when the registry is unreachable", async () => {
     queryMock.mockRejectedValue(new Error("down"));
     await expect(loadPanelModuleNav("admin")).resolves.toEqual([]);

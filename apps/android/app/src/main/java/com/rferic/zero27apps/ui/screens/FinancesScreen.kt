@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,13 +16,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -65,7 +70,6 @@ internal enum class FinancesTab(val key: String, val label: (Strings) -> String)
     REPORT("report", { it.financesTabReport }),
     BUDGETS("budgets", { it.financesTabBudgets }),
     RECURRING("recurring", { it.financesTabRecurring }),
-    IMPORT("import", { it.financesTabImport }),
     BANK_ACCOUNTS("bank-accounts", { it.financesBankAccounts }),
     MEMBERS("members", { it.financesTabMembers }),
 }
@@ -90,29 +94,44 @@ fun FinancesScreen(
     // Activity-scoped so a pending extraction and its review survive rotation,
     // lock/background recreation and Activity recreation while the process lives.
     val vm: FinancesViewModel = viewModel(key = "finances-${userId.orEmpty()}")
-    // If a review or extraction is already in memory (re-entering the module,
-    // Activity recreation), land on Import so the spinner/review is visible.
-    var tabKey by rememberSaveable {
-        mutableStateOf(
-            if (vm.review != null || vm.extracting || vm.extractError != null) {
-                FinancesTab.IMPORT.key
-            } else {
-                FinancesTab.MOVEMENTS.key
-            },
-        )
+    // The import flow is its own destination, not a module tab: a review or
+    // extraction already in memory (re-entering the module, Activity
+    // recreation) opens it directly so the spinner/review stays visible.
+    var showImport by rememberSaveable {
+        mutableStateOf(vm.review != null || vm.extracting || vm.extractError != null)
     }
+    var tabKey by rememberSaveable { mutableStateOf(FinancesTab.MOVEMENTS.key) }
     val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.MOVEMENTS
+    val selected = vm.selectedAccount
+    val importOpen = showImport && selected != null
+    var confirmDiscardImport by remember { mutableStateOf(false) }
     var showCreateAccount by remember { mutableStateOf(false) }
     var addBankFor by remember { mutableStateOf<FinancesAccountDto?>(null) }
     var showBankPicker by remember { mutableStateOf(false) }
     var loadAttempt by remember { mutableStateOf(0) }
     var loadFailed by remember { mutableStateOf(false) }
 
+    fun attemptCloseImport() {
+        // While extraction runs the blocking full-screen dialog owns Back.
+        if (vm.extracting) return
+        val activeReview = vm.review
+        if (activeReview != null && activeReview.result == null) {
+            confirmDiscardImport = true
+            return
+        }
+        if (activeReview != null) vm.clearReview()
+        showImport = false
+    }
+
     LaunchedEffect(startAction) {
         if (startAction == "finances_import" || startAction == "import") {
-            tabKey = FinancesTab.IMPORT.key
+            showImport = true
             onStartConsumed()
         }
+    }
+
+    BackHandler(enabled = importOpen && !vm.extracting) {
+        attemptCloseImport()
     }
 
     LaunchedEffect(loadAttempt) {
@@ -167,6 +186,7 @@ fun FinancesScreen(
         showBankPicker = false
         showCreateAccount = false
         addBankFor = null
+        showImport = false
         tabKey = FinancesTab.MOVEMENTS.key
         vm.error = null
         vm.leaveGroup()
@@ -212,7 +232,7 @@ fun FinancesScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = if (importOpen) ::attemptCloseImport else onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = strings.back,
@@ -236,15 +256,12 @@ fun FinancesScreen(
             )
         }
 
-        val selected = vm.selectedAccount
-        // While an in-memory review is on screen the concept cards come first:
-        // hide the group row, the module tabs and the bank filter so only the
-        // compact module header and the review remain. Upload and result states
-        // keep the normal module chrome.
-        val reviewFocus = currentTab == FinancesTab.IMPORT &&
-            vm.review != null &&
-            vm.review?.result == null
-        if (selected != null && !reviewFocus) {
+        // Inside a group the module shows its group row, tabs and the general
+        // "Import statement" action. The import destination is its own subpage:
+        // during an in-memory review it keeps only the compact module header
+        // (the review owns its discard action), and its upload/result states
+        // keep the header with Back and no tabs row.
+        if (selected != null && !importOpen) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -263,6 +280,28 @@ fun FinancesScreen(
                 ) {
                     Text(strings.financesChangeGroup, fontSize = 12.sp)
                 }
+            }
+            FilledTonalButton(
+                onClick = {
+                    if (!vm.extracting) showImport = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("finances-open-import"),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = strings.financesImportAction,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    strings.financesImportAction,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
             }
             // One single sliding row: the module tabs never wrap onto a second
             // line; the row scrolls horizontally when they don't fit.
@@ -336,6 +375,21 @@ fun FinancesScreen(
                     onNewAccount = { showCreateAccount = true },
                     onChooseAccount = ::chooseAccount,
                 )
+            } else if (importOpen) {
+                FinancesImportContent(
+                    api = api,
+                    vm = vm,
+                    strings = strings,
+                    locale = locale,
+                    onViewMovements = {
+                        showImport = false
+                        tabKey = FinancesTab.MOVEMENTS.key
+                    },
+                    onViewBudgets = {
+                        showImport = false
+                        tabKey = FinancesTab.BUDGETS.key
+                    },
+                )
             } else {
                 when (currentTab) {
                     FinancesTab.BANK_ACCOUNTS -> FinancesBankAccountsContent(
@@ -352,14 +406,6 @@ fun FinancesScreen(
                         userId = userId,
                         strings = strings,
                         onLeaveGroup = ::leaveToGroups,
-                    )
-                    FinancesTab.IMPORT -> FinancesImportContent(
-                        api = api,
-                        vm = vm,
-                        strings = strings,
-                        locale = locale,
-                        onViewMovements = { tabKey = FinancesTab.MOVEMENTS.key },
-                        onViewBudgets = { tabKey = FinancesTab.BUDGETS.key },
                     )
                     FinancesTab.MOVEMENTS -> FinancesMovementsContent(
                         api = api,
@@ -390,6 +436,26 @@ fun FinancesScreen(
                 }
             }
         }
+    }
+
+    if (confirmDiscardImport) {
+        AppAlertDialog(
+            onDismissRequest = { confirmDiscardImport = false },
+            title = { Text(strings.financesDiscardReview) },
+            text = { Text(strings.financesDiscardConfirm) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDiscardImport = false
+                        vm.discardReview()
+                        showImport = false
+                    },
+                ) { Text(strings.financesDiscardReview, color = palette.destructive) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscardImport = false }) { Text(strings.cancel) }
+            },
+        )
     }
 
     if (showBankPicker) {
